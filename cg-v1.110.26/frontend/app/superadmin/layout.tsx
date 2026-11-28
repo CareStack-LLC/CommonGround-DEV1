@@ -104,7 +104,7 @@ export default function SuperAdminLayout({ children }: { children: React.ReactNo
   return (
     <div className="min-h-screen bg-cg-slate-deep text-cg-slate-tint">
       <header className="sticky top-0 z-50 h-14 border-b border-cg-slate/20 bg-cg-slate-deep/95 backdrop-blur-md flex items-center px-4 lg:px-6">
-        <button aria-label="Open menu"
+        <button aria-label={sidebarOpen ? 'Close menu' : 'Open menu'} aria-expanded={sidebarOpen}
           onClick={() => setSidebarOpen(!sidebarOpen)}
           className="lg:hidden mr-3 p-1.5 rounded-lg hover:bg-cg-slate/20 transition-colors"
         >

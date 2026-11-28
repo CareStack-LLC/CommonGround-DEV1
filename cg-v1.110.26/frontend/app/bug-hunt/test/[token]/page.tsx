@@ -336,7 +336,7 @@ export default function TesterPage() {
                       {screenshots.map((src, i) => (
                         <div key={i} className="relative w-20 h-20 rounded-lg overflow-hidden border border-gray-200">
                           <img src={src} alt={`Screenshot ${i + 1}`} className="w-full h-full object-cover" />
-                          <button aria-label="Close"
+                          <button aria-label="Remove screenshot"
                             onClick={() => setScreenshots(prev => prev.filter((_, idx) => idx !== i))}
                             className="absolute top-0.5 right-0.5 w-5 h-5 bg-cg-error text-white rounded-full flex items-center justify-center"
                           >

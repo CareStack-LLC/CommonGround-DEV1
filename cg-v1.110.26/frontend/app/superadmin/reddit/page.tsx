@@ -656,7 +656,7 @@ export default function GTMCommandCenter() {
                         </button>
                         {draft.status === 'draft' && (
                           <>
-                            <button aria-label="Send message" onClick={() => markPosted(draft.id)} className="p-1.5 rounded-lg hover:bg-emerald-500/10 text-muted-foreground hover:text-emerald-400" title="Mark posted">
+                            <button aria-label="Mark posted" onClick={() => markPosted(draft.id)} className="p-1.5 rounded-lg hover:bg-emerald-500/10 text-muted-foreground hover:text-emerald-400" title="Mark posted">
                               <Send className="w-4 h-4" />
                             </button>
                             <button aria-label="Edit" onClick={() => { setEditDraftId(draft.id); setDraftChannel(draft.channel); setDraftTitle(draft.title); setDraftBody(draft.body); }} className="p-1.5 rounded-lg hover:bg-cg-slate/20 text-muted-foreground hover:text-cg-slate-muted" title="Edit">

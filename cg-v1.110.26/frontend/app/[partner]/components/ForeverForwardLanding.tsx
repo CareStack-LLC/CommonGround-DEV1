@@ -276,7 +276,7 @@ export default function ForeverForwardLanding({ partnerSlug }: ForeverForwardLan
                                     className="bg-gray-800 border-gray-600 text-white placeholder:text-gray-600 h-12 text-lg font-mono focus:border-cg-amber transition-colors"
                                     disabled={validating || codeValid}
                                 />
-                                <Button aria-label="Next"
+                                <Button aria-label="Validate code"
                                     onClick={handleValidateCode}
                                     disabled={validating || codeValid}
                                     className="bg-cg-amber hover:bg-cg-amber-dark text-gray-900 font-bold h-12 px-6"

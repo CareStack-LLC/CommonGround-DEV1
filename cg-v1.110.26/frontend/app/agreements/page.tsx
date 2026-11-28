@@ -858,7 +858,7 @@ function AgreementsListContent() {
                       {selectedFamilyFile.title}
                     </h2>
                     {activeTab === 'agreements' ? (
-                      <button aria-label="Add"
+                      <button
                         onClick={() => setShowBuilderChoice(true)}
                         disabled={isCreatingAgreement || !canCreateAgreement}
                         className={`

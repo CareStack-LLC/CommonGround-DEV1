@@ -836,7 +836,7 @@ export default function NewCaseWizardPage() {
               <ArrowLeft className="h-4 w-4 mr-2" />
               Back
             </Button>
-            <Button aria-label="Next"
+            <Button
               onClick={createCase}
               disabled={isProcessing || !formData.petitioner_name || !formData.respondent_name}
               className="bg-cg-slate hover:bg-cg-slate-dark"

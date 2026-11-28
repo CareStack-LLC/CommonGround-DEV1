@@ -329,7 +329,7 @@ export default function CourtSettingsPage() {
         <Button variant="outline" onClick={() => router.back()}>
           Cancel
         </Button>
-        <Button aria-label="Refresh"
+        <Button
           onClick={handleSave}
           disabled={isSaving}
           className="bg-cg-slate hover:bg-cg-slate-dark"

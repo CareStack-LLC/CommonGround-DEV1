@@ -525,7 +525,7 @@ function ComposeDialog({
           <Button variant="outline" onClick={onClose} className="rounded-xl border-slate-200">
             Cancel
           </Button>
-          <Button aria-label="Send message"
+          <Button
             onClick={handleSend}
             disabled={!content.trim() || !selectedCaseId || isSending}
             className="bg-cg-sage hover:bg-cg-sage-dark text-white rounded-xl shadow-sm font-semibold"

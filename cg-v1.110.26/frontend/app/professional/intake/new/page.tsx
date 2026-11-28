@@ -493,7 +493,7 @@ export default function NewIntakePage() {
         {/* Actions */}
         <div className="flex justify-end gap-3">
           <Button type="button" variant="outline" onClick={() => setStep(1)} className="rounded-xl border-slate-200">Back</Button>
-          <Button aria-label="Send message"
+          <Button
             type="submit"
             disabled={isSubmitting || !formData.client_name || !formData.client_email}
             className="bg-cg-sage hover:bg-cg-sage-dark rounded-xl gap-2 min-w-[140px]"

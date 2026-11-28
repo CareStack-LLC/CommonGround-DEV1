@@ -397,7 +397,7 @@ function SectionEditor({
                     {section.questions.length} Q{section.questions.length !== 1 ? "s" : ""}
                 </Badge>
 
-                <button aria-label="Next"
+                <button aria-label={collapsed ? 'Expand section' : 'Collapse section'} aria-expanded={!collapsed}
                     onClick={() => setCollapsed(!collapsed)}
                     className="text-slate-400 hover:text-slate-600 transition-colors"
                 >

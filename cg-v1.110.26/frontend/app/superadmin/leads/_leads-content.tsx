@@ -335,7 +335,7 @@ export default function LeadsContent() {
     return (
       <div className="space-y-6">
         <div className="flex items-center gap-3">
-          <button aria-label="Previous" onClick={() => setSelectedList(null)} className="p-1.5 rounded-lg hover:bg-cg-slate/20 transition-colors">
+          <button aria-label="Back to lists" onClick={() => setSelectedList(null)} className="p-1.5 rounded-lg hover:bg-cg-slate/20 transition-colors">
             <ChevronLeft className="w-5 h-5 text-cg-slate-muted" />
           </button>
           <div className="flex-1">
@@ -421,7 +421,7 @@ export default function LeadsContent() {
                     <React.Fragment key={lead.id}>
                       <tr className={`transition-colors ${isOpen ? 'bg-cg-slate/10' : 'hover:bg-cg-slate/10'}`}>
                         <td className="w-8 px-2 py-3">
-                          <button aria-label="Next"
+                          <button aria-label={isOpen ? 'Collapse lead' : 'Expand lead'} aria-expanded={isOpen}
                             onClick={() => toggleLeadExpand(lead.id)}
                             title={isOpen ? 'Collapse' : 'Expand'}
                             className="p-1 rounded text-cg-slate-muted hover:text-white hover:bg-cg-slate/30 transition-colors"
@@ -470,7 +470,7 @@ export default function LeadsContent() {
                                 >
                                   <CheckCircle2 className="w-4 h-4" />
                                 </button>
-                                <button aria-label="Close"
+                                <button aria-label="Mark as closed lost"
                                   onClick={() => {
                                     setStageLead(lead);
                                     setStageChoice('closed_lost');
@@ -484,7 +484,7 @@ export default function LeadsContent() {
                                 </button>
                               </>
                             )}
-                            <button aria-label="More options"
+                            <button aria-label="Change stage"
                               onClick={() => openStageModal(lead)}
                               title="Change stage"
                               className="p-1.5 rounded text-cg-slate-muted hover:bg-cg-slate/30 hover:text-white transition-colors"
@@ -520,7 +520,7 @@ export default function LeadsContent() {
                                   <div className="flex items-center gap-2">
                                     <span className="text-muted-foreground">id:</span>
                                     <span className="font-mono truncate">{lead.id}</span>
-                                    <button aria-label="Copy"
+                                    <button aria-label="Copy lead ID"
                                       onClick={() => {
                                         navigator.clipboard.writeText(lead.id);
                                         setSuccess('Lead id copied');
@@ -951,7 +951,7 @@ export default function LeadsContent() {
                       </td>
                       <td className="px-4 py-3 text-right">
                         <div className="flex items-center justify-end gap-1">
-                          <button aria-label="Open link"
+                          <button aria-label="View leads"
                             onClick={() => viewList(list.id)}
                             className="p-1.5 rounded-lg hover:bg-cg-slate/20 text-muted-foreground hover:text-cg-slate-tint transition-colors"
                             title="View leads"
@@ -966,7 +966,7 @@ export default function LeadsContent() {
                           >
                             <CloudUpload className={`w-4 h-4 ${syncing === list.id ? 'animate-pulse' : ''}`} />
                           </button>
-                          <button aria-label="Delete"
+                          <button aria-label="Delete list"
                             onClick={() => deleteList(list.id)}
                             className="p-1.5 rounded-lg hover:bg-cg-slate/20 text-muted-foreground hover:text-red-400 transition-colors"
                             title="Delete list"

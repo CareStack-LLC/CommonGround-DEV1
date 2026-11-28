@@ -404,7 +404,7 @@ function VerifyReceiptContent() {
             >
               Cancel
             </button>
-            <button aria-label="Upload"
+            <button
               type="submit"
               className="cg-btn-primary flex-1 inline-flex items-center justify-center gap-2"
               disabled={isSubmitting || !receiptFile}

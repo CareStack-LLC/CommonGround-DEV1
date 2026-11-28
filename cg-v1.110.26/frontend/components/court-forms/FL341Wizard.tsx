@@ -1488,7 +1488,7 @@ export default function FL341Wizard({
               <ArrowRight className="h-4 w-4 ml-2" />
             </Button>
           ) : (
-            <Button aria-label="Send message" onClick={handleSubmit} disabled={isLoading} className="bg-cg-sage-dark hover:bg-cg-sage-dark">
+            <Button onClick={handleSubmit} disabled={isLoading} className="bg-cg-sage-dark hover:bg-cg-sage-dark">
               {isLoading ? (
                 <>
                   <div className="animate-spin rounded-full h-4 w-4 border-2 border-white border-t-transparent mr-2" />
