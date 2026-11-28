@@ -243,8 +243,6 @@ def pytest_configure(config):
         "markers", "retry: marks tests that should be retried on failure"
     )
 
-
-# Pytest plugins
-pytest_plugins = [
-    "pytest_asyncio",
-]
+# NOTE: pytest-asyncio is auto-registered via its entry point. Declaring
+# `pytest_plugins` in a non-root conftest is a hard collection error in
+# pytest >= 8, which previously aborted the entire backend test run.
