@@ -7,9 +7,7 @@ import {
   ArrowLeft,
   MessageSquare,
   RefreshCw,
-  User,
   Users,
-  Clock,
   TrendingUp,
   TrendingDown,
   AlertTriangle,
@@ -20,7 +18,6 @@ import {
   Bot,
   Calendar,
   BarChart3,
-  Paperclip,
   ImageIcon,
   FileIcon,
 } from "lucide-react";
@@ -106,6 +103,62 @@ interface CommunicationStats {
   }>;
 }
 
+const authHeaders = (token: string) => ({ Authorization: `Bearer ${token}` });
+
+async function requestOverview(
+  token: string,
+  familyFileId: string
+): Promise<{ threads: MessageThread[] | null; stats: CommunicationStats | null }> {
+  // Fetch threads and stats in parallel
+  const [threadsRes, statsRes] = await Promise.all([
+    fetch(`${API_BASE}/api/v1/professional/cases/${familyFileId}/communications/threads`, {
+      headers: authHeaders(token),
+    }),
+    fetch(`${API_BASE}/api/v1/professional/cases/${familyFileId}/communications/stats`, {
+      headers: authHeaders(token),
+    }),
+  ]);
+  if (!threadsRes.ok && !statsRes.ok) {
+    throw new Error(`Communications request failed: ${threadsRes.status}`);
+  }
+  let threads: MessageThread[] | null = null;
+  if (threadsRes.ok) {
+    const threadsData = await threadsRes.json();
+    threads = threadsData.threads || threadsData.items || [];
+  }
+  const stats: CommunicationStats | null = statsRes.ok ? await statsRes.json() : null;
+  return { threads, stats };
+}
+
+async function requestThreadMessages(
+  token: string,
+  familyFileId: string,
+  threadId: string
+): Promise<ParentMessage[] | null> {
+  const response = await fetch(
+    `${API_BASE}/api/v1/professional/cases/${familyFileId}/communications?thread_id=${threadId}&limit=100`, // Increase limit for context
+    {
+      headers: authHeaders(token),
+    }
+  );
+  if (!response.ok) return null;
+  const data = await response.json();
+  return data.messages || data.items || []; // Handle both response formats
+}
+
+/** Full date and time for professional surfaces, e.g. "March 4, 2026, 3:15 PM". */
+function formatTime(timestamp: string): string {
+  const date = new Date(timestamp);
+  if (Number.isNaN(date.getTime())) return "time not recorded";
+  return date.toLocaleString("en-US", {
+    month: "long",
+    day: "numeric",
+    year: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  });
+}
+
 export default function CommunicationsPage() {
   const params = useParams();
   const { token } = useProfessionalAuth();
@@ -120,83 +173,66 @@ export default function CommunicationsPage() {
   const [filterType, setFilterType] = useState<"all" | "flagged" | "rewritten">("all");
   const [expandedMessages, setExpandedMessages] = useState<Set<string>>(new Set());
 
-  useEffect(() => {
-    fetchData();
-  }, [familyFileId, token]);
+  const [loadError, setLoadError] = useState(false);
 
-  // Initial load
-  useEffect(() => {
-    if (selectedThread) {
-      fetchThreadMessages(selectedThread);
+  const applyOverview = (data: { threads: MessageThread[] | null; stats: CommunicationStats | null }) => {
+    if (data.threads) {
+      const items = data.threads;
+      setThreads(items);
+      // Auto-select first thread if available
+      setSelectedThread((prev) => prev ?? (items.length > 0 ? items[0].id : null));
     }
-  }, [selectedThread, token]);
-
-  // Polling for updates
-  useEffect(() => {
-    if (!selectedThread) return;
-
-    const interval = setInterval(() => {
-      fetchThreadMessages(selectedThread, true); // silent refresh
-    }, 10000); // 10s
-
-    return () => clearInterval(interval);
-  }, [selectedThread, token]);
-
-  const fetchData = async () => {
-    if (!token || !familyFileId) return;
-
-    setIsLoading(true);
-    try {
-      // Fetch threads and stats in parallel
-      const [threadsRes, statsRes] = await Promise.all([
-        fetch(`${API_BASE}/api/v1/professional/cases/${familyFileId}/communications/threads`, {
-          headers: { Authorization: `Bearer ${token}` },
-        }),
-        fetch(`${API_BASE}/api/v1/professional/cases/${familyFileId}/communications/stats`, {
-          headers: { Authorization: `Bearer ${token}` },
-        }),
-      ]);
-
-      if (threadsRes.ok) {
-        const threadsData = await threadsRes.json();
-        const items = threadsData.threads || threadsData.items || [];
-        setThreads(items);
-        // Auto-select first thread if available
-        if (items.length > 0 && !selectedThread) {
-          setSelectedThread(items[0].id);
-        }
-      }
-
-      if (statsRes.ok) {
-        const statsData = await statsRes.json();
-        setStats(statsData);
-      }
-    } catch (error) {
-      console.error("Error fetching communications:", error);
-    } finally {
-      setIsLoading(false);
-    }
+    if (data.stats) setStats(data.stats);
+    setLoadError(false);
   };
 
-  const fetchThreadMessages = async (threadId: string, background = false) => {
+  useEffect(() => {
     if (!token || !familyFileId) return;
+    let alive = true;
+    requestOverview(token, familyFileId)
+      .then((data) => {
+        if (alive) applyOverview(data);
+      })
+      .catch((error) => {
+        console.error("Error fetching communications:", error);
+        if (alive) setLoadError(true);
+      })
+      .finally(() => {
+        if (alive) setIsLoading(false);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [familyFileId, token]);
 
-    try {
-      const response = await fetch(
-        `${API_BASE}/api/v1/professional/cases/${familyFileId}/communications?thread_id=${threadId}&limit=100`, // Increase limit for context
-        {
-          headers: { Authorization: `Bearer ${token}` },
-        }
-      );
+  // Load the selected thread, then poll every 10 seconds for new messages.
+  useEffect(() => {
+    if (!selectedThread || !token || !familyFileId) return;
+    let alive = true;
+    const load = () =>
+      requestThreadMessages(token, familyFileId, selectedThread)
+        .then((items) => {
+          if (alive && items) setMessages(items);
+        })
+        .catch((error) => console.error("Error fetching messages:", error));
+    load();
+    const interval = setInterval(load, 10000);
+    return () => {
+      alive = false;
+      clearInterval(interval);
+    };
+  }, [selectedThread, token, familyFileId]);
 
-      if (response.ok) {
-        const data = await response.json();
-        // Here we could diff messages if we wanted to be smarter, but full replace is fine for now
-        setMessages(data.messages || data.items || []);  // Handle both response formats
-      }
-    } catch (error) {
-      console.error("Error fetching messages:", error);
-    }
+  const fetchData = () => {
+    if (!token || !familyFileId) return;
+    setIsLoading(true);
+    requestOverview(token, familyFileId)
+      .then(applyOverview)
+      .catch((error) => {
+        console.error("Error fetching communications:", error);
+        setLoadError(true);
+      })
+      .finally(() => setIsLoading(false));
   };
 
   const toggleMessageExpand = (messageId: string) => {
@@ -211,20 +247,6 @@ export default function CommunicationsPage() {
     });
   };
 
-  const formatTime = (timestamp: string) => {
-    const date = new Date(timestamp);
-    const now = new Date();
-    const diffDays = Math.floor((now.getTime() - date.getTime()) / (1000 * 60 * 60 * 24));
-
-    if (diffDays === 0) {
-      return date.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
-    } else if (diffDays < 7) {
-      return date.toLocaleDateString("en-US", { weekday: "short", hour: "numeric", minute: "2-digit" });
-    } else {
-      return date.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
-    }
-  };
-
   const filteredMessages = messages.filter((msg) => {
     if (filterType === "flagged" && !msg.was_flagged) return false;
     if (filterType === "rewritten" && !msg.was_rewritten) return false;
@@ -236,12 +258,12 @@ export default function CommunicationsPage() {
     switch (trend) {
       case "improving":
       case "increasing":
-        return <TrendingUp className="h-4 w-4 text-cg-sage" />;
+        return <TrendingUp className="h-4 w-4 text-cg-sage" aria-hidden="true" />;
       case "declining":
       case "decreasing":
-        return <TrendingDown className="h-4 w-4 text-red-500" />;
+        return <TrendingDown className="h-4 w-4 text-cg-slate" aria-hidden="true" />;
       default:
-        return <BarChart3 className="h-4 w-4 text-gray-500" />;
+        return <BarChart3 className="h-4 w-4 text-muted-foreground" aria-hidden="true" />;
     }
   };
 
@@ -252,32 +274,38 @@ export default function CommunicationsPage() {
         href={`/professional/cases/${familyFileId}`}
         className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
       >
-        <ArrowLeft className="h-4 w-4" />
-        Back to Case
+        <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+        Back to case
       </Link>
 
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold text-foreground flex items-center gap-3">
-            <div className="p-2 bg-cg-slate-subtle text-cg-slate rounded-lg">
-              <MessageSquare className="h-6 w-6" />
-            </div>
-            Parent Communications
+            <MessageSquare className="h-6 w-6 text-cg-slate" aria-hidden="true" />
+            Parent communications
           </h1>
           <p className="text-muted-foreground mt-1">
-            View message history between co-parents
+            Message history between the parents
           </p>
         </div>
-        <Button variant="outline" size="sm" onClick={fetchData}>
-          <RefreshCw className="h-4 w-4 mr-2" />
-          Refresh
+        <Button variant="outline" onClick={fetchData}>
+          <RefreshCw className="h-4 w-4" aria-hidden="true" />
+          Refresh messages
         </Button>
       </div>
 
+      {loadError && !isLoading && (
+        <div role="alert" className="flex items-start gap-2 rounded-lg border border-cg-error/30 bg-cg-error-subtle p-4 text-sm text-cg-error-dark">
+          <AlertTriangle className="h-4 w-4 mt-0.5 shrink-0" aria-hidden="true" />
+          We couldn&apos;t load communications for this case. Check your connection and select Refresh messages.
+        </div>
+      )}
+
       {isLoading ? (
-        <div className="flex items-center justify-center py-12">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-cg-sage-dark" />
+        <div className="flex items-center justify-center gap-3 py-12 text-muted-foreground" role="status">
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-cg-sage-dark" aria-hidden="true" />
+          Loading communications…
         </div>
       ) : (
         <>
@@ -288,10 +316,10 @@ export default function CommunicationsPage() {
                 <CardContent className="pt-4">
                   <div className="flex items-center justify-between">
                     <div>
-                      <p className="text-xs text-muted-foreground">Total Messages</p>
+                      <p className="text-sm text-muted-foreground">Total messages</p>
                       <p className="text-2xl font-bold">{stats.total_messages}</p>
                     </div>
-                    <MessageSquare className="h-8 w-8 text-muted-foreground opacity-50" />
+                    <MessageSquare className="h-8 w-8 text-muted-foreground opacity-50" aria-hidden="true" />
                   </div>
                 </CardContent>
               </Card>
@@ -300,10 +328,10 @@ export default function CommunicationsPage() {
                 <CardContent className="pt-4">
                   <div className="flex items-center justify-between">
                     <div>
-                      <p className="text-xs text-muted-foreground">Last 7 Days</p>
+                      <p className="text-sm text-muted-foreground">{stats.last_7_days != null ? "Last 7 days" : "Last 30 days"}</p>
                       <p className="text-2xl font-bold">{stats.last_7_days ?? stats.messages_last_30_days ?? 0}</p>
                     </div>
-                    <Calendar className="h-8 w-8 text-muted-foreground opacity-50" />
+                    <Calendar className="h-8 w-8 text-muted-foreground opacity-50" aria-hidden="true" />
                   </div>
                 </CardContent>
               </Card>
@@ -312,14 +340,16 @@ export default function CommunicationsPage() {
                 <CardContent className="pt-4">
                   <div className="flex items-center justify-between">
                     <div>
-                      <p className="text-xs text-muted-foreground">Flagged Messages</p>
+                      <p className="text-sm text-muted-foreground">
+                        {stats.flag_rate != null || stats.intervention_rate != null ? "ARIA flag rate" : "Flagged messages"}
+                      </p>
                       <p className="text-2xl font-bold">
                         {stats.flag_rate != null ? `${stats.flag_rate}%` :
                           stats.intervention_rate != null ? `${(stats.intervention_rate * 100).toFixed(1)}%` :
                             `${stats.flagged_messages ?? 0}`}
                       </p>
                     </div>
-                    <Bot className="h-8 w-8 text-muted-foreground opacity-50" />
+                    <Bot className="h-8 w-8 text-muted-foreground opacity-50" aria-hidden="true" />
                   </div>
                 </CardContent>
               </Card>
@@ -328,7 +358,7 @@ export default function CommunicationsPage() {
                 <CardContent className="pt-4">
                   <div className="flex items-center justify-between">
                     <div>
-                      <p className="text-xs text-muted-foreground">Activity Trend</p>
+                      <p className="text-sm text-muted-foreground">Message volume trend</p>
                       <div className="flex items-center gap-2 mt-1">
                         {getSentimentIcon(stats.recent_trend || stats.sentiment_trend || "stable")}
                         <span className="text-lg font-medium capitalize">
@@ -350,8 +380,8 @@ export default function CommunicationsPage() {
                 <Card>
                   <CardHeader className="pb-2">
                     <CardTitle className="text-sm font-medium flex items-center gap-2">
-                      <Users className="h-4 w-4" />
-                      Message Balance
+                      <Users className="h-4 w-4" aria-hidden="true" />
+                      Messages by parent
                     </CardTitle>
                   </CardHeader>
                   <CardContent>
@@ -365,7 +395,7 @@ export default function CommunicationsPage() {
                             </div>
                             <div className="h-2 bg-muted rounded-full overflow-hidden">
                               <div
-                                className="h-full bg-blue-500 rounded-full"
+                                className="h-full bg-cg-slate rounded-full"
                                 style={{
                                   width: `${stats.total_messages > 0 ? ((stats.messages_by_parent.parent_a ?? 0) / stats.total_messages) * 100 : 0}%`,
                                 }}
@@ -379,7 +409,7 @@ export default function CommunicationsPage() {
                             </div>
                             <div className="h-2 bg-muted rounded-full overflow-hidden">
                               <div
-                                className="h-full bg-[#3D8DB0] rounded-full"
+                                className="h-full bg-cg-sage rounded-full"
                                 style={{
                                   width: `${stats.total_messages > 0 ? ((stats.messages_by_parent.parent_b ?? 0) / stats.total_messages) * 100 : 0}%`,
                                 }}
@@ -397,7 +427,7 @@ export default function CommunicationsPage() {
                               </div>
                               <div className="h-2 bg-muted rounded-full overflow-hidden">
                                 <div
-                                  className={`h-full rounded-full ${index === 0 ? 'bg-blue-500' : 'bg-[#3D8DB0]'}`}
+                                  className={`h-full rounded-full ${index === 0 ? 'bg-cg-slate' : 'bg-cg-sage'}`}
                                   style={{
                                     width: `${stats.total_messages > 0 ? (count / stats.total_messages) * 100 : 0}%`,
                                   }}
@@ -417,10 +447,10 @@ export default function CommunicationsPage() {
                 <Card>
                   <CardHeader className="pb-2">
                     <CardTitle className="text-sm font-medium flex items-center gap-2">
-                      <AlertTriangle className="h-4 w-4" />
-                      Flag Categories
+                      <AlertTriangle className="h-4 w-4" aria-hidden="true" />
+                      Flag categories
                     </CardTitle>
-                    <CardDescription className="text-xs">
+                    <CardDescription className="text-sm">
                       Types of ARIA interventions
                     </CardDescription>
                   </CardHeader>
@@ -449,11 +479,11 @@ export default function CommunicationsPage() {
                 <Card>
                   <CardHeader className="pb-2">
                     <CardTitle className="text-sm font-medium flex items-center gap-2">
-                      <TrendingUp className="h-4 w-4" />
-                      Good Faith Scores
+                      <TrendingUp className="h-4 w-4" aria-hidden="true" />
+                      Good-faith scores
                     </CardTitle>
-                    <CardDescription className="text-xs">
-                      ARIA-assessed communication quality
+                    <CardDescription className="text-sm">
+                      Communication quality as scored by ARIA
                     </CardDescription>
                   </CardHeader>
                   <CardContent>
@@ -462,7 +492,7 @@ export default function CommunicationsPage() {
                         <div className="flex justify-between text-sm mb-1">
                           <span>Parent A</span>
                           <span className={`font-medium ${stats.good_faith_scores.parent_a >= 0.7 ? "text-cg-sage-dark" :
-                            stats.good_faith_scores.parent_a >= 0.4 ? "text-cg-amber-dark" : "text-red-600"
+                            stats.good_faith_scores.parent_a >= 0.4 ? "text-cg-amber-dark" : "text-cg-error"
                             }`}>
                             {Math.round(stats.good_faith_scores.parent_a * 100)}%
                           </span>
@@ -470,7 +500,7 @@ export default function CommunicationsPage() {
                         <div className="h-2 bg-muted rounded-full overflow-hidden">
                           <div
                             className={`h-full rounded-full ${stats.good_faith_scores.parent_a >= 0.7 ? "bg-cg-sage" :
-                              stats.good_faith_scores.parent_a >= 0.4 ? "bg-cg-amber" : "bg-red-500"
+                              stats.good_faith_scores.parent_a >= 0.4 ? "bg-cg-amber" : "bg-cg-error"
                               }`}
                             style={{ width: `${stats.good_faith_scores.parent_a * 100}%` }}
                           />
@@ -480,7 +510,7 @@ export default function CommunicationsPage() {
                         <div className="flex justify-between text-sm mb-1">
                           <span>Parent B</span>
                           <span className={`font-medium ${stats.good_faith_scores.parent_b >= 0.7 ? "text-cg-sage-dark" :
-                            stats.good_faith_scores.parent_b >= 0.4 ? "text-cg-amber-dark" : "text-red-600"
+                            stats.good_faith_scores.parent_b >= 0.4 ? "text-cg-amber-dark" : "text-cg-error"
                             }`}>
                             {Math.round(stats.good_faith_scores.parent_b * 100)}%
                           </span>
@@ -488,7 +518,7 @@ export default function CommunicationsPage() {
                         <div className="h-2 bg-muted rounded-full overflow-hidden">
                           <div
                             className={`h-full rounded-full ${stats.good_faith_scores.parent_b >= 0.7 ? "bg-cg-sage" :
-                              stats.good_faith_scores.parent_b >= 0.4 ? "bg-cg-amber" : "bg-red-500"
+                              stats.good_faith_scores.parent_b >= 0.4 ? "bg-cg-amber" : "bg-cg-error"
                               }`}
                             style={{ width: `${stats.good_faith_scores.parent_b * 100}%` }}
                           />
@@ -504,10 +534,10 @@ export default function CommunicationsPage() {
                 <Card>
                   <CardHeader className="pb-2">
                     <CardTitle className="text-sm font-medium flex items-center gap-2">
-                      <BarChart3 className="h-4 w-4" />
-                      Discussion Topics
+                      <BarChart3 className="h-4 w-4" aria-hidden="true" />
+                      Discussion topics
                     </CardTitle>
-                    <CardDescription className="text-xs">
+                    <CardDescription className="text-sm">
                       Most frequent message categories
                     </CardDescription>
                   </CardHeader>
@@ -536,15 +566,21 @@ export default function CommunicationsPage() {
                 <Card className="md:col-span-2">
                   <CardHeader className="pb-2">
                     <CardTitle className="text-sm font-medium flex items-center gap-2">
-                      <TrendingUp className="h-4 w-4" />
-                      Message Frequency Trend
+                      <TrendingUp className="h-4 w-4" aria-hidden="true" />
+                      Messages per week
                     </CardTitle>
-                    <CardDescription className="text-xs">
+                    <CardDescription className="text-sm">
                       Weekly message volume over time
                     </CardDescription>
                   </CardHeader>
                   <CardContent>
-                    <div className="flex items-end justify-between gap-1 h-24">
+                    <div
+                      className="flex items-end justify-between gap-1 h-24"
+                      role="img"
+                      aria-label={stats.weekly_message_counts
+                        .map((w) => `${w.week}: ${w.count} messages, ${w.flagged} flagged`)
+                        .join("; ")}
+                    >
                       {stats.weekly_message_counts.map((week, index) => {
                         const maxCount = Math.max(...stats.weekly_message_counts!.map(w => w.count));
                         const height = maxCount > 0 ? (week.count / maxCount) * 100 : 0;
@@ -558,25 +594,25 @@ export default function CommunicationsPage() {
                                 style={{ height: `${height}%` }}
                               >
                                 <div
-                                  className="w-full bg-[#F7B84D] rounded-t absolute bottom-0"
+                                  className="w-full bg-cg-amber-bright rounded-t absolute bottom-0"
                                   style={{ height: `${flaggedHeight}%` }}
                                 />
                               </div>
                             </div>
-                            <span className="text-[10px] text-muted-foreground mt-1 truncate w-full text-center">
+                            <span className="text-xs text-muted-foreground mt-1 truncate w-full text-center" aria-hidden="true">
                               {week.week}
                             </span>
                           </div>
                         );
                       })}
                     </div>
-                    <div className="flex items-center justify-center gap-4 mt-3 text-xs">
+                    <div className="flex items-center justify-center gap-4 mt-3 text-sm" aria-hidden="true">
                       <div className="flex items-center gap-1">
                         <div className="w-3 h-3 bg-cg-slate-tint rounded" />
                         <span className="text-muted-foreground">Total</span>
                       </div>
                       <div className="flex items-center gap-1">
-                        <div className="w-3 h-3 bg-[#F7B84D] rounded" />
+                        <div className="w-3 h-3 bg-cg-amber-bright rounded" />
                         <span className="text-muted-foreground">Flagged</span>
                       </div>
                     </div>
@@ -597,13 +633,15 @@ export default function CommunicationsPage() {
                 <ScrollArea className="h-[500px]">
                   <div className="p-2 space-y-1">
                     {threads.length === 0 ? (
-                      <p className="text-sm text-muted-foreground text-center py-4">
-                        No message threads found
+                      <p className="text-sm text-muted-foreground text-center py-4 px-2">
+                        No message threads yet. Threads appear here when the parents start messaging.
                       </p>
                     ) : (
                       threads.map((thread) => (
                         <button
                           key={thread.id}
+                          type="button"
+                          aria-pressed={selectedThread === thread.id}
                           onClick={() => setSelectedThread(thread.id)}
                           className={`w-full p-3 rounded-lg text-left transition-colors ${selectedThread === thread.id
                             ? "bg-cg-slate-tint border border-cg-slate-tint"
@@ -615,15 +653,15 @@ export default function CommunicationsPage() {
                               {thread.subject || "General"}
                             </span>
                             {thread.has_interventions && (
-                              <Bot className="h-3.5 w-3.5 text-cg-amber" />
+                              <Bot className="h-3.5 w-3.5 text-cg-amber" aria-label="Includes ARIA interventions" />
                             )}
                           </div>
-                          <div className="flex items-center justify-between">
+                          <div className="flex flex-col gap-0.5">
                             <span className="text-xs text-muted-foreground">
-                              {thread.message_count} messages
+                              {thread.message_count} {thread.message_count === 1 ? "message" : "messages"}
                             </span>
                             <span className="text-xs text-muted-foreground">
-                              {thread.last_message_at ? formatTime(thread.last_message_at) : 'N/A'}
+                              {thread.last_message_at ? `Last message ${formatTime(thread.last_message_at)}` : "No messages yet"}
                             </span>
                           </div>
                         </button>
@@ -637,27 +675,39 @@ export default function CommunicationsPage() {
             {/* Messages */}
             <Card className="lg:col-span-3">
               <CardHeader className="pb-2 border-b">
-                <div className="flex flex-col sm:flex-row gap-3">
-                  <div className="relative flex-1">
-                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                    <Input
-                      placeholder="Search messages..."
-                      value={searchQuery}
-                      onChange={(e) => setSearchQuery(e.target.value)}
-                      className="pl-9"
-                    />
+                <div className="flex flex-col sm:flex-row sm:items-end gap-3">
+                  <div className="flex-1">
+                    <label htmlFor="comms-search" className="block text-sm font-medium text-foreground mb-1.5">
+                      Search messages
+                    </label>
+                    <div className="relative">
+                      <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" aria-hidden="true" />
+                      <Input
+                        id="comms-search"
+                        type="search"
+                        placeholder="Words in the message"
+                        value={searchQuery}
+                        onChange={(e) => setSearchQuery(e.target.value)}
+                        className="pl-9"
+                      />
+                    </div>
                   </div>
-                  <Select value={filterType} onValueChange={(v: any) => setFilterType(v)}>
-                    <SelectTrigger className="w-[160px]">
-                      <Filter className="h-4 w-4 mr-2" />
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="all">All Messages</SelectItem>
-                      <SelectItem value="flagged">Flagged Only</SelectItem>
-                      <SelectItem value="rewritten">Rewritten Only</SelectItem>
-                    </SelectContent>
-                  </Select>
+                  <div>
+                    <label htmlFor="comms-filter" className="block text-sm font-medium text-foreground mb-1.5">
+                      Show
+                    </label>
+                    <Select value={filterType} onValueChange={(v) => setFilterType(v as typeof filterType)}>
+                      <SelectTrigger id="comms-filter" className="w-[180px]">
+                        <Filter className="h-4 w-4 mr-2" aria-hidden="true" />
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="all">All messages</SelectItem>
+                        <SelectItem value="flagged">Flagged only</SelectItem>
+                        <SelectItem value="rewritten">Rewritten only</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
                 </div>
               </CardHeader>
               <CardContent className="p-0">
@@ -665,16 +715,36 @@ export default function CommunicationsPage() {
                   <div className="p-4 space-y-4">
                     {filteredMessages.length === 0 ? (
                       <div className="text-center py-8 text-muted-foreground">
-                        <MessageSquare className="h-12 w-12 mx-auto mb-3 opacity-50" />
-                        <p>No messages to display</p>
+                        <MessageSquare className="h-12 w-12 mx-auto mb-3 opacity-50" aria-hidden="true" />
+                        {messages.length > 0 ? (
+                          <>
+                            <p>No messages match this search or filter.</p>
+                            <Button
+                              variant="outline"
+                              className="mt-3"
+                              onClick={() => {
+                                setSearchQuery("");
+                                setFilterType("all");
+                              }}
+                            >
+                              Clear search and filter
+                            </Button>
+                          </>
+                        ) : (
+                          <p>
+                            {selectedThread
+                              ? "No messages in this thread yet. Messages between the parents appear here as they are sent."
+                              : "Select a thread to read its messages."}
+                          </p>
+                        )}
                       </div>
                     ) : (
                       filteredMessages.map((message) => (
                         <div
                           key={message.id}
                           className={`p-4 rounded-lg border ${message.sender_role === "parent_a"
-                            ? "border-l-4 border-l-blue-500 bg-blue-50/50"
-                            : "border-l-4 border-l-[#3D8DB0] bg-cg-slate-tint/50"
+                            ? "border-l-4 border-l-cg-slate bg-cg-slate-subtle/40"
+                            : "border-l-4 border-l-cg-sage bg-cg-sage-subtle/40"
                             }`}
                         >
                           <div className="flex items-start justify-between mb-2">
@@ -683,28 +753,28 @@ export default function CommunicationsPage() {
                                 variant="outline"
                                 className={
                                   message.sender_role === "parent_a"
-                                    ? "border-blue-300 text-blue-700"
-                                    : "border-[#9BCADF] text-cg-slate-dark"
+                                    ? "border-cg-slate text-cg-slate-dark"
+                                    : "border-cg-sage text-cg-sage-dark"
                                 }
                               >
                                 {message.sender_name}
                               </Badge>
                               {message.was_flagged && (
-                                <Badge className="bg-cg-amber-subtle text-[#8F5E14]">
-                                  <AlertTriangle className="h-3 w-3 mr-1" />
+                                <Badge className="bg-cg-amber-subtle text-cg-amber-dark">
+                                  <AlertTriangle className="h-3 w-3 mr-1" aria-hidden="true" />
                                   {message.flag_category || "Flagged"}
                                 </Badge>
                               )}
                               {message.was_rewritten && (
                                 <Badge className="bg-cg-slate-subtle text-cg-slate-dark">
-                                  <Bot className="h-3 w-3 mr-1" />
-                                  ARIA Rewritten
+                                  <Bot className="h-3 w-3 mr-1" aria-hidden="true" />
+                                  Rewritten with ARIA
                                 </Badge>
                               )}
                             </div>
-                            <span className="text-xs text-muted-foreground">
+                            <time dateTime={message.sent_at} className="text-sm text-muted-foreground">
                               {formatTime(message.sent_at)}
-                            </span>
+                            </time>
                           </div>
 
                           <p className="text-sm whitespace-pre-wrap">{message.content}</p>
@@ -718,18 +788,18 @@ export default function CommunicationsPage() {
                                   href={att.url}
                                   target="_blank"
                                   rel="noopener noreferrer"
-                                  className="flex items-center p-2 bg-background/50 border rounded-md hover:bg-background transition-colors group"
+                                  className="flex items-center min-h-11 p-2 bg-white border rounded-md hover:bg-muted transition-colors"
                                 >
-                                  <div className="h-8 w-8 bg-muted rounded flex items-center justify-center mr-2 text-muted-foreground group-hover:text-primary">
+                                  <span className="mr-2 text-muted-foreground" aria-hidden="true">
                                     {att.file_type.startsWith("image/") ? (
                                       <ImageIcon className="h-4 w-4" />
                                     ) : (
                                       <FileIcon className="h-4 w-4" />
                                     )}
-                                  </div>
+                                  </span>
                                   <div className="flex-1 min-w-0">
-                                    <p className="text-xs font-medium truncate">{att.filename}</p>
-                                    <span className="text-[10px] text-muted-foreground uppercase">
+                                    <p className="text-sm font-medium truncate">{att.filename}</p>
+                                    <span className="text-xs text-muted-foreground uppercase">
                                       {att.file_type.split("/")[1] || "FILE"}
                                     </span>
                                   </div>
@@ -744,26 +814,26 @@ export default function CommunicationsPage() {
                               onOpenChange={() => toggleMessageExpand(message.id)}
                             >
                               <CollapsibleTrigger asChild>
-                                <Button variant="ghost" size="sm" className="mt-2 text-xs">
+                                <Button variant="ghost" size="sm" className="mt-2">
                                   {expandedMessages.has(message.id) ? (
                                     <>
-                                      <ChevronUp className="h-3 w-3 mr-1" />
-                                      Hide Original
+                                      <ChevronUp className="h-3 w-3 mr-1" aria-hidden="true" />
+                                      Hide original wording
                                     </>
                                   ) : (
                                     <>
-                                      <ChevronDown className="h-3 w-3 mr-1" />
-                                      Show Original
+                                      <ChevronDown className="h-3 w-3 mr-1" aria-hidden="true" />
+                                      Show original wording
                                     </>
                                   )}
                                 </Button>
                               </CollapsibleTrigger>
                               <CollapsibleContent>
-                                <div className="mt-2 p-3 bg-red-50 border border-red-200 rounded-lg">
-                                  <p className="text-xs text-red-600 font-medium mb-1">
-                                    Original (before ARIA)
+                                <div className="mt-2 p-3 bg-muted border border-border rounded-lg">
+                                  <p className="text-sm text-muted-foreground font-medium mb-1">
+                                    Original wording, before the ARIA rewrite
                                   </p>
-                                  <p className="text-sm text-red-800 whitespace-pre-wrap">
+                                  <p className="text-sm text-foreground whitespace-pre-wrap">
                                     {message.original_content}
                                   </p>
                                 </div>

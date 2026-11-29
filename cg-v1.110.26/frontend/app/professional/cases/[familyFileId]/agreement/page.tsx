@@ -9,12 +9,9 @@ import {
   CheckCircle2,
   Clock,
   AlertCircle,
-  ChevronDown,
-  ChevronUp,
   History,
   Users,
   Scale,
-  Shield,
   Handshake,
   Download,
   Sparkles,
@@ -25,7 +22,7 @@ import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { Card, CardHeader, CardTitle, CardContent, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Accordion,
@@ -62,7 +59,7 @@ interface AgreementSection {
   section_title: string;
   section_type: string;
   content: string;
-  structured_data?: any;
+  structured_data?: Record<string, unknown>;
   is_completed: boolean;
   compliance_score?: number;
 }
@@ -93,11 +90,91 @@ interface AgreementVersion {
   respondent_approved: boolean;
 }
 
+/** Normalised compliance figures, all 0-100. */
 interface ComplianceMetrics {
-  overall_compliance: number;
-  parent_a_compliance: number;
-  parent_b_compliance: number;
-  section_compliance: Record<string, number>;
+  overall: number;
+  parent_a: number;
+  parent_b: number;
+}
+
+/** Shape returned by GET /professional/cases/{id}/compliance (rates 0-100 per ADR-001). */
+interface ComplianceDashboardResponse {
+  overall_score?: number;
+  exchange_compliance?: {
+    by_parent?: {
+      parent_a?: { on_time?: number };
+      parent_b?: { on_time?: number };
+    };
+  };
+}
+
+interface AgreementPageData {
+  agreement: Agreement | null;
+  versions: AgreementVersion[];
+  quickAccords: QuickAccord[];
+  compliance: ComplianceMetrics | null;
+}
+
+const authHeaders = (token: string) => ({ Authorization: `Bearer ${token}` });
+
+/** Full date for professional surfaces, e.g. "March 4, 2026". */
+function formatDate(value: string): string {
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return "date not recorded";
+  return d.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
+}
+
+async function loadAgreementPageData(token: string, familyFileId: string): Promise<AgreementPageData> {
+  const result: AgreementPageData = { agreement: null, versions: [], quickAccords: [], compliance: null };
+
+  // Fetch active agreement for the case
+  const agreementResponse = await fetch(`${API_BASE}/api/v1/agreements/family-file/${familyFileId}`, {
+    headers: authHeaders(token),
+  });
+  if (agreementResponse.ok) {
+    const data = await agreementResponse.json();
+    // Get the active agreement or the most recent one
+    const activeAgreement: Agreement | undefined = Array.isArray(data)
+      ? data.find((a: Agreement) => a.status === "active") || data[0]
+      : data;
+    result.agreement = activeAgreement ?? null;
+
+    if (activeAgreement?.id) {
+      const versionsResponse = await fetch(`${API_BASE}/api/v1/agreements/${activeAgreement.id}/versions`, {
+        headers: authHeaders(token),
+      });
+      if (versionsResponse.ok) {
+        result.versions = await versionsResponse.json();
+      }
+    }
+  }
+
+  // Fetch QuickAccords
+  const accordsResponse = await fetch(`${API_BASE}/api/v1/quick-accords/family-file/${familyFileId}`, {
+    headers: authHeaders(token),
+  });
+  if (accordsResponse.ok) {
+    result.quickAccords = await accordsResponse.json();
+  }
+
+  // Fetch compliance metrics. The endpoint returns the compliance dashboard
+  // (overall_score, exchange_compliance.by_parent...), not top-level
+  // overall/parent fields, so normalise it here.
+  const complianceResponse = await fetch(`${API_BASE}/api/v1/professional/cases/${familyFileId}/compliance`, {
+    headers: authHeaders(token),
+  });
+  if (complianceResponse.ok) {
+    const c: ComplianceDashboardResponse = await complianceResponse.json();
+    if (typeof c.overall_score === "number") {
+      result.compliance = {
+        overall: c.overall_score,
+        parent_a: c.exchange_compliance?.by_parent?.parent_a?.on_time ?? 0,
+        parent_b: c.exchange_compliance?.by_parent?.parent_b?.on_time ?? 0,
+      };
+    }
+  }
+
+  return result;
 }
 
 interface QuickSummary {
@@ -127,111 +204,74 @@ export default function CaseAgreementPage() {
   const [activeTab, setActiveTab] = useState("agreement");
   const [viewMode, setViewMode] = useState<"sections" | "full">("sections");
 
+  const [loadError, setLoadError] = useState(false);
+
   useEffect(() => {
-    fetchAgreementData();
-  }, [familyFileId, token]);
-
-  const fetchAgreementData = async () => {
     if (!token || !familyFileId) return;
+    let alive = true;
+    loadAgreementPageData(token, familyFileId)
+      .then((data) => {
+        if (!alive) return;
+        setAgreement(data.agreement);
+        setVersions(data.versions);
+        setQuickAccords(data.quickAccords);
+        setCompliance(data.compliance);
+        setLoadError(false);
 
-    setIsLoading(true);
-    try {
-      // Fetch active agreement for the case
-      const agreementResponse = await fetch(
-        `${API_BASE}/api/v1/agreements/family-file/${familyFileId}`,
-        {
-          headers: { Authorization: `Bearer ${token}` },
-        }
-      );
-
-      if (agreementResponse.ok) {
-        const data = await agreementResponse.json();
-        // Get the active agreement or the most recent one
-        const activeAgreement = Array.isArray(data)
-          ? data.find((a: Agreement) => a.status === "active") || data[0]
-          : data;
-        setAgreement(activeAgreement);
-
-        // Fetch AI Summary
-        if (activeAgreement?.id) {
+        // ARIA summary loads separately so the page is not held up by it.
+        if (data.agreement?.id) {
           setIsSummaryLoading(true);
-          fetch(`${API_BASE}/api/v1/agreements/${activeAgreement.id}/quick-summary`, {
-            headers: { Authorization: `Bearer ${token}` },
+          fetch(`${API_BASE}/api/v1/agreements/${data.agreement.id}/quick-summary`, {
+            headers: authHeaders(token),
           })
-            .then(res => res.json())
-            .then(data => setSummary(data))
-            .catch(err => console.error("Error fetching summary:", err))
-            .finally(() => setIsSummaryLoading(false));
-
-          // Fetch versions
-          const versionsResponse = await fetch(
-            `${API_BASE}/api/v1/agreements/${activeAgreement.id}/versions`,
-            {
-              headers: { Authorization: `Bearer ${token}` },
-            }
-          );
-          if (versionsResponse.ok) {
-            setVersions(await versionsResponse.json());
-          }
+            .then((res) => (res.ok ? res.json() : null))
+            .then((summaryData: QuickSummary | null) => {
+              if (alive && summaryData) setSummary(summaryData);
+            })
+            .catch((err) => console.error("Error fetching summary:", err))
+            .finally(() => {
+              if (alive) setIsSummaryLoading(false);
+            });
         }
-      }
-
-      // Fetch QuickAccords
-      const accordsResponse = await fetch(
-        `${API_BASE}/api/v1/quick-accords/family-file/${familyFileId}`,
-        {
-          headers: { Authorization: `Bearer ${token}` },
-        }
-      );
-
-      if (accordsResponse.ok) {
-        setQuickAccords(await accordsResponse.json());
-      }
-
-      // Fetch compliance metrics
-      const complianceResponse = await fetch(
-        `${API_BASE}/api/v1/professional/cases/${familyFileId}/compliance`,
-        {
-          headers: { Authorization: `Bearer ${token}` },
-        }
-      );
-
-      if (complianceResponse.ok) {
-        const complianceData = await complianceResponse.json();
-        setCompliance(complianceData);
-      }
-    } catch (error) {
-      console.error("Error fetching agreement data:", error);
-    } finally {
-      setIsLoading(false);
-    }
-  };
+      })
+      .catch((error) => {
+        console.error("Error fetching agreement data:", error);
+        if (alive) setLoadError(true);
+      })
+      .finally(() => {
+        if (alive) setIsLoading(false);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [familyFileId, token]);
 
   const getStatusBadge = (status: string) => {
     const statusConfig: Record<string, { color: string; icon: typeof CheckCircle2 }> = {
-      active: { color: "bg-cg-sage-subtle text-[#236E59]", icon: CheckCircle2 },
-      pending_approval: { color: "bg-cg-amber-subtle text-[#8F5E14]", icon: Clock },
-      draft: { color: "bg-gray-100 text-gray-800", icon: FileText },
-      superseded: { color: "bg-slate-100 text-slate-800", icon: History },
-      completed: { color: "bg-blue-100 text-blue-800", icon: CheckCircle2 },
-      revoked: { color: "bg-red-100 text-red-800", icon: AlertCircle },
-      expired: { color: "bg-cg-amber-subtle text-[#8F5E14]", icon: AlertCircle },
+      active: { color: "bg-cg-sage-subtle text-cg-sage-dark", icon: CheckCircle2 },
+      pending_approval: { color: "bg-cg-amber-subtle text-cg-amber-dark", icon: Clock },
+      draft: { color: "bg-muted text-foreground", icon: FileText },
+      superseded: { color: "bg-muted text-muted-foreground", icon: History },
+      completed: { color: "bg-cg-slate-subtle text-cg-slate-dark", icon: CheckCircle2 },
+      revoked: { color: "bg-cg-error-subtle text-cg-error-dark", icon: AlertCircle },
+      expired: { color: "bg-cg-amber-subtle text-cg-amber-dark", icon: AlertCircle },
     };
     const config = statusConfig[status] || statusConfig.draft;
     const Icon = config.icon;
 
     return (
       <Badge className={config.color}>
-        <Icon className="h-3 w-3 mr-1" />
-        {status.replace("_", " ").replace(/\b\w/g, (c) => c.toUpperCase())}
+        <Icon className="h-3 w-3 mr-1" aria-hidden="true" />
+        {status.replace(/_/g, " ").replace(/^\w/, (c) => c.toUpperCase())}
       </Badge>
     );
   };
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center min-h-[50vh]">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-cg-sage-dark" />
+      <div className="flex items-center justify-center gap-3 min-h-[50vh] text-muted-foreground" role="status">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-cg-sage-dark" aria-hidden="true" />
+        Loading agreement…
       </div>
     );
   }
@@ -243,32 +283,40 @@ export default function CaseAgreementPage() {
         href={`/professional/cases/${familyFileId}`}
         className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
       >
-        <ArrowLeft className="h-4 w-4" />
-        Back to Case
+        <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+        Back to case
       </Link>
 
       {/* Header */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div className="flex items-center gap-4">
-          <div className="p-4 bg-slate-100 text-slate-600 rounded-xl">
-            <FileText className="h-8 w-8" />
-          </div>
+          <FileText className="h-8 w-8 text-muted-foreground" aria-hidden="true" />
           <div>
-            <h1 className="text-2xl font-bold text-foreground">Custody Agreement</h1>
+            <h1 className="text-2xl font-bold text-foreground">Custody agreement</h1>
             <p className="text-muted-foreground">
-              Agreement sections, compliance, and QuickAccords
+              Agreement sections, compliance and QuickAccords
             </p>
           </div>
         </div>
         {agreement?.pdf_url && (
-          <Button variant="outline" asChild>
-            <a href={agreement.pdf_url} target="_blank" rel="noopener noreferrer">
-              <Download className="h-4 w-4 mr-2" />
-              Download PDF
-            </a>
-          </Button>
+          <a
+            href={agreement.pdf_url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={buttonVariants({ variant: "outline" })}
+          >
+            <Download className="h-4 w-4" aria-hidden="true" />
+            Download agreement PDF
+          </a>
         )}
       </div>
+
+      {loadError && (
+        <div role="alert" className="flex items-start gap-2 rounded-lg border border-cg-error/30 bg-cg-error-subtle p-4 text-sm text-cg-error-dark">
+          <AlertCircle className="h-4 w-4 mt-0.5 shrink-0" aria-hidden="true" />
+          We couldn&apos;t load this agreement. Check your connection and reload the page.
+        </div>
+      )}
 
       {/* Compliance Overview */}
       {compliance && (
@@ -276,38 +324,38 @@ export default function CaseAgreementPage() {
           <Card>
             <CardContent className="pt-4">
               <div className="flex items-center justify-between mb-2">
-                <span className="text-sm text-muted-foreground">Overall Compliance</span>
+                <span className="text-sm text-muted-foreground">Overall compliance</span>
                 <span className="text-lg font-bold">
-                  {Math.round(compliance.overall_compliance * 100)}%
+                  {Math.round(compliance.overall)}%
                 </span>
               </div>
-              <Progress value={compliance.overall_compliance * 100} className="h-2" />
+              <Progress value={compliance.overall} className="h-2" />
             </CardContent>
           </Card>
           <Card>
             <CardContent className="pt-4">
               <div className="flex items-center justify-between mb-2">
                 <span className="text-sm text-muted-foreground flex items-center gap-1">
-                  <Users className="h-4 w-4" /> Parent A
+                  <Users className="h-4 w-4" aria-hidden="true" /> Parent A on-time handoffs
                 </span>
-                <span className="text-lg font-bold text-blue-600">
-                  {Math.round(compliance.parent_a_compliance * 100)}%
+                <span className="text-lg font-bold text-cg-slate-dark">
+                  {Math.round(compliance.parent_a)}%
                 </span>
               </div>
-              <Progress value={compliance.parent_a_compliance * 100} className="h-2 bg-blue-100" />
+              <Progress value={compliance.parent_a} className="h-2 bg-cg-slate-subtle" />
             </CardContent>
           </Card>
           <Card>
             <CardContent className="pt-4">
               <div className="flex items-center justify-between mb-2">
                 <span className="text-sm text-muted-foreground flex items-center gap-1">
-                  <Users className="h-4 w-4" /> Parent B
+                  <Users className="h-4 w-4" aria-hidden="true" /> Parent B on-time handoffs
                 </span>
                 <span className="text-lg font-bold text-cg-sage-dark">
-                  {Math.round(compliance.parent_b_compliance * 100)}%
+                  {Math.round(compliance.parent_b)}%
                 </span>
               </div>
-              <Progress value={compliance.parent_b_compliance * 100} className="h-2 bg-cg-sage-subtle" />
+              <Progress value={compliance.parent_b} className="h-2 bg-cg-sage-subtle" />
             </CardContent>
           </Card>
         </div>
@@ -317,11 +365,11 @@ export default function CaseAgreementPage() {
       <Tabs value={activeTab} onValueChange={setActiveTab}>
         <TabsList>
           <TabsTrigger value="agreement" className="flex items-center gap-2">
-            <FileText className="h-4 w-4" />
+            <FileText className="h-4 w-4" aria-hidden="true" />
             SharedCare Agreement
           </TabsTrigger>
           <TabsTrigger value="quickaccords" className="flex items-center gap-2">
-            <Handshake className="h-4 w-4" />
+            <Handshake className="h-4 w-4" aria-hidden="true" />
             QuickAccords
             {quickAccords.length > 0 && (
               <Badge variant="secondary" className="ml-1">
@@ -330,8 +378,8 @@ export default function CaseAgreementPage() {
             )}
           </TabsTrigger>
           <TabsTrigger value="versions" className="flex items-center gap-2">
-            <History className="h-4 w-4" />
-            Version History
+            <History className="h-4 w-4" aria-hidden="true" />
+            Version history
           </TabsTrigger>
         </TabsList>
 
@@ -354,8 +402,8 @@ export default function CaseAgreementPage() {
                     </div>
                     {agreement.court_ordered && (
                       <Badge variant="outline" className="bg-cg-slate-tint text-cg-slate-dark border-cg-slate-tint">
-                        <Scale className="h-3 w-3 mr-1" />
-                        Court Ordered
+                        <Scale className="h-3 w-3 mr-1" aria-hidden="true" />
+                        Court-ordered
                       </Badge>
                     )}
                   </div>
@@ -363,42 +411,42 @@ export default function CaseAgreementPage() {
                 <CardContent>
                   <div className="grid md:grid-cols-2 gap-4">
                     {/* Approval Status */}
-                    <div className="p-3 bg-blue-50 rounded-lg">
-                      <p className="text-sm font-medium text-blue-800 mb-1">Petitioner Approval</p>
+                    <div className="p-3 bg-cg-slate-subtle rounded-lg">
+                      <p className="text-sm font-medium text-cg-slate-dark mb-1">Petitioner approval</p>
                       {agreement.petitioner_approved ? (
-                        <p className="text-sm text-blue-700 flex items-center gap-1">
-                          <CheckCircle2 className="h-4 w-4" />
+                        <p className="text-sm text-cg-slate-dark flex items-center gap-1">
+                          <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
                           Approved {agreement.petitioner_approved_at &&
-                            `on ${new Date(agreement.petitioner_approved_at).toLocaleDateString()}`}
+                            `on ${formatDate(agreement.petitioner_approved_at)}`}
                         </p>
                       ) : (
-                        <p className="text-sm text-blue-700 flex items-center gap-1">
-                          <Clock className="h-4 w-4" />
-                          Pending
+                        <p className="text-sm text-cg-slate-dark flex items-center gap-1">
+                          <Clock className="h-4 w-4" aria-hidden="true" />
+                          Not yet approved
                         </p>
                       )}
                     </div>
                     <div className="p-3 bg-cg-sage-subtle rounded-lg">
-                      <p className="text-sm font-medium text-[#236E59] mb-1">Respondent Approval</p>
+                      <p className="text-sm font-medium text-cg-sage-dark mb-1">Respondent approval</p>
                       {agreement.respondent_approved ? (
                         <p className="text-sm text-cg-sage-dark flex items-center gap-1">
-                          <CheckCircle2 className="h-4 w-4" />
+                          <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
                           Approved {agreement.respondent_approved_at &&
-                            `on ${new Date(agreement.respondent_approved_at).toLocaleDateString()}`}
+                            `on ${formatDate(agreement.respondent_approved_at)}`}
                         </p>
                       ) : (
                         <p className="text-sm text-cg-sage-dark flex items-center gap-1">
-                          <Clock className="h-4 w-4" />
-                          Pending
+                          <Clock className="h-4 w-4" aria-hidden="true" />
+                          Not yet approved
                         </p>
                       )}
                     </div>
                   </div>
                   {agreement.effective_date && (
                     <p className="text-sm text-muted-foreground mt-4">
-                      Effective: {new Date(agreement.effective_date).toLocaleDateString()}
+                      Effective {formatDate(agreement.effective_date)}
                       {agreement.expiration_date &&
-                        ` - Expires: ${new Date(agreement.expiration_date).toLocaleDateString()}`}
+                        ` · Expires ${formatDate(agreement.expiration_date)}`}
                     </p>
                   )}
                 </CardContent>
@@ -407,29 +455,27 @@ export default function CaseAgreementPage() {
               {/* AI Quick Summary */}
               {(isSummaryLoading || summary) && (
                 <Card className="border-cg-slate-subtle bg-cg-slate-tint/30 overflow-hidden mt-6">
-                  <CardHeader className="pb-3 border-b border-cg-slate-subtle/50 bg-white/50">
+                  <CardHeader className="pb-3 border-b border-cg-slate-subtle/50 bg-white">
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2">
-                        <div className="p-1.5 bg-cg-slate-subtle text-cg-slate rounded-md">
-                          <Sparkles className="h-4 w-4" />
-                        </div>
+                        <Sparkles className="h-4 w-4 text-cg-slate" aria-hidden="true" />
                         <div>
-                          <CardTitle className="text-base">AI Agreement Summary</CardTitle>
-                          <CardDescription className="text-xs">Plain-English breakdown by ARIA</CardDescription>
+                          <CardTitle className="text-base">Agreement summary</CardTitle>
+                          <CardDescription className="text-sm">Plain-language summary written by ARIA. The agreement text below is the record.</CardDescription>
                         </div>
                       </div>
                     </div>
                   </CardHeader>
                   <CardContent className="pt-6 space-y-6">
                     {isSummaryLoading ? (
-                      <div className="space-y-4 animate-pulse">
+                      <div className="space-y-4 animate-pulse" role="status" aria-label="Loading agreement summary">
                         <div className="h-4 bg-cg-slate-subtle rounded w-3/4"></div>
                         <div className="h-4 bg-cg-slate-subtle rounded w-5/6"></div>
                         <div className="h-4 bg-cg-slate-subtle rounded w-1/2"></div>
                       </div>
                     ) : (
                       <>
-                        <div className="prose prose-sm max-w-none text-slate-700 leading-relaxed">
+                        <div className="prose prose-sm max-w-none text-foreground leading-relaxed">
                           <ReactMarkdown remarkPlugins={[remarkGfm]}>
                             {summary?.summary || ""}
                           </ReactMarkdown>
@@ -438,8 +484,8 @@ export default function CaseAgreementPage() {
                         {summary?.key_points && summary.key_points.length > 0 && (
                           <div className="grid sm:grid-cols-2 gap-3 pt-4 border-t border-cg-slate-subtle/50">
                             {summary.key_points.map((point, idx) => (
-                              <div key={idx} className="flex items-start gap-2 text-sm text-slate-600">
-                                <div className="mt-1 w-1.5 h-1.5 rounded-full bg-cg-slate-light shrink-0" />
+                              <div key={idx} className="flex items-start gap-2 text-sm text-muted-foreground">
+                                <div className="mt-1 w-1.5 h-1.5 rounded-full bg-cg-slate-light shrink-0" aria-hidden="true" />
                                 <ReactMarkdown remarkPlugins={[remarkGfm]}>{point}</ReactMarkdown>
                               </div>
                             ))}
@@ -453,25 +499,27 @@ export default function CaseAgreementPage() {
 
               {/* Agreement Sections Header with Toggle */}
               <div className="flex items-center justify-between pt-4">
-                <h3 className="text-lg font-bold text-slate-900">Agreement Provisions</h3>
-                <div className="flex bg-slate-100 p-1 rounded-lg border border-slate-200">
+                <h3 className="text-lg font-bold text-foreground">Agreement provisions</h3>
+                <div className="flex bg-muted p-1 rounded-lg border border-border" role="group" aria-label="Agreement view">
                   <Button
                     variant={viewMode === "sections" ? "secondary" : "ghost"}
                     size="sm"
-                    className="h-8 px-3 text-xs gap-2"
+                    className="px-3 gap-2"
+                    aria-pressed={viewMode === "sections"}
                     onClick={() => setViewMode("sections")}
                   >
-                    <LayoutList className="h-3.5 w-3.5" />
-                    Explorer
+                    <LayoutList className="h-3.5 w-3.5" aria-hidden="true" />
+                    Show by section
                   </Button>
                   <Button
                     variant={viewMode === "full" ? "secondary" : "ghost"}
                     size="sm"
-                    className="h-8 px-3 text-xs gap-2"
+                    className="px-3 gap-2"
+                    aria-pressed={viewMode === "full"}
                     onClick={() => setViewMode("full")}
                   >
-                    <List className="h-3.5 w-3.5" />
-                    Full Text
+                    <List className="h-3.5 w-3.5" aria-hidden="true" />
+                    Show full text
                   </Button>
                 </div>
               </div>
@@ -480,7 +528,7 @@ export default function CaseAgreementPage() {
               {agreement.sections && agreement.sections.length > 0 ? (
                 viewMode === "sections" ? (
                   <Accordion type="multiple" className="space-y-2">
-                    {agreement.sections
+                    {[...agreement.sections]
                       .sort((a, b) => (Number(a.section_number) || 0) - (Number(b.section_number) || 0))
                       .map((section) => (
                         <AccordionItem
@@ -490,13 +538,13 @@ export default function CaseAgreementPage() {
                         >
                           <AccordionTrigger className="hover:no-underline">
                             <div className="flex items-center gap-3 text-left">
-                              <span className="w-8 h-8 flex items-center justify-center bg-slate-100 rounded-full text-sm font-medium">
+                              <span className="w-8 h-8 flex items-center justify-center bg-muted rounded-full text-sm font-medium">
                                 {section.section_number}
                               </span>
                               <div>
-                                <p className="font-medium text-slate-900">{section.section_title}</p>
-                                <p className="text-xs text-muted-foreground capitalize">
-                                  {section.section_type.replace("_", " ")}
+                                <p className="font-medium text-foreground">{section.section_title}</p>
+                                <p className="text-sm text-muted-foreground capitalize">
+                                  {section.section_type.replace(/_/g, " ")}
                                 </p>
                               </div>
                               {section.is_completed ? (
@@ -505,7 +553,7 @@ export default function CaseAgreementPage() {
                                 </Badge>
                               ) : (
                                 <Badge className="ml-auto mr-4 bg-cg-amber-subtle text-cg-amber-deep border-cg-amber-subtle">
-                                  In Progress
+                                  In progress
                                 </Badge>
                               )}
                             </div>
@@ -513,19 +561,19 @@ export default function CaseAgreementPage() {
                           <AccordionContent>
                             <div className="pt-4 pb-2">
                               {section.compliance_score !== undefined && (
-                                <div className="mb-4 p-3 bg-slate-50 rounded-lg border border-slate-100">
+                                <div className="mb-4 p-3 bg-muted/50 rounded-lg border border-border">
                                   <div className="flex items-center justify-between mb-1">
-                                    <span className="text-xs text-muted-foreground">
-                                      Section Compliance
+                                    <span className="text-sm text-muted-foreground">
+                                      Section compliance
                                     </span>
-                                    <span className="text-xs font-bold text-slate-700">
+                                    <span className="text-sm font-bold text-foreground">
                                       {Math.round(section.compliance_score * 100)}%
                                     </span>
                                   </div>
                                   <Progress value={section.compliance_score * 100} className="h-1.5" />
                                 </div>
                               )}
-                              <div className="prose prose-sm max-w-none text-slate-700 bg-slate-50/50 p-4 rounded-lg border border-slate-100 whitespace-pre-wrap">
+                              <div className="prose prose-sm max-w-none text-foreground bg-muted/50 p-4 rounded-lg border border-border whitespace-pre-wrap">
                                 {section.content || "No content available for this section."}
                               </div>
                             </div>
@@ -536,16 +584,16 @@ export default function CaseAgreementPage() {
                   </Accordion>
                 ) : (
                   <div className="space-y-4">
-                    {agreement.sections
+                    {[...agreement.sections]
                       .sort((a, b) => (Number(a.section_number) || 0) - (Number(b.section_number) || 0))
                       .map((section) => (
-                        <Card key={section.id} className="border-slate-200">
-                          <CardHeader className="py-4 bg-slate-50/50 border-b border-slate-100">
+                        <Card key={section.id} className="border-border">
+                          <CardHeader className="py-4 bg-muted/50 border-b border-border">
                             <div className="flex items-center gap-3">
-                              <span className="w-8 h-8 flex items-center justify-center bg-white border border-slate-200 rounded-full text-sm font-bold text-slate-700 shadow-sm">
+                              <span className="w-8 h-8 flex items-center justify-center bg-white border border-border rounded-full text-sm font-bold text-foreground">
                                 {section.section_number}
                               </span>
-                              <CardTitle className="text-base font-semibold text-slate-900">
+                              <CardTitle className="text-base font-semibold text-foreground">
                                 {section.section_title}
                               </CardTitle>
                             </div>
@@ -562,9 +610,9 @@ export default function CaseAgreementPage() {
                 )
               ) : (
                 <Card>
-                  <CardContent className="py-12 text-center text-slate-500">
-                    <FileText className="h-12 w-12 mx-auto mb-4 opacity-20" />
-                    <p>No sections available for this agreement.</p>
+                  <CardContent className="py-12 text-center text-muted-foreground">
+                    <FileText className="h-12 w-12 mx-auto mb-4 opacity-20" aria-hidden="true" />
+                    <p>This agreement has no sections yet. Sections appear here as the parents complete them.</p>
                   </CardContent>
                 </Card>
               )}
@@ -572,10 +620,10 @@ export default function CaseAgreementPage() {
           ) : (
             <Card>
               <CardContent className="py-12 text-center">
-                <FileText className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
-                <h3 className="font-medium text-foreground mb-2">No Active Agreement</h3>
+                <FileText className="h-12 w-12 mx-auto text-muted-foreground mb-4" aria-hidden="true" />
+                <h3 className="font-medium text-foreground mb-2">No agreement on file</h3>
                 <p className="text-muted-foreground text-sm">
-                  There is no SharedCare Agreement associated with this case yet.
+                  When the parents create a SharedCare Agreement, its sections and approvals appear here.
                 </p>
               </CardContent>
             </Card>
@@ -587,18 +635,16 @@ export default function CaseAgreementPage() {
           {quickAccords.length > 0 ? (
             <div className="space-y-4">
               {quickAccords.map((accord) => (
-                <Card key={accord.id} className="hover:shadow-md transition-shadow">
+                <Card key={accord.id}>
                   <CardContent className="pt-4">
                     <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                       <div className="flex items-start gap-4">
-                        <div className="p-3 bg-cg-slate-subtle text-cg-slate rounded-lg">
-                          <Handshake className="h-5 w-5" />
-                        </div>
+                        <Handshake className="h-5 w-5 mt-1 text-cg-slate shrink-0" aria-hidden="true" />
                         <div>
                           <div className="flex items-center gap-2 mb-1">
                             {getStatusBadge(accord.status)}
                             <Badge variant="outline" className="text-xs capitalize">
-                              {accord.purpose_category.replace("_", " ")}
+                              {accord.purpose_category.replace(/_/g, " ")}
                             </Badge>
                           </div>
                           <p className="font-medium">{accord.title}</p>
@@ -615,29 +661,31 @@ export default function CaseAgreementPage() {
                               }`}
                           >
                             {accord.parent_a_approved ? (
-                              <CheckCircle2 className="h-4 w-4" />
+                              <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
                             ) : (
-                              <Clock className="h-4 w-4" />
+                              <Clock className="h-4 w-4" aria-hidden="true" />
                             )}
-                            Parent A
+                            Parent A {accord.parent_a_approved ? "approved" : "not yet approved"}
                           </span>
                           <span
                             className={`flex items-center gap-1 ${accord.parent_b_approved ? "text-cg-sage-dark" : "text-cg-amber-dark"
                               }`}
                           >
                             {accord.parent_b_approved ? (
-                              <CheckCircle2 className="h-4 w-4" />
+                              <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
                             ) : (
-                              <Clock className="h-4 w-4" />
+                              <Clock className="h-4 w-4" aria-hidden="true" />
                             )}
-                            Parent B
+                            Parent B {accord.parent_b_approved ? "approved" : "not yet approved"}
                           </span>
                         </div>
                         {(accord.event_date || accord.start_date) && (
-                          <p className="text-xs text-muted-foreground">
+                          <p className="text-sm text-muted-foreground">
                             {accord.event_date
-                              ? `Event: ${new Date(accord.event_date).toLocaleDateString()}`
-                              : `${new Date(accord.start_date!).toLocaleDateString()} - ${new Date(accord.end_date!).toLocaleDateString()}`}
+                              ? `Event date: ${formatDate(accord.event_date)}`
+                              : accord.start_date && accord.end_date
+                                ? `${formatDate(accord.start_date)} to ${formatDate(accord.end_date)}`
+                                : `Starts ${formatDate(accord.start_date as string)}`}
                           </p>
                         )}
                       </div>
@@ -645,7 +693,7 @@ export default function CaseAgreementPage() {
 
                     {accord.children_names && accord.children_names.length > 0 && (
                       <div className="mt-3 pt-3 border-t">
-                        <p className="text-xs text-muted-foreground">
+                        <p className="text-sm text-muted-foreground">
                           Children: {accord.children_names.join(", ")}
                         </p>
                       </div>
@@ -657,10 +705,10 @@ export default function CaseAgreementPage() {
           ) : (
             <Card>
               <CardContent className="py-12 text-center">
-                <Handshake className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
-                <h3 className="font-medium text-foreground mb-2">No QuickAccords</h3>
+                <Handshake className="h-12 w-12 mx-auto text-muted-foreground mb-4" aria-hidden="true" />
+                <h3 className="font-medium text-foreground mb-2">No QuickAccords yet</h3>
                 <p className="text-muted-foreground text-sm">
-                  No situational agreements have been created for this case.
+                  When the parents agree on a one-off arrangement, such as a trip or a schedule swap, it appears here.
                 </p>
               </CardContent>
             </Card>
@@ -682,7 +730,7 @@ export default function CaseAgreementPage() {
                         <div
                           className={`w-10 h-10 rounded-full flex items-center justify-center ${index === 0
                             ? "bg-cg-sage-subtle text-cg-sage-dark"
-                            : "bg-slate-100 text-slate-600"
+                            : "bg-muted text-muted-foreground"
                             }`}
                         >
                           v{version.version_number}
@@ -691,11 +739,11 @@ export default function CaseAgreementPage() {
                           <p className="font-medium flex items-center gap-2">
                             Version {version.version_number}
                             {index === 0 && (
-                              <Badge className="bg-cg-sage-subtle text-[#236E59]">Current</Badge>
+                              <Badge className="bg-cg-sage-subtle text-cg-sage-dark">Current</Badge>
                             )}
                           </p>
                           <p className="text-sm text-muted-foreground">
-                            Created {new Date(version.created_at).toLocaleDateString()}
+                            Created {formatDate(version.created_at)}
                             {version.created_by_name && ` by ${version.created_by_name}`}
                           </p>
                         </div>
@@ -706,22 +754,22 @@ export default function CaseAgreementPage() {
                             }`}
                         >
                           {version.petitioner_approved ? (
-                            <CheckCircle2 className="h-4 w-4" />
+                            <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
                           ) : (
-                            <Clock className="h-4 w-4" />
+                            <Clock className="h-4 w-4" aria-hidden="true" />
                           )}
-                          Petitioner
+                          Petitioner {version.petitioner_approved ? "approved" : "not yet approved"}
                         </span>
                         <span
                           className={`flex items-center gap-1 ${version.respondent_approved ? "text-cg-sage-dark" : "text-muted-foreground"
                             }`}
                         >
                           {version.respondent_approved ? (
-                            <CheckCircle2 className="h-4 w-4" />
+                            <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
                           ) : (
-                            <Clock className="h-4 w-4" />
+                            <Clock className="h-4 w-4" aria-hidden="true" />
                           )}
-                          Respondent
+                          Respondent {version.respondent_approved ? "approved" : "not yet approved"}
                         </span>
                       </div>
                     </div>
@@ -737,16 +785,16 @@ export default function CaseAgreementPage() {
           ) : (
             <Card>
               <CardContent className="py-12 text-center">
-                <History className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
-                <h3 className="font-medium text-foreground mb-2">No Version History</h3>
+                <History className="h-12 w-12 mx-auto text-muted-foreground mb-4" aria-hidden="true" />
+                <h3 className="font-medium text-foreground mb-2">No versions yet</h3>
                 <p className="text-muted-foreground text-sm">
-                  Version history will appear here once an agreement is created.
+                  Each saved version of the agreement, with its approvals, appears here.
                 </p>
               </CardContent>
             </Card>
           )}
         </TabsContent>
       </Tabs>
-    </div >
+    </div>
   );
 }
