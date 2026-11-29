@@ -19,13 +19,22 @@ Usage:
   SUPABASE_URL=https://<ref>.supabase.co \
   SUPABASE_SERVICE_KEY=eyJ... \
   python scripts/seed_kidspace_books.py
+
+  # Import only owner-approved books from the library draft instead of CATALOG:
+  python scripts/seed_kidspace_books.py --from-draft --approved-only [--draft PATH]
+
+NOTE: docs/content/KIDS_LIBRARY_DRAFT.md recommends dropping The Jungle Book
+and The Adventures of Tom Sawyer from CATALOG (violence; racial slurs). The
+other four classics are carried into the draft for approval.
 """
 
 from __future__ import annotations
 
+import argparse
 import asyncio
 import logging
 import os
+import re
 import sys
 import uuid
 from dataclasses import dataclass
@@ -62,23 +71,27 @@ class BookItem:
     age_max: int
     is_featured: bool = False
     genre_name: str = "Classic Stories"
+    # Set for items imported from the library draft (not Archive.org).
+    direct_pdf_url: Optional[str] = None
+    direct_cover_url: Optional[str] = None
 
     @property
     def slug(self) -> str:
-        return (
-            self.title.lower()
-            .replace("'", "")
-            .replace(":", "")
-            .replace(",", "")
-            .replace(" ", "-")
-        )
+        # Same keys as before for the original titles; anything else that
+        # isn't a letter or digit (?, !, accents) becomes a hyphen.
+        base = self.title.lower().replace("'", "").replace(":", "").replace(",", "")
+        return re.sub(r"[^a-z0-9]+", "-", base).strip("-")
 
     @property
     def source_pdf_url(self) -> str:
+        if self.direct_pdf_url:
+            return self.direct_pdf_url
         return f"https://archive.org/download/{self.archive_item}/{self.archive_file}"
 
     @property
-    def cover_url(self) -> str:
+    def cover_url(self) -> Optional[str]:
+        if self.direct_pdf_url:
+            return self.direct_cover_url
         return f"https://archive.org/services/img/{self.archive_item}"
 
     @property
@@ -180,6 +193,40 @@ CATALOG: list[BookItem] = [
         age_max=12,
     ),
 ]
+
+
+def catalog_from_draft(path: Optional[str] = None) -> list[BookItem]:
+    """Owner-approved books from the library draft, as BookItems."""
+    from kidspace_draft import load_approved
+
+    items = []
+    for e in load_approved("book", path=path, approved_only=True):
+        if e.source == "Internet Archive":
+            ident = e.source_url.rstrip("/").rsplit("/", 1)[-1]
+            cover = f"https://archive.org/services/img/{ident}"
+            genre = "Classic Stories"
+        else:
+            cover = None
+            genre = "Picture Books" if e.age_max <= 5 else "Stories"
+        author = e.attribution.split(" Author - ", 1)[-1].split(" Illustration", 1)[0].strip() \
+            if " Author - " in e.attribution else e.source
+        items.append(
+            BookItem(
+                title=e.title,
+                author_name=author[:200],
+                description=e.description_with_credit,
+                archive_item=e.id,
+                archive_file="",
+                year=0,
+                page_count=e.pages or 0,
+                age_min=e.age_min,
+                age_max=e.age_max,
+                genre_name=genre,
+                direct_pdf_url=e.file_url,
+                direct_cover_url=cover,
+            )
+        )
+    return items
 
 
 async def _ensure_genre(db: AsyncSession, name: str) -> str:
@@ -329,7 +376,26 @@ async def _ingest_one(session_factory, item: BookItem, genre_id: str) -> bool:
     return True
 
 
-async def main() -> int:
+def _parse_args(argv: Optional[list[str]] = None) -> argparse.Namespace:
+    ap = argparse.ArgumentParser(description="Seed the KidSpace library.")
+    ap.add_argument("--from-draft", action="store_true",
+                    help="import from scripts/content/kids_library_draft.json instead of CATALOG")
+    ap.add_argument("--approved-only", action="store_true",
+                    help="required with --from-draft: only entries with status 'approved'")
+    ap.add_argument("--draft", default=None, help="path to a draft JSON file")
+    args = ap.parse_args(argv)
+    if args.from_draft and not args.approved_only:
+        ap.error("--from-draft needs --approved-only")
+    return args
+
+
+async def main(argv: Optional[list[str]] = None) -> int:
+    args = _parse_args(argv)
+    catalog = catalog_from_draft(args.draft) if args.from_draft else CATALOG
+    if not catalog:
+        logger.info("Nothing to import (no approved books with verified licences).")
+        return 0
+
     db_url = os.environ.get("DATABASE_URL") or settings.DATABASE_URL
     if not db_url:
         logger.error("DATABASE_URL not set")
@@ -343,16 +409,18 @@ async def main() -> int:
     engine = create_async_engine(db_url, connect_args={"statement_cache_size": 0})
     Session = sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
 
-    # Single genre up front — serial is fine here, one row.
+    # Genres up front — serial is fine here, a handful of rows.
+    genre_ids: dict[str, str] = {}
     async with Session() as db:
-        genre_id = await _ensure_genre(db, "Classic Stories")
+        for name in sorted({item.genre_name for item in catalog}):
+            genre_ids[name] = await _ensure_genre(db, name)
 
-    tasks = [_ingest_one(Session, item, genre_id) for item in CATALOG]
+    tasks = [_ingest_one(Session, item, genre_ids[item.genre_name]) for item in catalog]
     results = await asyncio.gather(*tasks, return_exceptions=True)
 
     successes = 0
     failures = 0
-    for item, r in zip(CATALOG, results):
+    for item, r in zip(catalog, results):
         if isinstance(r, Exception):
             logger.error("  [exception] %s: %s", item.title, r)
             failures += 1

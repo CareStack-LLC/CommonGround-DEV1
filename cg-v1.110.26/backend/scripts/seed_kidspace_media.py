@@ -23,10 +23,18 @@ Usage:
   DATABASE_URL=postgresql+asyncpg://... \
   MUX_TOKEN_ID=...  MUX_TOKEN_SECRET=... \
   python scripts/seed_kidspace_media.py
+
+  # Import only owner-approved videos from the library draft instead of CATALOG:
+  python scripts/seed_kidspace_media.py --from-draft --approved-only [--draft PATH]
+
+NOTE: the built-in CATALOG below (1930s-40s Fleischer/Famous Studios shorts) is
+flagged for removal in docs/content/KIDS_LIBRARY_DRAFT.md (trademarked
+characters, fights and scary scenes). Prefer --from-draft.
 """
 
 from __future__ import annotations
 
+import argparse
 import asyncio
 import logging
 import os
@@ -60,13 +68,20 @@ class CatalogItem:
     age_max: int
     genre_name: str
     is_featured: bool = False
+    # Set for items imported from the library draft (not Archive.org).
+    direct_url: Optional[str] = None
+    direct_poster: Optional[str] = None
 
     @property
     def source_url(self) -> str:
+        if self.direct_url:
+            return self.direct_url
         return f"https://archive.org/download/{self.archive_item}/{self.archive_file}"
 
     @property
-    def poster_url(self) -> str:
+    def poster_url(self) -> Optional[str]:
+        if self.direct_url:
+            return self.direct_poster
         return f"https://archive.org/services/img/{self.archive_item}"
 
 
@@ -157,6 +172,32 @@ CATALOG: list[CatalogItem] = [
 ]
 
 
+def catalog_from_draft(path: Optional[str] = None) -> list[CatalogItem]:
+    """Owner-approved videos from the library draft, as CatalogItems."""
+    from kidspace_draft import load_approved
+
+    items = []
+    for e in load_approved("video", path=path, approved_only=True):
+        genre = "Science" if e.source == "NASA" else (
+            "Animals" if e.source == "Wikimedia Commons" else "Short Films"
+        )
+        items.append(
+            CatalogItem(
+                title=e.title,
+                description=e.description_with_credit,
+                archive_item=e.id,  # used only for the Mux passthrough tag
+                archive_file="",
+                duration_minutes=max(1, round(e.minutes or 1)),
+                age_min=e.age_min,
+                age_max=e.age_max,
+                genre_name=genre,
+                direct_url=e.file_url,
+                direct_poster=e.poster_url,
+            )
+        )
+    return items
+
+
 async def _ensure_genre(
     db: AsyncSession, name: str, cache: dict[str, str]
 ) -> str:
@@ -222,7 +263,7 @@ async def _ingest_one(
             source_url=item.source_url,
             playback_policy="public",
             video_quality="basic",
-            passthrough=f"seed:{item.archive_item}",
+            passthrough=f"seed:{item.archive_item}"[:255],
         )
     except mux_service.MuxError as exc:
         logger.error("    create failed: %s", exc)
@@ -268,7 +309,9 @@ async def _ingest_one(
             existing.age_min = item.age_min
             existing.age_max = item.age_max
             existing.genre_id = genre_id
-            existing.poster_url = item.poster_url
+            existing.poster_url = item.poster_url or (
+                f"https://image.mux.com/{ready.playback_id}/thumbnail.jpg"
+            )
             existing.video_url = item.source_url  # keep original for audit
             existing.is_featured = item.is_featured
             existing.is_visible = True
@@ -286,7 +329,8 @@ async def _ingest_one(
                     age_min=item.age_min,
                     age_max=item.age_max,
                     genre_id=genre_id,
-                    poster_url=item.poster_url,
+                    poster_url=item.poster_url
+                    or f"https://image.mux.com/{ready.playback_id}/thumbnail.jpg",
                     video_url=item.source_url,
                     is_featured=item.is_featured,
                     is_visible=True,
@@ -308,7 +352,26 @@ async def _ingest_one(
     return True
 
 
-async def main() -> int:
+def _parse_args(argv: Optional[list[str]] = None) -> argparse.Namespace:
+    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    ap.add_argument("--from-draft", action="store_true",
+                    help="import from scripts/content/kids_library_draft.json instead of CATALOG")
+    ap.add_argument("--approved-only", action="store_true",
+                    help="required with --from-draft: only entries with status 'approved'")
+    ap.add_argument("--draft", default=None, help="path to a draft JSON file")
+    args = ap.parse_args(argv)
+    if args.from_draft and not args.approved_only:
+        ap.error("--from-draft needs --approved-only")
+    return args
+
+
+async def main(argv: Optional[list[str]] = None) -> int:
+    args = _parse_args(argv)
+    catalog = catalog_from_draft(args.draft) if args.from_draft else CATALOG
+    if not catalog:
+        logger.info("Nothing to import (no approved videos with verified licences).")
+        return 0
+
     # Sanity — we need both a DB URL and Mux credentials.
     db_url = os.environ.get("DATABASE_URL") or settings.DATABASE_URL
     if not db_url:
@@ -337,10 +400,10 @@ async def main() -> int:
     # vs. ≈30 min if serialised).
     tasks = [
         _ingest_one(Session, item, genre_cache, genre_lock)
-        for item in CATALOG
+        for item in catalog
     ]
     results = await asyncio.gather(*tasks, return_exceptions=True)
-    for item, result in zip(CATALOG, results):
+    for item, result in zip(catalog, results):
         if isinstance(result, Exception):
             logger.error("  [exception] %s: %s", item.title, result)
             failures += 1

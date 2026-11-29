@@ -1,0 +1,3342 @@
+{
+  "_meta": {
+    "purpose": "KidSpace library draft for owner approval. Nothing here is live.",
+    "how_to_approve": "Change an entry's status from 'draft' to 'approved' (or 'rejected'). Only 'approved' entries are imported by the seed scripts' --from-draft --approved-only option.",
+    "generated": "2026-11-29",
+    "review_doc": "docs/content/KIDS_LIBRARY_DRAFT.md",
+    "counts": {
+      "books": 81,
+      "videos": 59,
+      "licence_unverified": 8
+    }
+  },
+  "entries": [
+    {
+      "id": "asb-9118",
+      "title": "A House for Mouse",
+      "type": "book",
+      "source": "African Storybook",
+      "source_url": "https://www.africanstorybook.org/reader.php?id=9118",
+      "file_url": "https://www.africanstorybook.org/read/downloadbook.php?id=9118",
+      "licence": "CC BY 4.0",
+      "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+      "attribution": "A House for Mouse Author - Michele Fry Illustration - Amy Uzzell, Jennifer Jacobs Language - English Level - First sentences © Michele Fry, Amy Uzzell, Jennifer Jacobs and Bookdash.org 2014 Creative Commons: Attribution 4.0 Source: www.africanstorybook.org",
+      "age_band": "3-5",
+      "length": {
+        "pages": 12
+      },
+      "description": "Mouse tries out various places until he finds a comfortable spot to sleep.",
+      "reading_level": "ASb level 2 (First sentences)",
+      "advisories": [
+        "Not previewed in full; advisories come from the publisher's summary."
+      ],
+      "licence_verified": true,
+      "licence_note": null,
+      "status": "draft"
+    },
+    {
+      "id": "asb-918",
+      "title": "A very tall man",
+      "type": "book",
+      "source": "African Storybook",
+      "source_url": "https://www.africanstorybook.org/reader.php?id=918",
+      "file_url": "https://www.africanstorybook.org/read/downloadbook.php?id=918",
+      "licence": "CC BY 4.0",
+      "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+      "attribution": "A very tall man Author - Cornelius Wambi Gulere Illustration - Catherine Groenewald Language - English Level - First words © Text: Ugandan Community Libraries Association; Illustration: African Storybook Initiative 2014 Creative Commons: Attribution 4.0 Source: www.africanstorybook.org",
+      "age_band": "3-5",
+      "length": {
+        "pages": 11
+      },
+      "description": "The man in this story is so tall that everything around him is too short or too small. He solves this problem by creating things to match his size.",
+      "reading_level": "ASb level 1 (First words)",
+      "advisories": [
+        "Not previewed in full; advisories come from the publisher's summary."
+      ],
+      "licence_verified": true,
+      "licence_note": null,
+      "status": "draft"
+    },
+    {
+      "id": "asb-36725",
+      "title": "Abby and Layla",
+      "type": "book",
+      "source": "African Storybook",
+      "source_url": "https://www.africanstorybook.org/reader.php?id=36725",
+      "file_url": "https://www.africanstorybook.org/read/downloadbook.php?id=36725",
+      "licence": "CC BY 4.0",
+      "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+      "attribution": "Abby and Layla Author - Tony Lelliott Illustration - Language - English Level - First sentences © African Storybook Initiative 2021 Creative Commons: Attribution 4.0 Source: www.africanstorybook.org",
+      "age_band": "3-5",
+      "length": {
+        "pages": 7
+      },
+      "description": "This is the story of two dogs, Abby and Layla. They live in Johannesburg in South Africa and love to play in the garden, in the park, and on the hills.",
+      "reading_level": "ASb level 2 (First sentences)",
+      "advisories": [
+        "Not previewed in full; advisories come from the publisher's summary."
+      ],
+      "licence_verified": true,
+      "licence_note": null,
+      "status": "draft"
+    },
+    {
+      "id": "asb-23465",
+      "title": "Alake loves visitors",
+      "type": "book",
+      "source": "African Storybook",
+      "source_url": "https://www.africanstorybook.org/reader.php?id=23465",
+      "file_url": "https://www.africanstorybook.org/read/downloadbook.php?id=23465",
+      "licence": "CC BY 4.0",
+      "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+      "attribution": "Alake loves visitors Author - Rasheedat Sadiq Adaptation - African Storybook, Rasheedat Sadiq Illustration - African Storybook, Rasheedat Sadiq, Wiehan de Jager Language - English Level - First sentences © African Storybook Initiative 2018 Creative Commons: Attribution 4.0 Source: www.africanstorybook.org",
+      "age_band": "3-5",
+      "length": {
+        "pages": 7
+      },
+      "description": "Alake is a lively girl who loves having visitors and knows how to make them feel welcome.",
+      "reading_level": "ASb level 2 (First sentences)",
+      "advisories": [
+        "Not previewed in full; advisories come from the publisher's summary."
+      ],
+      "licence_verified": true,
+      "licence_note": null,
+      "status": "draft"
+    },
+    {
+      "id": "asb-34291",
+      "title": "Ariana wants to visit Kenya",
+      "type": "book",
+      "source": "African Storybook",
+      "source_url": "https://www.africanstorybook.org/reader.php?id=34291",
+      "file_url": "https://www.africanstorybook.org/read/downloadbook.php?id=34291",
+      "licence": "CC BY 4.0",
+      "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+      "attribution": "Ariana wants to visit Kenya Author - Kez Badi Translation - African Storybook Illustration - Brian Wambi, Catherine Groenewald, Isaac Okwir, Jesse Breytenbach, Rob Owen, Salim Kasamba Language - English Level - First sentences © African Storybook Initiative 2020 Creative Commons: Attribution 4.0 Source: www.africanstorybook.org",
+      "age_band": "3-5",
+      "length": {
+        "pages": 15
+      },
+      "description": "Ariana Wangari was born in America. Her mother tells her many stories about Kenya. Now Ariana wants to visit Kenya.",
+      "reading_level": "ASb level 2 (First sentences)",
+      "advisories": [
+        "Not previewed in full; advisories come from the publisher's summary."
+      ],
+      "licence_verified": true,
+      "licence_note": null,
+      "status": "draft"
+    },
+    {
+      "id": "asb-9748",
+      "title": "Azizi the doll",
+      "type": "book",
+      "source": "African Storybook",
+      "source_url": "https://www.africanstorybook.org/reader.php?id=9748",
+      "file_url": "https://www.africanstorybook.org/read/downloadbook.php?id=9748",
+      "licence": "CC BY 4.0",
+      "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+      "attribution": "Azizi the doll Author - Lawrence A. Konjuro Illustration - Natalie Propa Language - English Level - First sentences © African Storybook Initiative 2015 Creative Commons: Attribution 4.0 Source: www.africanstorybook.org",
+      "age_band": "3-5",
+      "length": {
+        "pages": 12
+      },
+      "description": "This child enjoys looking after her doll. And her doll is always a happy friend.",
+      "reading_level": "ASb level 2 (First sentences)",
+      "advisories": [
+        "Not previewed in full; advisories come from the publisher's summary."
+      ],
+      "licence_verified": true,
+      "licence_note": null,
+      "status": "draft"
+    },
+    {
+      "id": "asb-12083",
+      "title": "Big blue bus",
+      "type": "book",
+      "source": "African Storybook",
+      "source_url": "https://www.africanstorybook.org/reader.php?id=12083",
+      "file_url": "https://www.africanstorybook.org/read/downloadbook.php?id=12083",
+      "licence": "CC BY 4.0",
+      "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+      "attribution": "Big blue bus Author - Mecelin Kakoro Illustration - Mango Tree Language - English Level - First sentences © African Storybook Initiative 2015 Creative Commons: Attribution 4.0 Source: www.africanstorybook.org",
+      "age_band": "3-5",
+      "length": {
+        "pages": 16
+      },
+      "description": "Ebei and his mother are waiting for the big blue bus to take them to town.",
+      "reading_level": "ASb level 2 (First sentences)",
+      "advisories": [
+        "Not previewed in full; advisories come from the publisher's summary."
+      ],
+      "licence_verified": true,
+      "licence_note": null,
+      "status": "draft"
+    },
+    {
+      "id": "asb-22996",
+      "title": "Body",
+      "type": "book",
+      "source": "African Storybook",
+      "source_url": "https://www.africanstorybook.org/reader.php?id=22996",
+      "file_url": "https://www.africanstorybook.org/read/downloadbook.php?id=22996",
+      "licence": "CC BY 4.0",
+      "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+      "attribution": "Body Author - Little Zebra Books Illustration - Sue Beattie Language - English Level - First words © African Storybook Initiative 2018 Creative Commons: Attribution 4.0 Source: www.africanstorybook.org",
+      "age_band": "3-5",
+      "length": {
+        "pages": 10
+      },
+      "description": "Learn the parts of the body with the help of some whimsically illustrated friends.",
+      "reading_level": "ASb level 1 (First words)",
+      "advisories": [
+        "Not previewed in full; advisories come from the publisher's summary."
+      ],
+      "licence_verified": true,
+      "licence_note": null,
+      "status": "draft"
+    },
+    {
+      "id": "asb-13562",
+      "title": "Can We Count Our Cats?",
+      "type": "book",
+      "source": "African Storybook",
+      "source_url": "https://www.africanstorybook.org/reader.php?id=13562",
+      "file_url": "https://www.africanstorybook.org/read/downloadbook.php?id=13562",
+      "licence": "CC BY 4.0",
+      "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+      "attribution": "Can We Count Our Cats? Author - Nina Orange Adaptation - Bubaali primary school Illustration - Jesse Breytenbach, Jesse Pietersen Language - English Level - First sentences © Bubali Primary School 2015 Creative Commons: Attribution 4.0 Source: www.africanstorybook.org",
+      "age_band": "3-5",
+      "length": {
+        "pages": 11
+      },
+      "description": "Counting book, from zero to nine.",
+      "reading_level": "ASb level 2 (First sentences)",
+      "advisories": [
+        "Not previewed in full; advisories come from the publisher's summary."
+      ],
+      "licence_verified": true,
+      "licence_note": null,
+      "status": "draft"
+    },
+    {
+      "id": "asb-10463",
+      "title": "Colours of a rainbow",
+      "type": "book",
+      "source": "African Storybook",
+      "source_url": "https://www.africanstorybook.org/reader.php?id=10463",
+      "file_url": "https://www.africanstorybook.org/read/downloadbook.php?id=10463",
+      "licence": "CC BY 4.0",
+      "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+      "attribution": "Colours of a rainbow Author - Caren Echesa Translation - Caren Echesa Illustration - Jesse Breytenbach Language - English Level - First words © African Storybook Initiative 2015 Creative Commons: Attribution 4.0 Source: www.africanstorybook.org",
+      "age_band": "3-5",
+      "length": {
+        "pages": 16
+      },
+      "description": "This story lists the colours of the rainbow and things you might see in everyday life that share these colours.",
+      "reading_level": "ASb level 1 (First words)",
+      "advisories": [
+        "Not previewed in full; advisories come from the publisher's summary."
+      ],
+      "licence_verified": true,
+      "licence_note": null,
+      "status": "draft"
+    },
+    {
+      "id": "asb-9671",
+      "title": "Counting animals",
+      "type": "book",
+      "source": "African Storybook",
+      "source_url": "https://www.africanstorybook.org/reader.php?id=9671",
+      "file_url": "https://www.africanstorybook.org/read/downloadbook.php?id=9671",
+      "licence": "CC BY 4.0",
+      "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+      "attribution": "Counting animals Author - Clare Verbeek, Thembani Dladla, Zanele Buthelezi Illustration - Rob Owen Language - English Level - First words © School of Education and Development (UKZN) and African Storybook Initiative 2007 Creative Commons: Attribution 4.0 Source: www.africanstorybook.org",
+      "age_band": "3-5",
+      "length": {
+        "pages": 8
+      },
+      "description": "All the animals are thirsty. Count them as they go to drink water.",
+      "reading_level": "ASb level 1 (First words)",
+      "advisories": [
+        "Not previewed in full; advisories come from the publisher's summary."
+      ],
+      "licence_verified": true,
+      "licence_note": null,
+      "status": "draft"
+    },
+    {
+      "id": "asb-12156",
+      "title": "Counting cats",
+      "type": "book",
+      "source": "African Storybook",
+      "source_url": "https://www.africanstorybook.org/reader.php?id=12156",
+      "file_url": "https://www.africanstorybook.org/read/downloadbook.php?id=12156",
+      "licence": "CC BY 4.0",
+      "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+      "attribution": "Counting cats Author - Nina Orange Adaptation - Nina Orange Illustration - Jesse Breytenbach Language - English Level - First words © African Storybook Initiative 2015 Creative Commons: Attribution 4.0 Source: www.africanstorybook.org",
+      "age_band": "3-5",
+      "length": {
+        "pages": 11
+      },
+      "description": "A book about counting, from zero to nine.",
+      "reading_level": "ASb level 1 (First words)",
+      "advisories": [
+        "Not previewed in full; advisories come from the publisher's summary."
+      ],
+      "licence_verified": true,
+      "licence_note": null,
+      "status": "draft"
+    },
+    {
+      "id": "asb-13496",
+      "title": "Different abilities",
+      "type": "book",
+      "source": "African Storybook",
+      "source_url": "https://www.africanstorybook.org/reader.php?id=13496",
+      "file_url": "https://www.africanstorybook.org/read/downloadbook.php?id=13496",
+      "licence": "CC BY 4.0",
+      "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+      "attribution": "Different abilities Author - Agnes Mabururu Adaptation - Kenya Institute of Curriculum Development Illustration - Jesse Breytenbach, Vusi Malindi, Wiehan de Jager Language - English Level - First sentences © African Storybook Initiative 2015 Creative Commons: Attribution 4.0 Source: www.africanstorybook.org",
+      "age_band": "3-5",
+      "length": {
+        "pages": 12
+      },
+      "description": "We all have different abilities, but find out what we all have in common.",
+      "reading_level": "ASb level 2 (First sentences)",
+      "advisories": [
+        "Not previewed in full; advisories come from the publisher's summary."
+      ],
+      "licence_verified": true,
+      "licence_note": null,
+      "status": "draft"
+    },
+    {
+      "id": "asb-33352",
+      "title": "Emotions come and go",
+      "type": "book",
+      "source": "African Storybook",
+      "source_url": "https://www.africanstorybook.org/reader.php?id=33352",
+      "file_url": "https://www.africanstorybook.org/read/downloadbook.php?id=33352",
+      "licence": "CC BY 4.0",
+      "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+      "attribution": "Emotions come and go Author - Mimi Werna Illustration - Joe Werna Language - English Level - First sentences © African Storybook Initiative 2019 Creative Commons: Attribution 4.0 Source: www.africanstorybook.org",
+      "age_band": "3-5",
+      "length": {
+        "pages": 16
+      },
+      "description": "This book explores the different emotions we all feel, and helps children to identify and relate to their feelings.",
+      "reading_level": "ASb level 2 (First sentences)",
+      "advisories": [
+        "Not previewed in full; advisories come from the publisher's summary."
+      ],
+      "licence_verified": true,
+      "licence_note": null,
+      "status": "draft"
+    },
+    {
+      "id": "asb-33144",
+      "title": "Everyone is Different",
+      "type": "book",
+      "source": "African Storybook",
+      "source_url": "https://www.africanstorybook.org/reader.php?id=33144",
+      "file_url": "https://www.africanstorybook.org/read/downloadbook.php?id=33144",
+      "licence": "CC BY 4.0",
+      "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+      "attribution": "Everyone is Different Author - Little Zebra Books Illustration - N D Mazin Language - English Level - First words © African Storybook Initiative 2019 Creative Commons: Attribution 4.0 Source: www.africanstorybook.org",
+      "age_band": "3-5",
+      "length": {
+        "pages": 10
+      },
+      "description": "Learn some basic descriptive words about people with this easy reader book.",
+      "reading_level": "ASb level 1 (First words)",
+      "advisories": [
+        "Not previewed in full; advisories come from the publisher's summary."
+      ],
+      "licence_verified": true,
+      "licence_note": null,
+      "status": "draft"
+    },
+    {
+      "id": "asb-23135",
+      "title": "Face",
+      "type": "book",
+      "source": "African Storybook",
+      "source_url": "https://www.africanstorybook.org/reader.php?id=23135",
+      "file_url": "https://www.africanstorybook.org/read/downloadbook.php?id=23135",
+      "licence": "CC BY 4.0",
+      "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+      "attribution": "Face Author - Little Zebra Books Illustration - Sue Beattie Language - English Level - First words © African Storybook Initiative 2018 Creative Commons: Attribution 4.0 Source: www.africanstorybook.org",
+      "age_band": "3-5",
+      "length": {
+        "pages": 10
+      },
+      "description": "Learn the parts of the face, with the help of a whimsically illustrated group of friends.",
+      "reading_level": "ASb level 1 (First words)",
+      "advisories": [
+        "Not previewed in full; advisories come from the publisher's summary."
+      ],
+      "licence_verified": true,
+      "licence_note": null,
+      "status": "draft"
+    },
+    {
+      "id": "asb-21396",
+      "title": "Fana loves animals",
+      "type": "book",
+      "source": "African Storybook",
+      "source_url": "https://www.africanstorybook.org/reader.php?id=21396",
+      "file_url": "https://www.africanstorybook.org/read/downloadbook.php?id=21396",
+      "licence": "CC BY 4.0",
+      "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+      "attribution": "Fana loves animals Author - Foziya Mohammed Adaptation - African Storybook Illustration - Jesse Breytenbach Language - English Level - First words © African Storybook Initiative 2017 Creative Commons: Attribution 4.0 Source: www.africanstorybook.org",
+      "age_band": "3-5",
+      "length": {
+        "pages": 8
+      },
+      "description": "Fana spends time with the animals, feeding them, and playing with them.",
+      "reading_level": "ASb level 1 (First words)",
+      "advisories": [
+        "Not previewed in full; advisories come from the publisher's summary."
+      ],
+      "licence_verified": true,
+      "licence_note": null,
+      "status": "draft"
+    },
+    {
+      "id": "asb-22679",
+      "title": "Farm animals",
+      "type": "book",
+      "source": "African Storybook",
+      "source_url": "https://www.africanstorybook.org/reader.php?id=22679",
+      "file_url": "https://www.africanstorybook.org/read/downloadbook.php?id=22679",
+      "licence": "CC BY 4.0",
+      "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+      "attribution": "Farm animals Author - Little Zebra Books Illustration - Marleen Visser Language - English Level - First words © African Storybook Initiative 2018 Creative Commons: Attribution 4.0 Source: www.africanstorybook.org",
+      "age_band": "3-5",
+      "length": {
+        "pages": 10
+      },
+      "description": "Charming illustrations accompany the names of some familiar animals.",
+      "reading_level": "ASb level 1 (First words)",
+      "advisories": [
+        "Not previewed in full; advisories come from the publisher's summary."
+      ],
+      "licence_verified": true,
+      "licence_note": null,
+      "status": "draft"
+    },
+    {
+      "id": "asb-19933",
+      "title": "Fire Again!",
+      "type": "book",
+      "source": "African Storybook",
+      "source_url": "https://www.africanstorybook.org/reader.php?id=19933",
+      "file_url": "https://www.africanstorybook.org/read/downloadbook.php?id=19933",
+      "licence": "CC BY 4.0",
+      "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+      "attribution": "Fire Again! Author - Jenny Louw Illustration - Rob Owen, Wiehan de Jager Language - English Level - First sentences © African Storybook Initiative 2017 Creative Commons: Attribution 4.0 Source: www.africanstorybook.org",
+      "age_band": "3-5",
+      "length": {
+        "pages": 8
+      },
+      "description": "We provide different uses of fire, but are reminded that fire can be dangerous and destructive.",
+      "reading_level": "ASb level 2 (First sentences)",
+      "advisories": [
+        "Fire safety story; talks about the danger of fire.",
+        "Not previewed in full; advisories come from the publisher's summary."
+      ],
+      "licence_verified": true,
+      "licence_note": null,
+      "status": "draft"
+    },
+    {
+      "id": "asb-9879",
+      "title": "Friends",
+      "type": "book",
+      "source": "African Storybook",
+      "source_url": "https://www.africanstorybook.org/reader.php?id=9879",
+      "file_url": "https://www.africanstorybook.org/read/downloadbook.php?id=9879",
+      "licence": "CC BY 4.0",
+      "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+      "attribution": "Friends Author - Zimbili Dlamini, Hlengiwe Zondi Translation - Hlengiwe Zondi, Zimbili Dlamini Illustration - Catherine Groenewald Language - English Level - First words © African Storybook Initiative and Molteno Institute 2014 Creative Commons: Attribution 4.0 Source: www.africanstorybook.org",
+      "age_band": "3-5",
+      "length": {
+        "pages": 16
+      },
+      "description": "A story about a boy and his friends, and the activities they like to do.",
+      "reading_level": "ASb level 1 (First words)",
+      "advisories": [
+        "Not previewed in full; advisories come from the publisher's summary."
+      ],
+      "licence_verified": true,
+      "licence_note": null,
+      "status": "draft"
+    },
+    {
+      "id": "asb-11990",
+      "title": "Hamisi's lucky day",
+      "type": "book",
+      "source": "African Storybook",
+      "source_url": "https://www.africanstorybook.org/reader.php?id=11990",
+      "file_url": "https://www.africanstorybook.org/read/downloadbook.php?id=11990",
+      "licence": "CC BY 4.0",
+      "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+      "attribution": "Hamisi's lucky day Author - Adelheid Marie Bwire Translation - Adelheid Marie Bwire Illustration - Rob Owen Language - English Level - First sentences © African Storybook Initiative and Molteno Institute 2014 Creative Commons: Attribution 4.0 Source: www.africanstorybook.org",
+      "age_band": "3-5",
+      "length": {
+        "pages": 8
+      },
+      "description": "Hamisi sees a boy at the market wearing an attractive green shirt. Will Hamisi be able to persuade his father to buy him the same shirt?",
+      "reading_level": "ASb level 2 (First sentences)",
+      "advisories": [
+        "Not previewed in full; advisories come from the publisher's summary."
+      ],
+      "licence_verified": true,
+      "licence_note": null,
+      "status": "draft"
+    },
+    {
+      "id": "asb-18497",
+      "title": "Happy Akai",
+      "type": "book",
+      "source": "African Storybook",
+      "source_url": "https://www.africanstorybook.org/reader.php?id=18497",
+      "file_url": "https://www.africanstorybook.org/read/downloadbook.php?id=18497",
+      "licence": "CC BY 4.0",
+      "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+      "attribution": "Happy Akai Author - Ursula Nafula Illustration - Rob Owen Language - English Level - First sentences © African Storybook Initiative 2016 Creative Commons: Attribution 4.0 Source: www.africanstorybook.org",
+      "age_band": "3-5",
+      "length": {
+        "pages": 12
+      },
+      "description": "A girl gets shoes for the first time.",
+      "reading_level": "ASb level 2 (First sentences)",
+      "advisories": [
+        "Not previewed in full; advisories come from the publisher's summary."
+      ],
+      "licence_verified": true,
+      "licence_note": null,
+      "status": "draft"
+    },
+    {
+      "id": "asb-33737",
+      "title": "Hide and Seek",
+      "type": "book",
+      "source": "African Storybook",
+      "source_url": "https://www.africanstorybook.org/reader.php?id=33737",
+      "file_url": "https://www.africanstorybook.org/read/downloadbook.php?id=33737",
+      "licence": "CC BY 4.0",
+      "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+      "attribution": "Hide and Seek Author - Mary Z Illustration - Mary Z Language - English Level - First words © African Storybook Initiative 2019 Creative Commons: Attribution 4.0 Source: www.africanstorybook.org",
+      "age_band": "3-5",
+      "length": {
+        "pages": 8
+      },
+      "description": "The delight of not being found when you're playing the game, 'Hide and Seek'..",
+      "reading_level": "ASb level 1 (First words)",
+      "advisories": [
+        "Not previewed in full; advisories come from the publisher's summary."
+      ],
+      "licence_verified": true,
+      "licence_note": null,
+      "status": "draft"
+    },
+    {
+      "id": "asb-46364",
+      "title": "Honey",
+      "type": "book",
+      "source": "African Storybook",
+      "source_url": "https://www.africanstorybook.org/reader.php?id=46364",
+      "file_url": "https://www.africanstorybook.org/read/downloadbook.php?id=46364",
+      "licence": "CC BY 4.0",
+      "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+      "attribution": "Honey Author - Martha Kekana - African Storybook Illustration - Tammi Mbambo Language - English Level - First sentences © African Storybook Initiative 2023 Creative Commons: Attribution 4.0 Source: www.africanstorybook.org",
+      "age_band": "3-5",
+      "length": {
+        "pages": null,
+        "note": "Page count not read"
+      },
+      "description": "Two young boys discover where honey comes from. They also learn about bees and products made from honey. The story was contributed to the Zenex Ulwazi Lwethu...",
+      "reading_level": "ASb level 2 (First sentences)",
+      "advisories": [
+        "Not previewed in full; advisories come from the publisher's summary."
+      ],
+      "licence_verified": true,
+      "licence_note": null,
+      "status": "draft"
+    },
+    {
+      "id": "asb-15340",
+      "title": "How about you?",
+      "type": "book",
+      "source": "African Storybook",
+      "source_url": "https://www.africanstorybook.org/reader.php?id=15340",
+      "file_url": "https://www.africanstorybook.org/read/downloadbook.php?id=15340",
+      "licence": "CC BY 4.0",
+      "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+      "attribution": "How about you? Author - Margot Bertelsmann Illustration - Renate van Rensburg Language - English Level - First sentences © Margot Bertelsmann, Renate Van Rensburg, RonÃ¨ll Botes, Book Dash 2015 Creative Commons: Attribution 4.0 Source: www.africanstorybook.org",
+      "age_band": "3-5",
+      "length": {
+        "pages": 15
+      },
+      "description": "You don't need to be alike to be friends. When two very different children meet an unusual creature, it's a chance to ask, How About You?",
+      "reading_level": "ASb level 2 (First sentences)",
+      "advisories": [
+        "Not previewed in full; advisories come from the publisher's summary."
+      ],
+      "licence_verified": true,
+      "licence_note": null,
+      "status": "draft"
+    },
+    {
+      "id": "asb-2076",
+      "title": "How Ant saved Dove",
+      "type": "book",
+      "source": "African Storybook",
+      "source_url": "https://www.africanstorybook.org/reader.php?id=2076",
+      "file_url": "https://www.africanstorybook.org/read/downloadbook.php?id=2076",
+      "licence": "CC BY 4.0",
+      "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+      "attribution": "How Ant saved Dove Author - Judith Baker, Kholeka Mabeta Illustration - Wiehan de Jager Language - English Level - First sentences © African Storybook Initiative 2014 Creative Commons: Attribution 4.0 Source: www.africanstorybook.org",
+      "age_band": "3-5",
+      "length": {
+        "pages": 28
+      },
+      "description": "The land is dry and Little Ant is very thirsty. He goes to the river for a drink and is swept away.",
+      "reading_level": "ASb level 2 (First sentences)",
+      "advisories": [
+        "Mild peril: a hunter aims at Dove.",
+        "Not previewed in full; advisories come from the publisher's summary."
+      ],
+      "licence_verified": true,
+      "licence_note": null,
+      "status": "draft"
+    },
+    {
+      "id": "asb-2104",
+      "title": "Hungry Jackal and the sour grapes",
+      "type": "book",
+      "source": "African Storybook",
+      "source_url": "https://www.africanstorybook.org/reader.php?id=2104",
+      "file_url": "https://www.africanstorybook.org/read/downloadbook.php?id=2104",
+      "licence": "CC BY 4.0",
+      "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+      "attribution": "Hungry Jackal and the sour grapes Author - Kholeka Mabeta Illustration - Benjamin Mitchley Language - English Level - First sentences © African Storybook Initiative 2014 Creative Commons: Attribution 4.0 Source: www.africanstorybook.org",
+      "age_band": "3-5",
+      "length": {
+        "pages": 8
+      },
+      "description": "A hungry jackal comes across a ripe bunch of grapes is hanging from a branch. Will he ever get the grapes?",
+      "reading_level": "ASb level 2 (First sentences)",
+      "advisories": [
+        "Fable.",
+        "Not previewed in full; advisories come from the publisher's summary."
+      ],
+      "licence_verified": true,
+      "licence_note": null,
+      "status": "draft"
+    },
+    {
+      "id": "asb-10485",
+      "title": "I Am a Girl",
+      "type": "book",
+      "source": "African Storybook",
+      "source_url": "https://www.africanstorybook.org/reader.php?id=10485",
+      "file_url": "https://www.africanstorybook.org/read/downloadbook.php?id=10485",
+      "licence": "CC BY 4.0",
+      "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+      "attribution": "I Am a Girl Author - Ursula Nafula Adaptation - Ursula Nafula Illustration - Rob Owen Language - English Level - First words © African Storybook Initiative 2015 Creative Commons: Attribution 4.0 Source: www.africanstorybook.org",
+      "age_band": "3-5",
+      "length": {
+        "pages": 11
+      },
+      "description": "Being a girl!",
+      "reading_level": "ASb level 1 (First words)",
+      "advisories": [
+        "Not previewed in full; advisories come from the publisher's summary."
+      ],
+      "licence_verified": true,
+      "licence_note": null,
+      "status": "draft"
+    },
+    {
+      "id": "asb-10430",
+      "title": "I like",
+      "type": "book",
+      "source": "African Storybook",
+      "source_url": "https://www.africanstorybook.org/reader.php?id=10430",
+      "file_url": "https://www.africanstorybook.org/read/downloadbook.php?id=10430",
+      "licence": "CC BY 4.0",
+      "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+      "attribution": "I like Author - Ursula Nafula Adaptation - Ruth Odondi Illustration - Wiehan de Jager Language - English Level - First words © African Storybook Initiative 2014 Creative Commons: Attribution 4.0 Source: www.africanstorybook.org",
+      "age_band": "3-5",
+      "length": {
+        "pages": 11
+      },
+      "description": "A wordless story - pictures only for very young children.",
+      "reading_level": "ASb level 1 (First words)",
+      "advisories": [
+        "Not previewed in full; advisories come from the publisher's summary."
+      ],
+      "licence_verified": true,
+      "licence_note": null,
+      "status": "draft"
+    },
+    {
+      "id": "asb-10547",
+      "title": "I like to read",
+      "type": "book",
+      "source": "African Storybook",
+      "source_url": "https://www.africanstorybook.org/reader.php?id=10547",
+      "file_url": "https://www.africanstorybook.org/read/downloadbook.php?id=10547",
+      "licence": "CC BY 4.0",
+      "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+      "attribution": "I like to read Author - Letta Machoga Translation - Letta Machoga Illustration - Wiehan de Jager Language - English Level - First words © African Storybook Initiative and Molteno Institute 2014 Creative Commons: Attribution 4.0 Source: www.africanstorybook.org",
+      "age_band": "3-5",
+      "length": {
+        "pages": 8
+      },
+      "description": "This is a story about a little boy who loves to read stories. He loves it so much so that he wants to share a story with his family.",
+      "reading_level": "ASb level 1 (First words)",
+      "advisories": [
+        "Not previewed in full; advisories come from the publisher's summary."
+      ],
+      "licence_verified": true,
+      "licence_note": null,
+      "status": "draft"
+    },
+    {
+      "id": "asb-15377",
+      "title": "Karabo's question",
+      "type": "book",
+      "source": "African Storybook",
+      "source_url": "https://www.africanstorybook.org/reader.php?id=15377",
+      "file_url": "https://www.africanstorybook.org/read/downloadbook.php?id=15377",
+      "licence": "CC BY 4.0",
+      "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+      "attribution": "Karabo's question Author - Liesl Jobson Illustration - Natalie Edwards Language - English Level - First sentences © Liesl Jobson, Natalie Edwards, Marike Beyleveld, Book Dash 2015 Creative Commons: Attribution 4.0 Source: www.africanstorybook.org",
+      "age_band": "3-5",
+      "length": {
+        "pages": 12
+      },
+      "description": "Little Karabo watches all the grown-ups in her family, and wonders, 'What do I do? What do I know?'.",
+      "reading_level": "ASb level 2 (First sentences)",
+      "advisories": [
+        "Not previewed in full; advisories come from the publisher's summary."
+      ],
+      "licence_verified": true,
+      "licence_note": null,
+      "status": "draft"
+    },
+    {
+      "id": "asb-52715",
+      "title": "Kofi and the Talking Drum",
+      "type": "book",
+      "source": "African Storybook",
+      "source_url": "https://www.africanstorybook.org/reader.php?id=52715",
+      "file_url": "https://www.africanstorybook.org/read/downloadbook.php?id=52715",
+      "licence": "CC BY 4.0",
+      "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+      "attribution": "Kofi and the Talking Drum Author - Peter K. Amoabil Illustration - AI Kila Language - English Level - First sentences © African Storybook Initiative 2026 Creative Commons: Attribution 4.0 Source: www.africanstorybook.org",
+      "age_band": "3-5",
+      "length": {
+        "pages": 8
+      },
+      "description": "This story is about a boy and his talking drum.",
+      "reading_level": "ASb level 2 (First sentences)",
+      "advisories": [
+        "Not previewed in full; advisories come from the publisher's summary."
+      ],
+      "licence_verified": true,
+      "licence_note": null,
+      "status": "draft"
+    },
+    {
+      "id": "asb-12603",
+      "title": "Lekishon and the cows",
+      "type": "book",
+      "source": "African Storybook",
+      "source_url": "https://www.africanstorybook.org/reader.php?id=12603",
+      "file_url": "https://www.africanstorybook.org/read/downloadbook.php?id=12603",
+      "licence": "CC BY 4.0",
+      "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+      "attribution": "Lekishon and the cows Author - Paul Maseri Translation - Paul Maseri Illustration - Wiehan de Jager Language - English Level - First sentences © African Storybook Initiative 2015 Creative Commons: Attribution 4.0 Source: www.africanstorybook.org",
+      "age_band": "3-5",
+      "length": {
+        "pages": 8
+      },
+      "description": "Lekishon, the Maasai herd boy, loses his cows.",
+      "reading_level": "ASb level 2 (First sentences)",
+      "advisories": [
+        "Mild worry: a boy loses his cows and looks for them.",
+        "Not previewed in full; advisories come from the publisher's summary."
+      ],
+      "licence_verified": true,
+      "licence_note": null,
+      "status": "draft"
+    },
+    {
+      "id": "asb-46254",
+      "title": "Lihle and Lwandle in Autumn",
+      "type": "book",
+      "source": "African Storybook",
+      "source_url": "https://www.africanstorybook.org/reader.php?id=46254",
+      "file_url": "https://www.africanstorybook.org/read/downloadbook.php?id=46254",
+      "licence": "CC BY (version not stated)",
+      "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+      "attribution": "Lihle and Lwandle in Autumn Author - Sara Mohale - African Storybook Illustration - Busisiwe Ndlovu Language - English Level - First sentences © African Storybook Initiative 2023 Attribution CC BY Source: www.africanstorybook.org",
+      "age_band": "3-5",
+      "length": {
+        "pages": null,
+        "note": "Page count not read"
+      },
+      "description": "Lihle and Lwandle are visiting their grandmother’s farm in rural Vhembe for the first time. This story is about the sisters’ experience of farm life during...",
+      "reading_level": "ASb level 2 (First sentences)",
+      "advisories": [
+        "Not previewed in full; advisories come from the publisher's summary."
+      ],
+      "licence_verified": false,
+      "licence_note": "The book page says only 'Attribution CC BY' with no version number. African Storybook's other books use CC BY 4.0, but confirm the version with African Storybook before approving.",
+      "status": "draft"
+    },
+    {
+      "id": "asb-46264",
+      "title": "Lihle and Lwandle in Spring",
+      "type": "book",
+      "source": "African Storybook",
+      "source_url": "https://www.africanstorybook.org/reader.php?id=46264",
+      "file_url": "https://www.africanstorybook.org/read/downloadbook.php?id=46264",
+      "licence": "CC BY (version not stated)",
+      "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+      "attribution": "Lihle and Lwandle in Spring Author - Tebogo Matshana - African Storybook Illustration - Tebogo Matshana Language - English Level - First sentences © African Storybook Initiative 2023 Attribution CC BY Source: www.africanstorybook.org",
+      "age_band": "3-5",
+      "length": {
+        "pages": null,
+        "note": "Page count not read"
+      },
+      "description": "Lihle and Lwandle are visiting their cousin Lina in the Northern Cape province. They experience the amazing spring flowers and talk about what happens during...",
+      "reading_level": "ASb level 2 (First sentences)",
+      "advisories": [
+        "Not previewed in full; advisories come from the publisher's summary."
+      ],
+      "licence_verified": false,
+      "licence_note": "The book page says only 'Attribution CC BY' with no version number. African Storybook's other books use CC BY 4.0, but confirm the version with African Storybook before approving.",
+      "status": "draft"
+    },
+    {
+      "id": "asb-46284",
+      "title": "Lihle and Lwandle in Summer",
+      "type": "book",
+      "source": "African Storybook",
+      "source_url": "https://www.africanstorybook.org/reader.php?id=46284",
+      "file_url": "https://www.africanstorybook.org/read/downloadbook.php?id=46284",
+      "licence": "CC BY (version not stated)",
+      "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+      "attribution": "Lihle and Lwandle in Summer Author - Glanice Masilo - African Storybook Illustration - Khanyisa Masemola Language - English Level - First sentences © African Storybook Initiative 2023 Attribution CC BY Source: www.africanstorybook.org",
+      "age_band": "3-5",
+      "length": {
+        "pages": null,
+        "note": "Page count not read"
+      },
+      "description": "Lihle and Lwandle are walking to their nearby library. It’s summer in Limpopo, South Africa, and the temperature is hot! The storybook is one in a series of...",
+      "reading_level": "ASb level 2 (First sentences)",
+      "advisories": [
+        "Not previewed in full; advisories come from the publisher's summary."
+      ],
+      "licence_verified": false,
+      "licence_note": "The book page says only 'Attribution CC BY' with no version number. African Storybook's other books use CC BY 4.0, but confirm the version with African Storybook before approving.",
+      "status": "draft"
+    },
+    {
+      "id": "asb-46274",
+      "title": "Lihle and Lwandle in Winter",
+      "type": "book",
+      "source": "African Storybook",
+      "source_url": "https://www.africanstorybook.org/reader.php?id=46274",
+      "file_url": "https://www.africanstorybook.org/read/downloadbook.php?id=46274",
+      "licence": "CC BY (version not stated)",
+      "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+      "attribution": "Lihle and Lwandle in Winter Author - Ndivhuho Mutsila - African Storybook Illustration - Vusi Malindi Language - English Level - First sentences © African Storybook Initiative 2023 Attribution CC BY Source: www.africanstorybook.org",
+      "age_band": "3-5",
+      "length": {
+        "pages": null,
+        "note": "Page count not read"
+      },
+      "description": "Lihle and Lwandle have their first experience of a very cold Winter with ice and snow. The girls travel from South Africa to visit their uncle in the mountains...",
+      "reading_level": "ASb level 2 (First sentences)",
+      "advisories": [
+        "Not previewed in full; advisories come from the publisher's summary."
+      ],
+      "licence_verified": false,
+      "licence_note": "The book page says only 'Attribution CC BY' with no version number. African Storybook's other books use CC BY 4.0, but confirm the version with African Storybook before approving.",
+      "status": "draft"
+    },
+    {
+      "id": "asb-20159",
+      "title": "Lynne's birthday surprise",
+      "type": "book",
+      "source": "African Storybook",
+      "source_url": "https://www.africanstorybook.org/reader.php?id=20159",
+      "file_url": "https://www.africanstorybook.org/read/downloadbook.php?id=20159",
+      "licence": "CC BY 4.0",
+      "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+      "attribution": "Lynne's birthday surprise Author - Leo Daly Adaptation - Leo Daly Illustration - Marleen Visser Language - English Level - First sentences © African Storybook Initiative 2017 Creative Commons: Attribution 4.0 Source: www.africanstorybook.org",
+      "age_band": "3-5",
+      "length": {
+        "pages": 16
+      },
+      "description": "Lynne has done a lot of work getting things ready for her birthday party, but will a burnt cake ruin everything?.",
+      "reading_level": "ASb level 2 (First sentences)",
+      "advisories": [
+        "Not previewed in full; advisories come from the publisher's summary."
+      ],
+      "licence_verified": true,
+      "licence_note": null,
+      "status": "draft"
+    },
+    {
+      "id": "asb-17165",
+      "title": "My cat Koko",
+      "type": "book",
+      "source": "African Storybook",
+      "source_url": "https://www.africanstorybook.org/reader.php?id=17165",
+      "file_url": "https://www.africanstorybook.org/read/downloadbook.php?id=17165",
+      "licence": "CC BY 4.0",
+      "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+      "attribution": "My cat Koko Author - Angela Yiaile Adaptation - African Storybook Illustration - Marleen Visser Language - English Level - First sentences © Angela Yiaile 2015 Creative Commons: Attribution 4.0 Source: www.africanstorybook.org",
+      "age_band": "3-5",
+      "length": {
+        "pages": 6
+      },
+      "description": "The story is about my pet.",
+      "reading_level": "ASb level 2 (First sentences)",
+      "advisories": [
+        "Not previewed in full; advisories come from the publisher's summary."
+      ],
+      "licence_verified": true,
+      "licence_note": null,
+      "status": "draft"
+    },
+    {
+      "id": "asb-38825",
+      "title": "My Egg",
+      "type": "book",
+      "source": "African Storybook",
+      "source_url": "https://www.africanstorybook.org/reader.php?id=38825",
+      "file_url": "https://www.africanstorybook.org/read/downloadbook.php?id=38825",
+      "licence": "CC BY 4.0",
+      "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+      "attribution": "My Egg Author - Tintswalo Baloyi Illustration - Tintswalo Bellah Language - English Level - First sentences © African Storybook Initiative 2022 Creative Commons: Attribution 4.0 Source: www.africanstorybook.org",
+      "age_band": "3-5",
+      "length": {
+        "pages": 8
+      },
+      "description": "This story is about a hen looking for the safest place to lay her eggs. The story words include repeated questions, with simple variations that will support...",
+      "reading_level": "ASb level 2 (First sentences)",
+      "advisories": [
+        "Not previewed in full; advisories come from the publisher's summary."
+      ],
+      "licence_verified": true,
+      "licence_note": null,
+      "status": "draft"
+    },
+    {
+      "id": "ia-little-engine-that-could-1930",
+      "title": "The Little Engine That Could",
+      "type": "book",
+      "source": "Internet Archive",
+      "source_url": "https://archive.org/details/little-engine-that-could-1930",
+      "file_url": "https://archive.org/download/little-engine-that-could-1930/Little Engine That Could (1930).pdf",
+      "licence": "Public domain",
+      "licence_url": "https://creativecommons.org/publicdomain/mark/1.0/",
+      "attribution": "The Little Engine That Could by Watty Piper; illustrated by Lois Lenski. Public domain. Scan from the Internet Archive (archive.org/details/little-engine-that-could-1930).",
+      "age_band": "3-5",
+      "length": {
+        "pages": null,
+        "note": "Page count not listed"
+      },
+      "description": "A small engine keeps trying and carries the toys over the mountain.",
+      "advisories": [],
+      "licence_verified": false,
+      "licence_note": "Public domain in the US only, by publication date (1930). Lenski died 1974, so the pictures are still in copyright in life+70 countries. The title is a publisher trademark. The public-domain mark on Archive.org was added by an uploader. Needs counsel sign-off.",
+      "status": "draft"
+    },
+    {
+      "id": "ia-realmothergoose00wrigrich",
+      "title": "The Real Mother Goose",
+      "type": "book",
+      "source": "Internet Archive",
+      "source_url": "https://archive.org/details/realmothergoose00wrigrich",
+      "file_url": "https://archive.org/download/realmothergoose00wrigrich/realmothergoose00wrigrich.pdf",
+      "licence": "Public domain",
+      "licence_url": "https://creativecommons.org/publicdomain/mark/1.0/",
+      "attribution": "The Real Mother Goose by Illustrated by Blanche Fisher Wright. Public domain. Scan from the Internet Archive (archive.org/details/realmothergoose00wrigrich).",
+      "age_band": "3-5",
+      "length": {
+        "pages": 148
+      },
+      "description": "The classic collection of nursery rhymes with full-colour pictures.",
+      "advisories": [
+        "A few traditional rhymes contain dated ethnic stereotypes (for example 'Taffy was a Welshman') or old-fashioned punishments; review before approving or remove those pages."
+      ],
+      "licence_verified": true,
+      "licence_note": "Published 1916; Wright died 1938. Archive.org marks it NOT_IN_COPYRIGHT.",
+      "status": "draft"
+    },
+    {
+      "id": "ia-the-tale-of-benjamin-bunny_20260914",
+      "title": "The Tale of Benjamin Bunny",
+      "type": "book",
+      "source": "Internet Archive",
+      "source_url": "https://archive.org/details/the-tale-of-benjamin-bunny_20260914",
+      "file_url": "https://archive.org/download/the-tale-of-benjamin-bunny_20260914/The Tale of Benjamin Bunny.pdf",
+      "licence": "Public domain",
+      "licence_url": "https://creativecommons.org/publicdomain/mark/1.0/",
+      "attribution": "The Tale of Benjamin Bunny by Beatrix Potter. Public domain. Scan from the Internet Archive (archive.org/details/the-tale-of-benjamin-bunny_20260914).",
+      "age_band": "3-5",
+      "length": {
+        "pages": null,
+        "note": "Page count not listed"
+      },
+      "description": "Benjamin and his cousin Peter go back to the garden to fetch Peter's lost clothes.",
+      "advisories": [
+        "Mild peril: a cat sits on the rabbits' basket."
+      ],
+      "licence_verified": true,
+      "licence_note": "Published 1904; Potter died 1943.",
+      "status": "draft"
+    },
+    {
+      "id": "ia-taleofjemimapudd00pottiala",
+      "title": "The Tale of Jemima Puddle-Duck",
+      "type": "book",
+      "source": "Internet Archive",
+      "source_url": "https://archive.org/details/taleofjemimapudd00pottiala",
+      "file_url": "https://archive.org/download/taleofjemimapudd00pottiala/taleofjemimapudd00pottiala.pdf",
+      "licence": "Public domain",
+      "licence_url": "https://creativecommons.org/publicdomain/mark/1.0/",
+      "attribution": "The Tale of Jemima Puddle-Duck by Beatrix Potter. Public domain. Scan from the Internet Archive (archive.org/details/taleofjemimapudd00pottiala).",
+      "age_band": "3-5",
+      "length": {
+        "pages": 76
+      },
+      "description": "A duck looking for a safe place to lay her eggs trusts a smooth-talking stranger.",
+      "advisories": [
+        "Mild peril: the 'gentleman' is a fox planning to eat Jemima; dogs chase him off."
+      ],
+      "licence_verified": true,
+      "licence_note": "Published 1908; Potter died 1943. Archive.org marks it NOT_IN_COPYRIGHT.",
+      "status": "draft"
+    },
+    {
+      "id": "ia-the-tale-of-peter-rabbit_202609",
+      "title": "The Tale of Peter Rabbit",
+      "type": "book",
+      "source": "Internet Archive",
+      "source_url": "https://archive.org/details/the-tale-of-peter-rabbit_202609",
+      "file_url": "https://archive.org/download/the-tale-of-peter-rabbit_202609/The Tale of Peter Rabbit.pdf",
+      "licence": "Public domain",
+      "licence_url": "https://creativecommons.org/publicdomain/mark/1.0/",
+      "attribution": "The Tale of Peter Rabbit by Beatrix Potter. Public domain. Scan from the Internet Archive (archive.org/details/the-tale-of-peter-rabbit_202609).",
+      "age_band": "3-5",
+      "length": {
+        "pages": null,
+        "note": "Page count not listed"
+      },
+      "description": "A naughty young rabbit sneaks into Mr. McGregor's garden and only just gets away.",
+      "advisories": [
+        "Mild peril: Mr. McGregor chases Peter.",
+        "Mentions that Peter's father was 'put in a pie'."
+      ],
+      "licence_verified": true,
+      "licence_note": "Published 1902; Potter died 1943, so public domain in the US and in life+70 countries.",
+      "status": "draft"
+    },
+    {
+      "id": "ia-the-tale-of-squirrel-nutkin",
+      "title": "The Tale of Squirrel Nutkin",
+      "type": "book",
+      "source": "Internet Archive",
+      "source_url": "https://archive.org/details/the-tale-of-squirrel-nutkin",
+      "file_url": "https://archive.org/download/the-tale-of-squirrel-nutkin/The Tale of Squirrel Nutkin.pdf",
+      "licence": "Public domain",
+      "licence_url": "https://creativecommons.org/publicdomain/mark/1.0/",
+      "attribution": "The Tale of Squirrel Nutkin by Beatrix Potter. Public domain. Scan from the Internet Archive (archive.org/details/the-tale-of-squirrel-nutkin).",
+      "age_band": "3-5",
+      "length": {
+        "pages": null,
+        "note": "Page count not listed"
+      },
+      "description": "A cheeky squirrel teases Old Brown the owl with riddles until the owl loses patience.",
+      "advisories": [
+        "Mild peril: the owl catches Nutkin and he loses part of his tail."
+      ],
+      "licence_verified": true,
+      "licence_note": "Published 1903; Potter died 1943.",
+      "status": "draft"
+    },
+    {
+      "id": "ia-taleoftomkitten00pottuoft",
+      "title": "The Tale of Tom Kitten",
+      "type": "book",
+      "source": "Internet Archive",
+      "source_url": "https://archive.org/details/taleoftomkitten00pottuoft",
+      "file_url": "https://archive.org/download/taleoftomkitten00pottuoft/taleoftomkitten00pottuoft.pdf",
+      "licence": "Public domain",
+      "licence_url": "https://creativecommons.org/publicdomain/mark/1.0/",
+      "attribution": "The Tale of Tom Kitten by Beatrix Potter. Public domain. Scan from the Internet Archive (archive.org/details/taleoftomkitten00pottuoft).",
+      "age_band": "3-5",
+      "length": {
+        "pages": 68
+      },
+      "description": "Three kittens are dressed up for a tea party and do not stay tidy for long.",
+      "advisories": [],
+      "licence_verified": true,
+      "licence_note": "Published 1907; Potter died 1943. Archive.org marks it NOT_IN_COPYRIGHT.",
+      "status": "draft"
+    },
+    {
+      "id": "ia-the-tale-of-two-bad-mice_202609",
+      "title": "The Tale of Two Bad Mice",
+      "type": "book",
+      "source": "Internet Archive",
+      "source_url": "https://archive.org/details/the-tale-of-two-bad-mice_202609",
+      "file_url": "https://archive.org/download/the-tale-of-two-bad-mice_202609/The Tale of Two Bad Mice.pdf",
+      "licence": "Public domain",
+      "licence_url": "https://creativecommons.org/publicdomain/mark/1.0/",
+      "attribution": "The Tale of Two Bad Mice by Beatrix Potter. Public domain. Scan from the Internet Archive (archive.org/details/the-tale-of-two-bad-mice_202609).",
+      "age_band": "3-5",
+      "length": {
+        "pages": null,
+        "note": "Page count not listed"
+      },
+      "description": "Two mice explore a dolls' house, find the food is fake, and make a mess.",
+      "advisories": [],
+      "licence_verified": true,
+      "licence_note": "Published 1904; Potter died 1943.",
+      "status": "draft"
+    },
+    {
+      "id": "asb-21728",
+      "title": "A present for grandma",
+      "type": "book",
+      "source": "African Storybook",
+      "source_url": "https://www.africanstorybook.org/reader.php?id=21728",
+      "file_url": "https://www.africanstorybook.org/read/downloadbook.php?id=21728",
+      "licence": "CC BY 4.0",
+      "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+      "attribution": "A present for grandma Author - Sibongile Mnkandla Illustration - Sibongile Mnkandla Language - English Level - Longer paragraphs © Sibongkile Mnkandla Creative Commons: Attribution 4.0 Source: www.africanstorybook.org",
+      "age_band": "6-8",
+      "length": {
+        "pages": 7
+      },
+      "description": "Mother helps Thabo make a very special present for her grandmother.",
+      "reading_level": "ASb level 4 (Longer paragraphs)",
+      "advisories": [
+        "Not previewed in full; advisories come from the publisher's summary."
+      ],
+      "licence_verified": true,
+      "licence_note": null,
+      "status": "draft"
+    },
+    {
+      "id": "asb-2183",
+      "title": "Dancing",
+      "type": "book",
+      "source": "African Storybook",
+      "source_url": "https://www.africanstorybook.org/reader.php?id=2183",
+      "file_url": "https://www.africanstorybook.org/read/downloadbook.php?id=2183",
+      "licence": "CC BY 4.0",
+      "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+      "attribution": "Dancing Author - Tessa Welch Illustration - Catherine Groenewald Language - English Level - First paragraphs © African Storybook Initiative 2014 Creative Commons: Attribution 4.0 Source: www.africanstorybook.org",
+      "age_band": "6-8",
+      "length": {
+        "pages": 5
+      },
+      "description": "A poem about a girl who loves to dance. Her teacher finds this irritating, but her mother encourages her talent.",
+      "reading_level": "ASb level 3 (First paragraphs)",
+      "advisories": [
+        "Not previewed in full; advisories come from the publisher's summary."
+      ],
+      "licence_verified": true,
+      "licence_note": null,
+      "status": "draft"
+    },
+    {
+      "id": "asb-17484",
+      "title": "Ernst and the Jackal",
+      "type": "book",
+      "source": "African Storybook",
+      "source_url": "https://www.africanstorybook.org/reader.php?id=17484",
+      "file_url": "https://www.africanstorybook.org/read/downloadbook.php?id=17484",
+      "licence": "CC BY 4.0",
+      "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+      "attribution": "Ernst and the Jackal Author - Ernst Swartbooi, Candi Miller Adaptation - African Storybook Illustration - Benjamin Mitchley, Wiehan de Jager Language - English Level - First paragraphs © Ernst Swartbooi 2016 Creative Commons: Attribution 4.0 Source: www.africanstorybook.org",
+      "age_band": "6-8",
+      "length": {
+        "pages": 10
+      },
+      "description": "A thoughtful story about a jackal and a boy who help each other.",
+      "reading_level": "ASb level 3 (First paragraphs)",
+      "advisories": [
+        "A jackal and a boy; preview for animal peril.",
+        "Not previewed in full; advisories come from the publisher's summary."
+      ],
+      "licence_verified": true,
+      "licence_note": null,
+      "status": "draft"
+    },
+    {
+      "id": "asb-33745",
+      "title": "Heidi, my dog",
+      "type": "book",
+      "source": "African Storybook",
+      "source_url": "https://www.africanstorybook.org/reader.php?id=33745",
+      "file_url": "https://www.africanstorybook.org/read/downloadbook.php?id=33745",
+      "licence": "CC BY 4.0",
+      "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+      "attribution": "Heidi, my dog Author - Refilwe Ramagoshi Adaptation - Refilwe Ramagoshi Illustration - Tebogo Matshana Language - English Level - First paragraphs © African Storybook Initiative 2019 Creative Commons: Attribution 4.0 Source: www.africanstorybook.org",
+      "age_band": "6-8",
+      "length": {
+        "pages": 8
+      },
+      "description": "Have you ever met such a dog as this one?",
+      "reading_level": "ASb level 3 (First paragraphs)",
+      "advisories": [
+        "Not previewed in full; advisories come from the publisher's summary."
+      ],
+      "licence_verified": true,
+      "licence_note": null,
+      "status": "draft"
+    },
+    {
+      "id": "asb-9792",
+      "title": "Keke's swing",
+      "type": "book",
+      "source": "African Storybook",
+      "source_url": "https://www.africanstorybook.org/reader.php?id=9792",
+      "file_url": "https://www.africanstorybook.org/read/downloadbook.php?id=9792",
+      "licence": "CC BY 4.0",
+      "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+      "attribution": "Keke's swing Author - Marion Drew, Khothatso Ranoosi Translation - Khothatso Ranoosi, Marion Drew Illustration - Marion Drew Language - English Level - First paragraphs © African Storybook Initiative 2014 Creative Commons: Attribution 4.0 Source: www.africanstorybook.org",
+      "age_band": "6-8",
+      "length": {
+        "pages": 12
+      },
+      "description": "Keke swings on her favourite swing. She goes very, very high. She is afraid that she will fly to the moon.",
+      "reading_level": "ASb level 3 (First paragraphs)",
+      "advisories": [
+        "Not previewed in full; advisories come from the publisher's summary."
+      ],
+      "licence_verified": true,
+      "licence_note": null,
+      "status": "draft"
+    },
+    {
+      "id": "asb-920",
+      "title": "King of the birds",
+      "type": "book",
+      "source": "African Storybook",
+      "source_url": "https://www.africanstorybook.org/reader.php?id=920",
+      "file_url": "https://www.africanstorybook.org/read/downloadbook.php?id=920",
+      "licence": "CC BY 4.0",
+      "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+      "attribution": "King of the birds Author - South African Folktale Illustration - Wiehan de Jager Language - English Level - Longer paragraphs © African Storybook Initiative 2014 Creative Commons: Attribution 4.0 Source: www.africanstorybook.org",
+      "age_band": "6-8",
+      "length": {
+        "pages": 12
+      },
+      "description": "The birds want a king, but they have difficulty choosing. They decide that the bird that can fly highest will be made king. The African Vulture thinks he has...",
+      "reading_level": "ASb level 4 (Longer paragraphs)",
+      "advisories": [
+        "Not previewed in full; advisories come from the publisher's summary."
+      ],
+      "licence_verified": true,
+      "licence_note": null,
+      "status": "draft"
+    },
+    {
+      "id": "asb-51686",
+      "title": "Leo's Planetary Parade",
+      "type": "book",
+      "source": "African Storybook",
+      "source_url": "https://www.africanstorybook.org/reader.php?id=51686",
+      "file_url": "https://www.africanstorybook.org/read/downloadbook.php?id=51686",
+      "licence": "CC BY 4.0",
+      "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+      "attribution": "Leo's Planetary Parade Author - Amelie Thomashoff, Jessica Conway Illustration - Jessica Conway Language - English Level - First paragraphs © African Storybook Initiative 2025 Creative Commons: Attribution 4.0 Source: www.africanstorybook.org",
+      "age_band": "6-8",
+      "length": {
+        "pages": 11
+      },
+      "description": "Adventurous Leo built a rocket and flew to space where she met the planets.",
+      "reading_level": "ASb level 3 (First paragraphs)",
+      "advisories": [
+        "Not previewed in full; advisories come from the publisher's summary."
+      ],
+      "licence_verified": true,
+      "licence_note": null,
+      "status": "draft"
+    },
+    {
+      "id": "asb-36041",
+      "title": "Let's make lemon juice",
+      "type": "book",
+      "source": "African Storybook",
+      "source_url": "https://www.africanstorybook.org/reader.php?id=36041",
+      "file_url": "https://www.africanstorybook.org/read/downloadbook.php?id=36041",
+      "licence": "CC BY 4.0",
+      "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+      "attribution": "Let's make lemon juice Author - Nomsa Mdlalose Translation - African Storybook, Nomsa Mdlalose Illustration - Niloufer Wadia Language - English Level - Longer paragraphs © African Storybook Initiative 2021, Pratham Books (images) Creative Commons: Attribution 4.0 Source: www.africanstorybook.org",
+      "age_band": "6-8",
+      "length": {
+        "pages": 8
+      },
+      "description": "The story introduces the idea of fractions with a recipe for making lemon juice (lemonade). This storybook was inspired by 'Let's make lime juice', published...",
+      "reading_level": "ASb level 4 (Longer paragraphs)",
+      "advisories": [
+        "Not previewed in full; advisories come from the publisher's summary."
+      ],
+      "licence_verified": true,
+      "licence_note": null,
+      "status": "draft"
+    },
+    {
+      "id": "asb-2134",
+      "title": "Letter to mum",
+      "type": "book",
+      "source": "African Storybook",
+      "source_url": "https://www.africanstorybook.org/reader.php?id=2134",
+      "file_url": "https://www.africanstorybook.org/read/downloadbook.php?id=2134",
+      "licence": "CC BY 4.0",
+      "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+      "attribution": "Letter to mum Author - Ursula Nafula Illustration - Catherine Groenewald Language - English Level - First paragraphs © African Storybook Initiative 2014 Creative Commons: Attribution 4.0 Source: www.africanstorybook.org",
+      "age_band": "6-8",
+      "length": {
+        "pages": 18
+      },
+      "description": "A mother is going to hospital to give birth and her daughter writes her a letter.",
+      "reading_level": "ASb level 3 (First paragraphs)",
+      "advisories": [
+        "A mother goes to hospital to have a baby.",
+        "Not previewed in full; advisories come from the publisher's summary."
+      ],
+      "licence_verified": true,
+      "licence_note": null,
+      "status": "draft"
+    },
+    {
+      "id": "asb-13981",
+      "title": "Mbone and Akinyi",
+      "type": "book",
+      "source": "African Storybook",
+      "source_url": "https://www.africanstorybook.org/reader.php?id=13981",
+      "file_url": "https://www.africanstorybook.org/read/downloadbook.php?id=13981",
+      "licence": "CC BY 4.0",
+      "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+      "attribution": "Mbone and Akinyi Author - Esther Mutheu Illustration - Catherine Groenewald, JosÃ© Jochicala, Marleen Visser, Melany Pietersen, Salim Kasamba, Silva Afonso, Vusi Malindi Language - English Level - First paragraphs © Esther Mutheu. 2015 Creative Commons: Attribution 4.0 Source: www.africanstorybook.org",
+      "age_band": "6-8",
+      "length": {
+        "pages": 8
+      },
+      "description": "It is a story about two sisters who love being together.",
+      "reading_level": "ASb level 3 (First paragraphs)",
+      "advisories": [
+        "Not previewed in full; advisories come from the publisher's summary."
+      ],
+      "licence_verified": true,
+      "licence_note": null,
+      "status": "draft"
+    },
+    {
+      "id": "asb-13636",
+      "title": "Mondli and Mbali visit grandmother",
+      "type": "book",
+      "source": "African Storybook",
+      "source_url": "https://www.africanstorybook.org/reader.php?id=13636",
+      "file_url": "https://www.africanstorybook.org/read/downloadbook.php?id=13636",
+      "licence": "CC BY 4.0",
+      "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+      "attribution": "Mondli and Mbali visit grandmother Author - Violet Otieno Adaptation - African Storybook Illustration - Catherine Groenewald Language - English Level - Longer paragraphs © African Storybook Initiative 2015 Creative Commons: Attribution 4.0 Source: www.africanstorybook.org",
+      "age_band": "6-8",
+      "length": {
+        "pages": 12
+      },
+      "description": "Two children are excited as they prepare to visit their grandmother in her village.",
+      "reading_level": "ASb level 4 (Longer paragraphs)",
+      "advisories": [
+        "Not previewed in full; advisories come from the publisher's summary."
+      ],
+      "licence_verified": true,
+      "licence_note": null,
+      "status": "draft"
+    },
+    {
+      "id": "asb-9830",
+      "title": "Rain for Nomvula",
+      "type": "book",
+      "source": "African Storybook",
+      "source_url": "https://www.africanstorybook.org/reader.php?id=9830",
+      "file_url": "https://www.africanstorybook.org/read/downloadbook.php?id=9830",
+      "licence": "CC BY 4.0",
+      "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+      "attribution": "Rain for Nomvula Author - Letta Machoga Translation - Nolitha Bikitsha Illustration - Marleen Visser Language - English Level - First paragraphs © African Storybook Initiative and Molteno Institute 2014 Creative Commons: Attribution 4.0 Source: www.africanstorybook.org",
+      "age_band": "6-8",
+      "length": {
+        "pages": 8
+      },
+      "description": "Nomvula wants to play - but first it is too hot, and then it is too wet. She discovers it is fun to play in the rain.",
+      "reading_level": "ASb level 3 (First paragraphs)",
+      "advisories": [
+        "Not previewed in full; advisories come from the publisher's summary."
+      ],
+      "licence_verified": true,
+      "licence_note": null,
+      "status": "draft"
+    },
+    {
+      "id": "asb-32046",
+      "title": "Soccer star",
+      "type": "book",
+      "source": "African Storybook",
+      "source_url": "https://www.africanstorybook.org/reader.php?id=32046",
+      "file_url": "https://www.africanstorybook.org/read/downloadbook.php?id=32046",
+      "licence": "CC BY 4.0",
+      "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+      "attribution": "Soccer star Author - David M Illustration - David J M Language - English Level - First paragraphs © African Storybook Initiative 2018 Creative Commons: Attribution 4.0 Source: www.africanstorybook.org",
+      "age_band": "6-8",
+      "length": {
+        "pages": 8
+      },
+      "description": "A boy's precious gift from his father helps him to become a soccer star..",
+      "reading_level": "ASb level 3 (First paragraphs)",
+      "advisories": [
+        "Not previewed in full; advisories come from the publisher's summary."
+      ],
+      "licence_verified": true,
+      "licence_note": null,
+      "status": "draft"
+    },
+    {
+      "id": "asb-16111",
+      "title": "Sun, Moon, Rain and Wind",
+      "type": "book",
+      "source": "African Storybook",
+      "source_url": "https://www.africanstorybook.org/reader.php?id=16111",
+      "file_url": "https://www.africanstorybook.org/read/downloadbook.php?id=16111",
+      "licence": "CC BY 4.0",
+      "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+      "attribution": "Sun, Moon, Rain and Wind Author - Khothatso Ranoosi Translation - Khothatso Ranoosi, Marion Drew Illustration - Children of Paleng Language - English Level - Longer paragraphs © African Storybook Initiative 2015 Creative Commons: Attribution 4.0 Source: www.africanstorybook.org",
+      "age_band": "6-8",
+      "length": {
+        "pages": 11
+      },
+      "description": "Sun, Moon, Rain and Wind cannot agree on who does the most for the earth. They have a meeting to decide, and come up with an interesting solution.",
+      "reading_level": "ASb level 4 (Longer paragraphs)",
+      "advisories": [
+        "Not previewed in full; advisories come from the publisher's summary."
+      ],
+      "licence_verified": true,
+      "licence_note": null,
+      "status": "draft"
+    },
+    {
+      "id": "asb-37034",
+      "title": "The flying cake",
+      "type": "book",
+      "source": "African Storybook",
+      "source_url": "https://www.africanstorybook.org/reader.php?id=37034",
+      "file_url": "https://www.africanstorybook.org/read/downloadbook.php?id=37034",
+      "licence": "CC BY 4.0",
+      "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+      "attribution": "The flying cake Author - Annika Hauser and Amaryllis Inauen Adaptation - Amaryllis Inauen, Annika Hauser Illustration - Amaryllis Inauen Language - English Level - First paragraphs © African Storybook Initiative 2021 Creative Commons: Attribution 4.0 Source: www.africanstorybook.org",
+      "age_band": "6-8",
+      "length": {
+        "pages": 20
+      },
+      "description": "Bandile prepares a special birthday surprise for his friend. Then something went totally wrong. But he gets unexpected help. Will he be able to prepare the...",
+      "reading_level": "ASb level 3 (First paragraphs)",
+      "advisories": [
+        "Not previewed in full; advisories come from the publisher's summary."
+      ],
+      "licence_verified": true,
+      "licence_note": null,
+      "status": "draft"
+    },
+    {
+      "id": "asb-50421",
+      "title": "The Missing Books",
+      "type": "book",
+      "source": "African Storybook",
+      "source_url": "https://www.africanstorybook.org/reader.php?id=50421",
+      "file_url": "https://www.africanstorybook.org/read/downloadbook.php?id=50421",
+      "licence": "CC BY 4.0",
+      "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+      "attribution": "The Missing Books Author - Prince Sarfo Illustration - Language - English Level - Longer paragraphs © African Storybook Initiative 2025 Creative Commons: Attribution 4.0 Source: www.africanstorybook.org",
+      "age_band": "6-8",
+      "length": {
+        "pages": 8
+      },
+      "description": "Alex was proud of his investigation to uncover the missing library books. The images in this story are AI-generated.",
+      "reading_level": "ASb level 4 (Longer paragraphs)",
+      "advisories": [
+        "Not previewed in full; advisories come from the publisher's summary."
+      ],
+      "licence_verified": true,
+      "licence_note": null,
+      "status": "draft"
+    },
+    {
+      "id": "asb-9299",
+      "title": "The race",
+      "type": "book",
+      "source": "African Storybook",
+      "source_url": "https://www.africanstorybook.org/reader.php?id=9299",
+      "file_url": "https://www.africanstorybook.org/read/downloadbook.php?id=9299",
+      "licence": "CC BY 4.0",
+      "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+      "attribution": "The race Author - Mozambican folktale Illustration - Amir Bachir AntÃ³nio Necas Language - English Level - First paragraphs © Mozambican Writers 2014 Creative Commons: Attribution 4.0 Source: www.africanstorybook.org",
+      "age_band": "6-8",
+      "length": {
+        "pages": 10
+      },
+      "description": "Who will win if snail and rabbit have a race?",
+      "reading_level": "ASb level 3 (First paragraphs)",
+      "advisories": [
+        "Not previewed in full; advisories come from the publisher's summary."
+      ],
+      "licence_verified": true,
+      "licence_note": null,
+      "status": "draft"
+    },
+    {
+      "id": "asb-33761",
+      "title": "The Sun Smiled",
+      "type": "book",
+      "source": "African Storybook",
+      "source_url": "https://www.africanstorybook.org/reader.php?id=33761",
+      "file_url": "https://www.africanstorybook.org/read/downloadbook.php?id=33761",
+      "licence": "CC BY 4.0",
+      "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+      "attribution": "The Sun Smiled Author - Khumo M, Luthando N, Njabulo M, Sibusiso H, Thando M Illustration - Kamogelo Matlawe Language - English Level - First paragraphs © African Storybook Initiative 2019 Creative Commons: Attribution 4.0 Source: www.africanstorybook.org",
+      "age_band": "6-8",
+      "length": {
+        "pages": 8
+      },
+      "description": "It's important to stop and think before we get angry with someone..",
+      "reading_level": "ASb level 3 (First paragraphs)",
+      "advisories": [
+        "Not previewed in full; advisories come from the publisher's summary."
+      ],
+      "licence_verified": true,
+      "licence_note": null,
+      "status": "draft"
+    },
+    {
+      "id": "ia-velveteenrabbito00bian",
+      "title": "The Velveteen Rabbit",
+      "type": "book",
+      "source": "Internet Archive",
+      "source_url": "https://archive.org/details/velveteenrabbito00bian",
+      "file_url": "https://archive.org/download/velveteenrabbito00bian/velveteenrabbito00bian.pdf",
+      "licence": "Public domain",
+      "licence_url": "https://creativecommons.org/publicdomain/mark/1.0/",
+      "attribution": "The Velveteen Rabbit by Margery Williams; illustrated by William Nicholson. Public domain. Scan from the Internet Archive (archive.org/details/velveteenrabbito00bian).",
+      "age_band": "6-8",
+      "length": {
+        "pages": 60
+      },
+      "description": "A toy rabbit learns how toys become Real through a child's love.",
+      "advisories": [
+        "Sad moments: the boy has scarlet fever and his toys are taken away to be burned."
+      ],
+      "licence_verified": true,
+      "licence_note": "Published 1922 (US); Williams died 1944, Nicholson died 1949. Archive.org marks it NOT_IN_COPYRIGHT.",
+      "status": "draft"
+    },
+    {
+      "id": "asb-9229",
+      "title": "Tortoise finds his house",
+      "type": "book",
+      "source": "African Storybook",
+      "source_url": "https://www.africanstorybook.org/reader.php?id=9229",
+      "file_url": "https://www.africanstorybook.org/read/downloadbook.php?id=9229",
+      "licence": "CC BY 4.0",
+      "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+      "attribution": "Tortoise finds his house Author - Maya Fowler Translation - Maya Fowler Illustration - Katrin Coetzer Language - English Level - Longer paragraphs © Katrin Coetzer, Maya Fowler, Damian Gibbs, Bookdash.org and African Storybook Initiative 2014 Creative Commons: Attribution 4.0 Source: www.africanstorybook.org",
+      "age_band": "6-8",
+      "length": {
+        "pages": 15
+      },
+      "description": "Tortoise is searching for his house. Do you know where he'll find it?",
+      "reading_level": "ASb level 4 (Longer paragraphs)",
+      "advisories": [
+        "Not previewed in full; advisories come from the publisher's summary."
+      ],
+      "licence_verified": true,
+      "licence_note": null,
+      "status": "draft"
+    },
+    {
+      "id": "asb-50681",
+      "title": "Trip to the zoo",
+      "type": "book",
+      "source": "African Storybook",
+      "source_url": "https://www.africanstorybook.org/reader.php?id=50681",
+      "file_url": "https://www.africanstorybook.org/read/downloadbook.php?id=50681",
+      "licence": "CC BY 4.0",
+      "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+      "attribution": "Trip to the zoo Author - Vanessa van der Westhuizen Illustration - Rob Owen Language - English Level - First paragraphs © African Storybook Initiative 2025 Creative Commons: Attribution 4.0 Source: www.africanstorybook.org",
+      "age_band": "6-8",
+      "length": {
+        "pages": 8
+      },
+      "description": "Lyle and Layla are enjoying a day at the zoo. It's their first time at a zoo. They couldn't believe the different kinds of animals there are.",
+      "reading_level": "ASb level 3 (First paragraphs)",
+      "advisories": [
+        "Not previewed in full; advisories come from the publisher's summary."
+      ],
+      "licence_verified": true,
+      "licence_note": null,
+      "status": "draft"
+    },
+    {
+      "id": "asb-46029",
+      "title": "Vegetables are good for us!",
+      "type": "book",
+      "source": "African Storybook",
+      "source_url": "https://www.africanstorybook.org/reader.php?id=46029",
+      "file_url": "https://www.africanstorybook.org/read/downloadbook.php?id=46029",
+      "licence": "CC BY 4.0",
+      "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+      "attribution": "Vegetables are good for us! Author - Busile Cynthia Ndlovu - African Storybook Illustration - Tammi Mbambo Language - English Level - First paragraphs © African Storybook Initiative 2023 Creative Commons: Attribution 4.0 Source: www.africanstorybook.org",
+      "age_band": "6-8",
+      "length": {
+        "pages": null,
+        "note": "Page count not read"
+      },
+      "description": "All vegetables play a vital role in our lives. We need to eat them for our health and wellbeing.",
+      "reading_level": "ASb level 3 (First paragraphs)",
+      "advisories": [
+        "Not previewed in full; advisories come from the publisher's summary."
+      ],
+      "licence_verified": true,
+      "licence_note": null,
+      "status": "draft"
+    },
+    {
+      "id": "asb-45789",
+      "title": "What is a computer?",
+      "type": "book",
+      "source": "African Storybook",
+      "source_url": "https://www.africanstorybook.org/reader.php?id=45789",
+      "file_url": "https://www.africanstorybook.org/read/downloadbook.php?id=45789",
+      "licence": "CC BY (version not stated)",
+      "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+      "attribution": "What is a computer? Author - Patricia Ndlovu - African Storybook Illustration - Pexels; Pixabay Language - English Level - First paragraphs © African Storybook Initiative 2023 Attribution CC BY Source: www.africanstorybook.org",
+      "age_band": "6-8",
+      "length": {
+        "pages": null,
+        "note": "Page count not read"
+      },
+      "description": "This storybook introduces some basic vocabulary for learning about computers. It is one in a series of four storybooks to support digital literacy. The...",
+      "reading_level": "ASb level 3 (First paragraphs)",
+      "advisories": [
+        "Not previewed in full; advisories come from the publisher's summary."
+      ],
+      "licence_verified": false,
+      "licence_note": "The book page says only 'Attribution CC BY' with no version number. African Storybook's other books use CC BY 4.0, but confirm the version with African Storybook before approving.",
+      "status": "draft"
+    },
+    {
+      "id": "asb-34758",
+      "title": "Zethu's necklace",
+      "type": "book",
+      "source": "African Storybook",
+      "source_url": "https://www.africanstorybook.org/reader.php?id=34758",
+      "file_url": "https://www.africanstorybook.org/read/downloadbook.php?id=34758",
+      "licence": "CC BY 4.0",
+      "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+      "attribution": "Zethu's necklace Author - Nokuthula Ntshonga Illustration - Nokuthula Ntshonga Language - English Level - First paragraphs © African Storybook Initiative 2020 Creative Commons: Attribution 4.0 Source: www.africanstorybook.org",
+      "age_band": "6-8",
+      "length": {
+        "pages": 8
+      },
+      "description": "Zethu wishes that her mother could buy her the necklace that she wants..",
+      "reading_level": "ASb level 3 (First paragraphs)",
+      "advisories": [
+        "Not previewed in full; advisories come from the publisher's summary."
+      ],
+      "licence_verified": true,
+      "licence_note": null,
+      "status": "draft"
+    },
+    {
+      "id": "ia-alicesadventures00carr",
+      "title": "Alice's Adventures in Wonderland",
+      "type": "book",
+      "source": "Internet Archive",
+      "source_url": "https://archive.org/details/alicesadventures00carr",
+      "file_url": "https://archive.org/download/alicesadventures00carr/alicesadventures00carr_bw.pdf",
+      "licence": "Public domain",
+      "licence_url": "https://creativecommons.org/publicdomain/mark/1.0/",
+      "attribution": "Alice's Adventures in Wonderland by Lewis Carroll; illustrated by John Tenniel. Public domain. Scan from the Internet Archive (archive.org/details/alicesadventures00carr).",
+      "age_band": "9-12",
+      "length": {
+        "pages": 348
+      },
+      "description": "Alice follows a white rabbit down a hole into a very strange world.",
+      "advisories": [
+        "Long book (about 340 scanned pages); the Queen shouts 'Off with their heads!'."
+      ],
+      "licence_verified": true,
+      "licence_note": "Already in seed_kidspace_books.py. 1911 edition; Archive.org marks it NOT_IN_COPYRIGHT.",
+      "status": "draft"
+    },
+    {
+      "id": "asb-46109",
+      "title": "Andile Mji and the taste of numbers",
+      "type": "book",
+      "source": "African Storybook",
+      "source_url": "https://www.africanstorybook.org/reader.php?id=46109",
+      "file_url": "https://www.africanstorybook.org/read/downloadbook.php?id=46109",
+      "licence": "CC BY (version not stated)",
+      "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+      "attribution": "Andile Mji and the taste of numbers Author - Glanice Masilo - Refilwe Ramagoshi, African Storybook Illustration - Kamogelo Matlawe Language - English Level - First paragraphs © African Storybook Initiative 2023 Attribution CC BY Source: www.africanstorybook.org",
+      "age_band": "9-12",
+      "length": {
+        "pages": null,
+        "note": "Page count not read"
+      },
+      "description": "As a young boy, Andile Mji was interested in counting and numbers in the world around him. He grew up to be an expert in mathematics. This storybook is one in...",
+      "reading_level": "ASb level 3 (First paragraphs)",
+      "advisories": [
+        "Biography.",
+        "Not previewed in full; advisories come from the publisher's summary."
+      ],
+      "licence_verified": false,
+      "licence_note": "The book page says only 'Attribution CC BY' with no version number. African Storybook's other books use CC BY 4.0, but confirm the version with African Storybook before approving.",
+      "status": "draft"
+    },
+    {
+      "id": "ia-cu31924013243963",
+      "title": "Anne of Green Gables",
+      "type": "book",
+      "source": "Internet Archive",
+      "source_url": "https://archive.org/details/cu31924013243963",
+      "file_url": "https://archive.org/download/cu31924013243963/cu31924013243963.pdf",
+      "licence": "Public domain",
+      "licence_url": "https://creativecommons.org/publicdomain/mark/1.0/",
+      "attribution": "Anne of Green Gables by L. M. Montgomery. Public domain. Scan from the Internet Archive (archive.org/details/cu31924013243963).",
+      "age_band": "9-12",
+      "length": {
+        "pages": 476
+      },
+      "description": "A talkative, imaginative orphan finds a home on Prince Edward Island.",
+      "advisories": [
+        "A beloved character dies late in the book.",
+        "Long book (about 470 scanned pages)."
+      ],
+      "licence_verified": true,
+      "licence_note": "Already in seed_kidspace_books.py. Published 1908; Montgomery died 1942. The Archive.org item has no copyright-status field, but the work is public domain by date.",
+      "status": "draft"
+    },
+    {
+      "id": "asb-46079",
+      "title": "Gcina Mhlophe, extraordinary storyteller",
+      "type": "book",
+      "source": "African Storybook",
+      "source_url": "https://www.africanstorybook.org/reader.php?id=46079",
+      "file_url": "https://www.africanstorybook.org/read/downloadbook.php?id=46079",
+      "licence": "CC BY (version not stated)",
+      "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+      "attribution": "Gcina Mhlophe, extraordinary storyteller Author - Eric Khorombi - African Storybook Illustration - Vusi Malindi Language - English Level - First paragraphs © African Storybook Initiative 2023 Attribution CC BY Source: www.africanstorybook.org",
+      "age_band": "9-12",
+      "length": {
+        "pages": null,
+        "note": "Page count not read"
+      },
+      "description": "This story is about Nokugcina Mhlophe, also known as Gcina. She is one of the most well-known South African storytellers. The storybook is one in a series...",
+      "reading_level": "ASb level 3 (First paragraphs)",
+      "advisories": [
+        "Biography; mentions apartheid-era South Africa.",
+        "Not previewed in full; advisories come from the publisher's summary."
+      ],
+      "licence_verified": false,
+      "licence_note": "The book page says only 'Attribution CC BY' with no version number. African Storybook's other books use CC BY 4.0, but confirm the version with African Storybook before approving.",
+      "status": "draft"
+    },
+    {
+      "id": "ia-heidi00spyr",
+      "title": "Heidi",
+      "type": "book",
+      "source": "Internet Archive",
+      "source_url": "https://archive.org/details/heidi00spyr",
+      "file_url": "https://archive.org/download/heidi00spyr/heidi00spyr_bw.pdf",
+      "licence": "Public domain",
+      "licence_url": "https://creativecommons.org/publicdomain/mark/1.0/",
+      "attribution": "Heidi by Johanna Spyri. Public domain. Scan from the Internet Archive (archive.org/details/heidi00spyr).",
+      "age_band": "9-12",
+      "length": {
+        "pages": 398
+      },
+      "description": "A cheerful girl goes to live with her grandfather in the Swiss Alps.",
+      "advisories": [
+        "Long book (about 400 scanned pages)."
+      ],
+      "licence_verified": true,
+      "licence_note": "Already in seed_kidspace_books.py. Archive.org marks it NOT_IN_COPYRIGHT.",
+      "status": "draft"
+    },
+    {
+      "id": "asb-22410",
+      "title": "Kaldi and the coffee fruit",
+      "type": "book",
+      "source": "African Storybook",
+      "source_url": "https://www.africanstorybook.org/reader.php?id=22410",
+      "file_url": "https://www.africanstorybook.org/read/downloadbook.php?id=22410",
+      "licence": "CC BY 4.0",
+      "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+      "attribution": "Kaldi and the coffee fruit Author - Alemu Abebe, CODE Ethiopia Adaptation - African Storybook Illustration - Mekasha Haile Language - English Level - Longer paragraphs © CODE Ethiopia 2018 Creative Commons: Attribution 4.0 Source: www.africanstorybook.org",
+      "age_band": "9-12",
+      "length": {
+        "pages": 12
+      },
+      "description": "Tells about the origin of coffee in Ethiopia.",
+      "reading_level": "ASb level 4 (Longer paragraphs)",
+      "advisories": [
+        "Not previewed in full; advisories come from the publisher's summary."
+      ],
+      "licence_verified": true,
+      "licence_note": null,
+      "status": "draft"
+    },
+    {
+      "id": "asb-8964",
+      "title": "Singing the truth: The story of Miriam Makeba",
+      "type": "book",
+      "source": "African Storybook",
+      "source_url": "https://www.africanstorybook.org/reader.php?id=8964",
+      "file_url": "https://www.africanstorybook.org/read/downloadbook.php?id=8964",
+      "licence": "CC BY 4.0",
+      "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+      "attribution": "Singing the truth: The story of Miriam Makeba Author - Jade Mathieson Illustration - Louwrisa Blaauw Language - English Level - Longer paragraphs © Louwrisa Blaauw, Jade Mathieson, Bianca De Jong, and Bookdash.org 2014 Creative Commons: Attribution 4.0 Source: www.africanstorybook.org",
+      "age_band": "9-12",
+      "length": {
+        "pages": 18
+      },
+      "description": "Learn about the amazing life of a little girl who grew up to use her gift of singing to help bring freedom to South Africa.",
+      "reading_level": "ASb level 4 (Longer paragraphs)",
+      "advisories": [
+        "Mentions apartheid and exile. Best read with a grown-up.",
+        "Not previewed in full; advisories come from the publisher's summary."
+      ],
+      "licence_verified": true,
+      "licence_note": null,
+      "status": "draft"
+    },
+    {
+      "id": "ia-burnett_frances_hodgson_1849_1924_secret_garden",
+      "title": "The Secret Garden",
+      "type": "book",
+      "source": "Internet Archive",
+      "source_url": "https://archive.org/details/burnett_frances_hodgson_1849_1924_secret_garden",
+      "file_url": "https://archive.org/download/burnett_frances_hodgson_1849_1924_secret_garden/burnett_frances_hodgson_1849_1924_secret_garden.pdf",
+      "licence": "Public domain",
+      "licence_url": "https://creativecommons.org/publicdomain/mark/1.0/",
+      "attribution": "The Secret Garden by Frances Hodgson Burnett. Public domain. Scan from the Internet Archive (archive.org/details/burnett_frances_hodgson_1849_1924_secret_garden).",
+      "age_band": "9-12",
+      "length": {
+        "pages": 166
+      },
+      "description": "An unhappy girl sent to live in a big house finds a locked garden and brings it back to life.",
+      "advisories": [
+        "Opens with the death of Mary's parents from cholera.",
+        "Colonial-era attitudes and language about India and its people."
+      ],
+      "licence_verified": true,
+      "licence_note": "Published 1911; Burnett died 1924.",
+      "status": "draft"
+    },
+    {
+      "id": "ia-wonderfulwizardo00baumiala",
+      "title": "The Wonderful Wizard of Oz",
+      "type": "book",
+      "source": "Internet Archive",
+      "source_url": "https://archive.org/details/wonderfulwizardo00baumiala",
+      "file_url": "https://archive.org/download/wonderfulwizardo00baumiala/wonderfulwizardo00baumiala_bw.pdf",
+      "licence": "Public domain",
+      "licence_url": "https://creativecommons.org/publicdomain/mark/1.0/",
+      "attribution": "The Wonderful Wizard of Oz by L. Frank Baum; illustrated by W. W. Denslow. Public domain. Scan from the Internet Archive (archive.org/details/wonderfulwizardo00baumiala).",
+      "age_band": "9-12",
+      "length": {
+        "pages": 316
+      },
+      "description": "Dorothy is carried by a cyclone to Oz and follows the yellow brick road home.",
+      "advisories": [
+        "Some fantasy violence: the Tin Woodman fights wolves and a wildcat; a witch melts."
+      ],
+      "licence_verified": true,
+      "licence_note": "Already in seed_kidspace_books.py. 1900 first edition; Archive.org marks it NOT_IN_COPYRIGHT.",
+      "status": "draft"
+    },
+    {
+      "id": "wc-a-monarch-butterfly-comes-out",
+      "title": "A Monarch Butterfly Comes Out",
+      "type": "video",
+      "source": "Wikimedia Commons",
+      "source_url": "https://commons.wikimedia.org/wiki/File:Monarch_Butterfly_Emerging_from_Chrysalis.webm",
+      "file_url": "https://upload.wikimedia.org/wikipedia/commons/c/c7/Monarch_Butterfly_Emerging_from_Chrysalis.webm?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+      "licence": "CC BY 3.0",
+      "licence_url": "https://creativecommons.org/licenses/by/3.0",
+      "attribution": "\"Monarch Butterfly Emerging from Chrysalis\" by Danmation, licensed under CC BY 3.0 (https://creativecommons.org/licenses/by/3.0), via Wikimedia Commons.",
+      "age_band": "3-5",
+      "length": {
+        "minutes": 1.9
+      },
+      "description": "A monarch butterfly comes out of its chrysalis.",
+      "advisories": [],
+      "licence_verified": true,
+      "licence_note": null,
+      "status": "draft"
+    },
+    {
+      "id": "wc-baby-capybara-twins",
+      "title": "Baby Capybara Twins",
+      "type": "video",
+      "source": "Wikimedia Commons",
+      "source_url": "https://commons.wikimedia.org/wiki/File:Baby_Capybara_Twins.webm",
+      "file_url": "https://upload.wikimedia.org/wikipedia/commons/b/b1/Baby_Capybara_Twins.webm?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+      "licence": "CC BY 3.0",
+      "licence_url": "https://creativecommons.org/licenses/by/3.0",
+      "attribution": "\"Baby Capybara Twins\" by Daniel Baumgartner, licensed under CC BY 3.0 (https://creativecommons.org/licenses/by/3.0), via Wikimedia Commons.",
+      "age_band": "3-5",
+      "length": {
+        "minutes": 1.6
+      },
+      "description": "Two baby capybaras explore and nibble.",
+      "advisories": [],
+      "licence_verified": true,
+      "licence_note": "Uploaded to Commons from a CC BY YouTube video; check the Commons licence-review tag on the file page before approving.",
+      "status": "draft"
+    },
+    {
+      "id": "wc-baby-chick-hatching",
+      "title": "Baby Chick Hatching",
+      "type": "video",
+      "source": "Wikimedia Commons",
+      "source_url": "https://commons.wikimedia.org/wiki/File:Baby_Chick_Hatching.webm",
+      "file_url": "https://upload.wikimedia.org/wikipedia/commons/d/dd/Baby_Chick_Hatching.webm?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+      "licence": "CC BY 3.0",
+      "licence_url": "https://creativecommons.org/licenses/by/3.0",
+      "attribution": "\"Baby Chick Hatching\" by Two Drs Homestead, licensed under CC BY 3.0 (https://creativecommons.org/licenses/by/3.0), via Wikimedia Commons.",
+      "age_band": "3-5",
+      "length": {
+        "minutes": 0.4
+      },
+      "description": "A chick pecks its way out of its egg.",
+      "advisories": [],
+      "licence_verified": true,
+      "licence_note": "Uploaded to Commons from a CC BY YouTube video; check the Commons licence-review tag on the file page before approving.",
+      "status": "draft"
+    },
+    {
+      "id": "wc-baby-elephant",
+      "title": "Baby Elephant",
+      "type": "video",
+      "source": "Wikimedia Commons",
+      "source_url": "https://commons.wikimedia.org/wiki/File:Baby_Elephant_at_Toledo_Zoo.webm",
+      "file_url": "https://upload.wikimedia.org/wikipedia/commons/6/68/Baby_Elephant_at_Toledo_Zoo.webm?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+      "licence": "CC BY 4.0",
+      "licence_url": "https://creativecommons.org/licenses/by/4.0",
+      "attribution": "\"Baby Elephant at Toledo Zoo\" by Mbrickn, licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0), via Wikimedia Commons.",
+      "age_band": "3-5",
+      "length": {
+        "minutes": 0.2
+      },
+      "description": "A baby elephant at the zoo.",
+      "advisories": [],
+      "licence_verified": true,
+      "licence_note": null,
+      "status": "draft"
+    },
+    {
+      "id": "wc-baby-gorilla",
+      "title": "Baby Gorilla",
+      "type": "video",
+      "source": "Wikimedia Commons",
+      "source_url": "https://commons.wikimedia.org/wiki/File:Baby_gorilla.webm",
+      "file_url": "https://upload.wikimedia.org/wikipedia/commons/6/63/Baby_gorilla.webm?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+      "licence": "CC BY 3.0",
+      "licence_url": "https://creativecommons.org/licenses/by/3.0",
+      "attribution": "\"Baby gorilla\" by Marty Calabrese, licensed under CC BY 3.0 (https://creativecommons.org/licenses/by/3.0), via Wikimedia Commons.",
+      "age_band": "3-5",
+      "length": {
+        "minutes": 2.0
+      },
+      "description": "A baby gorilla plays near its family.",
+      "advisories": [],
+      "licence_verified": true,
+      "licence_note": "Uploaded to Commons from a CC BY YouTube video; check the Commons licence-review tag on the file page before approving.",
+      "status": "draft"
+    },
+    {
+      "id": "wc-baby-sea-turtle",
+      "title": "Baby Sea Turtle",
+      "type": "video",
+      "source": "Wikimedia Commons",
+      "source_url": "https://commons.wikimedia.org/wiki/File:Hatchling_of_loggerhead_sea_turtle_(Caretta_caretta)_running_to_sea.webm",
+      "file_url": "https://upload.wikimedia.org/wikipedia/commons/e/e1/Hatchling_of_loggerhead_sea_turtle_%28Caretta_caretta%29_running_to_sea.webm?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+      "licence": "CC BY-SA 4.0",
+      "licence_url": "https://creativecommons.org/licenses/by-sa/4.0",
+      "attribution": "\"Hatchling of loggerhead sea turtle (Caretta caretta) running to sea\" by Jean-Lou Justine, licensed under CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0), via Wikimedia Commons.",
+      "age_band": "3-5",
+      "length": {
+        "minutes": 0.2
+      },
+      "description": "A newly hatched loggerhead turtle hurries to the sea.",
+      "advisories": [
+        "Share-alike licence: if we edit or adapt the video, the adapted version must be released under the same licence. Straight streaming or transcoding is usually fine; confirm with counsel."
+      ],
+      "licence_verified": true,
+      "licence_note": null,
+      "status": "draft"
+    },
+    {
+      "id": "wc-caminandes-gran-dillama",
+      "title": "Caminandes: Gran Dillama",
+      "type": "video",
+      "source": "Blender Studio (via Wikimedia Commons)",
+      "source_url": "https://commons.wikimedia.org/wiki/File:Caminandes_-_Gran_Dillama_-_Blender_Foundation%27s_new_Open_Movie.webm",
+      "file_url": "https://upload.wikimedia.org/wikipedia/commons/7/7c/Caminandes_-_Gran_Dillama_-_Blender_Foundation%27s_new_Open_Movie.webm?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+      "licence": "CC BY-SA 3.0",
+      "licence_url": "https://creativecommons.org/licenses/by-sa/3.0",
+      "attribution": "\"Caminandes - Gran Dillama - Blender Foundation's new Open Movie\" by Produced by Pablo Vazquez, Beorn Leonard and Francesco Siddi. Soundtrack by Jan Morgenstern., licensed under CC BY-SA 3.0 (https://creativecommons.org/licenses/by-sa/3.0), via Wikimedia Commons.",
+      "age_band": "3-5",
+      "length": {
+        "minutes": 2.4
+      },
+      "description": "Koro the llama wants the grass on the other side of an electric fence.",
+      "advisories": [
+        "Cartoon slapstick: Koro gets zapped by the fence.",
+        "Share-alike licence: if we edit or adapt the video, the adapted version must be released under the same licence. Straight streaming or transcoding is usually fine; confirm with counsel."
+      ],
+      "licence_verified": true,
+      "licence_note": null,
+      "status": "draft"
+    },
+    {
+      "id": "wc-caminandes-llama-drama",
+      "title": "Caminandes: Llama Drama",
+      "type": "video",
+      "source": "Blender Studio (via Wikimedia Commons)",
+      "source_url": "https://commons.wikimedia.org/wiki/File:Caminandes-_Llama_Drama_-_Short_Movie.ogv",
+      "file_url": "https://upload.wikimedia.org/wikipedia/commons/d/d0/Caminandes-_Llama_Drama_-_Short_Movie.ogv?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+      "licence": "CC BY 3.0",
+      "licence_url": "https://creativecommons.org/licenses/by/3.0",
+      "attribution": "\"Caminandes- Llama Drama - Short Movie\" by Pablo Vazquez, Beorn Leonard, and Francesco Siddi. Music and Sound by Jan Morgenstern, licensed under CC BY 3.0 (https://creativecommons.org/licenses/by/3.0), via Wikimedia Commons.",
+      "age_band": "3-5",
+      "length": {
+        "minutes": 1.5
+      },
+      "description": "Koro the llama tries to get across a road in Patagonia.",
+      "advisories": [
+        "Cartoon slapstick."
+      ],
+      "licence_verified": true,
+      "licence_note": null,
+      "status": "draft"
+    },
+    {
+      "id": "wc-caminandes-llamigos",
+      "title": "Caminandes: Llamigos",
+      "type": "video",
+      "source": "Blender Studio (via Wikimedia Commons)",
+      "source_url": "https://commons.wikimedia.org/wiki/File:Caminandes_3_-_Llamigos_-_Blender_Animated_Short.webm",
+      "file_url": "https://upload.wikimedia.org/wikipedia/commons/a/ab/Caminandes_3_-_Llamigos_-_Blender_Animated_Short.webm?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+      "licence": "CC BY 3.0",
+      "licence_url": "https://creativecommons.org/licenses/by/3.0",
+      "attribution": "\"Caminandes 3 - Llamigos - Blender Animated Short\" by Blender, licensed under CC BY 3.0 (https://creativecommons.org/licenses/by/3.0), via Wikimedia Commons.",
+      "age_band": "3-5",
+      "length": {
+        "minutes": 2.5
+      },
+      "description": "Koro the llama meets a penguin and they compete for berries.",
+      "advisories": [
+        "Cartoon slapstick."
+      ],
+      "licence_verified": true,
+      "licence_note": null,
+      "status": "draft"
+    },
+    {
+      "id": "wc-duck-and-ducklings",
+      "title": "Duck and Ducklings",
+      "type": "video",
+      "source": "Wikimedia Commons",
+      "source_url": "https://commons.wikimedia.org/wiki/File:Duck_and_ducklings_in_Germany.webm",
+      "file_url": "https://upload.wikimedia.org/wikipedia/commons/2/21/Duck_and_ducklings_in_Germany.webm?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+      "licence": "CC BY 3.0",
+      "licence_url": "https://creativecommons.org/licenses/by/3.0",
+      "attribution": "\"Duck and ducklings in Germany\" by Ingo Zahlheimer, licensed under CC BY 3.0 (https://creativecommons.org/licenses/by/3.0), via Wikimedia Commons.",
+      "age_band": "3-5",
+      "length": {
+        "minutes": 0.3
+      },
+      "description": "A mother duck leads her ducklings.",
+      "advisories": [],
+      "licence_verified": true,
+      "licence_note": null,
+      "status": "draft"
+    },
+    {
+      "id": "wc-koala-on-the-move",
+      "title": "Koala on the Move",
+      "type": "video",
+      "source": "Wikimedia Commons",
+      "source_url": "https://commons.wikimedia.org/wiki/File:Koala_in_motion.webm",
+      "file_url": "https://upload.wikimedia.org/wikipedia/commons/c/c1/Koala_in_motion.webm?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+      "licence": "CC BY 3.0",
+      "licence_url": "https://creativecommons.org/licenses/by/3.0",
+      "attribution": "\"Koala in motion\" by https://www.youtube.com/user/CharlieBarbarossa, licensed under CC BY 3.0 (https://creativecommons.org/licenses/by/3.0), via Wikimedia Commons.",
+      "age_band": "3-5",
+      "length": {
+        "minutes": 0.5
+      },
+      "description": "A koala climbs and moves around.",
+      "advisories": [],
+      "licence_verified": true,
+      "licence_note": "Uploaded to Commons from a CC BY YouTube video; check the Commons licence-review tag on the file page before approving.",
+      "status": "draft"
+    },
+    {
+      "id": "wc-koala-snack-time",
+      "title": "Koala Snack Time",
+      "type": "video",
+      "source": "Wikimedia Commons",
+      "source_url": "https://commons.wikimedia.org/wiki/File:Koala_Conservation_Centre_(7_January_2020)_-_eating.ogv",
+      "file_url": "https://upload.wikimedia.org/wikipedia/commons/e/ef/Koala_Conservation_Centre_%287_January_2020%29_-_eating.ogv?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+      "licence": "CC0",
+      "licence_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+      "attribution": "\"Koala Conservation Centre (7 January 2020) - eating\" by Evad37, licensed under CC0 (http://creativecommons.org/publicdomain/zero/1.0/deed.en), via Wikimedia Commons.",
+      "age_band": "3-5",
+      "length": {
+        "minutes": 0.3
+      },
+      "description": "A koala eats eucalyptus leaves.",
+      "advisories": [],
+      "licence_verified": true,
+      "licence_note": null,
+      "status": "draft"
+    },
+    {
+      "id": "wc-lion-cubs",
+      "title": "Lion Cubs",
+      "type": "video",
+      "source": "Wikimedia Commons",
+      "source_url": "https://commons.wikimedia.org/wiki/File:Lion_Cubs_Phinda_2011.ogv",
+      "file_url": "https://upload.wikimedia.org/wikipedia/commons/9/94/Lion_Cubs_Phinda_2011.ogv?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+      "licence": "CC0",
+      "licence_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+      "attribution": "\"Lion Cubs Phinda 2011\" by GalliasM, licensed under CC0 (http://creativecommons.org/publicdomain/zero/1.0/deed.en), via Wikimedia Commons.",
+      "age_band": "3-5",
+      "length": {
+        "minutes": 0.2
+      },
+      "description": "Lion cubs play in a South African reserve.",
+      "advisories": [],
+      "licence_verified": true,
+      "licence_note": null,
+      "status": "draft"
+    },
+    {
+      "id": "wc-otter-and-the-pebble",
+      "title": "Otter and the Pebble",
+      "type": "video",
+      "source": "Wikimedia Commons",
+      "source_url": "https://commons.wikimedia.org/wiki/File:Asian_small-clawed_otter_playing_with_rock.webm",
+      "file_url": "https://upload.wikimedia.org/wikipedia/commons/3/3c/Asian_small-clawed_otter_playing_with_rock.webm?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+      "licence": "CC BY-SA 3.0",
+      "licence_url": "https://creativecommons.org/licenses/by-sa/3.0",
+      "attribution": "\"Asian small-clawed otter playing with rock\" by Grendelkhan, licensed under CC BY-SA 3.0 (https://creativecommons.org/licenses/by-sa/3.0), via Wikimedia Commons.",
+      "age_band": "3-5",
+      "length": {
+        "minutes": 0.6
+      },
+      "description": "A small-clawed otter juggles a pebble.",
+      "advisories": [
+        "Share-alike licence: if we edit or adapt the video, the adapted version must be released under the same licence. Straight streaming or transcoding is usually fine; confirm with counsel."
+      ],
+      "licence_verified": true,
+      "licence_note": null,
+      "status": "draft"
+    },
+    {
+      "id": "wc-otter-at-play",
+      "title": "Otter at Play",
+      "type": "video",
+      "source": "Wikimedia Commons",
+      "source_url": "https://commons.wikimedia.org/wiki/File:Otter_playing_-_2015_11_08.ogv",
+      "file_url": "https://upload.wikimedia.org/wikipedia/commons/6/65/Otter_playing_-_2015_11_08.ogv?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+      "licence": "CC BY 4.0",
+      "licence_url": "https://creativecommons.org/licenses/by/4.0",
+      "attribution": "\"Otter playing - 2015 11 08\" by Nesnad, licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0), via Wikimedia Commons.",
+      "age_band": "3-5",
+      "length": {
+        "minutes": 0.8
+      },
+      "description": "An otter plays in the water.",
+      "advisories": [],
+      "licence_verified": true,
+      "licence_note": null,
+      "status": "draft"
+    },
+    {
+      "id": "wc-red-panda",
+      "title": "Red Panda",
+      "type": "video",
+      "source": "Wikimedia Commons",
+      "source_url": "https://commons.wikimedia.org/wiki/File:Red_Panda_National_Zoo.ogv",
+      "file_url": "https://upload.wikimedia.org/wikipedia/commons/9/99/Red_Panda_National_Zoo.ogv?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+      "licence": "Public domain",
+      "licence_url": "https://creativecommons.org/publicdomain/mark/1.0/",
+      "attribution": "\"Red Panda\" (Red Panda National Zoo.ogv), Gplefka at en.wikipedia. Public domain, via Wikimedia Commons.",
+      "age_band": "3-5",
+      "length": {
+        "minutes": 0.3
+      },
+      "description": "A red panda at the National Zoo.",
+      "advisories": [],
+      "licence_verified": true,
+      "licence_note": null,
+      "status": "draft"
+    },
+    {
+      "id": "wc-red-panda-lunch",
+      "title": "Red Panda Lunch",
+      "type": "video",
+      "source": "Wikimedia Commons",
+      "source_url": "https://commons.wikimedia.org/wiki/File:Red_panda_eating_bamboo_at_Symbio_Wildlife_Park.webm",
+      "file_url": "https://upload.wikimedia.org/wikipedia/commons/1/15/Red_panda_eating_bamboo_at_Symbio_Wildlife_Park.webm?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+      "licence": "CC BY 4.0",
+      "licence_url": "https://creativecommons.org/licenses/by/4.0",
+      "attribution": "\"Red panda eating bamboo at Symbio Wildlife Park\" by Grendelkhan, licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0), via Wikimedia Commons.",
+      "age_band": "3-5",
+      "length": {
+        "minutes": 0.5
+      },
+      "description": "A red panda munches bamboo.",
+      "advisories": [],
+      "licence_verified": true,
+      "licence_note": null,
+      "status": "draft"
+    },
+    {
+      "id": "wc-sleepy-koala",
+      "title": "Sleepy Koala",
+      "type": "video",
+      "source": "Wikimedia Commons",
+      "source_url": "https://commons.wikimedia.org/wiki/File:See_a_Koala_scratch,_yawn_and_sleep.webm",
+      "file_url": "https://upload.wikimedia.org/wikipedia/commons/d/d2/See_a_Koala_scratch%2C_yawn_and_sleep.webm?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+      "licence": "CC BY-SA 4.0",
+      "licence_url": "https://creativecommons.org/licenses/by-sa/4.0",
+      "attribution": "\"See a Koala scratch, yawn and sleep\" by Paolo Leone: https://www.youtube.com/channel/UCFRQrtHw36NNpX1oXpHMfRw, licensed under CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0), via Wikimedia Commons.",
+      "age_band": "3-5",
+      "length": {
+        "minutes": 0.4
+      },
+      "description": "A koala scratches, yawns and dozes.",
+      "advisories": [
+        "Share-alike licence: if we edit or adapt the video, the adapted version must be released under the same licence. Straight streaming or transcoding is usually fine; confirm with counsel."
+      ],
+      "licence_verified": true,
+      "licence_note": "Uploaded to Commons from a CC BY YouTube video; check the Commons licence-review tag on the file page before approving.",
+      "status": "draft"
+    },
+    {
+      "id": "wc-the-daily-dweebs",
+      "title": "The Daily Dweebs",
+      "type": "video",
+      "source": "Blender Studio (via Wikimedia Commons)",
+      "source_url": "https://commons.wikimedia.org/wiki/File:The_Daily_Dweebs_-_Blender_Open_Movie-full_movie.webm",
+      "file_url": "https://upload.wikimedia.org/wikipedia/commons/b/b2/The_Daily_Dweebs_-_Blender_Open_Movie-full_movie.webm?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+      "licence": "CC BY 4.0",
+      "licence_url": "https://creativecommons.org/licenses/by/4.0",
+      "attribution": "\"The Daily Dweebs - Blender Open Movie-full movie\" by Blender Foundation, licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0), via Wikimedia Commons.",
+      "age_band": "3-5",
+      "length": {
+        "minutes": 1.0
+      },
+      "description": "A small dog will do anything to stay up and play.",
+      "advisories": [],
+      "licence_verified": true,
+      "licence_note": null,
+      "status": "draft"
+    },
+    {
+      "id": "wc-big-buck-bunny",
+      "title": "Big Buck Bunny",
+      "type": "video",
+      "source": "Wikimedia Commons",
+      "source_url": "https://commons.wikimedia.org/wiki/File:Big_Buck_Bunny_4K.webm",
+      "file_url": "https://upload.wikimedia.org/wikipedia/commons/c/c0/Big_Buck_Bunny_4K.webm?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+      "licence": "CC BY 3.0",
+      "licence_url": "https://creativecommons.org/licenses/by/3.0",
+      "attribution": "\"Big Buck Bunny 4K\" by Blender Foundation, licensed under CC BY 3.0 (https://creativecommons.org/licenses/by/3.0), via Wikimedia Commons.",
+      "age_band": "6-8",
+      "length": {
+        "minutes": 10.6
+      },
+      "description": "A gentle giant rabbit gets even with three bullies in the forest.",
+      "advisories": [
+        "Cartoon slapstick: the bullies hurt a butterfly and the rabbit sets traps for them."
+      ],
+      "licence_verified": true,
+      "licence_note": null,
+      "status": "draft"
+    },
+    {
+      "id": "wc-from-caterpillar-to-butterfly",
+      "title": "From Caterpillar to Butterfly",
+      "type": "video",
+      "source": "Wikimedia Commons",
+      "source_url": "https://commons.wikimedia.org/wiki/File:White_cabbage_to_adult_butterfly.webm",
+      "file_url": "https://upload.wikimedia.org/wikipedia/commons/9/98/White_cabbage_to_adult_butterfly.webm?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+      "licence": "CC BY-SA 4.0",
+      "licence_url": "https://creativecommons.org/licenses/by-sa/4.0",
+      "attribution": "\"White cabbage to adult butterfly\" by Dennis.insect.filmer, licensed under CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0), via Wikimedia Commons.",
+      "age_band": "6-8",
+      "length": {
+        "minutes": 4.0
+      },
+      "description": "The life cycle of a cabbage white butterfly, from egg to adult.",
+      "advisories": [
+        "Share-alike licence: if we edit or adapt the video, the adapted version must be released under the same licence. Straight streaming or transcoding is usually fine; confirm with counsel."
+      ],
+      "licence_verified": true,
+      "licence_note": null,
+      "status": "draft"
+    },
+    {
+      "id": "wc-keeping-sea-otters-wild",
+      "title": "Keeping Sea Otters Wild",
+      "type": "video",
+      "source": "Wikimedia Commons",
+      "source_url": "https://commons.wikimedia.org/wiki/File:Tips_to_help_keep_sea_otters_wild_(29897472208).webm",
+      "file_url": "https://upload.wikimedia.org/wikipedia/commons/8/89/Tips_to_help_keep_sea_otters_wild_%2829897472208%29.webm?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+      "licence": "Public domain",
+      "licence_url": "https://creativecommons.org/publicdomain/mark/1.0/",
+      "attribution": "\"Keeping Sea Otters Wild\" (Tips to help keep sea otters wild (29897472208).webm), USFWS Pacific Southwest Region. Public domain, via Wikimedia Commons.",
+      "age_band": "6-8",
+      "length": {
+        "minutes": 1.1
+      },
+      "description": "Wildlife officers explain how to watch sea otters without disturbing them.",
+      "advisories": [],
+      "licence_verified": true,
+      "licence_note": null,
+      "status": "draft"
+    },
+    {
+      "id": "wc-pepper-carrot-the-potion-contest",
+      "title": "Pepper&Carrot: The Potion Contest",
+      "type": "video",
+      "source": "Wikimedia Commons",
+      "source_url": "https://commons.wikimedia.org/wiki/File:Morevna_Project_-_Pepper%26Carrot_(animated_comic)_-_Episode_6_-_The_Potion_Contest.webm",
+      "file_url": "https://upload.wikimedia.org/wikipedia/commons/7/79/Morevna_Project_-_Pepper%26Carrot_%28animated_comic%29_-_Episode_6_-_The_Potion_Contest.webm?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+      "licence": "CC BY 4.0",
+      "licence_url": "https://creativecommons.org/licenses/by/4.0",
+      "attribution": "\"Morevna Project - Pepper&Carrot (animated comic) - Episode 6 - The Potion Contest\" by Morevna Project, Gregoire Lourme and David Revoy, licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0), via Wikimedia Commons.",
+      "age_band": "6-8",
+      "length": {
+        "minutes": 7.6
+      },
+      "description": "Young witch Pepper and her cat Carrot enter a potion contest.",
+      "advisories": [
+        "Fantasy magic."
+      ],
+      "licence_verified": true,
+      "licence_note": null,
+      "status": "draft"
+    },
+    {
+      "id": "wc-pepper-carrot-the-secret-ingredients",
+      "title": "Pepper&Carrot: The Secret Ingredients",
+      "type": "video",
+      "source": "Wikimedia Commons",
+      "source_url": "https://commons.wikimedia.org/wiki/File:Pepper%26Carrot_Episode_3_-_The_Secret_Ingredients.ogv",
+      "file_url": "https://upload.wikimedia.org/wikipedia/commons/4/46/Pepper%26Carrot_Episode_3_-_The_Secret_Ingredients.ogv?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+      "licence": "CC BY-SA 4.0",
+      "licence_url": "https://creativecommons.org/licenses/by-sa/4.0",
+      "attribution": "\"Pepper&Carrot Episode 3 - The Secret Ingredients\" by Morevna Project, licensed under CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0), via Wikimedia Commons.",
+      "age_band": "6-8",
+      "length": {
+        "minutes": 3.4
+      },
+      "description": "Pepper and Carrot go to the market for potion ingredients.",
+      "advisories": [
+        "Fantasy magic.",
+        "Share-alike licence: if we edit or adapt the video, the adapted version must be released under the same licence. Straight streaming or transcoding is usually fine; confirm with counsel."
+      ],
+      "licence_verified": true,
+      "licence_note": null,
+      "status": "draft"
+    },
+    {
+      "id": "wc-spring",
+      "title": "Spring",
+      "type": "video",
+      "source": "Blender Studio (via Wikimedia Commons)",
+      "source_url": "https://commons.wikimedia.org/wiki/File:Spring_-_Blender_Open_Movie.webm",
+      "file_url": "https://upload.wikimedia.org/wikipedia/commons/a/a5/Spring_-_Blender_Open_Movie.webm?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+      "licence": "CC BY 4.0",
+      "licence_url": "https://creativecommons.org/licenses/by/4.0",
+      "attribution": "\"Spring - Blender Open Movie\" by Andy Goralczyk / Blender Foundation, licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0), via Wikimedia Commons.",
+      "age_band": "6-8",
+      "length": {
+        "minutes": 7.7
+      },
+      "description": "A shepherd girl and her dog meet ancient spirits as winter turns to spring.",
+      "advisories": [
+        "Mild peril: large spirit creatures and a storm may scare younger children."
+      ],
+      "licence_verified": true,
+      "licence_note": null,
+      "status": "draft"
+    },
+    {
+      "id": "nasa-jsc2025m000115-stemonstrations-3d-printing-social",
+      "title": "STEMonstrations: 3D Printing",
+      "type": "video",
+      "source": "NASA",
+      "source_url": "https://images.nasa.gov/details/jsc2025m000115-STEMonstrations_3D_Printing_social",
+      "file_url": "https://images-assets.nasa.gov/video/jsc2025m000115-STEMonstrations_3D_Printing_social/jsc2025m000115-STEMonstrations_3D_Printing_social~medium.mp4",
+      "poster_url": "https://images-assets.nasa.gov/video/jsc2025m000115-STEMonstrations_3D_Printing_social/jsc2025m000115-STEMonstrations_3D_Printing_social~thumb.jpg",
+      "licence": "Public domain (NASA media, US government work)",
+      "licence_url": "https://www.nasa.gov/nasa-brand-center/images-and-media/",
+      "attribution": "Video: NASA/JSC. \"STEMonstrations: 3D Printing\" (2025-07-14).",
+      "age_band": "6-8",
+      "length": {
+        "minutes": 4.2
+      },
+      "description": "Astronauts print tools and parts in space.",
+      "advisories": [
+        "Real astronauts appear. NASA's guidelines don't allow using their image or the NASA logo in a way that suggests endorsement, so keep these out of marketing."
+      ],
+      "licence_verified": true,
+      "licence_note": "NASA's media guidelines say NASA material is generally not copyrighted. Item metadata lists NASA as the only creator; check the closing credits for any third-party music before ingest.",
+      "status": "draft"
+    },
+    {
+      "id": "nasa-jsc2022m000064-stemonstrations-area-and-volume",
+      "title": "STEMonstrations: Area and Volume",
+      "type": "video",
+      "source": "NASA",
+      "source_url": "https://images.nasa.gov/details/jsc2022m000064-STEMonstrations_Area_and_Volume",
+      "file_url": "https://images-assets.nasa.gov/video/jsc2022m000064-STEMonstrations_Area_and_Volume/jsc2022m000064-STEMonstrations_Area_and_Volume~medium.mp4",
+      "poster_url": "https://images-assets.nasa.gov/video/jsc2022m000064-STEMonstrations_Area_and_Volume/jsc2022m000064-STEMonstrations_Area_and_Volume~thumb_1.jpg",
+      "licence": "Public domain (NASA media, US government work)",
+      "licence_url": "https://www.nasa.gov/nasa-brand-center/images-and-media/",
+      "attribution": "Video: NASA/JSC. \"STEMonstrations: Area and Volume\" (2022-04-14).",
+      "age_band": "6-8",
+      "length": {
+        "minutes": 4.2
+      },
+      "description": "Measuring shapes and spaces aboard the station.",
+      "advisories": [
+        "Real astronauts appear. NASA's guidelines don't allow using their image or the NASA logo in a way that suggests endorsement, so keep these out of marketing."
+      ],
+      "licence_verified": true,
+      "licence_note": "NASA's media guidelines say NASA material is generally not copyrighted. Item metadata lists NASA as the only creator; check the closing credits for any third-party music before ingest.",
+      "status": "draft"
+    },
+    {
+      "id": "nasa-jsc2023m000190-stemonstrations-communication-social",
+      "title": "STEMonstrations: Communication",
+      "type": "video",
+      "source": "NASA",
+      "source_url": "https://images.nasa.gov/details/jsc2023m000190-STEMonstrations_Communication_social",
+      "file_url": "https://images-assets.nasa.gov/video/jsc2023m000190-STEMonstrations_Communication_social/jsc2023m000190-STEMonstrations_Communication_social~medium.mp4",
+      "poster_url": "https://images-assets.nasa.gov/video/jsc2023m000190-STEMonstrations_Communication_social/jsc2023m000190-STEMonstrations_Communication_social~thumb_1.jpg",
+      "licence": "Public domain (NASA media, US government work)",
+      "licence_url": "https://www.nasa.gov/nasa-brand-center/images-and-media/",
+      "attribution": "Video: NASA/JSC. \"STEMonstrations: Communication\" (2023-10-23).",
+      "age_band": "6-8",
+      "length": {
+        "minutes": 5.7
+      },
+      "description": "How astronauts talk to people on Earth.",
+      "advisories": [
+        "Real astronauts appear. NASA's guidelines don't allow using their image or the NASA logo in a way that suggests endorsement, so keep these out of marketing."
+      ],
+      "licence_verified": true,
+      "licence_note": "NASA's media guidelines say NASA material is generally not copyrighted. Item metadata lists NASA as the only creator; check the closing credits for any third-party music before ingest.",
+      "status": "draft"
+    },
+    {
+      "id": "nasa-jsc2025m000134-stemonstrations-digestion-social",
+      "title": "STEMonstrations: Digestion",
+      "type": "video",
+      "source": "NASA",
+      "source_url": "https://images.nasa.gov/details/jsc2025m000134-STEMonstrations_Digestion_social",
+      "file_url": "https://images-assets.nasa.gov/video/jsc2025m000134-STEMonstrations_Digestion_social/jsc2025m000134-STEMonstrations_Digestion_social~medium.mp4",
+      "poster_url": "https://images-assets.nasa.gov/video/jsc2025m000134-STEMonstrations_Digestion_social/jsc2025m000134-STEMonstrations_Digestion_social~thumb.jpg",
+      "licence": "Public domain (NASA media, US government work)",
+      "licence_url": "https://www.nasa.gov/nasa-brand-center/images-and-media/",
+      "attribution": "Video: NASA/JSC. \"STEMonstrations: Digestion\" (2025-08-07).",
+      "age_band": "6-8",
+      "length": {
+        "minutes": 4.9
+      },
+      "description": "How your body digests food, and whether it works the same in space.",
+      "advisories": [
+        "Real astronauts appear. NASA's guidelines don't allow using their image or the NASA logo in a way that suggests endorsement, so keep these out of marketing."
+      ],
+      "licence_verified": true,
+      "licence_note": "NASA's media guidelines say NASA material is generally not copyrighted. Item metadata lists NASA as the only creator; check the closing credits for any third-party music before ingest.",
+      "status": "draft"
+    },
+    {
+      "id": "nasa-jsc2021m000157-stemonstrations-earth-observations",
+      "title": "STEMonstrations: Earth Observations",
+      "type": "video",
+      "source": "NASA",
+      "source_url": "https://images.nasa.gov/details/jsc2021m000157-STEMonstrations_Earth_Observations",
+      "file_url": "https://images-assets.nasa.gov/video/jsc2021m000157-STEMonstrations_Earth_Observations/jsc2021m000157-STEMonstrations_Earth_Observations~medium.mp4",
+      "poster_url": "https://images-assets.nasa.gov/video/jsc2021m000157-STEMonstrations_Earth_Observations/jsc2021m000157-STEMonstrations_Earth_Observations~thumb_1.jpg",
+      "licence": "Public domain (NASA media, US government work)",
+      "licence_url": "https://www.nasa.gov/nasa-brand-center/images-and-media/",
+      "attribution": "Video: NASA/JSC. \"STEMonstration: Earth Observations\" (2021-05-13).",
+      "age_band": "6-8",
+      "length": {
+        "minutes": 3.5
+      },
+      "description": "What astronauts see when they look back at Earth.",
+      "advisories": [
+        "Real astronauts appear. NASA's guidelines don't allow using their image or the NASA logo in a way that suggests endorsement, so keep these out of marketing."
+      ],
+      "licence_verified": true,
+      "licence_note": "NASA's media guidelines say NASA material is generally not copyrighted. Item metadata lists NASA as the only creator; check the closing credits for any third-party music before ingest.",
+      "status": "draft"
+    },
+    {
+      "id": "nasa-jsc2021m000207-stemonstrations-five-senses-social",
+      "title": "STEMonstrations: Five Senses",
+      "type": "video",
+      "source": "NASA",
+      "source_url": "https://images.nasa.gov/details/jsc2021m000207-STEMonstrations_Five_Senses_social",
+      "file_url": "https://images-assets.nasa.gov/video/jsc2021m000207-STEMonstrations_Five_Senses_social/jsc2021m000207-STEMonstrations_Five_Senses_social~medium.mp4",
+      "poster_url": "https://images-assets.nasa.gov/video/jsc2021m000207-STEMonstrations_Five_Senses_social/jsc2021m000207-STEMonstrations_Five_Senses_social~thumb_1.jpg",
+      "licence": "Public domain (NASA media, US government work)",
+      "licence_url": "https://www.nasa.gov/nasa-brand-center/images-and-media/",
+      "attribution": "Video: NASA/JSC. \"STEMonstration: Five Senses\" (2021-09-30).",
+      "age_band": "6-8",
+      "length": {
+        "minutes": 4.2
+      },
+      "description": "Astronauts test how sight, taste, smell, hearing and touch work in space.",
+      "advisories": [
+        "Real astronauts appear. NASA's guidelines don't allow using their image or the NASA logo in a way that suggests endorsement, so keep these out of marketing."
+      ],
+      "licence_verified": true,
+      "licence_note": "NASA's media guidelines say NASA material is generally not copyrighted. Item metadata lists NASA as the only creator; check the closing credits for any third-party music before ingest.",
+      "status": "draft"
+    },
+    {
+      "id": "nasa-jsc2024m000153-stemonstrations-friction",
+      "title": "STEMonstrations: Friction",
+      "type": "video",
+      "source": "NASA",
+      "source_url": "https://images.nasa.gov/details/jsc2024m000153-STEMonstrations_Friction",
+      "file_url": "https://images-assets.nasa.gov/video/jsc2024m000153-STEMonstrations_Friction/jsc2024m000153-STEMonstrations_Friction~medium.mp4",
+      "poster_url": "https://images-assets.nasa.gov/video/jsc2024m000153-STEMonstrations_Friction/jsc2024m000153-STEMonstrations_Friction~thumb.jpg",
+      "licence": "Public domain (NASA media, US government work)",
+      "licence_url": "https://www.nasa.gov/nasa-brand-center/images-and-media/",
+      "attribution": "Video: NASA/JSC. \"STEMonstrations: Friction\" (2024-09-25).",
+      "age_band": "6-8",
+      "length": {
+        "minutes": 5.0
+      },
+      "description": "Why things slide or stick, tested in orbit.",
+      "advisories": [
+        "Real astronauts appear. NASA's guidelines don't allow using their image or the NASA logo in a way that suggests endorsement, so keep these out of marketing."
+      ],
+      "licence_verified": true,
+      "licence_note": "NASA's media guidelines say NASA material is generally not copyrighted. Item metadata lists NASA as the only creator; check the closing credits for any third-party music before ingest.",
+      "status": "draft"
+    },
+    {
+      "id": "nasa-jsc2020m000081-stemonstrations-moon-phases",
+      "title": "STEMonstrations: Moon Phases",
+      "type": "video",
+      "source": "NASA",
+      "source_url": "https://images.nasa.gov/details/jsc2020m000081-STEMonstrations_Moon_Phases",
+      "file_url": "https://images-assets.nasa.gov/video/jsc2020m000081-STEMonstrations_Moon_Phases/jsc2020m000081-STEMonstrations_Moon_Phases~medium.mp4",
+      "poster_url": "https://images-assets.nasa.gov/video/jsc2020m000081-STEMonstrations_Moon_Phases/jsc2020m000081-STEMonstrations_Moon_Phases~thumb_1.jpg",
+      "licence": "Public domain (NASA media, US government work)",
+      "licence_url": "https://www.nasa.gov/nasa-brand-center/images-and-media/",
+      "attribution": "Video: NASA/JSC. \"STEMonstrations: Moon Phases\" (2020-09-21).",
+      "age_band": "6-8",
+      "length": {
+        "minutes": 4.3
+      },
+      "description": "An astronaut uses a model to show why the Moon seems to change shape.",
+      "advisories": [
+        "Real astronauts appear. NASA's guidelines don't allow using their image or the NASA logo in a way that suggests endorsement, so keep these out of marketing."
+      ],
+      "licence_verified": true,
+      "licence_note": "NASA's media guidelines say NASA material is generally not copyrighted. Item metadata lists NASA as the only creator; check the closing credits for any third-party music before ingest.",
+      "status": "draft"
+    },
+    {
+      "id": "nasa-jsc2023m000159-stemonstrations-photosynthesis",
+      "title": "STEMonstrations: Photosynthesis",
+      "type": "video",
+      "source": "NASA",
+      "source_url": "https://images.nasa.gov/details/jsc2023m000159-STEMonstrations_Photosynthesis",
+      "file_url": "https://images-assets.nasa.gov/video/jsc2023m000159-STEMonstrations_Photosynthesis/jsc2023m000159-STEMonstrations_Photosynthesis~medium.mp4",
+      "poster_url": "https://images-assets.nasa.gov/video/jsc2023m000159-STEMonstrations_Photosynthesis/jsc2023m000159-STEMonstrations_Photosynthesis~thumb_1.jpg",
+      "licence": "Public domain (NASA media, US government work)",
+      "licence_url": "https://www.nasa.gov/nasa-brand-center/images-and-media/",
+      "attribution": "Video: NASA/JSC. \"STEMonstrations: Photosynthesis\" (2023-08-30).",
+      "age_band": "6-8",
+      "length": {
+        "minutes": 4.5
+      },
+      "description": "How plants turn light into food, with plants grown on the space station.",
+      "advisories": [
+        "Real astronauts appear. NASA's guidelines don't allow using their image or the NASA logo in a way that suggests endorsement, so keep these out of marketing."
+      ],
+      "licence_verified": true,
+      "licence_note": "NASA's media guidelines say NASA material is generally not copyrighted. Item metadata lists NASA as the only creator; check the closing credits for any third-party music before ingest.",
+      "status": "draft"
+    },
+    {
+      "id": "nasa-jsc2023m000208-stemonstrations-physical-and-chemical-changes",
+      "title": "STEMonstrations: Physical and Chemical Changes",
+      "type": "video",
+      "source": "NASA",
+      "source_url": "https://images.nasa.gov/details/jsc2023m000208-STEMonstrations_Physical_and_Chemical_Changes_social",
+      "file_url": "https://images-assets.nasa.gov/video/jsc2023m000208-STEMonstrations_Physical_and_Chemical_Changes_social/jsc2023m000208-STEMonstrations_Physical_and_Chemical_Changes_social~medium.mp4",
+      "poster_url": "https://images-assets.nasa.gov/video/jsc2023m000208-STEMonstrations_Physical_and_Chemical_Changes_social/jsc2023m000208-STEMonstrations_Physical_and_Chemical_Changes_social~thumb_1.jpg",
+      "licence": "Public domain (NASA media, US government work)",
+      "licence_url": "https://www.nasa.gov/nasa-brand-center/images-and-media/",
+      "attribution": "Video: NASA/JSC. \"STEMonstrations: Physical and Chemical Changes\" (2023-12-12).",
+      "age_band": "6-8",
+      "length": {
+        "minutes": 3.7
+      },
+      "description": "Melting, mixing and reacting: physical vs chemical changes in space.",
+      "advisories": [
+        "Real astronauts appear. NASA's guidelines don't allow using their image or the NASA logo in a way that suggests endorsement, so keep these out of marketing."
+      ],
+      "licence_verified": true,
+      "licence_note": "NASA's media guidelines say NASA material is generally not copyrighted. Item metadata lists NASA as the only creator; check the closing credits for any third-party music before ingest.",
+      "status": "draft"
+    },
+    {
+      "id": "nasa-jsc2023m000117-stemonstrations-properties-of-water-social",
+      "title": "STEMonstrations: Properties of Water",
+      "type": "video",
+      "source": "NASA",
+      "source_url": "https://images.nasa.gov/details/jsc2023m000117-STEMonstrations_Properties_of_Water_social",
+      "file_url": "https://images-assets.nasa.gov/video/jsc2023m000117-STEMonstrations_Properties_of_Water_social/jsc2023m000117-STEMonstrations_Properties_of_Water_social~medium.mp4",
+      "poster_url": "https://images-assets.nasa.gov/video/jsc2023m000117-STEMonstrations_Properties_of_Water_social/jsc2023m000117-STEMonstrations_Properties_of_Water_social~thumb_1.jpg",
+      "licence": "Public domain (NASA media, US government work)",
+      "licence_url": "https://www.nasa.gov/nasa-brand-center/images-and-media/",
+      "attribution": "Video: NASA/JSC. \"STEMonstrations: Properties of Water\" (2023-05-10).",
+      "age_band": "6-8",
+      "length": {
+        "minutes": 5.8
+      },
+      "description": "What water does when there is no 'down' - floating blobs and bubbles.",
+      "advisories": [
+        "Real astronauts appear. NASA's guidelines don't allow using their image or the NASA logo in a way that suggests endorsement, so keep these out of marketing."
+      ],
+      "licence_verified": true,
+      "licence_note": "NASA's media guidelines say NASA material is generally not copyrighted. Item metadata lists NASA as the only creator; check the closing credits for any third-party music before ingest.",
+      "status": "draft"
+    },
+    {
+      "id": "nasa-jsc2022m000161-stemonstrations-simple-machines-social",
+      "title": "STEMonstrations: Simple Machines",
+      "type": "video",
+      "source": "NASA",
+      "source_url": "https://images.nasa.gov/details/jsc2022m000161-STEMonstrations_Simple_Machines_social",
+      "file_url": "https://images-assets.nasa.gov/video/jsc2022m000161-STEMonstrations_Simple_Machines_social/jsc2022m000161-STEMonstrations_Simple_Machines_social~medium.mp4",
+      "poster_url": "https://images-assets.nasa.gov/video/jsc2022m000161-STEMonstrations_Simple_Machines_social/jsc2022m000161-STEMonstrations_Simple_Machines_social~thumb_1.jpg",
+      "licence": "Public domain (NASA media, US government work)",
+      "licence_url": "https://www.nasa.gov/nasa-brand-center/images-and-media/",
+      "attribution": "Video: NASA/JSC. \"STEMonstration: Simple Machines\" (2022-06-21).",
+      "age_band": "6-8",
+      "length": {
+        "minutes": 3.8
+      },
+      "description": "Levers, pulleys and wheels, demonstrated on the space station.",
+      "advisories": [
+        "Real astronauts appear. NASA's guidelines don't allow using their image or the NASA logo in a way that suggests endorsement, so keep these out of marketing."
+      ],
+      "licence_verified": true,
+      "licence_note": "NASA's media guidelines say NASA material is generally not copyrighted. Item metadata lists NASA as the only creator; check the closing credits for any third-party music before ingest.",
+      "status": "draft"
+    },
+    {
+      "id": "nasa-jsc2018m000903-stemonstrations-solar-energy-mp4",
+      "title": "STEMonstrations: Solar Energy",
+      "type": "video",
+      "source": "NASA",
+      "source_url": "https://images.nasa.gov/details/jsc2018m000903-STEMonstrations_Solar_Energy_MP4",
+      "file_url": "https://images-assets.nasa.gov/video/jsc2018m000903-STEMonstrations_Solar_Energy_MP4/jsc2018m000903-STEMonstrations_Solar_Energy_MP4~medium.mp4",
+      "poster_url": "https://images-assets.nasa.gov/video/jsc2018m000903-STEMonstrations_Solar_Energy_MP4/jsc2018m000903-STEMonstrations_Solar_Energy_MP4~thumb_1.jpg",
+      "licence": "Public domain (NASA media, US government work)",
+      "licence_url": "https://www.nasa.gov/nasa-brand-center/images-and-media/",
+      "attribution": "Video: NASA/JSC. \"STEMonstrations: Solar Energy\" (2019-03-26).",
+      "age_band": "6-8",
+      "length": {
+        "minutes": 2.5
+      },
+      "description": "How the space station gets its power from sunlight.",
+      "advisories": [
+        "Real astronauts appear. NASA's guidelines don't allow using their image or the NASA logo in a way that suggests endorsement, so keep these out of marketing."
+      ],
+      "licence_verified": true,
+      "licence_note": "NASA's media guidelines say NASA material is generally not copyrighted. Item metadata lists NASA as the only creator; check the closing credits for any third-party music before ingest.",
+      "status": "draft"
+    },
+    {
+      "id": "nasa-jsc2023m000143-stemonstrations-space-art-social",
+      "title": "STEMonstrations: Space Art",
+      "type": "video",
+      "source": "NASA",
+      "source_url": "https://images.nasa.gov/details/jsc2023m000143-STEMonstrations_Space_Art_social",
+      "file_url": "https://images-assets.nasa.gov/video/jsc2023m000143-STEMonstrations_Space_Art_social/jsc2023m000143-STEMonstrations_Space_Art_social~medium.mp4",
+      "poster_url": "https://images-assets.nasa.gov/video/jsc2023m000143-STEMonstrations_Space_Art_social/jsc2023m000143-STEMonstrations_Space_Art_social~thumb_1.jpg",
+      "licence": "Public domain (NASA media, US government work)",
+      "licence_url": "https://www.nasa.gov/nasa-brand-center/images-and-media/",
+      "attribution": "Video: NASA/JSC. \"STEMonstrations: Space Art\" (2023-08-01).",
+      "age_band": "6-8",
+      "length": {
+        "minutes": 5.8
+      },
+      "description": "Astronauts make art in microgravity.",
+      "advisories": [
+        "Real astronauts appear. NASA's guidelines don't allow using their image or the NASA logo in a way that suggests endorsement, so keep these out of marketing."
+      ],
+      "licence_verified": true,
+      "licence_note": "NASA's media guidelines say NASA material is generally not copyrighted. Item metadata lists NASA as the only creator; check the closing credits for any third-party music before ingest.",
+      "status": "draft"
+    },
+    {
+      "id": "wc-wing-it",
+      "title": "Wing It!",
+      "type": "video",
+      "source": "Blender Studio (via Wikimedia Commons)",
+      "source_url": "https://commons.wikimedia.org/wiki/File:WING_IT!_-_Blender_Open_Movie-full_movie.webm",
+      "file_url": "https://upload.wikimedia.org/wikipedia/commons/3/38/WING_IT%21_-_Blender_Open_Movie-full_movie.webm?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+      "licence": "CC BY 4.0",
+      "licence_url": "https://creativecommons.org/licenses/by/4.0",
+      "attribution": "\"WING IT! - Blender Open Movie-full movie\" by Blender Studio, licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0), via Wikimedia Commons.",
+      "age_band": "6-8",
+      "length": {
+        "minutes": 4.0
+      },
+      "description": "A cat and a dog build a rocket in a barn. It doesn't go to plan.",
+      "advisories": [
+        "Cartoon slapstick: the home-made rocket crashes."
+      ],
+      "licence_verified": true,
+      "licence_note": null,
+      "status": "draft"
+    },
+    {
+      "id": "wc-coffee-run",
+      "title": "Coffee Run",
+      "type": "video",
+      "source": "Blender Studio (via Wikimedia Commons)",
+      "source_url": "https://commons.wikimedia.org/wiki/File:Coffee_Run_-_Blender_Open_Movie-full_movie.webm",
+      "file_url": "https://upload.wikimedia.org/wikipedia/commons/3/3f/Coffee_Run_-_Blender_Open_Movie-full_movie.webm?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+      "licence": "CC BY 4.0",
+      "licence_url": "https://creativecommons.org/licenses/by/4.0",
+      "attribution": "\"Coffee Run - Blender Open Movie-full movie\" by Blender Foundation, licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0), via Wikimedia Commons.",
+      "age_band": "9-12",
+      "length": {
+        "minutes": 3.1
+      },
+      "description": "A surreal, dream-like rush through a city on too much coffee.",
+      "advisories": [
+        "Fast, surreal imagery; no dialogue."
+      ],
+      "licence_verified": true,
+      "licence_note": null,
+      "status": "draft"
+    },
+    {
+      "id": "wc-glass-half",
+      "title": "Glass Half",
+      "type": "video",
+      "source": "Blender Studio (via Wikimedia Commons)",
+      "source_url": "https://commons.wikimedia.org/wiki/File:Glass_Half_-_Blender_Open_Movie-full_movie.webm",
+      "file_url": "https://upload.wikimedia.org/wikipedia/commons/0/02/Glass_Half_-_Blender_Open_Movie-full_movie.webm?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+      "licence": "CC BY 4.0",
+      "licence_url": "https://creativecommons.org/licenses/by/4.0",
+      "attribution": "\"Glass Half - Blender Open Movie-full movie\" by Blender Foundation, licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0), via Wikimedia Commons.",
+      "age_band": "9-12",
+      "length": {
+        "minutes": 3.2
+      },
+      "description": "Two art lovers argue about what counts as art.",
+      "advisories": [
+        "Light comic bickering."
+      ],
+      "licence_verified": true,
+      "licence_note": null,
+      "status": "draft"
+    },
+    {
+      "id": "nasa-jsc2024m000057-stemonstrations-angular-momentum-social",
+      "title": "STEMonstrations: Angular Momentum",
+      "type": "video",
+      "source": "NASA",
+      "source_url": "https://images.nasa.gov/details/jsc2024m000057-STEMonstrations-Angular-Momentum-social",
+      "file_url": "https://images-assets.nasa.gov/video/jsc2024m000057-STEMonstrations-Angular-Momentum-social/jsc2024m000057-STEMonstrations-Angular-Momentum-social~medium.mp4",
+      "poster_url": "https://images-assets.nasa.gov/video/jsc2024m000057-STEMonstrations-Angular-Momentum-social/jsc2024m000057-STEMonstrations-Angular-Momentum-social~thumb.jpg",
+      "licence": "Public domain (NASA media, US government work)",
+      "licence_url": "https://www.nasa.gov/nasa-brand-center/images-and-media/",
+      "attribution": "Video: NASA/JSC. \"STEMonstrations: Angular Momentum\" (2024-01-26).",
+      "age_band": "9-12",
+      "length": {
+        "minutes": 4.6
+      },
+      "description": "Astronauts on the space station demonstrate angular momentum.",
+      "advisories": [
+        "Real astronauts appear. NASA's guidelines don't allow using their image or the NASA logo in a way that suggests endorsement, so keep these out of marketing."
+      ],
+      "licence_verified": true,
+      "licence_note": "NASA's media guidelines say NASA material is generally not copyrighted. Item metadata lists NASA as the only creator; check the closing credits for any third-party music before ingest.",
+      "status": "draft"
+    },
+    {
+      "id": "nasa-jsc2024m000142-stemonstrations-cell-organelles-social",
+      "title": "STEMonstrations: Cell Organelles",
+      "type": "video",
+      "source": "NASA",
+      "source_url": "https://images.nasa.gov/details/jsc2024m000142-STEMonstrations_Cell_Organelles_social",
+      "file_url": "https://images-assets.nasa.gov/video/jsc2024m000142-STEMonstrations_Cell_Organelles_social/jsc2024m000142-STEMonstrations_Cell_Organelles_social~medium.mp4",
+      "poster_url": "https://images-assets.nasa.gov/video/jsc2024m000142-STEMonstrations_Cell_Organelles_social/jsc2024m000142-STEMonstrations_Cell_Organelles_social~thumb.jpg",
+      "licence": "Public domain (NASA media, US government work)",
+      "licence_url": "https://www.nasa.gov/nasa-brand-center/images-and-media/",
+      "attribution": "Video: NASA/JSC. \"STEMonstrations: Cell Organelles\" (2024-08-07).",
+      "age_band": "9-12",
+      "length": {
+        "minutes": 5.5
+      },
+      "description": "Astronauts on the space station demonstrate cell organelles.",
+      "advisories": [
+        "Real astronauts appear. NASA's guidelines don't allow using their image or the NASA logo in a way that suggests endorsement, so keep these out of marketing."
+      ],
+      "licence_verified": true,
+      "licence_note": "NASA's media guidelines say NASA material is generally not copyrighted. Item metadata lists NASA as the only creator; check the closing credits for any third-party music before ingest.",
+      "status": "draft"
+    },
+    {
+      "id": "nasa-jsc2022m000063-stemonstrations-centripetal-force-social",
+      "title": "STEMonstrations: Centripetal Force",
+      "type": "video",
+      "source": "NASA",
+      "source_url": "https://images.nasa.gov/details/jsc2022m000063-STEMonstrations_Centripetal_Force_social",
+      "file_url": "https://images-assets.nasa.gov/video/jsc2022m000063-STEMonstrations_Centripetal_Force_social/jsc2022m000063-STEMonstrations_Centripetal_Force_social~medium.mp4",
+      "poster_url": "https://images-assets.nasa.gov/video/jsc2022m000063-STEMonstrations_Centripetal_Force_social/jsc2022m000063-STEMonstrations_Centripetal_Force_social~thumb_1.jpg",
+      "licence": "Public domain (NASA media, US government work)",
+      "licence_url": "https://www.nasa.gov/nasa-brand-center/images-and-media/",
+      "attribution": "Video: NASA/JSC. \"STEMonstrations: Centripetal Force\" (2022-02-09).",
+      "age_band": "9-12",
+      "length": {
+        "minutes": 3.3
+      },
+      "description": "Astronauts on the space station demonstrate centripetal force.",
+      "advisories": [
+        "Real astronauts appear. NASA's guidelines don't allow using their image or the NASA logo in a way that suggests endorsement, so keep these out of marketing."
+      ],
+      "licence_verified": true,
+      "licence_note": "NASA's media guidelines say NASA material is generally not copyrighted. Item metadata lists NASA as the only creator; check the closing credits for any third-party music before ingest.",
+      "status": "draft"
+    },
+    {
+      "id": "nasa-jsc2024m000187-stemonstrations-chemistry-in-space-1080-mp4",
+      "title": "STEMonstrations: Chemistry in Space",
+      "type": "video",
+      "source": "NASA",
+      "source_url": "https://images.nasa.gov/details/jsc2024m000187-STEMonstrations_Chemistry_in_Space_1080_MP4",
+      "file_url": "https://images-assets.nasa.gov/video/jsc2024m000187-STEMonstrations_Chemistry_in_Space_1080_MP4/jsc2024m000187-STEMonstrations_Chemistry_in_Space_1080_MP4~medium.mp4",
+      "poster_url": "https://images-assets.nasa.gov/video/jsc2024m000187-STEMonstrations_Chemistry_in_Space_1080_MP4/jsc2024m000187-STEMonstrations_Chemistry_in_Space_1080_MP4~thumb.jpg",
+      "licence": "Public domain (NASA media, US government work)",
+      "licence_url": "https://www.nasa.gov/nasa-brand-center/images-and-media/",
+      "attribution": "Video: NASA/JSC. \"STEMonstrations: Chemistry in Space\" (2024-12-05).",
+      "age_band": "9-12",
+      "length": {
+        "minutes": 8.2
+      },
+      "description": "Astronauts on the space station demonstrate chemistry in space.",
+      "advisories": [
+        "Real astronauts appear. NASA's guidelines don't allow using their image or the NASA logo in a way that suggests endorsement, so keep these out of marketing."
+      ],
+      "licence_verified": true,
+      "licence_note": "NASA's media guidelines say NASA material is generally not copyrighted. Item metadata lists NASA as the only creator; check the closing credits for any third-party music before ingest.",
+      "status": "draft"
+    },
+    {
+      "id": "nasa-jsc2023m000101-stemonstrations-conservation-of-mass-social",
+      "title": "STEMonstrations: Conservation of Mass",
+      "type": "video",
+      "source": "NASA",
+      "source_url": "https://images.nasa.gov/details/jsc2023m000101-STEMonstrations_Conservation_of_Mass_social",
+      "file_url": "https://images-assets.nasa.gov/video/jsc2023m000101-STEMonstrations_Conservation_of_Mass_social/jsc2023m000101-STEMonstrations_Conservation_of_Mass_social~medium.mp4",
+      "poster_url": "https://images-assets.nasa.gov/video/jsc2023m000101-STEMonstrations_Conservation_of_Mass_social/jsc2023m000101-STEMonstrations_Conservation_of_Mass_social~thumb_1.jpg",
+      "licence": "Public domain (NASA media, US government work)",
+      "licence_url": "https://www.nasa.gov/nasa-brand-center/images-and-media/",
+      "attribution": "Video: NASA/JSC. \"STEMonstrations: Conservation of Mass\" (2023-04-11).",
+      "age_band": "9-12",
+      "length": {
+        "minutes": 4.4
+      },
+      "description": "Astronauts on the space station demonstrate conservation of mass.",
+      "advisories": [
+        "Real astronauts appear. NASA's guidelines don't allow using their image or the NASA logo in a way that suggests endorsement, so keep these out of marketing."
+      ],
+      "licence_verified": true,
+      "licence_note": "NASA's media guidelines say NASA material is generally not copyrighted. Item metadata lists NASA as the only creator; check the closing credits for any third-party music before ingest.",
+      "status": "draft"
+    },
+    {
+      "id": "nasa-jsc2026m000111-stemonstrations-distribution-of-mass-16x9",
+      "title": "STEMonstrations: Distribution of Mass",
+      "type": "video",
+      "source": "NASA",
+      "source_url": "https://images.nasa.gov/details/jsc2026m000111-STEMonstrations_Distribution_of_Mass_16x9",
+      "file_url": "https://images-assets.nasa.gov/video/jsc2026m000111-STEMonstrations_Distribution_of_Mass_16x9/jsc2026m000111-STEMonstrations_Distribution_of_Mass_16x9~medium.mp4",
+      "poster_url": "https://images-assets.nasa.gov/video/jsc2026m000111-STEMonstrations_Distribution_of_Mass_16x9/jsc2026m000111-STEMonstrations_Distribution_of_Mass_16x9~thumb.jpg",
+      "licence": "Public domain (NASA media, US government work)",
+      "licence_url": "https://www.nasa.gov/nasa-brand-center/images-and-media/",
+      "attribution": "Video: NASA/JSC. \"STEMonstrations: Distribution of Mass\" (2026-05-19).",
+      "age_band": "9-12",
+      "length": {
+        "minutes": 3.0
+      },
+      "description": "Astronauts on the space station demonstrate distribution of mass.",
+      "advisories": [
+        "Real astronauts appear. NASA's guidelines don't allow using their image or the NASA logo in a way that suggests endorsement, so keep these out of marketing."
+      ],
+      "licence_verified": true,
+      "licence_note": "NASA's media guidelines say NASA material is generally not copyrighted. Item metadata lists NASA as the only creator; check the closing credits for any third-party music before ingest.",
+      "status": "draft"
+    },
+    {
+      "id": "nasa-jsc2024m000175-stemonstrations-earth-science-remote-sensing-",
+      "title": "STEMonstrations: Earth Science Remote Sensing",
+      "type": "video",
+      "source": "NASA",
+      "source_url": "https://images.nasa.gov/details/jsc2024m000175-STEMonstrations_Earth_Science_Remote_Sensing_social",
+      "file_url": "https://images-assets.nasa.gov/video/jsc2024m000175-STEMonstrations_Earth_Science_Remote_Sensing_social/jsc2024m000175-STEMonstrations_Earth_Science_Remote_Sensing_social~medium.mp4",
+      "poster_url": "https://images-assets.nasa.gov/video/jsc2024m000175-STEMonstrations_Earth_Science_Remote_Sensing_social/jsc2024m000175-STEMonstrations_Earth_Science_Remote_Sensing_social~thumb.jpg",
+      "licence": "Public domain (NASA media, US government work)",
+      "licence_url": "https://www.nasa.gov/nasa-brand-center/images-and-media/",
+      "attribution": "Video: NASA/JSC. \"STEMonstrations: Earth Science Remote Sensing\" (2024-10-21).",
+      "age_band": "9-12",
+      "length": {
+        "minutes": 4.0
+      },
+      "description": "Astronauts on the space station demonstrate earth science remote sensing.",
+      "advisories": [
+        "Real astronauts appear. NASA's guidelines don't allow using their image or the NASA logo in a way that suggests endorsement, so keep these out of marketing."
+      ],
+      "licence_verified": true,
+      "licence_note": "NASA's media guidelines say NASA material is generally not copyrighted. Item metadata lists NASA as the only creator; check the closing credits for any third-party music before ingest.",
+      "status": "draft"
+    },
+    {
+      "id": "nasa-jsc2018m000904-stemonstrations-engineering-design-trusses-mp",
+      "title": "STEMonstrations: Engineering Design - Trusses",
+      "type": "video",
+      "source": "NASA",
+      "source_url": "https://images.nasa.gov/details/jsc2018m000904-STEMonstrations_Engineering_Design_Trusses_MP4",
+      "file_url": "https://images-assets.nasa.gov/video/jsc2018m000904-STEMonstrations_Engineering_Design_Trusses_MP4/jsc2018m000904-STEMonstrations_Engineering_Design_Trusses_MP4~medium.mp4",
+      "poster_url": "https://images-assets.nasa.gov/video/jsc2018m000904-STEMonstrations_Engineering_Design_Trusses_MP4/jsc2018m000904-STEMonstrations_Engineering_Design_Trusses_MP4~thumb_1.jpg",
+      "licence": "Public domain (NASA media, US government work)",
+      "licence_url": "https://www.nasa.gov/nasa-brand-center/images-and-media/",
+      "attribution": "Video: NASA/JSC. \"STEMonstrations: Engineering Design - Trusses\" (2019-09-05).",
+      "age_band": "9-12",
+      "length": {
+        "minutes": 4.4
+      },
+      "description": "Astronauts on the space station demonstrate engineering design - trusses.",
+      "advisories": [
+        "Real astronauts appear. NASA's guidelines don't allow using their image or the NASA logo in a way that suggests endorsement, so keep these out of marketing."
+      ],
+      "licence_verified": true,
+      "licence_note": "NASA's media guidelines say NASA material is generally not copyrighted. Item metadata lists NASA as the only creator; check the closing credits for any third-party music before ingest.",
+      "status": "draft"
+    },
+    {
+      "id": "nasa-jsc2022m000162-stemonstrations-engineering-design-process-so",
+      "title": "STEMonstrations: Engineering Design Process",
+      "type": "video",
+      "source": "NASA",
+      "source_url": "https://images.nasa.gov/details/jsc2022m000162-STEMonstrations_Engineering_Design_Process_social",
+      "file_url": "https://images-assets.nasa.gov/video/jsc2022m000162-STEMonstrations_Engineering_Design_Process_social/jsc2022m000162-STEMonstrations_Engineering_Design_Process_social~medium.mp4",
+      "poster_url": "https://images-assets.nasa.gov/video/jsc2022m000162-STEMonstrations_Engineering_Design_Process_social/jsc2022m000162-STEMonstrations_Engineering_Design_Process_social~thumb_1.jpg",
+      "licence": "Public domain (NASA media, US government work)",
+      "licence_url": "https://www.nasa.gov/nasa-brand-center/images-and-media/",
+      "attribution": "Video: NASA/JSC. \"STEMonstrations: Engineering Design Process\" (2022-07-07).",
+      "age_band": "9-12",
+      "length": {
+        "minutes": 5.4
+      },
+      "description": "Astronauts on the space station demonstrate engineering design process.",
+      "advisories": [
+        "Real astronauts appear. NASA's guidelines don't allow using their image or the NASA logo in a way that suggests endorsement, so keep these out of marketing."
+      ],
+      "licence_verified": true,
+      "licence_note": "NASA's media guidelines say NASA material is generally not copyrighted. Item metadata lists NASA as the only creator; check the closing credits for any third-party music before ingest.",
+      "status": "draft"
+    },
+    {
+      "id": "nasa-jsc2025m000150-stemonstrations-gyroscopic-stabilization-soci",
+      "title": "STEMonstrations: Gyroscopic Stabilization",
+      "type": "video",
+      "source": "NASA",
+      "source_url": "https://images.nasa.gov/details/jsc2025m000150-STEMonstrations_Gyroscopic_Stabilization_social",
+      "file_url": "https://images-assets.nasa.gov/video/jsc2025m000150-STEMonstrations_Gyroscopic_Stabilization_social/jsc2025m000150-STEMonstrations_Gyroscopic_Stabilization_social~medium.mp4",
+      "poster_url": "https://images-assets.nasa.gov/video/jsc2025m000150-STEMonstrations_Gyroscopic_Stabilization_social/jsc2025m000150-STEMonstrations_Gyroscopic_Stabilization_social~thumb.jpg",
+      "licence": "Public domain (NASA media, US government work)",
+      "licence_url": "https://www.nasa.gov/nasa-brand-center/images-and-media/",
+      "attribution": "Video: NASA/JSC. \"STEMonstrations: Gyroscopic Stabilization\" (2025-09-30).",
+      "age_band": "9-12",
+      "length": {
+        "minutes": 6.5
+      },
+      "description": "Astronauts on the space station demonstrate gyroscopic stabilization.",
+      "advisories": [
+        "Real astronauts appear. NASA's guidelines don't allow using their image or the NASA logo in a way that suggests endorsement, so keep these out of marketing."
+      ],
+      "licence_verified": true,
+      "licence_note": "NASA's media guidelines say NASA material is generally not copyrighted. Item metadata lists NASA as the only creator; check the closing credits for any third-party music before ingest.",
+      "status": "draft"
+    },
+    {
+      "id": "nasa-jsc2021m000264-stemonstrations-moment-of-inertia",
+      "title": "STEMonstrations: Moment of Inertia",
+      "type": "video",
+      "source": "NASA",
+      "source_url": "https://images.nasa.gov/details/jsc2021m000264-STEMonstrations_Moment_of_Inertia",
+      "file_url": "https://images-assets.nasa.gov/video/jsc2021m000264-STEMonstrations_Moment_of_Inertia/jsc2021m000264-STEMonstrations_Moment_of_Inertia~medium.mp4",
+      "poster_url": "https://images-assets.nasa.gov/video/jsc2021m000264-STEMonstrations_Moment_of_Inertia/jsc2021m000264-STEMonstrations_Moment_of_Inertia~thumb_1.jpg",
+      "licence": "Public domain (NASA media, US government work)",
+      "licence_url": "https://www.nasa.gov/nasa-brand-center/images-and-media/",
+      "attribution": "Video: NASA/JSC. \"STEMonstrations: Moment of Inertia\" (2021-11-19).",
+      "age_band": "9-12",
+      "length": {
+        "minutes": 3.2
+      },
+      "description": "Astronauts on the space station demonstrate moment of inertia.",
+      "advisories": [
+        "Real astronauts appear. NASA's guidelines don't allow using their image or the NASA logo in a way that suggests endorsement, so keep these out of marketing."
+      ],
+      "licence_verified": true,
+      "licence_note": "NASA's media guidelines say NASA material is generally not copyrighted. Item metadata lists NASA as the only creator; check the closing credits for any third-party music before ingest.",
+      "status": "draft"
+    },
+    {
+      "id": "nasa-jsc2024m000115-stemonstrations-momentum-and-impulse-social",
+      "title": "STEMonstrations: Momentum and Impulse",
+      "type": "video",
+      "source": "NASA",
+      "source_url": "https://images.nasa.gov/details/jsc2024m000115-STEMonstrations_Momentum_and_Impulse_social",
+      "file_url": "https://images-assets.nasa.gov/video/jsc2024m000115-STEMonstrations_Momentum_and_Impulse_social/jsc2024m000115-STEMonstrations_Momentum_and_Impulse_social~medium.mp4",
+      "poster_url": "https://images-assets.nasa.gov/video/jsc2024m000115-STEMonstrations_Momentum_and_Impulse_social/jsc2024m000115-STEMonstrations_Momentum_and_Impulse_social~thumb.jpg",
+      "licence": "Public domain (NASA media, US government work)",
+      "licence_url": "https://www.nasa.gov/nasa-brand-center/images-and-media/",
+      "attribution": "Video: NASA/JSC. \"STEMonstrations: Momentum and Impulse\" (2024-05-06).",
+      "age_band": "9-12",
+      "length": {
+        "minutes": 5.1
+      },
+      "description": "Astronauts on the space station demonstrate momentum and impulse.",
+      "advisories": [
+        "Real astronauts appear. NASA's guidelines don't allow using their image or the NASA logo in a way that suggests endorsement, so keep these out of marketing."
+      ],
+      "licence_verified": true,
+      "licence_note": "NASA's media guidelines say NASA material is generally not copyrighted. Item metadata lists NASA as the only creator; check the closing credits for any third-party music before ingest.",
+      "status": "draft"
+    },
+    {
+      "id": "nasa-jsc2018m000904-stemonstrations-spacewalk-part1-safety-and-tr",
+      "title": "STEMonstrations: Spacewalk Part 1: Safety and Training",
+      "type": "video",
+      "source": "NASA",
+      "source_url": "https://images.nasa.gov/details/jsc2018m000904_STEMonstrations_Spacewalk_Part1_Safety_and_Training",
+      "file_url": "https://images-assets.nasa.gov/video/jsc2018m000904_STEMonstrations_Spacewalk_Part1_Safety_and_Training/jsc2018m000904_STEMonstrations_Spacewalk_Part1_Safety_and_Training~medium.mp4",
+      "poster_url": "https://images-assets.nasa.gov/video/jsc2018m000904_STEMonstrations_Spacewalk_Part1_Safety_and_Training/jsc2018m000904_STEMonstrations_Spacewalk_Part1_Safety_and_Training~thumb_1.jpg",
+      "licence": "Public domain (NASA media, US government work)",
+      "licence_url": "https://www.nasa.gov/nasa-brand-center/images-and-media/",
+      "attribution": "Video: NASA/JSC. \"STEMonstrations: Spacewalk Part 1: Safety and Training\" (2019-04-10).",
+      "age_band": "9-12",
+      "length": {
+        "minutes": 4.2
+      },
+      "description": "Astronauts on the space station demonstrate spacewalk part 1: safety and training.",
+      "advisories": [
+        "Real astronauts appear. NASA's guidelines don't allow using their image or the NASA logo in a way that suggests endorsement, so keep these out of marketing."
+      ],
+      "licence_verified": true,
+      "licence_note": "NASA's media guidelines say NASA material is generally not copyrighted. Item metadata lists NASA as the only creator; check the closing credits for any third-party music before ingest.",
+      "status": "draft"
+    },
+    {
+      "id": "nasa-jsc2018m000905-stemonstrations-spacewalk-part2-spacesuits",
+      "title": "STEMonstrations: Spacewalk Part2: Spacesuits",
+      "type": "video",
+      "source": "NASA",
+      "source_url": "https://images.nasa.gov/details/jsc2018m000905_STEMonstrations_Spacewalk_Part2_Spacesuits",
+      "file_url": "https://images-assets.nasa.gov/video/jsc2018m000905_STEMonstrations_Spacewalk_Part2_Spacesuits/jsc2018m000905_STEMonstrations_Spacewalk_Part2_Spacesuits~medium.mp4",
+      "poster_url": "https://images-assets.nasa.gov/video/jsc2018m000905_STEMonstrations_Spacewalk_Part2_Spacesuits/jsc2018m000905_STEMonstrations_Spacewalk_Part2_Spacesuits~thumb_1.jpg",
+      "licence": "Public domain (NASA media, US government work)",
+      "licence_url": "https://www.nasa.gov/nasa-brand-center/images-and-media/",
+      "attribution": "Video: NASA/JSC. \"STEMonstrations: Spacewalk Part2: Spacesuits\" (2019-04-10).",
+      "age_band": "9-12",
+      "length": {
+        "minutes": 5.7
+      },
+      "description": "Astronauts on the space station demonstrate spacewalk part2: spacesuits.",
+      "advisories": [
+        "Real astronauts appear. NASA's guidelines don't allow using their image or the NASA logo in a way that suggests endorsement, so keep these out of marketing."
+      ],
+      "licence_verified": true,
+      "licence_note": "NASA's media guidelines say NASA material is generally not copyrighted. Item metadata lists NASA as the only creator; check the closing credits for any third-party music before ingest.",
+      "status": "draft"
+    },
+    {
+      "id": "nasa-jsc2024m000104-stemonstrations-thermal-energy-transfer-socia",
+      "title": "STEMonstrations: Thermal Energy Transfer",
+      "type": "video",
+      "source": "NASA",
+      "source_url": "https://images.nasa.gov/details/jsc2024m000104-STEMonstrations_Thermal_Energy_Transfer_social",
+      "file_url": "https://images-assets.nasa.gov/video/jsc2024m000104-STEMonstrations_Thermal_Energy_Transfer_social/jsc2024m000104-STEMonstrations_Thermal_Energy_Transfer_social~medium.mp4",
+      "poster_url": "https://images-assets.nasa.gov/video/jsc2024m000104-STEMonstrations_Thermal_Energy_Transfer_social/jsc2024m000104-STEMonstrations_Thermal_Energy_Transfer_social~thumb.jpg",
+      "licence": "Public domain (NASA media, US government work)",
+      "licence_url": "https://www.nasa.gov/nasa-brand-center/images-and-media/",
+      "attribution": "Video: NASA/JSC. \"STEMonstrations: Thermal Energy Transfer\" (2024-04-22).",
+      "age_band": "9-12",
+      "length": {
+        "minutes": 4.3
+      },
+      "description": "Astronauts on the space station demonstrate thermal energy transfer.",
+      "advisories": [
+        "Real astronauts appear. NASA's guidelines don't allow using their image or the NASA logo in a way that suggests endorsement, so keep these out of marketing."
+      ],
+      "licence_verified": true,
+      "licence_note": "NASA's media guidelines say NASA material is generally not copyrighted. Item metadata lists NASA as the only creator; check the closing credits for any third-party music before ingest.",
+      "status": "draft"
+    },
+    {
+      "id": "nasa-jsc2022m000062-stemonstrations-vestibular-system-social",
+      "title": "STEMonstrations: Vestibular System",
+      "type": "video",
+      "source": "NASA",
+      "source_url": "https://images.nasa.gov/details/jsc2022m000062-STEMonstrations_Vestibular_System_social",
+      "file_url": "https://images-assets.nasa.gov/video/jsc2022m000062-STEMonstrations_Vestibular_System_social/jsc2022m000062-STEMonstrations_Vestibular_System_social~medium.mp4",
+      "poster_url": "https://images-assets.nasa.gov/video/jsc2022m000062-STEMonstrations_Vestibular_System_social/jsc2022m000062-STEMonstrations_Vestibular_System_social~thumb_1.jpg",
+      "licence": "Public domain (NASA media, US government work)",
+      "licence_url": "https://www.nasa.gov/nasa-brand-center/images-and-media/",
+      "attribution": "Video: NASA/JSC. \"STEMonstrations: Vestibular System\" (2022-02-18).",
+      "age_band": "9-12",
+      "length": {
+        "minutes": 6.1
+      },
+      "description": "Astronauts on the space station demonstrate vestibular system.",
+      "advisories": [
+        "Real astronauts appear. NASA's guidelines don't allow using their image or the NASA logo in a way that suggests endorsement, so keep these out of marketing."
+      ],
+      "licence_verified": true,
+      "licence_note": "NASA's media guidelines say NASA material is generally not copyrighted. Item metadata lists NASA as the only creator; check the closing credits for any third-party music before ingest.",
+      "status": "draft"
+    },
+    {
+      "id": "nasa-step-inside-the-station-4k",
+      "title": "Step Inside the International Space Station",
+      "type": "video",
+      "source": "NASA",
+      "source_url": "https://images.nasa.gov/details/Step_Inside_the_Station-4K",
+      "file_url": "https://images-assets.nasa.gov/video/Step_Inside_the_Station-4K/Step_Inside_the_Station-4K~medium.mp4",
+      "poster_url": "https://images-assets.nasa.gov/video/Step_Inside_the_Station-4K/Step_Inside_the_Station-4K~thumb.jpg",
+      "licence": "Public domain (NASA media, US government work)",
+      "licence_url": "https://www.nasa.gov/nasa-brand-center/images-and-media/",
+      "attribution": "Video: NASA/JSC. \"Step Inside the International Space Station (Full Tour)\" (2025-12-17).",
+      "age_band": "9-12",
+      "length": {
+        "minutes": 14.9
+      },
+      "description": "A full guided tour of the International Space Station.",
+      "advisories": [
+        "Real astronauts appear. NASA's guidelines don't allow using their image or the NASA logo in a way that suggests endorsement, so keep these out of marketing."
+      ],
+      "licence_verified": true,
+      "licence_note": "NASA's media guidelines say NASA material is generally not copyrighted. Item metadata lists NASA as the only creator; check the closing credits for any third-party music before ingest.",
+      "status": "draft"
+    }
+  ],
+  "excluded": [
+    {
+      "title": "Andiswa soccer star",
+      "type": "book",
+      "source_url": "https://www.africanstorybook.org/reader.php?id=5283",
+      "licence": "CC BY-NC 3.0",
+      "licence_url": "https://creativecommons.org/licenses/by-nc/3.0/",
+      "reason": "Non-commercial licence; cannot be used in a paid app.",
+      "found_in": "first pass"
+    },
+    {
+      "title": "Breakfast",
+      "type": "book",
+      "source_url": "https://www.africanstorybook.org/reader.php?id=2839",
+      "licence": "CC BY-NC 3.0",
+      "licence_url": "https://creativecommons.org/licenses/by-nc/3.0/",
+      "reason": "Non-commercial licence; cannot be used in a paid app.",
+      "found_in": "first pass"
+    },
+    {
+      "title": "Hair",
+      "type": "book",
+      "source_url": "https://www.africanstorybook.org/reader.php?id=32577",
+      "licence": "CC BY-NC 3.0",
+      "licence_url": "https://creativecommons.org/licenses/by-nc/3.0/",
+      "reason": "Non-commercial licence; cannot be used in a paid app.",
+      "found_in": "first pass"
+    },
+    {
+      "title": "Hair",
+      "type": "book",
+      "source_url": "https://www.africanstorybook.org/reader.php?id=1746",
+      "licence": "CC BY-NC 3.0",
+      "licence_url": "https://creativecommons.org/licenses/by-nc/3.0/",
+      "reason": "Non-commercial licence; cannot be used in a paid app.",
+      "found_in": "first pass"
+    },
+    {
+      "title": "Houses",
+      "type": "book",
+      "source_url": "https://www.africanstorybook.org/reader.php?id=1785",
+      "licence": "CC BY-NC 3.0",
+      "licence_url": "https://creativecommons.org/licenses/by-nc/3.0/",
+      "reason": "Non-commercial licence; cannot be used in a paid app.",
+      "found_in": "first pass"
+    },
+    {
+      "title": "I can do this",
+      "type": "book",
+      "source_url": "https://www.africanstorybook.org/reader.php?id=1788",
+      "licence": "CC BY-NC 3.0",
+      "licence_url": "https://creativecommons.org/licenses/by-nc/3.0/",
+      "reason": "Non-commercial licence; cannot be used in a paid app.",
+      "found_in": "second pass"
+    },
+    {
+      "title": "Listen",
+      "type": "book",
+      "source_url": "https://www.africanstorybook.org/reader.php?id=3044",
+      "licence": "CC BY-NC 3.0",
+      "licence_url": "https://creativecommons.org/licenses/by-nc/3.0/",
+      "reason": "Non-commercial licence; cannot be used in a paid app.",
+      "found_in": "second pass"
+    },
+    {
+      "title": "Little and Big",
+      "type": "book",
+      "source_url": "https://www.africanstorybook.org/reader.php?id=3060",
+      "licence": "CC BY-NC 3.0",
+      "licence_url": "https://creativecommons.org/licenses/by-nc/3.0/",
+      "reason": "Non-commercial licence; cannot be used in a paid app.",
+      "found_in": "second pass"
+    },
+    {
+      "title": "Look at the animals",
+      "type": "book",
+      "source_url": "https://www.africanstorybook.org/reader.php?id=1221",
+      "licence": "CC BY-NC 3.0",
+      "licence_url": "https://creativecommons.org/licenses/by-nc/3.0/",
+      "reason": "Non-commercial licence; cannot be used in a paid app.",
+      "found_in": "second pass"
+    },
+    {
+      "title": "My body",
+      "type": "book",
+      "source_url": "https://www.africanstorybook.org/reader.php?id=32608",
+      "licence": "CC BY-NC 3.0",
+      "licence_url": "https://creativecommons.org/licenses/by-nc/3.0/",
+      "reason": "Non-commercial licence; cannot be used in a paid app.",
+      "found_in": "second pass"
+    },
+    {
+      "title": "My family",
+      "type": "book",
+      "source_url": "https://www.africanstorybook.org/reader.php?id=1792",
+      "licence": "CC BY-NC 3.0",
+      "licence_url": "https://creativecommons.org/licenses/by-nc/3.0/",
+      "reason": "Non-commercial licence; cannot be used in a paid app.",
+      "found_in": "second pass"
+    },
+    {
+      "title": "Sintel",
+      "type": "video",
+      "source_url": "https://commons.wikimedia.org/wiki/File:Sintel_movie_4K.webm",
+      "licence": "CC BY 3.0",
+      "licence_url": "https://creativecommons.org/licenses/by/3.0/",
+      "reason": "Licence is fine; sword fighting, a dragon is killed. Too violent.",
+      "found_in": "video review"
+    },
+    {
+      "title": "Tears of Steel",
+      "type": "video",
+      "source_url": "https://commons.wikimedia.org/wiki/File:Tears_of_Steel_in_4k_-_Official_Blender_Foundation_release.webm",
+      "licence": "CC BY 3.0",
+      "licence_url": "https://creativecommons.org/licenses/by/3.0/",
+      "reason": "Licence is fine; gun battle with robots and strong language.",
+      "found_in": "video review"
+    },
+    {
+      "title": "Sprite Fright",
+      "type": "video",
+      "source_url": "https://commons.wikimedia.org/wiki/File:Sprite_Fright_-_Open_Movie_by_Blender_Studio.webm",
+      "licence": "CC BY 4.0",
+      "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+      "reason": "Licence is fine; comedy-horror, too scary.",
+      "found_in": "video review"
+    },
+    {
+      "title": "Charge",
+      "type": "video",
+      "source_url": "https://commons.wikimedia.org/wiki/File:Charge_-_Blender_Open_Movie-full_movie.webm",
+      "licence": "CC BY 4.0",
+      "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+      "reason": "Licence is fine; action film with shooting.",
+      "found_in": "video review"
+    },
+    {
+      "title": "HERO",
+      "type": "video",
+      "source_url": "https://commons.wikimedia.org/wiki/File:HERO_-_Blender_Open_Movie-full_movie.webm",
+      "licence": "CC BY 4.0",
+      "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+      "reason": "Licence is fine; sword-fight scene.",
+      "found_in": "video review"
+    },
+    {
+      "title": "Elephants Dream",
+      "type": "video",
+      "source_url": "https://commons.wikimedia.org/wiki/File:Elephants_Dream_(2006).webm",
+      "licence": "CC BY 2.5",
+      "licence_url": "https://creativecommons.org/licenses/by/2.5/",
+      "reason": "Licence is fine; dark, unsettling imagery.",
+      "found_in": "video review"
+    }
+  ]
+}
