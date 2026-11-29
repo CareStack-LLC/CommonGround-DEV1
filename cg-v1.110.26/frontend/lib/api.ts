@@ -137,8 +137,9 @@ export async function fetchAPI<T>(
         errorData = 'Unknown error';
       }
 
-      // Log detailed error for debugging
-      console.error('API Error:', {
+      // Log detailed error for debugging. A `silent` 4xx is an expected
+      // state the caller handles (e.g. "no agreement yet" 404), so skip it.
+      if (!(silent && response.status < 500)) console.error('API Error:', {
         url,
         status: response.status,
         statusText: response.statusText,
