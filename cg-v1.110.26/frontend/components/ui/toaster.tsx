@@ -16,18 +16,21 @@ import { cn } from "@/lib/utils"
 export function Toaster() {
   const { toasts, dismiss } = useToast()
 
-  if (toasts.length === 0) return null
-
+  // The live region stays mounted even when empty: screen readers only
+  // announce changes inside a region that already exists (WCAG 4.1.3).
   return (
     <div
       aria-live="polite"
       aria-label="Notifications"
-      className="fixed bottom-4 right-4 z-[100] flex w-full max-w-sm flex-col gap-2 sm:bottom-6 sm:right-6"
+      className={cn(
+        "fixed bottom-4 right-4 z-[100] flex w-full max-w-sm flex-col gap-2 sm:bottom-6 sm:right-6",
+        toasts.length === 0 && "pointer-events-none"
+      )}
     >
       {toasts.map((t) => (
         <div
           key={t.id}
-          role="status"
+          role={t.variant === "destructive" ? "alert" : "status"}
           className={cn(
             "pointer-events-auto relative flex items-start gap-3 rounded-lg border p-4 pr-9 shadow-lg transition-all duration-300",
             t.open === false
