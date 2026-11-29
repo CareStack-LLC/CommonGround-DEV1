@@ -36,31 +36,23 @@ function load(familyFileId: string): Promise<Features> {
  * rather than showing something the backend will refuse.
  */
 export function useFamilyFeatures(familyFileId: string | null | undefined) {
-  const [features, setFeatures] = useState<Features>({});
-  const [loading, setLoading] = useState(Boolean(familyFileId));
+  const [result, setResult] = useState<{ id: string; features: Features } | null>(null);
 
   useEffect(() => {
+    if (!familyFileId) return;
     let alive = true;
-    if (!familyFileId) {
-      setFeatures({});
-      setLoading(false);
-      return;
-    }
-    setLoading(true);
-    load(familyFileId).then((f) => {
-      if (alive) {
-        setFeatures(f);
-        setLoading(false);
-      }
+    load(familyFileId).then((features) => {
+      if (alive) setResult({ id: familyFileId, features });
     });
     return () => {
       alive = false;
     };
   }, [familyFileId]);
 
+  const current = familyFileId && result?.id === familyFileId ? result.features : {};
   return {
-    loading,
-    features,
-    isOn: (name: FamilyFeature) => features[name] === true,
+    loading: Boolean(familyFileId) && result?.id !== familyFileId,
+    features: current,
+    isOn: (name: FamilyFeature) => current[name] === true,
   };
 }
