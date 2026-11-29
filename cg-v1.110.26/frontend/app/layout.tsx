@@ -40,6 +40,9 @@ const fraunces = Fraunces({
 const atkinson = Atkinson_Hyperlegible_Next({
   subsets: ["latin"],
   display: "swap",
+  // next/font has no metrics for this family yet, so name the fallback.
+  adjustFontFallback: false,
+  fallback: ["system-ui", "-apple-system", "sans-serif"],
   variable: "--font-atkinson",
   preload: true,
 });
