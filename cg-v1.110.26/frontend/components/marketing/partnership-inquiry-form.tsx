@@ -225,7 +225,7 @@ export function PartnershipInquiryForm({
         />
 
         {/* Submit */}
-        <button aria-label="Send message"
+        <button
           type="submit"
           disabled={isSubmitting}
           className="w-full bg-cg-sage text-white font-semibold px-6 py-4 rounded-lg transition-all duration-200 hover:bg-cg-sage-dark hover:shadow-lg disabled:opacity-50 text-lg flex items-center justify-center gap-2"

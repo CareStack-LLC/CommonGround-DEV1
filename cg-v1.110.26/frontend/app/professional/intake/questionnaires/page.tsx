@@ -732,7 +732,7 @@ export default function QuestionnaireBuilderPage() {
                                         />
                                     </div>
                                     <div className="flex items-center gap-1 self-end sm:self-auto">
-                                        <Button aria-label="Move up"
+                                        <Button aria-label="Move section up"
                                             variant="ghost"
                                             size="icon"
                                             className="h-7 w-7"
@@ -741,7 +741,7 @@ export default function QuestionnaireBuilderPage() {
                                         >
                                             <ChevronUp className="h-4 w-4" />
                                         </Button>
-                                        <Button
+                                        <Button aria-label="Move section down"
                                             variant="ghost"
                                             size="icon"
                                             className="h-7 w-7"
@@ -750,7 +750,7 @@ export default function QuestionnaireBuilderPage() {
                                         >
                                             <ChevronDown className="h-4 w-4" />
                                         </Button>
-                                        <Button aria-label="Delete"
+                                        <Button aria-label="Delete section"
                                             variant="ghost"
                                             size="icon"
                                             className="h-7 w-7 text-red-500 hover:text-red-700"
@@ -886,7 +886,7 @@ export default function QuestionnaireBuilderPage() {
                                                     className="bg-white text-sm text-muted-foreground"
                                                 />
                                             </div>
-                                            <Button aria-label="Delete"
+                                            <Button aria-label="Delete question"
                                                 variant="ghost"
                                                 size="icon"
                                                 className="h-7 w-7 text-red-400 hover:text-red-600 mt-1"

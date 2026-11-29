@@ -260,7 +260,7 @@ function RulesTab() {
                   <td className="px-4 py-3 hidden md:table-cell text-muted-foreground text-xs">{formatTime(r.last_evaluated_at)}</td>
                   <td className="px-4 py-3 text-right">
                     <div className="inline-flex items-center gap-1">
-                      <button aria-label="Play"
+                      <button aria-label="Force evaluation now"
                         onClick={() => handleForceEvaluate(r.id)}
                         disabled={forcingId === r.id}
                         title="Force evaluation now"

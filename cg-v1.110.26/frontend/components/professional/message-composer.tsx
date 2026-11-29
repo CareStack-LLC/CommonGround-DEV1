@@ -277,7 +277,7 @@ export function MessageComposer({
                             Discard
                         </Button>
                     )}
-                    <Button aria-label="Send message"
+                    <Button
                         className="bg-teal-600 hover:bg-teal-700 text-white min-w-[120px]"
                         size="sm"
                         onClick={handleSendMessage}

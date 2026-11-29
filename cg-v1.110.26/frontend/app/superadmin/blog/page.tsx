@@ -707,7 +707,7 @@ export default function BlogPage() {
 
                     {/* Actions */}
                     <div className="flex items-center gap-1 flex-shrink-0" onClick={(e) => e.stopPropagation()}>
-                      <button aria-label="Show"
+                      <button aria-label={post.status === 'published' ? 'Unpublish post' : 'Publish post'}
                         onClick={() => handleTogglePublish(post)}
                         disabled={toggling === post.id}
                         className="p-1.5 rounded-lg hover:bg-cg-slate/20 text-muted-foreground hover:text-cg-slate-tint transition-colors disabled:opacity-50"

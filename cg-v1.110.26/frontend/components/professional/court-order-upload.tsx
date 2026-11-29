@@ -400,7 +400,7 @@ export function CourtOrderUpload({
           </Button>
 
           {step === "upload" && (
-            <Button aria-label="Upload"
+            <Button
               onClick={handleUploadAndExtract}
               disabled={!file || uploading || extracting}
               className="bg-cg-sage hover:bg-cg-sage-dark text-white rounded-xl shadow-sm font-semibold"

@@ -379,7 +379,7 @@ export default function IntakeTranscriptPage() {
                       >
                         <p className="text-sm whitespace-pre-wrap">{displayContent}</p>
                         {isLongMessage && (
-                          <Button aria-label="Move up"
+                          <Button
                             variant="ghost"
                             size="sm"
                             className="mt-2 text-xs print:hidden"

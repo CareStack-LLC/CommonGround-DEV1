@@ -1320,7 +1320,7 @@ export default function FL342Wizard({
               <ArrowRight className="h-4 w-4 ml-2" />
             </Button>
           ) : (
-            <Button aria-label="Send message"
+            <Button
               onClick={handleSubmit}
               disabled={isLoading}
               className="bg-cg-sage-dark hover:bg-cg-sage-dark"

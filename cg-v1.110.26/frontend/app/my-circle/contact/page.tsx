@@ -164,7 +164,7 @@ function CircleContactLoginContent() {
                 className="w-full px-4 py-3 bg-background border border-border rounded-xl focus:ring-2 focus:ring-cg-sage focus:border-cg-sage outline-none transition-colors text-foreground placeholder:text-muted-foreground"
                 required
               />
-              <button aria-label="Show"
+              <button aria-label={showPassword ? 'Hide password' : 'Show password'}
                 type="button"
                 onClick={() => setShowPassword(!showPassword)}
                 className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"

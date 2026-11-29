@@ -456,7 +456,7 @@ export default function CaseQueuePage() {
                                                     </SelectContent>
                                                 </Select>
 
-                                                <Button aria-label="Next"
+                                                <Button
                                                     size="sm"
                                                     onClick={() => handleAssign(item.id)}
                                                     disabled={!selectedMember[item.id] || assigning === item.id}

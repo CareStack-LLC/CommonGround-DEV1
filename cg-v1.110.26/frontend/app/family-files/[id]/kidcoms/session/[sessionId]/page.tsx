@@ -369,7 +369,7 @@ export default function SessionPage() {
         {/* Minimal Header - hidden on mobile during call */}
         <header className="bg-gray-800/50 px-4 py-2 flex items-center justify-between md:flex hidden">
           <div className="flex items-center space-x-3">
-            <button aria-label="Previous"
+            <button aria-label="Back"
               onClick={() => router.push(`/family-files/${familyFileId}/kidcoms`)}
               className="p-1.5 text-gray-400 hover:text-white hover:bg-gray-700 rounded-lg"
             >
@@ -428,7 +428,7 @@ export default function SessionPage() {
 
                 {/* Mobile header overlay */}
                 <div className="absolute top-4 left-4 z-10">
-                  <button aria-label="Previous"
+                  <button aria-label="Back"
                     onClick={() => router.push(`/family-files/${familyFileId}/kidcoms`)}
                     className="p-2 bg-black/40 backdrop-blur-sm text-white rounded-full"
                   >

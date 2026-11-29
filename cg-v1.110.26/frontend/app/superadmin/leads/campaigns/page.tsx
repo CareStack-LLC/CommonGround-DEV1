@@ -485,14 +485,14 @@ export default function CampaignsPage() {
                   {/* Actions */}
                   <div className="flex items-center gap-1" onClick={e => e.stopPropagation()}>
                     {c.html_content && (
-                      <button aria-label="Show" onClick={() => { setPreviewHtml(c.html_content!); setPreviewCampaignId(c.id); }} className="p-2 rounded-lg hover:bg-cg-slate/20 text-muted-foreground hover:text-cg-slate-tint transition-colors" title="Preview email">
+                      <button aria-label="Preview email" onClick={() => { setPreviewHtml(c.html_content!); setPreviewCampaignId(c.id); }} className="p-2 rounded-lg hover:bg-cg-slate/20 text-muted-foreground hover:text-cg-slate-tint transition-colors" title="Preview email">
                         <Eye className="w-4 h-4" />
                       </button>
                     )}
-                    <button aria-label="Generate" onClick={() => setAiCampaignId(c.id)} className="p-2 rounded-lg hover:bg-cg-sage/10 text-muted-foreground hover:text-cg-sage transition-colors" title="Generate content">
+                    <button aria-label="Generate content" onClick={() => setAiCampaignId(c.id)} className="p-2 rounded-lg hover:bg-cg-sage/10 text-muted-foreground hover:text-cg-sage transition-colors" title="Generate content">
                       <Wand2 className="w-4 h-4" />
                     </button>
-                    <button aria-label="Copy" onClick={() => duplicateCampaign(c)} className="p-2 rounded-lg hover:bg-cg-slate/20 text-muted-foreground hover:text-cg-slate-muted transition-colors" title="Duplicate">
+                    <button aria-label="Duplicate campaign" onClick={() => duplicateCampaign(c)} className="p-2 rounded-lg hover:bg-cg-slate/20 text-muted-foreground hover:text-cg-slate-muted transition-colors" title="Duplicate">
                       <Copy className="w-4 h-4" />
                     </button>
                     {c.status === 'draft' && c.html_content && (

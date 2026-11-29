@@ -512,7 +512,7 @@ export default function ProfessionalOnboardingPage() {
                   <ArrowLeft className="h-4 w-4 mr-2" />
                   Back
                 </Button>
-                <Button aria-label="Next"
+                <Button
                   onClick={nextStep}
                   disabled={!canProceed() || isSubmitting}
                   className="bg-cg-sage hover:bg-cg-sage-dark"

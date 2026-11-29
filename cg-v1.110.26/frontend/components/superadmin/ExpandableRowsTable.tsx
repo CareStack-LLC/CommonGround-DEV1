@@ -122,7 +122,7 @@ export function ExpandableRowsTable<T>({
                       className={`transition-colors ${open ? 'bg-cg-slate/10' : 'hover:bg-cg-slate/10'}`}
                     >
                       <td className="w-8 px-2 py-3">
-                        <button aria-label="Next"
+                        <button aria-label={open ? 'Collapse row' : 'Expand row'}
                           onClick={() => toggle(row)}
                           onKeyDown={(e) => handleKey(e, row)}
                           className="p-1 rounded text-cg-slate-muted hover:text-white hover:bg-cg-slate/30 transition-colors"

@@ -231,7 +231,7 @@ export default function PartnerLandingPage() {
                                     className="bg-gray-700 border-gray-600 text-white placeholder:text-gray-500"
                                     disabled={validating || codeValid}
                                 />
-                                <Button aria-label="Next"
+                                <Button aria-label="Validate code"
                                     onClick={handleValidateCode}
                                     disabled={validating || codeValid}
                                     className="bg-cg-amber-bright hover:brightness-95 text-gray-900 font-semibold"

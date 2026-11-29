@@ -925,7 +925,7 @@ function AIAdvisorTab() {
         <p className="text-xs text-muted-foreground mb-4 max-w-md mx-auto">
           Analyze your sales data to generate actionable insights, identify opportunities, and surface risks.
         </p>
-        <button aria-label="Refresh"
+        <button
           onClick={generateInsights}
           disabled={loading}
           className="inline-flex items-center gap-2 px-6 py-2.5 rounded-lg bg-cg-sage hover:bg-cg-sage-light text-white text-sm font-medium transition-colors disabled:opacity-50"

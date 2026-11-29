@@ -527,7 +527,7 @@ export default function UsersContent() {
                             : <UserCog className="w-3.5 h-3.5" />}
                         </button>
                       )}
-                      <button aria-label="Show"
+                      <button aria-label="Open user details"
                         onClick={() => router.push(`/superadmin/users/${user.id}`)}
                         title="Open detail"
                         className="p-1.5 rounded text-cg-slate-strong hover:bg-cg-slate/30 hover:text-cg-slate-tint transition-colors"

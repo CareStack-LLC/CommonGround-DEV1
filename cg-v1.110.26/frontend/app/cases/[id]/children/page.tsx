@@ -252,7 +252,7 @@ function ChildrenListContent() {
           </div>
 
           <div className="flex items-center gap-3">
-            <button aria-label="Show"
+            <button
               onClick={() => setShowArchived(!showArchived)}
               className={`cg-btn-secondary text-sm py-2 px-4 ${showArchived ? 'bg-muted' : ''}`}
             >

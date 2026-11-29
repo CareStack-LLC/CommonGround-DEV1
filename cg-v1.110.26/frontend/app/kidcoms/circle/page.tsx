@@ -243,7 +243,7 @@ function CircleManagementContent() {
         <div className="max-w-4xl mx-auto px-4 py-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center space-x-4">
-              <button aria-label="Previous"
+              <button aria-label="Back"
                 onClick={() => router.push(`/kidcoms?case=${familyFileId}`)}
                 className="p-2 text-muted-foreground hover:text-foreground hover:bg-muted rounded-lg"
               >
@@ -465,7 +465,7 @@ function CircleManagementContent() {
 
                       {/* Send Invite */}
                       {!contact.is_verified && contact.contact_email && (
-                        <button aria-label="Send message"
+                        <button aria-label="Send verification invite"
                           onClick={() => handleSendInvite(contact.id)}
                           className="p-2 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-950/50 rounded-lg"
                           title="Send verification invite"
