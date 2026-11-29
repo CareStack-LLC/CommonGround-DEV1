@@ -1,216 +1,67 @@
-# KidComs Theater Content Library
+# kidsComms public assets
 
-This directory contains videos and PDF storybooks that can be watched together in real-time via the KidComs Theater feature.
+Everything in `frontend/public/` is served to anyone on the internet, whether or
+not a page links to it. Only put a file here if we hold the right to publish it.
 
-## Directory Structure
+Movies and library books are **not** stored here. They come from the KidSpace
+API (movies stream through Mux; books live in Supabase Storage) and are imported
+with the seed scripts from owner-approved entries only:
 
-```
-kidsComms/
-├── README.md              # This file
-├── *.mp4                  # Video files
-├── *.pdf                  # PDF storybooks
-├── posters/               # Video thumbnail images (16:9)
-│   ├── crunch-poster.jpg
-│   ├── johnny-express-poster.jpg
-│   └── ...
-└── covers/                # Storybook cover images
-    ├── luna-midnight-cover.jpg
-    ├── my-family-cover.jpg
-    └── ...
-```
-
-## Current Content
-
-### Videos (6 total)
-1. **Crunch.mp4** - Animated short about an alien who loves cereal
-2. **Johnny Express.mp4** - Space delivery adventure
-3. **The Bread.mp4** - Charming story about bread
-4. **minions-clip.mp4** - Minions adventure clip
-5. **Sonic The Hedgehog.mp4** - Sonic movie clip
-6. **Super Marios Bros.mp4** - Mario Bros clip
-
-### Storybooks (7 total)
-1. **Luna_And_Midnight_.pdf** - Luna and Midnight story
-2. **15-MyFamily-by-Starfall.pdf** - Family themed book
-3. **2-Peg-by-Starfall.pdf** - Peg story
-4. **8-SkyRide-by-Starfall.pdf** - Sky ride adventure
-5. **ReachForTheStars_by_Starfall.pdf** - Inspirational story
-6. **SB776_backpack-bears-plant-book.pdf** - Plant education
-7. **Soap Boat.pdf** - Soap boat story
-
-## How to Add New Content
-
-### 1. Add Video or PDF File
-
-Place your file in this directory:
 ```bash
-# For videos
-cp your-video.mp4 /path/to/frontend/public/kidsComms/
-
-# For PDFs
-cp your-storybook.pdf /path/to/frontend/public/kidsComms/
+cd backend
+python scripts/seed_kidspace_media.py --from-draft --approved-only
+python scripts/seed_kidspace_books.py --from-draft --approved-only
 ```
 
-**Video Requirements:**
-- Format: MP4 (H.264 codec recommended)
-- Size: Under 100MB for better streaming
-- Resolution: 720p or 1080p recommended
-- Family-friendly content only
+The candidate list, licence checks and approval steps are in
+`docs/content/KIDS_LIBRARY_DRAFT.md`. Read its "Content rules used" section
+before proposing anything new.
 
-**PDF Requirements:**
-- Format: PDF
-- Size: Under 10MB recommended
-- Pages: Optimized for reading on screen
-- Family-friendly content only
+## What is here
 
-### 2. Add Thumbnail/Cover Image
+| Path | Used by | Status |
+|---|---|---|
+| `placeholders/book.svg`, `placeholders/film.svg` | Fallback cover and poster (`BOOK_COVER_PLACEHOLDER`, `VIDEO_POSTER_PLACEHOLDER` in `frontend/lib/theater-content.ts`) | Ours |
+| `covers/luna-midnight-cover.jpg`, `posters/featuredartistpromo.png` | "The Adventures of Luna and Midnight: The Starry Key" by Ayaana S. Clark | **Needs a signed licence** (see below) |
+| `posters/authors/alicefayes.jpg`, `ayaanasclark.jpg`, `trevorsmith.jpg` | Featured authors on `app/my-circle/child/library/page.tsx` | **Needs signed releases** (see below) |
+| `posters/4D7C4F13-….png`, `91AC0B05-….png`, `C7668A38-….png` | "CommonGround Originals, coming soon" on the child dashboard | Provenance to confirm (tool terms must allow commercial use) |
+| `posters/videogame-posters/IMG_2307.jpg`–`IMG_2309.jpg` | Arcade page | Provenance to confirm |
 
-**For Videos** - Add a poster image:
-```bash
-# Recommended: 1920x1080 (16:9) JPG image
-cp your-video-poster.jpg /path/to/frontend/public/kidsComms/posters/
-```
+## Needs signed releases before launch
 
-**For Storybooks** - Add a cover image:
-```bash
-# Recommended: 600x800 or 800x1200 JPG image
-cp your-book-cover.jpg /path/to/frontend/public/kidsComms/covers/
-```
+These stay in place on the owner's instruction, but must not ship publicly
+without paperwork on file:
 
-### 3. Update Content Configuration
+- **Ayaana S. Clark**: photo and likeness release for `posters/authors/ayaanasclark.jpg`,
+  and a written licence for the book "The Adventures of Luna and Midnight: The
+  Starry Key" (`covers/luna-midnight-cover.jpg`, `posters/featuredartistpromo.png`).
+  If the author is a minor, a parent or guardian must also sign.
+- **Alice Fayes**: photo and likeness release for `posters/authors/alicefayes.jpg`.
+- **Trevor Smith**: photo and likeness release for `posters/authors/trevorsmith.jpg`.
 
-Edit `/frontend/lib/theater-content.ts`:
+If a release can't be obtained, replace the photo with the person's initials and
+remove the book.
 
-**For Videos:**
-```typescript
-{
-  id: 'your-video-id',
-  title: 'Your Video Title',
-  url: '/kidsComms/your-video.mp4',
-  thumbnail: '/kidsComms/posters/your-video-poster.jpg',
-  duration: '5:30',  // Actual duration
-  description: 'Brief description of the video',
-}
-```
+The Luna and Midnight PDF was never in this folder, so the book is not listed in
+the Watch Together storybooks. Add it to `theater-content.ts` once the PDF and
+the licence are both in hand.
 
-**For Storybooks:**
-```typescript
-{
-  id: 'your-book-id',
-  title: 'Your Book Title',
-  url: '/kidsComms/your-storybook.pdf',
-  cover: '/kidsComms/covers/your-book-cover.jpg',
-  pages: 24,  // Actual page count
-  author: 'Author Name',
-}
-```
+## Removed
 
-### 4. Test the Content
+Removed in the November 2026 licence clean-up (see the audit in
+`docs/content/KIDS_LIBRARY_DRAFT.md`): the Mario and "Sonic" movie posters, the
+`design-inspo/` screenshots (Disney/Pixar stills), the four Starfall readers,
+the Backpack Bears plant book and the six cover images that didn't match their
+books. Betty Boop, Popeye, Tom Sawyer and The Jungle Book were dropped from the
+seed scripts; `backend/scripts/content/remove_unlicensed_media.py` hides them in
+databases seeded earlier.
 
-1. Restart your development server
-2. Go to KidComs → Select a child → Theater Mode
-3. Verify the content appears in the library
-4. Test playback and synchronization
+## Adding an asset
 
-## Where to Get Copyright-Free Content
-
-### Videos
-- **YouTube Kids** - Age-appropriate content (can be streamed via YouTube integration)
-- **Vimeo** - Creative Commons videos
-- **Pixabay Videos** - Free stock videos
-- **Pexels Videos** - Free stock videos
-- **Archive.org** - Public domain films and animations
-
-### Educational Shorts (Recommended)
-- **Scratch Studio** - Student-created animations
-- **TED-Ed** - Educational animations
-- **Khan Academy Kids** - Educational videos
-
-### Storybooks (PDFs)
-- **Starfall.com** - Free educational books (already using these!)
-- **Storyweaver** - Open-source children's books
-- **International Children's Digital Library** - Free public domain books
-- **ManyBooks** - Free children's ebooks
-- **Project Gutenberg** - Classic children's literature
-- **Bookdash** - Open-licensed African storybooks
-
-### Creating Custom Content
-- **Canva** - Create custom storybooks
-- **Book Creator** - Design interactive books
-- **Pixton** - Comic book creator for kids
-
-## Copyright & Licensing
-
-⚠️ **IMPORTANT**: Only add content that you have the right to use:
-
-1. **Public Domain** - Content with expired copyright
-2. **Creative Commons** - Content with CC licenses (check terms)
-3. **Licensed Content** - Content you've purchased rights to use
-4. **Original Content** - Content you created yourself
-
-**Never add:**
-- Pirated movies or shows
-- Copyrighted material without permission
-- Content not suitable for children
-
-## Content Guidelines
-
-All content must be:
-- ✅ Age-appropriate (G or PG rated)
-- ✅ Educational or entertaining
-- ✅ Safe for co-parent viewing
-- ✅ Free from violence, adult themes, or inappropriate language
-- ✅ Legally licensed or copyright-free
-
-## Technical Limits
-
-- **Max file size (videos)**: 100MB (GitHub has 50MB warning, 100MB hard limit)
-- **Max file size (PDFs)**: 10MB recommended
-- **Supported video formats**: MP4 (H.264)
-- **Supported PDF version**: PDF 1.4 or higher
-
-## Streaming via YouTube
-
-Instead of storing large video files, you can also stream YouTube videos:
-
-1. In Theater Mode, click the "YouTube" tab
-2. Paste any kid-friendly YouTube URL
-3. Both parents and child watch in sync
-
-**Recommended YouTube Channels:**
-- Blippi
-- Ryan's World
-- PBS Kids
-- National Geographic Kids
-- Sesame Street
-
-## Troubleshooting
-
-**Video won't play:**
-- Check file format (must be MP4)
-- Verify file is under 100MB
-- Ensure URL path is correct in `theater-content.ts`
-
-**PDF won't load:**
-- Check file size (keep under 10MB)
-- Verify it's a standard PDF (not encrypted)
-- Ensure URL path is correct
-
-**Content doesn't appear in library:**
-- Check that you updated `theater-content.ts`
-- Restart the development server
-- Clear browser cache
-
-## Future Enhancements
-
-Planned features:
-- [ ] Upload interface for parents to add their own content
-- [ ] Content moderation queue
-- [ ] Age-based content filtering
-- [ ] Favorites and playlists
-- [ ] Watch history and recommendations
-- [ ] Screen recording of watch-together sessions (with consent)
-
----
-
-**Need help?** Check the main docs at `/docs/features/KIDCOMS.md`
+1. Confirm the licence allows use in a free or paid app (public domain, CC0,
+   CC BY, CC BY-SA). No NC or ND licences, no fan art, no studio posters, no
+   screenshots of other products.
+2. Record the source, licence and credit wording in the library draft.
+3. Use flat images that match `frontend/DESIGN.md`. If you don't have a real
+   cover, use the placeholders above.
+4. Grep for the path after adding or removing a file so nothing 404s.

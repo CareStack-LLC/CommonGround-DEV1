@@ -107,6 +107,10 @@ export const bookCategories: Record<BookCategory, CategoryMetadata> = {
   }
 };
 
+/** Neutral placeholders (flat SVG on a warm tile) for missing covers/posters. */
+export const BOOK_COVER_PLACEHOLDER = '/kidsComms/placeholders/book.svg';
+export const VIDEO_POSTER_PLACEHOLDER = '/kidsComms/placeholders/film.svg';
+
 export interface TheaterContentLibrary {
   videos: VideoContent[];
   storybooks: StorybookContent[];
@@ -115,80 +119,17 @@ export interface TheaterContentLibrary {
 export const theaterContent: TheaterContentLibrary = {
   // Movies are now served from the KidSpace API (streamed via Mux) and loaded
   // directly by the Watch Together library — see content-library.tsx. The old
-  // bundled local-clip entries were retired with those files. Storybooks below
-  // are still local read-along PDFs.
+  // bundled local-clip entries were retired with those files.
   videos: [],
-  storybooks: [
-    {
-      id: 'luna-midnight',
-      title: 'Luna and Midnight',
-      url: '/kidsComms/Luna_And_Midnight_.pdf',
-      cover: '/kidsComms/covers/luna-midnight-cover.jpg',
-      pages: 24,
-      author: 'Children\'s Book',
-      category: 'fantasy',
-      ageRange: '6-10'
-    },
-    {
-      id: 'my-family',
-      title: 'My Family',
-      url: '/kidsComms/15-MyFamily-by-Starfall.pdf',
-      cover: '/kidsComms/covers/my-family-cover.jpg',
-      pages: 12,
-      author: 'Starfall',
-      category: 'educational',
-      ageRange: '5-8'
-    },
-    {
-      id: 'peg',
-      title: 'Peg',
-      url: '/kidsComms/2-Peg-by-Starfall.pdf',
-      cover: '/kidsComms/covers/peg-cover.jpg',
-      pages: 8,
-      author: 'Starfall',
-      category: 'fiction',
-      ageRange: '5-7'
-    },
-    {
-      id: 'sky-ride',
-      title: 'Sky Ride',
-      url: '/kidsComms/8-SkyRide-by-Starfall.pdf',
-      cover: '/kidsComms/covers/sky-ride-cover.jpg',
-      pages: 10,
-      author: 'Starfall',
-      category: 'adventure',
-      ageRange: '6-9'
-    },
-    {
-      id: 'reach-stars',
-      title: 'Reach For The Stars',
-      url: '/kidsComms/ReachForTheStars_by_Starfall.pdf',
-      cover: '/kidsComms/covers/reach-stars-cover.jpg',
-      pages: 14,
-      author: 'Starfall',
-      category: 'educational',
-      ageRange: '7-10'
-    },
-    {
-      id: 'backpack-bears',
-      title: 'Backpack Bears Plant Book',
-      url: '/kidsComms/SB776_backpack-bears-plant-book.pdf',
-      cover: '/kidsComms/covers/backpack-bears-cover.jpg',
-      pages: 16,
-      author: 'Starfall',
-      category: 'educational',
-      ageRange: '6-9'
-    },
-    {
-      id: 'soap-boat',
-      title: 'Soap Boat',
-      url: '/kidsComms/soap-boat.pdf',
-      cover: '/kidsComms/covers/soap-boat-cover.jpg',
-      pages: 8,
-      category: 'fiction',
-      ageRange: '5-8'
-    },
-  ],
+  // The bundled Starfall readers, the Backpack Bears book and their
+  // mismatched covers were removed (no licence to redistribute; see
+  // docs/content/KIDS_LIBRARY_DRAFT.md). The "Luna and Midnight" and
+  // "Soap Boat" entries pointed to PDFs that were never in public/, so they
+  // were removed too. The Luna and Midnight cover
+  // (/kidsComms/covers/luna-midnight-cover.jpg) is kept; re-add the entry once
+  // the PDF and a signed licence from the author are in hand. Library books
+  // otherwise come from the KidSpace API.
+  storybooks: [],
 };
 
 // Theater sync message types

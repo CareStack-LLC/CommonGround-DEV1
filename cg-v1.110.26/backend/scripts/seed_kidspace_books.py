@@ -23,9 +23,11 @@ Usage:
   # Import only owner-approved books from the library draft instead of CATALOG:
   python scripts/seed_kidspace_books.py --from-draft --approved-only [--draft PATH]
 
-NOTE: docs/content/KIDS_LIBRARY_DRAFT.md recommends dropping The Jungle Book
-and The Adventures of Tom Sawyer from CATALOG (violence; racial slurs). The
-other four classics are carried into the draft for approval.
+NOTE: The Jungle Book and The Adventures of Tom Sawyer were removed from
+CATALOG (violence; racial slurs; see docs/content/KIDS_LIBRARY_DRAFT.md). To
+deactivate them in a database that was already seeded, run
+scripts/content/remove_unlicensed_media.py. The other four classics are
+carried into the draft for approval.
 """
 
 from __future__ import annotations
@@ -132,36 +134,9 @@ CATALOG: list[BookItem] = [
         age_max=11,
         is_featured=True,
     ),
-    BookItem(
-        title="The Jungle Book",
-        author_name="Rudyard Kipling",
-        description=(
-            "The story of Mowgli, a boy raised by wolves in the Indian "
-            "jungle, and his adventures with Bagheera the panther, Baloo "
-            "the bear, and Shere Khan the tiger."
-        ),
-        archive_item="junglebook00kipl",
-        archive_file="junglebook00kipl_bw.pdf",
-        year=1913,
-        page_count=300,
-        age_min=8,
-        age_max=13,
-    ),
-    BookItem(
-        title="The Adventures of Tom Sawyer",
-        author_name="Mark Twain",
-        description=(
-            "A mischievous boy growing up along the Mississippi River in "
-            "the mid-1800s. Tom, his friend Huck Finn, and Becky Thatcher "
-            "get into all kinds of scrapes together."
-        ),
-        archive_item="adventuresoftoms00twaiiala",
-        archive_file="adventuresoftoms00twaiiala_bw.pdf",
-        year=1876,
-        page_count=340,
-        age_min=9,
-        age_max=13,
-    ),
+    # The Jungle Book and The Adventures of Tom Sawyer were removed (violence;
+    # racial slurs). See docs/content/KIDS_LIBRARY_DRAFT.md and
+    # scripts/content/remove_unlicensed_media.py for existing databases.
     BookItem(
         title="Anne of Green Gables",
         author_name="L.M. Montgomery",
