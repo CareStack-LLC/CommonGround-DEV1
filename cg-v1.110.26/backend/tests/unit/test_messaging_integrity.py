@@ -90,3 +90,57 @@ def test_analyze_takes_draft_in_body():
     params = inspect.signature(messages_ep.analyze_message_content).parameters
     assert "body" in params
     assert params["content"].default.default is None  # query param no longer required
+
+
+@pytest.mark.asyncio
+async def test_recipient_fetch_marks_delivered(ctx):
+    m = _msg(ctx, "Pickup at 5?")
+    ctx["db"].add(m)
+    await ctx["db"].commit()
+    await messages_ep.list_messages_by_family_file(
+        family_file_id=ctx["fam"].id, limit=50, offset=0, db=ctx["db"], current_user=ctx["a"])
+    await ctx["db"].refresh(m)
+    assert m.delivered_at is None  # the sender viewing doesn't count
+    await messages_ep.list_messages_by_family_file(
+        family_file_id=ctx["fam"].id, limit=50, offset=0, db=ctx["db"], current_user=ctx["b"])
+    await ctx["db"].refresh(m)
+    assert m.delivered_at is not None
+
+
+@pytest.mark.asyncio
+async def test_image_check_failure_refuses_upload_and_saves_nothing(ctx, monkeypatch):
+    import io
+
+    from fastapi import UploadFile
+    from sqlalchemy import select
+    from starlette.datastructures import Headers
+
+    from app.models.message_attachment import MessageAttachment
+    import app.services.aria_inference as inference
+
+    m = _msg(ctx, "(Attachment)")
+    ctx["db"].add(m)
+    await ctx["db"].commit()
+
+    deleted = []
+
+    async def fake_upload(**kw):
+        return "https://storage.test/x.png"
+
+    async def fake_delete(**kw):
+        deleted.append(kw["path"])
+
+    monkeypatch.setattr(messages_ep.storage_service, "upload_file", fake_upload)
+    monkeypatch.setattr(messages_ep.storage_service, "delete_file", fake_delete)
+    monkeypatch.setattr(inference, "analyze_image_with_llm",
+                        lambda *a, **k: {"action": "ALLOW", "error": "vision API down"})
+
+    png = b"\x89PNG\r\n\x1a\n" + b"\x00" * 200
+    upload = UploadFile(file=io.BytesIO(png), filename="photo.png",
+                        headers=Headers({"content-type": "image/png"}))
+    with pytest.raises(HTTPException) as exc:
+        await messages_ep.upload_message_attachment(
+            message_id=m.id, file=upload, db=ctx["db"], current_user=ctx["a"])
+    assert exc.value.status_code == 503
+    assert deleted, "unchecked file removed from storage"
+    assert (await ctx["db"].execute(select(MessageAttachment))).scalars().all() == []

@@ -1463,6 +1463,16 @@ async def list_messages_by_family_file(
     # Reverse to restore chronological order (Oldest -> Newest) for the UI
     messages = list(reversed(messages_result.scalars().all()))
 
+    # Delivery receipts: the recipient's app has now received these messages.
+    now_delivered = datetime.utcnow()
+    newly_delivered = False
+    for msg in messages:
+        if msg.recipient_id == current_user.id and msg.delivered_at is None:
+            msg.delivered_at = now_delivered
+            newly_delivered = True
+    if newly_delivered:
+        await db.commit()
+
     return [
         MessageResponse(
             id=msg.id,
@@ -1951,13 +1961,7 @@ async def upload_message_attachment(
         uploaded_at=datetime.utcnow(),
     )
 
-    db.add(attachment)
-    await db.commit()
-    await db.refresh(attachment)
-
-    logger.info(f"User {current_user.id} uploaded attachment {attachment.id} to message {message_id}")
-
-    # --- VISUAL MODERATION TRIGGER (SYNCHRONOUS ENFORCEMENT) ---
+    # --- VISUAL MODERATION (before the attachment is saved or visible) ---
     if file_category == "image":
         # 1. Run Analysis Synchronously (Blocking)
         # We need to ensure safety before confirming the upload
@@ -1972,7 +1976,17 @@ async def upload_message_attachment(
             partial(analyze_image_with_llm, message_id, storage_url)
         )
 
-        # 2. Check Verdict
+        # 2. Check Verdict. If the check itself failed, refuse the upload
+        # (fail closed) rather than letting an unchecked image through.
+        if analysis.get("error"):
+            try:
+                await storage_service.delete_file(bucket=StorageBucket.MESSAGE_ATTACHMENTS, path=storage_path)
+            except Exception as cleanup_error:
+                logger.error(f"Failed to cleanup unchecked file: {cleanup_error}")
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail="Images can't be checked right now, so it wasn't sent. Please try again shortly.",
+            )
         action = analysis.get("action", "ALLOW")
         
         if action == "BLOCK" or action == "FLAG":
@@ -2031,9 +2045,7 @@ async def upload_message_attachment(
             # The current code adds and commits at lines 1358-1359.
             # We should move the commit AFTER this check or delete the record.
             
-            # Since we already committed above (lines 1359), we must delete the record.
-            # 4. Cleanup: Remove DB record
-            await db.delete(attachment)
+            # 4. The attachment row was never saved (moderation runs first).
             
             # LOG BLOCK EVENT
             try:
@@ -2117,6 +2129,11 @@ async def upload_message_attachment(
             logger.error(f"Failed to log ARIA event: {e}")
             capture_error(e)
 
+
+    db.add(attachment)
+    await db.commit()
+    await db.refresh(attachment)
+    logger.info(f"User {current_user.id} uploaded attachment {attachment.id} to message {message_id}")
     # ---------------------------------
 
     return {
