@@ -27,9 +27,11 @@ Usage:
   # Import only owner-approved videos from the library draft instead of CATALOG:
   python scripts/seed_kidspace_media.py --from-draft --approved-only [--draft PATH]
 
-NOTE: the built-in CATALOG below (1930s-40s Fleischer/Famous Studios shorts) is
-flagged for removal in docs/content/KIDS_LIBRARY_DRAFT.md (trademarked
-characters, fights and scary scenes). Prefer --from-draft.
+NOTE: the Betty Boop and Popeye shorts that used to be in the built-in CATALOG
+were removed (trademarked characters, fights and scary scenes; see
+docs/content/KIDS_LIBRARY_DRAFT.md). To deactivate them in a database that was
+already seeded, run scripts/content/remove_unlicensed_media.py. The remaining
+CATALOG entry still needs a viewing pass. Prefer --from-draft.
 """
 
 from __future__ import annotations
@@ -88,34 +90,9 @@ class CatalogItem:
 # Curated list. Short durations, mild content, pre-1960 Fleischer / Famous
 # Studios / early Disney-adjacent public-domain animation.
 CATALOG: list[CatalogItem] = [
-    CatalogItem(
-        title="Betty Boop: Snow-White",
-        description=(
-            "Betty Boop stars in a surreal 1933 reimagining of Snow White "
-            "featuring Cab Calloway's 'St. James Infirmary Blues.' One of "
-            "the most acclaimed Fleischer shorts."
-        ),
-        archive_item="bb_snow_white",
-        archive_file="bb_snow_white_512kb.mp4",
-        duration_minutes=7,
-        age_min=5,
-        age_max=12,
-        genre_name="Classic Cartoons",
-        is_featured=True,
-    ),
-    CatalogItem(
-        title="Betty Boop: Minnie the Moocher",
-        description=(
-            "Betty Boop runs away from home and meets a ghostly Cab "
-            "Calloway-inspired walrus in this 1932 Fleischer musical short."
-        ),
-        archive_item="bb_minnie_the_moocher",
-        archive_file="bb_minnie_the_moocher_512kb.mp4",
-        duration_minutes=8,
-        age_min=5,
-        age_max=12,
-        genre_name="Classic Cartoons",
-    ),
+    # Betty Boop and Popeye shorts were removed (trademarked characters,
+    # scary scenes / fights). See docs/content/KIDS_LIBRARY_DRAFT.md and
+    # scripts/content/remove_unlicensed_media.py for existing databases.
     CatalogItem(
         title="Flip the Frog: Fiddlesticks",
         description=(
@@ -128,46 +105,6 @@ CATALOG: list[CatalogItem] = [
         age_min=4,
         age_max=10,
         genre_name="Classic Cartoons",
-    ),
-    CatalogItem(
-        title="Popeye: I Don't Scare",
-        description=(
-            "Popeye and Bluto battle it out at a carnival haunted house in "
-            "this Famous Studios Popeye short. Spinach saves the day."
-        ),
-        archive_item="popeye_i_dont_scare",
-        archive_file="popeye_i_dont_scare_512kb.mp4",
-        duration_minutes=7,
-        age_min=5,
-        age_max=12,
-        genre_name="Adventure",
-    ),
-    CatalogItem(
-        title="Popeye: Big Bad Sinbad",
-        description=(
-            "Popeye tells his nephews a tall tale about the time he "
-            "tangled with Sindbad the Sailor. Swashbuckling fun."
-        ),
-        archive_item="popeye_big_bad_sinbad",
-        archive_file="popeye_big_bad_sinbad_512kb.mp4",
-        duration_minutes=8,
-        age_min=5,
-        age_max=12,
-        genre_name="Adventure",
-        is_featured=True,
-    ),
-    CatalogItem(
-        title="Popeye: Patriotic Popeye",
-        description=(
-            "Popeye's nephews play with fireworks on the Fourth of July — "
-            "Popeye keeps them out of trouble the hard way."
-        ),
-        archive_item="popeye_patriotic_popeye",
-        archive_file="popeye_patriotic_popeye_512kb.mp4",
-        duration_minutes=7,
-        age_min=5,
-        age_max=12,
-        genre_name="Adventure",
     ),
 ]
 

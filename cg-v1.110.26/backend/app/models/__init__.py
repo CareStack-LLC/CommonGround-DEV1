@@ -183,6 +183,7 @@ from app.models.family_feature_flag import FamilyFeatureFlag
 from app.models.custody_interval import CustodyInterval
 from app.models.schedule_change_request import ScheduleChangeRequest
 from app.models.calendar_feed_key import CalendarFeedKey
+from app.models.circle_call_consent import CircleCallConsent
 from app.models.supervision import SupervisedSession, SupervisionEvent, SupervisionProfile
 from app.models.kidcoms import KidSpaceUsage
 from app.models.subscription import (
@@ -606,4 +607,6 @@ __all__ = [
     "BugHuntBugReport",
     "BugHuntFeedback",
     "BugHuntTester",
+    # Circle call recording consent
+    "CircleCallConsent",
 ]

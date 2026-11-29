@@ -27,7 +27,7 @@ import { KidComsLogo } from '@/components/kidcoms/kidcoms-logo';
 import { FeaturedHeroBanner } from '@/components/kidcoms/featured-hero-banner';
 import { ARIAHelper } from '@/components/kidcoms/aria-helper';
 import { MovieDetailModal } from '@/components/kidcoms/movie-detail-modal';
-import { theaterContent } from '@/lib/theater-content';
+import { theaterContent, BOOK_COVER_PLACEHOLDER, VIDEO_POSTER_PLACEHOLDER } from '@/lib/theater-content';
 import type { VideoContent, StorybookContent } from '@/lib/theater-content';
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
@@ -561,7 +561,7 @@ export default function ChildDashboardPage() {
                     >
                       <div className="relative w-full" style={{ paddingBottom: '56.25%' }}>
                         <img
-                          src={isVideo ? (item as any).thumbnail : (item as any).cover}
+                          src={(isVideo ? (item as any).thumbnail : (item as any).cover) || (isVideo ? VIDEO_POSTER_PLACEHOLDER : BOOK_COVER_PLACEHOLDER)}
                           alt=""
                           className="absolute inset-0 w-full h-full object-cover"
                         />

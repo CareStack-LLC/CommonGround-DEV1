@@ -281,7 +281,9 @@ Also left out: the Blender film **Singularity** (CC BY 4.0). Its licence is fine
 
 ## Audit: what ships today
 
-Nothing below was deleted. Binary files are left in place for the owner to decide. "Used by" was checked with a search of `frontend/app`, `frontend/components`, `frontend/lib` and `backend`.
+> **Status (owner-approved clean-up):** the Mario and "Sonic" posters, the `design-inspo/` screenshots, the four Starfall PDFs, the Backpack Bears PDF and the six mismatched covers have been removed, along with their `theater-content.ts` entries and the two entries whose PDFs were missing. Betty Boop, Popeye, Tom Sawyer and The Jungle Book were removed from the seed scripts; run `backend/scripts/content/remove_unlicensed_media.py --dry-run` (then without `--dry-run`) to hide them in a database seeded earlier. Kept, pending signed releases: the three author photos and the Luna and Midnight cover and promo (see `frontend/public/kidsComms/README.md`). The tables below describe the state before the clean-up.
+
+"Used by" was checked with a search of `frontend/app`, `frontend/components`, `frontend/lib` and `backend`.
 
 ### `frontend/public/kidsComms/`
 

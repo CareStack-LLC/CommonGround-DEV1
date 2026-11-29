@@ -6,7 +6,7 @@ import { StreamingBookCard } from '@/components/kidcoms/streaming-book-card';
 import { KidBottomNav } from '@/components/kidcoms/kid-bottom-nav';
 import { AuthorAvatar } from '@/components/kidcoms/author-avatar';
 import { HorizontalScrollRow } from '@/components/kidcoms/horizontal-scroll-row';
-import { theaterContent, BookCategory, bookCategories } from '@/lib/theater-content';
+import { theaterContent, BookCategory, bookCategories, BOOK_COVER_PLACEHOLDER } from '@/lib/theater-content';
 import { BookOpen, BookMarked, Search, Trophy, Target, Zap, PenLine } from 'lucide-react';
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
@@ -90,7 +90,7 @@ export default function LibraryPage() {
           id: b.id,
           title: b.title,
           url: b.pdf_url || '',
-          cover: b.cover_url || '',
+          cover: b.cover_url || BOOK_COVER_PLACEHOLDER,
           pages: b.page_count || 0,
           author: b.author_name || b.author?.name || '',
           category: catMap[(b.genre_name || 'fiction').toLowerCase()] || 'fiction',

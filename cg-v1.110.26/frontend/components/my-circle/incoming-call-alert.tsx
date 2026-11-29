@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { Video, Phone, X, Loader2 } from 'lucide-react';
 import { IncomingCall, myCircleAPI, circleCallsAPI } from '@/lib/api';
+import { isConsentRequiredError } from '@/lib/circle-consent-api';
 
 interface IncomingCallAlertProps {
   call: IncomingCall;
@@ -10,6 +11,12 @@ interface IncomingCallAlertProps {
   onAccept: (joinData: { roomUrl: string; token: string; sessionId: string }) => void;
   onReject: () => void;
   onDismiss: () => void;
+  /**
+   * Called when the server refuses the join with 409 `consent_required`
+   * (Circle contact hasn't agreed to recording yet). `retry` re-runs the
+   * accept once the contact has agreed.
+   */
+  onConsentRequired?: (retry: () => void) => void;
 }
 
 export default function IncomingCallAlert({
@@ -18,6 +25,7 @@ export default function IncomingCallAlert({
   onAccept,
   onReject,
   onDismiss,
+  onConsentRequired,
 }: IncomingCallAlertProps) {
   const [isAccepting, setIsAccepting] = useState(false);
   const [isRejecting, setIsRejecting] = useState(false);
@@ -51,8 +59,12 @@ export default function IncomingCallAlert({
         sessionId: response.session_id,
       });
     } catch (err) {
-      console.error('Failed to accept call:', err);
       setIsAccepting(false);
+      if (onConsentRequired && isConsentRequiredError(err)) {
+        onConsentRequired(handleAccept);
+        return;
+      }
+      console.error('Failed to accept call:', err);
     }
   }
 
