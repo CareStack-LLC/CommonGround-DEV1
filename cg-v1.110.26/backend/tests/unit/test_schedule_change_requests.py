@@ -154,3 +154,23 @@ async def test_legacy_swap_endpoints_check_the_family():
         await EventService.respond_to_swap_request(db, ev.id, x.id, True)
     await db.close()
     await engine.dispose()
+
+
+@pytest.mark.asyncio
+async def test_calendar_feed(ctx):
+    c = ctx["c"]
+    r = await c.get(f"/s/family-files/{ctx['fam'].id}/calendar-feed")
+    url = r.json()["url"]
+    token = url.rsplit("/", 1)[1]
+    r = await c.get(f"/s/ics/{token}")
+    assert r.status_code == 200 and r.headers["content-type"].startswith("text/calendar")
+    body = r.text
+    assert body.startswith("BEGIN:VCALENDAR") and body.rstrip().endswith("END:VCALENDAR")
+    assert body.count("BEGIN:VEVENT") >= 10 and "Handoff:" in body and "Kids with you" in body
+
+    # Tampered token or a parent no longer in the family -> 404
+    assert (await c.get(f"/s/ics/{token[:-1]}x.ics")).status_code == 404
+    ctx["fam"].parent_b_id = None
+    await ctx["db"].commit()
+    other = schedule_v2.make_feed_token(ctx["b"].id, ctx["fam"].id)
+    assert (await c.get(f"/s/ics/{other}.ics")).status_code == 404

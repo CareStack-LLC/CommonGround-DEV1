@@ -683,3 +683,150 @@ async def list_change_requests(
             r.status = "expired"
     await db.commit()
     return [await _change_out(db, r, fam) for r in rows]
+
+
+# ---------------------------------------------------------------------------
+# Private calendar feed (Google / Apple / Outlook subscribe by URL)
+# ---------------------------------------------------------------------------
+
+from fastapi import Request  # noqa: E402
+from fastapi.responses import Response  # noqa: E402
+
+
+def _feed_sig(user_id: str, family_file_id: str) -> str:
+    import hashlib
+    import hmac
+
+    from app.core.config import settings
+
+    msg = f"ics-feed|{user_id}|{family_file_id}".encode()
+    return hmac.new(settings.SECRET_KEY.encode(), msg, hashlib.sha256).hexdigest()[:32]
+
+
+def make_feed_token(user_id: str, family_file_id: str) -> str:
+    import base64
+
+    ids = base64.urlsafe_b64encode(f"{user_id}:{family_file_id}".encode()).decode().rstrip("=")
+    return f"{ids}.{_feed_sig(user_id, family_file_id)}"
+
+
+def _parse_feed_token(token: str):
+    import base64
+    import hmac
+
+    try:
+        ids, sig = token.rsplit(".", 1)
+        user_id, family_file_id = base64.urlsafe_b64decode(ids + "=" * (-len(ids) % 4)).decode().split(":", 1)
+    except Exception:
+        return None
+    if not hmac.compare_digest(sig, _feed_sig(user_id, family_file_id)):
+        return None
+    return user_id, family_file_id
+
+
+def _ics_escape(text: str) -> str:
+    return (text or "").replace("\\", "\\\\").replace(";", "\;").replace(",", "\\,").replace("\n", "\\n")
+
+
+def _ics_dt(dt: datetime) -> str:
+    return dt.strftime("%Y%m%dT%H%M%SZ")
+
+
+class FeedOut(BaseModel):
+    url: str
+
+
+@router.get("/family-files/{family_file_id}/calendar-feed", response_model=FeedOut)
+async def calendar_feed_url(
+    family_file_id: str,
+    request: Request,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> FeedOut:
+    """Your private subscribe-by-URL link for this family's schedule."""
+    await _family_for_parent(db, family_file_id, current_user)
+    token = make_feed_token(current_user.id, family_file_id)
+    base = str(request.base_url).rstrip("/")
+    return FeedOut(url=f"{base}/api/v1/schedule-v2/ics/{token}.ics")
+
+
+@router.get("/ics/{token}.ics")
+async def calendar_feed(token: str, db: AsyncSession = Depends(get_db)) -> Response:
+    """iCalendar feed: handoffs and who has the children, -30 to +120 days.
+
+    No login (calendar apps can't send one); the signed token identifies the
+    parent and family, and membership is re-checked on every fetch so a parent
+    who leaves the family stops receiving it.
+    """
+    from app.models.custody_exchange import CustodyExchange, CustodyExchangeInstance
+
+    parsed = _parse_feed_token(token)
+    if not parsed:
+        raise HTTPException(status_code=404, detail="Not found")
+    user_id, family_file_id = parsed
+    fam = (await db.execute(select(FamilyFile).where(FamilyFile.id == family_file_id))).scalar_one_or_none()
+    if not fam or user_id not in (fam.parent_a_id, fam.parent_b_id):
+        raise HTTPException(status_code=404, detail="Not found")
+
+    names = {}
+    for uid in (fam.parent_a_id, fam.parent_b_id):
+        if uid:
+            u = (await db.execute(select(User).where(User.id == uid))).scalar_one_or_none()
+            names[uid] = "you" if uid == user_id else ((u.first_name if u else None) or "the other parent")
+
+    now = datetime.utcnow()
+    lo, hi = now - timedelta(days=30), now + timedelta(days=120)
+    lines = [
+        "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//CommonGround//Schedule//EN",
+        "CALSCALE:GREGORIAN", "METHOD:PUBLISH", "X-WR-CALNAME:CommonGround schedule",
+        "REFRESH-INTERVAL;VALUE=DURATION:PT6H", "X-PUBLISHED-TTL:PT6H",
+    ]
+    stamp = _ics_dt(now)
+
+    intervals = (
+        await db.execute(
+            select(CustodyInterval).where(
+                CustodyInterval.family_file_id == fam.id, CustodyInterval.status == "active",
+                CustodyInterval.end_at > lo, CustodyInterval.start_at < hi,
+            ).order_by(CustodyInterval.start_at)
+        )
+    ).scalars().all()
+    for iv in intervals:
+        who = names.get(iv.custodial_parent_id, "the other parent")
+        label = "Kids with you" if who == "you" else f"Kids with {who}"
+        if iv.source.startswith("holiday:"):
+            label += f" ({iv.source.split(':', 1)[1]})"
+        lines += ["BEGIN:VEVENT", f"UID:interval-{iv.id}@commonground", f"DTSTAMP:{stamp}",
+                  f"DTSTART:{_ics_dt(iv.start_at)}", f"DTEND:{_ics_dt(iv.end_at)}",
+                  f"SUMMARY:{_ics_escape(label)}", "TRANSP:TRANSPARENT", "END:VEVENT"]
+
+    rows = (
+        await db.execute(
+            select(CustodyExchangeInstance, CustodyExchange)
+            .join(CustodyExchange, CustodyExchange.id == CustodyExchangeInstance.exchange_id)
+            .where(
+                CustodyExchange.family_file_id == fam.id,
+                CustodyExchangeInstance.status != "cancelled",
+                CustodyExchangeInstance.scheduled_time >= lo,
+                CustodyExchangeInstance.scheduled_time < hi,
+            )
+        )
+    ).all()
+    for inst, series in rows:
+        frm = names.get(series.from_parent_id, "the other parent")
+        to = names.get(series.to_parent_id, "the other parent")
+        summary = f"Handoff: {frm} → {to}"
+        end = inst.scheduled_time + timedelta(minutes=series.duration_minutes or 30)
+        lines += ["BEGIN:VEVENT", f"UID:handoff-{inst.id}@commonground", f"DTSTAMP:{stamp}",
+                  f"DTSTART:{_ics_dt(inst.scheduled_time)}", f"DTEND:{_ics_dt(end)}",
+                  f"SUMMARY:{_ics_escape(summary)}"]
+        if series.location:
+            lines.append(f"LOCATION:{_ics_escape(series.location)}")
+        lines += ["BEGIN:VALARM", "TRIGGER:-PT1H", "ACTION:DISPLAY",
+                  f"DESCRIPTION:{_ics_escape(summary)}", "END:VALARM", "END:VEVENT"]
+
+    lines.append("END:VCALENDAR")
+    return Response(
+        "\r\n".join(lines) + "\r\n", media_type="text/calendar; charset=utf-8",
+        headers={"Cache-Control": "private, max-age=900"},
+    )
