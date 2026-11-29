@@ -31,7 +31,6 @@ export default function FundingProgress({
   const getProgressColor = () => {
     if (percentage >= 100) return 'bg-cg-sage';
     if (percentage >= 75) return 'bg-cg-slate';
-    if (percentage >= 50) return 'bg-cg-amber';
     return 'bg-cg-amber';
   };
 
@@ -39,14 +38,21 @@ export default function FundingProgress({
     <div className={className}>
       {showLabels && (
         <div className="flex justify-between text-sm mb-1">
-          <span className="text-gray-600">
-            {formatCurrency(funded)} of {formatCurrency(total)} funded
+          <span className="text-muted-foreground">
+            {formatCurrency(funded)} of {formatCurrency(total)} paid
           </span>
-          <span className="font-medium text-gray-900">{Math.round(percentage)}%</span>
+          <span className="font-medium text-foreground">{Math.round(percentage)}%</span>
         </div>
       )}
 
-      <div className={`w-full bg-gray-200 rounded-full overflow-hidden ${heightClasses[size]}`}>
+      <div
+        role="progressbar"
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={Math.round(percentage)}
+        aria-label={`${formatCurrency(funded)} of ${formatCurrency(total)} paid`}
+        className={`w-full bg-muted rounded-full overflow-hidden ${heightClasses[size]}`}
+      >
         <div
           className={`${heightClasses[size]} ${getProgressColor()} rounded-full transition-all duration-300`}
           style={{ width: `${percentage}%` }}
@@ -54,8 +60,8 @@ export default function FundingProgress({
       </div>
 
       {showLabels && remaining > 0 && (
-        <p className="text-xs text-gray-500 mt-1">
-          {formatCurrency(remaining)} remaining
+        <p className="text-sm text-muted-foreground mt-1">
+          Outstanding: {formatCurrency(remaining)}
         </p>
       )}
     </div>

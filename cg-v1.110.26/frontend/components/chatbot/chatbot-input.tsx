@@ -40,25 +40,27 @@ export function ChatbotInput({ onSend, disabled }: ChatbotInputProps) {
   };
 
   return (
-    <div className="flex items-end gap-2 border-t border-gray-200 bg-white px-3 py-2.5">
+    <div className="flex items-end gap-2 border-t border-border bg-card px-3 py-2">
+      <label htmlFor="chatbot-input" className="sr-only">Message Aria</label>
       <textarea
+        id="chatbot-input"
         ref={textareaRef}
         value={value}
         onChange={(e) => setValue(e.target.value)}
         onKeyDown={handleKeyDown}
         onInput={handleInput}
-        placeholder="Type a message..."
+        placeholder="Ask a question"
         disabled={disabled}
         rows={1}
-        className="flex-1 resize-none border-0 bg-transparent text-sm text-gray-800 outline-none placeholder:text-gray-400 disabled:opacity-50 max-h-[100px]"
+        className="flex-1 min-h-11 py-2.5 resize-none border-0 bg-transparent text-base text-foreground outline-none placeholder:text-muted-foreground disabled:opacity-50 max-h-[100px]"
       />
       <Button aria-label="Send message"
         size="icon"
         onClick={handleSend}
         disabled={disabled || !value.trim()}
-        className="h-8 w-8 shrink-0 rounded-full bg-cg-sage hover:bg-[#35977a] text-white"
+        className="shrink-0 rounded-full bg-cg-sage hover:bg-cg-sage-dark text-white"
       >
-        <Send className="h-4 w-4" />
+        <Send className="h-4 w-4" aria-hidden="true" />
       </Button>
     </div>
   );

@@ -2,11 +2,11 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
-import { ArrowLeft, DollarSign, Calendar, FileText, AlertCircle, Shield, Sparkles, Lock, Zap, Stethoscope, GraduationCap, Volleyball, Baby } from 'lucide-react';
+import Link from 'next/link';
+import { ArrowLeft, DollarSign, AlertCircle, Shield, Lock, Zap, Stethoscope, GraduationCap, Volleyball, Baby } from 'lucide-react';
 import { useAuth } from '@/lib/auth-context';
 import { casesAPI, clearfundAPI, familyFilesAPI, Case, FamilyFile, ObligationCategory, CreateObligationRequest, CategorySplitsResponse } from '@/lib/api';
-import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { ProtectedRoute } from '@/components/protected-route';
 import { Navigation } from '@/components/navigation';
 import { trackExpenseSubmitted } from '@/lib/analytics';
@@ -21,7 +21,7 @@ const categories: { value: ObligationCategory; label: string; description: strin
   { value: 'clothing', label: 'Clothing', description: 'School clothes, seasonal items' },
   { value: 'transportation', label: 'Transportation', description: 'Travel costs, gas reimbursement' },
   { value: 'childcare', label: 'Childcare', description: 'Daycare, babysitting' },
-  { value: 'child_support', label: 'Child Support', description: 'Regular support payments' },
+  { value: 'child_support', label: 'Child support', description: 'Regular support payments' },
   { value: 'other', label: 'Other', description: 'Other child-related expenses' },
 ];
 
@@ -38,25 +38,25 @@ interface QuickTemplate {
 
 const QUICK_TEMPLATES: QuickTemplate[] = [
   {
-    label: 'Doctor Visit',
+    label: 'Doctor visit',
     icon: Stethoscope,
     category: 'medical',
-    titlePrefix: 'Doctor Visit — ',
+    titlePrefix: 'Doctor visit — ',
     receiptRequired: true,
     verificationRequired: true,
     description: 'Medical appointment copay or bill',
   },
   {
-    label: 'School Supplies',
+    label: 'School supplies',
     icon: GraduationCap,
     category: 'education',
-    titlePrefix: 'School Supplies — ',
+    titlePrefix: 'School supplies — ',
     receiptRequired: true,
     verificationRequired: true,
     description: 'Books, materials, or tuition',
   },
   {
-    label: 'Sports / Activities',
+    label: 'Sports and activities',
     icon: Volleyball,
     category: 'sports',
     titlePrefix: 'Sports — ',
@@ -81,6 +81,30 @@ interface CaseOrFamilyFile {
   name: string;
   type: 'case' | 'family_file';
   status: string;
+  /** Parent A (petitioner) for family files, so the split can say "You" and "The other parent". */
+  parentAId?: string;
+}
+
+const inputClass =
+  'w-full min-h-11 px-4 py-3 border border-border rounded-xl bg-card text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-[var(--portal-primary)]/20 focus:border-[var(--portal-primary)] transition-colors';
+const labelClass = 'block text-sm font-bold text-foreground mb-2';
+
+async function fetchCasesAndFamilyFiles(): Promise<CaseOrFamilyFile[]> {
+  // Load both Cases and Family Files in parallel
+  const [casesData, familyFilesResponse] = await Promise.all([
+    casesAPI.list().catch(() => [] as Case[]),
+    familyFilesAPI.list().catch(() => ({ items: [] as FamilyFile[], total: 0 })),
+  ]);
+
+  const caseItems: CaseOrFamilyFile[] = casesData
+    .filter(c => c.status === 'active')
+    .map(c => ({ id: c.id, name: c.case_name, type: 'case' as const, status: c.status }));
+
+  const familyFileItems: CaseOrFamilyFile[] = familyFilesResponse.items
+    .filter(ff => ff.status === 'active')
+    .map(ff => ({ id: ff.id, name: ff.title, type: 'family_file' as const, status: ff.status, parentAId: ff.parent_a_id }));
+
+  return [...caseItems, ...familyFileItems];
 }
 
 function NewExpenseContent() {
@@ -103,35 +127,35 @@ function NewExpenseContent() {
   const [receiptRequired, setReceiptRequired] = useState(false);
   const [notes, setNotes] = useState('');
 
-  // Category splits from agreement
-  const [categorySplits, setCategorySplits] = useState<CategorySplitsResponse | null>(null);
-  const [splitFromAgreement, setSplitFromAgreement] = useState(false);
+  // Category splits from agreement, keyed by the family file they were loaded for
+  const [loadedSplits, setLoadedSplits] = useState<{ id: string; splits: CategorySplitsResponse } | null>(null);
+  const [splitFromAgreementFlag, setSplitFromAgreement] = useState(false);
+  const categorySplits = loadedSplits && loadedSplits.id === selectedCaseId ? loadedSplits.splits : null;
+  const splitFromAgreement = splitFromAgreementFlag && categorySplits !== null;
 
   // Attestation
   const [includeAttestation, setIncludeAttestation] = useState(false);
   const [attestationText, setAttestationText] = useState('');
 
   useEffect(() => {
-    loadCasesAndFamilyFiles();
+    let alive = true;
+    fetchCasesAndFamilyFiles()
+      .then((allItems) => {
+        if (!alive) return;
+        setItems(allItems);
+        // Auto-select first item if available
+        if (allItems.length > 0) setSelectedCaseId(allItems[0].id);
+      })
+      .catch(() => {
+        if (alive) setError("We couldn't load your family files. Check your connection and try again.");
+      })
+      .finally(() => {
+        if (alive) setIsLoading(false);
+      });
+    return () => {
+      alive = false;
+    };
   }, []);
-
-  // Load category splits when a family file is selected
-  useEffect(() => {
-    if (!selectedCaseId) return;
-    const selectedItem = items.find(i => i.id === selectedCaseId);
-    if (selectedItem?.type === 'family_file') {
-      clearfundAPI.getCategorySplits(selectedCaseId)
-        .then(splits => {
-          setCategorySplits(splits);
-          // Apply initial category split
-          applyCategorySplit(category, splits);
-        })
-        .catch(() => setCategorySplits(null));
-    } else {
-      setCategorySplits(null);
-      setSplitFromAgreement(false);
-    }
-  }, [selectedCaseId, items]);
 
   const applyCategorySplit = useCallback((cat: ObligationCategory, splits: CategorySplitsResponse | null) => {
     if (!splits || !splits.split_locked) {
@@ -150,72 +174,49 @@ function NewExpenseContent() {
     }
   }, []);
 
+  // Load category splits when a family file is selected
+  const selectedItem = items.find(i => i.id === selectedCaseId);
+  const selectedIsFamilyFile = selectedItem?.type === 'family_file';
+  useEffect(() => {
+    if (!selectedCaseId || !selectedIsFamilyFile) return;
+    let alive = true;
+    clearfundAPI.getCategorySplits(selectedCaseId)
+      .then(splits => {
+        if (!alive) return;
+        setLoadedSplits({ id: selectedCaseId, splits });
+        // Apply initial category split
+        applyCategorySplit(category, splits);
+      })
+      .catch(() => {
+        if (alive) setLoadedSplits(null);
+      });
+    return () => {
+      alive = false;
+    };
+    // Only refetch when the selected family file changes, not when the category does.
+  }, [selectedCaseId, selectedIsFamilyFile, applyCategorySplit]);
+
   const handleCategoryChange = (cat: ObligationCategory) => {
     setCategory(cat);
     applyCategorySplit(cat, categorySplits);
-  };
-
-  const loadCasesAndFamilyFiles = async () => {
-    try {
-      setIsLoading(true);
-
-      // Load both Cases and Family Files in parallel
-      const [casesData, familyFilesResponse] = await Promise.all([
-        casesAPI.list().catch(() => [] as Case[]),
-        familyFilesAPI.list().catch(() => ({ items: [] as FamilyFile[], total: 0 })),
-      ]);
-
-      // Transform Cases
-      const caseItems: CaseOrFamilyFile[] = casesData
-        .filter(c => c.status === 'active')
-        .map(c => ({
-          id: c.id,
-          name: c.case_name,
-          type: 'case' as const,
-          status: c.status,
-        }));
-
-      // Transform Family Files
-      const familyFileItems: CaseOrFamilyFile[] = familyFilesResponse.items
-        .filter(ff => ff.status === 'active')
-        .map(ff => ({
-          id: ff.id,
-          name: ff.title,
-          type: 'family_file' as const,
-          status: ff.status,
-        }));
-
-      // Combine both lists
-      const allItems = [...caseItems, ...familyFileItems];
-      setItems(allItems);
-
-      // Auto-select first item if available
-      if (allItems.length > 0) {
-        setSelectedCaseId(allItems[0].id);
-      }
-    } catch (err: any) {
-      setError(err.message || 'Failed to load cases and family files');
-    } finally {
-      setIsLoading(false);
-    }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
     if (!selectedCaseId) {
-      setError('Please select a case');
+      setError('Choose a family file for this expense.');
       return;
     }
 
     if (!title.trim()) {
-      setError('Please enter a title');
+      setError('Enter a title for this expense.');
       return;
     }
 
     const amount = parseFloat(totalAmount);
     if (isNaN(amount) || amount <= 0) {
-      setError('Please enter a valid amount');
+      setError('Enter an amount above $0.');
       return;
     }
 
@@ -242,8 +243,8 @@ function NewExpenseContent() {
       const obligation = await clearfundAPI.createObligation(data);
       trackExpenseSubmitted();
       router.push(`/payments/${obligation.id}`);
-    } catch (err: any) {
-      setError(err.message || 'Failed to create expense');
+    } catch {
+      setError("We couldn't add this expense. Check the details and try again.");
     } finally {
       setIsSubmitting(false);
     }
@@ -256,10 +257,10 @@ function NewExpenseContent() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center">
+      <div className="min-h-screen bg-background flex items-center justify-center" role="status">
         <div className="text-center">
-          <div className="w-14 h-14 border-3 border-[var(--portal-primary)]/20 border-t-[var(--portal-primary)] rounded-full animate-spin mx-auto" />
-          <p className="mt-4 text-muted-foreground font-medium">Loading...</p>
+          <div aria-hidden="true" className="w-14 h-14 border-3 border-[var(--portal-primary)]/20 border-t-[var(--portal-primary)] rounded-full animate-spin mx-auto" />
+          <p className="mt-4 text-muted-foreground font-medium">Loading your family files…</p>
         </div>
       </div>
     );
@@ -269,21 +270,18 @@ function NewExpenseContent() {
     return (
       <div className="min-h-screen bg-background">
         <Navigation />
-        <div className="max-w-2xl mx-auto px-6 py-8">
-          <div className="bg-card rounded-2xl border-2 border-border shadow-lg p-8 text-center">
-            <div className="w-14 h-14 bg-muted rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-md">
+        <div className="max-w-2xl mx-auto px-4 sm:px-6 py-8">
+          <div className="bg-card rounded-2xl border border-border p-8 text-center">
+            <div aria-hidden="true" className="w-14 h-14 bg-muted rounded-2xl flex items-center justify-center mx-auto mb-4">
               <DollarSign className="h-7 w-7 text-muted-foreground" />
             </div>
-            <h2 className="text-2xl font-semibold text-foreground mb-2" style={{ fontFamily: 'var(--font-serif)' }}>No Active Cases or Family Files</h2>
+            <h2 className="text-2xl font-semibold text-foreground mb-2" style={{ fontFamily: 'var(--font-serif)' }}>No active family files</h2>
             <p className="text-muted-foreground mb-6 font-medium">
-              You need an active case or family file to create expense requests.
+              Shared expenses belong to a family file. Once you have an active one, you can add expenses here.
             </p>
-            <button
-              onClick={() => router.push('/dashboard')}
-              className="inline-flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-[var(--portal-primary)] to-cg-slate text-white rounded-xl font-bold shadow-md hover:shadow-xl transition-all duration-300 hover:scale-[1.02]"
-            >
-              Go to Dashboard
-            </button>
+            <Link href="/family-files" className={buttonVariants()}>
+              Go to family files
+            </Link>
           </div>
         </div>
       </div>
@@ -295,46 +293,49 @@ function NewExpenseContent() {
   const petitionerShare = (amount * petitionerPercentage) / 100;
   const respondentShare = amount - petitionerShare;
 
+  // Name the two sides from the reader's point of view when we know who Parent A is.
+  const youArePetitioner = selectedItem?.parentAId ? selectedItem.parentAId === user.id : null;
+  const petitionerLabel = youArePetitioner === null ? 'Parent A' : youArePetitioner ? 'You' : 'The other parent';
+  const respondentLabel = youArePetitioner === null ? 'Parent B' : youArePetitioner ? 'The other parent' : 'You';
+  const categoryLabel = categories.find(c => c.value === category)?.label;
+
   return (
     <div className="min-h-screen bg-background">
       <Navigation />
 
       {/* Header */}
-      <div className="bg-card/80 backdrop-blur-sm border-b-2 border-border">
-        <div className="max-w-2xl mx-auto px-6 py-4">
-          <button
-            onClick={() => router.push('/payments')}
-            className="group flex items-center text-muted-foreground hover:text-[var(--portal-primary)] mb-4 transition-all duration-300 font-medium"
+      <div className="bg-card border-b border-border">
+        <div className="max-w-2xl mx-auto px-4 sm:px-6 py-4">
+          <Link
+            href="/payments"
+            className="inline-flex min-h-11 items-center text-muted-foreground hover:text-[var(--portal-primary)] mb-2 transition-colors font-medium"
           >
-            <ArrowLeft className="h-4 w-4 mr-1 group-hover:-translate-x-1 transition-transform duration-300" />
-            Back to Payments
-          </button>
-          <h1 className="text-2xl font-semibold text-foreground flex items-center gap-3" style={{ fontFamily: 'var(--font-serif)' }}>
-            <div className="w-12 h-12 bg-gradient-to-br from-[var(--portal-primary)]/10 to-[var(--portal-primary)]/5 rounded-2xl flex items-center justify-center shadow-md">
-              <DollarSign className="h-6 w-6 text-[var(--portal-primary)]" />
-            </div>
-            New Expense Request
+            <ArrowLeft className="h-4 w-4 mr-1" aria-hidden="true" />
+            Back to ClearFund
+          </Link>
+          <h1 className="text-2xl font-semibold text-foreground" style={{ fontFamily: 'var(--font-serif)' }}>
+            New shared expense
           </h1>
           <p className="text-muted-foreground mt-1 font-medium">
-            Create a purpose-locked financial obligation
+            Add an expense for your kids and choose how it&apos;s split with the other parent.
           </p>
         </div>
       </div>
 
-      <div className="max-w-2xl mx-auto px-6 py-6 pb-32">
+      <div className="max-w-2xl mx-auto px-4 sm:px-6 py-6 pb-32">
         {error && (
-          <div role="alert" className="mb-4 bg-cg-error-subtle border-2 border-cg-error-subtle text-cg-error-dark px-4 py-3 rounded-2xl flex items-center gap-2 shadow-lg">
-            <AlertCircle className="h-5 w-5 flex-shrink-0" />
+          <div role="alert" className="mb-4 bg-cg-error-subtle border border-cg-error/30 text-cg-error-dark px-4 py-3 rounded-2xl flex items-center gap-2">
+            <AlertCircle className="h-5 w-5 flex-shrink-0" aria-hidden="true" />
             <span className="font-medium">{error}</span>
           </div>
         )}
 
         {/* Quick Create Templates */}
-        <div className="mb-6">
-          <p className="text-sm font-bold text-muted-foreground mb-2 flex items-center gap-1.5">
-            <Zap className="h-4 w-4 text-cg-amber" />
-            Quick Create
-          </p>
+        <section aria-labelledby="quick-start-heading" className="mb-6">
+          <h2 id="quick-start-heading" className="text-sm font-bold text-muted-foreground mb-2 flex items-center gap-1.5">
+            <Zap className="h-4 w-4 text-cg-amber" aria-hidden="true" />
+            Quick start
+          </h2>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
             {QUICK_TEMPLATES.map((tpl) => (
               <button
@@ -347,35 +348,34 @@ function NewExpenseContent() {
                   setVerificationRequired(tpl.verificationRequired);
                   applyCategorySplit(tpl.category, categorySplits);
                 }}
-                className="flex flex-col items-center gap-1.5 p-3 bg-card rounded-xl border-2 border-border hover:border-[var(--portal-primary)]/40 hover:shadow-md transition-all duration-300 group"
+                className="flex min-h-11 flex-col items-center gap-1.5 p-3 bg-card rounded-xl border border-border hover:border-[var(--portal-primary)]/40 transition-colors"
               >
-                <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[var(--portal-primary)]/10 to-[var(--portal-primary)]/5 flex items-center justify-center group-hover:scale-110 transition-transform duration-300">
-                  <tpl.icon className="h-4 w-4 text-[var(--portal-primary)]" />
-                </div>
-                <span className="text-xs font-bold text-foreground">{tpl.label}</span>
+                <tpl.icon className="h-5 w-5 text-[var(--portal-primary)]" aria-hidden="true" />
+                <span className="text-sm font-bold text-foreground text-center">{tpl.label}</span>
               </button>
             ))}
           </div>
-        </div>
+        </section>
 
         <form onSubmit={handleSubmit}>
-          <div className="bg-card rounded-2xl border-2 border-border shadow-lg p-6">
+          <div className="bg-card rounded-2xl border border-border p-4 sm:p-6">
             <div className="space-y-6">
               {/* Case/Family File Selection */}
               {items.length > 1 && (
                 <div>
-                  <label className="block text-sm font-bold text-foreground mb-2" style={{ fontFamily: 'var(--font-serif)' }}>
-                    Case / Family File
+                  <label htmlFor="expense-family-file" className={labelClass}>
+                    Family file
                   </label>
-                  <select aria-label="Case / Family File"
+                  <select
+                    id="expense-family-file"
                     value={selectedCaseId}
                     onChange={(e) => setSelectedCaseId(e.target.value)}
-                    className="w-full px-4 py-3 border-2 border-border rounded-xl bg-card text-foreground focus:ring-2 focus:ring-[var(--portal-primary)]/20 focus:border-[var(--portal-primary)] transition-all duration-300"
+                    className={inputClass}
                     required
                   >
                     {items.map(item => (
                       <option key={item.id} value={item.id}>
-                        {item.name} {item.type === 'family_file' ? '(Family File)' : '(Case)'}
+                        {item.name} {item.type === 'family_file' ? '(Family file)' : '(Case)'}
                       </option>
                     ))}
                   </select>
@@ -384,65 +384,73 @@ function NewExpenseContent() {
 
               {/* Title */}
               <div>
-                <label className="block text-sm font-bold text-foreground mb-2" style={{ fontFamily: 'var(--font-serif)' }}>
-                  Title *
+                <label htmlFor="expense-title" className={labelClass}>
+                  Title <span className="font-normal text-muted-foreground">(required)</span>
                 </label>
-                <input aria-label="Title"
+                <input
+                  id="expense-title"
                   type="text"
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
-                  placeholder="e.g., Emma's Dental Visit"
-                  className="w-full px-4 py-3 border-2 border-border rounded-xl bg-card text-foreground placeholder:text-muted-foreground focus:ring-2 focus:ring-[var(--portal-primary)]/20 focus:border-[var(--portal-primary)] transition-all duration-300"
+                  placeholder="e.g., Emma's dental visit"
+                  className={inputClass}
                   required
                   maxLength={200}
                 />
               </div>
 
               {/* Category */}
-              <div>
-                <label className="block text-sm font-bold text-foreground mb-2" style={{ fontFamily: 'var(--font-serif)' }}>
-                  Category *
-                </label>
+              <fieldset>
+                <legend className={labelClass}>
+                  Category <span className="font-normal text-muted-foreground">(required)</span>
+                </legend>
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                   {categories.map((cat) => {
                     const hasCategorySplit = categorySplits?.split_locked && cat.value in (categorySplits?.category_splits || {});
+                    const selected = category === cat.value;
                     return (
                       <button
                         key={cat.value}
                         type="button"
+                        aria-pressed={selected}
                         onClick={() => handleCategoryChange(cat.value)}
-                        className={`p-3 rounded-xl border-2 text-left transition-all duration-300 relative ${
-                          category === cat.value
-                            ? 'border-[var(--portal-primary)] bg-[var(--portal-primary)]/5 shadow-md'
-                            : 'border-border hover:border-[var(--portal-primary)]/30 hover:shadow-md bg-card'
+                        className={`p-3 rounded-xl border-2 text-left transition-colors relative ${
+                          selected
+                            ? 'border-[var(--portal-primary)] bg-cg-sage-subtle'
+                            : 'border-border hover:border-[var(--portal-primary)]/30 bg-card'
                         }`}
                       >
-                        <p className={`font-bold text-sm ${category === cat.value ? 'text-[var(--portal-primary)]' : 'text-foreground'}`}>{cat.label}</p>
-                        <p className="text-xs text-muted-foreground mt-0.5 font-medium">{cat.description}</p>
+                        <p className={`font-bold text-sm ${selected ? 'text-[var(--portal-primary)]' : 'text-foreground'}`}>{cat.label}</p>
+                        <p className="text-sm text-muted-foreground mt-0.5 font-medium">{cat.description}</p>
                         {hasCategorySplit && (
-                          <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-cg-sage rounded-full" title="Custom split from agreement" />
+                          <>
+                            <span aria-hidden="true" className="absolute top-1.5 right-1.5 w-2 h-2 bg-cg-sage rounded-full" title="Split set in your agreement" />
+                            <span className="sr-only">(split set in your agreement)</span>
+                          </>
                         )}
                       </button>
                     );
                   })}
                 </div>
-              </div>
+              </fieldset>
 
               {/* Amount */}
               <div>
-                <label className="block text-sm font-bold text-foreground mb-2" style={{ fontFamily: 'var(--font-serif)' }}>
-                  Total Amount *
+                <label htmlFor="expense-amount" className={labelClass}>
+                  Total amount in dollars <span className="font-normal text-muted-foreground">(required)</span>
                 </label>
                 <div className="relative">
-                  <span className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground font-bold">$</span>
+                  <span aria-hidden="true" className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground font-bold">$</span>
                   <input
+                    id="expense-amount"
                     type="number"
+                    inputMode="decimal"
                     step="0.01"
                     min="0.01"
                     value={totalAmount}
                     onChange={(e) => setTotalAmount(e.target.value)}
                     placeholder="0.00"
-                    className="w-full pl-8 pr-4 py-3 border-2 border-border rounded-xl bg-card text-foreground placeholder:text-muted-foreground focus:ring-2 focus:ring-[var(--portal-primary)]/20 focus:border-[var(--portal-primary)] transition-all duration-300"
+                    className={`${inputClass} pl-8`}
                     required
                   />
                 </div>
@@ -450,84 +458,84 @@ function NewExpenseContent() {
 
               {/* Split Percentage */}
               <div>
-                <div className="flex items-center gap-2 mb-2">
-                  <label className="block text-sm font-bold text-foreground" style={{ fontFamily: 'var(--font-serif)' }}>
-                    Cost Split
+                <div className="flex flex-wrap items-center gap-2 mb-2">
+                  <label htmlFor="expense-split" className="block text-sm font-bold text-foreground">
+                    Cost split
                   </label>
                   {splitFromAgreement && (
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-cg-sage-subtle text-cg-sage-dark text-xs font-bold rounded-lg border border-cg-sage-subtle">
-                      <Lock className="h-3 w-3" />
-                      From Agreement
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-cg-sage-subtle text-cg-sage-dark text-sm font-bold rounded-lg">
+                      <Lock className="h-3.5 w-3.5" aria-hidden="true" />
+                      From your agreement
                     </span>
                   )}
                 </div>
                 {splitFromAgreement && categorySplits && (
-                  <p className="text-xs text-cg-sage-dark mb-2 font-medium">
-                    Your agreement specifies {petitionerPercentage}/{100 - petitionerPercentage} for {categories.find(c => c.value === category)?.label} expenses
+                  <p className="text-sm text-cg-sage-dark mb-2 font-medium">
+                    Your agreement sets {petitionerPercentage}/{respondentPercentage} for {categoryLabel?.toLowerCase()} expenses.
                   </p>
                 )}
-                <div className="flex items-center gap-4">
-                  <div className="flex-1">
-                    <input
-                      type="range"
-                      min="0"
-                      max="100"
-                      step="5"
-                      value={petitionerPercentage}
-                      onChange={(e) => {
-                        setPetitionerPercentage(parseInt(e.target.value));
-                        if (splitFromAgreement) setSplitFromAgreement(false);
-                      }}
-                      className="w-full accent-[var(--portal-primary)]"
-                    />
-                    <div className="flex justify-between text-sm text-muted-foreground mt-1 font-medium">
-                      <span>Petitioner: {petitionerPercentage}%</span>
-                      <span>Respondent: {respondentPercentage}%</span>
-                    </div>
-                  </div>
+                <input
+                  id="expense-split"
+                  type="range"
+                  min="0"
+                  max="100"
+                  step="5"
+                  value={petitionerPercentage}
+                  aria-valuetext={`${petitionerLabel} ${petitionerPercentage}%, ${respondentLabel.toLowerCase()} ${respondentPercentage}%`}
+                  onChange={(e) => {
+                    setPetitionerPercentage(parseInt(e.target.value));
+                    if (splitFromAgreement) setSplitFromAgreement(false);
+                  }}
+                  className="w-full min-h-11 accent-[var(--portal-primary)]"
+                />
+                <div className="flex justify-between text-sm text-muted-foreground mt-1 font-medium" aria-hidden="true">
+                  <span>{petitionerLabel}: {petitionerPercentage}%</span>
+                  <span>{respondentLabel}: {respondentPercentage}%</span>
                 </div>
                 {amount > 0 && (
-                  <div className="flex justify-between text-sm mt-2 p-3 bg-muted rounded-xl border-2 border-border">
-                    <span className="text-foreground font-bold">Petitioner: ${petitionerShare.toFixed(2)}</span>
-                    <span className="text-foreground font-bold">Respondent: ${respondentShare.toFixed(2)}</span>
-                  </div>
+                  <p className="flex flex-wrap justify-between gap-2 text-sm mt-2 p-3 bg-muted rounded-xl border border-border">
+                    <span className="text-foreground font-bold">{petitionerLabel} {petitionerLabel === 'You' ? 'pay' : 'pays'} ${petitionerShare.toFixed(2)}</span>
+                    <span className="text-foreground font-bold">{respondentLabel} {respondentLabel === 'You' ? 'pay' : 'pays'} ${respondentShare.toFixed(2)}</span>
+                  </p>
                 )}
               </div>
 
               {/* Due Date */}
               <div>
-                <label className="block text-sm font-bold text-foreground mb-2" style={{ fontFamily: 'var(--font-serif)' }}>
-                  Due Date
+                <label htmlFor="expense-due-date" className={labelClass}>
+                  Due date
                 </label>
-                <input aria-label="Due Date"
+                <input
+                  id="expense-due-date"
                   type="date"
                   value={dueDate}
                   onChange={(e) => setDueDate(e.target.value)}
-                  className="w-full px-4 py-3 border-2 border-border rounded-xl bg-card text-foreground focus:ring-2 focus:ring-[var(--portal-primary)]/20 focus:border-[var(--portal-primary)] transition-all duration-300"
+                  className={inputClass}
                 />
               </div>
 
               {/* Description */}
               <div>
-                <label className="block text-sm font-bold text-foreground mb-2" style={{ fontFamily: 'var(--font-serif)' }}>
+                <label htmlFor="expense-description" className={labelClass}>
                   Description
                 </label>
-                <textarea aria-label="Description"
+                <textarea
+                  id="expense-description"
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
-                  placeholder="Provide details about this expense..."
+                  placeholder="What the expense is for"
                   rows={3}
-                  className="w-full px-4 py-3 border-2 border-border rounded-xl bg-card text-foreground placeholder:text-muted-foreground resize-none focus:ring-2 focus:ring-[var(--portal-primary)]/20 focus:border-[var(--portal-primary)] transition-all duration-300"
+                  className={`${inputClass} resize-none`}
                   maxLength={2000}
                 />
               </div>
 
               {/* Requirements */}
-              <div className="space-y-3">
-                <label className="block text-sm font-bold text-foreground" style={{ fontFamily: 'var(--font-serif)' }}>
+              <fieldset className="space-y-3">
+                <legend className={labelClass}>
                   Requirements
-                </label>
-                <label className="flex items-center gap-3 cursor-pointer p-3 bg-muted rounded-xl border-2 border-border hover:border-[var(--portal-primary)]/30 transition-all duration-300">
+                </legend>
+                <label className="flex items-center gap-3 cursor-pointer p-3 min-h-11 bg-muted rounded-xl border border-border hover:border-[var(--portal-primary)]/30 transition-colors">
                   <input
                     type="checkbox"
                     checked={verificationRequired}
@@ -536,28 +544,29 @@ function NewExpenseContent() {
                   />
                   <span className="text-sm text-foreground font-medium">Require verification (proof of payment)</span>
                 </label>
-                <label className="flex items-center gap-3 cursor-pointer p-3 bg-muted rounded-xl border-2 border-border hover:border-[var(--portal-primary)]/30 transition-all duration-300">
+                <label className="flex items-center gap-3 cursor-pointer p-3 min-h-11 bg-muted rounded-xl border border-border hover:border-[var(--portal-primary)]/30 transition-colors">
                   <input
                     type="checkbox"
                     checked={receiptRequired}
                     onChange={(e) => setReceiptRequired(e.target.checked)}
                     className="w-5 h-5 rounded border-border accent-[var(--portal-primary)]"
                   />
-                  <span className="text-sm text-foreground font-medium">Require receipt upload</span>
+                  <span className="text-sm text-foreground font-medium">Require a receipt</span>
                 </label>
-              </div>
+              </fieldset>
 
               {/* Attestation */}
               <div className="space-y-3">
-                <label className="flex items-center gap-3 cursor-pointer p-3 bg-muted rounded-xl border-2 border-border hover:border-[var(--portal-primary)]/30 transition-all duration-300">
+                <label className="flex items-center gap-3 cursor-pointer p-3 bg-muted rounded-xl border border-border hover:border-[var(--portal-primary)]/30 transition-colors">
                   <input
                     type="checkbox"
                     checked={includeAttestation}
+                    aria-describedby="expense-attestation-help"
                     onChange={(e) => {
                       setIncludeAttestation(e.target.checked);
                       if (e.target.checked && !attestationText) {
                         setAttestationText(
-                          `I attest that these funds will be used exclusively for: ${title || '[expense title]'} (${categories.find(c => c.value === category)?.label || category}). I understand this is a legal record and commit to providing documentation upon request.`
+                          `I attest that these funds will be used exclusively for: ${title || '[expense title]'} (${categoryLabel || category}). I understand this is a legal record and commit to providing documentation upon request.`
                         );
                       }
                     }}
@@ -565,35 +574,44 @@ function NewExpenseContent() {
                   />
                   <div className="flex-1">
                     <span className="text-sm text-foreground font-bold flex items-center gap-1.5">
-                      <Shield className="h-4 w-4 text-[var(--portal-primary)]" />
-                      Include Attestation (sworn statement)
+                      <Shield className="h-4 w-4 text-[var(--portal-primary)]" aria-hidden="true" />
+                      Include a sworn statement
                     </span>
-                    <p className="text-xs text-muted-foreground mt-0.5">Creates a legal record of your commitment to use funds as stated</p>
+                    <p id="expense-attestation-help" className="text-sm text-muted-foreground mt-0.5">
+                      Adds a signed statement to the record saying how the money will be used.
+                    </p>
                   </div>
                 </label>
                 {includeAttestation && (
-                  <textarea
-                    value={attestationText}
-                    onChange={(e) => setAttestationText(e.target.value)}
-                    placeholder="I attest that these funds will be used for..."
-                    rows={3}
-                    className="w-full px-4 py-3 border-2 border-[var(--portal-primary)]/30 rounded-xl bg-[var(--portal-primary)]/5 text-foreground placeholder:text-muted-foreground resize-none focus:ring-2 focus:ring-[var(--portal-primary)]/20 focus:border-[var(--portal-primary)] transition-all duration-300 text-sm"
-                    maxLength={5000}
-                  />
+                  <div>
+                    <label htmlFor="expense-attestation" className={labelClass}>
+                      Sworn statement
+                    </label>
+                    <textarea
+                      id="expense-attestation"
+                      value={attestationText}
+                      onChange={(e) => setAttestationText(e.target.value)}
+                      placeholder="I attest that these funds will be used for..."
+                      rows={3}
+                      className={`${inputClass} resize-none text-sm`}
+                      maxLength={5000}
+                    />
+                  </div>
                 )}
               </div>
 
               {/* Notes */}
               <div>
-                <label className="block text-sm font-bold text-foreground mb-2" style={{ fontFamily: 'var(--font-serif)' }}>
-                  Notes (optional)
+                <label htmlFor="expense-notes" className={labelClass}>
+                  Notes <span className="font-normal text-muted-foreground">(optional)</span>
                 </label>
-                <textarea aria-label="Notes (optional)"
+                <textarea
+                  id="expense-notes"
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
-                  placeholder="Any additional notes..."
+                  placeholder="Anything the other parent should know"
                   rows={2}
-                  className="w-full px-4 py-3 border-2 border-border rounded-xl bg-card text-foreground placeholder:text-muted-foreground resize-none focus:ring-2 focus:ring-[var(--portal-primary)]/20 focus:border-[var(--portal-primary)] transition-all duration-300"
+                  className={`${inputClass} resize-none`}
                   maxLength={2000}
                 />
               </div>
@@ -602,20 +620,12 @@ function NewExpenseContent() {
 
           {/* Submit */}
           <div className="flex gap-3 mt-6">
-            <button
-              type="button"
-              onClick={() => router.push('/payments')}
-              className="flex-1 px-6 py-3 bg-card border-2 border-border text-foreground rounded-xl font-bold hover:border-[var(--portal-primary)]/30 hover:shadow-lg transition-all duration-300"
-            >
+            <Link href="/payments" className={buttonVariants({ variant: 'outline', className: 'flex-1' })}>
               Cancel
-            </button>
-            <button
-              type="submit"
-              disabled={isSubmitting}
-              className="flex-1 px-6 py-3 bg-gradient-to-r from-[var(--portal-primary)] to-cg-slate text-white rounded-xl font-bold shadow-md hover:shadow-xl transition-all duration-300 hover:scale-[1.02] disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100"
-            >
-              {isSubmitting ? 'Creating...' : 'Create Expense'}
-            </button>
+            </Link>
+            <Button type="submit" disabled={isSubmitting} className="flex-1">
+              {isSubmitting ? 'Adding expense…' : 'Add expense'}
+            </Button>
           </div>
         </form>
       </div>

@@ -2,18 +2,20 @@
 
 import { useEffect, useState } from 'react';
 import { walletAPI, myCircleAPI, ChildWallet, CirclePermission } from '@/lib/api';
+import { Button } from '@/components/ui/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import {
   Gift,
   DollarSign,
   Loader2,
   AlertCircle,
-  CheckCircle,
-  X,
   Heart,
-  MessageSquare,
-  User,
-  Mail,
-  Users
 } from 'lucide-react';
 
 interface ContributeModalProps {
@@ -50,8 +52,8 @@ function getCircleSession(): CircleSession | null {
 
 const PRESET_AMOUNTS = [10, 25, 50, 100];
 const PURPOSES = [
-  { value: 'birthday', label: 'Birthday Gift' },
-  { value: 'holiday', label: 'Holiday Gift' },
+  { value: 'birthday', label: 'Birthday gift' },
+  { value: 'holiday', label: 'Holiday gift' },
   { value: 'savings', label: 'Savings' },
   { value: 'education', label: 'Education' },
   { value: 'other', label: 'Other' },
@@ -64,6 +66,9 @@ function formatCurrency(amount: number): string {
     minimumFractionDigits: 2
   }).format(amount);
 }
+
+const fieldClass =
+  'w-full min-h-11 px-4 py-2.5 bg-card border border-border rounded-xl focus:outline-none focus:ring-2 focus:ring-cg-slate/20 focus:border-cg-slate';
 
 export default function ContributeModal({
   childWallet,
@@ -82,18 +87,16 @@ export default function ContributeModal({
 
   // Circle contact ("grandparent" style) session, if any. When present we show
   // a child picker above the amount field and forward contributor_circle_contact_id.
-  const [circleSession, setCircleSession] = useState<CircleSession | null>(null);
+  // The modal only mounts in the browser after a click, so reading localStorage in the initializer is safe.
+  const [circleSession] = useState<CircleSession | null>(getCircleSession);
   const [allowedChildren, setAllowedChildren] = useState<CirclePermission[]>([]);
   const [selectedChildId, setSelectedChildId] = useState<string>(childWallet.child_id);
-  const [childrenLoading, setChildrenLoading] = useState(false);
+  const [childrenLoading, setChildrenLoading] = useState(() => circleSession !== null);
 
   useEffect(() => {
-    const session = getCircleSession();
-    setCircleSession(session);
-    if (!session) return;
+    if (!circleSession) return;
 
     let cancelled = false;
-    setChildrenLoading(true);
     myCircleAPI
       .getMyPermissions()
       .then((res) => {
@@ -117,7 +120,7 @@ export default function ContributeModal({
     return () => {
       cancelled = true;
     };
-  }, [childWallet.child_id]);
+  }, [circleSession, childWallet.child_id]);
 
   const handleAmountChange = (value: string) => {
     const cleaned = value.replace(/[^0-9.]/g, '');
@@ -133,22 +136,22 @@ export default function ContributeModal({
 
     const numAmount = parseFloat(amount);
     if (isNaN(numAmount) || numAmount <= 0) {
-      setError('Please enter a valid amount');
+      setError('Enter an amount above $0.');
       return;
     }
 
     if (numAmount < 1) {
-      setError('Minimum contribution is $1.00');
+      setError('The smallest gift is $1.00. Enter $1.00 or more.');
       return;
     }
 
     if (isGuest) {
       if (!contributorName.trim()) {
-        setError('Please enter your name');
+        setError('Enter your name so the family knows who the gift is from.');
         return;
       }
       if (!contributorEmail.trim() || !contributorEmail.includes('@')) {
-        setError('Please enter a valid email');
+        setError('Enter an email address like name@example.com for your receipt.');
         return;
       }
     }
@@ -175,111 +178,95 @@ export default function ContributeModal({
       if (onSuccess) {
         setTimeout(onSuccess, 2000);
       }
-    } catch (err: any) {
-      setError(err.message || 'Contribution failed');
+    } catch {
+      setError("We couldn't send this gift. You weren't charged. Try again in a moment.");
     } finally {
       setIsLoading(false);
     }
   };
 
+  const handleOpenChange = (open: boolean) => {
+    if (!open) onClose();
+  };
+
   if (success) {
     return (
-      <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50">
-        <div className="bg-card rounded-2xl shadow-xl max-w-md w-full p-8 text-center">
-          <div className="w-16 h-16 rounded-full bg-cg-slate-subtle flex items-center justify-center mx-auto mb-4">
+      <Dialog open onOpenChange={handleOpenChange}>
+        <DialogContent className="max-w-md text-center">
+          <div aria-hidden="true" className="w-16 h-16 rounded-full bg-cg-slate-subtle flex items-center justify-center mx-auto">
             <Heart className="h-8 w-8 text-cg-slate" />
           </div>
-          <h3 className="text-xl font-semibold text-foreground mb-2">Thank You!</h3>
-          <p className="text-muted-foreground mb-2">
-            Your gift of {formatCurrency(parseFloat(amount))} to {childWallet.child_name} is on its way!
-          </p>
-          <p className="text-sm text-muted-foreground mb-6">
-            A receipt will be sent to your email.
-          </p>
-          <button onClick={onClose} className="cg-btn-primary">
+          <DialogHeader className="sm:text-center">
+            <DialogTitle className="text-xl">Gift sent</DialogTitle>
+            <DialogDescription>
+              Your gift of {formatCurrency(parseFloat(amount))} to {childWallet.child_name} is on its way. A receipt will be sent to your email.
+            </DialogDescription>
+          </DialogHeader>
+          <Button onClick={onClose} className="mx-auto">
             Done
-          </button>
-        </div>
-      </div>
+          </Button>
+        </DialogContent>
+      </Dialog>
     );
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 overflow-y-auto">
-      <div className="bg-card rounded-2xl shadow-xl max-w-md w-full overflow-hidden my-8">
-        {/* Header */}
-        <div className="p-6 border-b border-border bg-cg-slate-subtle dark:bg-foreground/30">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-lg bg-cg-slate-subtle dark:bg-foreground/30 flex items-center justify-center">
-                <Gift className="h-5 w-5 text-cg-slate dark:text-cg-slate-light" />
-              </div>
-              <div>
-                <h2 className="font-semibold text-foreground">Send Money</h2>
-                <p className="text-sm text-muted-foreground">
-                  To {childWallet.child_name}'s Savings
-                </p>
-              </div>
-            </div>
-            <button aria-label="Close"
-              onClick={onClose}
-              className="p-2 hover:bg-cg-slate-subtle dark:hover:bg-foreground/30 rounded-lg transition-colors"
-            >
-              <X className="h-5 w-5 text-muted-foreground" />
-            </button>
-          </div>
-        </div>
+    <Dialog open onOpenChange={handleOpenChange}>
+      <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle>Send money</DialogTitle>
+          <DialogDescription>
+            To {childWallet.child_name}&apos;s savings
+          </DialogDescription>
+        </DialogHeader>
 
-        <form onSubmit={handleSubmit} className="p-6 space-y-5">
+        <form onSubmit={handleSubmit} className="space-y-5">
           {/* Circle-contact child picker */}
           {circleSession && (
             <div>
-              <label className="block text-sm font-medium text-foreground mb-2">
-                <Users className="h-4 w-4 inline mr-1" style={{ color: 'var(--cg-sage)' }} />
-                Which kid?
-              </label>
               {childrenLoading ? (
-                <div className="flex items-center gap-2 px-4 py-2.5 bg-muted/40 border border-border rounded-xl text-sm text-muted-foreground">
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                  Loading children...
-                </div>
+                <>
+                  <p className="block text-sm font-medium text-foreground mb-2">Which child?</p>
+                  <div role="status" className="flex items-center gap-2 px-4 py-2.5 bg-muted/40 border border-border rounded-xl text-sm text-muted-foreground">
+                    <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                    Loading children…
+                  </div>
+                </>
               ) : allowedChildren.length > 0 ? (
-                <select
-                  value={selectedChildId}
-                  onChange={(e) => setSelectedChildId(e.target.value)}
-                  className="w-full px-4 py-2.5 bg-card border border-border rounded-xl focus:outline-none focus:ring-2 focus:border-transparent appearance-none"
-                  style={{
-                    // KidSpace accent focus ring
-                    boxShadow: 'none',
-                  }}
-                  onFocus={(e) => {
-                    e.currentTarget.style.borderColor = 'var(--cg-sage)';
-                    e.currentTarget.style.boxShadow = '0 0 0 2px rgba(61, 170, 138, 0.2)';
-                  }}
-                  onBlur={(e) => {
-                    e.currentTarget.style.borderColor = '';
-                    e.currentTarget.style.boxShadow = 'none';
-                  }}
-                >
-                  {/* Ensure the wallet's child is always selectable, even if the
-                      permissions endpoint returned nothing for them yet. */}
-                  {!allowedChildren.some((p) => p.child_id === childWallet.child_id) && (
-                    <option value={childWallet.child_id}>
-                      {childWallet.child_name}
-                    </option>
-                  )}
-                  {allowedChildren.map((p) => (
-                    <option key={p.child_id} value={p.child_id}>
-                      {p.child_name || 'Child'}
-                    </option>
-                  ))}
-                </select>
+                <>
+                  <label htmlFor="contribute-child" className="block text-sm font-medium text-foreground mb-2">
+                    Which child?
+                  </label>
+                  <select
+                    id="contribute-child"
+                    value={selectedChildId}
+                    onChange={(e) => setSelectedChildId(e.target.value)}
+                    aria-describedby="contribute-child-help"
+                    className={`${fieldClass} appearance-none focus:ring-cg-sage/20 focus:border-cg-sage`}
+                  >
+                    {/* Ensure the wallet's child is always selectable, even if the
+                        permissions endpoint returned nothing for them yet. */}
+                    {!allowedChildren.some((p) => p.child_id === childWallet.child_id) && (
+                      <option value={childWallet.child_id}>
+                        {childWallet.child_name}
+                      </option>
+                    )}
+                    {allowedChildren.map((p) => (
+                      <option key={p.child_id} value={p.child_id}>
+                        {p.child_name || 'Child'}
+                      </option>
+                    ))}
+                  </select>
+                </>
               ) : (
-                <div className="px-4 py-2.5 bg-muted/40 border border-border rounded-xl text-sm text-foreground">
-                  {childWallet.child_name}
-                </div>
+                <>
+                  <p className="block text-sm font-medium text-foreground mb-2">Which child?</p>
+                  <div className="px-4 py-2.5 bg-muted/40 border border-border rounded-xl text-sm text-foreground">
+                    {childWallet.child_name}
+                  </div>
+                </>
               )}
-              <p className="text-xs text-muted-foreground mt-1.5">
+              <p id="contribute-child-help" className="text-sm text-muted-foreground mt-1.5">
                 Your gift will land in this child&apos;s savings.
               </p>
             </div>
@@ -289,29 +276,30 @@ export default function ContributeModal({
           {isGuest && (
             <div className="space-y-4">
               <div>
-                <label className="block text-sm font-medium text-foreground mb-2">
-                  <User className="h-4 w-4 inline mr-1" />
-                  Your Name
+                <label htmlFor="contribute-name" className="block text-sm font-medium text-foreground mb-2">
+                  Your name
                 </label>
                 <input
+                  id="contribute-name"
                   type="text"
+                  autoComplete="name"
                   value={contributorName}
                   onChange={(e) => setContributorName(e.target.value)}
-                  placeholder="Enter your name"
-                  className="w-full px-4 py-2.5 bg-card border border-border rounded-xl focus:outline-none focus:ring-2 focus:ring-cg-slate/20 focus:border-cg-slate"
+                  className={fieldClass}
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-foreground mb-2">
-                  <Mail className="h-4 w-4 inline mr-1" />
-                  Your Email
+                <label htmlFor="contribute-email" className="block text-sm font-medium text-foreground mb-2">
+                  Your email
                 </label>
-                <input autoComplete="email"
+                <input
+                  id="contribute-email"
+                  autoComplete="email"
                   type="email"
                   value={contributorEmail}
                   onChange={(e) => setContributorEmail(e.target.value)}
                   placeholder="you@example.com"
-                  className="w-full px-4 py-2.5 bg-card border border-border rounded-xl focus:outline-none focus:ring-2 focus:ring-cg-slate/20 focus:border-cg-slate"
+                  className={fieldClass}
                 />
               </div>
             </div>
@@ -319,27 +307,29 @@ export default function ContributeModal({
 
           {/* Amount */}
           <div>
-            <label className="block text-sm font-medium text-foreground mb-2">
-              Gift Amount
+            <label htmlFor="contribute-amount" className="block text-sm font-medium text-foreground mb-2">
+              Gift amount in dollars
             </label>
             <div className="relative">
-              <DollarSign className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+              <DollarSign className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" aria-hidden="true" />
               <input
+                id="contribute-amount"
                 type="text"
                 inputMode="decimal"
                 value={amount}
                 onChange={(e) => handleAmountChange(e.target.value)}
                 placeholder="0.00"
-                className="w-full pl-10 pr-4 py-3 text-xl font-mono bg-card border border-border rounded-xl focus:outline-none focus:ring-2 focus:ring-cg-slate/20 focus:border-cg-slate"
+                className={`${fieldClass} pl-10 py-3 text-xl font-mono`}
               />
             </div>
-            <div className="flex gap-2 mt-3">
+            <div className="flex gap-2 mt-3" role="group" aria-label="Quick amounts">
               {PRESET_AMOUNTS.map((preset) => (
                 <button
                   key={preset}
                   type="button"
+                  aria-pressed={amount === preset.toString()}
                   onClick={() => setAmount(preset.toString())}
-                  className={`flex-1 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
+                  className={`flex-1 min-h-11 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
                     amount === preset.toString()
                       ? 'bg-cg-slate text-white'
                       : 'bg-muted text-foreground hover:bg-muted/80'
@@ -353,15 +343,16 @@ export default function ContributeModal({
 
           {/* Purpose */}
           <div>
-            <label className="block text-sm font-medium text-foreground mb-2">
-              Purpose (Optional)
+            <label htmlFor="contribute-purpose" className="block text-sm font-medium text-foreground mb-2">
+              Purpose <span className="text-muted-foreground">(optional)</span>
             </label>
-            <select aria-label="Purpose (Optional)"
+            <select
+              id="contribute-purpose"
               value={purpose}
               onChange={(e) => setPurpose(e.target.value)}
-              className="w-full px-4 py-2.5 bg-card border border-border rounded-xl focus:outline-none focus:ring-2 focus:ring-cg-slate/20 focus:border-cg-slate appearance-none"
+              className={`${fieldClass} appearance-none`}
             >
-              <option value="">Select a purpose...</option>
+              <option value="">Choose a purpose</option>
               {PURPOSES.map((p) => (
                 <option key={p.value} value={p.value}>{p.label}</option>
               ))}
@@ -370,57 +361,59 @@ export default function ContributeModal({
 
           {/* Message */}
           <div>
-            <label className="block text-sm font-medium text-foreground mb-2">
-              <MessageSquare className="h-4 w-4 inline mr-1" />
-              Personal Message (Optional)
+            <label htmlFor="contribute-message" className="block text-sm font-medium text-foreground mb-2">
+              Personal message <span className="text-muted-foreground">(optional)</span>
             </label>
             <textarea
+              id="contribute-message"
               value={message}
               onChange={(e) => setMessage(e.target.value)}
-              placeholder="Write a message for the child..."
+              placeholder="Write a message for the child"
               rows={3}
-              className="w-full px-4 py-2.5 bg-card border border-border rounded-xl focus:outline-none focus:ring-2 focus:ring-cg-slate/20 focus:border-cg-slate resize-none"
+              className={`${fieldClass} resize-none`}
             />
           </div>
 
           {/* Error */}
           {error && (
             <div role="alert" className="flex items-center gap-3 p-4 bg-cg-error-subtle border border-cg-error/20 rounded-xl">
-              <AlertCircle className="h-5 w-5 text-cg-error flex-shrink-0" />
-              <p className="text-sm text-cg-error">{error}</p>
+              <AlertCircle className="h-5 w-5 text-cg-error flex-shrink-0" aria-hidden="true" />
+              <p className="text-sm text-cg-error-dark">{error}</p>
             </div>
           )}
 
           {/* Actions */}
           <div className="flex gap-3 pt-2">
-            <button
+            <Button
               type="button"
+              variant="outline"
               onClick={onClose}
-              className="cg-btn-secondary flex-1"
+              className="flex-1"
               disabled={isLoading}
             >
               Cancel
-            </button>
-            <button
+            </Button>
+            <Button
               type="submit"
-              className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-cg-slate text-white rounded-xl font-medium hover:bg-cg-slate-dark transition-colors disabled:opacity-50"
+              variant="secondary"
+              className="flex-1"
               disabled={isLoading || !amount}
             >
               {isLoading ? (
                 <>
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                  Processing...
+                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                  Sending gift…
                 </>
               ) : (
                 <>
-                  <Gift className="h-4 w-4" />
-                  Send {amount ? formatCurrency(parseFloat(amount)) : 'Gift'}
+                  <Gift className="h-4 w-4" aria-hidden="true" />
+                  Send {amount ? formatCurrency(parseFloat(amount)) : 'gift'}
                 </>
               )}
-            </button>
+            </Button>
           </div>
         </form>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 }

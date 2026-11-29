@@ -2,7 +2,7 @@
 
 /**
  * Parent inbox for persistent parent ↔ child async messages.
- * Wave 1 A1. This is distinct from /messages (parent ↔ co-parent chat).
+ * Wave 1 A1. This is distinct from /messages (chat between the two parents).
  */
 
 import { useEffect, useState } from 'react';
@@ -12,6 +12,7 @@ import { ArrowLeft, MessageSquare, Shield, Users } from 'lucide-react';
 
 import { ProtectedRoute } from '@/components/protected-route';
 import { Navigation } from '@/components/navigation';
+import { buttonVariants } from '@/components/ui/button';
 import {
   familyMessagingAPI,
   getImageUrl,
@@ -37,19 +38,19 @@ function ThreadCard({ thread }: { thread: ParentChildThreadSummary }) {
   return (
     <Link
       href={`/messages/child/${thread.child_id}`}
-      className="flex items-center gap-4 p-4 rounded-2xl bg-card border-2 border-border hover:border-[var(--portal-primary)] hover:bg-[var(--portal-primary)]/5 transition-all duration-200 shadow-sm hover:shadow-md"
+      className="flex items-center gap-4 p-4 rounded-2xl bg-card border border-border hover:border-[var(--portal-primary)] hover:bg-[var(--portal-primary)]/5 transition-colors"
     >
-      <div className="relative w-14 h-14 rounded-full overflow-hidden bg-gradient-to-br from-[var(--portal-primary)]/20 to-[var(--portal-primary)]/10 flex items-center justify-center flex-shrink-0 shadow-sm">
+      <div aria-hidden="true" className="relative w-14 h-14 rounded-full overflow-hidden bg-cg-sage-subtle flex items-center justify-center flex-shrink-0">
         {avatar ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={avatar} alt={thread.child_name} className="w-full h-full object-cover" />
+          <img src={avatar} alt="" className="w-full h-full object-cover" />
         ) : (
           <span className="text-xl font-bold text-[var(--portal-primary)]">
             {thread.child_name.charAt(0).toUpperCase()}
           </span>
         )}
         {thread.unread_count > 0 && (
-          <span className="absolute -top-1 -right-1 min-w-[22px] h-[22px] px-1.5 rounded-full bg-cg-error text-white text-xs font-bold flex items-center justify-center shadow-md">
+          <span className="absolute -top-1 -right-1 min-w-[22px] h-[22px] px-1.5 rounded-full bg-cg-error text-white text-xs font-bold flex items-center justify-center">
             {thread.unread_count > 99 ? '99+' : thread.unread_count}
           </span>
         )}
@@ -57,8 +58,13 @@ function ThreadCard({ thread }: { thread: ParentChildThreadSummary }) {
 
       <div className="flex-1 min-w-0">
         <div className="flex items-center justify-between gap-2">
-          <p className="font-bold text-foreground truncate">{thread.child_name}</p>
-          <span className="text-xs text-muted-foreground flex-shrink-0">
+          <p className="font-bold text-foreground truncate">
+            {thread.child_name}
+            {thread.unread_count > 0 && (
+              <span className="sr-only">, {thread.unread_count} unread</span>
+            )}
+          </p>
+          <span className="text-sm text-muted-foreground flex-shrink-0">
             {formatRelative(thread.last_message_at)}
           </span>
         </div>
@@ -69,7 +75,7 @@ function ThreadCard({ thread }: { thread: ParentChildThreadSummary }) {
               : 'text-muted-foreground'
           }`}
         >
-          {thread.last_message_preview || 'Say hi — no messages yet.'}
+          {thread.last_message_preview || 'No messages yet. Say hi.'}
         </p>
       </div>
     </Link>
@@ -86,11 +92,10 @@ function ParentChildInboxContent() {
     let cancelled = false;
     (async () => {
       try {
-        setLoading(true);
         const data = await familyMessagingAPI.listThreads();
         if (!cancelled) setThreads(data.items);
-      } catch (err: any) {
-        if (!cancelled) setError(err?.message || 'Failed to load messages');
+      } catch {
+        if (!cancelled) setError("We couldn't load your kids' messages. Check your connection and try again.");
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -106,16 +111,15 @@ function ParentChildInboxContent() {
       <main className="flex-1 max-w-3xl w-full mx-auto p-4 sm:p-6 pb-24 lg:pb-6">
         <div className="flex items-center gap-3 mb-6">
           <button
+            type="button"
             onClick={() => router.back()}
-            className="p-2 -ml-2 rounded-xl hover:bg-muted transition-all"
-            aria-label="Back"
+            className="inline-flex h-11 w-11 items-center justify-center -ml-2 rounded-xl hover:bg-muted transition-colors"
+            aria-label="Go back"
           >
-            <ArrowLeft className="h-5 w-5 text-muted-foreground" />
+            <ArrowLeft className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
           </button>
           <div className="flex items-center gap-3 flex-1">
-            <div className="p-2 bg-[var(--portal-primary)]/10 rounded-xl">
-              <MessageSquare className="h-5 w-5 text-[var(--portal-primary)]" />
-            </div>
+            <MessageSquare className="h-5 w-5 text-[var(--portal-primary)]" aria-hidden="true" />
             <div>
               <h1
                 className="text-2xl font-bold text-foreground"
@@ -123,24 +127,25 @@ function ParentChildInboxContent() {
               >
                 Messages with your kids
               </h1>
-              <p className="text-xs text-muted-foreground font-medium flex items-center gap-1.5 mt-0.5">
-                <Shield className="w-3 h-3" /> ARIA-protected
+              <p className="text-sm text-muted-foreground font-medium flex items-center gap-1.5 mt-0.5">
+                <Shield className="w-3.5 h-3.5" aria-hidden="true" /> ARIA checks these messages
               </p>
             </div>
           </div>
         </div>
 
         {loading ? (
-          <div className="flex items-center justify-center py-16">
-            <div className="w-10 h-10 border-3 border-[var(--portal-primary)]/20 border-t-[var(--portal-primary)] rounded-full animate-spin" />
+          <div className="flex items-center justify-center py-16" role="status">
+            <div aria-hidden="true" className="w-10 h-10 border-3 border-[var(--portal-primary)]/20 border-t-[var(--portal-primary)] rounded-full animate-spin" />
+            <span className="sr-only">Loading your kids&apos; messages…</span>
           </div>
         ) : error ? (
-          <div className="p-4 rounded-xl bg-cg-error-subtle border-2 border-cg-error-subtle text-sm text-cg-error-dark">
+          <div role="alert" className="p-4 rounded-xl bg-cg-error-subtle border border-cg-error/20 text-sm text-cg-error-dark">
             {error}
           </div>
         ) : threads.length === 0 ? (
           <div className="text-center py-16 px-4">
-            <div className="w-20 h-20 mx-auto rounded-full bg-[var(--portal-primary)]/10 flex items-center justify-center mb-4">
+            <div aria-hidden="true" className="w-20 h-20 mx-auto rounded-full bg-[var(--portal-primary)]/10 flex items-center justify-center mb-4">
               <Users className="h-10 w-10 text-[var(--portal-primary)]" />
             </div>
             <h2
@@ -149,16 +154,21 @@ function ParentChildInboxContent() {
             >
               No children yet
             </h2>
-            <p className="text-sm text-muted-foreground max-w-md mx-auto">
-              Add a child to your family file to start sending messages.
+            <p className="text-sm text-muted-foreground max-w-md mx-auto mb-4">
+              Each child in your family file gets a message thread here. Add a child to start.
             </p>
+            <Link href="/family-files" className={buttonVariants({ size: 'sm' })}>
+              Go to family files
+            </Link>
           </div>
         ) : (
-          <div className="space-y-3">
+          <ul className="space-y-3">
             {threads.map((thread) => (
-              <ThreadCard key={thread.child_id} thread={thread} />
+              <li key={thread.child_id}>
+                <ThreadCard thread={thread} />
+              </li>
             ))}
-          </div>
+          </ul>
         )}
       </main>
     </div>
