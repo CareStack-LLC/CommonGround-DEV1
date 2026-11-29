@@ -179,6 +179,7 @@ from app.models.reward import Reward, RewardRedemption, RedemptionStatus
 from app.models.child_support_payment_log import ChildSupportPaymentLog
 from app.models.recurring_parent_card import RecurringParentCard
 from app.models.stripe_webhook_event import StripeWebhookEvent
+from app.models.family_feature_flag import FamilyFeatureFlag
 from app.models.subscription import (
     SubscriptionPlan,
     GrantCode,
@@ -478,6 +479,7 @@ __all__ = [
     "RecurringParentCard",
     # Stripe webhook idempotency (Wave 4-Alt)
     "StripeWebhookEvent",
+    "FamilyFeatureFlag",
     # Subscription System (GTM)
     "SubscriptionPlan",
     "GrantCode",

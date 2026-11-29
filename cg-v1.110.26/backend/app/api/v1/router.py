@@ -8,6 +8,7 @@ from app.core.security import require_parent_user
 from app.api.v1.endpoints import (
     admin,
     admin_cleanup,
+    admin_family_flags,
     admin_leads,
     admin_inbox,
     admin_sales,
@@ -339,4 +340,11 @@ api_router.include_router(
     admin_cleanup.router,
     prefix="/admin/cleanup",
     tags=["Admin Maintenance"],
+)
+
+# Per-family feature flags (staged rollout of schedule/handoff/supervision changes)
+api_router.include_router(
+    admin_family_flags.router,
+    prefix="/admin/family-flags",
+    tags=["Admin Feature Flags"],
 )
