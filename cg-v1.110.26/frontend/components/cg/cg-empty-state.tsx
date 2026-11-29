@@ -2,7 +2,13 @@
 
 import * as React from 'react';
 import { cn } from '@/lib/utils';
+import Link from 'next/link';
 import { CGButton } from './cg-button';
+
+const linkPrimary =
+  'inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full bg-cg-sage px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-cg-sage-dark focus:outline-none focus:ring-2 focus:ring-cg-sage focus:ring-offset-2';
+const linkGhost =
+  'inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full px-5 py-2.5 text-sm font-medium text-cg-sage transition-colors hover:bg-cg-sage-subtle focus:outline-none focus:ring-2 focus:ring-cg-sage focus:ring-offset-2';
 
 /* =============================================================================
    CGEmptyState - Empty state placeholder
@@ -58,8 +64,9 @@ export function CGEmptyState({
     >
       {/* Icon */}
       <div
+        aria-hidden="true"
         className={cn(
-          'rounded-2xl bg-muted flex items-center justify-center text-muted-foreground mb-4',
+          'flex items-center justify-center text-muted-foreground mb-4',
           iconSizes[size]
         )}
       >
@@ -77,24 +84,25 @@ export function CGEmptyState({
       {/* Actions */}
       {(action || secondaryAction) && (
         <div className="flex items-center gap-3">
-          {action && (
-            <CGButton
-              variant="primary"
-              onClick={action.onClick}
-              {...(action.href && { as: 'a', href: action.href })}
-            >
+          {/* CGButton always renders a <button>, so href actions need a real link to navigate. */}
+          {action && (action.href ? (
+            <Link href={action.href} className={linkPrimary}>
+              {action.label}
+            </Link>
+          ) : (
+            <CGButton type="button" variant="primary" onClick={action.onClick}>
               {action.label}
             </CGButton>
-          )}
-          {secondaryAction && (
-            <CGButton
-              variant="ghost"
-              onClick={secondaryAction.onClick}
-              {...(secondaryAction.href && { as: 'a', href: secondaryAction.href })}
-            >
+          ))}
+          {secondaryAction && (secondaryAction.href ? (
+            <Link href={secondaryAction.href} className={linkGhost}>
+              {secondaryAction.label}
+            </Link>
+          ) : (
+            <CGButton type="button" variant="ghost" onClick={secondaryAction.onClick}>
               {secondaryAction.label}
             </CGButton>
-          )}
+          ))}
         </div>
       )}
     </div>

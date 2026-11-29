@@ -58,9 +58,10 @@ export function CGBottomNav({ items, familyFileId, className }: CGBottomNavProps
 
   return (
     <nav
+      aria-label="Main"
       className={cn(
         'fixed bottom-0 left-0 right-0 z-50',
-        'bg-card/95 backdrop-blur-lg border-t border-border/50',
+        'bg-card border-t border-border',
         'safe-area-bottom',
         className
       )}
@@ -76,19 +77,21 @@ export function CGBottomNav({ items, familyFileId, className }: CGBottomNavProps
             <Link
               key={item.href}
               href={item.href}
+              aria-current={isActive ? 'page' : undefined}
               className={cn(
-                'flex flex-col items-center gap-1 px-3 py-2 rounded-xl transition-all duration-200',
-                'min-w-[64px]',
+                'flex flex-col items-center gap-1 px-3 py-2 rounded-xl transition-colors duration-200',
+                'min-w-[64px] min-h-[44px]',
                 isActive
                   ? 'text-cg-sage bg-cg-sage-subtle'
                   : 'text-muted-foreground hover:text-foreground hover:bg-muted/50'
               )}
             >
               <div className="relative">
-                <Icon className="h-5 w-5" />
-                {item.badge && item.badge > 0 && (
-                  <span className="absolute -top-1 -right-1 w-4 h-4 bg-cg-error text-white text-[10px] font-bold rounded-full flex items-center justify-center">
+                <Icon className="h-5 w-5" aria-hidden="true" />
+                {item.badge !== undefined && item.badge > 0 && (
+                  <span className="absolute -top-1.5 -right-2 min-w-5 h-5 px-1 bg-cg-error text-white text-xs font-bold rounded-full flex items-center justify-center">
                     {item.badge > 9 ? '9+' : item.badge}
+                    <span className="sr-only"> new</span>
                   </span>
                 )}
               </div>
@@ -139,9 +142,10 @@ export function CGChildBottomNav({ items, className }: CGChildBottomNavProps) {
 
   return (
     <nav
+      aria-label="Main"
       className={cn(
         'fixed bottom-0 left-0 right-0 z-50',
-        'bg-white/95 backdrop-blur-lg border-t-4 border-cg-slate-subtle',
+        'bg-card border-t-4 border-cg-slate-subtle',
         'safe-area-bottom',
         className
       )}
@@ -154,14 +158,16 @@ export function CGChildBottomNav({ items, className }: CGChildBottomNavProps) {
             <Link
               key={item.href}
               href={item.href}
+              aria-current={isActive ? 'page' : undefined}
               className={cn(
-                'flex flex-col items-center gap-1 px-4 py-2 rounded-2xl transition-all duration-200',
+                'flex flex-col items-center gap-1 px-4 py-2 min-h-[64px] min-w-[64px] rounded-2xl transition-colors duration-200',
                 isActive
                   ? colorClasses[item.color]
-                  : 'text-gray-400 hover:text-gray-600'
+                  : 'text-muted-foreground hover:text-foreground'
               )}
             >
-              <span className="text-2xl">{item.emoji}</span>
+              {/* KidSpace pairs each label with a picture; the emoji is decorative. */}
+              <span className="text-2xl" aria-hidden="true">{item.emoji}</span>
               <span className="text-xs font-bold">{item.label}</span>
             </Link>
           );

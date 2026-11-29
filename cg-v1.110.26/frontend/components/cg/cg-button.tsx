@@ -33,19 +33,19 @@ const CGButton = React.forwardRef<HTMLButtonElement, CGButtonProps>(
     ref
   ) => {
     const baseClasses =
-      'inline-flex items-center justify-center gap-2 font-medium transition-all duration-200 ease-out focus:outline-none focus:ring-2 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed active:scale-[0.98]';
+      'inline-flex items-center justify-center gap-2 font-medium min-h-[44px] transition-colors duration-200 ease-out focus:outline-none focus:ring-2 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed';
 
     const variantClasses = {
       primary:
-        'bg-cg-sage text-white hover:bg-cg-sage-light focus:ring-cg-sage shadow-sm hover:shadow-md',
+        'bg-cg-sage text-white hover:bg-cg-sage-dark focus:ring-cg-sage',
       secondary:
-        'bg-transparent border-2 border-cg-sage text-cg-sage hover:bg-cg-sage hover:text-white focus:ring-cg-sage',
+        'bg-transparent border-2 border-cg-sage text-cg-sage hover:bg-cg-sage-subtle focus:ring-cg-sage',
       ghost:
         'bg-transparent text-cg-sage hover:bg-cg-sage-subtle focus:ring-cg-sage',
       danger:
-        'bg-cg-error text-white hover:bg-cg-error/90 focus:ring-cg-error/50',
+        'bg-cg-error text-white hover:bg-cg-error-dark focus:ring-cg-error/50',
       slate:
-        'bg-cg-slate text-white hover:bg-cg-slate-light focus:ring-cg-slate/50 shadow-sm hover:shadow-md',
+        'bg-cg-slate text-white hover:bg-cg-slate-dark focus:ring-cg-slate/50',
     };
 
     const sizeClasses = {
@@ -65,15 +65,19 @@ const CGButton = React.forwardRef<HTMLButtonElement, CGButtonProps>(
           className
         )}
         disabled={disabled || isLoading}
+        aria-busy={isLoading || undefined}
         {...props}
       >
         {isLoading ? (
-          <Loader2 className="h-4 w-4 animate-spin" />
+          <>
+            <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+            <span className="sr-only">Working…</span>
+          </>
         ) : (
           <>
-            {leftIcon && <span className="flex-shrink-0">{leftIcon}</span>}
+            {leftIcon && <span className="flex-shrink-0" aria-hidden="true">{leftIcon}</span>}
             {children}
-            {rightIcon && <span className="flex-shrink-0">{rightIcon}</span>}
+            {rightIcon && <span className="flex-shrink-0" aria-hidden="true">{rightIcon}</span>}
           </>
         )}
       </button>
