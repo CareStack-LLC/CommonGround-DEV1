@@ -6,6 +6,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { ChevronLeft, ChevronRight, Plus } from 'lucide-react';
+import type { SectionProps } from './_section-template';
 
 interface Child {
   full_name: string;
@@ -18,19 +19,12 @@ interface Child {
   medications: string;
 }
 
-interface ChildrenInfoSectionProps {
-  data: any;
-  onSave: (data: any) => Promise<void>;
-  onNext: () => void;
-  onPrevious: () => void;
-  isFirst: boolean;
-  isLast: boolean;
-}
+type ChildrenInfoSectionProps = SectionProps;
 
 export function ChildrenInfoSection({ data, onSave, onNext, onPrevious }: ChildrenInfoSectionProps) {
   const [children, setChildren] = useState<Child[]>(
-    data.children && data.children.length > 0
-      ? data.children
+    Array.isArray(data.children) && data.children.length > 0
+      ? (data.children as Child[])
       : [{
           full_name: '',
           nickname: '',
@@ -91,10 +85,10 @@ export function ChildrenInfoSection({ data, onSave, onNext, onPrevious }: Childr
     <Card>
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
-          <span className="flex items-center justify-center w-8 h-8 rounded-full bg-primary/10 text-primary text-sm font-bold">
+          <span aria-hidden="true" className="flex items-center justify-center w-8 h-8 rounded-full bg-primary/10 text-primary text-sm font-bold">
             3
           </span>
-          Children Information
+          Children
         </CardTitle>
         <CardDescription>
           Tell us about each child covered by this agreement.
@@ -114,14 +108,14 @@ export function ChildrenInfoSection({ data, onSave, onNext, onPrevious }: Childr
                   onClick={() => removeChild(index)}
                   className="text-destructive hover:text-destructive hover:bg-destructive/10"
                 >
-                  Remove
+                  Remove child {index + 1}
                 </Button>
               )}
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="md:col-span-2">
-                <Label htmlFor={`child_${index}_name`}>Full Legal Name *</Label>
+                <Label htmlFor={`child_${index}_name`}>Full legal name *</Label>
                 <Input
                   id={`child_${index}_name`}
                   value={child.full_name}
@@ -132,7 +126,7 @@ export function ChildrenInfoSection({ data, onSave, onNext, onPrevious }: Childr
               </div>
 
               <div>
-                <Label htmlFor={`child_${index}_nickname`}>Nickname (Optional)</Label>
+                <Label htmlFor={`child_${index}_nickname`}>Nickname (optional)</Label>
                 <Input
                   id={`child_${index}_nickname`}
                   value={child.nickname}
@@ -142,7 +136,7 @@ export function ChildrenInfoSection({ data, onSave, onNext, onPrevious }: Childr
               </div>
 
               <div>
-                <Label htmlFor={`child_${index}_dob`}>Date of Birth *</Label>
+                <Label htmlFor={`child_${index}_dob`}>Date of birth *</Label>
                 <Input
                   id={`child_${index}_dob`}
                   type="date"
@@ -153,7 +147,7 @@ export function ChildrenInfoSection({ data, onSave, onNext, onPrevious }: Childr
               </div>
 
               <div>
-                <Label htmlFor={`child_${index}_school`}>School (Optional)</Label>
+                <Label htmlFor={`child_${index}_school`}>School (optional)</Label>
                 <Input
                   id={`child_${index}_school`}
                   value={child.school}
@@ -163,7 +157,7 @@ export function ChildrenInfoSection({ data, onSave, onNext, onPrevious }: Childr
               </div>
 
               <div>
-                <Label htmlFor={`child_${index}_grade`}>Grade (Optional)</Label>
+                <Label htmlFor={`child_${index}_grade`}>Grade (optional)</Label>
                 <Input
                   id={`child_${index}_grade`}
                   value={child.grade}
@@ -174,7 +168,7 @@ export function ChildrenInfoSection({ data, onSave, onNext, onPrevious }: Childr
 
               <div className="md:col-span-2">
                 <Label htmlFor={`child_${index}_special_needs`}>
-                  Special Needs or Considerations (Optional)
+                  Special needs or considerations (optional)
                 </Label>
                 <Input
                   id={`child_${index}_special_needs`}
@@ -185,7 +179,7 @@ export function ChildrenInfoSection({ data, onSave, onNext, onPrevious }: Childr
               </div>
 
               <div>
-                <Label htmlFor={`child_${index}_allergies`}>Allergies (Optional)</Label>
+                <Label htmlFor={`child_${index}_allergies`}>Allergies (optional)</Label>
                 <Input
                   id={`child_${index}_allergies`}
                   value={child.allergies}
@@ -196,7 +190,7 @@ export function ChildrenInfoSection({ data, onSave, onNext, onPrevious }: Childr
 
               <div>
                 <Label htmlFor={`child_${index}_medications`}>
-                  Current Medications (Optional)
+                  Current medications (optional)
                 </Label>
                 <Input
                   id={`child_${index}_medications`}
@@ -215,12 +209,12 @@ export function ChildrenInfoSection({ data, onSave, onNext, onPrevious }: Childr
           onClick={addChild}
           className="w-full border-dashed"
         >
-          <Plus className="w-4 h-4 mr-2" />
-          Add Another Child
+          <Plus className="w-4 h-4 mr-2" aria-hidden="true" />
+          Add another child
         </Button>
 
         <div className="bg-primary/5 border border-primary/20 rounded-lg p-4">
-          <h4 className="text-sm font-medium text-foreground mb-2">Why We Need This</h4>
+          <h4 className="text-sm font-medium text-foreground mb-2">Why we ask</h4>
           <p className="text-sm text-muted-foreground">
             Child information helps ensure the agreement is specific and clear. Medical and educational details are especially important for emergencies and decision-making.
           </p>
@@ -228,15 +222,15 @@ export function ChildrenInfoSection({ data, onSave, onNext, onPrevious }: Childr
 
         <div className="flex justify-between items-center pt-4 border-t border-border">
           <Button variant="outline" onClick={onPrevious}>
-            <ChevronLeft className="w-4 h-4 mr-2" />
+            <ChevronLeft className="w-4 h-4 mr-2" aria-hidden="true" />
             Previous
           </Button>
           <Button
             onClick={handleSaveAndNext}
             disabled={!isValid || isSaving}
           >
-            {isSaving ? 'Saving...' : 'Save & Continue'}
-            <ChevronRight className="w-4 h-4 ml-2" />
+            {isSaving ? 'Saving…' : 'Save and continue'}
+            <ChevronRight className="w-4 h-4 ml-2" aria-hidden="true" />
           </Button>
         </div>
       </CardContent>

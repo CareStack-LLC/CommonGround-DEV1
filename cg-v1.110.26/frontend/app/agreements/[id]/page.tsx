@@ -1,9 +1,8 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import Link from 'next/link';
-import ReactMarkdown from 'react-markdown';
+import ReactMarkdown, { type Components } from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { useAuth } from '@/lib/auth-context';
 import { agreementsAPI, Agreement, AgreementSection, AgreementQuickSummary } from '@/lib/api';
@@ -46,10 +45,73 @@ import {
   Layers,
   Users,
   Heart,
+  ClipboardList,
+  Zap,
+  BarChart3,
+  MapPin,
+  Gift,
+  Repeat,
+  ArrowLeftRight,
+  DollarSign,
+  Check,
+  X,
 } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import { useFeatureGate } from '@/hooks/use-feature-gate';
 import { TierBadge } from '@/components/tier-badge';
 import { ApprovalDisclaimerModal } from '@/components/approval-disclaimer-modal';
+
+/* =============================================================================
+   TYPES
+   ============================================================================= */
+
+interface ActivationItem {
+  title: string;
+  type: 'exchange' | 'holiday' | 'activity' | 'custody_exchange' | 'obligation_template' | string;
+  status: string;
+  amount?: number | string | null;
+}
+
+interface ActivationSummary {
+  summary: {
+    custody_exchanges: number;
+    holiday_events: number;
+    activity_events: number;
+    obligation_templates: number;
+  };
+  items: ActivationItem[];
+}
+
+interface AgreementCompliance {
+  overall_score: number;
+  status?: string;
+  exchange_compliance: {
+    completed: number;
+    missed: number;
+    on_time_rate: number;
+    completion_rate: number;
+  };
+  financial_compliance: {
+    funded: number;
+    total_obligations: number;
+    completion_rate: number;
+  };
+}
+
+type ConfirmAction = 'delete' | 'deactivate' | 'propose' | null;
+
+function formatDollars(amount: number | string): string {
+  const n = Math.abs(Number(amount) || 0);
+  return n.toLocaleString('en-US', { style: 'currency', currency: 'USD' });
+}
 
 /* =============================================================================
    HELPER FUNCTIONS
@@ -223,7 +285,7 @@ function formatSectionSummary(section: AgreementSection): string | null {
         const parts = [];
         if (dr.first_step) parts.push(`First: ${dr.first_step}`);
         if (dr.mediation_required === 'Yes') parts.push('Mediation required');
-        if (dr.steps) parts.push(dr.steps.map((s: any) => s.method || s).join(' → '));
+        if (dr.steps) parts.push(dr.steps.map((s: { method?: string } | string) => (typeof s === 'string' ? s : s.method || '')).join(' → '));
         return parts.length > 0 ? parts.join(' • ') : 'Dispute resolution process defined';
       }
 
@@ -284,10 +346,10 @@ function getStatusLabel(status: string): string {
   const map: Record<string, string> = {
     active: 'Active',
     approved: 'Approved',
-    pending_approval: 'Pending Approval',
+    pending_approval: 'Waiting for approval',
     draft: 'Draft',
     inactive: 'Inactive',
-    rejected: 'Rejected',
+    rejected: 'Not approved',
   };
   return map[status] || status;
 }
@@ -311,7 +373,7 @@ function ApprovalTracker({
             approvedByA ? 'bg-cg-success text-white' : 'bg-muted text-muted-foreground'
           }`}
         >
-          {approvedByA ? <CheckCircle className="h-4 w-4" /> : <span className="text-xs font-medium">A</span>}
+          {approvedByA ? <CheckCircle className="h-4 w-4" aria-hidden="true" /> : <span className="text-xs font-medium" aria-hidden="true">A</span>}
         </div>
         <div className="flex-1">
           <span className={`text-sm ${approvedByA ? 'text-cg-success font-medium' : 'text-muted-foreground'}`}>
@@ -328,7 +390,7 @@ function ApprovalTracker({
             approvedByB ? 'bg-cg-success text-white' : 'bg-muted text-muted-foreground'
           }`}
         >
-          {approvedByB ? <CheckCircle className="h-4 w-4" /> : <span className="text-xs font-medium">B</span>}
+          {approvedByB ? <CheckCircle className="h-4 w-4" aria-hidden="true" /> : <span className="text-xs font-medium" aria-hidden="true">B</span>}
         </div>
         <div className="flex-1">
           <span className={`text-sm ${approvedByB ? 'text-cg-success font-medium' : 'text-muted-foreground'}`}>
@@ -358,6 +420,7 @@ function AgreementSectionCard({
 }) {
   const [isExpanded, setIsExpanded] = useState(defaultExpanded);
   const summary = formatSectionSummary(section);
+  const contentId = `agreement-section-${section.id}`;
 
   return (
     <div
@@ -369,14 +432,19 @@ function AgreementSectionCard({
     >
       {/* Clickable header row */}
       <button
+        type="button"
         onClick={() => setIsExpanded(!isExpanded)}
+        aria-expanded={isExpanded}
+        aria-controls={contentId}
         className="w-full p-4 sm:p-5 text-left hover:bg-muted/20 transition-colors"
       >
         <div className="flex items-center gap-3 sm:gap-4">
           {/* Paragraph Number */}
           <div className="flex-shrink-0 w-8 h-8 sm:w-10 sm:h-10 rounded-lg bg-cg-sand flex items-center justify-center">
-            <span className="font-mono text-xs sm:text-sm font-semibold text-muted-foreground">
-              §{sectionIndex}
+            <span className="font-mono text-sm font-semibold text-muted-foreground">
+              <span className="sr-only">Section </span>
+              <span aria-hidden="true">§</span>
+              {sectionIndex}
             </span>
           </div>
 
@@ -389,7 +457,7 @@ function AgreementSectionCard({
               {section.section_title}
             </h3>
             {section.is_required && !isExpanded && (
-              <span className="text-xs text-cg-amber font-medium">Required</span>
+              <span className="text-sm text-cg-amber font-medium">Required</span>
             )}
           </div>
 
@@ -402,24 +470,21 @@ function AgreementSectionCard({
               {section.is_completed ? 'Complete' : 'Incomplete'}
             </CGBadge>
             {isExpanded ? (
-              <ChevronUp className="h-4 w-4 text-muted-foreground" />
+              <ChevronUp className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
             ) : (
-              <ChevronDown className="h-4 w-4 text-muted-foreground" />
+              <ChevronDown className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
             )}
           </div>
         </div>
       </button>
 
-      {/* Expandable content */}
-      <div
-        className={`overflow-hidden transition-all duration-200 ${
-          isExpanded ? 'max-h-[2000px] opacity-100' : 'max-h-0 opacity-0'
-        }`}
-      >
+      {/* Expandable content — unmounted when collapsed so hidden controls can't take focus */}
+      {isExpanded && (
+      <div id={contentId}>
         <div className="px-4 sm:px-5 pb-4 sm:pb-5 pt-0">
           <div className="pl-11 sm:pl-14">
             {section.is_required && (
-              <span className="text-xs text-cg-amber font-medium mb-2 inline-block">Required</span>
+              <span className="text-sm text-cg-amber font-medium mb-2 inline-block">Required</span>
             )}
 
             {summary && (
@@ -429,8 +494,8 @@ function AgreementSectionCard({
             )}
 
             {!section.content && !section.structured_data && !section.is_completed && (
-              <p className="text-sm text-muted-foreground/60 italic">
-                This section has not been completed yet.
+              <p className="text-sm text-muted-foreground italic">
+                This section isn&apos;t filled in yet.
               </p>
             )}
 
@@ -438,19 +503,20 @@ function AgreementSectionCard({
               <CGButton
                 variant="ghost"
                 size="sm"
-                leftIcon={<Pencil className="h-3.5 w-3.5" />}
+                leftIcon={<Pencil className="h-3.5 w-3.5" aria-hidden="true" />}
                 onClick={(e) => {
                   e.stopPropagation();
                   onEdit();
                 }}
-                className="mt-3"
+                className="mt-3 min-h-11"
               >
-                Edit Section
+                Edit section
               </CGButton>
             )}
           </div>
         </div>
       </div>
+      )}
     </div>
   );
 }
@@ -459,44 +525,44 @@ function AgreementSectionCard({
    MARKDOWN COMPONENTS (for summary rendering)
    ============================================================================= */
 
-const markdownComponents = {
-  table: ({ node, ...props }: any) => (
+const markdownComponents: Components = {
+  table: ({ node: _node, ...props }) => (
     <div className="my-4 w-full overflow-x-auto rounded-xl border border-border shadow-sm">
-      <table className="w-full text-xs md:text-sm text-left relative" {...props} />
+      <table className="w-full text-sm text-left relative" {...props} />
     </div>
   ),
-  thead: ({ node, ...props }: any) => (
-    <thead className="bg-muted/30 text-[10px] md:text-xs uppercase tracking-wider font-bold text-muted-foreground border-b border-border" {...props} />
+  thead: ({ node: _node, ...props }) => (
+    <thead className="bg-muted/30 text-xs uppercase tracking-wider font-bold text-muted-foreground border-b border-border" {...props} />
   ),
-  th: ({ node, ...props }: any) => (
+  th: ({ node: _node, ...props }) => (
     <th className="px-3 py-2 whitespace-nowrap" {...props} />
   ),
-  td: ({ node, ...props }: any) => (
+  td: ({ node: _node, ...props }) => (
     <td className="px-3 py-2 border-b border-border/50 last:border-0 align-top" {...props} />
   ),
-  tr: ({ node, ...props }: any) => (
+  tr: ({ node: _node, ...props }) => (
     <tr className="hover:bg-muted/10 transition-colors" {...props} />
   ),
-  h3: ({ node, ...props }: any) => {
+  h3: ({ node: _node, ...props }) => {
     const text = String(props.children);
     let colorClass = "text-[var(--portal-primary)]";
     if (text.includes("Holidays")) colorClass = "text-cg-amber";
     if (text.includes("Decision")) colorClass = "text-cg-slate";
-    if (text.includes("Quick")) colorClass = "text-cg-sage";
+    if (text.includes("Quick")) colorClass = "text-cg-sage-dark";
     return (
       <h3
-        className={`text-[11px] md:text-xs font-bold uppercase tracking-widest ${colorClass} mt-6 mb-2 pb-1 border-b border-border/50 flex items-center gap-2`}
+        className={`text-sm font-bold uppercase tracking-widest ${colorClass} mt-6 mb-2 pb-1 border-b border-border/50 flex items-center gap-2`}
         {...props}
       />
     );
   },
-  ul: ({ node, ...props }: any) => (
+  ul: ({ node: _node, ...props }) => (
     <ul className="my-2 space-y-1.5 list-disc list-inside text-muted-foreground text-sm" {...props} />
   ),
-  li: ({ node, ...props }: any) => (
+  li: ({ node: _node, ...props }) => (
     <li className="leading-snug" {...props} />
   ),
-  p: ({ node, ...props }: any) => (
+  p: ({ node: _node, ...props }) => (
     <p className="mb-3 last:mb-0" {...props} />
   ),
 };
@@ -524,19 +590,13 @@ function AgreementDetailsContent() {
   const [isDeleting, setIsDeleting] = useState(false);
   const [isActivating, setIsActivating] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [activationSummary, setActivationSummary] = useState<any>(null);
-  const [complianceData, setComplianceData] = useState<any>(null);
+  const [activationSummary, setActivationSummary] = useState<ActivationSummary | null>(null);
+  const [complianceData, setComplianceData] = useState<AgreementCompliance | null>(null);
   const [activeTab, setActiveTab] = useState<'details' | 'implementation' | 'adherence'>('details');
+  const [confirmAction, setConfirmAction] = useState<ConfirmAction>(null);
 
-  useEffect(() => {
-    loadAgreement();
-  }, [agreementId]);
-
-  const loadAgreement = async () => {
+  const fetchAgreement = useCallback(async () => {
     try {
-      setIsLoading(true);
-      setError(null);
-
       const data = await agreementsAPI.get(agreementId);
       setAgreement(data.agreement);
       setSections(data.sections);
@@ -561,12 +621,25 @@ function AgreementDetailsContent() {
           // Non-critical - page still works without these
         }
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Failed to load agreement:', err);
-      setError(err.message || 'Failed to load agreement');
+      setError("We couldn't load this agreement. Check your connection and try again.");
     } finally {
       setIsLoading(false);
     }
+  }, [agreementId]);
+
+  useEffect(() => {
+    // All state updates in fetchAgreement happen after its first await.
+    void (async () => {
+      await fetchAgreement();
+    })();
+  }, [fetchAgreement]);
+
+  const loadAgreement = () => {
+    setIsLoading(true);
+    setError(null);
+    fetchAgreement();
   };
 
   const handleSubmit = async () => {
@@ -576,9 +649,9 @@ function AgreementDetailsContent() {
       const data = await agreementsAPI.submit(agreementId);
       setAgreement(data.agreement);
       setSections(data.sections);
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Failed to submit agreement:', err);
-      setError(err.message || 'Failed to submit agreement');
+      setError("We couldn't submit this agreement for approval. Try again in a moment.");
     } finally {
       setIsApproving(false);
     }
@@ -592,9 +665,9 @@ function AgreementDetailsContent() {
       setAgreement(data.agreement);
       setSections(data.sections);
       setShowApprovalModal(false);
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Failed to approve agreement:', err);
-      setError(err.message || 'Failed to approve agreement');
+      setError("We couldn't save your approval. Try again in a moment.");
     } finally {
       setIsApproving(false);
     }
@@ -613,9 +686,9 @@ function AgreementDetailsContent() {
       a.click();
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Failed to generate PDF:', err);
-      setError(err.message || 'Failed to generate PDF');
+      setError("We couldn't create the PDF. Try again in a moment.");
     } finally {
       setIsGeneratingPDF(false);
     }
@@ -628,44 +701,40 @@ function AgreementDetailsContent() {
       const data = await agreementsAPI.activate(agreementId);
       setAgreement(data.agreement);
       setSections(data.sections);
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Failed to activate agreement:', err);
-      setError(err.message || 'Failed to activate agreement');
+      setError("We couldn't activate this agreement. Try again in a moment.");
     } finally {
       setIsActivating(false);
     }
   };
 
   const handleDeactivate = async () => {
-    if (!confirm('Are you sure you want to deactivate this agreement?')) {
-      return;
-    }
+    setConfirmAction(null);
     try {
       setIsActivating(true);
       setError(null);
       const data = await agreementsAPI.deactivate(agreementId);
       setAgreement(data.agreement);
       setSections(data.sections);
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Failed to deactivate agreement:', err);
-      setError(err.message || 'Failed to deactivate agreement');
+      setError("We couldn't deactivate this agreement. Try again in a moment.");
     } finally {
       setIsActivating(false);
     }
   };
 
   const handleDelete = async () => {
-    if (!confirm('Are you sure you want to delete this draft agreement? This cannot be undone.')) {
-      return;
-    }
+    setConfirmAction(null);
     try {
       setIsDeleting(true);
       setError(null);
       await agreementsAPI.delete(agreementId);
       router.push('/agreements');
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Failed to delete agreement:', err);
-      setError(err.message || 'Failed to delete agreement');
+      setError("We couldn't delete this draft. Try again in a moment.");
     } finally {
       setIsDeleting(false);
     }
@@ -701,11 +770,11 @@ function AgreementDetailsContent() {
           <CGButton
             variant="primary"
             size="sm"
-            leftIcon={<Send className="h-4 w-4" />}
+            leftIcon={<Send className="h-4 w-4" aria-hidden="true" />}
             isLoading={isApproving}
             onClick={handleSubmit}
           >
-            Submit
+            Submit for approval
           </CGButton>
         );
       case 'pending_approval':
@@ -714,11 +783,11 @@ function AgreementDetailsContent() {
             <CGButton
               variant="primary"
               size="sm"
-              leftIcon={<CheckCircle className="h-4 w-4" />}
+              leftIcon={<CheckCircle className="h-4 w-4" aria-hidden="true" />}
               isLoading={isApproving}
               onClick={() => setShowApprovalModal(true)}
             >
-              Approve
+              Approve agreement
             </CGButton>
           );
         }
@@ -728,11 +797,11 @@ function AgreementDetailsContent() {
           <CGButton
             variant="primary"
             size="sm"
-            leftIcon={<Power className="h-4 w-4" />}
+            leftIcon={<Power className="h-4 w-4" aria-hidden="true" />}
             isLoading={isActivating}
             onClick={handleActivate}
           >
-            Activate
+            Activate agreement
           </CGButton>
         );
       default:
@@ -750,7 +819,7 @@ function AgreementDetailsContent() {
           backHref="/agreements"
           title={agreement.title}
           subtitle={`Version ${agreement.version}`}
-          icon={<FileSignature className="h-5 w-5" />}
+          icon={<FileSignature className="h-5 w-5" aria-hidden="true" />}
           actions={
             <div className="flex items-center gap-2">
               <CGBadge variant={getStatusBadgeVariant(agreement.status)} size="md" dot>
@@ -765,27 +834,29 @@ function AgreementDetailsContent() {
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
         {/* Loading State */}
         {isLoading && (
-          <div className="flex items-center justify-center py-20">
+          <div className="flex items-center justify-center py-20" role="status">
             <div className="text-center">
-              <Loader2 className="h-12 w-12 animate-spin text-cg-sage mx-auto" />
-              <p className="mt-4 text-muted-foreground">Loading agreement...</p>
+              <Loader2 className="h-12 w-12 animate-spin text-cg-sage mx-auto" aria-hidden="true" />
+              <p className="mt-4 text-muted-foreground">Loading your agreement…</p>
             </div>
           </div>
         )}
 
         {/* Error State */}
         {error && !isLoading && (
-          <CGCard className="bg-cg-error-subtle border-cg-error/20">
+          <CGCard className="bg-cg-error-subtle border-cg-error/20 mb-6" role="alert">
             <div className="flex items-start gap-4">
-              <AlertCircle className="h-6 w-6 text-cg-error flex-shrink-0" />
+              <AlertCircle className="h-6 w-6 text-cg-error flex-shrink-0" aria-hidden="true" />
               <div className="flex-1">
-                <p className="font-semibold text-cg-error">Error Loading Agreement</p>
-                <p className="text-sm text-cg-error/80 mt-1">{error}</p>
+                <p className="font-semibold text-cg-error-dark">Something didn&apos;t work</p>
+                <p className="text-sm text-cg-error-dark mt-1">{error}</p>
               </div>
             </div>
-            <CGButton variant="secondary" onClick={loadAgreement} className="mt-4">
-              Try Again
-            </CGButton>
+            {!agreement && (
+              <CGButton variant="secondary" onClick={loadAgreement} className="mt-4">
+                Try again
+              </CGButton>
+            )}
           </CGCard>
         )}
 
@@ -803,34 +874,34 @@ function AgreementDetailsContent() {
                     {agreement.status === 'draft' && (
                       <CGButton
                         variant="primary"
-                        leftIcon={<Send className="h-4 w-4" />}
+                        leftIcon={<Send className="h-4 w-4" aria-hidden="true" />}
                         isLoading={isApproving}
                         onClick={handleSubmit}
                         className="w-full"
                       >
-                        Submit for Approval
+                        Submit for approval
                       </CGButton>
                     )}
                     {agreement.status === 'pending_approval' && canApprove() && (
                       <CGButton
                         variant="primary"
-                        leftIcon={<CheckCircle className="h-4 w-4" />}
+                        leftIcon={<CheckCircle className="h-4 w-4" aria-hidden="true" />}
                         isLoading={isApproving}
                         onClick={() => setShowApprovalModal(true)}
                         className="w-full"
                       >
-                        Approve Agreement
+                        Approve agreement
                       </CGButton>
                     )}
                     {agreement.status === 'approved' && (
                       <CGButton
                         variant="primary"
-                        leftIcon={<Power className="h-4 w-4" />}
+                        leftIcon={<Power className="h-4 w-4" aria-hidden="true" />}
                         isLoading={isActivating}
                         onClick={handleActivate}
                         className="w-full"
                       >
-                        Activate Agreement
+                        Activate agreement
                       </CGButton>
                     )}
                   </div>
@@ -841,11 +912,11 @@ function AgreementDetailsContent() {
               {agreement.status === 'active' && (
                 <div className="p-4 bg-cg-success-subtle rounded-2xl border border-cg-success/20">
                   <div className="flex items-center gap-3">
-                    <CheckCircle className="h-5 w-5 text-cg-success flex-shrink-0" />
+                    <CheckCircle className="h-5 w-5 text-cg-success flex-shrink-0" aria-hidden="true" />
                     <div>
-                      <p className="font-medium text-cg-success text-sm">Agreement is Active</p>
+                      <p className="font-medium text-cg-sage-dark text-sm">This agreement is active</p>
                       {agreement.effective_date && (
-                        <p className="text-xs text-cg-success/80">
+                        <p className="text-sm text-cg-sage-dark">
                           Effective since {new Date(agreement.effective_date).toLocaleDateString()}
                         </p>
                       )}
@@ -857,10 +928,10 @@ function AgreementDetailsContent() {
               {agreement.status === 'pending_approval' && hasUserApproved() && (
                 <div className="p-4 bg-cg-sage-subtle rounded-2xl border border-cg-sage/20">
                   <div className="flex items-center gap-3">
-                    <CheckCircle className="h-5 w-5 text-cg-sage flex-shrink-0" />
+                    <CheckCircle className="h-5 w-5 text-cg-sage flex-shrink-0" aria-hidden="true" />
                     <div>
                       <p className="font-medium text-cg-sage text-sm">You&apos;ve approved this agreement</p>
-                      <p className="text-xs text-muted-foreground">Waiting for the other parent&apos;s approval</p>
+                      <p className="text-sm text-muted-foreground">Waiting for the other parent&apos;s approval</p>
                     </div>
                   </div>
                 </div>
@@ -868,22 +939,25 @@ function AgreementDetailsContent() {
 
               {/* Tab Navigation — Active agreements only */}
               {agreement.status === 'active' && (
-                <div className="flex rounded-xl bg-muted/50 p-1 overflow-x-auto">
+                <div className="flex rounded-xl bg-muted/50 p-1 overflow-x-auto" role="tablist" aria-label="Agreement views">
                   {[
-                    { key: 'details' as const, label: 'Agreement', icon: '📋' },
-                    { key: 'implementation' as const, label: 'Implementation', icon: '⚡' },
-                    { key: 'adherence' as const, label: 'Adherence', icon: '📊' },
+                    { key: 'details' as const, label: 'Agreement', Icon: ClipboardList },
+                    { key: 'implementation' as const, label: 'What’s set up', Icon: Zap },
+                    { key: 'adherence' as const, label: 'Adherence', Icon: BarChart3 },
                   ].map((tab) => (
                     <button
+                      type="button"
+                      role="tab"
+                      aria-selected={activeTab === tab.key}
                       key={tab.key}
                       onClick={() => setActiveTab(tab.key)}
-                      className={`flex-1 px-4 py-2.5 text-sm font-medium rounded-lg transition-all whitespace-nowrap ${
+                      className={`flex-1 min-h-11 inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-medium rounded-lg transition-colors whitespace-nowrap ${
                         activeTab === tab.key
                           ? 'bg-card text-foreground shadow-sm'
                           : 'text-muted-foreground hover:text-foreground'
                       }`}
                     >
-                      {tab.icon} {tab.label}
+                      <tab.Icon className="h-4 w-4" aria-hidden="true" /> {tab.label}
                     </button>
                   ))}
                 </div>
@@ -894,8 +968,8 @@ function AgreementDetailsContent() {
                 <CGCard variant="elevated">
                   <CGCardHeader>
                     <div className="flex items-start gap-3">
-                      <Quote className="h-5 w-5 text-cg-sage flex-shrink-0 mt-0.5" />
-                      <CGCardTitle>Agreement Summary</CGCardTitle>
+                      <Quote className="h-5 w-5 text-cg-sage flex-shrink-0 mt-0.5" aria-hidden="true" />
+                      <CGCardTitle>Agreement summary</CGCardTitle>
                     </div>
                   </CGCardHeader>
                   <CGCardContent className="mt-4">
@@ -912,11 +986,11 @@ function AgreementDetailsContent() {
                     {summary.shared_expenses_table && (
                       <div className="mt-5 pt-5 border-t border-border/30">
                         <p className="text-sm font-semibold text-foreground mb-3">
-                          <strong>Shared Expenses:</strong> {summary.shared_expenses_table.split}
+                          <strong>Shared expenses:</strong> {summary.shared_expenses_table.split}
                         </p>
-                        <div className="grid grid-cols-2 gap-3 text-xs">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
                           <div className="bg-cg-sage-subtle dark:bg-foreground/10 rounded-lg p-3 border border-cg-sage-subtle dark:border-foreground">
-                            <p className="font-semibold text-foreground dark:text-cg-sage-subtle mb-2">✓ Covered</p>
+                            <p className="font-semibold text-foreground dark:text-cg-sage-subtle mb-2 flex items-center gap-1.5"><Check className="h-4 w-4" aria-hidden="true" /> Covered</p>
                             <ul className="space-y-1.5 text-foreground dark:text-cg-sage-subtle">
                               {summary.shared_expenses_table.covered?.map((item: string, idx: number) => (
                                 <li key={idx}>• {item}</li>
@@ -927,7 +1001,7 @@ function AgreementDetailsContent() {
                             </ul>
                           </div>
                           <div className="bg-cg-error-subtle dark:bg-cg-error-deep/10 rounded-lg p-3 border border-cg-error-subtle dark:border-cg-error-dark">
-                            <p className="font-semibold text-cg-error-deep dark:text-cg-error-subtle mb-2">✗ Not Covered</p>
+                            <p className="font-semibold text-cg-error-deep dark:text-cg-error-subtle mb-2 flex items-center gap-1.5"><X className="h-4 w-4" aria-hidden="true" /> Not covered</p>
                             <ul className="space-y-1.5 text-cg-error-dark dark:text-cg-error-subtle">
                               {summary.shared_expenses_table.not_covered?.map((item: string, idx: number) => (
                                 <li key={idx}>• {item}</li>
@@ -949,10 +1023,10 @@ function AgreementDetailsContent() {
                 <CGCard variant="elevated">
                   <CGCardHeader>
                     <CGCardTitle style={{ fontFamily: 'var(--font-serif)' }}>
-                      What&apos;s Been Set Up
+                      What&apos;s been set up
                     </CGCardTitle>
                     <CGCardDescription>
-                      These items were automatically created from your agreement
+                      These items were created for you from your agreement
                     </CGCardDescription>
                   </CGCardHeader>
                   <CGCardContent className="mt-4 space-y-4">
@@ -961,54 +1035,54 @@ function AgreementDetailsContent() {
                       {activationSummary.summary.custody_exchanges > 0 && (
                         <div className="p-3 rounded-xl bg-cg-slate-subtle dark:bg-foreground/30 text-center">
                           <div className="text-2xl font-bold text-cg-slate">{activationSummary.summary.custody_exchanges}</div>
-                          <div className="text-xs text-cg-slate/70">Exchanges</div>
+                          <div className="text-sm text-cg-slate-dark">Handoffs</div>
                         </div>
                       )}
                       {activationSummary.summary.holiday_events > 0 && (
                         <div className="p-3 rounded-xl bg-cg-amber-subtle dark:bg-foreground/30 text-center">
                           <div className="text-2xl font-bold text-cg-amber-dark">{activationSummary.summary.holiday_events}</div>
-                          <div className="text-xs text-cg-amber-dark/70">Holidays</div>
+                          <div className="text-sm text-cg-amber-dark">Holidays</div>
                         </div>
                       )}
                       {activationSummary.summary.activity_events > 0 && (
                         <div className="p-3 rounded-xl bg-cg-sage-subtle dark:bg-foreground/30 text-center">
                           <div className="text-2xl font-bold text-cg-sage-dark">{activationSummary.summary.activity_events}</div>
-                          <div className="text-xs text-cg-sage-dark/70">Activities</div>
+                          <div className="text-sm text-cg-sage-dark">Activities</div>
                         </div>
                       )}
                       {activationSummary.summary.obligation_templates > 0 && (
                         <div className="p-3 rounded-xl bg-cg-slate-subtle dark:bg-foreground/30 text-center">
                           <div className="text-2xl font-bold text-cg-slate">{activationSummary.summary.obligation_templates}</div>
-                          <div className="text-xs text-cg-slate/70">Obligations</div>
+                          <div className="text-sm text-cg-slate-dark">Shared expenses</div>
                         </div>
                       )}
                     </div>
 
                     {/* Item list */}
-                    {activationSummary.items.map((item: any, idx: number) => (
-                      <div key={idx} className="flex items-center gap-3 p-3 rounded-xl border border-border hover:bg-muted/30 transition-colors">
-                        <CheckCircle className="h-5 w-5 text-cg-success flex-shrink-0" />
+                    {activationSummary.items.map((item, idx) => (
+                      <div key={idx} className="flex items-center gap-3 p-3 rounded-xl border border-border">
+                        <CheckCircle className="h-5 w-5 text-cg-success flex-shrink-0" aria-hidden="true" />
                         <div className="flex-1 min-w-0">
                           <p className="font-medium text-sm text-foreground truncate">{item.title}</p>
-                          <p className="text-xs text-muted-foreground">
-                            {item.type === 'exchange' && '📍 Calendar Exchange'}
-                            {item.type === 'holiday' && '🎄 Holiday Event'}
-                            {item.type === 'activity' && '⚽ Recurring Activity'}
-                            {item.type === 'custody_exchange' && '🔄 Custody Exchange'}
-                            {item.type === 'obligation_template' && `💰 ${item.amount ? `$${item.amount}` : 'Expense'}`}
+                          <p className="text-sm text-muted-foreground flex items-center gap-1.5">
+                            {item.type === 'exchange' && (<><MapPin className="h-3.5 w-3.5" aria-hidden="true" /> Calendar handoff</>)}
+                            {item.type === 'holiday' && (<><Gift className="h-3.5 w-3.5" aria-hidden="true" /> Holiday event</>)}
+                            {item.type === 'activity' && (<><Repeat className="h-3.5 w-3.5" aria-hidden="true" /> Recurring activity</>)}
+                            {item.type === 'custody_exchange' && (<><ArrowLeftRight className="h-3.5 w-3.5" aria-hidden="true" /> Custody handoff</>)}
+                            {item.type === 'obligation_template' && (<><DollarSign className="h-3.5 w-3.5" aria-hidden="true" /> {item.amount ? formatDollars(item.amount) : 'Shared expense'}</>)}
                           </p>
                         </div>
                         <CGBadge
                           variant={item.status === 'active' || item.status === 'scheduled' ? 'success' : 'default'}
                           size="sm"
                         >
-                          {item.status}
+                          <span className="capitalize">{item.status}</span>
                         </CGBadge>
                       </div>
                     ))}
 
                     {activationSummary.items.length === 0 && (
-                      <p className="text-center text-muted-foreground py-8">No items have been auto-created yet.</p>
+                      <p className="text-center text-muted-foreground py-8">Nothing has been set up yet. Handoffs, events and shared expenses created from this agreement will show up here.</p>
                     )}
                   </CGCardContent>
                 </CGCard>
@@ -1019,7 +1093,7 @@ function AgreementDetailsContent() {
                 <CGCard variant="elevated">
                   <CGCardHeader>
                     <CGCardTitle style={{ fontFamily: 'var(--font-serif)' }}>
-                      Agreement Adherence
+                      Agreement adherence
                     </CGCardTitle>
                     <CGCardDescription>
                       How well both parents are following the agreement
@@ -1033,8 +1107,7 @@ function AgreementDetailsContent() {
                           <div className={`text-5xl font-bold ${
                             complianceData.overall_score >= 90 ? 'text-cg-sage-dark' :
                             complianceData.overall_score >= 75 ? 'text-cg-slate' :
-                            complianceData.overall_score >= 50 ? 'text-cg-amber-dark' :
-                            'text-cg-error'
+                            'text-cg-amber-dark'
                           }`}>
                             {complianceData.overall_score}%
                           </div>
@@ -1046,25 +1119,25 @@ function AgreementDetailsContent() {
                         {/* Exchange Compliance */}
                         <div className="p-4 rounded-xl border border-border">
                           <h4 className="font-semibold text-sm mb-3 flex items-center gap-2">
-                            <Calendar className="h-4 w-4" /> Exchange Compliance
+                            <Calendar className="h-4 w-4" aria-hidden="true" /> Handoffs
                           </h4>
                           <div className="grid grid-cols-3 gap-3 text-center">
                             <div>
                               <div className="text-lg font-bold text-foreground">{complianceData.exchange_compliance.completed}</div>
-                              <div className="text-xs text-muted-foreground">Completed</div>
+                              <div className="text-sm text-muted-foreground">Completed</div>
                             </div>
                             <div>
                               <div className="text-lg font-bold text-foreground">{complianceData.exchange_compliance.missed}</div>
-                              <div className="text-xs text-muted-foreground">Missed</div>
+                              <div className="text-sm text-muted-foreground">Missed</div>
                             </div>
                             <div>
                               <div className="text-lg font-bold text-foreground">{complianceData.exchange_compliance.on_time_rate}%</div>
-                              <div className="text-xs text-muted-foreground">On-Time</div>
+                              <div className="text-sm text-muted-foreground">On time</div>
                             </div>
                           </div>
                           <div className="mt-3">
-                            <div className="flex justify-between text-xs text-muted-foreground mb-1">
-                              <span>Completion Rate</span>
+                            <div className="flex justify-between text-sm text-muted-foreground mb-1">
+                              <span>Completion rate</span>
                               <span>{complianceData.exchange_compliance.completion_rate}%</span>
                             </div>
                             <div className="h-2 bg-muted rounded-full overflow-hidden">
@@ -1079,21 +1152,21 @@ function AgreementDetailsContent() {
                         {/* Financial Compliance */}
                         <div className="p-4 rounded-xl border border-border">
                           <h4 className="font-semibold text-sm mb-3 flex items-center gap-2">
-                            💰 Financial Compliance
+                            <DollarSign className="h-4 w-4" aria-hidden="true" /> Shared expenses
                           </h4>
                           <div className="grid grid-cols-2 gap-3 text-center">
                             <div>
                               <div className="text-lg font-bold text-foreground">{complianceData.financial_compliance.funded}</div>
-                              <div className="text-xs text-muted-foreground">Funded</div>
+                              <div className="text-sm text-muted-foreground">Funded</div>
                             </div>
                             <div>
                               <div className="text-lg font-bold text-foreground">{complianceData.financial_compliance.total_obligations}</div>
-                              <div className="text-xs text-muted-foreground">Total</div>
+                              <div className="text-sm text-muted-foreground">Total</div>
                             </div>
                           </div>
                           <div className="mt-3">
-                            <div className="flex justify-between text-xs text-muted-foreground mb-1">
-                              <span>Funding Rate</span>
+                            <div className="flex justify-between text-sm text-muted-foreground mb-1">
+                              <span>Funding rate</span>
                               <span>{complianceData.financial_compliance.completion_rate}%</span>
                             </div>
                             <div className="h-2 bg-muted rounded-full overflow-hidden">
@@ -1107,7 +1180,7 @@ function AgreementDetailsContent() {
                       </div>
                     ) : (
                       <div className="text-center py-8">
-                        <p className="text-muted-foreground">Adherence data will appear as exchanges and payments are tracked.</p>
+                        <p className="text-muted-foreground">Adherence will show up here as handoffs and shared expenses are tracked.</p>
                       </div>
                     )}
                   </CGCardContent>
@@ -1119,11 +1192,11 @@ function AgreementDetailsContent() {
                 <CGCard variant="elevated">
                   <CGCardHeader>
                     <div className="flex items-center gap-3">
-                      <Heart className="h-6 w-6 text-cg-sage flex-shrink-0" />
+                      <Heart className="h-6 w-6 text-cg-sage flex-shrink-0" aria-hidden="true" />
                       <div className="flex-1">
                         <div className="flex items-center gap-2 flex-wrap">
                           <CGCardTitle>{agreement.title}</CGCardTitle>
-                          <CGBadge variant="sage" size="sm">Good Faith Agreement</CGBadge>
+                          <CGBadge variant="sage" size="sm">Good Faith agreement</CGBadge>
                         </div>
                         <CGCardDescription className="mt-1">
                           Agreement #{agreement.version}
@@ -1143,7 +1216,7 @@ function AgreementDetailsContent() {
                     {/* Effective date when active */}
                     {agreement.status === 'active' && agreement.effective_date && (
                       <div className="flex items-center gap-2 text-sm">
-                        <Calendar className="h-4 w-4 text-cg-success flex-shrink-0" />
+                        <Calendar className="h-4 w-4 text-cg-success flex-shrink-0" aria-hidden="true" />
                         <span className="text-muted-foreground">Effective since</span>
                         <span className="font-medium text-foreground">
                           {new Date(agreement.effective_date).toLocaleDateString('en-US', {
@@ -1158,9 +1231,9 @@ function AgreementDetailsContent() {
                     {/* Agreement statement */}
                     <div className="p-4 bg-cg-sage-subtle rounded-2xl border border-cg-sage/20">
                       <div className="flex items-start gap-3">
-                        <Users className="h-5 w-5 text-cg-sage flex-shrink-0 mt-0.5" />
+                        <Users className="h-5 w-5 text-cg-sage flex-shrink-0 mt-0.5" aria-hidden="true" />
                         <p className="text-sm text-foreground leading-relaxed">
-                          Both parents agree to co-parent cooperatively and communicate through CommonGround.
+                          Both parents agree to work together for their children and communicate through CommonGround.
                         </p>
                       </div>
                     </div>
@@ -1169,34 +1242,34 @@ function AgreementDetailsContent() {
                     {agreement.status === 'draft' && (
                       <CGButton
                         variant="primary"
-                        leftIcon={<Send className="h-4 w-4" />}
+                        leftIcon={<Send className="h-4 w-4" aria-hidden="true" />}
                         isLoading={isApproving}
                         onClick={handleSubmit}
                         className="w-full"
                       >
-                        Submit for Approval
+                        Submit for approval
                       </CGButton>
                     )}
                     {agreement.status === 'pending_approval' && canApprove() && (
                       <CGButton
                         variant="primary"
-                        leftIcon={<CheckCircle className="h-4 w-4" />}
+                        leftIcon={<CheckCircle className="h-4 w-4" aria-hidden="true" />}
                         isLoading={isApproving}
                         onClick={() => setShowApprovalModal(true)}
                         className="w-full"
                       >
-                        Approve Agreement
+                        Approve agreement
                       </CGButton>
                     )}
                     {agreement.status === 'approved' && (
                       <CGButton
                         variant="primary"
-                        leftIcon={<Power className="h-4 w-4" />}
+                        leftIcon={<Power className="h-4 w-4" aria-hidden="true" />}
                         isLoading={isActivating}
                         onClick={handleActivate}
                         className="w-full"
                       >
-                        Activate Agreement
+                        Activate agreement
                       </CGButton>
                     )}
                   </CGCardContent>
@@ -1213,7 +1286,7 @@ function AgreementDetailsContent() {
                           className="text-xl font-semibold text-foreground"
                           style={{ fontFamily: 'var(--font-serif)' }}
                         >
-                          Agreement Sections
+                          Agreement sections
                         </h3>
                         <p className="text-sm text-muted-foreground mt-1">
                           The terms and conditions of your parenting agreement
@@ -1223,10 +1296,11 @@ function AgreementDetailsContent() {
                         <CGButton
                           variant="ghost"
                           size="sm"
-                          leftIcon={<Edit3 className="h-4 w-4" />}
+                          leftIcon={<Edit3 className="h-4 w-4" aria-hidden="true" />}
                           onClick={() => router.push(`/agreements/${agreementId}/builder-v2`)}
+                          className="min-h-11"
                         >
-                          Edit All
+                          Edit all sections
                         </CGButton>
                       )}
                     </div>
@@ -1234,13 +1308,13 @@ function AgreementDetailsContent() {
 
                   {sections.length === 0 ? (
                     <div className="p-12 text-center">
-                      <FileText className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-                      <p className="text-muted-foreground mb-4">No sections completed yet</p>
+                      <FileText className="h-12 w-12 text-muted-foreground mx-auto mb-4" aria-hidden="true" />
+                      <p className="text-muted-foreground mb-4">No sections filled in yet. Sections you complete will show up here.</p>
                       <CGButton
                         variant="primary"
                         onClick={() => router.push(`/agreements/${agreementId}/builder-v2`)}
                       >
-                        Start Building
+                        Start building your agreement
                       </CGButton>
                     </div>
                   ) : (
@@ -1296,13 +1370,13 @@ function AgreementDetailsContent() {
                   <div className="flex items-center justify-between">
                     <span className="text-sm text-muted-foreground">Type</span>
                     <CGBadge variant="info" size="sm">
-                      {isGoodFaith ? 'Good Faith' : agreement.agreement_version === 'comprehensive' ? '18-Section' : (agreement.agreement_version === 'co-operative' || isV2Agreement) ? '7-Section' : 'Legacy'}
+                      {isGoodFaith ? 'Good Faith' : agreement.agreement_version === 'comprehensive' ? '18 sections' : (agreement.agreement_version === 'co-operative' || isV2Agreement) ? '7 sections' : 'Legacy'}
                     </CGBadge>
                   </div>
 
                   <div className="border-t border-border pt-4">
                     <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                      <Calendar className="h-4 w-4 flex-shrink-0" />
+                      <Calendar className="h-4 w-4 flex-shrink-0" aria-hidden="true" />
                       <span>Created {new Date(agreement.created_at).toLocaleDateString('en-US', {
                         month: 'short',
                         day: 'numeric',
@@ -1311,7 +1385,7 @@ function AgreementDetailsContent() {
                     </div>
                     {agreement.effective_date && (
                       <div className="flex items-center gap-2 text-sm text-muted-foreground mt-2">
-                        <CheckCircle className="h-4 w-4 flex-shrink-0 text-cg-success" />
+                        <CheckCircle className="h-4 w-4 flex-shrink-0 text-cg-success" aria-hidden="true" />
                         <span>Effective {new Date(agreement.effective_date).toLocaleDateString('en-US', {
                           month: 'short',
                           day: 'numeric',
@@ -1327,7 +1401,7 @@ function AgreementDetailsContent() {
               {agreement.status === 'pending_approval' && (
                 <CGCard>
                   <CGCardHeader>
-                    <CGCardTitle className="text-base">Approval Status</CGCardTitle>
+                    <CGCardTitle className="text-base">Approval status</CGCardTitle>
                   </CGCardHeader>
                   <CGCardContent className="mt-4">
                     <ApprovalTracker
@@ -1365,7 +1439,7 @@ function AgreementDetailsContent() {
               {summary?.key_points && summary.key_points.length > 0 && (
                 <CGCard>
                   <CGCardHeader>
-                    <CGCardTitle className="text-base">Quick Facts</CGCardTitle>
+                    <CGCardTitle className="text-base">Quick facts</CGCardTitle>
                   </CGCardHeader>
                   <CGCardContent className="mt-4">
                     <div className="space-y-2.5 text-sm leading-relaxed">
@@ -1390,29 +1464,29 @@ function AgreementDetailsContent() {
                     <>
                       <CGButton
                         variant="primary"
-                        leftIcon={<Send className="h-4 w-4" />}
+                        leftIcon={<Send className="h-4 w-4" aria-hidden="true" />}
                         isLoading={isApproving}
                         onClick={handleSubmit}
                         className="w-full"
                       >
-                        Submit for Approval
+                        Submit for approval
                       </CGButton>
                       <CGButton
                         variant="secondary"
-                        leftIcon={<Edit3 className="h-4 w-4" />}
+                        leftIcon={<Edit3 className="h-4 w-4" aria-hidden="true" />}
                         onClick={() => router.push(`/agreements/${agreementId}/builder-v2`)}
                         className="w-full"
                       >
-                        Continue Editing
+                        Continue editing
                       </CGButton>
                       <CGButton
                         variant="danger"
-                        leftIcon={<Trash2 className="h-4 w-4" />}
+                        leftIcon={<Trash2 className="h-4 w-4" aria-hidden="true" />}
                         isLoading={isDeleting}
-                        onClick={handleDelete}
+                        onClick={() => setConfirmAction('delete')}
                         className="w-full"
                       >
-                        Delete Draft
+                        Delete draft
                       </CGButton>
                     </>
                   )}
@@ -1423,18 +1497,18 @@ function AgreementDetailsContent() {
                       {canApprove() ? (
                         <CGButton
                           variant="primary"
-                          leftIcon={<CheckCircle className="h-4 w-4" />}
+                          leftIcon={<CheckCircle className="h-4 w-4" aria-hidden="true" />}
                           isLoading={isApproving}
                           onClick={() => setShowApprovalModal(true)}
                           className="w-full"
                         >
-                          Approve Agreement
+                          Approve agreement
                         </CGButton>
                       ) : hasUserApproved() ? (
                         <div className="p-4 bg-cg-sage-subtle rounded-xl text-center">
-                          <CheckCircle className="h-5 w-5 text-cg-sage mx-auto mb-2" />
+                          <CheckCircle className="h-5 w-5 text-cg-sage mx-auto mb-2" aria-hidden="true" />
                           <p className="text-sm font-medium text-cg-sage">You&apos;ve approved</p>
-                          <p className="text-xs text-muted-foreground mt-1">
+                          <p className="text-sm text-muted-foreground mt-1">
                             Waiting for the other parent
                           </p>
                         </div>
@@ -1447,17 +1521,17 @@ function AgreementDetailsContent() {
                     <>
                       <CGButton
                         variant="primary"
-                        leftIcon={<Power className="h-4 w-4" />}
+                        leftIcon={<Power className="h-4 w-4" aria-hidden="true" />}
                         isLoading={isActivating}
                         onClick={handleActivate}
                         className="w-full"
                       >
-                        Activate Agreement
+                        Activate agreement
                       </CGButton>
                       {hasPdfAccess ? (
                         <CGButton
                           variant="secondary"
-                          leftIcon={<Download className="h-4 w-4" />}
+                          leftIcon={<Download className="h-4 w-4" aria-hidden="true" />}
                           isLoading={isGeneratingPDF}
                           onClick={handleGeneratePDF}
                           className="w-full"
@@ -1466,10 +1540,11 @@ function AgreementDetailsContent() {
                         </CGButton>
                       ) : (
                         <button
+                          type="button"
                           onClick={() => router.push('/settings/billing')}
                           className="w-full flex items-center justify-center gap-2 px-4 py-3 rounded-full bg-muted text-muted-foreground hover:bg-muted/80 transition-colors text-sm font-medium"
                         >
-                          <Lock className="h-4 w-4" />
+                          <Lock className="h-4 w-4" aria-hidden="true" />
                           Download PDF
                           <TierBadge tier="plus" size="sm" />
                         </button>
@@ -1483,7 +1558,7 @@ function AgreementDetailsContent() {
                       {hasPdfAccess ? (
                         <CGButton
                           variant="secondary"
-                          leftIcon={<Download className="h-4 w-4" />}
+                          leftIcon={<Download className="h-4 w-4" aria-hidden="true" />}
                           isLoading={isGeneratingPDF}
                           onClick={handleGeneratePDF}
                           className="w-full"
@@ -1492,22 +1567,23 @@ function AgreementDetailsContent() {
                         </CGButton>
                       ) : (
                         <button
+                          type="button"
                           onClick={() => router.push('/settings/billing')}
                           className="w-full flex items-center justify-center gap-2 px-4 py-3 rounded-full bg-muted text-muted-foreground hover:bg-muted/80 transition-colors text-sm font-medium"
                         >
-                          <Lock className="h-4 w-4" />
+                          <Lock className="h-4 w-4" aria-hidden="true" />
                           Download PDF
                           <TierBadge tier="plus" size="sm" />
                         </button>
                       )}
                       <CGButton
                         variant="danger"
-                        leftIcon={<PowerOff className="h-4 w-4" />}
+                        leftIcon={<PowerOff className="h-4 w-4" aria-hidden="true" />}
                         isLoading={isActivating}
-                        onClick={handleDeactivate}
+                        onClick={() => setConfirmAction('deactivate')}
                         className="w-full"
                       >
-                        Deactivate Agreement
+                        Deactivate agreement
                       </CGButton>
                     </>
                   )}
@@ -1522,11 +1598,13 @@ function AgreementDetailsContent() {
       {agreement?.status === 'active' && (
         <div className="fixed bottom-24 right-6 sm:bottom-8 sm:right-8 z-30">
           <button
-            className="w-14 h-14 rounded-full bg-cg-amber text-white shadow-lg hover:shadow-xl hover:scale-105 transition-all duration-200 flex items-center justify-center"
-            title="Propose Change (Coming Soon)"
-            onClick={() => alert('Propose Change feature coming soon!')}
+            type="button"
+            className="w-14 h-14 rounded-full bg-cg-amber text-white shadow-[var(--portal-shadow-md)] hover:bg-cg-amber-dark transition-colors duration-200 flex items-center justify-center"
+            title="Propose a change (coming soon)"
+            aria-label="Propose a change (coming soon)"
+            onClick={() => setConfirmAction('propose')}
           >
-            <Quote className="h-6 w-6" />
+            <Quote className="h-6 w-6" aria-hidden="true" />
           </button>
         </div>
       )}
@@ -1539,6 +1617,63 @@ function AgreementDetailsContent() {
         agreementTitle={agreement?.title || 'SharedCare Agreement'}
         isLoading={isApproving}
       />
+
+      {/* Confirm / info dialogs */}
+      <Dialog open={confirmAction !== null} onOpenChange={(open) => { if (!open) setConfirmAction(null); }}>
+        <DialogContent>
+          {confirmAction === 'delete' && (
+            <>
+              <DialogHeader>
+                <DialogTitle>Delete this draft?</DialogTitle>
+                <DialogDescription>
+                  The draft agreement and everything filled in so far will be removed. This can&apos;t be undone.
+                </DialogDescription>
+              </DialogHeader>
+              <DialogFooter className="gap-2">
+                <Button type="button" variant="outline" onClick={() => setConfirmAction(null)}>
+                  Keep draft
+                </Button>
+                <Button type="button" variant="destructive" onClick={handleDelete}>
+                  Delete draft
+                </Button>
+              </DialogFooter>
+            </>
+          )}
+          {confirmAction === 'deactivate' && (
+            <>
+              <DialogHeader>
+                <DialogTitle>Deactivate this agreement?</DialogTitle>
+                <DialogDescription>
+                  The agreement will stop guiding your schedule and shared expenses until it&apos;s activated again.
+                </DialogDescription>
+              </DialogHeader>
+              <DialogFooter className="gap-2">
+                <Button type="button" variant="outline" onClick={() => setConfirmAction(null)}>
+                  Keep it active
+                </Button>
+                <Button type="button" variant="destructive" onClick={handleDeactivate}>
+                  Deactivate agreement
+                </Button>
+              </DialogFooter>
+            </>
+          )}
+          {confirmAction === 'propose' && (
+            <>
+              <DialogHeader>
+                <DialogTitle>Propose a change</DialogTitle>
+                <DialogDescription>
+                  Proposing changes to an active agreement is coming soon. For now, you can use a QuickAccord for one-off arrangements.
+                </DialogDescription>
+              </DialogHeader>
+              <DialogFooter>
+                <Button type="button" onClick={() => setConfirmAction(null)}>
+                  Close
+                </Button>
+              </DialogFooter>
+            </>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
