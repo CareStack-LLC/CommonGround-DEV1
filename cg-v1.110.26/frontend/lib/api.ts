@@ -19,6 +19,9 @@ if (!apiUrl.endsWith('/api/v1')) {
 const API_URL = apiUrl;
 const BASE_URL = API_URL.replace('/api/v1', '');
 
+/** API base including /api/v1, for the rare call that can't use fetchAPI (e.g. XHR uploads with progress). */
+export const API_BASE_URL = API_URL;
+
 /**
  * Get full URL for uploaded images
  * Handles relative paths like /uploads/children/photo.jpg

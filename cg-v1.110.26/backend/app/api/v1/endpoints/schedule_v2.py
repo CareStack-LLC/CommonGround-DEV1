@@ -14,11 +14,11 @@ Both require the caller to be a parent in the family.
 from __future__ import annotations
 
 from datetime import date, datetime, timedelta
-from typing import List, Optional
+from typing import List, Literal, Optional
 from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Body, Depends, HTTPException, Query, status
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -119,7 +119,14 @@ async def preview_schedule(
             raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=" ".join(warnings))
         rules, origin = mapping.rules, "agreement_section"
 
-    first = start or date.today()
+    return _build_preview(rules, fam, start or date.today(), days, origin, warnings)
+
+
+def _build_preview(
+    rules: ScheduleRules, fam: FamilyFile, first: date, days: int,
+    origin: str, warnings: List[str],
+) -> PreviewResponse:
+    """Generate `days` of schedule from `rules` (in memory, nothing stored)."""
     sched = generate(rules, first, first + timedelta(days=days))
     ids = {"A": fam.parent_a_id, "B": fam.parent_b_id}
     totals = {"A": timedelta(), "B": timedelta()}
@@ -148,7 +155,7 @@ async def preview_schedule(
         ],
         parent_a_days=round(totals["A"].total_seconds() / 86400, 1),
         parent_b_days=round(totals["B"].total_seconds() / 86400, 1),
-        warnings=warnings,
+        warnings=list(warnings),
     )
 
 
@@ -199,9 +206,48 @@ class CourtOrderUploadOut(BaseModel):
     status: str
 
 
+TERMS_KEY = "court_order_terms"
+
+
+class ChildSupportTerms(BaseModel):
+    """Recorded on the agreement only; no ClearFund payments are created from it."""
+    payer: Optional[Literal["A", "B"]] = None
+    amount: Optional[float] = Field(None, ge=0, le=1_000_000)
+    frequency: Optional[Literal["weekly", "biweekly", "monthly", "other"]] = None
+    notes: Optional[str] = Field(None, max_length=2000)
+
+
+class FirstRefusalTerms(BaseModel):
+    enabled: bool = False
+    threshold_hours: Optional[float] = Field(None, ge=0, le=168)
+    notes: Optional[str] = Field(None, max_length=2000)
+
+
+class CourtOrderTerms(BaseModel):
+    """The non-schedule terms the parents confirmed on the review screen."""
+    exchange_location: Optional[str] = Field(None, max_length=500)
+    decision_making: Optional[Literal["joint", "A", "B", "other"]] = None
+    decision_making_notes: Optional[str] = Field(None, max_length=2000)
+    right_of_first_refusal: Optional[FirstRefusalTerms] = None
+    child_support: Optional[ChildSupportTerms] = None
+
+
+class AdoptedOut(BaseModel):
+    agreement_id: str
+    status: str  # pending_approval | active | ...
+    parent_a_confirmed: bool
+    parent_b_confirmed: bool
+    petitioner_is: Optional[str] = None
+    rules: Optional[ScheduleRules] = None
+    terms: Optional[CourtOrderTerms] = None
+
+
 class CourtOrderReviewOut(BaseModel):
     upload_id: str
     status: str  # pending | processing | completed | failed
+    filename: Optional[str] = None
+    family_file_id: Optional[str] = None
+    viewer_parent: Optional[Literal["A", "B"]] = None  # which parent is asking
     error: Optional[str] = None
     confidence: Optional[float] = None
     petitioner_is: str
@@ -210,16 +256,94 @@ class CourtOrderReviewOut(BaseModel):
     warnings: List[str] = []
     parent_a_days_12wk: Optional[float] = None
     parent_b_days_12wk: Optional[float] = None
+    adopted: Optional[AdoptedOut] = None
+
+
+class CourtOrderListItem(BaseModel):
+    upload_id: str
+    filename: str
+    status: str
+    uploaded_at: Optional[datetime] = None
+    confidence: Optional[float] = None
+    agreement_id: Optional[str] = None
+    agreement_status: Optional[str] = None
 
 
 class AdoptRequest(BaseModel):
-    petitioner_is: str = "A"
+    petitioner_is: Literal["A", "B"] = "A"
     rules: Optional[ScheduleRules] = None  # edited on the review screen
+    terms: Optional[CourtOrderTerms] = None
 
 
 class AdoptOut(BaseModel):
     agreement_id: str
     status: str
+    reused: bool = False
+
+
+class CourtOrderPreviewIn(BaseModel):
+    petitioner_is: Literal["A", "B"] = "A"
+    rules: Optional[ScheduleRules] = None  # None -> rules mapped from the order
+
+
+def _terms_summary(terms: Optional[CourtOrderTerms]) -> str:
+    """Plain-text summary stored on the agreement (shown in agreement views)."""
+    lines = ["Parenting plan adopted from a court order."]
+    if not terms:
+        return lines[0]
+    who = {"A": "Parent A", "B": "Parent B", "joint": "both parents (joint)", "other": "as the order states"}
+    if terms.exchange_location:
+        lines.append(f"Exchange location: {terms.exchange_location}")
+    if terms.decision_making:
+        lines.append(f"Decision-making: {who[terms.decision_making]}")
+    if terms.decision_making_notes:
+        lines.append(f"Decision-making notes: {terms.decision_making_notes}")
+    rofr = terms.right_of_first_refusal
+    if rofr is not None:
+        if rofr.enabled:
+            hours = f" for {rofr.threshold_hours:g}+ hours" if rofr.threshold_hours else ""
+            lines.append(f"Right of first refusal: yes{hours}")
+        else:
+            lines.append("Right of first refusal: no")
+    cs = terms.child_support
+    if cs is not None and (cs.payer or cs.amount is not None):
+        amount = f"${cs.amount:,.2f}" if cs.amount is not None else "an amount"
+        freq = f" {cs.frequency}" if cs.frequency else ""
+        payer = who[cs.payer] if cs.payer else "a parent"
+        lines.append(f"Child support: {payer} pays {amount}{freq} (recorded only)")
+    return "\n".join(lines)
+
+
+async def _agreement_for_upload(db: AsyncSession, family_file_id: str, upload_id: str):
+    """Newest agreement adopted from this upload, if any."""
+    rows = (
+        await db.execute(
+            select(Agreement)
+            .where(
+                Agreement.family_file_id == family_file_id,
+                Agreement.agreement_version == "court_order",
+            )
+            .order_by(Agreement.created_at.desc())
+        )
+    ).scalars().all()
+    for ag in rows:
+        if ((ag.rules or {}).get(TERMS_KEY) or {}).get("source_upload_id") == upload_id:
+            return ag
+    return None
+
+
+def _adopted_out(ag: Agreement) -> AdoptedOut:
+    stored = dict((ag.rules or {}).get(TERMS_KEY) or {})
+    petitioner_is = stored.pop("petitioner_is", None)
+    stored.pop("source_upload_id", None)
+    return AdoptedOut(
+        agreement_id=ag.id, status=ag.status,
+        parent_a_confirmed=bool(ag.petitioner_approved),
+        parent_b_confirmed=bool(ag.respondent_approved),
+        petitioner_is=petitioner_is,
+        rules=schedule_sync.load_rules(ag),
+        terms=CourtOrderTerms.model_validate(stored) if stored else None,
+    )
 
 
 async def _require_schedule_v2(db: AsyncSession, family_file_id: str) -> None:
@@ -339,9 +463,15 @@ async def review_court_order(
     upload, fam = await _upload_for_parent(db, upload_id, current_user)
     out = CourtOrderReviewOut(
         upload_id=upload.id, status=upload.extraction_status, error=upload.extraction_error,
+        filename=upload.original_filename,
+        family_file_id=fam.id,
+        viewer_parent="A" if current_user.id == fam.parent_a_id else "B",
         confidence=float(upload.extraction_confidence) if upload.extraction_confidence is not None else None,
         petitioner_is=petitioner_is,
     )
+    adopted = await _agreement_for_upload(db, fam.id, upload.id)
+    if adopted is not None:
+        out.adopted = _adopted_out(adopted)
     if upload.extraction_status != "completed" or not upload.raw_extracted_json:
         return out
 
@@ -360,6 +490,83 @@ async def review_court_order(
     return out
 
 
+@router.get("/family-files/{family_file_id}/court-orders", response_model=List[CourtOrderListItem])
+async def list_court_orders(
+    family_file_id: str,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> List[CourtOrderListItem]:
+    """The family's uploaded court orders, newest first, with any adopted agreement."""
+    from app.models.custody_order import AgreementUpload
+
+    await _family_for_parent(db, family_file_id, current_user)
+    uploads = (
+        await db.execute(
+            select(AgreementUpload)
+            .where(AgreementUpload.family_file_id == family_file_id)
+            .order_by(AgreementUpload.created_at.desc())
+            .limit(50)
+        )
+    ).scalars().all()
+    agreements = (
+        await db.execute(
+            select(Agreement)
+            .where(
+                Agreement.family_file_id == family_file_id,
+                Agreement.agreement_version == "court_order",
+            )
+            .order_by(Agreement.created_at.desc())
+        )
+    ).scalars().all()
+    by_upload: dict = {}
+    for ag in agreements:  # newest first, so keep the first one seen
+        src = ((ag.rules or {}).get(TERMS_KEY) or {}).get("source_upload_id")
+        if src and src not in by_upload:
+            by_upload[src] = ag
+    out = []
+    for u in uploads:
+        ag = by_upload.get(u.id)
+        out.append(CourtOrderListItem(
+            upload_id=u.id, filename=u.original_filename, status=u.extraction_status,
+            uploaded_at=u.created_at,
+            confidence=float(u.extraction_confidence) if u.extraction_confidence is not None else None,
+            agreement_id=ag.id if ag else None, agreement_status=ag.status if ag else None,
+        ))
+    return out
+
+
+@router.post("/court-orders/{upload_id}/preview", response_model=PreviewResponse)
+async def preview_court_order(
+    upload_id: str,
+    body: Optional[CourtOrderPreviewIn] = Body(None),
+    start: Optional[date] = Query(None),
+    days: int = Query(84, ge=1, le=MAX_PREVIEW_DAYS),
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> PreviewResponse:
+    """Day-by-day preview of the (possibly edited) schedule. Writes nothing."""
+    from app.schemas.custody_order import CustodyOrderExtraction
+    from app.services.schedule_engine.from_court_order import rules_from_custody_order
+
+    body = body or CourtOrderPreviewIn()
+    upload, fam = await _upload_for_parent(db, upload_id, current_user)
+    if body.rules is not None:
+        return _build_preview(body.rules, fam, start or date.today(), days, "request", [])
+    if upload.extraction_status != "completed" or not upload.raw_extracted_json:
+        raise HTTPException(status_code=409, detail="The order hasn't finished processing.")
+    tz = await schedule_sync.resolve_family_timezone(db, fam)
+    order = CustodyOrderExtraction(**upload.raw_extracted_json)
+    mapping = rules_from_custody_order(order, tz, date.today(), petitioner_is=body.petitioner_is)
+    if mapping.rules is None:
+        raise HTTPException(
+            status_code=422,
+            detail=" ".join(mapping.warnings) or "This order couldn't be mapped to a schedule.",
+        )
+    return _build_preview(
+        mapping.rules, fam, start or date.today(), days, "court_order", mapping.warnings
+    )
+
+
 @router.post("/court-orders/{upload_id}/adopt", response_model=AdoptOut)
 async def adopt_court_order(
     upload_id: str,
@@ -370,20 +577,33 @@ async def adopt_court_order(
     """Turn a reviewed court order into an agreement both parents approve.
 
     The agreement is created as `pending_approval` with the confirmed schedule
-    rules attached; the normal two-parent approval then activates it and the
-    schedule engine generates the calendar from these rules.
+    rules and terms attached. Adopting does not approve it: each parent then
+    confirms through POST /agreements/{id}/approve, and once both have, the
+    agreement activates and the schedule engine generates the calendar.
+
+    Adopting the same upload again updates the pending agreement in place
+    (until either parent has confirmed; then it returns 409).
     """
     import uuid as _uuid
 
     from app.schemas.custody_order import CustodyOrderExtraction
     from app.services.schedule_engine.from_court_order import rules_from_custody_order
 
-    if body.petitioner_is not in ("A", "B"):
-        raise HTTPException(status_code=400, detail="petitioner_is must be A or B")
     upload, fam = await _upload_for_parent(db, upload_id, current_user)
     await _require_schedule_v2(db, fam.id)
     if upload.extraction_status != "completed" or not upload.raw_extracted_json:
         raise HTTPException(status_code=409, detail="The order hasn't finished processing.")
+
+    existing = await _agreement_for_upload(db, fam.id, upload.id)
+    if existing is not None and (
+        existing.status != "pending_approval"
+        or existing.petitioner_approved
+        or existing.respondent_approved
+    ):
+        raise HTTPException(
+            status_code=409,
+            detail="A parent has already confirmed this plan, so it can't be changed here.",
+        )
 
     order = CustodyOrderExtraction(**upload.raw_extracted_json)
     rules = body.rules
@@ -396,22 +616,33 @@ async def adopt_court_order(
             detail="Choose a schedule on the review screen; this order couldn't be mapped automatically.",
         )
 
-    agreement = Agreement(
-        id=str(_uuid.uuid4()),
-        family_file_id=fam.id,
-        title="Court-ordered parenting plan",
-        agreement_version="court_order",
-        status="pending_approval",
-        court_ordered=True,
-        court_order_number=(order.case_number or None),
-    )
+    agreement = existing
+    if agreement is None:
+        agreement = Agreement(
+            id=str(_uuid.uuid4()),
+            family_file_id=fam.id,
+            title="Court-ordered parenting plan",
+            agreement_version="court_order",
+            status="pending_approval",
+            court_ordered=True,
+            court_order_number=(order.case_number or None),
+        )
+        db.add(agreement)
     schedule_sync.store_rules(agreement, rules)
-    db.add(agreement)
+    stored = dict(agreement.rules or {})
+    stored[TERMS_KEY] = {
+        **(body.terms.model_dump(mode="json", exclude_none=True) if body.terms else {}),
+        "source_upload_id": upload.id,
+        "petitioner_is": body.petitioner_is,
+    }
+    agreement.rules = stored  # reassign so SQLAlchemy sees the JSON change
+    agreement.summary = _terms_summary(body.terms)
+
     upload.reviewed_at = datetime.utcnow()
     upload.reviewed_by = current_user.id
     upload.review_notes = f"Adopted as agreement {agreement.id} (petitioner is parent {body.petitioner_is})"
     await db.commit()
-    return AdoptOut(agreement_id=agreement.id, status=agreement.status)
+    return AdoptOut(agreement_id=agreement.id, status=agreement.status, reused=existing is not None)
 
 
 # ---------------------------------------------------------------------------

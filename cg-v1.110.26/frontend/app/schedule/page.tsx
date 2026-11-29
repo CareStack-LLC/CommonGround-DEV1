@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/lib/auth-context';
+import { CourtOrderEntryCard } from '@/components/court-order/court-order-entry-card';
 import { familyFilesAPI, agreementsAPI, exchangesAPI, FamilyFile, Agreement, EventV2, ExchangeInstanceForCalendar, CustodyExchangeInstance } from '@/lib/api';
 import { ProtectedRoute } from '@/components/protected-route';
 import { Navigation } from '@/components/navigation';
@@ -440,6 +441,16 @@ function ScheduleContent() {
             )}
           </div>
         </div>
+
+        {/* No active agreement yet: offer court-order import (gated on schedule_v2) */}
+        {selectedFamilyFile &&
+          !familyFilesWithAgreements
+            .find((f) => f.familyFile.id === selectedFamilyFile.id)
+            ?.agreements.some((a) => a.status === 'active') && (
+            <div className="mb-6">
+              <CourtOrderEntryCard familyFileId={selectedFamilyFile.id} compact />
+            </div>
+          )}
 
         {/* Exchange Schedule from Agreement */}
         {selectedFamilyFile && (

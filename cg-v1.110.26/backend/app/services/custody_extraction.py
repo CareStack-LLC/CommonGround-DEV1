@@ -172,10 +172,37 @@ You must return a JSON object matching this structure:
 
   "other_provisions": "string or null",
 
+  "child_support": {
+    "payer": "petitioner | respondent | null",
+    "amount": "number or null",
+    "frequency": "monthly | biweekly | weekly | other | null",
+    "start_date": "YYYY-MM-DD or null",
+    "notes": "string or null"
+  } or null,
+
+  "right_of_first_refusal": {
+    "enabled": false,
+    "threshold_hours": "number or null",
+    "notes": "string or null"
+  } or null,
+
   "extraction_confidence": 0.85,
   "extraction_notes": "Notes about extraction quality",
-  "fields_needing_review": ["field1", "field2"]
+  "fields_needing_review": ["field1", "field2"],
+  "field_confidence": {
+    "physical_custody": 0.95,
+    "legal_custody": 0.95,
+    "visitation_schedules": 0.8,
+    "holiday_schedule": 0.7,
+    "exchange_rules": 0.6,
+    "child_support": 0.5,
+    "right_of_first_refusal": 0.5
+  }
 }
+
+Use null for child_support and right_of_first_refusal when the document doesn't state them.
+field_confidence is your 0-1 confidence for each top-level field you filled in;
+summer and school breaks go in holiday_schedule with holiday_type "school_break".
 
 Return ONLY the JSON object, no other text."""
 

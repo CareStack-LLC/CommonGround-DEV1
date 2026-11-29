@@ -8,6 +8,9 @@ import { Navigation } from '@/components/navigation';
 import { familyFilesAPI, agreementsAPI, quickAccordsAPI, FamilyFileDetail, QuickAccord } from '@/lib/api';
 import { trackAgreementCreated } from '@/lib/analytics';
 import { ProtectedRoute } from '@/components/protected-route';
+import { CourtOrderEntryCard } from '@/components/court-order/court-order-entry-card';
+import { useFamilyFeatures } from '@/hooks/use-family-features';
+import { courtOrderAPI } from '@/lib/court-order-api';
 import {
   FolderOpen,
   FileText,
@@ -633,6 +636,30 @@ function AgreementsListContent() {
   // Get familyFileId from URL if present
   const urlFamilyFileId = searchParams.get('familyFileId');
 
+  // Court-order agreements open their review page (agreement id -> upload id).
+  const selectedId = selectedFamilyFile?.id ?? null;
+  const { isOn } = useFamilyFeatures(selectedId);
+  const scheduleV2 = isOn('schedule_v2');
+  const [courtOrderUploads, setCourtOrderUploads] = useState<{ familyFileId: string; map: Record<string, string> } | null>(null);
+  useEffect(() => {
+    if (!selectedId || !scheduleV2) return;
+    let alive = true;
+    courtOrderAPI
+      .list(selectedId)
+      .then((items) => {
+        if (!alive) return;
+        const map: Record<string, string> = {};
+        for (const it of items) if (it.agreement_id) map[it.agreement_id] = it.upload_id;
+        setCourtOrderUploads({ familyFileId: selectedId, map });
+      })
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, [selectedId, scheduleV2]);
+  const uploadForAgreement = (agreementId: string) =>
+    scheduleV2 && courtOrderUploads?.familyFileId === selectedId ? courtOrderUploads.map[agreementId] : undefined;
+
   useEffect(() => {
     loadFamilyFiles();
   }, [urlFamilyFileId]);
@@ -981,11 +1008,14 @@ function AgreementsListContent() {
                     {!isLoadingAgreements &&
                       !error &&
                       (!selectedFamilyFile.agreements || selectedFamilyFile.agreements.length === 0) && (
-                        <div className="bg-card rounded-2xl border-2 border-border shadow-lg">
-                          <EmptyAgreementsState
-                            canCreate={canCreateAgreement || false}
-                            onCreate={() => setShowBuilderChoice(true)}
-                          />
+                        <div className="space-y-4">
+                          <div className="bg-card rounded-2xl border-2 border-border shadow-lg">
+                            <EmptyAgreementsState
+                              canCreate={canCreateAgreement || false}
+                              onCreate={() => setShowBuilderChoice(true)}
+                            />
+                          </div>
+                          <CourtOrderEntryCard familyFileId={selectedFamilyFile.id} />
                         </div>
                       )}
 
@@ -994,14 +1024,24 @@ function AgreementsListContent() {
                       !error &&
                       selectedFamilyFile.agreements &&
                       selectedFamilyFile.agreements.length > 0 && (
-                        <div className="grid gap-5 grid-cols-1 lg:grid-cols-2">
-                          {selectedFamilyFile.agreements.map((agreement) => (
-                            <AgreementCard
-                              key={agreement.id}
-                              agreement={agreement}
-                              onClick={() => router.push(`/agreements/${agreement.id}`)}
-                            />
-                          ))}
+                        <div className="space-y-5">
+                          <CourtOrderEntryCard familyFileId={selectedFamilyFile.id} compact />
+                          <div className="grid gap-5 grid-cols-1 lg:grid-cols-2">
+                            {selectedFamilyFile.agreements.map((agreement) => {
+                              const uploadId = uploadForAgreement(agreement.id);
+                              return (
+                                <AgreementCard
+                                  key={agreement.id}
+                                  agreement={agreement}
+                                  onClick={() =>
+                                    router.push(
+                                      uploadId ? `/agreements/court-order/${uploadId}` : `/agreements/${agreement.id}`,
+                                    )
+                                  }
+                                />
+                              );
+                            })}
+                          </div>
                         </div>
                       )}
                   </>
