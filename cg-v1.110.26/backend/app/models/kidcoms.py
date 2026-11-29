@@ -505,6 +505,9 @@ class ChildUser(Base, UUIDMixin, TimestampMixin):
     # Login credentials
     username: Mapped[str] = mapped_column(String(50))  # Kid-friendly like "SuperMax"
     pin_hash: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
+    # Brute-force lockout (DB-backed so it holds when Redis is unavailable)
+    failed_pin_attempts: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    pin_locked_until: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
 
     # Profile
     avatar_id: Mapped[Optional[str]] = mapped_column(String(50), nullable=True)

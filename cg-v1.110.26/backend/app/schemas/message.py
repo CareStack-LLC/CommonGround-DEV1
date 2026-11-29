@@ -20,6 +20,9 @@ class MessageCreate(BaseModel):
     intervention_action: Optional[InterventionAction] = None
     # ARIA v2: set True when re-submitting after accepting/editing the ARIA rewrite
     aria_accepted_rewrite: bool = Field(default=False)
+    # Signed token returned with the 202 rewrite; proves `content` is ARIA's rewrite.
+    # Required for strict mode — the boolean above alone is not trusted.
+    aria_rewrite_token: Optional[str] = Field(None, max_length=128)
 
     @field_validator('content')
     @classmethod

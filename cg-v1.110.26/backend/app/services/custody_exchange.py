@@ -27,6 +27,42 @@ from app.utils.timezone import strip_tz
 from app.services.access_control import check_case_or_family_file_access
 
 
+async def _is_exchange_parent(db: AsyncSession, exchange, user_id: str) -> bool:
+    """True if the user is a parent in the exchange's family (case or family file).
+
+    Every write to an exchange instance (check-in, GPS check-in, cancel) must
+    pass this: check-ins are court evidence, so an outside account must never
+    be able to fill a parent's slot.
+    """
+    if exchange.case_id:
+        participant = await db.execute(
+            select(CaseParticipant).where(
+                and_(
+                    CaseParticipant.case_id == exchange.case_id,
+                    CaseParticipant.user_id == user_id,
+                    CaseParticipant.is_active == True,  # noqa: E712
+                )
+            )
+        )
+        if participant.scalar_one_or_none():
+            return True
+
+    if exchange.family_file_id:
+        family_file_result = await db.execute(
+            select(FamilyFile).where(
+                FamilyFile.id == exchange.family_file_id,
+                or_(
+                    FamilyFile.parent_a_id == user_id,
+                    FamilyFile.parent_b_id == user_id,
+                ),
+            )
+        )
+        if family_file_result.scalar_one_or_none():
+            return True
+
+    return False
+
+
 async def _check_case_or_family_file_access(
     db: AsyncSession,
     case_id: str,
@@ -743,10 +779,12 @@ class CustodyExchangeService:
     ) -> Optional[CustodyExchangeInstance]:
         """Record a parent check-in for an exchange instance."""
 
+        # Row lock: both parents can check in at the same moment.
         result = await db.execute(
             select(CustodyExchangeInstance)
             .options(selectinload(CustodyExchangeInstance.exchange))
             .where(CustodyExchangeInstance.id == instance_id)
+            .with_for_update()
         )
         instance = result.scalar_one_or_none()
 
@@ -754,6 +792,8 @@ class CustodyExchangeService:
             return None
 
         exchange = instance.exchange
+        if not await _is_exchange_parent(db, exchange, user_id):
+            return None
 
         # Determine which parent is checking in. Every check-in records its
         # evidence source so the court export can reconstruct the chain.
@@ -872,37 +912,7 @@ class CustodyExchangeService:
             return None
 
         exchange = instance.exchange
-        has_access = False
-
-        # Verify user has access via CaseParticipant
-        if exchange.case_id:
-            participant = await db.execute(
-                select(CaseParticipant).where(
-                    and_(
-                        CaseParticipant.case_id == exchange.case_id,
-                        CaseParticipant.user_id == user_id,
-                        CaseParticipant.is_active == True
-                    )
-                )
-            )
-            if participant.scalar_one_or_none():
-                has_access = True
-
-        # Check Family File access
-        if not has_access and exchange.family_file_id:
-            family_file_result = await db.execute(
-                select(FamilyFile).where(
-                    FamilyFile.id == exchange.family_file_id,
-                    or_(
-                        FamilyFile.parent_a_id == user_id,
-                        FamilyFile.parent_b_id == user_id
-                    )
-                )
-            )
-            if family_file_result.scalar_one_or_none():
-                has_access = True
-
-        if not has_access:
+        if not await _is_exchange_parent(db, exchange, user_id):
             return None
 
         instance.status = "cancelled"
@@ -1273,6 +1283,7 @@ class CustodyExchangeService:
             select(CustodyExchangeInstance)
             .options(selectinload(CustodyExchangeInstance.exchange))
             .where(CustodyExchangeInstance.id == instance_id)
+            .with_for_update()
         )
         instance = result.scalar_one_or_none()
 
@@ -1280,6 +1291,8 @@ class CustodyExchangeService:
             return None
 
         exchange = instance.exchange
+        if not await _is_exchange_parent(db, exchange, user_id):
+            return None
         now = datetime.utcnow()
 
         # Calculate exchange window if not set

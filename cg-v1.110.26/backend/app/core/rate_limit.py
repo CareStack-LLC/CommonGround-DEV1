@@ -30,6 +30,8 @@ AUTH_PATHS = {
     "/auth/password-reset",
     "/auth/magic-link",
     "/auth/oauth/sync",
+    "/child-users/login",  # child PIN login (also locked per account in the DB)
+    "/circle-users/login",
 }
 
 # Sensitive endpoints that need tighter rate limits
@@ -50,6 +52,11 @@ CLEANUP_INTERVAL = 300
 
 def _get_rate_limit(path: str) -> Tuple[int, int, str]:
     """Determine which rate limit applies to a given path."""
+    # Signed provider webhooks (Stripe, Daily, Mux, SendGrid) arrive in bursts
+    # from a few provider IPs; the payment bucket (10/min/IP) made Stripe
+    # retries 429. Signature verification is their protection.
+    if "/webhooks/" in path:
+        return GENERAL_RATE_LIMIT[0], GENERAL_RATE_LIMIT[1], "general"
     if any(auth_path in path for auth_path in AUTH_PATHS):
         return AUTH_RATE_LIMIT[0], AUTH_RATE_LIMIT[1], "auth"
     if any(p in path for p in PAYMENT_PATHS):

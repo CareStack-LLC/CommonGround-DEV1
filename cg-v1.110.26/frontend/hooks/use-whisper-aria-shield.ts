@@ -2,6 +2,7 @@
 
 import { useState, useCallback, useRef, useEffect } from 'react';
 import type { DailyCall } from '@daily-co/daily-js';
+import { getAccessToken } from '@/lib/api';
 
 /**
  * ARIA Sentiment Shield with OpenAI Whisper Transcription
@@ -102,7 +103,7 @@ export function useWhisperARIAShield({
       const response = await fetch(`${apiUrl}/api/v1/parent-calls/${sessionId}/audio-chunk`, {
         method: 'POST',
         headers: {
-          'Authorization': `Bearer ${localStorage.getItem('access_token')}`,
+          'Authorization': `Bearer ${getAccessToken()}`,
         },
         body: formData,
       });

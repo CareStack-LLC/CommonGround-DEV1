@@ -8,6 +8,8 @@ export interface ARIARewritePayload {
     aria_mode: 'standard' | 'strict';
     original_message: string;
     suggested_rewrite: string | null;
+    /** Signed by the server; send back with the unedited rewrite (required in strict mode). */
+    rewrite_token?: string | null;
     explanation: string;
     categories: string[];
     toxicity_score?: number;

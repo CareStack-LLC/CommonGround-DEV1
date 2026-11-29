@@ -15,6 +15,7 @@ from typing import List, Optional
 from fastapi import APIRouter, Depends, HTTPException, status, BackgroundTasks, File, UploadFile, Form
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, and_
+from pydantic import BaseModel, Field
 
 from app.core.database import get_db
 from app.core.security import get_current_user
@@ -53,6 +54,26 @@ from app.utils.sentry_helpers import capture_error
 logger = logging.getLogger(__name__)
 
 router = APIRouter()
+
+def _require_call_parent(session: "ParentCallSession", user: User) -> None:
+    """Only the two parents on a call may submit monitoring data for it.
+
+    These endpoints write audit records and trigger interventions, so an
+    anonymous or outside caller must never reach them.
+    """
+    if user.id not in (session.parent_a_id, session.parent_b_id):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Not a participant in this call",
+        )
+
+
+class VideoFrameIn(BaseModel):
+    frame_b64: str = Field(..., max_length=2_000_000)
+    participant_id: str = Field(..., max_length=200)
+    frame_number: int = 0
+    call_time_seconds: float = 0.0
+
 
 
 @router.post("/", response_model=CallSessionJoinResponse)
@@ -574,7 +595,8 @@ async def end_call(
 async def process_transcript_chunk(
     session_id: str,
     chunk_data: TranscriptChunkCreate,
-    db: AsyncSession = Depends(get_db)
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
 ):
     """
     Process transcript chunk from Daily.co webhook.
@@ -590,7 +612,8 @@ async def process_transcript_chunk(
         Processing result
 
     Note:
-        This endpoint is called by Daily.co webhook (no auth required)
+        Requires one of the call's parents. Daily.co does not send live
+        transcript lines by webhook, so there is no unauthenticated caller.
     """
     # Get session
     result = await db.execute(
@@ -603,6 +626,8 @@ async def process_transcript_chunk(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Call session not found"
         )
+
+    _require_call_parent(session, current_user)
 
     # Store transcript chunk
     try:
@@ -682,7 +707,8 @@ async def process_audio_chunk(
     speaker_name: str = Form(...),
     chunk_index: int = Form(0),
     start_time: float = Form(0.0),
-    db: AsyncSession = Depends(get_db)
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
 ):
     """
     Process audio chunk using OpenAI Whisper for transcription.
@@ -715,6 +741,10 @@ async def process_audio_chunk(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Call session not found"
         )
+
+    _require_call_parent(session, current_user)
+    # The recorder only captures its own microphone, so the speaker is the caller.
+    speaker_id = current_user.id
 
     # Read audio data
     try:
@@ -1230,11 +1260,9 @@ async def get_aria_analysis(
 @router.post("/{session_id}/video-frame")
 async def analyze_video_frame(
     session_id: str,
-    frame_b64: str,
-    participant_id: str,
-    frame_number: int = 0,
-    call_time_seconds: float = 0.0,
+    body: VideoFrameIn,
     db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
 ):
     """
     Receive and analyze a video frame from a parent call.
@@ -1264,6 +1292,13 @@ async def analyze_video_frame(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Call session not found"
         )
+
+    _require_call_parent(session, current_user)
+
+    frame_b64 = body.frame_b64
+    participant_id = body.participant_id
+    frame_number = body.frame_number
+    call_time_seconds = body.call_time_seconds
 
     if not session.aria_active:
         return {"message": "ARIA monitoring disabled", "flagged": False}

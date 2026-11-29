@@ -125,6 +125,16 @@ function getEventColor(type: string): string {
   return map[type] || 'from-slate-500 to-slate-600';
 }
 
+// Child devices are often shared family tablets: sign the child out without
+// wiping a parent's or circle contact's saved session on the same browser.
+function clearChildSession() {
+  try {
+    ['child_token', 'child_user', 'child_contacts', 'child_call_session'].forEach((k) => localStorage.removeItem(k));
+  } catch {
+    // storage unavailable (private mode) — nothing to clear
+  }
+}
+
 export default function ChildDashboardPage() {
   const router = useRouter();
   const [userData, setUserData] = useState<ChildUserData | null>(null);
@@ -234,7 +244,7 @@ export default function ChildDashboardPage() {
 
       const user = JSON.parse(userStr) as ChildUserData;
       if (!user.familyFileId) {
-        localStorage.clear();
+        clearChildSession();
         router.push('/my-circle/child');
         return;
       }
@@ -263,7 +273,7 @@ export default function ChildDashboardPage() {
       loadParentInbox(user.childId);
     } catch (error) {
       console.error('Failed to load user:', error);
-      if (typeof localStorage !== 'undefined') localStorage.clear();
+      if (typeof localStorage !== 'undefined') clearChildSession();
       router.push('/my-circle/child');
     }
   }

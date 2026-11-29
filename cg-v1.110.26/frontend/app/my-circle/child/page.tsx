@@ -57,7 +57,7 @@ function ChildLoginContent() {
   }
 
   function handlePinDigit(digit: string) {
-    if (pin.length < 6) {
+    if (pin.length < MAX_PIN_LENGTH) {
       setPin(pin + digit);
       setError(null);
     }
@@ -79,7 +79,7 @@ function ChildLoginContent() {
       return;
     }
 
-    if (pin.length < 4) {
+    if (pin.length < MIN_PIN_LENGTH) {
       setError('Please enter your full PIN');
       return;
     }
@@ -117,9 +117,10 @@ function ChildLoginContent() {
     }
   }
 
-  // Auto-submit when PIN is complete
+  // PINs are 4-6 digits. Auto-submit only at the maximum length; shorter
+  // PINs use the Go button (auto-submitting at 4 made 5-6 digit PINs unusable).
   useEffect(() => {
-    if (pin.length === 4 && !isLoading) {
+    if (pin.length === MAX_PIN_LENGTH && !isLoading) {
       handleLogin();
     }
   }, [pin]);
@@ -277,8 +278,13 @@ function ChildLoginContent() {
             </div>
 
             {/* PIN Display */}
-            <div className="flex justify-center gap-3 mb-6">
-              {[0, 1, 2, 3].map((i) => (
+            <div
+              className="flex justify-center gap-3 mb-6"
+              role="status"
+              aria-live="polite"
+              aria-label={`${pin.length} of ${MIN_PIN_LENGTH} to ${MAX_PIN_LENGTH} digits entered`}
+            >
+              {Array.from({ length: Math.max(MIN_PIN_LENGTH, Math.min(pin.length + 1, MAX_PIN_LENGTH)) }, (_, i) => i).map((i) => (
                 <div
                   key={i}
                   className="w-14 h-14 rounded-2xl flex items-center justify-center text-2xl font-bold transition-all duration-300"
@@ -304,6 +310,7 @@ function ChildLoginContent() {
             {/* Error */}
             {error && (
               <div
+                role="alert"
                 className="mb-4 p-3 rounded-xl text-center text-sm transition-all duration-300"
                 style={{
                   background: 'color-mix(in srgb, var(--portal-surface) 90%, #ef4444)',
@@ -374,6 +381,20 @@ function ChildLoginContent() {
               </button>
             </div>
 
+            <button
+              type="button"
+              onClick={handleLogin}
+              disabled={isLoading || pin.length < MIN_PIN_LENGTH}
+              className="mt-4 w-full p-4 text-lg font-bold rounded-2xl transition-all duration-200 active:scale-95 disabled:opacity-50"
+              style={{
+                background: 'var(--portal-primary)',
+                color: '#ffffff',
+                fontFamily: 'Inter, sans-serif',
+              }}
+            >
+              Go
+            </button>
+
             {/* Loading */}
             {isLoading && (
               <div className="mt-6 flex items-center justify-center gap-2" style={{ color: 'var(--portal-text-heading)' }}>
@@ -395,6 +416,9 @@ function ChildLoginContent() {
     </div>
   );
 }
+
+const MIN_PIN_LENGTH = 4;
+const MAX_PIN_LENGTH = 6;
 
 export default function ChildLoginPage() {
   return (

@@ -990,16 +990,12 @@ class AgreementService:
             )
 
         try:
-            # Deactivate any currently active agreements for this case
-            result = await self.db.execute(
-                select(Agreement)
-                .where(Agreement.case_id == agreement.case_id)
-                .where(Agreement.status == "active")
-            )
-            active_agreements = result.scalars().all()
-
-            for active_agreement in active_agreements:
+            # Deactivate other active agreements for the SAME family.
+            # Family-file agreements have case_id=NULL, so filtering on
+            # case_id alone matched every family-file agreement platform-wide.
+            for active_agreement in await self._other_active_agreements(agreement):
                 active_agreement.status = "inactive"
+                await self._supersede_exchanges(active_agreement.id)
 
             # Activate this agreement
             agreement.status = "active"
@@ -1016,6 +1012,40 @@ class AgreementService:
                 status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
                 detail=f"Failed to activate agreement: {str(e)}"
             ) from e
+
+    async def _other_active_agreements(self, agreement: Agreement) -> List[Agreement]:
+        """Active agreements in the same family (family file, else legacy case).
+
+        Returns an empty list when the agreement has neither key, so an
+        unscoped query can never touch other families' agreements.
+        """
+        if agreement.family_file_id:
+            scope = Agreement.family_file_id == agreement.family_file_id
+        elif agreement.case_id:
+            scope = Agreement.case_id == agreement.case_id
+        else:
+            return []
+
+        result = await self.db.execute(
+            select(Agreement)
+            .where(scope)
+            .where(Agreement.status == "active")
+            .where(Agreement.id != agreement.id)
+        )
+        return list(result.scalars().all())
+
+    async def _supersede_exchanges(self, agreement_id: str) -> None:
+        """Mark a replaced agreement's recurring exchanges superseded (kept for audit)."""
+        from app.models.custody_exchange import CustodyExchange
+
+        result = await self.db.execute(
+            select(CustodyExchange).where(
+                CustodyExchange.agreement_id == agreement_id,
+                CustodyExchange.status == "active",
+            )
+        )
+        for exchange in result.scalars().all():
+            exchange.status = "superseded"
 
     async def deactivate_agreement(
         self,

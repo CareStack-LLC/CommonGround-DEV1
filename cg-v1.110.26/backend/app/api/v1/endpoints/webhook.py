@@ -11,6 +11,8 @@ accordingly. It handles:
 import logging
 import threading
 import time
+import uuid
+from datetime import datetime
 from fastapi import APIRouter, Request, HTTPException, status, Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 from typing import Optional, Union
@@ -65,6 +67,32 @@ def _mark_event_processed(event_id: str) -> None:
         _processed_events[event_id] = time.time()
 
 
+async def _already_processed(db: AsyncSession, event_id: str) -> bool:
+    from app.models.stripe_webhook_event import StripeWebhookEvent
+
+    row = (
+        await db.execute(
+            select(StripeWebhookEvent.processed_at).where(
+                StripeWebhookEvent.stripe_event_id == event_id
+            )
+        )
+    ).first()
+    return bool(row and row[0] is not None)
+
+
+def _record_processed(db: AsyncSession, event_id: str, event_type: str) -> None:
+    from app.models.stripe_webhook_event import StripeWebhookEvent
+
+    db.add(
+        StripeWebhookEvent(
+            id=str(uuid.uuid4()),
+            stripe_event_id=event_id,
+            event_type=event_type or "",
+            processed_at=datetime.utcnow(),
+        )
+    )
+
+
 router = APIRouter()
 
 
@@ -91,10 +119,23 @@ async def handle_stripe_webhook(
             detail="Missing Stripe-Signature header"
         )
 
+    # A bad signature is the sender's fault: 400 so Stripe stops retrying and
+    # we don't page on it. (SignatureVerificationError is not a ValueError, so
+    # it used to fall through to the 500 branch.)
     try:
-        # Verify signature and construct event
         event = stripe_service.verify_webhook_signature(payload, sig_header)
+    except Exception as e:  # noqa: BLE001
+        import stripe as _stripe
 
+        if isinstance(e, (ValueError, _stripe.error.SignatureVerificationError)):
+            logger.warning(f"Rejected Stripe webhook: {type(e).__name__}")
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Invalid signature or payload.",
+            )
+        raise
+
+    try:
         # Parse event
         event_data = stripe_service.handle_webhook_event(event)
         event_type = event_data["event_type"]
@@ -102,8 +143,10 @@ async def handle_stripe_webhook(
 
         logger.info(f"Received Stripe webhook: {event_type} (id={event_id})")
 
-        # Deduplication: skip already-processed events
-        if event_id and _is_duplicate_event(event_id):
+        # Deduplication: skip already-processed events. The durable table is the
+        # source of truth (several API instances run; the in-memory map is only
+        # a per-process fast path).
+        if event_id and (_is_duplicate_event(event_id) or await _already_processed(db, event_id)):
             logger.info(f"Skipping duplicate webhook event: {event_id}")
             return WebhookHandlerResponse(
                 success=True,
@@ -116,6 +159,11 @@ async def handle_stripe_webhook(
         handler = WEBHOOK_HANDLERS.get(event_type)
         if handler:
             await handler(db, event_data)
+            # Recorded in the SAME transaction as the handler's writes: if two
+            # instances race on one event, the unique index fails one commit,
+            # its writes roll back, and Stripe's retry is then a duplicate.
+            if event_id:
+                _record_processed(db, event_id, event_type)
             await db.commit()
             message = f"Processed {event_type}"
         else:
@@ -227,7 +275,6 @@ async def _handle_obligation_payment_success(db: AsyncSession, payment_intent_id
 
         # Update obligation
         from app.models.clearfund import Obligation
-        from datetime import datetime
 
         oblig_result = await db.execute(
             select(Obligation).where(Obligation.id == funding.obligation_id)

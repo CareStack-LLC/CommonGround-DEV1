@@ -1,0 +1,90 @@
+"""Child PIN login: lockout, rate-limit bucket, and token lifetime.
+
+Regressions:
+- No attempt limit on a 4-digit PIN (10,000 combinations) and the login path
+  fell in the general 100/min bucket — brute-forceable.
+- Response advertised expires_in=3600 while the token used the 30-minute default.
+"""
+
+import time
+from datetime import date, datetime, timedelta
+
+import pytest
+import pytest_asyncio
+
+from tests.security._fixtures import make_family, make_session, make_user, new_id
+
+from app.api.v1.endpoints import my_circle as my_circle_ep
+from app.core.rate_limit import _get_rate_limit
+from app.core.security import decode_token
+from app.models.child import Child
+from app.models.kidcoms import ChildUser
+from app.services import my_circle as svc
+
+
+@pytest_asyncio.fixture
+async def ctx():
+    engine, db = await make_session()
+    a, b = make_user("a"), make_user("b")
+    fam = make_family(a, b)
+    child = Child(id=new_id(), family_file_id=fam.id, first_name="Kid",
+                  last_name="Test", date_of_birth=date(2018, 1, 1))
+    cu = ChildUser(id=new_id(), child_id=child.id, family_file_id=fam.id,
+                   username="SuperKid", pin_hash=svc.hash_pin("123456"),
+                   is_active=True)
+    db.add_all([a, b, fam, child, cu])
+    await db.commit()
+    yield {"db": db, "fam": fam, "cu": cu}
+    await db.close()
+    await engine.dispose()
+
+
+async def _login(ctx, pin):
+    return await svc.authenticate_child_user(
+        ctx["db"], family_file_id=ctx["fam"].id, username="SuperKid", pin=pin)
+
+
+@pytest.mark.asyncio
+async def test_six_digit_pin_logs_in(ctx):
+    assert await _login(ctx, "123456") is not None
+
+
+@pytest.mark.asyncio
+async def test_locks_after_max_failures(ctx):
+    for _ in range(svc.CHILD_PIN_MAX_ATTEMPTS):
+        assert await _login(ctx, "000000") is None
+    # Correct PIN is refused while locked.
+    with pytest.raises(svc.ChildPinLocked):
+        await _login(ctx, "123456")
+
+
+@pytest.mark.asyncio
+async def test_lock_expires_and_success_resets(ctx):
+    ctx["cu"].pin_locked_until = datetime.utcnow() - timedelta(seconds=1)
+    ctx["cu"].failed_pin_attempts = 3
+    await ctx["db"].commit()
+    assert await _login(ctx, "123456") is not None
+    assert ctx["cu"].failed_pin_attempts == 0
+    assert ctx["cu"].pin_locked_until is None
+
+
+def test_child_login_uses_auth_rate_bucket():
+    assert _get_rate_limit("/api/v1/my-circle/child-users/login")[2] == "auth"
+
+
+@pytest.mark.asyncio
+async def test_token_lifetime_matches_expires_in(ctx):
+    from starlette.requests import Request
+    from app.schemas.kidcoms import ChildUserLoginRequest
+
+    request = Request({"type": "http", "method": "POST", "path": "/", "headers": []})
+    resp = await my_circle_ep.child_user_login(
+        request=request,
+        login_data=ChildUserLoginRequest(
+            family_file_id=ctx["fam"].id, username="SuperKid", pin="123456"),
+        db=ctx["db"],
+    )
+    claims = decode_token(resp.access_token)
+    lifetime = claims["exp"] - time.time()
+    assert resp.expires_in == 3600
+    assert 3500 < lifetime <= 3600

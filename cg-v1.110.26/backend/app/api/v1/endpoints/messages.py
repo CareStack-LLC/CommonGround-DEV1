@@ -750,6 +750,19 @@ async def send_message(
     # ARIA v2: Intercept flagged messages BEFORE saving — return rewrite modal
     # ==========================================================================
     aria_accepted_rewrite = getattr(message_data, 'aria_accepted_rewrite', False)
+    # The client flag alone is not trusted for strict mode: the content must be
+    # the exact rewrite ARIA issued to this sender (signed token from the 202).
+    from app.services.aria_send_guard import (
+        recheck_content,
+        token_for_issued_rewrite,
+        verify_rewrite_token,
+    )
+    rewrite_verified = verify_rewrite_token(
+        getattr(message_data, 'aria_rewrite_token', None),
+        str(current_user.id),
+        message_data.family_file_id,
+        message_data.content,
+    )
 
     if (
         aria_enabled
@@ -805,6 +818,13 @@ async def send_message(
             "severity": severity_str,
             "analysis_degraded": analysis_degraded,
             "confidence_score": aria_analysis.toxicity_score,
+            "rewrite_token": (
+                token_for_issued_rewrite(
+                    str(current_user.id), message_data.family_file_id, rewrite
+                )
+                if rewrite
+                else None
+            ),
         }
 
         # Include V2 enrichment if available
@@ -822,14 +842,15 @@ async def send_message(
 
         return JSONResponse(status_code=202, content=response_content)
 
-    # In strict mode: if the message was flagged and user has NOT accepted a rewrite,
-    # we block the send even if aria_accepted_rewrite is somehow missing.
+    # In strict mode a flagged message may only be sent if it is ARIA's own
+    # rewrite (verified by token) — the client's aria_accepted_rewrite flag is
+    # not enough, otherwise "send original anyway" bypasses strict mode.
     if (
         aria_mode == "strict"
         and aria_analysis
         and aria_analysis.is_flagged
         and not aria_analysis.block_send
-        and not aria_accepted_rewrite
+        and not rewrite_verified
     ):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -855,7 +876,27 @@ async def send_message(
         elif action.action == "rejected" and action.final_message:
              final_content = action.final_message
         # "sent_anyway" keeps original content
-            
+
+    # Text supplied by the client in place of the analysed content has not been
+    # moderated yet. Re-check it so a threat can't ride in on final_message.
+    if aria_enabled and final_content != message_data.content:
+        recheck = await recheck_content(final_content, ai_provider, case_context)
+        if recheck.block_send:
+            aria_analysis.block_send = True
+            aria_analysis.original_message = final_content
+            if recheck.categories:
+                aria_analysis.categories = list(
+                    set(list(aria_analysis.categories) + recheck.categories)
+                )
+            aria_analysis.toxicity_score = max(
+                aria_analysis.toxicity_score, recheck.toxicity_score
+            )
+        elif recheck.is_flagged and aria_mode == "strict":
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="ARIA Strict Mode: You must use the suggested rewrite before sending."
+            )
+
     # Calculate content hash of the FINAL content
     content_hash = hashlib.sha256(final_content.encode()).hexdigest()
 

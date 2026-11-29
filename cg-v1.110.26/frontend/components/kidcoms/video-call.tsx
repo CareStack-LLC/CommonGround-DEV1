@@ -2,6 +2,7 @@
 
 import { useEffect, useCallback, useState, useRef } from 'react';
 import DailyIframe, { DailyCall, DailyParticipant } from '@daily-co/daily-js';
+import { getAccessToken } from '@/lib/api';
 import {
   Mic,
   MicOff,
@@ -164,6 +165,21 @@ export default function VideoCall({
       ? `${apiBase}/api/v1/circle-calls/${sessionId}/video-frame`
       : `${apiBase}/api/v1/parent-calls/${sessionId}/video-frame`;
 
+    // Parents use the in-memory session token; children and circle contacts
+    // sign in through their own device flows and keep their token locally.
+    const monitoringToken = (): string | null => {
+      if (callType !== 'circle') return getAccessToken();
+      try {
+        return (
+          localStorage.getItem('child_token') ||
+          localStorage.getItem('circle_token') ||
+          getAccessToken()
+        );
+      } catch {
+        return getAccessToken();
+      }
+    };
+
     const captureAndSendFrames = async () => {
       const videoElements = document.querySelectorAll<HTMLVideoElement>('video');
 
@@ -196,7 +212,10 @@ export default function VideoCall({
 
           const response = await fetch(endpoint, {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: `Bearer ${monitoringToken()}`,
+            },
             body: JSON.stringify({
               frame_b64: base64Data,
               participant_id: participantId,

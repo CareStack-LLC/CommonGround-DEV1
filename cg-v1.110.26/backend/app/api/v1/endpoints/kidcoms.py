@@ -2182,7 +2182,8 @@ async def analyze_chat_message(
 async def process_transcript_chunk(
     session_id: str,
     chunk_data: KidComsTranscriptChunkCreate,
-    db: AsyncSession = Depends(get_db)
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
 ):
     """
     Process a transcript chunk from Daily.co transcription.
@@ -2204,8 +2205,11 @@ async def process_transcript_chunk(
         Processing result, optionally with ARIA intervention
 
     Note:
-        This endpoint can be called from the frontend (with auth) or from
-        Daily.co webhook (without auth for real-time processing).
+        Requires a signed-in parent of the session's family. Daily.co does not
+        deliver live transcript lines by webhook, so there is no unauthenticated
+        caller; accepting anonymous chunks let anyone forge audit records and
+        trigger interventions. Sensitivity comes from the family's KidComs
+        settings, never from the client (a child call can't be set to "off").
     """
     # Get session
     result = await db.execute(
@@ -2219,14 +2223,23 @@ async def process_transcript_chunk(
             detail="Session not found"
         )
 
-    # Check if ARIA monitoring is enabled (default to moderate for child safety)
-    sensitivity_level = chunk_data.sensitivity_level or "moderate"
-
-    if sensitivity_level == "off":
-        return KidComsTranscriptChunkResponse(
-            message="ARIA monitoring disabled",
-            chunk_id=None
+    family_result = await db.execute(
+        select(FamilyFile).where(FamilyFile.id == session.family_file_id)
+    )
+    family_file = family_result.scalar_one_or_none()
+    if not family_file or current_user.id not in (
+        family_file.parent_a_id,
+        family_file.parent_b_id,
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Not a participant in this session",
         )
+
+    # Sensitivity is server-controlled; child calls are always monitored.
+    kidcoms_settings = await get_or_create_settings(db, session.family_file_id)
+    strictness = (getattr(kidcoms_settings, "aria_call_strictness", None) or "strict").lower()
+    sensitivity_level = "strict" if strictness == "strict" else "moderate"
 
     # Store the transcript chunk as a KidComs message for audit trail
     message = KidComsMessage(

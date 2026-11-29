@@ -60,6 +60,66 @@ router = APIRouter()
 # Internal notification helpers
 # ============================================================================
 
+
+# ---------------------------------------------------------------------------
+# Authorization — a parent may only see or move money for their own family.
+# (docs/ARCHITECTURE_NOTES.md: "Multi-tenant authorization — the invariant")
+# ---------------------------------------------------------------------------
+
+async def _require_family_parent(db: AsyncSession, family_file_id: Optional[str], user: User) -> None:
+    from sqlalchemy import select as _sel
+    from app.models.family_file import FamilyFile
+
+    fam = None
+    if family_file_id:
+        fam = (
+            await db.execute(_sel(FamilyFile).where(FamilyFile.id == family_file_id))
+        ).scalar_one_or_none()
+    if not fam or str(user.id) not in (str(fam.parent_a_id), str(fam.parent_b_id)):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Not found")
+
+
+async def _require_child_parent(db: AsyncSession, child_id: str, user: User):
+    from sqlalchemy import select as _sel
+    from app.models.child import Child
+
+    child = (await db.execute(_sel(Child).where(Child.id == child_id))).scalar_one_or_none()
+    if not child:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Not found")
+    await _require_family_parent(db, child.family_file_id, user)
+    return child
+
+
+async def _require_obligation_parent(db: AsyncSession, obligation_id: str, user: User):
+    from sqlalchemy import and_ as _and, select as _sel
+    from app.models.case import CaseParticipant
+    from app.models.clearfund import Obligation
+
+    obligation = (
+        await db.execute(_sel(Obligation).where(Obligation.id == obligation_id))
+    ).scalar_one_or_none()
+    if not obligation:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Obligation not found")
+    if obligation.family_file_id:
+        await _require_family_parent(db, obligation.family_file_id, user)
+        return obligation
+    if obligation.case_id:
+        participant = (
+            await db.execute(
+                _sel(CaseParticipant).where(
+                    _and(
+                        CaseParticipant.case_id == obligation.case_id,
+                        CaseParticipant.user_id == str(user.id),
+                        CaseParticipant.is_active == True,  # noqa: E712
+                    )
+                )
+            )
+        ).scalar_one_or_none()
+        if participant:
+            return obligation
+    raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Obligation not found")
+
+
 async def _notify_parents_of_circle_contribution(
     db: AsyncSession,
     contribution,
@@ -312,6 +372,8 @@ async def pay_obligation(
     When an obligation is fully funded, the total amount is automatically
     transferred to the requesting parent's wallet.
     """
+    await _require_obligation_parent(db, data.obligation_id, current_user)
+
     # Get user's wallet if paying from wallet
     wallet = None
     if data.payment_source == "wallet":
@@ -385,14 +447,7 @@ async def get_obligation_funding_status(
     from app.models.clearfund import Obligation
     from app.models.wallet import WalletFunding
 
-    # Get obligation
-    result = await db.execute(
-        select(Obligation).where(Obligation.id == obligation_id)
-    )
-    obligation = result.scalar_one_or_none()
-
-    if not obligation:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Obligation not found")
+    obligation = await _require_obligation_parent(db, obligation_id, current_user)
 
     # Get wallet fundings
     fundings_result = await db.execute(
@@ -453,6 +508,10 @@ async def create_child_wallet(
     Child wallets track gifts from parents and circle members.
     They don't have Stripe accounts.
     """
+    child = await _require_child_parent(db, child_id, current_user)
+    if str(child.family_file_id) != str(family_file_id):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Not found")
+
     try:
         wallet = await wallet_service.create_child_wallet(
             db=db,
@@ -500,6 +559,8 @@ async def get_child_wallet_summary(
     """
     Get child wallet summary with recent contributions.
     """
+    await _require_child_parent(db, child_id, current_user)
+
     from sqlalchemy import select, func
     from app.models.child import Child
 
@@ -856,6 +917,7 @@ async def list_child_contributions(
     db: AsyncSession = Depends(get_db)
 ) -> ChildContributionListResponse:
     """List contributions to a child wallet."""
+    await _require_child_parent(db, child_id, current_user)
     wallet = await wallet_service.get_child_wallet(db, child_id)
 
     if not wallet:
@@ -904,6 +966,7 @@ async def get_family_wallets(
     db: AsyncSession = Depends(get_db)
 ) -> WalletListResponse:
     """Get all wallets in a family file."""
+    await _require_family_parent(db, family_file_id, current_user)
     wallets = await wallet_service.get_family_wallets(db, family_file_id)
 
     items = []
