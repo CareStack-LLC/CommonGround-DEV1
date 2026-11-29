@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { DailyCall } from '@daily-co/daily-js';
 import { X, Gamepad2, Trophy, ArrowRight, Cpu, Users, User as UserIcon, ChevronLeft } from 'lucide-react';
 import { InlineTicTacToe } from './arcade/inline-tic-tac-toe';
+import { SharedGame, SHARED_GAMES } from './games/shared-game';
 
 interface VideoParticipant {
   odId: string;
@@ -70,6 +71,7 @@ export function ArcadeMode({
   const router = useRouter();
   const [activeGame, setActiveGame] = useState<'tic-tac-toe' | null>(null);
   const [opponentKind, setOpponentKind] = useState<OpponentKind | null>(null);
+  const [sharedGame, setSharedGame] = useState<string | null>(null);
 
   // First remote participant — used as the opponent for "vs participant" mode.
   const remoteParticipant = useMemo(() => {
@@ -93,6 +95,13 @@ export function ArcadeMode({
   function resetToLobby() {
     setActiveGame(null);
     setOpponentKind(null);
+  }
+
+  // ── Play-together games (host-authoritative sync over Daily) ─────────
+  if (sharedGame) {
+    return (
+      <SharedGame gameId={sharedGame} call={callRef?.current ?? null} onExit={() => setSharedGame(null)} />
+    );
   }
 
   // ── Lobby: game picker ──────────────────────────────────────────────
@@ -123,6 +132,20 @@ export function ArcadeMode({
 
         <div className="flex-1 overflow-y-auto p-4">
           <div className="max-w-lg mx-auto space-y-4">
+            {canPlayVsParticipant && (
+              <section aria-labelledby="play-together-title" className="space-y-3">
+                <h3 id="play-together-title" className="text-white text-lg font-bold">Play together</h3>
+                <div className="grid grid-cols-2 gap-3">
+                  {SHARED_GAMES.map((g) => (
+                    <button key={g.id} type="button" onClick={() => setSharedGame(g.id)}
+                            className="flex flex-col items-center gap-2 rounded-2xl bg-white p-4 text-cg-ink focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-cg-amber-bright">
+                      <span aria-hidden="true" className="text-4xl">{g.emoji}</span>
+                      <span className="text-base font-bold">{g.title}</span>
+                    </button>
+                  ))}
+                </div>
+              </section>
+            )}
             <div className="space-y-3">
               {INLINE_GAMES.map((game) => (
                 <button

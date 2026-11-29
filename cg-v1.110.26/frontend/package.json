@@ -10,7 +10,8 @@
     "lint": "eslint",
     "e2e": "playwright test",
     "e2e:install": "playwright install chromium",
-    "e2e:report": "playwright show-report"
+    "e2e:report": "playwright show-report",
+    "test:games": "rm -rf .games-test && tsc lib/games/*.ts lib/games/__tests__/*.ts --outDir .games-test --module commonjs --target es2020 --strict --skipLibCheck --esModuleInterop --types node && node --test .games-test/__tests__/"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.80.0",
