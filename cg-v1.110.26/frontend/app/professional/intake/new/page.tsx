@@ -420,7 +420,7 @@ export default function NewIntakePage() {
               <Label htmlFor="client_email" className="text-xs font-medium text-slate-600 flex items-center gap-1.5">
                 <Mail className="h-3.5 w-3.5 text-slate-400" /> Client Email <span className="text-red-400">*</span>
               </Label>
-              <Input
+              <Input autoComplete="email"
                 id="client_email"
                 type="email"
                 value={formData.client_email}
@@ -437,7 +437,7 @@ export default function NewIntakePage() {
             <Label htmlFor="client_phone" className="text-xs font-medium text-slate-600 flex items-center gap-1.5">
               <Phone className="h-3.5 w-3.5 text-slate-400" /> Client Phone <span className="text-slate-400 font-normal">(Optional)</span>
             </Label>
-            <Input
+            <Input autoComplete="tel"
               id="client_phone"
               type="tel"
               value={formData.client_phone}

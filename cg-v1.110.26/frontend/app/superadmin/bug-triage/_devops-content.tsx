@@ -265,7 +265,7 @@ export function SprintsKanbanContent() {
         <div className="bg-cg-slate-deep/60 border border-cg-slate/20 rounded-xl p-4 flex gap-3 items-end">
           <div className="flex-1">
             <label className="text-xs text-muted-foreground mb-1 block">Sprint Name</label>
-            <input
+            <input aria-label="Sprint Name"
               value={newSprintName}
               onChange={(e) => setNewSprintName(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && handleCreateSprint()}

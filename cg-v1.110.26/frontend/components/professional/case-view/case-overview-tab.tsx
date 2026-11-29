@@ -717,7 +717,7 @@ export function CaseOverviewTab({ familyFileId, token }: CaseOverviewTabProps) {
                             <div className="space-y-2">
                                 <Label className="sans text-sm font-semibold text-slate-900">Priority Level</Label>
                                 <Select value={taskForm.priority} onValueChange={v => setTaskForm({ ...taskForm, priority: v })}>
-                                    <SelectTrigger className="sans border-2 border-slate-300">
+                                    <SelectTrigger aria-label="Priority Level" className="sans border-2 border-slate-300">
                                         <SelectValue />
                                     </SelectTrigger>
                                     <SelectContent>
@@ -730,7 +730,7 @@ export function CaseOverviewTab({ familyFileId, token }: CaseOverviewTabProps) {
                             </div>
                             <div className="space-y-2">
                                 <Label className="sans text-sm font-semibold text-slate-900">Due Date</Label>
-                                <Input
+                                <Input aria-label="Due Date"
                                     type="date"
                                     value={taskForm.due_date}
                                     onChange={e => setTaskForm({ ...taskForm, due_date: e.target.value })}

@@ -392,7 +392,7 @@ export default function SecuritySettingsPage() {
 
             <div className="space-y-2">
               <Label htmlFor="confirmPassword">Confirm New Password</Label>
-              <Input
+              <Input autoComplete="new-password"
                 id="confirmPassword"
                 name="confirmPassword"
                 type="password"
@@ -468,6 +468,7 @@ export default function SecuritySettingsPage() {
               <div className="space-y-2">
                 <Label htmlFor="mfaCode">Enter verification code</Label>
                 <Input
+                  autoComplete="one-time-code"
                   id="mfaCode"
                   type="text"
                   inputMode="numeric"

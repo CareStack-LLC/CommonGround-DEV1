@@ -465,7 +465,7 @@ export default function MediaLibraryPage() {
       )}
 
       {error && (
-        <div className="bg-red-500/10 border border-red-500/20 rounded-xl px-4 py-3 flex items-center gap-2">
+        <div role="alert" className="bg-red-500/10 border border-red-500/20 rounded-xl px-4 py-3 flex items-center gap-2">
           <AlertTriangle className="w-4 h-4 text-red-400 flex-shrink-0" />
           <span className="text-sm text-red-300">{error}</span>
         </div>
@@ -677,22 +677,22 @@ export default function MediaLibraryPage() {
             </div>
 
             <div className="space-y-3">
-              <div><label className={labelCls}>Title</label><input value={movieTitle} onChange={e => setMovieTitle(e.target.value)} placeholder="Movie title" className={inputCls} /></div>
-              <div><label className={labelCls}>Description</label><textarea value={movieDesc} onChange={e => setMovieDesc(e.target.value)} placeholder="Movie description" rows={3} className={`${inputCls} resize-y`} /></div>
+              <div><label className={labelCls}>Title</label><input aria-label="Title" value={movieTitle} onChange={e => setMovieTitle(e.target.value)} placeholder="Movie title" className={inputCls} /></div>
+              <div><label className={labelCls}>Description</label><textarea aria-label="Description" value={movieDesc} onChange={e => setMovieDesc(e.target.value)} placeholder="Movie description" rows={3} className={`${inputCls} resize-y`} /></div>
               <div className="grid grid-cols-3 gap-3">
-                <div><label className={labelCls}>Duration (min)</label><input type="number" value={movieDuration} onChange={e => setMovieDuration(e.target.value)} className={inputCls} /></div>
-                <div><label className={labelCls}>Age Min</label><input type="number" value={movieAgeMin} onChange={e => setMovieAgeMin(e.target.value)} className={inputCls} /></div>
-                <div><label className={labelCls}>Age Max</label><input type="number" value={movieAgeMax} onChange={e => setMovieAgeMax(e.target.value)} className={inputCls} /></div>
+                <div><label className={labelCls}>Duration (min)</label><input aria-label="Duration (min)" type="number" value={movieDuration} onChange={e => setMovieDuration(e.target.value)} className={inputCls} /></div>
+                <div><label className={labelCls}>Age Min</label><input aria-label="Age Min" type="number" value={movieAgeMin} onChange={e => setMovieAgeMin(e.target.value)} className={inputCls} /></div>
+                <div><label className={labelCls}>Age Max</label><input aria-label="Age Max" type="number" value={movieAgeMax} onChange={e => setMovieAgeMax(e.target.value)} className={inputCls} /></div>
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className={labelCls}>Genre</label>
-                  <select value={movieGenreId} onChange={e => setMovieGenreId(e.target.value)} className={inputCls}>
+                  <select aria-label="Genre" value={movieGenreId} onChange={e => setMovieGenreId(e.target.value)} className={inputCls}>
                     <option value="">Select genre...</option>
                     {MOVIE_GENRES.map(g => <option key={g.value} value={g.value}>{g.label}</option>)}
                   </select>
                 </div>
-                <div><label className={labelCls}>Trailer URL</label><input value={movieTrailerUrl} onChange={e => setMovieTrailerUrl(e.target.value)} placeholder="https://..." className={inputCls} /></div>
+                <div><label className={labelCls}>Trailer URL</label><input aria-label="Trailer URL" value={movieTrailerUrl} onChange={e => setMovieTrailerUrl(e.target.value)} placeholder="https://..." className={inputCls} /></div>
               </div>
 
               <div className="grid grid-cols-2 gap-3">
@@ -748,23 +748,23 @@ export default function MediaLibraryPage() {
             </div>
 
             <div className="space-y-3">
-              <div><label className={labelCls}>Title</label><input value={bookTitle} onChange={e => setBookTitle(e.target.value)} placeholder="Book title" className={inputCls} /></div>
+              <div><label className={labelCls}>Title</label><input aria-label="Title" value={bookTitle} onChange={e => setBookTitle(e.target.value)} placeholder="Book title" className={inputCls} /></div>
               <div>
                 <label className={labelCls}>Author</label>
-                <select value={bookAuthorId} onChange={e => setBookAuthorId(e.target.value)} className={inputCls}>
+                <select aria-label="Author" value={bookAuthorId} onChange={e => setBookAuthorId(e.target.value)} className={inputCls}>
                   <option value="">Select author...</option>
                   {authors.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}
                 </select>
               </div>
-              <div><label className={labelCls}>Description</label><textarea value={bookDesc} onChange={e => setBookDesc(e.target.value)} placeholder="Book description" rows={3} className={`${inputCls} resize-y`} /></div>
+              <div><label className={labelCls}>Description</label><textarea aria-label="Description" value={bookDesc} onChange={e => setBookDesc(e.target.value)} placeholder="Book description" rows={3} className={`${inputCls} resize-y`} /></div>
               <div className="grid grid-cols-3 gap-3">
-                <div><label className={labelCls}>Page Count</label><input type="number" value={bookPageCount} onChange={e => setBookPageCount(e.target.value)} className={inputCls} /></div>
-                <div><label className={labelCls}>Age Min</label><input type="number" value={bookAgeMin} onChange={e => setBookAgeMin(e.target.value)} className={inputCls} /></div>
-                <div><label className={labelCls}>Age Max</label><input type="number" value={bookAgeMax} onChange={e => setBookAgeMax(e.target.value)} className={inputCls} /></div>
+                <div><label className={labelCls}>Page Count</label><input aria-label="Page Count" type="number" value={bookPageCount} onChange={e => setBookPageCount(e.target.value)} className={inputCls} /></div>
+                <div><label className={labelCls}>Age Min</label><input aria-label="Age Min" type="number" value={bookAgeMin} onChange={e => setBookAgeMin(e.target.value)} className={inputCls} /></div>
+                <div><label className={labelCls}>Age Max</label><input aria-label="Age Max" type="number" value={bookAgeMax} onChange={e => setBookAgeMax(e.target.value)} className={inputCls} /></div>
               </div>
               <div>
                 <label className={labelCls}>Genre</label>
-                <select value={bookGenreId} onChange={e => setBookGenreId(e.target.value)} className={inputCls}>
+                <select aria-label="Genre" value={bookGenreId} onChange={e => setBookGenreId(e.target.value)} className={inputCls}>
                   <option value="">Select genre...</option>
                   {BOOK_GENRES.map(g => <option key={g.value} value={g.value}>{g.label}</option>)}
                 </select>
@@ -823,8 +823,8 @@ export default function MediaLibraryPage() {
             </div>
 
             <div className="space-y-3">
-              <div><label className={labelCls}>Name</label><input value={authorName} onChange={e => setAuthorName(e.target.value)} placeholder="Author name" className={inputCls} /></div>
-              <div><label className={labelCls}>Bio</label><textarea value={authorBio} onChange={e => setAuthorBio(e.target.value)} placeholder="Author bio..." rows={4} className={`${inputCls} resize-y`} /></div>
+              <div><label className={labelCls}>Name</label><input aria-label="Name" value={authorName} onChange={e => setAuthorName(e.target.value)} placeholder="Author name" className={inputCls} /></div>
+              <div><label className={labelCls}>Bio</label><textarea aria-label="Bio" value={authorBio} onChange={e => setAuthorBio(e.target.value)} placeholder="Author bio..." rows={4} className={`${inputCls} resize-y`} /></div>
               <div>
                 <label className={labelCls}>Photo</label>
                 <label className="flex items-center gap-2 px-3 py-2.5 bg-cg-slate/20 border border-zinc-700/60 rounded-lg cursor-pointer hover:border-zinc-600/60 transition-colors">
@@ -835,7 +835,7 @@ export default function MediaLibraryPage() {
               </div>
               <div>
                 <label className={labelCls}>Showcase Book</label>
-                <select value={authorShowcaseBookId} onChange={e => setAuthorShowcaseBookId(e.target.value)} className={inputCls}>
+                <select aria-label="Showcase Book" value={authorShowcaseBookId} onChange={e => setAuthorShowcaseBookId(e.target.value)} className={inputCls}>
                   <option value="">Select book...</option>
                   {books.map(b => <option key={b.id} value={b.id}>{b.title}</option>)}
                 </select>

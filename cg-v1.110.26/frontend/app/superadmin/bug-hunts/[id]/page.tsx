@@ -334,7 +334,7 @@ export default function BugHuntDetailPage() {
         </div>
       )}
       {error && (
-        <div className="bg-red-500/10 border border-red-500/20 rounded-lg p-3 text-red-400 text-sm">
+        <div role="alert" className="bg-red-500/10 border border-red-500/20 rounded-lg p-3 text-red-400 text-sm">
           {error}
           <button onClick={() => setError(null)} className="ml-2 underline">dismiss</button>
         </div>
@@ -652,7 +652,7 @@ export default function BugHuntDetailPage() {
                           <div className="space-y-1">
                             <input type="text" placeholder="Name" value={assignForm.tester_name} onChange={e => setAssignForm({...assignForm, tester_name: e.target.value})}
                               className="w-full px-2 py-1 bg-cg-slate-deep border border-cg-slate/30 rounded text-xs text-white placeholder-cg-slate-strong surface-dark" />
-                            <input type="email" placeholder="Email" value={assignForm.tester_email} onChange={e => setAssignForm({...assignForm, tester_email: e.target.value})}
+                            <input autoComplete="email" type="email" placeholder="Email" value={assignForm.tester_email} onChange={e => setAssignForm({...assignForm, tester_email: e.target.value})}
                               className="w-full px-2 py-1 bg-cg-slate-deep border border-cg-slate/30 rounded text-xs text-white placeholder-cg-slate-strong surface-dark" />
                             <div className="flex gap-1">
                               <button onClick={() => handleAssignTester(f.id)} className="px-2 py-0.5 bg-cg-sage text-white rounded text-[10px]">Assign</button>

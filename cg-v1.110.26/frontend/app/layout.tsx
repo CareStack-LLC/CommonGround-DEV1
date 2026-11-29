@@ -9,6 +9,7 @@ import {
   Space_Grotesk,
   DM_Mono,
 } from "next/font/google";
+import { RouteA11y } from "@/components/a11y/route-a11y";
 
 /* ── Lazy-loaded client components ─────────────────────────────────
  * Heavy providers (WebSocket, Realtime, Notification, Subscription)
@@ -198,6 +199,7 @@ export default function RootLayout({
             {/* Focus target for the skip link; a div (not <main>) so pages
                 that render their own <main> don't create nested landmarks. */}
             <div id="main-content" tabIndex={-1}>{children}</div>
+            <RouteA11y />
           </AppProviders>
         </AuthProvider>
       </body>

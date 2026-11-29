@@ -303,7 +303,7 @@ export default function AccountSettingsPage() {
           <CardContent className="space-y-4">
             <div className="space-y-2">
               <Label htmlFor="email">Email Address</Label>
-              <Input
+              <Input autoComplete="email"
                 id="email"
                 type="email"
                 value={user?.email || ''}
@@ -322,7 +322,7 @@ export default function AccountSettingsPage() {
                   (optional)
                 </span>
               </Label>
-              <Input
+              <Input autoComplete="tel"
                 id="phone"
                 name="phone"
                 type="tel"

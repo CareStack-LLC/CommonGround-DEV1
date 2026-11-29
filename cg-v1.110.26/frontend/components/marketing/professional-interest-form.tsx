@@ -159,7 +159,7 @@ export function ProfessionalInterestForm({
         </div>
 
         {/* Email */}
-        <input aria-label="Work email"
+        <input autoComplete="email" aria-label="Work email"
           type="email"
           value={formState.email}
           onChange={(e) => setFormState({ ...formState, email: e.target.value })}

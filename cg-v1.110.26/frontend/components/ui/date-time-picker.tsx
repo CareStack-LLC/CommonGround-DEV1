@@ -200,7 +200,7 @@ export function DateTimePicker({
                             <div className="flex flex-col gap-3 min-w-[140px]">
                                 <Label className="text-sm font-medium">Time</Label>
                                 <Select value={selectedTime} onValueChange={handleTimeChange}>
-                                    <SelectTrigger className="w-full">
+                                    <SelectTrigger aria-label="Time" className="w-full">
                                         <SelectValue placeholder="Select time" />
                                     </SelectTrigger>
                                     <SelectContent className="max-h-[280px]">

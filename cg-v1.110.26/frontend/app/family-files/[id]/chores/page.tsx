@@ -216,7 +216,7 @@ export default function ParentChoresPage() {
           </div>
 
           {error && (
-            <div className="mb-6 bg-cg-error-subtle border-2 border-cg-error-subtle rounded-2xl p-4">
+            <div role="alert" className="mb-6 bg-cg-error-subtle border-2 border-cg-error-subtle rounded-2xl p-4">
               <div className="flex items-center gap-3">
                 <XCircle className="h-5 w-5 text-cg-error" />
                 <p className="text-cg-error-dark font-medium">{error}</p>
@@ -770,7 +770,7 @@ function CreateChoreModal({
             <label className="text-sm font-semibold text-foreground block mb-1">
               Child
             </label>
-            <select
+            <select aria-label="Child"
               value={childId}
               onChange={(e) => setChildId(e.target.value)}
               className="w-full rounded-lg border border-border bg-background px-3 py-2 focus:outline-none focus:ring-2 focus:ring-cg-sage"
@@ -787,7 +787,7 @@ function CreateChoreModal({
             <label className="text-sm font-semibold text-foreground block mb-1">
               Title
             </label>
-            <input
+            <input aria-label="Title"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="e.g. Take out the trash"
@@ -799,7 +799,7 @@ function CreateChoreModal({
             <label className="text-sm font-semibold text-foreground block mb-1">
               Description (optional)
             </label>
-            <textarea
+            <textarea aria-label="Description (optional)"
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               rows={3}
@@ -813,7 +813,7 @@ function CreateChoreModal({
               <label className="text-sm font-semibold text-foreground block mb-1">
                 Reward (optional)
               </label>
-              <input
+              <input aria-label="Reward (optional)"
                 type="number"
                 step="0.01"
                 min="0"
@@ -827,7 +827,7 @@ function CreateChoreModal({
               <label className="text-sm font-semibold text-foreground block mb-1">
                 Due (optional)
               </label>
-              <input
+              <input aria-label="Due (optional)"
                 type="datetime-local"
                 value={dueAt}
                 onChange={(e) => setDueAt(e.target.value)}
@@ -837,7 +837,7 @@ function CreateChoreModal({
           </div>
 
           {err && (
-            <div className="bg-cg-error-subtle border border-cg-error-subtle text-cg-error-dark rounded-lg px-3 py-2 text-sm">
+            <div role="alert" className="bg-cg-error-subtle border border-cg-error-subtle text-cg-error-dark rounded-lg px-3 py-2 text-sm">
               {err}
             </div>
           )}

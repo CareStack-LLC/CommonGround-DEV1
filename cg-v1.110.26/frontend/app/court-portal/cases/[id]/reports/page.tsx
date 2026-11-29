@@ -505,7 +505,7 @@ export default function ReportsPage() {
             <div className="grid md:grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label>Start Date</Label>
-                <Input
+                <Input aria-label="Start Date"
                   type="date"
                   value={dateStart}
                   onChange={(e) => setDateStart(e.target.value)}
@@ -513,7 +513,7 @@ export default function ReportsPage() {
               </div>
               <div className="space-y-2">
                 <Label>End Date</Label>
-                <Input
+                <Input aria-label="End Date"
                   type="date"
                   value={dateEnd}
                   onChange={(e) => setDateEnd(e.target.value)}
@@ -524,7 +524,7 @@ export default function ReportsPage() {
             {/* Purpose */}
             <div className="space-y-2">
               <Label>Purpose (optional)</Label>
-              <Input
+              <Input aria-label="Purpose (optional)"
                 placeholder="e.g., Prepared for hearing on January 15, 2026"
                 value={purpose}
                 onChange={(e) => setPurpose(e.target.value)}
@@ -553,7 +553,7 @@ export default function ReportsPage() {
 
       {/* Error Display */}
       {error && (
-        <div className="bg-cg-error-subtle border border-cg-error-subtle text-cg-error-dark px-4 py-3 rounded">
+        <div role="alert" className="bg-cg-error-subtle border border-cg-error-subtle text-cg-error-dark px-4 py-3 rounded">
           {error}
         </div>
       )}

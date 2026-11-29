@@ -306,7 +306,7 @@ function DepositFormInner({
 
       {/* Error */}
       {error && (
-        <div className="flex items-center gap-3 p-4 bg-cg-error-subtle border border-cg-error/20 rounded-xl">
+        <div role="alert" className="flex items-center gap-3 p-4 bg-cg-error-subtle border border-cg-error/20 rounded-xl">
           <AlertCircle className="h-5 w-5 text-cg-error flex-shrink-0" />
           <p className="text-sm text-cg-error">{error}</p>
         </div>

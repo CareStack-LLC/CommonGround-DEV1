@@ -466,7 +466,7 @@ function HeaderSection({
         <CardContent className="grid gap-4 md:grid-cols-3">
           <div>
             <Label>Hearing Date</Label>
-            <Input
+            <Input aria-label="Hearing Date"
               type="date"
               value={formData.hearing_date || ''}
               onChange={(e) => updateField('hearing_date', e.target.value)}
@@ -474,7 +474,7 @@ function HeaderSection({
           </div>
           <div>
             <Label>Hearing Time</Label>
-            <Input
+            <Input aria-label="Hearing Time"
               value={formData.hearing_time || ''}
               onChange={(e) => updateField('hearing_time', e.target.value)}
               placeholder="e.g., 8:30 AM"
@@ -482,7 +482,7 @@ function HeaderSection({
           </div>
           <div>
             <Label>Department / Room</Label>
-            <Input
+            <Input aria-label="Department / Room"
               value={formData.hearing_dept_room || ''}
               onChange={(e) => updateField('hearing_dept_room', e.target.value)}
               placeholder="e.g., Dept. 92"
@@ -648,7 +648,7 @@ function CustodySection({
                     </label>
                     <div className="mt-4">
                       <Label>But I consent to the following order:</Label>
-                      <Textarea
+                      <Textarea aria-label="But I consent to the following order"
                         value={formData.custody_counter_proposal || ''}
                         onChange={(e) => updateField('custody_counter_proposal', e.target.value)}
                         placeholder="Describe what custody/visitation arrangement you would agree to..."
@@ -754,7 +754,7 @@ function ChildSupportSection({
                 {formData.child_support_do_not_consent && (
                   <div className="mt-4">
                     <Label>But I consent to the following order:</Label>
-                    <Textarea
+                    <Textarea aria-label="But I consent to the following order"
                       value={formData.child_support_counter_proposal || ''}
                       onChange={(e) => updateField('child_support_counter_proposal', e.target.value)}
                       placeholder="Describe what child support arrangement you would agree to..."
@@ -846,7 +846,7 @@ function SpousalSupportSection({
                 {formData.spousal_support_do_not_consent && (
                   <div className="mt-4">
                     <Label>But I consent to the following order:</Label>
-                    <Textarea
+                    <Textarea aria-label="But I consent to the following order"
                       value={formData.spousal_support_counter_proposal || ''}
                       onChange={(e) => updateField('spousal_support_counter_proposal', e.target.value)}
                       placeholder="Describe what spousal support arrangement you would agree to..."
@@ -928,7 +928,7 @@ function PropertySection({
                 {formData.property_control_do_not_consent && (
                   <div className="mt-4">
                     <Label>But I consent to the following order:</Label>
-                    <Textarea
+                    <Textarea aria-label="But I consent to the following order"
                       value={formData.property_control_counter_proposal || ''}
                       onChange={(e) => updateField('property_control_counter_proposal', e.target.value)}
                       placeholder="Describe what property control arrangement you would agree to..."
@@ -1030,7 +1030,7 @@ function AttorneyFeesSection({
                 {formData.attorney_fees_do_not_consent && (
                   <div className="mt-4">
                     <Label>But I consent to the following order:</Label>
-                    <Textarea
+                    <Textarea aria-label="But I consent to the following order"
                       value={formData.attorney_fees_counter_proposal || ''}
                       onChange={(e) => updateField('attorney_fees_counter_proposal', e.target.value)}
                       placeholder="Describe what attorney fees arrangement you would agree to..."
@@ -1112,7 +1112,7 @@ function OtherOrdersSection({
                 {formData.other_orders_do_not_consent && (
                   <div className="mt-4">
                     <Label>But I consent to the following order:</Label>
-                    <Textarea
+                    <Textarea aria-label="But I consent to the following order"
                       value={formData.other_orders_counter_proposal || ''}
                       onChange={(e) => updateField('other_orders_counter_proposal', e.target.value)}
                       placeholder="Describe what you would agree to..."
@@ -1194,7 +1194,7 @@ function TimeServiceSection({
                 {formData.time_service_do_not_consent && (
                   <div className="mt-4">
                     <Label>But I consent to the following order:</Label>
-                    <Textarea
+                    <Textarea aria-label="But I consent to the following order"
                       value={formData.time_service_counter_proposal || ''}
                       onChange={(e) => updateField('time_service_counter_proposal', e.target.value)}
                       placeholder="Describe your proposed timeline..."
@@ -1238,7 +1238,7 @@ function FactsSection({
 
       <div>
         <Label className="text-base font-medium">Facts to support my responsive declaration:</Label>
-        <Textarea
+        <Textarea aria-label="Facts to support my responsive declaration"
           value={formData.facts_to_support || ''}
           onChange={(e) => updateField('facts_to_support', e.target.value)}
           placeholder="State the facts that support your position:
@@ -1269,7 +1269,7 @@ Be specific and include dates, names, and details that support your response."
         <CardContent className="grid gap-4 md:grid-cols-2">
           <div>
             <Label>Date</Label>
-            <Input
+            <Input aria-label="Date"
               type="date"
               value={formData.signature_date || ''}
               onChange={(e) => updateField('signature_date', e.target.value)}
@@ -1277,7 +1277,7 @@ Be specific and include dates, names, and details that support your response."
           </div>
           <div>
             <Label>Print Name</Label>
-            <Input
+            <Input aria-label="Print Name"
               value={formData.signatory_name || ''}
               onChange={(e) => updateField('signatory_name', e.target.value)}
               placeholder="Your printed name"

@@ -274,7 +274,7 @@ export default function CourtRegisterPage() {
                 <Label htmlFor="email">Professional Email *</Label>
                 <div className="relative">
                   <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                  <Input
+                  <Input autoComplete="email"
                     id="email"
                     type="email"
                     placeholder="jane.smith@lawfirm.com"
@@ -293,7 +293,7 @@ export default function CourtRegisterPage() {
                 <Label htmlFor="phone">Phone Number</Label>
                 <div className="relative">
                   <Phone className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                  <Input
+                  <Input autoComplete="tel"
                     id="phone"
                     type="tel"
                     placeholder="(555) 123-4567"

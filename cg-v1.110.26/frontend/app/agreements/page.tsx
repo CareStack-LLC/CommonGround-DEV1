@@ -958,7 +958,7 @@ function AgreementsListContent() {
 
                     {/* Error State */}
                     {error && (
-                      <div className="bg-card rounded-2xl border-2 border-cg-error-subtle shadow-lg p-5 bg-gradient-to-r from-cg-error-subtle to-transparent">
+                      <div role="alert" className="bg-card rounded-2xl border-2 border-cg-error-subtle shadow-lg p-5 bg-gradient-to-r from-cg-error-subtle to-transparent">
                         <div className="flex items-start gap-3">
                           <div className="p-2 bg-gradient-to-br from-cg-error/10 to-cg-error/5 rounded-xl shadow-md">
                             <AlertCircle className="h-5 w-5 text-cg-error" />

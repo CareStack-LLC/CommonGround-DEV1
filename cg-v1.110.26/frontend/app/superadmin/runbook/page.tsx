@@ -387,7 +387,7 @@ function RunbookModal({
           <div className="grid grid-cols-[1fr_140px] gap-3">
             <div>
               <label className="block text-xs font-medium text-cg-slate-muted mb-1">Title</label>
-              <input
+              <input aria-label="Title"
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder="e.g. Stripe webhook 5xx spike"
@@ -396,7 +396,7 @@ function RunbookModal({
             </div>
             <div>
               <label className="block text-xs font-medium text-cg-slate-muted mb-1">Category</label>
-              <select
+              <select aria-label="Category"
                 value={category}
                 onChange={(e) => setCategory(e.target.value)}
                 className="w-full bg-cg-slate-deep/80 border border-cg-slate/30 rounded px-3 py-2 text-sm text-white focus:outline-none focus:border-cg-sage"
@@ -410,7 +410,7 @@ function RunbookModal({
 
           <div>
             <label className="block text-xs font-medium text-cg-slate-muted mb-1">Summary</label>
-            <textarea
+            <textarea aria-label="Summary"
               value={summary}
               onChange={(e) => setSummary(e.target.value)}
               rows={2}
@@ -421,7 +421,7 @@ function RunbookModal({
 
           <div>
             <label className="block text-xs font-medium text-cg-slate-muted mb-1">Tags (comma-separated)</label>
-            <input
+            <input aria-label="Tags (comma-separated)"
               value={tagsText}
               onChange={(e) => setTagsText(e.target.value)}
               placeholder="stripe, webhook, billing"
@@ -497,7 +497,7 @@ function RunbookModal({
 
           <div>
             <label className="block text-xs font-medium text-cg-slate-muted mb-1">Notes</label>
-            <textarea
+            <textarea aria-label="Notes"
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               rows={3}
@@ -517,7 +517,7 @@ function RunbookModal({
           </label>
 
           {err && (
-            <div className="px-3 py-2 rounded text-xs bg-red-500/10 border border-red-500/30 text-red-300">
+            <div role="alert" className="px-3 py-2 rounded text-xs bg-red-500/10 border border-red-500/30 text-red-300">
               {err}
             </div>
           )}

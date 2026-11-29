@@ -195,7 +195,7 @@ export default function EventForm({
         <div className="py-2">
 
           {error && (
-            <div className="mb-4 bg-destructive/10 border border-destructive/20 text-destructive px-4 py-3 rounded-lg">
+            <div role="alert" className="mb-4 bg-destructive/10 border border-destructive/20 text-destructive px-4 py-3 rounded-lg">
               {error}
             </div>
           )}

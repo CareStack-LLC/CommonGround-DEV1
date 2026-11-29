@@ -678,7 +678,7 @@ export default function CircleContactDashboardPage() {
 
         {/* Error Message */}
         {error && (
-          <div className="mb-6 bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-800 rounded-2xl p-4 flex items-center gap-3">
+          <div role="alert" className="mb-6 bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-800 rounded-2xl p-4 flex items-center gap-3">
             <div className="w-8 h-8 rounded-full bg-red-100 dark:bg-red-900/50 flex items-center justify-center flex-shrink-0">
               <X className="h-4 w-4 text-red-600 dark:text-red-400" />
             </div>
@@ -1182,7 +1182,7 @@ export default function CircleContactDashboardPage() {
               <label className="text-xs font-semibold uppercase tracking-widest mb-2 block text-muted-foreground" style={{ fontFamily: "'Inter', sans-serif" }}>
                 Nickname
               </label>
-              <input
+              <input aria-label="Nickname"
                 type="text"
                 value={editName}
                 onChange={e => setEditName(e.target.value)}
@@ -1288,7 +1288,7 @@ export default function CircleContactDashboardPage() {
               <label className="text-xs font-semibold uppercase tracking-widest mb-2 block text-muted-foreground" style={{ fontFamily: "'Inter', sans-serif" }}>
                 Display Name
               </label>
-              <input
+              <input aria-label="Display Name"
                 type="text"
                 value={profileEditName}
                 onChange={e => setProfileEditName(e.target.value)}

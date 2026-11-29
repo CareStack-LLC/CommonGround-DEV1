@@ -710,7 +710,7 @@ function FirmTab({
             <div className="grid sm:grid-cols-2 gap-4">
               <div className="space-y-1.5">
                 <Label className="text-xs text-slate-500">Firm Name</Label>
-                <Input value={firmDraft.name || ""} onChange={(e) => setFirmDraft({ ...firmDraft, name: e.target.value })} className="border-slate-200" />
+                <Input aria-label="Firm Name" value={firmDraft.name || ""} onChange={(e) => setFirmDraft({ ...firmDraft, name: e.target.value })} className="border-slate-200" />
               </div>
               <div className="space-y-1.5">
                 <Label className="text-xs text-slate-500">Type</Label>
@@ -721,15 +721,15 @@ function FirmTab({
               </div>
               <div className="space-y-1.5">
                 <Label className="text-xs text-slate-500">Email</Label>
-                <Input value={firmDraft.email || ""} onChange={(e) => setFirmDraft({ ...firmDraft, email: e.target.value })} className="border-slate-200" />
+                <Input aria-label="Email" value={firmDraft.email || ""} onChange={(e) => setFirmDraft({ ...firmDraft, email: e.target.value })} className="border-slate-200" />
               </div>
               <div className="space-y-1.5">
                 <Label className="text-xs text-slate-500">Phone</Label>
-                <Input value={firmDraft.phone || ""} onChange={(e) => setFirmDraft({ ...firmDraft, phone: e.target.value })} className="border-slate-200" />
+                <Input aria-label="Phone" value={firmDraft.phone || ""} onChange={(e) => setFirmDraft({ ...firmDraft, phone: e.target.value })} className="border-slate-200" />
               </div>
               <div className="sm:col-span-2 space-y-1.5">
                 <Label className="text-xs text-slate-500">Website</Label>
-                <Input value={firmDraft.website || ""} onChange={(e) => setFirmDraft({ ...firmDraft, website: e.target.value })} className="border-slate-200" />
+                <Input aria-label="Website" value={firmDraft.website || ""} onChange={(e) => setFirmDraft({ ...firmDraft, website: e.target.value })} className="border-slate-200" />
               </div>
             </div>
           ) : (

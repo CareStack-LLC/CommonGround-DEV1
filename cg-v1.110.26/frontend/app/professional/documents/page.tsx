@@ -399,7 +399,7 @@ export default function ProfessionalDocumentsPage() {
                                 value={uploadMeta.document_type}
                                 onValueChange={(v) => setUploadMeta((p) => ({ ...p, document_type: v }))}
                             >
-                                <SelectTrigger>
+                                <SelectTrigger aria-label="Document Type">
                                     <SelectValue />
                                 </SelectTrigger>
                                 <SelectContent>
@@ -411,7 +411,7 @@ export default function ProfessionalDocumentsPage() {
                         </div>
                         <div className="space-y-1.5">
                             <Label>Title (optional)</Label>
-                            <Input
+                            <Input aria-label="Title (optional)"
                                 placeholder="Document title..."
                                 value={uploadMeta.title}
                                 onChange={(e) => setUploadMeta((p) => ({ ...p, title: e.target.value }))}

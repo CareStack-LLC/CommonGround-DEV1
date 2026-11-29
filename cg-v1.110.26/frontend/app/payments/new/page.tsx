@@ -323,7 +323,7 @@ function NewExpenseContent() {
 
       <div className="max-w-2xl mx-auto px-6 py-6 pb-32">
         {error && (
-          <div className="mb-4 bg-cg-error-subtle border-2 border-cg-error-subtle text-cg-error-dark px-4 py-3 rounded-2xl flex items-center gap-2 shadow-lg">
+          <div role="alert" className="mb-4 bg-cg-error-subtle border-2 border-cg-error-subtle text-cg-error-dark px-4 py-3 rounded-2xl flex items-center gap-2 shadow-lg">
             <AlertCircle className="h-5 w-5 flex-shrink-0" />
             <span className="font-medium">{error}</span>
           </div>
@@ -367,7 +367,7 @@ function NewExpenseContent() {
                   <label className="block text-sm font-bold text-foreground mb-2" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
                     Case / Family File
                   </label>
-                  <select
+                  <select aria-label="Case / Family File"
                     value={selectedCaseId}
                     onChange={(e) => setSelectedCaseId(e.target.value)}
                     className="w-full px-4 py-3 border-2 border-border rounded-xl bg-card text-foreground focus:ring-2 focus:ring-[var(--portal-primary)]/20 focus:border-[var(--portal-primary)] transition-all duration-300"
@@ -387,7 +387,7 @@ function NewExpenseContent() {
                 <label className="block text-sm font-bold text-foreground mb-2" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
                   Title *
                 </label>
-                <input
+                <input aria-label="Title"
                   type="text"
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
@@ -499,7 +499,7 @@ function NewExpenseContent() {
                 <label className="block text-sm font-bold text-foreground mb-2" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
                   Due Date
                 </label>
-                <input
+                <input aria-label="Due Date"
                   type="date"
                   value={dueDate}
                   onChange={(e) => setDueDate(e.target.value)}
@@ -512,7 +512,7 @@ function NewExpenseContent() {
                 <label className="block text-sm font-bold text-foreground mb-2" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
                   Description
                 </label>
-                <textarea
+                <textarea aria-label="Description"
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
                   placeholder="Provide details about this expense..."
@@ -588,7 +588,7 @@ function NewExpenseContent() {
                 <label className="block text-sm font-bold text-foreground mb-2" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
                   Notes (optional)
                 </label>
-                <textarea
+                <textarea aria-label="Notes (optional)"
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
                   placeholder="Any additional notes..."

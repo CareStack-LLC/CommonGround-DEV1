@@ -188,7 +188,7 @@ export default function ParentCircleChatPage() {
 
       {/* Error */}
       {error && (
-        <div className="px-4 py-2 bg-red-50 dark:bg-red-950/30 border-t border-red-200 dark:border-red-900 text-sm text-red-600 dark:text-red-400 text-center">
+        <div role="alert" className="px-4 py-2 bg-red-50 dark:bg-red-950/30 border-t border-red-200 dark:border-red-900 text-sm text-red-600 dark:text-red-400 text-center">
           {error}
           <button onClick={() => setError(null)} className="ml-2 underline">
             Dismiss

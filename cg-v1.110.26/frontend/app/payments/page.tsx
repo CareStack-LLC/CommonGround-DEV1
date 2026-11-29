@@ -582,7 +582,7 @@ function PaymentsContent() {
           </button>
         </div>
         {error && (
-          <div className="flex items-center gap-3 p-4 bg-destructive/10 border-2 border-destructive/20 rounded-2xl">
+          <div role="alert" className="flex items-center gap-3 p-4 bg-destructive/10 border-2 border-destructive/20 rounded-2xl">
             <AlertCircle className="h-5 w-5 text-destructive flex-shrink-0" />
             <p className="text-sm text-destructive font-medium">{error}</p>
           </div>

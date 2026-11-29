@@ -104,7 +104,7 @@ export default function ContactTermsPage() {
 
           {/* Error */}
           {error && (
-            <div className="bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-800 rounded-lg p-3 text-sm text-red-600 dark:text-red-400 text-center">
+            <div role="alert" className="bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-800 rounded-lg p-3 text-sm text-red-600 dark:text-red-400 text-center">
               {error}
             </div>
           )}

@@ -67,7 +67,7 @@ export default function NewBugHuntPage() {
       </div>
 
       {error && (
-        <div className="bg-red-500/10 border border-red-500/20 rounded-lg p-4 text-red-400 text-sm">
+        <div role="alert" className="bg-red-500/10 border border-red-500/20 rounded-lg p-4 text-red-400 text-sm">
           {error}
         </div>
       )}
@@ -76,7 +76,7 @@ export default function NewBugHuntPage() {
         {/* Name */}
         <div>
           <label className="block text-sm font-medium text-cg-slate-tint mb-1.5">Name</label>
-          <input
+          <input aria-label="Name"
             type="text"
             value={name}
             onChange={e => setName(e.target.value)}
@@ -89,7 +89,7 @@ export default function NewBugHuntPage() {
         {/* Description */}
         <div>
           <label className="block text-sm font-medium text-cg-slate-tint mb-1.5">Description</label>
-          <textarea
+          <textarea aria-label="Description"
             value={description}
             onChange={e => setDescription(e.target.value)}
             placeholder="What are we testing and why?"

@@ -362,7 +362,7 @@ export default function QRConfirmation({
                     <label className="block text-sm font-medium text-foreground mb-1">
                       Confirmation Code
                     </label>
-                    <input
+                    <input aria-label="Confirmation Code"
                       type="text"
                       value={scanToken}
                       onChange={(e) => setScanToken(e.target.value)}

@@ -224,7 +224,7 @@ export default function ParentRewardsPage() {
           </div>
 
           {error && (
-            <div className="mb-6 bg-cg-error-subtle border-2 border-cg-error-subtle rounded-2xl p-4">
+            <div role="alert" className="mb-6 bg-cg-error-subtle border-2 border-cg-error-subtle rounded-2xl p-4">
               <div className="flex items-center gap-3">
                 <XCircle className="h-5 w-5 text-cg-error" />
                 <p className="text-cg-error-dark font-medium">{error}</p>
@@ -771,7 +771,7 @@ function RewardFormModal({
             <label className="text-sm font-semibold text-foreground block mb-1">
               Title
             </label>
-            <input
+            <input aria-label="Title"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="e.g. Extra screen time"
@@ -783,7 +783,7 @@ function RewardFormModal({
             <label className="text-sm font-semibold text-foreground block mb-1">
               Description (optional)
             </label>
-            <textarea
+            <textarea aria-label="Description (optional)"
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               rows={3}
@@ -797,7 +797,7 @@ function RewardFormModal({
               <label className="text-sm font-semibold text-foreground block mb-1">
                 Cost
               </label>
-              <input
+              <input aria-label="Cost"
                 type="number"
                 step="0.01"
                 min="0"
@@ -811,7 +811,7 @@ function RewardFormModal({
               <label className="text-sm font-semibold text-foreground block mb-1">
                 Stock (optional)
               </label>
-              <input
+              <input aria-label="Stock (optional)"
                 type="number"
                 step="1"
                 min="0"
@@ -824,7 +824,7 @@ function RewardFormModal({
           </div>
 
           {err && (
-            <div className="bg-cg-error-subtle border border-cg-error-subtle text-cg-error-dark rounded-lg px-3 py-2 text-sm">
+            <div role="alert" className="bg-cg-error-subtle border border-cg-error-subtle text-cg-error-dark rounded-lg px-3 py-2 text-sm">
               {err}
             </div>
           )}

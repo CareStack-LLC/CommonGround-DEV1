@@ -144,7 +144,7 @@ function ResetPasswordForm() {
 
           {/* Error Message */}
           {error && (
-            <div className="mb-6 p-4 bg-cg-error-subtle border border-cg-error/20 rounded-xl">
+            <div role="alert" className="mb-6 p-4 bg-cg-error-subtle border border-cg-error/20 rounded-xl">
               <p className="text-sm text-cg-error font-medium">{error}</p>
             </div>
           )}

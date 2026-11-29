@@ -219,7 +219,7 @@ export default function CircleCallsHistoryPage() {
                 <label className="text-sm font-medium text-muted-foreground block mb-2">
                   Status
                 </label>
-                <select
+                <select aria-label="Status"
                   value={filterStatus}
                   onChange={(e) => setFilterStatus(e.target.value)}
                   className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cg-slate focus:border-transparent"
@@ -236,7 +236,7 @@ export default function CircleCallsHistoryPage() {
                 <label className="text-sm font-medium text-muted-foreground block mb-2">
                   Child
                 </label>
-                <select
+                <select aria-label="Child"
                   value={filterChild}
                   onChange={(e) => setFilterChild(e.target.value)}
                   className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cg-slate focus:border-transparent"
@@ -255,7 +255,7 @@ export default function CircleCallsHistoryPage() {
                 <label className="text-sm font-medium text-muted-foreground block mb-2">
                   Contact
                 </label>
-                <select
+                <select aria-label="Contact"
                   value={filterContact}
                   onChange={(e) => setFilterContact(e.target.value)}
                   className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cg-slate focus:border-transparent"

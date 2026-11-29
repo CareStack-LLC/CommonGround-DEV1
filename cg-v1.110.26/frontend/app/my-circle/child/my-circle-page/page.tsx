@@ -486,7 +486,7 @@ export default function MyCirclePage() {
               <label className="text-xs font-semibold uppercase tracking-widest mb-2 block" style={{ fontFamily: 'var(--portal-font-body)', color: 'var(--portal-muted)' }}>
                 Nickname
               </label>
-              <input
+              <input aria-label="Nickname"
                 type="text"
                 value={editName}
                 onChange={e => setEditName(e.target.value)}

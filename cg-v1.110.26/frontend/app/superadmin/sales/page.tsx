@@ -965,7 +965,7 @@ function AIAdvisorTab() {
 
       {/* Error */}
       {error && (
-        <div className="flex flex-col items-center justify-center py-10">
+        <div role="alert" className="flex flex-col items-center justify-center py-10">
           <AlertTriangle className="w-8 h-8 text-amber-500 mb-3" />
           <p className="text-cg-slate-muted mb-3 text-sm">{error}</p>
           <button

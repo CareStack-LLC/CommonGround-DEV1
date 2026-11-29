@@ -306,7 +306,7 @@ export default function ContributeModal({
                   <Mail className="h-4 w-4 inline mr-1" />
                   Your Email
                 </label>
-                <input
+                <input autoComplete="email"
                   type="email"
                   value={contributorEmail}
                   onChange={(e) => setContributorEmail(e.target.value)}
@@ -356,7 +356,7 @@ export default function ContributeModal({
             <label className="block text-sm font-medium text-foreground mb-2">
               Purpose (Optional)
             </label>
-            <select
+            <select aria-label="Purpose (Optional)"
               value={purpose}
               onChange={(e) => setPurpose(e.target.value)}
               className="w-full px-4 py-2.5 bg-card border border-border rounded-xl focus:outline-none focus:ring-2 focus:ring-cg-slate/20 focus:border-cg-slate appearance-none"
@@ -385,7 +385,7 @@ export default function ContributeModal({
 
           {/* Error */}
           {error && (
-            <div className="flex items-center gap-3 p-4 bg-cg-error-subtle border border-cg-error/20 rounded-xl">
+            <div role="alert" className="flex items-center gap-3 p-4 bg-cg-error-subtle border border-cg-error/20 rounded-xl">
               <AlertCircle className="h-5 w-5 text-cg-error flex-shrink-0" />
               <p className="text-sm text-cg-error">{error}</p>
             </div>

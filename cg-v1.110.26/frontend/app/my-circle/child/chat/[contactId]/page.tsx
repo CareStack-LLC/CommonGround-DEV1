@@ -456,7 +456,7 @@ export default function ChildChatPage() {
 
       {/* Error Banner */}
       {error && (
-        <div className="px-4 py-2 bg-red-950/50 border-t border-red-800 text-sm text-red-400 text-center">
+        <div role="alert" className="px-4 py-2 bg-red-950/50 border-t border-red-800 text-sm text-red-400 text-center">
           {error}
           <button
             onClick={() => setError(null)}

@@ -615,7 +615,7 @@ export function TemplateBuilder({
                     {/* Template description */}
                     <div className="space-y-1">
                         <Label className="text-xs text-slate-500">Template Description (optional)</Label>
-                        <Input
+                        <Input aria-label="Template Description (optional)"
                             placeholder="Brief description shown to professionals selecting this template..."
                             value={template.description || ""}
                             onChange={(e) => updateMeta({ description: e.target.value })}

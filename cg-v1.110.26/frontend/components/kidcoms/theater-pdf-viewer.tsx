@@ -136,7 +136,7 @@ export function TheaterPdfViewer({
         )}
 
         {error && (
-          <div className="text-center">
+          <div role="alert" className="text-center">
             <p className="text-red-400 mb-2">{error}</p>
             <p className="text-gray-500 text-sm">Please try another storybook</p>
           </div>

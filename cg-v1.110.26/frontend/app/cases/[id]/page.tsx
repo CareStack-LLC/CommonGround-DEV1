@@ -651,7 +651,7 @@ function CaseDetailsContent() {
                             </div>
                             <div>
                               <Label htmlFor="inviteEmail">Email Address *</Label>
-                              <Input
+                              <Input autoComplete="email"
                                 id="inviteEmail"
                                 type="email"
                                 placeholder="attorney@lawfirm.com"

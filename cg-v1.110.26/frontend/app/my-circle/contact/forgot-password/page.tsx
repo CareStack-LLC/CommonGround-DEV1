@@ -88,7 +88,7 @@ export default function CircleForgotPasswordPage() {
                   <span className="text-sm font-semibold text-slate-700 mb-1.5 block">
                     Email address
                   </span>
-                  <input
+                  <input autoComplete="email"
                     type="email"
                     required
                     autoFocus

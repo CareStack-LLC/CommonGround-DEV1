@@ -421,7 +421,7 @@ function MyCircleContent({ params }: PageParams) {
             </div>
 
             {error && (
-              <div className="bg-cg-error-subtle border-2 border-cg-error-subtle rounded-2xl p-4">
+              <div role="alert" className="bg-cg-error-subtle border-2 border-cg-error-subtle rounded-2xl p-4">
                 <div className="flex items-center gap-3">
                   <div className="w-10 h-10 rounded-lg bg-cg-error-subtle flex items-center justify-center flex-shrink-0">
                     <X className="h-5 w-5 text-cg-error" />
@@ -844,7 +844,7 @@ function MyCircleContent({ params }: PageParams) {
                       <label className="block text-sm font-medium text-foreground mb-1">
                         Contact Name *
                       </label>
-                      <input
+                      <input aria-label="Contact Name"
                         type="text"
                         value={inviteContactName}
                         onChange={(e) => setInviteContactName(e.target.value)}
@@ -857,7 +857,7 @@ function MyCircleContent({ params }: PageParams) {
                       <label className="block text-sm font-medium text-foreground mb-1">
                         Email Address *
                       </label>
-                      <input
+                      <input autoComplete="email" aria-label="Email Address"
                         type="email"
                         value={inviteEmail}
                         onChange={(e) => setInviteEmail(e.target.value)}
@@ -870,7 +870,7 @@ function MyCircleContent({ params }: PageParams) {
                       <label className="block text-sm font-medium text-foreground mb-1">
                         Relationship
                       </label>
-                      <select
+                      <select aria-label="Relationship"
                         value={inviteRelationship}
                         onChange={(e) => setInviteRelationship(e.target.value)}
                         className="w-full px-4 py-2 border border-border rounded-xl focus:ring-2 focus:ring-cg-sage focus:border-cg-sage bg-background text-foreground"
@@ -886,7 +886,7 @@ function MyCircleContent({ params }: PageParams) {
                       <label className="block text-sm font-medium text-foreground mb-1">
                         Room Number
                       </label>
-                      <select
+                      <select aria-label="Room Number"
                         value={inviteRoomNumber}
                         onChange={(e) => setInviteRoomNumber(parseInt(e.target.value))}
                         className="w-full px-4 py-2 border border-border rounded-xl focus:ring-2 focus:ring-cg-sage focus:border-cg-sage bg-background text-foreground"
@@ -972,7 +972,7 @@ function MyCircleContent({ params }: PageParams) {
               {/* Contact Name */}
               <div className="space-y-1.5 mb-4">
                 <label className="text-sm font-medium text-foreground">Contact Name</label>
-                <input
+                <input aria-label="Contact Name"
                   type="text"
                   value={editContactName}
                   onChange={(e) => setEditContactName(e.target.value)}
@@ -984,7 +984,7 @@ function MyCircleContent({ params }: PageParams) {
               {/* Relationship */}
               <div className="space-y-1.5 mb-6">
                 <label className="text-sm font-medium text-foreground">Relationship</label>
-                <select
+                <select aria-label="Relationship"
                   value={editRelationship}
                   onChange={(e) => setEditRelationship(e.target.value)}
                   className="w-full px-4 py-2.5 border border-border rounded-xl bg-background text-foreground focus:ring-2 focus:ring-cg-sage focus:border-cg-sage transition-all"
@@ -1160,7 +1160,7 @@ function MyCircleContent({ params }: PageParams) {
                   <label className="block text-sm font-medium text-foreground mb-1">
                     Select Child
                   </label>
-                  <select
+                  <select aria-label="Select Child"
                     value={selectedChildId}
                     onChange={(e) => setSelectedChildId(e.target.value)}
                     className="w-full px-4 py-2 border border-border rounded-xl focus:ring-2 focus:ring-cg-sage focus:border-cg-sage bg-background text-foreground"
@@ -1178,7 +1178,7 @@ function MyCircleContent({ params }: PageParams) {
                   <label className="block text-sm font-medium text-foreground mb-1">
                     Child&apos;s Username
                   </label>
-                  <input
+                  <input aria-label="Child&apos;s Username"
                     type="text"
                     value={childSetupName}
                     onChange={(e) => setChildSetupName(e.target.value)}
@@ -1191,7 +1191,7 @@ function MyCircleContent({ params }: PageParams) {
                   <label className="block text-sm font-medium text-foreground mb-1">
                     4-Digit PIN
                   </label>
-                  <input
+                  <input aria-label="4-Digit PIN"
                     type="password"
                     maxLength={6}
                     value={childSetupPin}

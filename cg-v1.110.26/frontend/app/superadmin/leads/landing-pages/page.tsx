@@ -266,7 +266,7 @@ export default function LandingPagesPage() {
 
       {/* Messages */}
       {error && (
-        <div className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 flex items-center gap-3">
+        <div role="alert" className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 flex items-center gap-3">
           <AlertTriangle className="w-5 h-5 text-red-400 flex-shrink-0" />
           <p className="text-sm text-red-300">{error}</p>
           <button aria-label="Dismiss" onClick={() => setError(null)} className="ml-auto text-red-400"><X className="w-4 h-4" /></button>
@@ -291,11 +291,11 @@ export default function LandingPagesPage() {
           <div className="grid grid-cols-2 gap-4">
             <div>
               <label className="text-xs text-muted-foreground uppercase tracking-wider font-medium block mb-1">Target Audience *</label>
-              <input value={genAudience} onChange={e => setGenAudience(e.target.value)} placeholder="e.g. Military families, Single moms" className="w-full px-3 py-2 bg-cg-slate/20 border border-zinc-700/60 rounded-lg text-sm text-white placeholder:text-cg-slate-strong focus:outline-none focus:border-violet-500/50" />
+              <input aria-label="Target Audience" value={genAudience} onChange={e => setGenAudience(e.target.value)} placeholder="e.g. Military families, Single moms" className="w-full px-3 py-2 bg-cg-slate/20 border border-zinc-700/60 rounded-lg text-sm text-white placeholder:text-cg-slate-strong focus:outline-none focus:border-violet-500/50" />
             </div>
             <div>
               <label className="text-xs text-muted-foreground uppercase tracking-wider font-medium block mb-1">Tone</label>
-              <select value={genTone} onChange={e => setGenTone(e.target.value)} className="w-full px-3 py-2 bg-cg-slate/20 border border-zinc-700/60 rounded-lg text-sm text-white focus:outline-none focus:border-violet-500/50">
+              <select aria-label="Tone" value={genTone} onChange={e => setGenTone(e.target.value)} className="w-full px-3 py-2 bg-cg-slate/20 border border-zinc-700/60 rounded-lg text-sm text-white focus:outline-none focus:border-violet-500/50">
                 <option value="professional">Professional</option>
                 <option value="empathetic">Empathetic</option>
                 <option value="friendly">Friendly</option>
@@ -305,11 +305,11 @@ export default function LandingPagesPage() {
           </div>
           <div>
             <label className="text-xs text-muted-foreground uppercase tracking-wider font-medium block mb-1">Key Message *</label>
-            <textarea value={genMessage} onChange={e => setGenMessage(e.target.value)} rows={3} placeholder="What should this page communicate?" className="w-full px-3 py-2 bg-cg-slate/20 border border-zinc-700/60 rounded-lg text-sm text-white placeholder:text-cg-slate-strong focus:outline-none focus:border-violet-500/50 resize-none" />
+            <textarea aria-label="Key Message" value={genMessage} onChange={e => setGenMessage(e.target.value)} rows={3} placeholder="What should this page communicate?" className="w-full px-3 py-2 bg-cg-slate/20 border border-zinc-700/60 rounded-lg text-sm text-white placeholder:text-cg-slate-strong focus:outline-none focus:border-violet-500/50 resize-none" />
           </div>
           <div>
             <label className="text-xs text-muted-foreground uppercase tracking-wider font-medium block mb-1">CTA Destination URL</label>
-            <input value={genCta} onChange={e => setGenCta(e.target.value)} className="w-full px-3 py-2 bg-cg-slate/20 border border-zinc-700/60 rounded-lg text-sm text-white focus:outline-none focus:border-violet-500/50" />
+            <input aria-label="CTA Destination URL" value={genCta} onChange={e => setGenCta(e.target.value)} className="w-full px-3 py-2 bg-cg-slate/20 border border-zinc-700/60 rounded-lg text-sm text-white focus:outline-none focus:border-violet-500/50" />
           </div>
           <div className="flex justify-end">
             <button onClick={handleGenerate} disabled={generating || !genAudience.trim() || !genMessage.trim()} className="flex items-center gap-2 px-5 py-2.5 rounded-lg bg-cg-sage hover:bg-cg-sage-light text-white text-sm font-medium transition-colors disabled:opacity-50">

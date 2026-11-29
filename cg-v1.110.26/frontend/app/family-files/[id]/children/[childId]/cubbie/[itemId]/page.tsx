@@ -283,7 +283,7 @@ function CubbieItemDetailPageContent() {
           </div>
         )}
         {error && (
-          <div className="mb-4 p-3 bg-destructive/10 border border-destructive/20 rounded-md text-destructive text-sm flex items-center gap-2">
+          <div role="alert" className="mb-4 p-3 bg-destructive/10 border border-destructive/20 rounded-md text-destructive text-sm flex items-center gap-2">
             <AlertCircle className="h-4 w-4" />
             {error}
           </div>

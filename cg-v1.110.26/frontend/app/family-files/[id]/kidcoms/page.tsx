@@ -246,7 +246,7 @@ export default function KidComsPage() {
 
           {/* Error */}
           {error && (
-            <div className="mb-6 bg-cg-error-subtle border-2 border-cg-error-subtle rounded-2xl p-4">
+            <div role="alert" className="mb-6 bg-cg-error-subtle border-2 border-cg-error-subtle rounded-2xl p-4">
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 rounded-lg bg-cg-error-subtle flex items-center justify-center flex-shrink-0">
                   <XCircle className="h-5 w-5 text-cg-error" />

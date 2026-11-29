@@ -119,7 +119,7 @@ export default function ForgotPasswordPage() {
 
                 {/* Error Message */}
                 {error && (
-                  <div className="mb-6 p-4 bg-cg-error-subtle border border-cg-error/20 rounded-xl">
+                  <div role="alert" className="mb-6 p-4 bg-cg-error-subtle border border-cg-error/20 rounded-xl">
                     <p className="text-sm text-cg-error font-medium">{error}</p>
                   </div>
                 )}
@@ -135,7 +135,7 @@ export default function ForgotPasswordPage() {
                       <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
                         <Mail className="h-5 w-5 text-muted-foreground" />
                       </div>
-                      <input
+                      <input autoComplete="email"
                         id="email"
                         type="email"
                         value={email}

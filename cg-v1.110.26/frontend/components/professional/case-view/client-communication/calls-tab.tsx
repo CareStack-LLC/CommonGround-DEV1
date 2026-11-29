@@ -262,7 +262,7 @@ export function CallsTab({ familyFileId, token }: { familyFileId: string, token:
                                 value={callForm.call_type}
                                 onValueChange={(v) => setCallForm({ ...callForm, call_type: v })}
                             >
-                                <SelectTrigger className="col-span-3">
+                                <SelectTrigger aria-label="Type" className="col-span-3">
                                     <SelectValue />
                                 </SelectTrigger>
                                 <SelectContent>

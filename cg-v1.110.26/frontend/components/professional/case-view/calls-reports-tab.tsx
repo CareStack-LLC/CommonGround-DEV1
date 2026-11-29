@@ -443,7 +443,7 @@ export function CallsReportsTab({ familyFileId, token }: { familyFileId: string,
                                 value={callForm.call_type}
                                 onValueChange={(v) => setCallForm({ ...callForm, call_type: v })}
                             >
-                                <SelectTrigger className="col-span-3">
+                                <SelectTrigger aria-label="Type" className="col-span-3">
                                     <SelectValue />
                                 </SelectTrigger>
                                 <SelectContent>
@@ -519,7 +519,7 @@ export function CallsReportsTab({ familyFileId, token }: { familyFileId: string,
                                 value={reportForm.report_type}
                                 onValueChange={(v) => setReportForm({ ...reportForm, report_type: v })}
                             >
-                                <SelectTrigger>
+                                <SelectTrigger aria-label="Report Template">
                                     <SelectValue />
                                 </SelectTrigger>
                                 <SelectContent>

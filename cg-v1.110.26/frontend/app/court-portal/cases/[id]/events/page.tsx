@@ -378,7 +378,7 @@ export default function EventsPage() {
 
       {/* Error Display */}
       {error && (
-        <div className="bg-cg-error-subtle border border-cg-error-subtle text-cg-error-dark px-4 py-3 rounded">
+        <div role="alert" className="bg-cg-error-subtle border border-cg-error-subtle text-cg-error-dark px-4 py-3 rounded">
           {error}
         </div>
       )}
@@ -452,7 +452,7 @@ export default function EventsPage() {
             <div className="grid md:grid-cols-3 gap-4">
               <div className="space-y-2">
                 <Label>Title</Label>
-                <Input
+                <Input aria-label="Title"
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
                   placeholder="e.g., Status Hearing"
@@ -460,7 +460,7 @@ export default function EventsPage() {
               </div>
               <div className="space-y-2">
                 <Label>Date</Label>
-                <Input
+                <Input aria-label="Date"
                   type="date"
                   value={eventDate}
                   onChange={(e) => setEventDate(e.target.value)}
@@ -468,7 +468,7 @@ export default function EventsPage() {
               </div>
               <div className="space-y-2">
                 <Label>Time</Label>
-                <Input
+                <Input aria-label="Time"
                   type="time"
                   value={startTime}
                   onChange={(e) => setStartTime(e.target.value)}
@@ -478,7 +478,7 @@ export default function EventsPage() {
 
             <div className="space-y-2">
               <Label>Description (optional)</Label>
-              <Input
+              <Input aria-label="Description (optional)"
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
                 placeholder="Brief description of the event"
@@ -488,7 +488,7 @@ export default function EventsPage() {
             <div className="grid md:grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label>Location (optional)</Label>
-                <Input
+                <Input aria-label="Location (optional)"
                   value={location}
                   onChange={(e) => setLocation(e.target.value)}
                   placeholder="e.g., Family Court Room 4B"
@@ -496,7 +496,7 @@ export default function EventsPage() {
               </div>
               <div className="space-y-2">
                 <Label>Notes (optional)</Label>
-                <Input
+                <Input aria-label="Notes (optional)"
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
                   placeholder="Any additional notes"

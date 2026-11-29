@@ -132,7 +132,7 @@ export function ConvertToCaseModal({
                         {/* Confirmation Details */}
                         <div className="space-y-4 py-2">
                             {error && (
-                                <div className="flex items-start gap-2 text-cg-error text-sm bg-cg-error-subtle p-3 rounded-lg">
+                                <div role="alert" className="flex items-start gap-2 text-cg-error text-sm bg-cg-error-subtle p-3 rounded-lg">
                                     <AlertCircle className="h-4 w-4 mt-0.5 shrink-0" />
                                     {error}
                                 </div>
@@ -157,7 +157,7 @@ export function ConvertToCaseModal({
                                 <div className="space-y-1.5">
                                     <Label>Your Role on Case</Label>
                                     <Select value={assignmentRole} onValueChange={setAssignmentRole}>
-                                        <SelectTrigger>
+                                        <SelectTrigger aria-label="Your Role on Case">
                                             <SelectValue />
                                         </SelectTrigger>
                                         <SelectContent>
@@ -173,7 +173,7 @@ export function ConvertToCaseModal({
                                 <div className="space-y-1.5">
                                     <Label>Representing</Label>
                                     <Select value={representing} onValueChange={setRepresenting}>
-                                        <SelectTrigger>
+                                        <SelectTrigger aria-label="Representing">
                                             <SelectValue />
                                         </SelectTrigger>
                                         <SelectContent>

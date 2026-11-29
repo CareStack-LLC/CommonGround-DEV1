@@ -92,7 +92,7 @@ export function ParentInfoSection({ data, onSave, onNext, onPrevious }: ParentIn
 
           <div>
             <Label htmlFor="email">Email Address *</Label>
-            <Input
+            <Input autoComplete="email"
               id="email"
               type="email"
               value={formData.email}
@@ -151,7 +151,7 @@ export function ParentInfoSection({ data, onSave, onNext, onPrevious }: ParentIn
 
           <div>
             <Label htmlFor="phone">Phone Number *</Label>
-            <Input
+            <Input autoComplete="tel"
               id="phone"
               type="tel"
               value={formData.phone}

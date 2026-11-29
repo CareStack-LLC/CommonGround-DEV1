@@ -32,7 +32,7 @@ export function ChatbotVisitorForm({ onSubmit, onSkip }: ChatbotVisitorFormProps
           className="h-8 text-sm px-3 rounded-md border border-gray-300 bg-white text-gray-800 placeholder:text-gray-400 outline-none focus:border-cg-sage focus:ring-1 focus:ring-cg-sage"
           required
         />
-        <input
+        <input autoComplete="email"
           type="email"
           placeholder="Email address"
           value={email}
@@ -40,7 +40,7 @@ export function ChatbotVisitorForm({ onSubmit, onSkip }: ChatbotVisitorFormProps
           className="h-8 text-sm px-3 rounded-md border border-gray-300 bg-white text-gray-800 placeholder:text-gray-400 outline-none focus:border-cg-sage focus:ring-1 focus:ring-cg-sage"
           required
         />
-        <input
+        <input autoComplete="tel"
           type="tel"
           placeholder="Phone (optional)"
           value={phone}

@@ -597,7 +597,7 @@ export default function UsersContent() {
             {bulkAction === 'tier' && (
               <div className="mb-4">
                 <label className="block text-xs font-medium text-cg-slate-muted mb-2">New Tier</label>
-                <select
+                <select aria-label="New Tier"
                   value={bulkTierChoice}
                   onChange={(e) => setBulkTierChoice(e.target.value)}
                   className="w-full bg-cg-slate-deep/80 border border-cg-slate/30 rounded px-3 py-2 text-sm text-white focus:outline-none focus:border-cg-sage"

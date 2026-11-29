@@ -747,7 +747,7 @@ export default function ProfilePage() {
                   <div className="space-y-5">
                     <div className="space-y-2">
                       <Label className="text-sm font-medium text-slate-700">Professional Headline</Label>
-                      <Input
+                      <Input aria-label="Professional Headline"
                         value={formData.headline}
                         onChange={(e) => setFormData((prev) => ({ ...prev, headline: e.target.value }))}
                         placeholder="e.g. Board Certified Family Law Specialist"
@@ -759,7 +759,7 @@ export default function ProfilePage() {
                     <div className="grid grid-cols-2 gap-4">
                       <div className="space-y-2">
                         <Label className="text-sm font-medium text-slate-700">Years Experience</Label>
-                        <Input
+                        <Input aria-label="Years Experience"
                           type="number"
                           value={formData.years_experience}
                           onChange={(e) => setFormData((prev) => ({ ...prev, years_experience: e.target.value }))}
@@ -769,7 +769,7 @@ export default function ProfilePage() {
                       </div>
                       <div className="space-y-2">
                         <Label className="text-sm font-medium text-slate-700">Location</Label>
-                        <Input
+                        <Input aria-label="Location"
                           value={formData.service_location}
                           onChange={(e) => setFormData((prev) => ({ ...prev, service_location: e.target.value }))}
                           placeholder="e.g. Los Angeles, CA"
@@ -910,7 +910,7 @@ export default function ProfilePage() {
                       <div className="space-y-5">
                         <div className="space-y-2">
                           <Label className="text-sm font-medium text-slate-700">Firm Headline</Label>
-                          <Input
+                          <Input aria-label="Firm Headline"
                             value={firmFormData.headline}
                             onChange={(e) => setFirmFormData((p) => ({ ...p, headline: e.target.value }))}
                             placeholder="e.g. Leading Family Law Firm in California"
@@ -920,7 +920,7 @@ export default function ProfilePage() {
                         </div>
                         <div className="space-y-2">
                           <Label className="text-sm font-medium text-slate-700">Service Location</Label>
-                          <Input
+                          <Input aria-label="Service Location"
                             value={firmFormData.service_location}
                             onChange={(e) => setFirmFormData((p) => ({ ...p, service_location: e.target.value }))}
                             placeholder="e.g. Greater Los Angeles Area"

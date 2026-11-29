@@ -186,7 +186,7 @@ function NewFamilyFileContent() {
           <div className="space-y-4">
             <div>
               <Label htmlFor="parentBEmail" className="text-sm font-medium text-foreground">Co-Parent Email</Label>
-              <Input
+              <Input autoComplete="email"
                 id="parentBEmail"
                 type="email"
                 placeholder="coparent@example.com"
@@ -280,7 +280,7 @@ function NewFamilyFileContent() {
                 <div className="grid gap-3 sm:grid-cols-2">
                   <div>
                     <Label className="text-sm font-medium text-foreground">First Name *</Label>
-                    <Input
+                    <Input aria-label="First Name"
                       placeholder="First name"
                       value={child.first_name}
                       onChange={(e) => updateChild(index, 'first_name', e.target.value)}
@@ -289,7 +289,7 @@ function NewFamilyFileContent() {
                   </div>
                   <div>
                     <Label className="text-sm font-medium text-foreground">Last Name *</Label>
-                    <Input
+                    <Input aria-label="Last Name"
                       placeholder="Last name"
                       value={child.last_name}
                       onChange={(e) => updateChild(index, 'last_name', e.target.value)}
@@ -298,7 +298,7 @@ function NewFamilyFileContent() {
                   </div>
                   <div>
                     <Label className="text-sm font-medium text-foreground">Date of Birth *</Label>
-                    <Input
+                    <Input aria-label="Date of Birth"
                       type="date"
                       value={child.date_of_birth}
                       onChange={(e) => updateChild(index, 'date_of_birth', e.target.value)}
@@ -307,7 +307,7 @@ function NewFamilyFileContent() {
                   </div>
                   <div>
                     <Label className="text-sm font-medium text-foreground">Gender</Label>
-                    <select
+                    <select aria-label="Gender"
                       className="w-full mt-1 rounded-lg border-2 border-border bg-card px-3 py-2 text-foreground font-medium focus:outline-none focus:ring-2 focus:ring-[var(--portal-primary)] focus:border-[var(--portal-primary)]"
                       value={child.gender || ''}
                       onChange={(e) => updateChild(index, 'gender', e.target.value)}

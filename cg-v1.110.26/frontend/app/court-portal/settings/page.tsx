@@ -167,7 +167,7 @@ export default function CourtSettingsPage() {
             </div>
             <div className="space-y-2">
               <Label htmlFor="phone">Phone Number</Label>
-              <Input
+              <Input autoComplete="tel"
                 id="phone"
                 type="tel"
                 value={formData.phone}
@@ -212,7 +212,7 @@ export default function CourtSettingsPage() {
             </div>
             <div className="space-y-2">
               <Label>Role</Label>
-              <Input
+              <Input aria-label="Role"
                 value={roleLabels[professional.role] || professional.role}
                 disabled
                 className="bg-muted"

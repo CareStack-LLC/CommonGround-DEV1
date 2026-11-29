@@ -320,7 +320,7 @@ export default function ProfessionalOnboardingPage() {
                           setFormData((prev) => ({ ...prev, license_state: value }))
                         }
                       >
-                        <SelectTrigger>
+                        <SelectTrigger aria-label="State">
                           <SelectValue placeholder="Select state" />
                         </SelectTrigger>
                         <SelectContent>
@@ -443,7 +443,7 @@ export default function ProfessionalOnboardingPage() {
                             setFormData((prev) => ({ ...prev, firm_type: value }))
                           }
                         >
-                          <SelectTrigger>
+                          <SelectTrigger aria-label="Firm Type">
                             <SelectValue />
                           </SelectTrigger>
                           <SelectContent>

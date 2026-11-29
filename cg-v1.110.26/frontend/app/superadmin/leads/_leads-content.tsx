@@ -358,7 +358,7 @@ export default function LeadsContent() {
         </div>
 
         {error && (
-          <div className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 flex items-center gap-3">
+          <div role="alert" className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 flex items-center gap-3">
             <AlertTriangle className="w-5 h-5 text-red-400 flex-shrink-0" />
             <p className="text-sm text-red-300">{error}</p>
           </div>
@@ -630,7 +630,7 @@ export default function LeadsContent() {
                   <label className="block text-xs font-medium text-cg-slate-muted mb-2">
                     Note (optional)
                   </label>
-                  <textarea
+                  <textarea aria-label="Note (optional)"
                     value={stageNote}
                     onChange={(e) => setStageNote(e.target.value)}
                     placeholder="Context for this stage change — stored in the audit trail"
@@ -701,7 +701,7 @@ export default function LeadsContent() {
 
       {/* Alerts */}
       {error && (
-        <div className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 flex items-center gap-3">
+        <div role="alert" className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 flex items-center gap-3">
           <AlertTriangle className="w-5 h-5 text-red-400 flex-shrink-0" />
           <p className="text-sm text-red-300">{error}</p>
           <button aria-label="Dismiss" onClick={() => setError(null)} className="ml-auto text-red-400 hover:text-red-300"><X className="w-4 h-4" /></button>

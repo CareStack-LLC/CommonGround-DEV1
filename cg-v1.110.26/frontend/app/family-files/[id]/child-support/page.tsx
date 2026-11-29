@@ -240,7 +240,7 @@ function ChildSupportTrackingInner() {
         </header>
 
         {error && (
-          <div className="rounded-xl border border-cg-amber-subtle bg-cg-amber-subtle text-foreground px-4 py-3 text-sm flex items-start gap-2">
+          <div role="alert" className="rounded-xl border border-cg-amber-subtle bg-cg-amber-subtle text-foreground px-4 py-3 text-sm flex items-start gap-2">
             <AlertCircle className="h-4 w-4 mt-0.5 flex-shrink-0" />
             <span>{error}</span>
           </div>

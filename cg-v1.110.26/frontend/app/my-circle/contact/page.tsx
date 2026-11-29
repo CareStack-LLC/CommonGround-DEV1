@@ -140,7 +140,7 @@ function CircleContactLoginContent() {
             <label className="block text-sm font-medium text-foreground mb-1">
               Email
             </label>
-            <input
+            <input autoComplete="email" aria-label="Email"
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
@@ -176,7 +176,7 @@ function CircleContactLoginContent() {
 
           {/* Error */}
           {error && (
-            <div className="p-3 bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-800 rounded-xl text-red-600 dark:text-red-400 text-sm">
+            <div role="alert" className="p-3 bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-800 rounded-xl text-red-600 dark:text-red-400 text-sm">
               {error}
             </div>
           )}

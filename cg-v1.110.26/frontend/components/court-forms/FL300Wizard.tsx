@@ -586,7 +586,7 @@ function HeaderSection({
         <CardContent className="grid gap-4 md:grid-cols-2">
           <div>
             <Label>County</Label>
-            <Input
+            <Input aria-label="County"
               value={formData.court_county || ''}
               onChange={(e) => updateField('court_county', e.target.value)}
               placeholder="e.g., Los Angeles"
@@ -594,7 +594,7 @@ function HeaderSection({
           </div>
           <div>
             <Label>Branch Name</Label>
-            <Input
+            <Input aria-label="Branch Name"
               value={formData.court_branch_name || ''}
               onChange={(e) => updateField('court_branch_name', e.target.value)}
               placeholder="e.g., Stanley Mosk Courthouse"
@@ -602,7 +602,7 @@ function HeaderSection({
           </div>
           <div className="md:col-span-2">
             <Label>Court Street Address</Label>
-            <Input
+            <Input aria-label="Court Street Address"
               value={formData.court_street_address || ''}
               onChange={(e) => updateField('court_street_address', e.target.value)}
               placeholder="Court address"
@@ -980,7 +980,7 @@ function CustodySection({
                 <div className="grid gap-4 md:grid-cols-4">
                   <div className="md:col-span-2">
                     <Label>Child's Full Name</Label>
-                    <Input
+                    <Input aria-label="Child's Full Name"
                       value={child.name}
                       onChange={(e) => updateChild(index, 'name', e.target.value)}
                       placeholder="Full legal name"
@@ -988,7 +988,7 @@ function CustodySection({
                   </div>
                   <div>
                     <Label>Birthdate</Label>
-                    <Input
+                    <Input aria-label="Birthdate"
                       type="date"
                       value={child.date_of_birth || ''}
                       onChange={(e) => updateChild(index, 'date_of_birth', e.target.value)}
@@ -996,11 +996,11 @@ function CustodySection({
                   </div>
                   <div>
                     <Label>Age</Label>
-                    <Input value={child.age?.toString() || ''} disabled placeholder="Auto" />
+                    <Input aria-label="Age" value={child.age?.toString() || ''} disabled placeholder="Auto" />
                   </div>
                   <div>
                     <Label>Physical Custody to</Label>
-                    <select
+                    <select aria-label="Physical Custody to"
                       value={child.physical_custody_to || ''}
                       onChange={(e) => updateChild(index, 'physical_custody_to', e.target.value)}
                       className="w-full h-9 rounded-md border px-3"
@@ -1013,7 +1013,7 @@ function CustodySection({
                   </div>
                   <div>
                     <Label>Legal Custody to</Label>
-                    <select
+                    <select aria-label="Legal Custody to"
                       value={child.legal_custody_to || ''}
                       onChange={(e) => updateChild(index, 'legal_custody_to', e.target.value)}
                       className="w-full h-9 rounded-md border px-3"
@@ -1117,7 +1117,7 @@ function CustodySection({
       {/* Best Interest Reasons */}
       <div>
         <Label>2c. The orders requested are in the best interest of the children because:</Label>
-        <Textarea
+        <Textarea aria-label="2c. The orders requested are in the best interest of the children because"
           value={formData.custody_best_interest_reasons || ''}
           onChange={(e) => updateField('custody_best_interest_reasons', e.target.value)}
           placeholder="Explain why the requested orders are in the children's best interest..."
@@ -1140,7 +1140,7 @@ function CustodySection({
             <div className="mt-3 grid gap-4 md:grid-cols-2">
               <div>
                 <Label>Current custody order date</Label>
-                <Input
+                <Input aria-label="Current custody order date"
                   type="date"
                   value={formData.custody_change_custody_date || ''}
                   onChange={(e) => updateField('custody_change_custody_date', e.target.value)}
@@ -1148,7 +1148,7 @@ function CustodySection({
               </div>
               <div>
                 <Label>Current visitation order date</Label>
-                <Input
+                <Input aria-label="Current visitation order date"
                   type="date"
                   value={formData.custody_change_visitation_date || ''}
                   onChange={(e) => updateField('custody_change_visitation_date', e.target.value)}
@@ -1224,7 +1224,7 @@ function ChildSupportSection({
                 <div className="grid gap-4 md:grid-cols-3">
                   <div>
                     <Label>Child's Name</Label>
-                    <Input
+                    <Input aria-label="Child's Name"
                       value={request.child_name}
                       onChange={(e) => updateSupportRequest(index, 'child_name', e.target.value)}
                       placeholder="Name"
@@ -1232,7 +1232,7 @@ function ChildSupportSection({
                   </div>
                   <div>
                     <Label>Age</Label>
-                    <Input
+                    <Input aria-label="Age"
                       type="number"
                       value={request.child_age || ''}
                       onChange={(e) => updateSupportRequest(index, 'child_age', parseInt(e.target.value) || undefined)}
@@ -1241,7 +1241,7 @@ function ChildSupportSection({
                   </div>
                   <div>
                     <Label>Monthly Amount</Label>
-                    <Input
+                    <Input aria-label="Monthly Amount"
                       type="number"
                       value={request.monthly_amount_requested || ''}
                       onChange={(e) =>
@@ -1283,7 +1283,7 @@ function ChildSupportSection({
           {formData.child_support_is_change && (
             <div className="mt-3">
               <Label>Current order date</Label>
-              <Input
+              <Input aria-label="Current order date"
                 type="date"
                 value={formData.child_support_change_date || ''}
                 onChange={(e) => updateField('child_support_change_date', e.target.value)}
@@ -1320,7 +1320,7 @@ function ChildSupportSection({
       {/* Reasons */}
       <div>
         <Label>3d. Reasons for the child support request:</Label>
-        <Textarea
+        <Textarea aria-label="3d. Reasons for the child support request"
           value={formData.child_support_reasons || ''}
           onChange={(e) => updateField('child_support_reasons', e.target.value)}
           placeholder="Explain why the child support order is needed..."
@@ -1403,7 +1403,7 @@ function SpousalSupportSection({
             <div className="grid gap-4 md:grid-cols-2">
               <div>
                 <Label>Current order date</Label>
-                <Input
+                <Input aria-label="Current order date"
                   type="date"
                   value={formData.spousal_support_order_date || ''}
                   onChange={(e) => updateField('spousal_support_order_date', e.target.value)}
@@ -1411,7 +1411,7 @@ function SpousalSupportSection({
               </div>
               <div>
                 <Label>Current amount</Label>
-                <Input
+                <Input aria-label="Current amount"
                   type="number"
                   value={formData.spousal_support_current_amount || ''}
                   onChange={(e) =>
@@ -1450,7 +1450,7 @@ function SpousalSupportSection({
       {/* Reasons */}
       <div>
         <Label>4e. Reasons for the spousal support request:</Label>
-        <Textarea
+        <Textarea aria-label="4e. Reasons for the spousal support request"
           value={formData.spousal_support_reasons || ''}
           onChange={(e) => updateField('spousal_support_reasons', e.target.value)}
           placeholder="Explain why the spousal support order is needed..."
@@ -1565,7 +1565,7 @@ function PropertySection({
 
           <div>
             <Label>Property description:</Label>
-            <Textarea
+            <Textarea aria-label="Property description"
               value={formData.property_description || ''}
               onChange={(e) => updateField('property_description', e.target.value)}
               placeholder="Describe the property (address, description)..."
@@ -1594,7 +1594,7 @@ function PropertySection({
                 <div className="grid gap-4 md:grid-cols-3">
                   <div>
                     <Label>Pay to</Label>
-                    <Input
+                    <Input aria-label="Pay to"
                       value={payment.pay_to}
                       onChange={(e) => updateDebtPayment(index, 'pay_to', e.target.value)}
                       placeholder="Creditor name"
@@ -1602,7 +1602,7 @@ function PropertySection({
                   </div>
                   <div>
                     <Label>For</Label>
-                    <Input
+                    <Input aria-label="For"
                       value={payment.for_description}
                       onChange={(e) => updateDebtPayment(index, 'for_description', e.target.value)}
                       placeholder="Description"
@@ -1610,7 +1610,7 @@ function PropertySection({
                   </div>
                   <div>
                     <Label>Amount</Label>
-                    <Input
+                    <Input aria-label="Amount"
                       type="number"
                       value={payment.amount || ''}
                       onChange={(e) => updateDebtPayment(index, 'amount', parseFloat(e.target.value) || 0)}
@@ -1640,7 +1640,7 @@ function PropertySection({
           {formData.property_is_change && (
             <div className="mt-3">
               <Label>Current order date</Label>
-              <Input
+              <Input aria-label="Current order date"
                 type="date"
                 value={formData.property_change_date || ''}
                 onChange={(e) => updateField('property_change_date', e.target.value)}
@@ -1654,7 +1654,7 @@ function PropertySection({
       {/* Reasons */}
       <div>
         <Label>5d. Reasons for the property control request:</Label>
-        <Textarea
+        <Textarea aria-label="5d. Reasons for the property control request"
           value={formData.property_reasons || ''}
           onChange={(e) => updateField('property_reasons', e.target.value)}
           placeholder="Explain why the property control order is needed..."
@@ -1770,7 +1770,7 @@ function OtherOrdersSection({
       {formData.other_orders_enabled && (
         <div>
           <Label>Specify other orders requested:</Label>
-          <Textarea
+          <Textarea aria-label="Specify other orders requested"
             value={formData.other_orders_specify || ''}
             onChange={(e) => updateField('other_orders_specify', e.target.value)}
             placeholder="Describe any other orders you are requesting from the court..."
@@ -1847,7 +1847,7 @@ function UrgencySection({
 
             <div>
               <Label>Reasons for urgency:</Label>
-              <Textarea
+              <Textarea aria-label="Reasons for urgency"
                 value={formData.urgency_reasons || ''}
                 onChange={(e) => updateField('urgency_reasons', e.target.value)}
                 placeholder="Explain why shortened time or earlier hearing is necessary. Include specific facts showing urgency or potential harm if standard time is used..."
@@ -1897,7 +1897,7 @@ function FactsSection({
 
       <div>
         <Label className="text-base font-medium">Facts to support the orders requested:</Label>
-        <Textarea
+        <Textarea aria-label="Facts to support the orders requested"
           value={formData.facts_to_support || ''}
           onChange={(e) => updateField('facts_to_support', e.target.value)}
           placeholder="State the facts that support your request. Be specific:
@@ -1930,7 +1930,7 @@ Example: 'On January 15, 2025, respondent informed me that... Since that time, t
         <CardContent className="grid gap-4 md:grid-cols-2">
           <div>
             <Label>Date</Label>
-            <Input
+            <Input aria-label="Date"
               type="date"
               value={formData.signature_date || ''}
               onChange={(e) => updateField('signature_date', e.target.value)}
@@ -1938,7 +1938,7 @@ Example: 'On January 15, 2025, respondent informed me that... Since that time, t
           </div>
           <div>
             <Label>Print Name</Label>
-            <Input
+            <Input aria-label="Print Name"
               value={formData.signatory_name || ''}
               onChange={(e) => updateField('signatory_name', e.target.value)}
               placeholder="Your printed name"

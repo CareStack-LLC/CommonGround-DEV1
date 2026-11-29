@@ -184,7 +184,7 @@ export default function KidComsSettingsPage() {
           </div>
 
           {error && (
-            <div className="mb-6 bg-cg-error-subtle dark:bg-cg-error-deep/30 border-2 border-cg-error-subtle dark:border-cg-error-dark/50 rounded-2xl p-4">
+            <div role="alert" className="mb-6 bg-cg-error-subtle dark:bg-cg-error-deep/30 border-2 border-cg-error-subtle dark:border-cg-error-dark/50 rounded-2xl p-4">
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 rounded-lg bg-cg-error-subtle dark:bg-cg-error-deep/50 flex items-center justify-center flex-shrink-0">
                   <XCircle className="h-5 w-5 text-cg-error dark:text-cg-error-light" />
@@ -307,7 +307,7 @@ export default function KidComsSettingsPage() {
                   <label className="block text-sm font-medium text-foreground mb-2">
                     Max Duration (minutes)
                   </label>
-                  <input
+                  <input aria-label="Max Duration (minutes)"
                     type="number"
                     value={settings.max_session_duration_minutes}
                     onChange={(e) => setSettings({ ...settings, max_session_duration_minutes: parseInt(e.target.value) || 60 })}
@@ -321,7 +321,7 @@ export default function KidComsSettingsPage() {
                   <label className="block text-sm font-medium text-foreground mb-2">
                     Max Daily Sessions
                   </label>
-                  <input
+                  <input aria-label="Max Daily Sessions"
                     type="number"
                     value={settings.max_daily_sessions}
                     onChange={(e) => setSettings({ ...settings, max_daily_sessions: parseInt(e.target.value) || 5 })}
@@ -335,7 +335,7 @@ export default function KidComsSettingsPage() {
                   <label className="block text-sm font-medium text-foreground mb-2">
                     Max Participants
                   </label>
-                  <input
+                  <input aria-label="Max Participants"
                     type="number"
                     value={settings.max_participants_per_session}
                     onChange={(e) => setSettings({ ...settings, max_participants_per_session: parseInt(e.target.value) || 4 })}

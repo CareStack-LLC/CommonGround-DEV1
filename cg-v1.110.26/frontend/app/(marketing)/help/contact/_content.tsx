@@ -243,7 +243,7 @@ function ContactForm() {
                       <label htmlFor="email" className="block text-sm font-medium text-foreground mb-2">
                         Email
                       </label>
-                      <input
+                      <input autoComplete="email"
                         type="email"
                         id="email"
                         required
@@ -286,7 +286,7 @@ function ContactForm() {
                   </div>
 
                   {error && (
-                    <div className="p-4 bg-red-50 border border-red-200 rounded-xl">
+                    <div role="alert" className="p-4 bg-red-50 border border-red-200 rounded-xl">
                       <p className="text-sm text-red-700 font-medium">{error}</p>
                     </div>
                   )}

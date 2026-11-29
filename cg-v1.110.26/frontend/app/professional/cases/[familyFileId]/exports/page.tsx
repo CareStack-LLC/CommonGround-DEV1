@@ -500,7 +500,7 @@ export default function ExportsPage() {
             <div className="space-y-2">
               <Label>Date Range</Label>
               <Select value={dateRange} onValueChange={setDateRange}>
-                <SelectTrigger>
+                <SelectTrigger aria-label="Date Range">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>

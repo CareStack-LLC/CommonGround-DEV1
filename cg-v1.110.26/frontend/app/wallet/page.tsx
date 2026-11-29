@@ -279,7 +279,7 @@ function WalletContent() {
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
         {/* Error Alert */}
         {error && (
-          <div className="flex items-center gap-3 p-4 bg-cg-error-subtle dark:bg-cg-error-deep/30 border-2 border-cg-error-subtle dark:border-cg-error-dark rounded-2xl shadow-lg">
+          <div role="alert" className="flex items-center gap-3 p-4 bg-cg-error-subtle dark:bg-cg-error-deep/30 border-2 border-cg-error-subtle dark:border-cg-error-dark rounded-2xl shadow-lg">
             <AlertCircle className="h-5 w-5 text-cg-error dark:text-cg-error-light flex-shrink-0" />
             <p className="text-sm text-cg-error-dark dark:text-[#FCA5A5] flex-1 font-medium">{error}</p>
             <button aria-label="Dismiss" onClick={() => setError(null)} className="hover:bg-cg-error-subtle dark:hover:bg-cg-error-deep/30 p-1 rounded-lg transition-colors">

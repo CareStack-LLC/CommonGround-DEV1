@@ -107,7 +107,7 @@ export default function CourtLoginPage() {
             <form onSubmit={handleEmailSubmit} className="space-y-4">
               <div className="space-y-2">
                 <Label htmlFor="email">Professional Email</Label>
-                <Input
+                <Input autoComplete="email"
                   id="email"
                   type="email"
                   placeholder="name@court.gov"

@@ -243,7 +243,7 @@ function KidComsContent() {
             </header>
 
             {error && (
-              <div className="flex items-center gap-3 p-4 bg-red-50 dark:bg-red-950/20 border border-red-200 dark:border-red-900/40 rounded-xl max-w-2xl mx-auto">
+              <div role="alert" className="flex items-center gap-3 p-4 bg-red-50 dark:bg-red-950/20 border border-red-200 dark:border-red-900/40 rounded-xl max-w-2xl mx-auto">
                 <XCircle className="h-5 w-5 text-red-600 flex-shrink-0" />
                 <p className="text-sm text-red-700 dark:text-red-400 font-medium">{error}</p>
               </div>
@@ -374,7 +374,7 @@ function KidComsContent() {
 
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {error && (
-          <div className="flex items-center gap-3 p-4 bg-red-50 dark:bg-red-950/20 border border-red-200 dark:border-red-900/40 rounded-xl mb-6">
+          <div role="alert" className="flex items-center gap-3 p-4 bg-red-50 dark:bg-red-950/20 border border-red-200 dark:border-red-900/40 rounded-xl mb-6">
             <XCircle className="h-5 w-5 text-red-600 flex-shrink-0" />
             <p className="text-sm text-red-700 dark:text-red-400 font-medium">{error}</p>
           </div>

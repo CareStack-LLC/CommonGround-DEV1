@@ -59,7 +59,7 @@ const CGInput = React.forwardRef<HTMLInputElement, CGInputProps>(
           )}
         </div>
         {error && (
-          <p className="mt-1.5 text-sm text-cg-error">{error}</p>
+          <p role="alert" className="mt-1.5 text-sm text-cg-error">{error}</p>
         )}
         {hint && !error && (
           <p className="mt-1.5 text-sm text-muted-foreground">{hint}</p>
@@ -109,7 +109,7 @@ const CGTextarea = React.forwardRef<HTMLTextAreaElement, CGTextareaProps>(
           {...props}
         />
         {error && (
-          <p className="mt-1.5 text-sm text-cg-error">{error}</p>
+          <p role="alert" className="mt-1.5 text-sm text-cg-error">{error}</p>
         )}
         {hint && !error && (
           <p className="mt-1.5 text-sm text-muted-foreground">{hint}</p>

@@ -279,7 +279,7 @@ export default function OCRDocumentCenterPage() {
                         <div className="grid sm:grid-cols-3 gap-4">
                             <div>
                                 <label className="text-sm font-medium text-slate-700 block mb-1.5">Family File ID</label>
-                                <Input
+                                <Input aria-label="Family File ID"
                                     placeholder="family-file-uuid"
                                     value={uploadForm.familyFileId}
                                     onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
@@ -289,7 +289,7 @@ export default function OCRDocumentCenterPage() {
                             </div>
                             <div>
                                 <label className="text-sm font-medium text-slate-700 block mb-1.5">File URL</label>
-                                <Input
+                                <Input aria-label="File URL"
                                     placeholder="https://storage.example.com/order.pdf"
                                     value={uploadForm.fileUrl}
                                     onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
@@ -299,7 +299,7 @@ export default function OCRDocumentCenterPage() {
                             </div>
                             <div>
                                 <label className="text-sm font-medium text-slate-700 block mb-1.5">Filename</label>
-                                <Input
+                                <Input aria-label="Filename"
                                     placeholder="court-order.pdf"
                                     value={uploadForm.filename}
                                     onChange={(e: React.ChangeEvent<HTMLInputElement>) =>

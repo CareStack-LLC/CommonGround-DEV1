@@ -376,7 +376,7 @@ export default function ExchangeForm({
           </div>
 
           {error && (
-            <div className="mb-4 bg-destructive/10 border border-destructive/30 text-destructive px-4 py-3 rounded">
+            <div role="alert" className="mb-4 bg-destructive/10 border border-destructive/30 text-destructive px-4 py-3 rounded">
               {error}
             </div>
           )}

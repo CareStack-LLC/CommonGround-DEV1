@@ -911,7 +911,7 @@ function FamilyFileDetailContent() {
                       <div className="space-y-4 py-4">
                         <div className="space-y-2">
                           <Label htmlFor="email">Email Address</Label>
-                          <Input
+                          <Input autoComplete="email"
                             id="email"
                             placeholder="name@example.com"
                             type="email"
@@ -1325,7 +1325,7 @@ function FamilyFileDetailContent() {
                   <div className="space-y-4 py-4">
                     <div className="space-y-2">
                       <Label htmlFor="prof-email">Professional's Email</Label>
-                      <Input
+                      <Input autoComplete="email"
                         id="prof-email"
                         placeholder="attorney@lawfirm.com"
                         type="email"

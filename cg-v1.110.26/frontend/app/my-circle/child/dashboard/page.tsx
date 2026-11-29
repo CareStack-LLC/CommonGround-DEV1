@@ -1049,7 +1049,7 @@ export default function ChildDashboardPage() {
                 <div className="space-y-4">
                   <div>
                     <label className="text-xs font-medium mb-1.5 block" style={{ fontFamily: 'var(--portal-font-body)', color: 'var(--portal-muted)' }}>Event Name</label>
-                    <input
+                    <input aria-label="Event Name"
                       type="text"
                       value={newEventTitle}
                       onChange={e => setNewEventTitle(e.target.value)}
@@ -1061,7 +1061,7 @@ export default function ChildDashboardPage() {
                   <div className="grid grid-cols-2 gap-3">
                     <div>
                       <label className="text-xs font-medium mb-1.5 block" style={{ fontFamily: 'var(--portal-font-body)', color: 'var(--portal-muted)' }}>Date</label>
-                      <input
+                      <input aria-label="Date"
                         type="date"
                         value={newEventDate}
                         onChange={e => setNewEventDate(e.target.value)}
@@ -1071,7 +1071,7 @@ export default function ChildDashboardPage() {
                     </div>
                     <div>
                       <label className="text-xs font-medium mb-1.5 block" style={{ fontFamily: 'var(--portal-font-body)', color: 'var(--portal-muted)' }}>Time</label>
-                      <input
+                      <input aria-label="Time"
                         type="time"
                         value={newEventTime}
                         onChange={e => setNewEventTime(e.target.value)}

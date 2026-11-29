@@ -675,7 +675,7 @@ export function FormField({
       </label>
       {children}
       {error && (
-        <p className="text-xs text-cg-error mt-1">{error}</p>
+        <p role="alert" className="text-xs text-cg-error mt-1">{error}</p>
       )}
     </div>
   );

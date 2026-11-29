@@ -339,7 +339,7 @@ function NewCubbieItemPageContent() {
               </div>
 
               {error && (
-                <div className="p-4 bg-destructive/5 border border-destructive/20 rounded-xl text-destructive text-sm font-medium">
+                <div role="alert" className="p-4 bg-destructive/5 border border-destructive/20 rounded-xl text-destructive text-sm font-medium">
                   {error}
                 </div>
               )}

@@ -279,7 +279,7 @@ function ChildrenListContent() {
 
         {/* Error State */}
         {error && (
-          <div className="mb-6 p-4 bg-cg-error-subtle border border-cg-error/20 rounded-xl flex items-center gap-3">
+          <div role="alert" className="mb-6 p-4 bg-cg-error-subtle border border-cg-error/20 rounded-xl flex items-center gap-3">
             <AlertCircle className="h-5 w-5 text-cg-error flex-shrink-0" />
             <p className="text-sm text-cg-error font-medium">{error}</p>
           </div>

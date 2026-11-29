@@ -90,7 +90,7 @@ export function EarlyAdopterForm({ source, className = '' }: EarlyAdopterFormPro
           placeholder="First name (optional)"
           className="w-full px-4 py-3 rounded-lg border border-cg-sage/20 bg-white text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-cg-sage focus:border-transparent"
         />
-        <input aria-label="Email address"
+        <input autoComplete="email" aria-label="Email address"
           type="email"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
@@ -108,7 +108,7 @@ export function EarlyAdopterForm({ source, className = '' }: EarlyAdopterFormPro
       </form>
 
       {error && (
-        <p className="text-sm text-cg-error mt-3 text-center">{error}</p>
+        <p role="alert" className="text-sm text-cg-error mt-3 text-center">{error}</p>
       )}
 
       <div className="flex items-center justify-center gap-4 mt-4 text-xs text-muted-foreground">

@@ -286,7 +286,7 @@ export default function EventSilentHandoffCheckIn({
                         <label className="block text-sm font-medium text-foreground mb-1">
                             Notes (optional)
                         </label>
-                        <textarea
+                        <textarea aria-label="Notes (optional)"
                             value={notes}
                             onChange={(e) => setNotes(e.target.value)}
                             placeholder="Any notes about this check-in..."

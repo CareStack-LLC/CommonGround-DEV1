@@ -239,7 +239,7 @@ export default function FL342Wizard({
             <div className="grid grid-cols-2 gap-4">
               <div>
                 <Label>Petitioner Name</Label>
-                <Input
+                <Input aria-label="Petitioner Name"
                   value={formData.petitioner_name || ''}
                   onChange={e => updateField('petitioner_name', e.target.value)}
                   placeholder="Enter petitioner name"
@@ -247,7 +247,7 @@ export default function FL342Wizard({
               </div>
               <div>
                 <Label>Respondent Name</Label>
-                <Input
+                <Input aria-label="Respondent Name"
                   value={formData.respondent_name || ''}
                   onChange={e => updateField('respondent_name', e.target.value)}
                   placeholder="Enter respondent name"
@@ -258,7 +258,7 @@ export default function FL342Wizard({
             <div className="grid grid-cols-2 gap-4">
               <div>
                 <Label>Other Parent/Party Name (if applicable)</Label>
-                <Input
+                <Input aria-label="Other Parent/Party Name (if applicable)"
                   value={formData.other_parent_party_name || ''}
                   onChange={e => updateField('other_parent_party_name', e.target.value)}
                   placeholder="Enter other parent/party name"
@@ -266,7 +266,7 @@ export default function FL342Wizard({
               </div>
               <div>
                 <Label>Case Number</Label>
-                <Input
+                <Input aria-label="Case Number"
                   value={formData.case_number || ''}
                   onChange={e => updateField('case_number', e.target.value)}
                   placeholder="Enter case number"
@@ -345,7 +345,7 @@ export default function FL342Wizard({
                   <div className="grid grid-cols-2 gap-4">
                     <div>
                       <Label>Child&apos;s Name</Label>
-                      <Input
+                      <Input aria-label="Child&apos;s Name"
                         value={child.child_name || ''}
                         onChange={e => updateChild(index, 'child_name', e.target.value)}
                         placeholder="Full name"
@@ -353,7 +353,7 @@ export default function FL342Wizard({
                     </div>
                     <div>
                       <Label>Date of Birth</Label>
-                      <Input
+                      <Input aria-label="Date of Birth"
                         type="date"
                         value={child.birth_date || ''}
                         onChange={e => updateChild(index, 'birth_date', e.target.value)}
@@ -394,7 +394,7 @@ export default function FL342Wizard({
                 <div className="grid grid-cols-2 gap-4">
                   <div>
                     <Label>Support Payor (who pays)</Label>
-                    <select
+                    <select aria-label="Support Payor (who pays)"
                       value={formData.support_payor || ''}
                       onChange={e => updateField('support_payor', e.target.value)}
                       className="w-full h-10 rounded-md border border-input bg-background px-3 py-2"
@@ -407,7 +407,7 @@ export default function FL342Wizard({
                   </div>
                   <div>
                     <Label>Support Payee (who receives)</Label>
-                    <select
+                    <select aria-label="Support Payee (who receives)"
                       value={formData.support_payee || ''}
                       onChange={e => updateField('support_payee', e.target.value)}
                       className="w-full h-10 rounded-md border border-input bg-background px-3 py-2"
@@ -423,7 +423,7 @@ export default function FL342Wizard({
                 <div className="grid grid-cols-2 gap-4">
                   <div>
                     <Label>Monthly Child Support Amount ($)</Label>
-                    <Input
+                    <Input aria-label="Monthly Child Support Amount ($)"
                       type="number"
                       step="0.01"
                       value={formData.monthly_child_support_amount || ''}
@@ -433,7 +433,7 @@ export default function FL342Wizard({
                   </div>
                   <div>
                     <Label>Payable on Day of Month</Label>
-                    <Input
+                    <Input aria-label="Payable on Day of Month"
                       type="number"
                       min="1"
                       max="31"
@@ -446,7 +446,7 @@ export default function FL342Wizard({
 
                 <div>
                   <Label>Effective Date</Label>
-                  <Input
+                  <Input aria-label="Effective Date"
                     type="date"
                     value={formData.support_effective_date || ''}
                     onChange={e => updateField('support_effective_date', e.target.value)}
@@ -473,7 +473,7 @@ export default function FL342Wizard({
                   </div>
                   <div>
                     <Label>Other termination terms:</Label>
-                    <Textarea
+                    <Textarea aria-label="Other termination terms"
                       value={formData.support_terminates_other || ''}
                       onChange={e => updateField('support_terminates_other', e.target.value)}
                       rows={2}
@@ -509,7 +509,7 @@ export default function FL342Wizard({
                 <div className="ml-6 space-y-4">
                   <div>
                     <Label>Guideline Monthly Amount ($)</Label>
-                    <Input
+                    <Input aria-label="Guideline Monthly Amount ($)"
                       type="number"
                       step="0.01"
                       value={formData.guideline_monthly_amount || ''}
@@ -532,7 +532,7 @@ export default function FL342Wizard({
                     {formData.order_below_guideline && (
                       <div className="ml-6">
                         <Label>Reason for below-guideline order:</Label>
-                        <Textarea
+                        <Textarea aria-label="Reason for below-guideline order"
                           value={formData.below_guideline_reason || ''}
                           onChange={e => updateField('below_guideline_reason', e.target.value)}
                           rows={3}
@@ -554,7 +554,7 @@ export default function FL342Wizard({
                     {formData.order_above_guideline && (
                       <div className="ml-6">
                         <Label>Reason for above-guideline order:</Label>
-                        <Textarea
+                        <Textarea aria-label="Reason for above-guideline order"
                           value={formData.above_guideline_reason || ''}
                           onChange={e => updateField('above_guideline_reason', e.target.value)}
                           rows={3}
@@ -592,7 +592,7 @@ export default function FL342Wizard({
                 <h5 className="font-medium text-cg-slate-dark">Petitioner&apos;s Income</h5>
                 <div>
                   <Label>Gross Monthly Income ($)</Label>
-                  <Input
+                  <Input aria-label="Gross Monthly Income ($)"
                     type="number"
                     step="0.01"
                     value={formData.petitioner_income?.gross_monthly_income || ''}
@@ -602,7 +602,7 @@ export default function FL342Wizard({
                 </div>
                 <div>
                   <Label>Hardship Deduction ($)</Label>
-                  <Input
+                  <Input aria-label="Hardship Deduction ($)"
                     type="number"
                     step="0.01"
                     value={formData.petitioner_income?.hardship_deduction || ''}
@@ -612,7 +612,7 @@ export default function FL342Wizard({
                 </div>
                 <div>
                   <Label>Net Monthly Disposable Income ($)</Label>
-                  <Input
+                  <Input aria-label="Net Monthly Disposable Income ($)"
                     type="number"
                     step="0.01"
                     value={formData.petitioner_income?.net_monthly_disposable_income || ''}
@@ -626,7 +626,7 @@ export default function FL342Wizard({
                 <h5 className="font-medium text-cg-slate-dark">Respondent&apos;s Income</h5>
                 <div>
                   <Label>Gross Monthly Income ($)</Label>
-                  <Input
+                  <Input aria-label="Gross Monthly Income ($)"
                     type="number"
                     step="0.01"
                     value={formData.respondent_income?.gross_monthly_income || ''}
@@ -636,7 +636,7 @@ export default function FL342Wizard({
                 </div>
                 <div>
                   <Label>Hardship Deduction ($)</Label>
-                  <Input
+                  <Input aria-label="Hardship Deduction ($)"
                     type="number"
                     step="0.01"
                     value={formData.respondent_income?.hardship_deduction || ''}
@@ -646,7 +646,7 @@ export default function FL342Wizard({
                 </div>
                 <div>
                   <Label>Net Monthly Disposable Income ($)</Label>
-                  <Input
+                  <Input aria-label="Net Monthly Disposable Income ($)"
                     type="number"
                     step="0.01"
                     value={formData.respondent_income?.net_monthly_disposable_income || ''}
@@ -660,7 +660,7 @@ export default function FL342Wizard({
             <div className="grid grid-cols-2 gap-4">
               <div>
                 <Label>Petitioner&apos;s Timeshare (%)</Label>
-                <Input
+                <Input aria-label="Petitioner&apos;s Timeshare (%)"
                   type="number"
                   min="0"
                   max="100"
@@ -671,7 +671,7 @@ export default function FL342Wizard({
               </div>
               <div>
                 <Label>Respondent&apos;s Timeshare (%)</Label>
-                <Input
+                <Input aria-label="Respondent&apos;s Timeshare (%)"
                   type="number"
                   min="0"
                   max="100"
@@ -714,7 +714,7 @@ export default function FL342Wizard({
               <div className="space-y-4 ml-6">
                 <div>
                   <Label>Health Insurance Provider</Label>
-                  <select
+                  <select aria-label="Health Insurance Provider"
                     value={formData.health_insurance_provider || ''}
                     onChange={e => updateField('health_insurance_provider', e.target.value)}
                     className="w-full h-10 rounded-md border border-input bg-background px-3 py-2"
@@ -729,7 +729,7 @@ export default function FL342Wizard({
                 <div className="grid grid-cols-3 gap-4">
                   <div>
                     <Label>Monthly Premium Cost ($)</Label>
-                    <Input
+                    <Input aria-label="Monthly Premium Cost ($)"
                       type="number"
                       step="0.01"
                       value={formData.health_insurance_cost || ''}
@@ -739,7 +739,7 @@ export default function FL342Wizard({
                   </div>
                   <div>
                     <Label>Petitioner Pays ($)</Label>
-                    <Input
+                    <Input aria-label="Petitioner Pays ($)"
                       type="number"
                       step="0.01"
                       value={formData.health_insurance_petitioner_pays || ''}
@@ -749,7 +749,7 @@ export default function FL342Wizard({
                   </div>
                   <div>
                     <Label>Respondent Pays ($)</Label>
-                    <Input
+                    <Input aria-label="Respondent Pays ($)"
                       type="number"
                       step="0.01"
                       value={formData.health_insurance_respondent_pays || ''}
@@ -764,7 +764,7 @@ export default function FL342Wizard({
                   <div className="grid grid-cols-2 gap-4">
                     <div>
                       <Label>Petitioner Percentage (%)</Label>
-                      <Input
+                      <Input aria-label="Petitioner Percentage (%)"
                         type="number"
                         min="0"
                         max="100"
@@ -775,7 +775,7 @@ export default function FL342Wizard({
                     </div>
                     <div>
                       <Label>Respondent Percentage (%)</Label>
-                      <Input
+                      <Input aria-label="Respondent Percentage (%)"
                         type="number"
                         min="0"
                         max="100"
@@ -790,7 +790,7 @@ export default function FL342Wizard({
                 <div className="grid grid-cols-2 gap-4">
                   <div>
                     <Label>Cash Medical Support ($)</Label>
-                    <Input
+                    <Input aria-label="Cash Medical Support ($)"
                       type="number"
                       step="0.01"
                       value={formData.cash_medical_support || ''}
@@ -800,7 +800,7 @@ export default function FL342Wizard({
                   </div>
                   <div>
                     <Label>Cash Medical Support Payor</Label>
-                    <select
+                    <select aria-label="Cash Medical Support Payor"
                       value={formData.cash_medical_payor || ''}
                       onChange={e => updateField('cash_medical_payor', e.target.value)}
                       className="w-full h-10 rounded-md border border-input bg-background px-3 py-2"
@@ -838,7 +838,7 @@ export default function FL342Wizard({
               <div className="space-y-4 ml-6">
                 <div>
                   <Label>Monthly Childcare Cost ($)</Label>
-                  <Input
+                  <Input aria-label="Monthly Childcare Cost ($)"
                     type="number"
                     step="0.01"
                     value={formData.childcare_monthly_cost || ''}
@@ -850,7 +850,7 @@ export default function FL342Wizard({
                 <div className="grid grid-cols-2 gap-4">
                   <div>
                     <Label>Petitioner Pays (%)</Label>
-                    <Input
+                    <Input aria-label="Petitioner Pays (%)"
                       type="number"
                       min="0"
                       max="100"
@@ -861,7 +861,7 @@ export default function FL342Wizard({
                   </div>
                   <div>
                     <Label>Respondent Pays (%)</Label>
-                    <Input
+                    <Input aria-label="Respondent Pays (%)"
                       type="number"
                       min="0"
                       max="100"
@@ -874,7 +874,7 @@ export default function FL342Wizard({
 
                 <div>
                   <Label>Reason for Childcare</Label>
-                  <select
+                  <select aria-label="Reason for Childcare"
                     value={formData.childcare_reason || ''}
                     onChange={e => updateField('childcare_reason', e.target.value)}
                     className="w-full h-10 rounded-md border border-input bg-background px-3 py-2"
@@ -912,7 +912,7 @@ export default function FL342Wizard({
               <div className="space-y-4 ml-6">
                 <div>
                   <Label>Description of Costs</Label>
-                  <Textarea
+                  <Textarea aria-label="Description of Costs"
                     value={formData.education_description || ''}
                     onChange={e => updateField('education_description', e.target.value)}
                     rows={2}
@@ -922,7 +922,7 @@ export default function FL342Wizard({
 
                 <div>
                   <Label>Monthly Cost ($)</Label>
-                  <Input
+                  <Input aria-label="Monthly Cost ($)"
                     type="number"
                     step="0.01"
                     value={formData.education_monthly_cost || ''}
@@ -934,7 +934,7 @@ export default function FL342Wizard({
                 <div className="grid grid-cols-2 gap-4">
                   <div>
                     <Label>Petitioner Pays (%)</Label>
-                    <Input
+                    <Input aria-label="Petitioner Pays (%)"
                       type="number"
                       min="0"
                       max="100"
@@ -945,7 +945,7 @@ export default function FL342Wizard({
                   </div>
                   <div>
                     <Label>Respondent Pays (%)</Label>
-                    <Input
+                    <Input aria-label="Respondent Pays (%)"
                       type="number"
                       min="0"
                       max="100"
@@ -983,7 +983,7 @@ export default function FL342Wizard({
                 <div className="grid grid-cols-2 gap-4">
                   <div>
                     <Label>Petitioner Pays (%)</Label>
-                    <Input
+                    <Input aria-label="Petitioner Pays (%)"
                       type="number"
                       min="0"
                       max="100"
@@ -994,7 +994,7 @@ export default function FL342Wizard({
                   </div>
                   <div>
                     <Label>Respondent Pays (%)</Label>
-                    <Input
+                    <Input aria-label="Respondent Pays (%)"
                       type="number"
                       min="0"
                       max="100"
@@ -1007,7 +1007,7 @@ export default function FL342Wizard({
 
                 <div>
                   <Label>Travel Arrangement Notes</Label>
-                  <Textarea
+                  <Textarea aria-label="Travel Arrangement Notes"
                     value={formData.travel_notes || ''}
                     onChange={e => updateField('travel_notes', e.target.value)}
                     rows={3}
@@ -1057,7 +1057,7 @@ export default function FL342Wizard({
               {formData.earnings_assignment_stayed && (
                 <div className="ml-6">
                   <Label>Reason for Stay</Label>
-                  <Textarea
+                  <Textarea aria-label="Reason for Stay"
                     value={formData.earnings_assignment_stayed_reason || ''}
                     onChange={e => updateField('earnings_assignment_stayed_reason', e.target.value)}
                     rows={3}
@@ -1089,7 +1089,7 @@ export default function FL342Wizard({
                 <div className="ml-6 grid grid-cols-2 gap-4">
                   <div>
                     <Label>Number of Other Children</Label>
-                    <Input
+                    <Input aria-label="Number of Other Children"
                       type="number"
                       min="0"
                       value={formData.payor_other_children_count || ''}
@@ -1099,7 +1099,7 @@ export default function FL342Wizard({
                   </div>
                   <div>
                     <Label>Support Paid for Other Children ($)</Label>
-                    <Input
+                    <Input aria-label="Support Paid for Other Children ($)"
                       type="number"
                       step="0.01"
                       value={formData.payor_other_support_amount || ''}
@@ -1136,7 +1136,7 @@ export default function FL342Wizard({
                 <div className="grid grid-cols-2 gap-4">
                   <div>
                     <Label>Total Arrears Amount ($)</Label>
-                    <Input
+                    <Input aria-label="Total Arrears Amount ($)"
                       type="number"
                       step="0.01"
                       value={formData.arrears_amount || ''}
@@ -1146,7 +1146,7 @@ export default function FL342Wizard({
                   </div>
                   <div>
                     <Label>As of Date</Label>
-                    <Input
+                    <Input aria-label="As of Date"
                       type="date"
                       value={formData.arrears_as_of_date || ''}
                       onChange={e => updateField('arrears_as_of_date', e.target.value)}
@@ -1157,7 +1157,7 @@ export default function FL342Wizard({
                 <div className="grid grid-cols-2 gap-4">
                   <div>
                     <Label>Monthly Payment on Arrears ($)</Label>
-                    <Input
+                    <Input aria-label="Monthly Payment on Arrears ($)"
                       type="number"
                       step="0.01"
                       value={formData.arrears_monthly_payment || ''}
@@ -1167,7 +1167,7 @@ export default function FL342Wizard({
                   </div>
                   <div>
                     <Label>Interest Rate (%)</Label>
-                    <Input
+                    <Input aria-label="Interest Rate (%)"
                       type="number"
                       step="0.01"
                       value={formData.arrears_interest_rate || ''}
@@ -1202,7 +1202,7 @@ export default function FL342Wizard({
             {formData.other_orders_enabled && (
               <div className="ml-6">
                 <Label>Other Orders</Label>
-                <Textarea
+                <Textarea aria-label="Other Orders"
                   value={formData.other_orders_details || ''}
                   onChange={e => updateField('other_orders_details', e.target.value)}
                   rows={6}
@@ -1216,7 +1216,7 @@ export default function FL342Wizard({
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <Label>Date</Label>
-                  <Input
+                  <Input aria-label="Date"
                     type="date"
                     value={formData.judicial_officer_signature_date || ''}
                     onChange={e => updateField('judicial_officer_signature_date', e.target.value)}
@@ -1224,7 +1224,7 @@ export default function FL342Wizard({
                 </div>
                 <div>
                   <Label>Judicial Officer Name</Label>
-                  <Input
+                  <Input aria-label="Judicial Officer Name"
                     value={formData.judicial_officer_name || ''}
                     onChange={e => updateField('judicial_officer_name', e.target.value)}
                     placeholder="Judge/Commissioner name"

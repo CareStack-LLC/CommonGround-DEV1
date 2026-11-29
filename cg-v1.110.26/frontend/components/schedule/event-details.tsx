@@ -203,7 +203,7 @@ export default function EventDetails({
           )}
 
           {error && (
-            <div className="mb-4 bg-destructive/10 border border-destructive/20 text-destructive px-4 py-3 rounded-lg text-sm">
+            <div role="alert" className="mb-4 bg-destructive/10 border border-destructive/20 text-destructive px-4 py-3 rounded-lg text-sm">
               {error}
             </div>
           )}
@@ -396,7 +396,7 @@ export default function EventDetails({
                   <label className="block text-sm text-muted-foreground mb-1">
                     Note (optional)
                   </label>
-                  <input
+                  <input aria-label="Note (optional)"
                     type="text"
                     value={rsvpNote}
                     onChange={(e) => setRsvpNote(e.target.value)}

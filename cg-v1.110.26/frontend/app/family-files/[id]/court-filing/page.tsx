@@ -268,7 +268,7 @@ function CourtFilingContent() {
       </div>
 
       {error && (
-        <div className="bg-cg-error-subtle border-2 border-cg-error-subtle rounded-2xl p-4 shadow-lg">
+        <div role="alert" className="bg-cg-error-subtle border-2 border-cg-error-subtle rounded-2xl p-4 shadow-lg">
           <div className="flex items-center gap-3">
             <AlertCircle className="h-5 w-5 text-cg-error" />
             <p className="text-cg-error-dark font-medium">{error}</p>

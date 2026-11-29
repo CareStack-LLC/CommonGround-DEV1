@@ -483,7 +483,7 @@ function ComposeDialog({
           <div className="space-y-2">
             <Label className="text-sm font-medium text-slate-700">Case</Label>
             <Select value={selectedCaseId} onValueChange={setSelectedCaseId}>
-              <SelectTrigger className="border-slate-200 focus:border-cg-sage">
+              <SelectTrigger aria-label="Case" className="border-slate-200 focus:border-cg-sage">
                 <SelectValue placeholder="Select a case..." />
               </SelectTrigger>
               <SelectContent>
@@ -512,7 +512,7 @@ function ComposeDialog({
 
           <div className="space-y-2">
             <Label className="text-sm font-medium text-slate-700">Message</Label>
-            <Textarea
+            <Textarea aria-label="Message"
               value={content}
               onChange={(e) => setContent(e.target.value)}
               placeholder="Type your message..."

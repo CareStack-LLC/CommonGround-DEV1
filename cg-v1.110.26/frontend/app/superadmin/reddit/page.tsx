@@ -720,7 +720,7 @@ export default function GTMCommandCenter() {
             <div className="bg-cg-slate-deep/60 border border-cg-sage/30 rounded-xl p-5 space-y-3">
               <div className="grid grid-cols-3 gap-3">
                 <input type="text" value={contactName} onChange={(e) => setContactName(e.target.value)} placeholder="Name" className="px-3 py-2 rounded-lg bg-cg-slate-deep border border-cg-slate/30 text-sm text-cg-slate-tint placeholder-muted-foreground focus:outline-none focus:border-cg-sage/50 surface-dark" />
-                <input type="email" value={contactEmail} onChange={(e) => setContactEmail(e.target.value)} placeholder="Email" className="px-3 py-2 rounded-lg bg-cg-slate-deep border border-cg-slate/30 text-sm text-cg-slate-tint placeholder-muted-foreground focus:outline-none focus:border-cg-sage/50 surface-dark" />
+                <input autoComplete="email" type="email" value={contactEmail} onChange={(e) => setContactEmail(e.target.value)} placeholder="Email" className="px-3 py-2 rounded-lg bg-cg-slate-deep border border-cg-slate/30 text-sm text-cg-slate-tint placeholder-muted-foreground focus:outline-none focus:border-cg-sage/50 surface-dark" />
                 <select value={contactType} onChange={(e) => setContactType(e.target.value as Contact['type'])} className="px-3 py-2 rounded-lg bg-cg-slate-deep border border-cg-slate/30 text-sm text-cg-slate-tint surface-dark">
                   <option value="attorney">Attorney</option>
                   <option value="mediator">Mediator</option>

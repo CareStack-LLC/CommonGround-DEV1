@@ -247,7 +247,7 @@ export function CourtOrderUpload({
             )}
 
             {error && (
-              <div className="p-3 bg-cg-error-subtle border border-cg-error-subtle rounded-xl flex items-start gap-2">
+              <div role="alert" className="p-3 bg-cg-error-subtle border border-cg-error-subtle rounded-xl flex items-start gap-2">
                 <AlertCircle className="h-5 w-5 text-cg-error shrink-0 mt-0.5" />
                 <p className="text-sm text-cg-error-dark">{error}</p>
               </div>

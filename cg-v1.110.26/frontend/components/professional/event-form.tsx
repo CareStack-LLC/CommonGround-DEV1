@@ -243,7 +243,7 @@ export function EventForm({
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
       {error && (
-        <div className="flex items-center gap-2 text-cg-error bg-cg-error-subtle p-3 rounded-lg">
+        <div role="alert" className="flex items-center gap-2 text-cg-error bg-cg-error-subtle p-3 rounded-lg">
           <AlertTriangle className="h-4 w-4" />
           <span className="text-sm">{error}</span>
         </div>
@@ -269,7 +269,7 @@ export function EventForm({
             value={formData.event_type}
             onValueChange={(v) => handleChange("event_type", v)}
           >
-            <SelectTrigger>
+            <SelectTrigger aria-label="Event Type">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -285,7 +285,7 @@ export function EventForm({
         <div className="space-y-2">
           <Label>Color</Label>
           <Select value={formData.color} onValueChange={(v) => handleChange("color", v)}>
-            <SelectTrigger>
+            <SelectTrigger aria-label="Color">
               <SelectValue>
                 <div className="flex items-center gap-2">
                   <div
@@ -472,7 +472,7 @@ export function EventForm({
           value={String(formData.reminder_minutes)}
           onValueChange={(v) => handleChange("reminder_minutes", parseInt(v))}
         >
-          <SelectTrigger>
+          <SelectTrigger aria-label="Reminder">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>

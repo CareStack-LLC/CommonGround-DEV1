@@ -202,7 +202,7 @@ export default function ChildChoresPage() {
 
       <main className="max-w-3xl mx-auto px-4 py-5 space-y-3">
         {error && (
-          <div className="rounded-2xl bg-amber-500/10 border border-amber-500/30 text-amber-200 px-4 py-3 text-sm">
+          <div role="alert" className="rounded-2xl bg-amber-500/10 border border-amber-500/30 text-amber-200 px-4 py-3 text-sm">
             {error}
           </div>
         )}
@@ -506,7 +506,7 @@ function ProofSheet({
           <label className="block text-xs font-semibold text-white/70 mb-1">
             Note (optional)
           </label>
-          <textarea
+          <textarea aria-label="Note (optional)"
             value={note}
             onChange={(e) => setNote(e.target.value.slice(0, 500))}
             rows={2}

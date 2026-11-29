@@ -232,7 +232,7 @@ function SettingsContent() {
 
       <main className="max-w-3xl mx-auto px-4 py-6 space-y-6">
         {error && (
-          <div className="p-4 bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-800 rounded-lg text-red-700 dark:text-red-400 flex items-center space-x-2">
+          <div role="alert" className="p-4 bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-800 rounded-lg text-red-700 dark:text-red-400 flex items-center space-x-2">
             <AlertCircle className="h-5 w-5" />
             <span>{error}</span>
           </div>
@@ -346,7 +346,7 @@ function SettingsContent() {
               <label className="block text-sm font-medium text-foreground mb-1">
                 Max Duration (minutes)
               </label>
-              <input
+              <input aria-label="Max Duration (minutes)"
                 type="number"
                 min={15}
                 max={180}
@@ -364,7 +364,7 @@ function SettingsContent() {
               <label className="block text-sm font-medium text-foreground mb-1">
                 Max Daily Sessions
               </label>
-              <input
+              <input aria-label="Max Daily Sessions"
                 type="number"
                 min={1}
                 max={20}
@@ -382,7 +382,7 @@ function SettingsContent() {
               <label className="block text-sm font-medium text-foreground mb-1">
                 Max Participants
               </label>
-              <input
+              <input aria-label="Max Participants"
                 type="number"
                 min={2}
                 max={10}

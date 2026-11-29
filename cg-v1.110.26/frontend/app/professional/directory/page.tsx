@@ -177,7 +177,7 @@ export default function ProfessionalDirectoryPage() {
                             <div>
                                 <label className="sans text-xs font-bold text-foreground/60 block mb-1.5 tracking-[0.1em] uppercase">License State</label>
                                 <Select value={stateFilter} onValueChange={setStateFilter}>
-                                    <SelectTrigger className="bg-white border-2 border-slate-300 sans"><SelectValue placeholder="All states" /></SelectTrigger>
+                                    <SelectTrigger aria-label="License State" className="bg-white border-2 border-slate-300 sans"><SelectValue placeholder="All states" /></SelectTrigger>
                                     <SelectContent>
                                         <SelectItem value="all">All States</SelectItem>
                                         {US_STATES.map((s) => (
@@ -189,7 +189,7 @@ export default function ProfessionalDirectoryPage() {
                             <div>
                                 <label className="sans text-xs font-bold text-foreground/60 block mb-1.5 tracking-[0.1em] uppercase">Professional Type</label>
                                 <Select value={typeFilter} onValueChange={setTypeFilter}>
-                                    <SelectTrigger className="bg-white border-2 border-slate-300 sans"><SelectValue placeholder="All types" /></SelectTrigger>
+                                    <SelectTrigger aria-label="Professional Type" className="bg-white border-2 border-slate-300 sans"><SelectValue placeholder="All types" /></SelectTrigger>
                                     <SelectContent>
                                         <SelectItem value="all">All Types</SelectItem>
                                         {Object.entries(PROFESSIONAL_TYPE_INFO).map(([k, v]) => (

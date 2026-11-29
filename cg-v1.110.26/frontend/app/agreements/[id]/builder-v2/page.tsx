@@ -992,7 +992,7 @@ function ParentingTimeForm({ data, onChange }: { data: any; onChange: (field: st
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <Label className="text-xs font-medium">Holiday name</Label>
-                <select
+                <select aria-label="Holiday name"
                   value={holiday.holiday_name || ''}
                   onChange={(e) => {
                     const holidays = [...(data.holiday_schedule || [])];
@@ -1020,7 +1020,7 @@ function ParentingTimeForm({ data, onChange }: { data: any; onChange: (field: st
               </div>
               <div>
                 <Label className="text-xs font-medium">Arrangement</Label>
-                <select
+                <select aria-label="Arrangement"
                   value={holiday.arrangement || 'alternate_yearly'}
                   onChange={(e) => {
                     const holidays = [...(data.holiday_schedule || [])];
@@ -1040,7 +1040,7 @@ function ParentingTimeForm({ data, onChange }: { data: any; onChange: (field: st
             </div>
             <div className="mt-2">
               <Label className="text-xs font-medium">Notes (optional)</Label>
-              <Input
+              <Input aria-label="Notes (optional)"
                 value={holiday.notes || ''}
                 placeholder="e.g., Pickup at 6 PM day before"
                 onChange={(e) => {
@@ -1097,7 +1097,7 @@ function ParentingTimeForm({ data, onChange }: { data: any; onChange: (field: st
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <Label className="text-xs font-medium">Activity name</Label>
-                <Input
+                <Input aria-label="Activity name"
                   value={activity.activity_name || ''}
                   placeholder="e.g., Soccer practice"
                   onChange={(e) => {
@@ -1110,7 +1110,7 @@ function ParentingTimeForm({ data, onChange }: { data: any; onChange: (field: st
               </div>
               <div>
                 <Label className="text-xs font-medium">Day of week</Label>
-                <select
+                <select aria-label="Day of week"
                   value={activity.day_of_week || ''}
                   onChange={(e) => {
                     const activities = [...(data.recurring_activities || [])];
@@ -1133,7 +1133,7 @@ function ParentingTimeForm({ data, onChange }: { data: any; onChange: (field: st
             <div className="grid grid-cols-3 gap-3 mt-2">
               <div>
                 <Label className="text-xs font-medium">Start time</Label>
-                <Input
+                <Input aria-label="Start time"
                   type="time"
                   value={activity.time || ''}
                   onChange={(e) => {
@@ -1146,7 +1146,7 @@ function ParentingTimeForm({ data, onChange }: { data: any; onChange: (field: st
               </div>
               <div>
                 <Label className="text-xs font-medium">End time</Label>
-                <Input
+                <Input aria-label="End time"
                   type="time"
                   value={activity.end_time || ''}
                   onChange={(e) => {
@@ -1159,7 +1159,7 @@ function ParentingTimeForm({ data, onChange }: { data: any; onChange: (field: st
               </div>
               <div>
                 <Label className="text-xs font-medium">Who takes them?</Label>
-                <select
+                <select aria-label="Who takes them?"
                   value={activity.responsible_parent || 'during_own_time'}
                   onChange={(e) => {
                     const activities = [...(data.recurring_activities || [])];
@@ -1178,7 +1178,7 @@ function ParentingTimeForm({ data, onChange }: { data: any; onChange: (field: st
             <div className="grid grid-cols-3 gap-3 mt-2">
               <div>
                 <Label className="text-xs font-medium">Location (optional)</Label>
-                <Input
+                <Input aria-label="Location (optional)"
                   value={activity.location || ''}
                   placeholder="e.g., Lincoln Elementary"
                   onChange={(e) => {
@@ -1191,7 +1191,7 @@ function ParentingTimeForm({ data, onChange }: { data: any; onChange: (field: st
               </div>
               <div>
                 <Label className="text-xs font-medium">Cost per session ($)</Label>
-                <Input
+                <Input aria-label="Cost per session ($)"
                   type="number"
                   value={activity.cost_per_session || ''}
                   placeholder="0"
@@ -1205,7 +1205,7 @@ function ParentingTimeForm({ data, onChange }: { data: any; onChange: (field: st
               </div>
               <div>
                 <Label className="text-xs font-medium">Cost frequency</Label>
-                <select
+                <select aria-label="Cost frequency"
                   value={activity.cost_frequency || ''}
                   onChange={(e) => {
                     const activities = [...(data.recurring_activities || [])];

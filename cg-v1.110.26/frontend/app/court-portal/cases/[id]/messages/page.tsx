@@ -399,7 +399,7 @@ export default function MessagesPage() {
               <CardContent className="space-y-4">
                 <div className="space-y-2">
                   <Label>Subject</Label>
-                  <Input
+                  <Input aria-label="Subject"
                     value={subject}
                     onChange={(e) => setSubject(e.target.value)}
                     placeholder="e.g., Document Request"
@@ -407,7 +407,7 @@ export default function MessagesPage() {
                 </div>
                 <div className="space-y-2">
                   <Label>Message</Label>
-                  <textarea
+                  <textarea aria-label="Message"
                     value={messageContent}
                     onChange={(e) => setMessageContent(e.target.value)}
                     placeholder="Enter your message to both parents..."

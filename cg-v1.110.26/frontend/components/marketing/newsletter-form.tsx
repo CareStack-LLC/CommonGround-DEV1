@@ -61,7 +61,7 @@ export function NewsletterForm({ source, className = '' }: NewsletterFormProps) 
   return (
     <div className={className}>
       <form className="flex flex-col sm:flex-row gap-3 max-w-md mx-auto" onSubmit={handleSubmit}>
-        <input aria-label="Email address"
+        <input autoComplete="email" aria-label="Email address"
           type="email"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
@@ -78,7 +78,7 @@ export function NewsletterForm({ source, className = '' }: NewsletterFormProps) 
         </button>
       </form>
       {error && (
-        <p className="text-sm text-cg-error mt-2 text-center">{error}</p>
+        <p role="alert" className="text-sm text-cg-error mt-2 text-center">{error}</p>
       )}
     </div>
   );

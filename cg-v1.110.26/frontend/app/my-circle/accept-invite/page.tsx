@@ -273,7 +273,7 @@ function AcceptInviteContent() {
             <label className="block text-sm font-medium text-foreground mb-1">
               Confirm Password
             </label>
-            <input
+            <input autoComplete="new-password" aria-label="Confirm Password"
               type="password"
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
@@ -286,7 +286,7 @@ function AcceptInviteContent() {
 
           {/* Error */}
           {error && (
-            <div className="p-3 bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-800 rounded-xl text-red-600 dark:text-red-400 text-sm">
+            <div role="alert" className="p-3 bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-800 rounded-xl text-red-600 dark:text-red-400 text-sm">
               {error}
             </div>
           )}

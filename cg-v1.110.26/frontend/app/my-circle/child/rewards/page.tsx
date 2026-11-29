@@ -224,7 +224,7 @@ export default function ChildRewardsPage() {
         )}
 
         {error && (
-          <div className="rounded-2xl bg-amber-500/10 border border-amber-500/30 text-amber-200 px-4 py-3 text-sm">
+          <div role="alert" className="rounded-2xl bg-amber-500/10 border border-amber-500/30 text-amber-200 px-4 py-3 text-sm">
             {error}
           </div>
         )}

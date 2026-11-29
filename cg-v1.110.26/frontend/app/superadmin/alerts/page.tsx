@@ -380,7 +380,7 @@ function RuleModal({
         <div className="space-y-4">
           <div>
             <label className="block text-xs font-medium text-cg-slate-muted mb-1">Name</label>
-            <input
+            <input aria-label="Name"
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="e.g. Error rate spike"
@@ -390,7 +390,7 @@ function RuleModal({
 
           <div>
             <label className="block text-xs font-medium text-cg-slate-muted mb-1">Description (optional)</label>
-            <textarea
+            <textarea aria-label="Description (optional)"
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               rows={2}
@@ -423,7 +423,7 @@ function RuleModal({
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="block text-xs font-medium text-cg-slate-muted mb-1">Comparison</label>
-              <select
+              <select aria-label="Comparison"
                 value={comparison}
                 onChange={(e) => setComparison(e.target.value)}
                 className="w-full bg-cg-slate-deep/80 border border-cg-slate/30 rounded px-3 py-2 text-sm text-white focus:outline-none focus:border-cg-sage"
@@ -435,7 +435,7 @@ function RuleModal({
             </div>
             <div>
               <label className="block text-xs font-medium text-cg-slate-muted mb-1">Threshold</label>
-              <input
+              <input aria-label="Threshold"
                 type="number"
                 step="any"
                 value={thresholdValue}
@@ -447,7 +447,7 @@ function RuleModal({
 
           <div>
             <label className="block text-xs font-medium text-cg-slate-muted mb-1">Notify emails (comma-separated)</label>
-            <input
+            <input aria-label="Notify emails (comma-separated)"
               value={emailsText}
               onChange={(e) => setEmailsText(e.target.value)}
               placeholder="oncall@commonground.family, tj@..."
@@ -477,7 +477,7 @@ function RuleModal({
           </div>
 
           {err && (
-            <div className="px-3 py-2 rounded text-xs bg-red-500/10 border border-red-500/30 text-red-300">
+            <div role="alert" className="px-3 py-2 rounded text-xs bg-red-500/10 border border-red-500/30 text-red-300">
               {err}
             </div>
           )}

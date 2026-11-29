@@ -834,7 +834,7 @@ export default function QuestionnaireBuilderPage() {
                                                         <Label className="text-xs text-muted-foreground">
                                                             Options (comma-separated)
                                                         </Label>
-                                                        <Input
+                                                        <Input aria-label="Options (comma-separated)"
                                                             value={(field.options || []).join(", ")}
                                                             onChange={(e) =>
                                                                 updateField(section.id, field.id, {
@@ -854,7 +854,7 @@ export default function QuestionnaireBuilderPage() {
                                                 {field.type === "scale" && (
                                                     <div className="flex gap-2 items-center">
                                                         <Label className="text-xs text-muted-foreground">From</Label>
-                                                        <Input
+                                                        <Input aria-label="From"
                                                             type="number"
                                                             value={field.scaleMin || 1}
                                                             onChange={(e) =>
@@ -865,7 +865,7 @@ export default function QuestionnaireBuilderPage() {
                                                             className="w-16 h-8 bg-white text-sm"
                                                         />
                                                         <Label className="text-xs text-muted-foreground">to</Label>
-                                                        <Input
+                                                        <Input aria-label="to"
                                                             type="number"
                                                             value={field.scaleMax || 10}
                                                             onChange={(e) =>

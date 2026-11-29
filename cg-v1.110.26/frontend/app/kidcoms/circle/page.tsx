@@ -269,7 +269,7 @@ function CircleManagementContent() {
 
       <main className="max-w-4xl mx-auto px-4 py-6">
         {error && (
-          <div className="mb-6 p-4 bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-800 rounded-lg text-red-700 dark:text-red-400">
+          <div role="alert" className="mb-6 p-4 bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-800 rounded-lg text-red-700 dark:text-red-400">
             {error}
           </div>
         )}
@@ -286,7 +286,7 @@ function CircleManagementContent() {
                   <label className="block text-sm font-medium text-foreground mb-1">
                     Name *
                   </label>
-                  <input
+                  <input aria-label="Name"
                     type="text"
                     value={formData.contact_name}
                     onChange={(e) =>
@@ -300,7 +300,7 @@ function CircleManagementContent() {
                   <label className="block text-sm font-medium text-foreground mb-1">
                     Relationship
                   </label>
-                  <select
+                  <select aria-label="Relationship"
                     value={formData.relationship_type}
                     onChange={(e) =>
                       setFormData((prev) => ({ ...prev, relationship_type: e.target.value }))
@@ -318,7 +318,7 @@ function CircleManagementContent() {
                   <label className="block text-sm font-medium text-foreground mb-1">
                     Email
                   </label>
-                  <input
+                  <input autoComplete="email" aria-label="Email"
                     type="email"
                     value={formData.contact_email}
                     onChange={(e) =>
@@ -331,7 +331,7 @@ function CircleManagementContent() {
                   <label className="block text-sm font-medium text-foreground mb-1">
                     Phone
                   </label>
-                  <input
+                  <input autoComplete="tel" aria-label="Phone"
                     type="tel"
                     value={formData.contact_phone}
                     onChange={(e) =>
@@ -345,7 +345,7 @@ function CircleManagementContent() {
                 <label className="block text-sm font-medium text-foreground mb-1">
                   Notes
                 </label>
-                <textarea
+                <textarea aria-label="Notes"
                   value={formData.notes}
                   onChange={(e) =>
                     setFormData((prev) => ({ ...prev, notes: e.target.value }))

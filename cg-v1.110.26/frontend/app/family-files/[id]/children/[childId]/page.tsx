@@ -692,7 +692,7 @@ function ChildProfileContent() {
 
       {/* Error Message */}
       {error && (
-        <div className="p-4 bg-card border-2 border-cg-error-subtle rounded-2xl flex items-center gap-4 shadow-lg">
+        <div role="alert" className="p-4 bg-card border-2 border-cg-error-subtle rounded-2xl flex items-center gap-4 shadow-lg">
           <div className="w-10 h-10 bg-cg-error-subtle rounded-xl flex items-center justify-center flex-shrink-0">
             <AlertCircle className="h-5 w-5 text-cg-error" />
           </div>
