@@ -1,13 +1,15 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/lib/auth-context';
 import { CourtOrderEntryCard } from '@/components/court-order/court-order-entry-card';
 import { familyFilesAPI, agreementsAPI, exchangesAPI, FamilyFile, Agreement, EventV2, ExchangeInstanceForCalendar, CustodyExchangeInstance } from '@/lib/api';
 import { ProtectedRoute } from '@/components/protected-route';
+import { Button } from '@/components/ui/button';
 import { Navigation } from '@/components/navigation';
-import CalendarView from '@/components/schedule/calendar-view';
+import CalendarView, { CalendarLegend } from '@/components/schedule/calendar-view';
 import EventForm from '@/components/schedule/event-form';
 import EventDetails from '@/components/schedule/event-details';
 import ExchangeForm from '@/components/schedule/exchange-form';
@@ -22,6 +24,7 @@ import {
   Plus,
   ChevronDown,
   ChevronLeft,
+  ChevronRight,
   ArrowLeftRight,
   AlertCircle,
 } from 'lucide-react';
@@ -38,7 +41,7 @@ interface FamilyFileWithAgreements {
 }
 
 /**
- * TimeBridge - Shared Calendar & Schedule Coordination
+ * Schedule - Shared Calendar & Schedule Coordination
  *
  * Design Philosophy: Clean, organized, clarity-first calendar view
  * - Split view: Month calendar + event management
@@ -54,108 +57,27 @@ function QuickActionCard({
   color,
   onClick,
 }: {
-  icon: React.ComponentType<{ className?: string }>;
+  icon: React.ComponentType<{ className?: string; 'aria-hidden'?: boolean | 'true' }>;
   title: string;
   description: string;
-  color: 'sage' | 'purple' | 'amber';
+  color: 'sage' | 'slate';
   onClick: () => void;
 }) {
-  const colorClasses = {
-    sage: {
-      iconBg: 'bg-gradient-to-br from-[var(--portal-primary)]/10 to-[var(--portal-primary)]/5',
-      iconColor: 'text-[var(--portal-primary)]',
-    },
-    purple: {
-      iconBg: 'bg-cg-slate-subtle',
-      iconColor: 'text-cg-slate',
-    },
-    amber: {
-      iconBg: 'bg-cg-amber-subtle',
-      iconColor: 'text-cg-amber',
-    },
-  };
-
-  const classes = colorClasses[color];
+  const iconColor = color === 'sage' ? 'text-[var(--portal-primary)]' : 'text-cg-slate';
 
   return (
     <button
+      type="button"
       onClick={onClick}
-      className="w-full bg-card rounded-2xl border-2 border-border p-5 flex items-center gap-4 text-left hover:border-[var(--portal-primary)]/30 hover:shadow-xl transition-all duration-300 hover:scale-[1.01] group"
+      className="w-full min-h-11 bg-card rounded-2xl border border-border p-4 sm:p-5 flex items-center gap-4 text-left hover:border-[var(--portal-primary)]/40 hover:bg-muted/40 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--portal-primary)] focus-visible:ring-offset-2 group"
     >
-      <div className={`w-14 h-14 ${classes.iconBg} rounded-2xl flex items-center justify-center flex-shrink-0 shadow-md group-hover:scale-110 transition-transform duration-300`}>
-        <Icon className={`w-6 h-6 ${classes.iconColor}`} />
-      </div>
-      <div className="flex-1 min-w-0">
-        <p className="font-bold text-foreground" style={{ fontFamily: 'var(--font-serif)' }}>{title}</p>
-        <p className="text-sm text-muted-foreground truncate font-medium">{description}</p>
-      </div>
-      <ChevronLeft className="h-5 w-5 rotate-180 text-muted-foreground flex-shrink-0 group-hover:text-[var(--portal-primary)] group-hover:translate-x-1 transition-all duration-300" />
+      <Icon className={`w-6 h-6 flex-shrink-0 ${iconColor}`} aria-hidden="true" />
+      <span className="flex-1 min-w-0">
+        <span className="block font-semibold text-foreground">{title}</span>
+        <span className="block text-sm text-muted-foreground truncate">{description}</span>
+      </span>
+      <ChevronRight className="h-5 w-5 text-muted-foreground flex-shrink-0 group-hover:text-[var(--portal-primary)] transition-colors" aria-hidden="true" />
     </button>
-  );
-}
-
-// Custody Legend with dashboard-matching styling
-function CustodyLegend() {
-  return (
-    <div className="flex items-center gap-4 gap-y-2 text-xs bg-card px-4 py-3 rounded-2xl border-2 border-border shadow-lg flex-wrap">
-      <span className="text-muted-foreground font-semibold mr-1">Legend:</span>
-      <div className="flex items-center gap-1.5 flex-shrink-0">
-        <div className="w-2.5 h-2.5 rounded-full bg-[var(--portal-primary)] shadow-sm" />
-        <span className="text-foreground font-semibold whitespace-nowrap">Your Events</span>
-      </div>
-      <div className="flex items-center gap-1.5 flex-shrink-0">
-        <div className="w-2.5 h-2.5 rounded-full bg-cg-slate shadow-sm" />
-        <span className="text-foreground font-semibold whitespace-nowrap">Their Events</span>
-      </div>
-      <div className="flex items-center gap-1.5 flex-shrink-0">
-        <div className="w-2.5 h-2.5 rounded-full bg-cg-amber shadow-sm" />
-        <span className="text-foreground font-semibold whitespace-nowrap">(Kids) Events</span>
-      </div>
-      <div className="flex items-center gap-1.5 flex-shrink-0">
-        <div className="w-2.5 h-2.5 rounded-full bg-cg-slate shadow-sm" />
-        <span className="text-foreground font-semibold whitespace-nowrap">Professional Events</span>
-      </div>
-      <div className="flex items-center gap-1.5 flex-shrink-0">
-        <div className="w-2.5 h-2.5 rounded-full bg-cg-slate shadow-sm" />
-        <span className="text-foreground font-semibold whitespace-nowrap">Exchanges/Swaps</span>
-      </div>
-    </div>
-  );
-}
-
-// Family File Selector with enhanced styling
-function FamilyFileSelector({
-  familyFiles,
-  selected,
-  onSelect,
-}: {
-  familyFiles: FamilyFileWithAgreements[];
-  selected: FamilyFile | null;
-  onSelect: (id: string) => void;
-}) {
-  if (familyFiles.length <= 1) return null;
-
-  return (
-    <div className="relative">
-      <select
-        value={selected?.id || ''}
-        onChange={(e) => onSelect(e.target.value)}
-        className="
-          appearance-none bg-card border border-border rounded-xl
-          px-4 py-2.5 pr-10 text-sm font-medium text-foreground
-          focus:outline-none focus:ring-2 focus:ring-[var(--portal-primary)]/20 focus:border-[var(--portal-primary)]
-          transition-all cursor-pointer hover:border-border
-          shadow-sm
-        "
-      >
-        {familyFiles.map((item) => (
-          <option key={item.familyFile.id} value={item.familyFile.id}>
-            {item.familyFile.title}
-          </option>
-        ))}
-      </select>
-      <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
-    </div>
   );
 }
 
@@ -188,16 +110,9 @@ function ScheduleContent() {
     return unsub;
   }, [onGeofenceEntry]);
 
-  useEffect(() => {
-    if (user) {
-      loadFamilyFilesAndAgreements();
-    }
-  }, [user]);
-
-  const loadFamilyFilesAndAgreements = async () => {
+  // Loading starts true; retries reset loading/error in the click handler.
+  const loadFamilyFilesAndAgreements = useCallback(async () => {
     try {
-      setIsLoading(true);
-      setError(null);
 
       const familyFilesResponse = await familyFilesAPI.list();
       const familyFiles = familyFilesResponse.items || [];
@@ -210,7 +125,7 @@ function ScheduleContent() {
       const filesWithAgreements: FamilyFileWithAgreements[] = familyFiles.map((ff, i) => ({
         familyFile: ff,
         agreements: agreementResults[i].status === 'fulfilled'
-          ? (agreementResults[i] as PromiseFulfilledResult<any>).value.items || []
+          ? (agreementResults[i] as PromiseFulfilledResult<{ items?: Agreement[] }>).value.items || []
           : [],
       }));
 
@@ -229,12 +144,19 @@ function ScheduleContent() {
           setSelectedFamilyFile(filesWithAgreements[0].familyFile);
         }
       }
-    } catch (err: any) {
-      setError(err.message || 'Failed to load family files');
+    } catch (err: unknown) {
+      console.error('Failed to load family files:', err);
+      setError("We couldn't load your family files. Check your connection and try again.");
     } finally {
       setIsLoading(false);
     }
-  };
+  }, []);
+
+  useEffect(() => {
+    if (!user) return;
+    // Start the fetch on the next microtask so no state is set during the effect itself.
+    Promise.resolve().then(loadFamilyFilesAndAgreements);
+  }, [user, loadFamilyFilesAndAgreements]);
 
   const handleCreateEvent = (date?: Date) => {
     setEventFormDate(date);
@@ -287,7 +209,7 @@ function ScheduleContent() {
       } else {
         console.error('Exchange instance not found:', exchange.id);
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Failed to load exchange details:', err);
     }
   };
@@ -329,13 +251,13 @@ function ScheduleContent() {
   // Loading State
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-muted via-background to-muted">
+      <div className="min-h-screen bg-background">
         <Navigation />
         <main className="max-w-3xl mx-auto px-4 py-8 pb-32 lg:pb-8">
           <div className="flex items-center justify-center h-[60vh]">
-            <div className="text-center">
-              <div className="w-14 h-14 border-3 border-[var(--portal-primary)]/20 border-t-[var(--portal-primary)] rounded-full animate-spin mx-auto" />
-              <p className="mt-4 text-muted-foreground font-medium">Loading TimeBridge...</p>
+            <div className="text-center" role="status">
+              <div className="w-14 h-14 border-3 border-[var(--portal-primary)]/20 border-t-[var(--portal-primary)] rounded-full animate-spin mx-auto" aria-hidden="true" />
+              <p className="mt-4 text-muted-foreground font-medium">Loading your schedule…</p>
             </div>
           </div>
         </main>
@@ -346,27 +268,42 @@ function ScheduleContent() {
   // Empty State
   if (!selectedFamilyFile) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-muted via-background to-muted">
+      <div className="min-h-screen bg-background">
         <Navigation />
         <main className="max-w-3xl mx-auto px-4 py-8 pb-32 lg:pb-8">
           <div className="flex items-center justify-center h-[60vh]">
             <div className="text-center max-w-md px-6">
-              <div className="w-20 h-20 bg-gradient-to-br from-[var(--portal-primary)]/10 to-[var(--portal-primary)]/5 rounded-3xl flex items-center justify-center mx-auto mb-6 shadow-lg">
-                <Calendar className="w-10 h-10 text-[var(--portal-primary)]" />
-              </div>
-              <h2 className="text-2xl font-bold text-foreground mb-3" style={{ fontFamily: 'var(--font-serif)' }}>
-                Welcome to TimeBridge
-              </h2>
-              <p className="text-muted-foreground font-medium mb-8 max-w-md mx-auto">
-                Your shared calendar for coordinating parenting time, exchanges, and important events.
-              </p>
-              <button
-                onClick={() => router.push('/family-files')}
-                className="bg-gradient-to-r from-[var(--portal-primary)] to-cg-slate text-white px-8 py-4 rounded-2xl font-bold shadow-xl hover:shadow-2xl hover:scale-105 transition-all duration-300 inline-flex items-center gap-3"
-              >
-                <Users className="w-5 h-5" />
-                Go to Family Files
-              </button>
+              <Calendar className="w-10 h-10 text-[var(--portal-primary)] mx-auto mb-6" aria-hidden="true" />
+              {error ? (
+                <>
+                  <h1 className="text-2xl font-semibold text-foreground mb-3" style={{ fontFamily: 'var(--font-serif)' }}>
+                    Your schedule didn&apos;t load
+                  </h1>
+                  <p role="alert" className="text-muted-foreground mb-8">{error}</p>
+                  <Button type="button" onClick={() => {
+                      setIsLoading(true);
+                      setError(null);
+                      loadFamilyFilesAndAgreements();
+                    }}>
+                    Try again
+                  </Button>
+                </>
+              ) : (
+                <>
+                  <h1 className="text-2xl font-semibold text-foreground mb-3" style={{ fontFamily: 'var(--font-serif)' }}>
+                    Your schedule
+                  </h1>
+                  <p className="text-muted-foreground mb-8 max-w-md mx-auto">
+                    Parenting time, handoffs and events you share with the other parent will show here. Start by setting up a family file.
+                  </p>
+                  <Button asChild>
+                    <Link href="/family-files">
+                      <Users aria-hidden="true" />
+                      Go to family files
+                    </Link>
+                  </Button>
+                </>
+              )}
             </div>
           </div>
         </main>
@@ -377,14 +314,14 @@ function ScheduleContent() {
   const currentFamilyFileData = familyFilesWithAgreements.find(f => f.familyFile.id === selectedFamilyFile.id);
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-muted via-background to-muted pb-32 lg:pb-8">
+    <div className="min-h-screen bg-background pb-32 lg:pb-8">
       <Navigation />
 
       {/* Geofence Entry Alert */}
       {geofenceAlert && (
         <GeofenceAlert
           event={geofenceAlert}
-          onOpenCheckIn={(exchangeId) => {
+          onOpenCheckIn={() => {
             // Find and open the exchange check-in
             setGeofenceAlert(null);
             // The user can click on the exchange in calendar to open check-in
@@ -400,46 +337,48 @@ function ScheduleContent() {
         {/* Page Header */}
         <div className="mb-6">
           <div className="flex items-center gap-3 mb-2">
-            <button
-              onClick={() => router.push('/dashboard')}
-              className="p-2 -ml-2 rounded-xl hover:bg-muted transition-colors"
-              aria-label="Go back"
+            <Link
+              href="/dashboard"
+              className="flex items-center justify-center w-11 h-11 -ml-2 rounded-xl hover:bg-muted transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--portal-primary)]"
+              aria-label="Back to dashboard"
             >
-              <ChevronLeft className="h-5 w-5 text-muted-foreground" />
-            </button>
-            <div className="w-12 h-12 bg-gradient-to-br from-[var(--portal-primary)]/10 to-[var(--portal-primary)]/5 rounded-2xl flex items-center justify-center shadow-md">
-              <Calendar className="w-6 h-6 text-[var(--portal-primary)]" />
-            </div>
-            <div>
-              <h1 className="text-2xl sm:text-3xl font-semibold text-foreground" style={{ fontFamily: 'var(--font-serif)' }}>
-                TimeBridge
-              </h1>
-            </div>
+              <ChevronLeft className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
+            </Link>
+            <Calendar className="w-6 h-6 text-[var(--portal-primary)]" aria-hidden="true" />
+            <h1 className="text-2xl sm:text-3xl font-semibold text-foreground" style={{ fontFamily: 'var(--font-serif)' }}>
+              Schedule
+            </h1>
           </div>
-          <div className="flex items-center gap-2 text-sm text-muted-foreground ml-14 flex-wrap">
-            <Users className="h-4 w-4 flex-shrink-0" />
+          <div className="flex items-center gap-2 text-sm text-muted-foreground ml-12 flex-wrap">
+            <Users className="h-4 w-4 flex-shrink-0" aria-hidden="true" />
             {familyFilesWithAgreements.length > 1 ? (
-              <div className="relative">
-                <select
-                  value={selectedFamilyFile.id}
-                  onChange={(e) => handleFamilyFileChange(e.target.value)}
-                  className="appearance-none bg-muted/50 border border-border rounded-lg px-2.5 py-1 pr-7 text-sm font-medium text-foreground focus:outline-none focus:ring-2 focus:ring-[var(--portal-primary)]/20 focus:border-[var(--portal-primary)] transition-all cursor-pointer hover:bg-muted"
-                >
+              <div className="flex items-center gap-2">
+                <label htmlFor="schedule-family-file" className="font-medium text-foreground">
+                  Family file
+                </label>
+                <div className="relative">
+                  <select
+                    id="schedule-family-file"
+                    value={selectedFamilyFile.id}
+                    onChange={(e) => handleFamilyFileChange(e.target.value)}
+                    className="appearance-none min-h-11 bg-card border border-border rounded-lg px-3 py-2 pr-8 text-sm font-medium text-foreground focus:outline-none focus:ring-2 focus:ring-[var(--portal-primary)]/40 focus:border-[var(--portal-primary)] transition-colors cursor-pointer hover:bg-muted"
+                  >
                   {familyFilesWithAgreements.map((item) => (
                     <option key={item.familyFile.id} value={item.familyFile.id}>
                       {item.familyFile.title}
                     </option>
                   ))}
                 </select>
-                <ChevronDown className="absolute right-1.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground pointer-events-none" />
+                  <ChevronDown className="absolute right-2 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" aria-hidden="true" />
+                </div>
               </div>
             ) : (
               <span className="font-medium">{selectedFamilyFile.title}</span>
             )}
             {selectedAgreement && (
               <>
-                <span className="text-muted-foreground">•</span>
-                <FileText className="h-4 w-4 flex-shrink-0" />
+                <span className="text-muted-foreground" aria-hidden="true">·</span>
+                <FileText className="h-4 w-4 flex-shrink-0" aria-hidden="true" />
                 <span className="font-medium">{selectedAgreement.title}</span>
               </>
             )}
@@ -477,24 +416,24 @@ function ScheduleContent() {
         <div className="space-y-3 mb-6">
           <QuickActionCard
             icon={Plus}
-            title="New Event"
-            description="Add to shared calendar"
+            title="Add an event"
+            description="Put something on the shared calendar"
             color="sage"
             onClick={() => handleCreateEvent()}
           />
           <QuickActionCard
             icon={ArrowLeftRight}
-            title="Schedule Exchange"
-            description="Plan pickup/dropoff"
-            color="purple"
+            title="Schedule a handoff"
+            description="Plan a pickup or drop-off"
+            color="slate"
             onClick={() => setShowExchangeForm(true)}
           />
           {/* With schedule_v2 on, the Schedule changes panel replaces the old swap flow. */}
           {!newScheduleChanges && (
             <QuickActionCard
               icon={RefreshCw}
-              title="Request Swap"
-              description="Propose schedule change"
+              title="Request a swap"
+              description="Suggest a change to the schedule"
               color="sage"
               onClick={() => setShowSwapModal(true)}
             />
@@ -502,19 +441,19 @@ function ScheduleContent() {
         </div>
 
         {error && (
-          <div role="alert" className="mb-6 flex items-center gap-3 p-4 bg-destructive/10 border-2 border-destructive/20 rounded-2xl">
-            <AlertCircle className="h-5 w-5 text-destructive flex-shrink-0" />
+          <div role="alert" className="mb-6 flex items-center gap-3 p-4 bg-destructive/10 border border-destructive/20 rounded-2xl">
+            <AlertCircle className="h-5 w-5 text-destructive flex-shrink-0" aria-hidden="true" />
             <p className="text-sm text-destructive font-medium">{error}</p>
           </div>
         )}
 
-        {/* Custody Legend */}
+        {/* Calendar key */}
         <div className="mb-6">
-          <CustodyLegend />
+          <CalendarLegend />
         </div>
 
         {/* Calendar */}
-        <div className="bg-card rounded-2xl border-2 border-border shadow-lg p-4 sm:p-6">
+        <div className="bg-card rounded-2xl border border-border p-4 sm:p-6">
           <CalendarView
             key={calendarKey}
             caseId={selectedFamilyFile.id}
