@@ -14,6 +14,7 @@ import { kidcomsAPI } from '@/lib/api';
 import { theaterContent, VideoCategory, videoCategories } from '@/lib/theater-content';
 import type { VideoContent } from '@/lib/theater-content';
 import type { WatchProgress, VideoStats } from '@/lib/watch-progress';
+import { kidspaceFetch } from '@/lib/kidspace-fetch';
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
 
@@ -64,7 +65,7 @@ export default function MoviesPage() {
     const fetchApiMovies = async () => {
       setIsLoadingVideos(true);
       try {
-        const res = await fetch(`${API_BASE}/api/v1/kidspace/movies?limit=50`);
+        const res = await kidspaceFetch(`${API_BASE}/api/v1/kidspace/movies?limit=50`);
         if (res.ok) {
           const data = await res.json();
           const items = data.movies || data || [];

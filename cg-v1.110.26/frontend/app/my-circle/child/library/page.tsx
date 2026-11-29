@@ -16,6 +16,7 @@ import { BookDetailModal } from '@/components/kidcoms/book-detail-modal';
 import type { StorybookContent } from '@/lib/theater-content';
 
 import type { ReadingProgress, ReadingStats } from '@/lib/reading-progress';
+import { kidspaceFetch } from '@/lib/kidspace-fetch';
 
 interface ChildUserData {
   userId: string;
@@ -75,8 +76,8 @@ export default function LibraryPage() {
   async function fetchApiContent() {
     try {
       const [booksRes, authorsRes] = await Promise.all([
-        fetch(`${API_BASE}/api/v1/kidspace/books?limit=50`).catch(() => null),
-        fetch(`${API_BASE}/api/v1/kidspace/authors/featured`).catch(() => null),
+        kidspaceFetch(`${API_BASE}/api/v1/kidspace/books?limit=50`).catch(() => null),
+        kidspaceFetch(`${API_BASE}/api/v1/kidspace/authors/featured`).catch(() => null),
       ]);
 
       if (booksRes?.ok) {

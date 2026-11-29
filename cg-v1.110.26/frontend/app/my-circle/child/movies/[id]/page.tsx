@@ -6,6 +6,7 @@ import dynamic from 'next/dynamic';
 import { ArrowLeft, Play, Pause, Volume2, VolumeX, Maximize } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { OriginalsBadge } from '@/components/kidcoms/originals-badge';
+import { kidspaceFetch } from '@/lib/kidspace-fetch';
 
 // MuxPlayer ships its own media element (Web Components) — dynamic import
 // so it never runs at SSR time, and bundle stays off the critical path
@@ -72,7 +73,7 @@ export default function MoviePlayerPage() {
     // Fetch movie from API
     const fetchMovie = async () => {
       try {
-        const res = await fetch(`${API_BASE}/api/v1/kidspace/movies?limit=50`);
+        const res = await kidspaceFetch(`${API_BASE}/api/v1/kidspace/movies?limit=50`);
         if (res.ok) {
           const data = await res.json();
           const items = data.movies || data || [];

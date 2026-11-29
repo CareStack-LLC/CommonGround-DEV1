@@ -19,8 +19,14 @@ import {
   StorybookContent,
   isValidYouTubeUrl,
 } from '@/lib/theater-content';
+import { kidspaceFetch } from '@/lib/kidspace-fetch';
 
 type ContentType = 'video' | 'pdf' | 'youtube';
+
+// Children can't paste arbitrary YouTube links into a call: only the curated,
+// age-filtered library is offered. Re-enable only with a parent-approved
+// allowlist of videos/channels.
+const ALLOW_OPEN_YOUTUBE = false;
 
 interface SelectedContent {
   type: ContentType;
@@ -53,7 +59,7 @@ export function ContentLibrary({ isOpen, onClose, onSelect }: ContentLibraryProp
       setVideosLoading(true);
       try {
         const base = process.env.NEXT_PUBLIC_API_URL || '';
-        const res = await fetch(`${base}/api/v1/kidspace/movies?limit=50`);
+        const res = await kidspaceFetch(`${base}/api/v1/kidspace/movies?limit=50`);
         if (!res.ok) throw new Error(`movies ${res.status}`);
         const data = await res.json();
         const items = data.movies || data || [];
@@ -187,6 +193,7 @@ export function ContentLibrary({ isOpen, onClose, onSelect }: ContentLibraryProp
             <BookOpen className="h-5 w-5" />
             <span className="font-medium">Storybooks</span>
           </button>
+          {ALLOW_OPEN_YOUTUBE && (
           <button
             onClick={() => setActiveTab('youtube')}
             className={`flex-1 flex items-center justify-center space-x-2.5 py-4 transition-all duration-200 ${
@@ -198,6 +205,7 @@ export function ContentLibrary({ isOpen, onClose, onSelect }: ContentLibraryProp
             <Youtube className="h-5 w-5" />
             <span className="font-medium">YouTube</span>
           </button>
+          )}
         </div>
 
         {/* Search (for videos and storybooks) */}
@@ -352,7 +360,7 @@ export function ContentLibrary({ isOpen, onClose, onSelect }: ContentLibraryProp
           )}
 
           {/* YouTube Tab */}
-          {activeTab === 'youtube' && (
+          {ALLOW_OPEN_YOUTUBE && activeTab === 'youtube' && (
             <div className="space-y-6">
               <div className="text-center mb-6">
                 <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-red-500 to-red-600 flex items-center justify-center mx-auto mb-4 shadow-lg shadow-red-500/20">

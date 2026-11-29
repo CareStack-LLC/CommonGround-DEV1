@@ -49,6 +49,7 @@ import {
 } from '@/lib/api';
 import type { WatchProgress } from '@/lib/watch-progress';
 import type { ReadingProgress } from '@/lib/reading-progress';
+import { kidspaceFetch } from '@/lib/kidspace-fetch';
 
 interface ChildUserData {
   userId: string;
@@ -135,6 +136,19 @@ function clearChildSession() {
   }
 }
 
+// Parents' first names from the child's contact list (no assumed Mom/Dad).
+function parentName(kind: 'parent_a' | 'parent_b'): string {
+  try {
+    const raw = localStorage.getItem('child_contacts');
+    const contacts = raw ? (JSON.parse(raw) as Array<{ contact_type?: string; display_name?: string }>) : [];
+    const match = contacts.find((c) => c.contact_type === kind);
+    if (match?.display_name) return match.display_name;
+  } catch {
+    // fall through to the neutral label
+  }
+  return kind === 'parent_a' ? 'First parent' : 'Second parent';
+}
+
 export default function ChildDashboardPage() {
   const router = useRouter();
   const [userData, setUserData] = useState<ChildUserData | null>(null);
@@ -163,7 +177,7 @@ export default function ChildDashboardPage() {
   useEffect(() => {
     const fetchApiContent = async () => {
       try {
-        const res = await fetch(`${API_BASE}/api/v1/kidspace/movies?limit=20`);
+        const res = await kidspaceFetch(`${API_BASE}/api/v1/kidspace/movies?limit=20`);
         if (res.ok) {
           const data = await res.json();
           const items = data.movies || data || [];
@@ -189,7 +203,7 @@ export default function ChildDashboardPage() {
       }
       // Fetch featured author
       try {
-        const authRes = await fetch(`${API_BASE}/api/v1/kidspace/authors/featured`);
+        const authRes = await kidspaceFetch(`${API_BASE}/api/v1/kidspace/authors/featured`);
         if (authRes.ok) {
           const author = await authRes.json();
           if (author?.name) setFeaturedAuthor(author);
@@ -1071,8 +1085,8 @@ export default function ChildDashboardPage() {
                     <div className="grid grid-cols-2 gap-2">
                       {[
                         { value: 'both' as const, label: 'Both Parents' },
-                        { value: 'parent_a' as const, label: 'Mom Only' },
-                        { value: 'parent_b' as const, label: 'Dad Only' },
+                        { value: 'parent_a' as const, label: `${parentName('parent_a')} only` },
+                        { value: 'parent_b' as const, label: `${parentName('parent_b')} only` },
                         { value: 'none' as const, label: 'Just Me' },
                       ].map(opt => (
                         <button

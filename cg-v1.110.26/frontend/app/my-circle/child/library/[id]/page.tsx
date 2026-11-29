@@ -17,6 +17,7 @@ import {
 import { cn } from '@/lib/utils';
 import { OriginalsBadge } from '@/components/kidcoms/originals-badge';
 import { useRealtimeBookRead } from '@/hooks/use-realtime-book-read';
+import { kidspaceFetch } from '@/lib/kidspace-fetch';
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
 
@@ -62,7 +63,7 @@ export default function BookReaderPage() {
     validateAndLoadUser();
     const fetchBook = async () => {
       try {
-        const res = await fetch(`${API_BASE}/api/v1/kidspace/books?limit=50`);
+        const res = await kidspaceFetch(`${API_BASE}/api/v1/kidspace/books?limit=50`);
         if (res.ok) {
           const data = await res.json();
           const items = data.books || data || [];

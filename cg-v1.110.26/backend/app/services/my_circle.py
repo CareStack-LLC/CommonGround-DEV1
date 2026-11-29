@@ -931,7 +931,7 @@ async def get_child_contacts(
             contacts.append({
                 "contact_id": family.parent_a_id,
                 "contact_type": "parent_a",
-                "display_name": family.parent_a.first_name or "Mom",
+                "display_name": family.parent_a.first_name or "Parent",
                 "room_number": 1,
                 "can_video_call": True,
                 "can_voice_call": True,
@@ -944,7 +944,7 @@ async def get_child_contacts(
             contacts.append({
                 "contact_id": family.parent_b_id,
                 "contact_type": "parent_b",
-                "display_name": family.parent_b.first_name or "Dad",
+                "display_name": family.parent_b.first_name or "Parent",
                 "room_number": 2,
                 "can_video_call": True,
                 "can_voice_call": True,
