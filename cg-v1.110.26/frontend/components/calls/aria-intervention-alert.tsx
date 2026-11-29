@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect } from 'react';
 import { AlertTriangle, ShieldAlert, MicOff, PhoneOff, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { ARIAInterventionEvent } from '@/lib/websocket';
@@ -18,52 +18,58 @@ export function ARIAInterventionAlert({
   onMuteApplied,
   onTerminateCall,
 }: ARIAInterventionAlertProps) {
-  const [terminationCountdown, setTerminationCountdown] = useState<number | null>(null);
-  const [muteCountdown, setMuteCountdown] = useState<number | null>(null);
+  // Seconds elapsed since this intervention arrived. Keyed to the intervention
+  // object so a new intervention starts from zero without a reset in an effect.
+  const [elapsed, setElapsed] = useState<{
+    source: ARIAInterventionEvent | null;
+    seconds: number;
+  }>({ source: null, seconds: 0 });
+  const elapsedSeconds = elapsed.source === intervention ? elapsed.seconds : 0;
 
-  // Handle termination countdown
+  const terminationDelay =
+    intervention?.should_terminate && intervention.termination_delay
+      ? intervention.termination_delay
+      : 0;
+  const muteDuration =
+    intervention?.should_mute && intervention.mute_duration_seconds
+      ? Math.ceil(intervention.mute_duration_seconds)
+      : 0;
+
+  const terminationCountdown =
+    terminationDelay && terminationDelay - elapsedSeconds > 0
+      ? terminationDelay - elapsedSeconds
+      : null;
+  const muteCountdown =
+    muteDuration && muteDuration - elapsedSeconds > 0 ? muteDuration - elapsedSeconds : null;
+
+  // Tick once a second for the termination and mute countdowns
   useEffect(() => {
     if (!intervention) return;
 
-    if (intervention.should_terminate && intervention.termination_delay) {
-      setTerminationCountdown(intervention.termination_delay);
+    const termDelay =
+      intervention.should_terminate && intervention.termination_delay
+        ? intervention.termination_delay
+        : 0;
+    const muteDur =
+      intervention.should_mute && intervention.mute_duration_seconds
+        ? Math.ceil(intervention.mute_duration_seconds)
+        : 0;
 
-      const interval = setInterval(() => {
-        setTerminationCountdown((prev) => {
-          if (prev === null || prev <= 1) {
-            clearInterval(interval);
-            onTerminateCall?.();
-            return null;
-          }
-          return prev - 1;
-        });
-      }, 1000);
+    if (muteDur) onMuteApplied?.();
 
-      return () => clearInterval(interval);
-    }
-  }, [intervention, onTerminateCall]);
+    const total = Math.max(termDelay, muteDur);
+    if (!total) return;
 
-  // Handle mute countdown
-  useEffect(() => {
-    if (!intervention) return;
+    let seconds = 0;
+    const interval = setInterval(() => {
+      seconds += 1;
+      setElapsed({ source: intervention, seconds });
+      if (termDelay && seconds === termDelay) onTerminateCall?.();
+      if (seconds >= total) clearInterval(interval);
+    }, 1000);
 
-    if (intervention.should_mute && intervention.mute_duration_seconds) {
-      setMuteCountdown(Math.ceil(intervention.mute_duration_seconds));
-      onMuteApplied?.();
-
-      const interval = setInterval(() => {
-        setMuteCountdown((prev) => {
-          if (prev === null || prev <= 1) {
-            clearInterval(interval);
-            return null;
-          }
-          return prev - 1;
-        });
-      }, 1000);
-
-      return () => clearInterval(interval);
-    }
-  }, [intervention, onMuteApplied]);
+    return () => clearInterval(interval);
+  }, [intervention, onTerminateCall, onMuteApplied]);
 
   // Auto-dismiss warnings after 8 seconds
   useEffect(() => {
@@ -83,6 +89,7 @@ export function ARIAInterventionAlert({
 
   return (
     <div
+      role="alert"
       className={cn(
         'fixed top-4 left-1/2 -translate-x-1/2 z-50 max-w-md w-full mx-4',
         'animate-in slide-in-from-top-4 duration-300'
@@ -90,7 +97,7 @@ export function ARIAInterventionAlert({
     >
       <div
         className={cn(
-          'rounded-xl shadow-2xl border-2 p-4',
+          'rounded-xl shadow-[var(--portal-shadow-lg)] border-2 p-4',
           isWarning && 'bg-cg-amber-subtle border-cg-amber',
           isMute && 'bg-cg-amber-subtle border-cg-amber',
           isTerminate && 'bg-cg-error-subtle border-cg-error'
@@ -106,9 +113,9 @@ export function ARIAInterventionAlert({
               isTerminate && 'bg-cg-error-subtle'
             )}
           >
-            {isWarning && <AlertTriangle className="w-6 h-6 text-cg-amber-dark" />}
-            {isMute && <MicOff className="w-6 h-6 text-cg-amber-dark" />}
-            {isTerminate && <PhoneOff className="w-6 h-6 text-cg-error" />}
+            {isWarning && <AlertTriangle className="w-6 h-6 text-cg-amber-dark" aria-hidden="true" />}
+            {isMute && <MicOff className="w-6 h-6 text-cg-amber-dark" aria-hidden="true" />}
+            {isTerminate && <PhoneOff className="w-6 h-6 text-cg-error" aria-hidden="true" />}
           </div>
 
           <div className="flex-1">
@@ -121,17 +128,19 @@ export function ARIAInterventionAlert({
                   isTerminate && 'text-cg-error-dark'
                 )}
               >
-                {isWarning && 'ARIA Warning'}
-                {isMute && 'Speaker Muted'}
-                {isTerminate && 'Call Terminating'}
+                {isWarning && 'ARIA warning'}
+                {isMute && 'Microphone muted'}
+                {isTerminate && 'This call is ending'}
               </h3>
 
               {isWarning && (
-                <button aria-label="Close"
+                <button
+                  type="button"
+                  aria-label="Dismiss ARIA warning"
                   onClick={onDismiss}
-                  className="p-1 rounded-full hover:bg-cg-amber-subtle transition-colors"
+                  className="-m-2 h-11 w-11 inline-flex items-center justify-center rounded-full hover:bg-cg-amber-subtle transition-colors"
                 >
-                  <X className="w-4 h-4 text-cg-amber-dark" />
+                  <X className="w-4 h-4 text-cg-amber-dark" aria-hidden="true" />
                 </button>
               )}
             </div>
@@ -158,23 +167,25 @@ export function ARIAInterventionAlert({
                     }}
                   />
                 </div>
-                <span className="text-cg-error-dark font-bold text-lg">{terminationCountdown}s</span>
+                <span className="text-cg-error-dark font-bold text-lg">
+                  {terminationCountdown}s<span className="sr-only"> until the call ends</span>
+                </span>
               </div>
             )}
 
             {/* Mute countdown */}
             {isMute && muteCountdown !== null && (
               <div className="mt-2 text-sm text-cg-amber-dark font-medium">
-                Unmuting in {muteCountdown} seconds...
+                Your microphone turns back on in {muteCountdown} seconds.
               </div>
             )}
           </div>
         </div>
 
         {/* ARIA Guardian badge */}
-        <div className="mt-3 pt-3 border-t border-current/10 flex items-center gap-2 text-xs opacity-70">
-          <ShieldAlert className="w-3 h-3" />
-          <span>ARIA Guardian - Protecting your conversation</span>
+        <div className="mt-3 pt-3 border-t border-current/10 flex items-center gap-2 text-sm text-muted-foreground">
+          <ShieldAlert className="w-4 h-4" aria-hidden="true" />
+          <span>ARIA helps keep this call calm and safe</span>
         </div>
       </div>
     </div>
