@@ -28,6 +28,7 @@ import { useWebSocket } from '@/contexts/websocket-context';
 import GeofenceAlert from '@/components/schedule/geofence-alert';
 import CustodyOverrideBanner from '@/components/schedule/custody-override-banner';
 import { ScheduleV2Section } from '@/components/schedule-v2/schedule-v2-section';
+import { useFamilyFeatures } from '@/hooks/use-family-features';
 import type { GeofenceEntryEvent } from '@/lib/websocket';
 
 interface FamilyFileWithAgreements {
@@ -173,6 +174,8 @@ function ScheduleContent() {
   const [error, setError] = useState<string | null>(null);
   const [selectedExchangeInstance, setSelectedExchangeInstance] = useState<CustodyExchangeInstance | null>(null);
   const [geofenceAlert, setGeofenceAlert] = useState<GeofenceEntryEvent | null>(null);
+  const { isOn: familyFeatureOn } = useFamilyFeatures(selectedFamilyFile?.id);
+  const newScheduleChanges = familyFeatureOn('schedule_v2');
 
   // WebSocket: Listen for geofence entry events
   const { onGeofenceEntry } = useWebSocket();
@@ -475,13 +478,16 @@ function ScheduleContent() {
             color="purple"
             onClick={() => setShowExchangeForm(true)}
           />
-          <QuickActionCard
-            icon={RefreshCw}
-            title="Request Swap"
-            description="Propose schedule change"
-            color="sage"
-            onClick={() => setShowSwapModal(true)}
-          />
+          {/* With schedule_v2 on, the Schedule changes panel replaces the old swap flow. */}
+          {!newScheduleChanges && (
+            <QuickActionCard
+              icon={RefreshCw}
+              title="Request Swap"
+              description="Propose schedule change"
+              color="sage"
+              onClick={() => setShowSwapModal(true)}
+            />
+          )}
         </div>
 
         {error && (
@@ -540,7 +546,7 @@ function ScheduleContent() {
         />
       )}
 
-      {showSwapModal && (
+      {showSwapModal && !newScheduleChanges && (
         <SwapRequestModal
           caseId={selectedFamilyFile.id}
           onClose={() => setShowSwapModal(false)}
