@@ -370,10 +370,6 @@ export default function ProfessionalCalendarPage() {
 
   return (
     <div className="space-y-6">
-      <style>{`
-        .serif { font-family: var(--font-serif); }
-        .sans { font-family: var(--font-sans); }
-      `}</style>
 
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-2">

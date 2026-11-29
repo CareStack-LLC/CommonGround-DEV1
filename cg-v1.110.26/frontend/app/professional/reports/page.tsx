@@ -380,14 +380,6 @@ export default function ReportsPage() {
         </div>
       </div>
 
-      <style>{`
-        .serif {
-          font-family: var(--font-serif);
-        }
-        .sans {
-          font-family: var(--font-sans);
-        }
-      `}</style>
     </div>
   );
 }

@@ -181,7 +181,7 @@ export default function CaseTimelinePage() {
       {/* Back Link */}
       <Link
         href={`/professional/cases/${familyFileId}`}
-        className="inline-flex items-center gap-2 text-sm sans text-foreground hover:text-cg-slate font-semibold"
+        className="inline-flex items-center gap-2 text-sm font-sans text-foreground hover:text-cg-slate font-semibold"
       >
         <ArrowLeft className="h-4 w-4" />
         Back to Case
@@ -196,21 +196,21 @@ export default function CaseTimelinePage() {
               <Clock className="h-8 w-8 text-foreground" strokeWidth={1.5} />
             </div>
             <div>
-              <h1 className="serif text-3xl lg:text-4xl font-bold text-white leading-tight tracking-tight">
+              <h1 className="font-serif text-3xl lg:text-4xl font-bold text-white leading-tight tracking-tight">
                 Case Timeline
               </h1>
-              <p className="sans text-sm text-cg-sage-subtle mt-2">
+              <p className="font-sans text-sm text-cg-sage-subtle mt-2">
                 Chronological view of all case events
               </p>
             </div>
           </div>
 
           <div className="flex items-center gap-2">
-            <Button variant="outline" size="sm" onClick={fetchTimeline} className="border-2 border-white/30 text-white hover:bg-white/10 sans">
+            <Button variant="outline" size="sm" onClick={fetchTimeline} className="border-2 border-white/30 text-white hover:bg-white/10 font-sans">
               <RefreshCw className="h-4 w-4 mr-2" />
               Refresh
             </Button>
-            <Button variant="outline" size="sm" className="border-2 border-white/30 text-white hover:bg-white/10 sans">
+            <Button variant="outline" size="sm" className="border-2 border-white/30 text-white hover:bg-white/10 font-sans">
               <Download className="h-4 w-4 mr-2" />
               Export
             </Button>
@@ -265,7 +265,7 @@ export default function CaseTimelinePage() {
           <div className="flex flex-wrap items-center gap-4">
             <div className="flex items-center gap-2">
               <Filter className="h-4 w-4 text-foreground" />
-              <span className="sans text-sm font-semibold text-slate-900">Filter by type:</span>
+              <span className="font-sans text-sm font-semibold text-slate-900">Filter by type:</span>
             </div>
             <div className="flex flex-wrap gap-2">
               {EVENT_TYPES.map((type) => (
@@ -274,7 +274,7 @@ export default function CaseTimelinePage() {
                   variant={selectedTypes.includes(type.value) ? "default" : "outline"}
                   size="sm"
                   onClick={() => toggleEventType(type.value)}
-                  className={selectedTypes.includes(type.value) ? "bg-foreground hover:bg-cg-slate text-white border-2 border-foreground/40 sans font-semibold" : "border-2 border-slate-300 sans hover:border-foreground/40 hover:bg-background"}
+                  className={selectedTypes.includes(type.value) ? "bg-foreground hover:bg-cg-slate text-white border-2 border-foreground/40 font-sans font-semibold" : "border-2 border-slate-300 font-sans hover:border-foreground/40 hover:bg-background"}
                 >
                   <type.icon className="h-3.5 w-3.5 mr-1.5" />
                   {type.label}
@@ -285,7 +285,7 @@ export default function CaseTimelinePage() {
                   variant="ghost"
                   size="sm"
                   onClick={() => setSelectedTypes([])}
-                  className="sans text-slate-600 hover:text-foreground"
+                  className="font-sans text-slate-600 hover:text-foreground"
                 >
                   Clear filters
                 </Button>
@@ -305,7 +305,7 @@ export default function CaseTimelinePage() {
           {Object.entries(groupedEvents).map(([date, dateEvents]) => (
             <div key={date}>
               <div className="sticky top-0 z-10 bg-gradient-to-r from-background to-white/95 backdrop-blur py-2 mb-3 border-b-2 border-foreground/20">
-                <h3 className="serif text-sm font-bold text-foreground">{date}</h3>
+                <h3 className="font-serif text-sm font-bold text-foreground">{date}</h3>
               </div>
               <div className="space-y-3">
                 {dateEvents.map((event) => (
@@ -319,8 +319,8 @@ export default function CaseTimelinePage() {
         <Card className="border-2 border-foreground/30 bg-gradient-to-br from-white via-background/20 to-white shadow-sm">
           <CardContent className="py-12 text-center">
             <Clock className="h-12 w-12 mx-auto text-foreground/40 mb-4" />
-            <h3 className="serif text-lg font-bold text-slate-900 mb-2">No events found</h3>
-            <p className="sans text-slate-600">
+            <h3 className="font-serif text-lg font-bold text-slate-900 mb-2">No events found</h3>
+            <p className="font-sans text-slate-600">
               {selectedTypes.length > 0
                 ? "Try adjusting your filters"
                 : "No timeline events recorded yet"}
@@ -329,14 +329,6 @@ export default function CaseTimelinePage() {
         </Card>
       )}
 
-      <style>{`
-        .serif {
-          font-family: var(--font-serif);
-        }
-        .sans {
-          font-family: var(--font-sans);
-        }
-      `}</style>
     </div>
   );
 }
@@ -368,9 +360,9 @@ function SummaryCard({
         <span className={active ? "text-foreground" : "text-slate-600"}>
           {icon}
         </span>
-        <span className={`serif text-xl font-bold ${active ? "text-foreground" : "text-slate-900"}`}>{value}</span>
+        <span className={`font-serif text-xl font-bold ${active ? "text-foreground" : "text-slate-900"}`}>{value}</span>
       </div>
-      <p className={`sans text-xs ${active ? "text-foreground/70" : "text-slate-600"}`}>{label}</p>
+      <p className={`font-sans text-xs ${active ? "text-foreground/70" : "text-slate-600"}`}>{label}</p>
     </button>
   );
 }
@@ -431,16 +423,16 @@ function TimelineEventCard({ event }: { event: TimelineEvent }) {
           <div className="flex-1 min-w-0">
             <div className="flex items-start justify-between gap-2">
               <div>
-                <h4 className="serif font-bold text-slate-900">{event.title}</h4>
+                <h4 className="font-serif font-bold text-slate-900">{event.title}</h4>
                 {event.description && (
-                  <p className="sans text-sm text-slate-600 mt-0.5 line-clamp-2">
+                  <p className="font-sans text-sm text-slate-600 mt-0.5 line-clamp-2">
                     {event.description}
                   </p>
                 )}
               </div>
               <div className="flex items-center gap-2 shrink-0">
                 {getStatusBadge(event.status)}
-                <span className="sans text-xs text-slate-600">
+                <span className="font-sans text-xs text-slate-600">
                   {formatTime(event.timestamp)}
                 </span>
               </div>
@@ -450,17 +442,17 @@ function TimelineEventCard({ event }: { event: TimelineEvent }) {
             {event.metadata && Object.keys(event.metadata).length > 0 && (
               <div className="mt-2 flex flex-wrap gap-2">
                 {event.metadata.sender && (
-                  <Badge className="sans text-xs bg-background text-foreground border-2 border-foreground/30">
+                  <Badge className="font-sans text-xs bg-background text-foreground border-2 border-foreground/30">
                     From: {event.metadata.sender}
                   </Badge>
                 )}
                 {event.metadata.location && (
-                  <Badge className="sans text-xs bg-slate-50 text-slate-900 border-2 border-slate-900/30">
+                  <Badge className="font-sans text-xs bg-slate-50 text-slate-900 border-2 border-slate-900/30">
                     {event.metadata.location}
                   </Badge>
                 )}
                 {event.metadata.intervention_type && (
-                  <Badge className="sans text-xs bg-cg-sage-subtle text-cg-sage-deep border-2 border-cg-sage-deep/30">
+                  <Badge className="font-sans text-xs bg-cg-sage-subtle text-cg-sage-deep border-2 border-cg-sage-deep/30">
                     {event.metadata.intervention_type}
                   </Badge>
                 )}

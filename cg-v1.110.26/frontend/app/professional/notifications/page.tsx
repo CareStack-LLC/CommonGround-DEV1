@@ -121,13 +121,13 @@ function NotificationItem({
 
             {/* Content */}
             <div className="flex-1 min-w-0">
-                <p className={`sans text-sm leading-snug ${notification.is_read ? "text-slate-700 font-medium" : "text-slate-900 font-bold"}`}>
+                <p className={`font-sans text-sm leading-snug ${notification.is_read ? "text-slate-700 font-medium" : "text-slate-900 font-bold"}`}>
                     {notification.title}
                 </p>
                 {notification.body && (
-                    <p className="sans text-xs text-slate-600 mt-0.5 line-clamp-2">{notification.body}</p>
+                    <p className="font-sans text-xs text-slate-600 mt-0.5 line-clamp-2">{notification.body}</p>
                 )}
-                <p className="sans text-xs text-slate-500 mt-1">{timeAgo(notification.created_at)}</p>
+                <p className="font-sans text-xs text-slate-500 mt-1">{timeAgo(notification.created_at)}</p>
             </div>
 
             {/* Actions */}
@@ -322,7 +322,7 @@ export default function NotificationsPage() {
                 <div className="space-y-6">
                     {GROUP_ORDER.filter(g => grouped[g]?.length > 0).map(group => (
                         <div key={group}>
-                            <h3 className="sans text-xs font-bold text-foreground/60 uppercase tracking-widest mb-2 px-1">{group}</h3>
+                            <h3 className="font-sans text-xs font-bold text-foreground/60 uppercase tracking-widest mb-2 px-1">{group}</h3>
                             <div className="space-y-2">
                                 {grouped[group].map(n => (
                                     <NotificationItem
@@ -338,14 +338,6 @@ export default function NotificationsPage() {
                 </div>
             )}
 
-            <style>{`
-                .serif {
-                    font-family: var(--font-serif);
-                }
-                .sans {
-                    font-family: var(--font-sans);
-                }
-            `}</style>
         </div>
     );
 }

@@ -158,8 +158,6 @@ export default function CaseDetailPage() {
           min-height: 100vh;
         }
 
-        .serif { font-family: var(--font-serif); }
-        .sans { font-family: var(--font-sans); }
 
         .legal-border {
           position: relative;
@@ -228,7 +226,7 @@ export default function CaseDetailPage() {
           {/* Elegant Back Link */}
           <Link
             href="/professional/cases"
-            className="inline-flex items-center gap-2 text-sm sans font-medium text-foreground hover:text-foreground transition-colors mb-8 group"
+            className="inline-flex items-center gap-2 text-sm font-sans font-medium text-foreground hover:text-foreground transition-colors mb-8 group"
           >
             <ArrowLeft className="h-3.5 w-3.5 transition-transform group-hover:-translate-x-1" />
             <span className="border-b border-foreground/20 group-hover:border-foreground/40">Return to Case List</span>
@@ -241,34 +239,34 @@ export default function CaseDetailPage() {
                 <div className="case-number-seal relative p-5 bg-gradient-to-br from-background to-cg-sage-subtle border-2 border-foreground/20 rounded-sm shrink-0 shadow-lg">
                   <Briefcase className="h-10 w-10 text-foreground" strokeWidth={1.5} />
                   <div className="absolute -bottom-1 -right-1 w-8 h-8 bg-foreground rounded-full flex items-center justify-center surface-dark">
-                    <span className="text-[10px] font-bold text-background sans">
+                    <span className="text-[10px] font-bold text-background font-sans">
                       {caseData.status.charAt(0).toUpperCase()}
                     </span>
                   </div>
                 </div>
                 <div>
                   <div className="flex items-baseline gap-3 mb-2">
-                    <span className="text-xs sans font-semibold text-foreground/60 tracking-widest uppercase">
+                    <span className="text-xs font-sans font-semibold text-foreground/60 tracking-widest uppercase">
                       {caseData.family_file_number
                         ? `Case No. ${caseData.family_file_number}`
                         : "Case No."}
                     </span>
                     <div className="h-px w-8 bg-foreground/20"></div>
                   </div>
-                  <h1 className="text-4xl lg:text-5xl serif font-bold text-slate-900 mb-3 leading-tight tracking-tight">
+                  <h1 className="text-4xl lg:text-5xl font-serif font-bold text-slate-900 mb-3 leading-tight tracking-tight">
                     {caseData.family_file_title || caseData.family_file_number || `${familyFileId.slice(0, 8).toUpperCase()}`}
                   </h1>
                   <div className="flex flex-wrap items-center gap-3">
-                    <Badge className="bg-foreground text-background hover:bg-foreground sans font-medium px-3 py-1 text-xs rounded-sm surface-dark">
+                    <Badge className="bg-foreground text-background hover:bg-foreground font-sans font-medium px-3 py-1 text-xs rounded-sm surface-dark">
                       {caseData.status.toUpperCase()}
                     </Badge>
                     <div className="h-4 w-px bg-slate-300"></div>
-                    <span className="text-sm sans text-slate-600 flex items-center gap-2">
+                    <span className="text-sm font-sans text-slate-600 flex items-center gap-2">
                       <Users className="h-4 w-4 text-foreground/60" strokeWidth={1.5} />
                       {representingLabels[caseData.representing]}
                     </span>
                     <div className="h-4 w-px bg-slate-300"></div>
-                    <span className="text-sm sans text-slate-600 font-medium">
+                    <span className="text-sm font-sans text-slate-600 font-medium">
                       {roleLabels[caseData.assignment_role]}
                     </span>
                   </div>
@@ -279,7 +277,7 @@ export default function CaseDetailPage() {
               <div className="flex flex-wrap gap-3">
                 <Button
                   onClick={() => setShowComplianceReport(true)}
-                  className="bg-cg-sage-deep hover:bg-[#123A2E] text-white sans font-semibold px-5 h-11 shadow-lg border-2 border-cg-sage-deep/40 gap-2"
+                  className="bg-cg-sage-deep hover:bg-[#123A2E] text-white font-sans font-semibold px-5 h-11 shadow-lg border-2 border-cg-sage-deep/40 gap-2"
                 >
                   <Download className="h-4 w-4" strokeWidth={2} />
                   Generate Report
@@ -287,7 +285,7 @@ export default function CaseDetailPage() {
                 <Button
                   asChild
                   variant="outline"
-                  className="sans font-semibold px-5 h-11 border-2 border-foreground/30 text-foreground hover:bg-background gap-2"
+                  className="font-sans font-semibold px-5 h-11 border-2 border-foreground/30 text-foreground hover:bg-background gap-2"
                 >
                   <Link href={`/professional/cases/${familyFileId}/exports`}>
                     <Files className="h-4 w-4" strokeWidth={2} />
@@ -304,31 +302,31 @@ export default function CaseDetailPage() {
               <TabsList className="bg-transparent border-none p-0 h-auto w-full justify-start gap-0 overflow-x-auto">
                 <TabsTrigger
                   value="overview"
-                  className="tab-underline data-[state=active]:bg-transparent data-[state=active]:shadow-none rounded-none border-none pb-4 px-6 sans font-semibold text-slate-500 data-[state=active]:text-foreground hover:text-slate-900 transition-colors text-sm tracking-wide"
+                  className="tab-underline data-[state=active]:bg-transparent data-[state=active]:shadow-none rounded-none border-none pb-4 px-6 font-sans font-semibold text-slate-500 data-[state=active]:text-foreground hover:text-slate-900 transition-colors text-sm tracking-wide"
                 >
                   AT A GLANCE
                 </TabsTrigger>
                 <TabsTrigger
                   value="timeline"
-                  className="tab-underline data-[state=active]:bg-transparent data-[state=active]:shadow-none rounded-none border-none pb-4 px-6 sans font-semibold text-slate-500 data-[state=active]:text-foreground hover:text-slate-900 transition-colors text-sm tracking-wide"
+                  className="tab-underline data-[state=active]:bg-transparent data-[state=active]:shadow-none rounded-none border-none pb-4 px-6 font-sans font-semibold text-slate-500 data-[state=active]:text-foreground hover:text-slate-900 transition-colors text-sm tracking-wide"
                 >
                   CHRONICLE
                 </TabsTrigger>
                 <TabsTrigger
                   value="communications"
-                  className="tab-underline data-[state=active]:bg-transparent data-[state=active]:shadow-none rounded-none border-none pb-4 px-6 sans font-semibold text-slate-500 data-[state=active]:text-foreground hover:text-slate-900 transition-colors text-sm tracking-wide"
+                  className="tab-underline data-[state=active]:bg-transparent data-[state=active]:shadow-none rounded-none border-none pb-4 px-6 font-sans font-semibold text-slate-500 data-[state=active]:text-foreground hover:text-slate-900 transition-colors text-sm tracking-wide"
                 >
                   CLIENT CORRESPONDENCE
                 </TabsTrigger>
                 <TabsTrigger
                   value="documents"
-                  className="tab-underline data-[state=active]:bg-transparent data-[state=active]:shadow-none rounded-none border-none pb-4 px-6 sans font-semibold text-slate-500 data-[state=active]:text-foreground hover:text-slate-900 transition-colors text-sm tracking-wide"
+                  className="tab-underline data-[state=active]:bg-transparent data-[state=active]:shadow-none rounded-none border-none pb-4 px-6 font-sans font-semibold text-slate-500 data-[state=active]:text-foreground hover:text-slate-900 transition-colors text-sm tracking-wide"
                 >
                   EXHIBITS
                 </TabsTrigger>
                 <TabsTrigger
                   value="compliance"
-                  className="tab-underline data-[state=active]:bg-transparent data-[state=active]:shadow-none rounded-none border-none pb-4 px-6 sans font-semibold text-slate-500 data-[state=active]:text-foreground hover:text-slate-900 transition-colors text-sm tracking-wide"
+                  className="tab-underline data-[state=active]:bg-transparent data-[state=active]:shadow-none rounded-none border-none pb-4 px-6 font-sans font-semibold text-slate-500 data-[state=active]:text-foreground hover:text-slate-900 transition-colors text-sm tracking-wide"
                 >
                   PORTALS
                 </TabsTrigger>
@@ -501,8 +499,8 @@ function NavigationCard({
               <ChevronRight className="h-3.5 w-3.5 text-foreground/40 group-hover:text-foreground transition-all group-hover:translate-x-0.5" strokeWidth={2.5} />
             </div>
           </div>
-          <h3 className="serif font-bold text-slate-900 text-lg leading-tight mb-2">{title}</h3>
-          <p className="sans text-sm text-slate-600 leading-relaxed">{description}</p>
+          <h3 className="font-serif font-bold text-slate-900 text-lg leading-tight mb-2">{title}</h3>
+          <p className="font-sans text-sm text-slate-600 leading-relaxed">{description}</p>
         </CardContent>
       </Card>
     </Link>

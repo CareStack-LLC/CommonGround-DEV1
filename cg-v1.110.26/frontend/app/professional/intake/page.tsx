@@ -202,10 +202,6 @@ export default function IntakePage() {
 
     return (
         <div className="space-y-6">
-            <style>{`
-                .serif { font-family: var(--font-serif); }
-                .sans { font-family: var(--font-sans); }
-            `}</style>
 
             {/* Header */}
             <div className="pb-2">

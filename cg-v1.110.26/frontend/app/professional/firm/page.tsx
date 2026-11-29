@@ -235,7 +235,7 @@ export default function FirmSettingsPage() {
       <Card className="mb-6 border border-slate-200 rounded-2xl">
         <CardHeader className="border-b border-slate-100">
           <CardTitle className="text-slate-900">Basic Information</CardTitle>
-          <CardDescription className="sans">Your firm's public profile information</CardDescription>
+          <CardDescription className="font-sans">Your firm's public profile information</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -422,7 +422,7 @@ export default function FirmSettingsPage() {
             <Clock className="h-5 w-5 inline mr-2 text-foreground" />
             Recent Activity
           </CardTitle>
-          <CardDescription className="sans">Audit log of firm actions for compliance</CardDescription>
+          <CardDescription className="font-sans">Audit log of firm actions for compliance</CardDescription>
         </CardHeader>
         <CardContent>
           <FirmAuditLog firmId={activeFirm.id} token={token || ""} />

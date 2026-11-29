@@ -247,8 +247,6 @@ export default function CasesListPage() {
           min-height: 100vh;
         }
 
-        .serif { font-family: var(--font-serif); }
-        .sans { font-family: var(--font-sans); }
       `}</style>
 
       <div className="cases-wrapper">
@@ -345,7 +343,7 @@ export default function CasesListPage() {
                       Sort
                     </Button>
                   </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end" className="sans">
+                  <DropdownMenuContent align="end" className="font-sans">
                     <DropdownMenuItem onClick={() => setSortBy("assigned_at")}>
                       Date Assigned {sortBy === "assigned_at" && "✓"}
                     </DropdownMenuItem>
@@ -368,27 +366,27 @@ export default function CasesListPage() {
           {/* Bulk Actions Bar */}
           {ENABLE_BULK && selectedIds.size > 0 && (
             <div className="flex items-center gap-3 px-5 py-4 bg-cg-sage-subtle border-2 border-foreground/30 rounded-sm shadow-md">
-              <span className="sans text-sm font-bold text-foreground">
+              <span className="font-sans text-sm font-bold text-foreground">
                 {selectedIds.size} file{selectedIds.size !== 1 ? "s" : ""} selected
               </span>
               <div className="h-5 w-px bg-foreground/20" />
-              <Button size="sm" variant="outline" className="gap-1.5 sans font-medium border-2" onClick={() => bulkAction("assign")}>
+              <Button size="sm" variant="outline" className="gap-1.5 font-sans font-medium border-2" onClick={() => bulkAction("assign")}>
                 <Users className="h-3.5 w-3.5" strokeWidth={2} />
                 Assign
               </Button>
-              <Button size="sm" variant="outline" className="gap-1.5 sans font-medium border-2" onClick={() => bulkAction("tag")}>
+              <Button size="sm" variant="outline" className="gap-1.5 font-sans font-medium border-2" onClick={() => bulkAction("tag")}>
                 <Tag className="h-3.5 w-3.5" strokeWidth={2} />
                 Tag
               </Button>
-              <Button size="sm" variant="outline" className="gap-1.5 sans font-medium border-2" onClick={() => bulkAction("export")}>
+              <Button size="sm" variant="outline" className="gap-1.5 font-sans font-medium border-2" onClick={() => bulkAction("export")}>
                 <FolderOpen className="h-3.5 w-3.5" strokeWidth={2} />
                 Export
               </Button>
-              <Button size="sm" variant="outline" className="gap-1.5 sans font-medium border-2 text-slate-600" onClick={() => bulkAction("archive")}>
+              <Button size="sm" variant="outline" className="gap-1.5 font-sans font-medium border-2 text-slate-600" onClick={() => bulkAction("archive")}>
                 <Archive className="h-3.5 w-3.5" strokeWidth={2} />
                 Archive
               </Button>
-              <Button size="sm" variant="ghost" className="ml-auto sans text-slate-500 hover:text-slate-700" onClick={() => setSelectedIds(new Set())}>
+              <Button size="sm" variant="ghost" className="ml-auto font-sans text-slate-500 hover:text-slate-700" onClick={() => setSelectedIds(new Set())}>
                 Clear Selection
               </Button>
             </div>
@@ -396,7 +394,7 @@ export default function CasesListPage() {
 
           {/* Table Header */}
           {!isLoading && pagedCases.length > 0 && (
-            <div className="flex items-center gap-4 px-3 py-2 text-xs sans font-bold text-slate-500 uppercase tracking-[0.15em]">
+            <div className="flex items-center gap-4 px-3 py-2 text-xs font-sans font-bold text-slate-500 uppercase tracking-[0.15em]">
               {ENABLE_BULK && (
                 <button onClick={toggleAll} className="shrink-0">
                   {allSelected
@@ -463,12 +461,12 @@ export default function CasesListPage() {
                 size="sm"
                 disabled={page === 1}
                 onClick={() => setPage((p) => p - 1)}
-                className="gap-2 sans font-medium border-2 border-slate-300"
+                className="gap-2 font-sans font-medium border-2 border-slate-300"
               >
                 <ChevronLeft className="h-4 w-4" strokeWidth={2} />
                 Previous
               </Button>
-              <span className="sans text-sm text-slate-700 font-semibold px-4 py-2 bg-white border-2 border-slate-300 rounded-sm">
+              <span className="font-sans text-sm text-slate-700 font-semibold px-4 py-2 bg-white border-2 border-slate-300 rounded-sm">
                 Page {page} of {totalPages}
               </span>
               <Button
@@ -476,7 +474,7 @@ export default function CasesListPage() {
                 size="sm"
                 disabled={page === totalPages}
                 onClick={() => setPage((p) => p + 1)}
-                className="gap-2 sans font-medium border-2 border-slate-300"
+                className="gap-2 font-sans font-medium border-2 border-slate-300"
               >
                 Next
                 <ChevronRight className="h-4 w-4" strokeWidth={2} />
@@ -533,10 +531,10 @@ function CaseRow({
           <Scale className="h-5 w-5" strokeWidth={1.5} />
         </div>
         <div className="flex-1 min-w-0">
-          <p className="serif font-bold text-slate-900 text-lg truncate leading-tight">
+          <p className="font-serif font-bold text-slate-900 text-lg truncate leading-tight">
             {caseItem.family_file_title || caseItem.family_file_number || `File ${caseItem.family_file_id.slice(0, 8).toUpperCase()}`}
           </p>
-          <div className="flex items-center gap-2.5 mt-1 sans text-xs text-slate-600">
+          <div className="flex items-center gap-2.5 mt-1 font-sans text-xs text-slate-600">
             {caseItem.family_file_title && caseItem.family_file_number && (
               <>
                 <span className="font-mono text-slate-500">{caseItem.family_file_number}</span>
@@ -558,23 +556,23 @@ function CaseRow({
       </Link>
 
       <div className="hidden md:block w-32 text-center">
-        <span className="sans text-xs text-slate-700 font-semibold">
+        <span className="font-sans text-xs text-slate-700 font-semibold">
           {roleLabels[caseItem.assignment_role] || caseItem.assignment_role}
         </span>
       </div>
 
       <div className="hidden lg:flex w-28 justify-center">
         {caseItem.urgency ? (
-          <Badge variant="outline" className={`sans text-xs font-bold ${URGENCY_COLORS[caseItem.urgency]}`}>
+          <Badge variant="outline" className={`font-sans text-xs font-bold ${URGENCY_COLORS[caseItem.urgency]}`}>
             {caseItem.urgency}
           </Badge>
         ) : (
-          <span className="sans text-xs text-slate-300">—</span>
+          <span className="font-sans text-xs text-slate-300">—</span>
         )}
       </div>
 
       <div className="hidden sm:block w-28 text-center">
-        <Badge className={`sans text-xs font-bold uppercase ${statusColors[caseItem.status] || statusColors.active}`}>
+        <Badge className={`font-sans text-xs font-bold uppercase ${statusColors[caseItem.status] || statusColors.active}`}>
           {caseItem.status}
         </Badge>
       </div>

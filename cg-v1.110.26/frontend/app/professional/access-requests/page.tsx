@@ -321,10 +321,10 @@ export default function AccessRequestsPage() {
             <UserPlus className="h-8 w-8 text-foreground" strokeWidth={1.5} />
           </div>
           <div>
-            <h1 className="serif text-3xl lg:text-4xl font-bold text-white leading-tight tracking-tight">
+            <h1 className="font-serif text-3xl lg:text-4xl font-bold text-white leading-tight tracking-tight">
               Access Requests
             </h1>
-            <p className="sans text-sm text-cg-sage-subtle mt-2">
+            <p className="font-sans text-sm text-cg-sage-subtle mt-2">
               Review and respond to case access invitations from parents
             </p>
           </div>
@@ -333,11 +333,11 @@ export default function AccessRequestsPage() {
 
       {/* Pending Requests */}
       <div className="mb-8">
-        <h2 className="serif text-lg font-bold flex items-center gap-2 mb-4 text-slate-900">
+        <h2 className="font-serif text-lg font-bold flex items-center gap-2 mb-4 text-slate-900">
           <Clock className="h-5 w-5 text-foreground" />
           Pending Invitations
           {pendingRequests.length > 0 && (
-            <Badge className="bg-background text-foreground border-2 border-foreground/30 sans font-semibold">{pendingRequests.length}</Badge>
+            <Badge className="bg-background text-foreground border-2 border-foreground/30 font-sans font-semibold">{pendingRequests.length}</Badge>
           )}
         </h2>
 
@@ -380,8 +380,8 @@ export default function AccessRequestsPage() {
             <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-foreground via-cg-sage to-foreground surface-dark"></div>
             <CardContent className="p-8 text-center">
               <Check className="h-12 w-12 mx-auto text-cg-sage-deep mb-4" />
-              <h3 className="serif text-lg font-bold mb-2 text-slate-900">All Caught Up</h3>
-              <p className="sans text-slate-600">You have no pending invitations to review.</p>
+              <h3 className="font-serif text-lg font-bold mb-2 text-slate-900">All Caught Up</h3>
+              <p className="font-sans text-slate-600">You have no pending invitations to review.</p>
             </CardContent>
           </Card>
         ) : (
@@ -413,11 +413,11 @@ export default function AccessRequestsPage() {
                             <Square className="h-5 w-5 text-slate-300 hover:text-foreground" strokeWidth={2} />
                           )}
                         </button>
-                        <h3 className="serif font-bold text-lg text-slate-900">
+                        <h3 className="font-serif font-bold text-lg text-slate-900">
                           {request.family_name || "Family Case"}
                         </h3>
                         {isExpiringSoon(request.expires_at) && (
-                          <Badge className="bg-cg-amber-subtle text-cg-amber-deep border-2 border-cg-amber-deep/30 sans">
+                          <Badge className="bg-cg-amber-subtle text-cg-amber-deep border-2 border-cg-amber-deep/30 font-sans">
                             <AlertCircle className="h-3 w-3 mr-1" />
                             Expires soon
                           </Badge>

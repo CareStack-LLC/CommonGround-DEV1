@@ -184,29 +184,29 @@ export default function ProfessionalDocumentsPage() {
                             <FileText className="h-8 w-8 text-foreground" strokeWidth={1.5} />
                         </div>
                         <div>
-                            <h1 className="serif text-3xl lg:text-4xl font-bold text-white leading-tight tracking-tight">
+                            <h1 className="font-serif text-3xl lg:text-4xl font-bold text-white leading-tight tracking-tight">
                                 Document Library
                             </h1>
-                            <p className="sans text-sm text-cg-sage-subtle mt-2">
+                            <p className="font-sans text-sm text-cg-sage-subtle mt-2">
                                 Central repository for all case documents — court orders, agreements, evidence.
                             </p>
                         </div>
                     </div>
                     <div className="flex items-center gap-2 flex-wrap">
-                        <Button aria-label="Refresh" variant="outline" size="sm" onClick={fetchDocs} className="border-2 border-white/30 text-white hover:bg-white/10 sans">
+                        <Button aria-label="Refresh" variant="outline" size="sm" onClick={fetchDocs} className="border-2 border-white/30 text-white hover:bg-white/10 font-sans">
                             <RefreshCw className="h-4 w-4" />
                         </Button>
-                        <Button variant="outline" size="sm" onClick={handleBatchExport} className="border-2 border-white/30 text-white hover:bg-white/10 sans">
+                        <Button variant="outline" size="sm" onClick={handleBatchExport} className="border-2 border-white/30 text-white hover:bg-white/10 font-sans">
                             <Download className="h-4 w-4 mr-2" />
                             Batch Export
                         </Button>
                         <Link href="/professional/documents/ocr">
-                            <Button variant="outline" size="sm" className="border-2 border-white/30 text-white hover:bg-white/10 sans">
+                            <Button variant="outline" size="sm" className="border-2 border-white/30 text-white hover:bg-white/10 font-sans">
                                 <ScanLine className="h-4 w-4 mr-2" />
                                 OCR Court Order
                             </Button>
                         </Link>
-                        <Button onClick={() => setShowUpload(true)} className="bg-white text-foreground hover:bg-background border-2 border-foreground/20 shadow-lg sans font-semibold">
+                        <Button onClick={() => setShowUpload(true)} className="bg-white text-foreground hover:bg-background border-2 border-foreground/20 shadow-lg font-sans font-semibold">
                             <Upload className="h-4 w-4 mr-2" />
                             Upload
                         </Button>
@@ -220,14 +220,14 @@ export default function ProfessionalDocumentsPage() {
                     <button
                         key={t.value}
                         onClick={() => setTypeFilter(t.value)}
-                        className={`flex items-center gap-1.5 px-3 py-1.5 rounded-sm sans text-sm border-2 transition-all ${typeFilter === t.value
+                        className={`flex items-center gap-1.5 px-3 py-1.5 rounded-sm font-sans text-sm border-2 transition-all ${typeFilter === t.value
                             ? "bg-foreground text-white border-foreground/40 shadow-md font-semibold"
                             : "bg-gradient-to-br from-white via-background/20 to-white text-slate-900 border-foreground/20 hover:border-foreground/40 hover:shadow-sm"
                             }`}
                     >
                         {t.icon}
                         {t.label}
-                        <span className={`serif text-xs font-bold ${typeFilter === t.value ? "text-cg-sage-subtle" : "text-foreground/70"}`}>
+                        <span className={`font-serif text-xs font-bold ${typeFilter === t.value ? "text-cg-sage-subtle" : "text-foreground/70"}`}>
                             {typeCounts[t.value] ?? 0}
                         </span>
                     </button>
@@ -259,10 +259,10 @@ export default function ProfessionalDocumentsPage() {
                 <Card className="border-dashed border-slate-200 bg-slate-50">
                     <CardContent className="py-16 text-center">
                         <FilePlus className="h-10 w-10 mx-auto text-foreground/40 mb-3" />
-                        <p className="sans text-slate-600 mb-2">
+                        <p className="font-sans text-slate-600 mb-2">
                             {searchQuery ? "No documents match your search." : "No documents yet."}
                         </p>
-                        <Button onClick={() => setShowUpload(true)} className="bg-foreground hover:bg-cg-slate text-white border-2 border-foreground/40 sans font-semibold surface-dark">
+                        <Button onClick={() => setShowUpload(true)} className="bg-foreground hover:bg-cg-slate text-white border-2 border-foreground/40 font-sans font-semibold surface-dark">
                             <Upload className="h-4 w-4 mr-2" />
                             Upload your first document
                         </Button>
@@ -274,11 +274,11 @@ export default function ProfessionalDocumentsPage() {
                     <table className="w-full text-sm">
                         <thead className="bg-gradient-to-r from-background to-white border-b-2 border-foreground/10">
                             <tr>
-                                <th className="text-left px-4 py-3 text-slate-900 serif font-bold">Title</th>
-                                <th className="text-left px-4 py-3 text-slate-900 serif font-bold hidden md:table-cell">Type</th>
-                                <th className="text-left px-4 py-3 text-slate-900 serif font-bold hidden lg:table-cell">Case</th>
-                                <th className="text-left px-4 py-3 text-slate-900 serif font-bold hidden lg:table-cell">Size</th>
-                                <th className="text-left px-4 py-3 text-slate-900 serif font-bold hidden xl:table-cell">Date</th>
+                                <th className="text-left px-4 py-3 text-slate-900 font-serif font-bold">Title</th>
+                                <th className="text-left px-4 py-3 text-slate-900 font-serif font-bold hidden md:table-cell">Type</th>
+                                <th className="text-left px-4 py-3 text-slate-900 font-serif font-bold hidden lg:table-cell">Case</th>
+                                <th className="text-left px-4 py-3 text-slate-900 font-serif font-bold hidden lg:table-cell">Size</th>
+                                <th className="text-left px-4 py-3 text-slate-900 font-serif font-bold hidden xl:table-cell">Date</th>
                                 <th className="px-4 py-3" />
                             </tr>
                         </thead>
@@ -291,7 +291,7 @@ export default function ProfessionalDocumentsPage() {
                                                 <FileText className="h-4 w-4 text-foreground" />
                                             </div>
                                             <div className="min-w-0">
-                                                <p className="serif font-bold text-slate-900 truncate">{doc.title || doc.filename}</p>
+                                                <p className="font-serif font-bold text-slate-900 truncate">{doc.title || doc.filename}</p>
                                                 {doc.sha256_hash && (
                                                     <div className="flex items-center gap-1 mt-0.5">
                                                         <Hash className="h-3 w-3 text-slate-300" />
@@ -459,14 +459,6 @@ export default function ProfessionalDocumentsPage() {
                 </DialogContent>
             </Dialog>
 
-            <style>{`
-                .serif {
-                    font-family: var(--font-serif);
-                }
-                .sans {
-                    font-family: var(--font-sans);
-                }
-            `}</style>
         </div>
     );
 }

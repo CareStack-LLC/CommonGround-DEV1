@@ -317,10 +317,6 @@ export default function QuestionnaireBuilderPage() {
     if (isFreeUser) {
         return (
             <div className="p-6 max-w-4xl mx-auto">
-                <style>{`
-                    .serif { font-family: var(--font-serif); }
-                    .sans { font-family: var(--font-sans); }
-                `}</style>
 
                 <div className="flex items-center gap-3 mb-6">
                     <Link href="/professional/intake">
@@ -329,16 +325,16 @@ export default function QuestionnaireBuilderPage() {
                         </Button>
                     </Link>
                     <div>
-                        <h1 className="serif text-2xl font-bold text-slate-900">Custom Questionnaires</h1>
-                        <p className="sans text-slate-600">Build custom ARIA intake questionnaires</p>
+                        <h1 className="font-serif text-2xl font-bold text-slate-900">Custom Questionnaires</h1>
+                        <p className="font-sans text-slate-600">Build custom ARIA intake questionnaires</p>
                     </div>
                 </div>
 
                 <Card className="border-2 border-foreground/30 bg-gradient-to-br from-background/50 to-cg-sage-subtle/50 shadow-lg">
                     <CardContent className="py-12 text-center">
                         <Lock className="h-12 w-12 mx-auto text-foreground mb-4" />
-                        <h3 className="serif text-lg font-bold text-slate-900 mb-2">Solo Tier Required</h3>
-                        <p className="sans text-slate-600 mb-4 max-w-md mx-auto">
+                        <h3 className="font-serif text-lg font-bold text-slate-900 mb-2">Solo Tier Required</h3>
+                        <p className="font-sans text-slate-600 mb-4 max-w-md mx-auto">
                             Custom intake questionnaires are available on Solo tier ($99/month) and above.
                             The standard 17-section ARIA intake is available on all tiers.
                         </p>
@@ -357,10 +353,6 @@ export default function QuestionnaireBuilderPage() {
     if (activeView === "list") {
         return (
             <div className="p-6 max-w-5xl mx-auto">
-                <style>{`
-                    .serif { font-family: var(--font-serif); }
-                    .sans { font-family: var(--font-sans); }
-                `}</style>
 
                 <div className="flex items-center justify-between mb-6">
                     <div className="flex items-center gap-3">
@@ -370,13 +362,13 @@ export default function QuestionnaireBuilderPage() {
                             </Button>
                         </Link>
                         <div>
-                            <h1 className="serif text-2xl font-bold text-slate-900">Custom Questionnaires</h1>
-                            <p className="sans text-slate-600">
+                            <h1 className="font-serif text-2xl font-bold text-slate-900">Custom Questionnaires</h1>
+                            <p className="font-sans text-slate-600">
                                 Build custom ARIA intake questionnaires for your practice
                             </p>
                         </div>
                     </div>
-                    <Button onClick={startNew} className="bg-foreground hover:bg-foreground text-background border-2 border-foreground/40 shadow-lg sans surface-dark">
+                    <Button onClick={startNew} className="bg-foreground hover:bg-foreground text-background border-2 border-foreground/40 shadow-lg font-sans surface-dark">
                         <Plus className="h-4 w-4 mr-2" />
                         New Questionnaire
                     </Button>
@@ -390,14 +382,14 @@ export default function QuestionnaireBuilderPage() {
                                 <Sparkles className="h-5 w-5 text-foreground" strokeWidth={2} />
                             </div>
                             <div className="flex-1">
-                                <p className="sans text-sm font-bold text-foreground">
+                                <p className="font-sans text-sm font-bold text-foreground">
                                     Standard 17-Section Custody Intake
                                 </p>
-                                <p className="sans text-xs text-slate-700">
+                                <p className="font-sans text-xs text-slate-700">
                                     The standard ARIA intake is always available alongside your custom questionnaires
                                 </p>
                             </div>
-                            <Badge variant="outline" className="border-2 border-foreground/30 text-foreground bg-white sans">
+                            <Badge variant="outline" className="border-2 border-foreground/30 text-foreground bg-white font-sans">
                                 Always Active
                             </Badge>
                         </div>
@@ -412,11 +404,11 @@ export default function QuestionnaireBuilderPage() {
                     <Card className="border-2 border-foreground/30 bg-gradient-to-br from-white via-background/30 to-white shadow-lg">
                         <CardContent className="py-12 text-center">
                             <MessageSquare className="h-12 w-12 mx-auto text-foreground/30 mb-4" />
-                            <h3 className="serif text-lg font-bold text-slate-900 mb-2">No custom questionnaires yet</h3>
-                            <p className="sans text-slate-600 mb-4">
+                            <h3 className="font-serif text-lg font-bold text-slate-900 mb-2">No custom questionnaires yet</h3>
+                            <p className="font-sans text-slate-600 mb-4">
                                 Create a custom questionnaire to gather practice-specific information from clients.
                             </p>
-                            <Button onClick={startNew} variant="outline" className="border-2 border-foreground/30 hover:bg-background sans">
+                            <Button onClick={startNew} variant="outline" className="border-2 border-foreground/30 hover:bg-background font-sans">
                                 <Plus className="h-4 w-4 mr-2" />
                                 Create Your First Questionnaire
                             </Button>
@@ -437,11 +429,11 @@ export default function QuestionnaireBuilderPage() {
                                                 <FileText className="h-5 w-5 text-background" strokeWidth={1.5} />
                                             </div>
                                             <div>
-                                                <h3 className="serif font-bold text-slate-900">{q.name}</h3>
+                                                <h3 className="font-serif font-bold text-slate-900">{q.name}</h3>
                                                 {q.description && (
-                                                    <p className="sans text-sm text-slate-600">{q.description}</p>
+                                                    <p className="font-sans text-sm text-slate-600">{q.description}</p>
                                                 )}
-                                                <p className="sans text-xs text-slate-500 mt-0.5">
+                                                <p className="font-sans text-xs text-slate-500 mt-0.5">
                                                     {q.content?.sections?.length || 0} sections · v{q.version} ·
                                                     Updated {new Date(q.updated_at).toLocaleDateString()}
                                                 </p>
@@ -452,8 +444,8 @@ export default function QuestionnaireBuilderPage() {
                                                 variant={q.is_active ? "default" : "outline"}
                                                 className={
                                                     q.is_active
-                                                        ? "bg-cg-sage-subtle text-cg-sage-deep border-2 border-cg-sage-tint sans"
-                                                        : "border-2 border-slate-300 text-slate-600 sans"
+                                                        ? "bg-cg-sage-subtle text-cg-sage-deep border-2 border-cg-sage-tint font-sans"
+                                                        : "border-2 border-slate-300 text-slate-600 font-sans"
                                                 }
                                             >
                                                 {q.is_active ? "Published" : "Draft"}
@@ -484,10 +476,6 @@ export default function QuestionnaireBuilderPage() {
     if (activeView === "preview") {
         return (
             <div className="p-6 max-w-3xl mx-auto">
-                <style>{`
-                    .serif { font-family: var(--font-serif); }
-                    .sans { font-family: var(--font-sans); }
-                `}</style>
 
                 <div className="flex items-center justify-between mb-6">
                     <div className="flex items-center gap-3">
@@ -495,13 +483,13 @@ export default function QuestionnaireBuilderPage() {
                             <ArrowLeft className="h-5 w-5" strokeWidth={2} />
                         </Button>
                         <div>
-                            <h1 className="serif text-xl font-bold text-slate-900">Preview: {name || "Untitled"}</h1>
-                            <p className="sans text-sm text-slate-600">
+                            <h1 className="font-serif text-xl font-bold text-slate-900">Preview: {name || "Untitled"}</h1>
+                            <p className="font-sans text-sm text-slate-600">
                                 How ARIA will present these questions to clients
                             </p>
                         </div>
                     </div>
-                    <Badge variant="outline" className="border-2 border-foreground/30 text-foreground bg-white sans">Preview Mode</Badge>
+                    <Badge variant="outline" className="border-2 border-foreground/30 text-foreground bg-white font-sans">Preview Mode</Badge>
                 </div>
 
                 {/* ARIA conversation preview */}
@@ -616,10 +604,6 @@ export default function QuestionnaireBuilderPage() {
     // ─── Editor View ─────────────────────────────────────────────
     return (
         <div className="p-6 max-w-5xl mx-auto">
-            <style>{`
-                .serif { font-family: var(--font-serif); }
-                .sans { font-family: var(--font-sans); }
-            `}</style>
 
             {/* Header */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
@@ -628,23 +612,23 @@ export default function QuestionnaireBuilderPage() {
                         <ArrowLeft className="h-5 w-5" strokeWidth={2} />
                     </Button>
                     <div>
-                        <h1 className="serif text-2xl font-bold text-slate-900">
+                        <h1 className="font-serif text-2xl font-bold text-slate-900">
                             {editingId ? "Edit Questionnaire" : "New Questionnaire"}
                         </h1>
-                        <p className="sans text-slate-600">
+                        <p className="font-sans text-slate-600">
                             Design custom questions for ARIA intake sessions
                         </p>
                     </div>
                 </div>
                 <div className="flex items-center gap-2 self-end sm:self-auto">
-                    <Button variant="outline" onClick={() => setActiveView("preview")} className="border-2 border-slate-300 hover:bg-background sans">
+                    <Button variant="outline" onClick={() => setActiveView("preview")} className="border-2 border-slate-300 hover:bg-background font-sans">
                         <Eye className="h-4 w-4 mr-2" />
                         Preview
                     </Button>
                     <Button
                         onClick={handleSave}
                         disabled={saving || !name.trim()}
-                        className="bg-foreground hover:bg-foreground text-background border-2 border-foreground/40 shadow-lg sans surface-dark"
+                        className="bg-foreground hover:bg-foreground text-background border-2 border-foreground/40 shadow-lg font-sans surface-dark"
                     >
                         {saving ? (
                             <Loader2 className="h-4 w-4 mr-2 animate-spin" />
@@ -921,11 +905,11 @@ export default function QuestionnaireBuilderPage() {
                 <div className="space-y-4">
                     <Card className="border-2 border-foreground/30 bg-gradient-to-br from-white via-background/30 to-white shadow-md">
                         <CardHeader className="pb-2">
-                            <CardTitle className="serif text-sm font-bold text-slate-900 flex items-center gap-2">
+                            <CardTitle className="font-serif text-sm font-bold text-slate-900 flex items-center gap-2">
                                 <Settings2 className="h-4 w-4" strokeWidth={2} />
                                 Quick Add Sections
                             </CardTitle>
-                            <CardDescription className="sans text-xs text-slate-600">
+                            <CardDescription className="font-sans text-xs text-slate-600">
                                 Click to add pre-titled sections
                             </CardDescription>
                         </CardHeader>
@@ -949,12 +933,12 @@ export default function QuestionnaireBuilderPage() {
 
                     <Card className="border-2 border-foreground/30 bg-gradient-to-br from-white via-background/30 to-white shadow-md">
                         <CardHeader className="pb-2">
-                            <CardTitle className="serif text-sm font-bold text-slate-900 flex items-center gap-2">
+                            <CardTitle className="font-serif text-sm font-bold text-slate-900 flex items-center gap-2">
                                 <FileText className="h-4 w-4" strokeWidth={2} />
                                 Summary
                             </CardTitle>
                         </CardHeader>
-                        <CardContent className="sans text-xs text-slate-600 space-y-1">
+                        <CardContent className="font-sans text-xs text-slate-600 space-y-1">
                             <p>{sections.length} section{sections.length !== 1 ? "s" : ""}</p>
                             <p>
                                 {sections.reduce((sum, s) => sum + s.fields.length, 0)} total question
@@ -975,8 +959,8 @@ export default function QuestionnaireBuilderPage() {
                             <div className="flex items-start gap-2">
                                 <Sparkles className="h-4 w-4 text-foreground mt-0.5" strokeWidth={2} />
                                 <div>
-                                    <p className="sans text-xs font-bold text-foreground">ARIA Integration</p>
-                                    <p className="sans text-xs text-slate-700 mt-0.5">
+                                    <p className="font-sans text-xs font-bold text-foreground">ARIA Integration</p>
+                                    <p className="font-sans text-xs text-slate-700 mt-0.5">
                                         ARIA will use your sections and questions as a guide, adapting the conversation
                                         naturally while ensuring all required questions are covered.
                                     </p>

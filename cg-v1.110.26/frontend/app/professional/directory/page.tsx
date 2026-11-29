@@ -106,10 +106,6 @@ export default function ProfessionalDirectoryPage() {
 
     return (
         <div className="space-y-6">
-            <style>{`
-                .serif { font-family: var(--font-serif); }
-                .sans { font-family: var(--font-sans); }
-            `}</style>
 
             {/* Header */}
             <div className="relative overflow-hidden rounded-sm bg-gradient-to-br from-foreground via-cg-slate to-cg-sage px-8 py-8 shadow-2xl border-2 border-foreground/40 surface-dark">
@@ -119,10 +115,10 @@ export default function ProfessionalDirectoryPage() {
                         <Scale className="h-8 w-8 text-foreground" strokeWidth={1.5} />
                     </div>
                     <div>
-                        <h1 className="serif text-3xl lg:text-4xl font-bold text-white leading-tight tracking-tight">
+                        <h1 className="font-serif text-3xl lg:text-4xl font-bold text-white leading-tight tracking-tight">
                             Professional Directory
                         </h1>
-                        <p className="sans text-cg-sage-subtle mt-2 text-sm tracking-wide leading-relaxed">
+                        <p className="font-sans text-cg-sage-subtle mt-2 text-sm tracking-wide leading-relaxed">
                             Verified Family Law Practitioners & Specialists
                         </p>
                     </div>
@@ -135,14 +131,14 @@ export default function ProfessionalDirectoryPage() {
                     <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-foreground/60" />
                     <Input
                         placeholder="Search by name, headline, or specialty..."
-                        className="pl-10 h-11 border-2 border-slate-300 focus:border-foreground focus:ring-foreground sans"
+                        className="pl-10 h-11 border-2 border-slate-300 focus:border-foreground focus:ring-foreground font-sans"
                         value={searchQuery}
                         onChange={(e: React.ChangeEvent<HTMLInputElement>) => setSearchQuery(e.target.value)}
                     />
                 </div>
                 <Button
                     variant="outline"
-                    className={`border-2 sans ${showFilters ? "bg-background border-foreground/30" : "border-slate-300 hover:bg-background"}`}
+                    className={`border-2 font-sans ${showFilters ? "bg-background border-foreground/30" : "border-slate-300 hover:bg-background"}`}
                     onClick={() => setShowFilters(!showFilters)}
                 >
                     <Filter className="h-4 w-4 mr-2" />
@@ -174,9 +170,9 @@ export default function ProfessionalDirectoryPage() {
                     <CardContent className="pt-4 pb-4">
                         <div className="grid sm:grid-cols-4 gap-3">
                             <div>
-                                <label className="sans text-xs font-bold text-foreground/60 block mb-1.5 tracking-[0.1em] uppercase">License State</label>
+                                <label className="font-sans text-xs font-bold text-foreground/60 block mb-1.5 tracking-[0.1em] uppercase">License State</label>
                                 <Select value={stateFilter} onValueChange={setStateFilter}>
-                                    <SelectTrigger aria-label="License State" className="bg-white border-2 border-slate-300 sans"><SelectValue placeholder="All states" /></SelectTrigger>
+                                    <SelectTrigger aria-label="License State" className="bg-white border-2 border-slate-300 font-sans"><SelectValue placeholder="All states" /></SelectTrigger>
                                     <SelectContent>
                                         <SelectItem value="all">All States</SelectItem>
                                         {US_STATES.map((s) => (
@@ -186,9 +182,9 @@ export default function ProfessionalDirectoryPage() {
                                 </Select>
                             </div>
                             <div>
-                                <label className="sans text-xs font-bold text-foreground/60 block mb-1.5 tracking-[0.1em] uppercase">Professional Type</label>
+                                <label className="font-sans text-xs font-bold text-foreground/60 block mb-1.5 tracking-[0.1em] uppercase">Professional Type</label>
                                 <Select value={typeFilter} onValueChange={setTypeFilter}>
-                                    <SelectTrigger aria-label="Professional Type" className="bg-white border-2 border-slate-300 sans"><SelectValue placeholder="All types" /></SelectTrigger>
+                                    <SelectTrigger aria-label="Professional Type" className="bg-white border-2 border-slate-300 font-sans"><SelectValue placeholder="All types" /></SelectTrigger>
                                     <SelectContent>
                                         <SelectItem value="all">All Types</SelectItem>
                                         {Object.entries(PROFESSIONAL_TYPE_INFO).map(([k, v]) => (
@@ -201,7 +197,7 @@ export default function ProfessionalDirectoryPage() {
                                 <Button
                                     variant={featuredOnly ? "default" : "outline"}
                                     size="sm"
-                                    className={featuredOnly ? "bg-foreground hover:bg-foreground text-background border-2 border-foreground/40 shadow-md sans" : "border-2 border-slate-300 hover:bg-background sans"}
+                                    className={featuredOnly ? "bg-foreground hover:bg-foreground text-background border-2 border-foreground/40 shadow-md font-sans" : "border-2 border-slate-300 hover:bg-background font-sans"}
                                     onClick={() => setFeaturedOnly(!featuredOnly)}
                                 >
                                     <Star className="h-3.5 w-3.5 mr-1.5" strokeWidth={2} />
