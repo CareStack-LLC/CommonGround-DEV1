@@ -755,9 +755,12 @@ class ClearFundService:
             from app.core.config import settings as _settings
             if _settings.STRIPE_SECRET_KEY:
                 try:
+                    import asyncio as _asyncio
+
                     import stripe
                     stripe.api_key = _settings.STRIPE_SECRET_KEY
-                    pi = stripe.PaymentIntent.retrieve(pi_id)
+                    # Sync SDK call: keep it off the event loop.
+                    pi = await _asyncio.to_thread(stripe.PaymentIntent.retrieve, pi_id)
                 except Exception as e:
                     logger.warning("record_funding: cannot retrieve PaymentIntent %s: %s", pi_id, e)
                     raise HTTPException(
@@ -779,6 +782,30 @@ class ClearFundService:
                         status_code=status.HTTP_400_BAD_REQUEST,
                         detail="Payment amount is less than the funding amount.",
                     )
+                # The payment must be for THIS obligation (when tagged) — any
+                # other succeeded PaymentIntent must not fund it.
+                pi_meta = dict(getattr(pi, "metadata", None) or {})
+                tagged = pi_meta.get("obligation_id")
+                if tagged and tagged != str(obligation.id):
+                    raise HTTPException(
+                        status_code=status.HTTP_400_BAD_REQUEST,
+                        detail="That payment belongs to a different expense.",
+                    )
+            # Durable check (Redis below is only a fast path and fails open):
+            # a PaymentIntent funds at most one obligation share, ever.
+            already = (
+                await self.db.execute(
+                    select(ObligationFunding.id).where(
+                        ObligationFunding.stripe_payment_intent_id == pi_id,
+                        ObligationFunding.id != funding.id,
+                    )
+                )
+            ).first()
+            if already or (funding.stripe_payment_intent_id == pi_id and funding.amount_funded > 0):
+                raise HTTPException(
+                    status_code=status.HTTP_409_CONFLICT,
+                    detail="This payment has already been recorded.",
+                )
             # Atomic idempotency claim — a PaymentIntent funds at most once.
             try:
                 from app.core.redis_client import get_redis
@@ -796,10 +823,13 @@ class ClearFundService:
                 _redis = None  # fail-open on cache outage; PI verification still applied
 
         try:
-            # Update funding amount
+            # Update funding amount (capped at this parent's share), and move
+            # the obligation total by the SAME capped amount — the uncapped
+            # increment let one parent mark the whole obligation funded.
             new_funded = funding.amount_funded + data.amount
             if new_funded > funding.amount_required:
                 new_funded = funding.amount_required  # Cap at required amount
+            applied = new_funded - funding.amount_funded
 
             funding.amount_funded = new_funded
             funding.stripe_payment_intent_id = data.stripe_payment_intent_id
@@ -811,7 +841,9 @@ class ClearFundService:
                 funding.funded_at = datetime.utcnow()
 
             # Update obligation total funded
-            obligation.amount_funded = obligation.amount_funded + data.amount
+            obligation.amount_funded = min(
+                obligation.amount_funded + applied, obligation.total_amount
+            )
 
             # Check if fully funded
             if obligation.amount_funded >= obligation.total_amount:
