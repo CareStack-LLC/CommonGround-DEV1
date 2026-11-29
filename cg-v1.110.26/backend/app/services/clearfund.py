@@ -663,14 +663,17 @@ class ClearFundService:
         if not approve and not (reason or "").strip():
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Please give a reason.")
         obligation.status = "open" if approve else "declined"
-        if not approve:
-            obligation.notes = ((obligation.notes or "") + f"\nDeclined: {reason.strip()}").strip()
+        note = (reason or "").strip()
+        if note:
+            # Kept in the record: the decline reason, or an optional note on approval.
+            label = "Approved" if approve else "Declined"
+            obligation.notes = ((obligation.notes or "") + f"\n{label}: {note}").strip()
         await self.db.commit()
         await self.db.refresh(obligation)
         await self._notify_other_parent(
             obligation, user,
             "Expense approved" if approve else "Expense declined",
-            f"\"{obligation.title}\" was {'approved and is ready to pay' if approve else 'declined: ' + reason.strip()}.",
+            f"\"{obligation.title}\" was {'approved and is ready to pay' if approve else 'declined: ' + note}.",
         )
         return obligation
 

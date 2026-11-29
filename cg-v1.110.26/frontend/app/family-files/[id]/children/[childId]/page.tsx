@@ -10,6 +10,7 @@ import { childrenAPI, ChildProfile, getImageUrl, familyFilesAPI, FamilyFileDetai
 
 import { CustodyDashboard } from '@/components/schedule/custody-dashboard';
 import { useAuth } from '@/lib/auth-context';
+import { useFamilyFeatures } from '@/hooks/use-family-features';
 import { Navigation } from '@/components/navigation';
 import { ProtectedRoute } from '@/components/protected-route';
 import { PageContainer } from '@/components/layout';
@@ -38,6 +39,7 @@ import {
   Camera,
   FileText,
   FolderOpen,
+  ShieldCheck,
 } from 'lucide-react';
 
 /* =============================================================================
@@ -335,6 +337,7 @@ function ChildProfileContent() {
   const [success, setSuccess] = useState<string | null>(null);
   const [child, setChild] = useState<ChildProfile | null>(null);
   const [activeTab, setActiveTab] = useState('basic');
+  const familyFeatures = useFamilyFeatures(familyFileId);
   const [editMode, setEditMode] = useState(false);
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const [imageError, setImageError] = useState(false);
@@ -896,6 +899,15 @@ function ChildProfileContent() {
                 {child.first_name}'s Cubbie
               </button>
             </Link>
+            {familyFeatures.isOn('supervised_visits') && (
+              <Link
+                href={`/family-files/${familyFileId}/supervision?child=${childId}`}
+                className="min-h-[44px] px-5 py-2.5 bg-card border-2 border-border text-foreground rounded-xl hover:border-cg-sage/30 hover:bg-muted transition-colors inline-flex items-center gap-2 font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--portal-primary)]"
+              >
+                <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+                Supervised visits
+              </Link>
+            )}
           </div>
         </div>
       </div>

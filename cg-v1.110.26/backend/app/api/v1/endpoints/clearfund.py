@@ -47,7 +47,7 @@ from app.schemas.clearfund import (
 )
 from app.services.clearfund import ClearFundService, LedgerService
 from app.services.activity import log_expense_activity
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 logger = logging.getLogger(__name__)
 
@@ -205,7 +205,8 @@ async def cancel_obligation(
 
 class ObligationResponseIn(BaseModel):
     approve: bool
-    reason: Optional[str] = None
+    # Required to decline; an optional note when approving. Both stay in the record.
+    reason: Optional[str] = Field(None, max_length=1000)
 
 
 @router.post("/obligations/{obligation_id}/respond")
