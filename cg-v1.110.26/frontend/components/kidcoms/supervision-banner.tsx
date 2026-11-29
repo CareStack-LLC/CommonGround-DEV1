@@ -27,7 +27,7 @@ export function SupervisionBanner({
       {isSupervised && consentText && state !== 'ended' && (
         <section
           aria-label="Supervised visit"
-          className="mx-4 mt-3 rounded-lg border border-cg-slate/30 bg-white/95 px-4 py-3 text-sm text-cg-ink"
+          className="mx-4 mt-3 rounded-lg border border-[var(--portal-border,rgba(45,106,143,0.3))] bg-[var(--portal-surface,#FFFFFF)] px-4 py-3 text-sm text-[var(--portal-text,#1E3A4A)]"
         >
           <p className="font-semibold">This is a supervised visit.</p>
           <p className="mt-1">{consentText}</p>
@@ -52,9 +52,9 @@ export function SupervisionBanner({
       )}
 
       {state === 'paused' && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: 'var(--portal-overlay, rgba(30, 58, 74, 0.55))' }}>
           <div role="alertdialog" aria-modal="true" aria-labelledby="sv-pause-title"
-               className="w-full max-w-md rounded-xl bg-white p-6 text-cg-ink">
+               className="w-full max-w-md rounded-xl border border-[var(--portal-border,rgba(45,106,143,0.3))] bg-[var(--portal-surface,#FFFFFF)] p-6 text-[var(--portal-text,#1E3A4A)]">
             <h2 id="sv-pause-title" className="text-lg font-semibold">The visit is paused</h2>
             <p className="mt-2 text-sm">{pauseReason || 'The visit is paused for a moment.'}</p>
             {isSupervised ? (
@@ -76,7 +76,7 @@ export function SupervisionBanner({
       )}
 
       {state === 'ended' && (
-        <div role="status" className="mx-4 mt-3 rounded-lg border border-cg-slate/30 bg-white px-4 py-3 text-sm text-cg-ink">
+        <div role="status" className="mx-4 mt-3 rounded-lg border border-[var(--portal-border,rgba(45,106,143,0.3))] bg-[var(--portal-surface,#FFFFFF)] px-4 py-3 text-sm text-[var(--portal-text,#1E3A4A)]">
           The supervised visit has ended. A summary is available to both parents.
         </div>
       )}

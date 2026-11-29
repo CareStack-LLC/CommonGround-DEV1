@@ -130,7 +130,7 @@ export function TheaterPdfViewer({
       <div className="flex-1 overflow-auto flex items-center justify-center p-4">
         {isLoading && (
           <div className="text-center">
-            <Loader2 className="h-12 w-12 animate-spin text-purple-500 mx-auto mb-4" />
+            <Loader2 className="h-12 w-12 animate-spin text-cg-sage mx-auto mb-4" />
             <p className="text-gray-400">Loading storybook...</p>
           </div>
         )}
@@ -154,10 +154,10 @@ export function TheaterPdfViewer({
             scale={scale}
             renderTextLayer={false}
             renderAnnotationLayer={false}
-            className="shadow-2xl rounded-lg overflow-hidden"
+            className="rounded-lg overflow-hidden"
             loading={
               <div className="flex items-center justify-center p-8">
-                <Loader2 className="h-8 w-8 animate-spin text-purple-500" />
+                <Loader2 className="h-8 w-8 animate-spin text-cg-sage" />
               </div>
             }
           />
@@ -181,11 +181,11 @@ export function TheaterPdfViewer({
             aria-label={`Story progress, page ${pageNumber} of ${numPages}`}
           >
             <div
-              className="h-full bg-gradient-to-r from-purple-500 to-pink-500 transition-all duration-300 ease-out"
+              className="h-full bg-[var(--portal-primary,#1C735B)] transition-all duration-300 ease-out"
               style={{ width: `${(pageNumber / numPages) * 100}%` }}
             />
             <div
-              className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-3 h-3 rounded-full bg-white shadow-md opacity-0 group-hover:opacity-100 transition-opacity"
+              className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-3 h-3 rounded-full bg-white opacity-0 group-hover:opacity-100 transition-opacity"
               style={{ left: `${(pageNumber / numPages) * 100}%` }}
             />
           </button>

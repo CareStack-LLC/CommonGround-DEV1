@@ -99,28 +99,39 @@ export function MemoryGame() {
     }
   }
 
+  // Token colours with fallbacks (light), so the board reads well anywhere.
+  const PANEL = {
+    background: 'var(--portal-surface, var(--card))',
+    border: '1px solid var(--portal-border, var(--border))',
+  };
+  const INK = 'var(--portal-text-heading, var(--foreground))';
+  const MUTED = 'var(--portal-muted, var(--muted-foreground))';
+
   return (
     <div className="p-4 pb-8">
       {/* Stats Header */}
       <div className="max-w-2xl mx-auto mb-5">
-        <div className="rounded-2xl p-5" style={{ background: 'var(--portal-surface, #1e293b)', border: '1px solid var(--portal-border, #334155)' }}>
-          <div className="flex items-center justify-between">
-            <div className="flex gap-5">
+        <div className="rounded-3xl p-5" style={PANEL}>
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex flex-wrap gap-x-5 gap-y-2">
               <div className="flex items-center gap-2">
-                <Star className="w-5 h-5 text-amber-400" />
-                <span className="font-bold text-sm" style={{ fontFamily: 'var(--font-kid-heading)', color: 'var(--portal-text-heading, #fff)' }}>{moves} Moves</span>
+                <Star className="w-5 h-5 text-[var(--portal-accent)]" aria-hidden />
+                <span className="font-bold text-lg" style={{ fontFamily: 'var(--font-kid-heading)', color: INK }}>{moves} moves</span>
               </div>
               <div className="flex items-center gap-2">
-                <Trophy className="w-5 h-5 text-emerald-400" />
-                <span className="font-bold text-sm" style={{ fontFamily: 'var(--font-kid-heading)', color: 'var(--portal-text-heading, #fff)' }}>{matchedPairs}/{CARD_EMOJIS.length} Pairs</span>
+                <Trophy className="w-5 h-5 text-[var(--portal-primary)]" aria-hidden />
+                <span className="font-bold text-lg" style={{ fontFamily: 'var(--font-kid-heading)', color: INK }}>
+                  {matchedPairs} of {CARD_EMOJIS.length} pairs
+                </span>
               </div>
             </div>
             <button
               onClick={initializeGame}
-              className="w-10 h-10 rounded-xl bg-purple-500/20 hover:bg-purple-500/30 flex items-center justify-center transition-colors"
-              aria-label="Reset game"
+              className="w-12 h-12 rounded-2xl flex items-center justify-center p-0"
+              style={{ ...PANEL, color: INK }}
+              aria-label="Start a new game"
             >
-              <RotateCcw className="w-5 h-5 text-purple-400" />
+              <RotateCcw className="w-5 h-5" aria-hidden />
             </button>
           </div>
         </div>
@@ -129,50 +140,63 @@ export function MemoryGame() {
       {/* Game Grid */}
       <div className="max-w-2xl mx-auto">
         <div className="grid grid-cols-4 gap-3">
-          {cards.map((card, index) => (
-            <button
-              key={card.id}
-              onClick={() => handleCardClick(index)}
-              disabled={card.isMatched || card.isFlipped}
-              className={cn(
-                'aspect-square rounded-xl shadow-lg transition-all duration-300 ease-out',
-                'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-400',
-                card.isFlipped || card.isMatched
-                  ? ''
-                  : 'bg-gradient-to-br from-purple-600/40 to-pink-600/40 border border-purple-500/30 hover:scale-105 hover:shadow-xl active:scale-95',
-                card.isMatched && 'opacity-50'
-              )}
-              aria-label={card.isFlipped ? `Card ${card.emoji}` : 'Hidden card'}
-            >
-              <div className="w-full h-full flex items-center justify-center">
-                {card.isFlipped || card.isMatched ? (
-                  <span className="text-4xl sm:text-5xl">{card.emoji}</span>
-                ) : (
-                  <div className="text-purple-300 text-3xl font-bold">?</div>
+          {cards.map((card, index) => {
+            const faceUp = card.isFlipped || card.isMatched;
+            return (
+              <button
+                key={card.id}
+                onClick={() => handleCardClick(index)}
+                disabled={card.isMatched || card.isFlipped}
+                className={cn(
+                  'aspect-square rounded-2xl p-0 border-2 transition-colors',
+                  'focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[var(--portal-secondary)]',
+                  faceUp
+                    ? 'bg-[var(--portal-surface,var(--card))] border-[var(--portal-border,var(--border))]'
+                    : 'bg-[var(--portal-primary)] border-[var(--portal-primary)] hover:bg-[var(--portal-primary-hover)]',
+                  card.isMatched && 'opacity-60'
                 )}
-              </div>
-            </button>
-          ))}
+                aria-label={faceUp ? `Card ${card.emoji}${card.isMatched ? ', matched' : ''}` : 'Face-down card'}
+              >
+                <div className="w-full h-full flex items-center justify-center">
+                  {faceUp ? (
+                    <span className="text-4xl sm:text-5xl" aria-hidden>{card.emoji}</span>
+                  ) : (
+                    <span className="text-white text-3xl font-bold" aria-hidden>?</span>
+                  )}
+                </div>
+              </button>
+            );
+          })}
         </div>
       </div>
 
-      {/* Win Modal */}
+      {/* Result dialog */}
       {isGameWon && (
-        <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-50 p-6">
-          <div className="rounded-2xl shadow-2xl p-8 max-w-md w-full text-center" style={{ background: 'var(--portal-surface, #1e293b)', border: '1px solid var(--portal-border, #334155)' }}>
-            <Trophy className="w-16 h-16 mx-auto text-amber-400 mb-4" />
-            <h2 className="text-2xl font-black mb-2" style={{ fontFamily: 'var(--font-kid-heading)', color: 'var(--portal-text-heading, #fff)' }}>
-              YOU WON!
+        <div
+          className="fixed inset-0 flex items-center justify-center z-50 p-6"
+          style={{ background: 'var(--portal-overlay, rgba(30, 58, 74, 0.55))' }}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="memory-result"
+            className="rounded-3xl shadow-md p-8 max-w-md w-full text-center"
+            style={PANEL}
+          >
+            <Trophy className="w-16 h-16 mx-auto text-[var(--portal-accent)] mb-4" aria-hidden />
+            <h2 id="memory-result" className="text-2xl font-bold mb-2" style={{ fontFamily: 'var(--font-kid-heading)', color: INK }}>
+              You found them all!
             </h2>
-            <p className="mb-6" style={{ fontFamily: 'var(--font-kid-body)', color: 'var(--portal-muted, #94A3B8)' }}>
-              All pairs matched in <span className="font-bold text-purple-400">{moves} moves</span>!
+            <p className="text-lg mb-6" style={{ fontFamily: 'var(--font-kid-body)', color: MUTED }}>
+              Every pair matched in{' '}
+              <span className="font-bold text-[var(--portal-primary)]">{moves} moves</span>.
             </p>
             <button
               onClick={initializeGame}
-              className="px-8 py-3 rounded-full bg-gradient-to-r from-purple-500 to-pink-500 text-white font-bold shadow-lg hover:scale-105 active:scale-95 transition-all"
+              className="min-h-16 px-10 rounded-3xl bg-[var(--portal-primary)] hover:bg-[var(--portal-primary-hover)] text-white text-lg font-bold"
               style={{ fontFamily: 'var(--font-kid-heading)' }}
             >
-              Play Again
+              Play again
             </button>
           </div>
         </div>
