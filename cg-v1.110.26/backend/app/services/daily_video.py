@@ -6,6 +6,7 @@ Handles room creation, token generation, and room management.
 """
 
 import httpx
+import time
 from datetime import datetime, timedelta
 from typing import Optional, Dict, Any, List
 import logging
@@ -72,14 +73,13 @@ class DailyVideoService:
             logger.error("DAILY_API_KEY not configured - cannot create room")
             raise ValueError("Video calling is not available. Please configure DAILY_API_KEY.")
 
-        exp_time = datetime.utcnow() + timedelta(minutes=exp_minutes)
 
         # Minimal config - Daily.co has sensible defaults
         room_config = {
             "name": room_name,
             "privacy": privacy,
             "properties": {
-                "exp": int(exp_time.timestamp()),
+                "exp": int(time.time()) + int(exp_minutes) * 60,
             }
         }
 
@@ -222,8 +222,6 @@ class DailyVideoService:
             logger.error("DAILY_API_KEY not configured - video calls unavailable")
             raise ValueError("Video calling is not available. Please configure DAILY_API_KEY.")
 
-        exp_time = datetime.utcnow() + timedelta(minutes=exp_minutes)
-
         # Note: enable_recording on tokens requires specific Daily.co plan/config
         # Only include essential properties to avoid API errors
         token_config = {
@@ -232,7 +230,11 @@ class DailyVideoService:
                 "user_name": user_name,
                 "user_id": user_id,
                 "is_owner": is_owner,
-                "exp": int(exp_time.timestamp()),
+                # Epoch seconds from the real clock (naive utcnow().timestamp()
+                # would be read as local time off UTC servers).
+                "exp": int(time.time()) + int(exp_minutes) * 60,
+                # Enforce the limit: remove the participant when it expires.
+                "eject_at_token_exp": True,
             }
         }
 
@@ -565,40 +567,76 @@ class DailyVideoService:
             capture_error(e)
             return False
 
-    async def end_session(self, room_name: str) -> bool:
-        """
-        End all active sessions in a room (kicks all participants).
-
-        Used for ARIA call termination.
-
-        Args:
-            room_name: The room to end sessions in
-
-        Returns:
-            True if successful
-        """
+    async def _post(self, path: str, payload: Dict[str, Any]) -> bool:
         if not self.api_key:
-            return True
-
+            return True  # mock mode (no Daily key configured)
         try:
             async with httpx.AsyncClient() as client:
                 response = await client.post(
-                    f"{DAILY_API_BASE}/rooms/{room_name}/eject",
-                    headers=self.headers,
-                    timeout=30.0
+                    f"{DAILY_API_BASE}{path}", headers=self.headers, json=payload, timeout=15.0
                 )
-
-                if response.status_code in [200, 201]:
-                    logger.info(f"Ended all sessions in room {room_name}")
-                    return True
-                else:
-                    logger.error(f"Failed to end sessions: {response.text}")
-                    return False
-
+            if response.status_code in (200, 201):
+                return True
+            logger.error("Daily %s failed (%s): %s", path, response.status_code, response.text[:300])
+            return False
         except Exception as e:
-            logger.error(f"Error ending sessions: {e}")
+            logger.error("Daily %s error: %s", path, e)
             capture_error(e)
             return False
+
+    async def eject(
+        self,
+        room_name: str,
+        user_ids: Optional[List[str]] = None,
+        session_ids: Optional[List[str]] = None,
+    ) -> bool:
+        """Remove participants (POST /rooms/{name}/eject with ids / user_ids)."""
+        payload: Dict[str, Any] = {}
+        if user_ids:
+            payload["user_ids"] = list(user_ids)[:100]
+        if session_ids:
+            payload["ids"] = list(session_ids)[:100]
+        if not payload:
+            return True
+        return await self._post(f"/rooms/{room_name}/eject", payload)
+
+    async def send_app_message(
+        self, room_name: str, data: Dict[str, Any], recipient: str = "*"
+    ) -> bool:
+        """Deliver a message to clients in the call (max 4 KB)."""
+        return await self._post(
+            f"/rooms/{room_name}/send-app-message", {"data": data, "recipient": recipient}
+        )
+
+    async def set_can_send(self, room_name: str, session_id: str, can_send: bool) -> bool:
+        """Pause/resume a participant's audio+video (POST /rooms/{name}/update-permissions)."""
+        return await self._post(
+            f"/rooms/{room_name}/update-permissions",
+            {"data": {session_id: {"canSend": bool(can_send)}}},
+        )
+
+    async def present_session_ids(self, room_name: str) -> Dict[str, str]:
+        """Map user_id -> Daily session id for everyone currently in the room."""
+        presence = await self.get_room_presence(room_name)
+        out: Dict[str, str] = {}
+        for p in (presence or {}).get("data", []) or []:
+            sid, uid = p.get("id"), p.get("userId") or p.get("user_id")
+            if sid:
+                out[str(uid or sid)] = str(sid)
+        return out
+
+    async def end_session(self, room_name: str) -> bool:
+        """End the call for everyone in the room.
+
+        Daily's eject endpoint needs explicit participant ids; the old call sent
+        no body and therefore ejected nobody. Look up who is present first.
+        """
+        if not self.api_key:
+            return True
+        present = await self.present_session_ids(room_name)
+        if not present:
+            return True
+        return await self.eject(room_name, session_ids=list(present.values()))
 
 
 # Singleton instance

@@ -272,6 +272,9 @@ class KidComsJoinResponse(BaseModel):
     token: str  # Daily.co participant token
     participant_name: str
     participant_type: str
+    # Present when this parent's visits are supervised: the client must relay
+    # the parent's own microphone to /supervision/sessions/{id}/audio.
+    supervision: Optional[dict] = None
 
 
 class IncomingCallResponse(BaseModel):

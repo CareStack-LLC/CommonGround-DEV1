@@ -614,6 +614,15 @@ async def join_session(
             # Recipient is joining - mark as active
             session.start()
 
+    # Supervised visits: a supervised parent joins as a non-owner (can't mute
+    # or eject others or stop monitoring), limited to the visit's duration.
+    from app.services import supervision as supervision_service
+
+    try:
+        supervised = await supervision_service.prepare_join(db, session, current_user)
+    except PermissionError as exc:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(exc))
+
     await db.commit()
 
     # Generate Daily.co meeting token
@@ -623,8 +632,8 @@ async def join_session(
             room_name=session.daily_room_name,
             user_name=participant_name,
             user_id=str(current_user.id),
-            is_owner=True,  # Parents are owners
-            exp_minutes=120,
+            is_owner=supervised is None,  # supervised parents are not owners
+            exp_minutes=(supervised[1].max_duration_minutes if supervised else 120),
         )
     except Exception as e:
         logger.error(f"Failed to create meeting token: {e}")
@@ -634,12 +643,26 @@ async def join_session(
             detail="Failed to generate meeting token. Please try again."
         )
 
+    supervision_info = None
+    if supervised:
+        sup, profile = supervised
+        supervision_info = {
+            "session_id": sup.id,
+            "status": sup.status,
+            "consent_text": supervision_service.CONSENT_TEXT,
+            "rules": profile.prohibited_topics,
+            "max_duration_minutes": profile.max_duration_minutes,
+            "audio_chunk_seconds": 8,
+            "assurance": sup.assurance,
+        }
+
     return KidComsJoinResponse(
         session_id=session.id,
         room_url=session.daily_room_url,
         token=token,
         participant_name=participant_name,
         participant_type=ParticipantType.PARENT.value,
+        supervision=supervision_info,
     )
 
 

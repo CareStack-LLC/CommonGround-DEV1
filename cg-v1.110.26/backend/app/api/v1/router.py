@@ -10,6 +10,7 @@ from app.api.v1.endpoints import (
     admin_cleanup,
     admin_family_flags,
     schedule_v2,
+    supervision,
     admin_leads,
     admin_inbox,
     admin_sales,
@@ -353,3 +354,6 @@ api_router.include_router(
 
 # Schedule engine v2: preview before approval, planned custody intervals
 api_router.include_router(schedule_v2.router, prefix="/schedule-v2", tags=["Schedule Engine"])
+
+# AI-supervised parent-child visits (client-relay fallback mode)
+api_router.include_router(supervision.router, prefix="/supervision", tags=["Supervised Visits"])

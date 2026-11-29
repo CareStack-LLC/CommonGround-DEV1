@@ -105,6 +105,23 @@ async def _run_schedule_roller() -> None:
         sentry_sdk.capture_exception(exc)
 
 
+async def _run_supervision_watchdog() -> None:
+    """Fail closed when a supervised parent's audio relay stops (pause, then end)."""
+    try:
+        async with redis_lock("sched:supervision_watchdog", ttl_seconds=15) as acquired:
+            if not acquired:
+                return
+            async with AsyncSessionLocal() as db:
+                from app.services.supervision import watchdog
+
+                changed = await watchdog(db)
+        if changed:
+            logger.info("scheduler: supervision watchdog changed=%d", changed)
+    except Exception as exc:  # noqa: BLE001 — never kill the scheduler
+        logger.exception("scheduler: supervision watchdog failed: %s", exc)
+        sentry_sdk.capture_exception(exc)
+
+
 async def _run_auto_close_expired_exchanges() -> None:
     """
     Court-ready custody tracking: auto-close exchange instances whose
@@ -352,6 +369,16 @@ def start_scheduler(app) -> AsyncIOScheduler:  # noqa: ARG001 — FastAPI app ke
         trigger=IntervalTrigger(minutes=5),
         id="auto_close_expired_exchanges",
         name="Custody exchange window auto-closer",
+        replace_existing=True,
+        coalesce=True,
+        max_instances=1,
+    )
+    # Supervised visits: pause/end calls whose monitoring audio stopped.
+    _scheduler.add_job(
+        _run_supervision_watchdog,
+        trigger=IntervalTrigger(seconds=20),
+        id="supervision_watchdog",
+        name="Supervised-visit monitoring watchdog",
         replace_existing=True,
         coalesce=True,
         max_instances=1,

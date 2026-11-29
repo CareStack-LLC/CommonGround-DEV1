@@ -182,6 +182,7 @@ from app.models.stripe_webhook_event import StripeWebhookEvent
 from app.models.family_feature_flag import FamilyFeatureFlag
 from app.models.custody_interval import CustodyInterval
 from app.models.schedule_change_request import ScheduleChangeRequest
+from app.models.supervision import SupervisedSession, SupervisionEvent, SupervisionProfile
 from app.models.subscription import (
     SubscriptionPlan,
     GrantCode,
@@ -484,6 +485,9 @@ __all__ = [
     "FamilyFeatureFlag",
     "CustodyInterval",
     "ScheduleChangeRequest",
+    "SupervisionProfile",
+    "SupervisedSession",
+    "SupervisionEvent",
     # Subscription System (GTM)
     "SubscriptionPlan",
     "GrantCode",
