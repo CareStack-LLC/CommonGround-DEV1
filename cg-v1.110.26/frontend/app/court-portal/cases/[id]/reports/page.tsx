@@ -46,15 +46,15 @@ interface PredefinedReportType {
 }
 
 const REPORT_ICONS: Record<string, React.ReactNode> = {
-  "calendar-check": <CalendarCheck className="h-5 w-5" />,
-  "dollar-sign": <DollarSign className="h-5 w-5" />,
-  "message-square": <MessageSquare className="h-5 w-5" />,
-  "x-circle": <XCircle className="h-5 w-5" />,
-  "folder": <Folder className="h-5 w-5" />,
-  "package": <Package className="h-5 w-5" />,
-  "bot": <Bot className="h-5 w-5" />,
-  "search": <Search className="h-5 w-5" />,
-  "file-text": <FileText className="h-5 w-5" />,
+  "calendar-check": <CalendarCheck className="h-5 w-5" aria-hidden="true" />,
+  "dollar-sign": <DollarSign className="h-5 w-5" aria-hidden="true" />,
+  "message-square": <MessageSquare className="h-5 w-5" aria-hidden="true" />,
+  "x-circle": <XCircle className="h-5 w-5" aria-hidden="true" />,
+  "folder": <Folder className="h-5 w-5" aria-hidden="true" />,
+  "package": <Package className="h-5 w-5" aria-hidden="true" />,
+  "bot": <Bot className="h-5 w-5" aria-hidden="true" />,
+  "search": <Search className="h-5 w-5" aria-hidden="true" />,
+  "file-text": <FileText className="h-5 w-5" aria-hidden="true" />,
 };
 
 const REPORT_COLORS: Record<string, string> = {
@@ -64,8 +64,8 @@ const REPORT_COLORS: Record<string, string> = {
   "red": "bg-cg-error-subtle text-cg-error-dark border-cg-error-subtle hover:bg-cg-error-subtle",
   "indigo": "bg-cg-slate-subtle text-cg-slate-dark border-cg-slate-subtle hover:bg-cg-slate-subtle",
   "amber": "bg-cg-amber-subtle text-cg-amber-dark border-cg-amber-subtle hover:bg-cg-amber-subtle",
-  "teal": "bg-teal-100 text-teal-700 border-teal-200 hover:bg-teal-200",
-  "gray": "bg-gray-100 text-gray-700 border-gray-200 hover:bg-gray-200",
+  "teal": "bg-cg-sage-subtle text-cg-sage-dark border-border hover:bg-teal-200",
+  "gray": "bg-muted text-foreground border-border hover:bg-muted",
 };
 
 // Fallback types if API unavailable
@@ -130,13 +130,6 @@ export default function ReportsPage() {
     }
   }, [professional, isLoading, router]);
 
-  useEffect(() => {
-    if (professional && caseId) {
-      loadReports();
-      loadReportTypes();
-    }
-  }, [professional, caseId]);
-
   const loadReportTypes = async () => {
     try {
       const response = await fetch(`${API_BASE}/court/templates/reports`, {
@@ -169,8 +162,6 @@ export default function ReportsPage() {
 
   const loadReports = async () => {
     try {
-      setIsLoadingReports(true);
-      setError(null);
       const response = await fetch(`${API_BASE}/court/reports/case/${caseId}`, {
         headers: token ? { Authorization: `Bearer ${token}` } : {},
       });
@@ -179,19 +170,27 @@ export default function ReportsPage() {
         setReports(data);
       } else {
         const errorData = await response.json();
-        setError(errorData.detail || "Failed to load reports");
+        setError(errorData.detail || "We couldn't load reports. Try again.");
       }
     } catch (err) {
-      setError("Failed to load reports");
+      setError("We couldn't load reports. Try again.");
     } finally {
       setIsLoadingReports(false);
     }
   };
 
+  useEffect(() => {
+    if (professional && caseId) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- fetch-on-mount; the loader only sets state after its first await
+      loadReports();
+      loadReportTypes();
+    }
+  }, [professional, caseId]);
+
   if (isLoading || !professional) {
     return (
       <div className="flex items-center justify-center h-64">
-        <div className="text-slate-500">Loading...</div>
+        <div role="status" className="text-muted-foreground">Loading reports…</div>
       </div>
     );
   }
@@ -249,10 +248,10 @@ export default function ReportsPage() {
         setSelectedTemplate(null);
       } else {
         const errorData = await response.json();
-        setError(errorData.detail || "Failed to generate report");
+        setError(errorData.detail || "We couldn't generate report. Try again.");
       }
     } catch (err) {
-      setError("Failed to generate report");
+      setError("We couldn't generate report. Try again.");
     } finally {
       setIsGenerating(false);
     }
@@ -267,6 +266,7 @@ export default function ReportsPage() {
       });
 
       // Refresh reports to update download count
+      setIsLoadingReports(true); setError(null);
       loadReports();
 
       // In a real implementation, this would trigger the actual file download
@@ -310,7 +310,7 @@ export default function ReportsPage() {
           <div className="flex items-center space-x-3">
             <Link
               href={`/court-portal/cases/${params.id}`}
-              className="text-slate-500 hover:text-slate-700"
+              className="text-muted-foreground hover:text-slate-700"
             >
               ← Back to Case
             </Link>
@@ -328,7 +328,7 @@ export default function ReportsPage() {
               setShowGenerator(false);
             }}
           >
-            <FileText className="h-4 w-4 mr-2" />
+            <FileText className="h-4 w-4 mr-2" aria-hidden="true" />
             Quick Select
           </Button>
           <Button onClick={() => {
@@ -339,7 +339,7 @@ export default function ReportsPage() {
             setShowQuickSelect(false);
             setShowGenerator(true);
           }}>
-            <Plus className="h-4 w-4 mr-2" />
+            <Plus className="h-4 w-4 mr-2" aria-hidden="true" />
             Custom Report
           </Button>
         </div>
@@ -352,7 +352,7 @@ export default function ReportsPage() {
             <div className="flex items-center justify-between">
               <div>
                 <CardTitle className="flex items-center gap-2">
-                  <FileText className="h-5 w-5 text-cg-slate" />
+                  <FileText className="h-5 w-5 text-cg-slate" aria-hidden="true" />
                   Quick Select Report
                 </CardTitle>
                 <CardDescription>
@@ -364,7 +364,7 @@ export default function ReportsPage() {
                 size="sm"
                 onClick={() => setShowQuickSelect(false)}
               >
-                <X className="h-4 w-4" />
+                <X className="h-4 w-4" aria-hidden="true" />
               </Button>
             </div>
           </CardHeader>
@@ -374,11 +374,14 @@ export default function ReportsPage() {
                 {reportTypes.map((template) => (
                   <div
                     key={template.id}
+                    role="button"
+                    tabIndex={0}
+                    onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); (e.currentTarget as HTMLElement).click(); } }}
                     onClick={() => applyReportTemplate(template)}
-                    className={`p-4 border-2 rounded-lg cursor-pointer transition-all hover:shadow-md ${REPORT_COLORS[template.color] || REPORT_COLORS.indigo}`}
+                    className={`p-4 border-2 rounded-lg cursor-pointer transition-all hover:border-cg-slate ${REPORT_COLORS[template.color] || REPORT_COLORS.indigo} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cg-sage`}
                   >
                     <div className="flex items-center gap-2 mb-2">
-                      {REPORT_ICONS[template.icon] || <FileText className="h-5 w-5" />}
+                      {REPORT_ICONS[template.icon] || <FileText className="h-5 w-5" aria-hidden="true" />}
                       <span className="font-semibold text-sm">{template.name}</span>
                     </div>
                     <p className="text-xs opacity-80 mb-2">{template.description}</p>
@@ -398,12 +401,15 @@ export default function ReportsPage() {
                 {FALLBACK_REPORT_TYPES.map((type) => (
                   <div
                     key={type.id}
+                    role="button"
+                    tabIndex={0}
+                    onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); (e.currentTarget as HTMLElement).click(); } }}
                     onClick={() => {
                       setSelectedType(type.id);
                       setShowQuickSelect(false);
                       setShowGenerator(true);
                     }}
-                    className="p-4 border-2 rounded-lg cursor-pointer transition-all hover:shadow-md bg-white border-slate-200 hover:border-cg-slate-light"
+                    className="p-4 border-2 rounded-lg cursor-pointer transition-all hover:border-cg-slate bg-white border-slate-200 hover:border-cg-slate-light focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cg-sage"
                   >
                     <div className="flex items-center gap-2 mb-2">
                       <span className="text-xl">{type.icon}</span>
@@ -427,7 +433,7 @@ export default function ReportsPage() {
                 <CardTitle className="flex items-center gap-2">
                   {selectedTemplate ? (
                     <>
-                      {REPORT_ICONS[selectedTemplate.icon] || <FileText className="h-5 w-5" />}
+                      {REPORT_ICONS[selectedTemplate.icon] || <FileText className="h-5 w-5" aria-hidden="true" />}
                       {selectedTemplate.name}
                     </>
                   ) : (
@@ -448,7 +454,7 @@ export default function ReportsPage() {
                   setSelectedTemplate(null);
                 }}
               >
-                <X className="h-4 w-4" />
+                <X className="h-4 w-4" aria-hidden="true" />
               </Button>
             </div>
             {selectedTemplate && (
@@ -483,18 +489,21 @@ export default function ReportsPage() {
                   }))).map((type) => (
                     <div
                       key={type.id}
+                      role="button"
+                      tabIndex={0}
+                      onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); (e.currentTarget as HTMLElement).click(); } }}
                       onClick={() => setSelectedType(type.id)}
                       className={`p-3 border rounded-lg cursor-pointer transition ${
                         selectedType === type.id
                           ? "border-cg-slate bg-cg-slate-subtle"
                           : "border-slate-200 bg-white hover:border-cg-slate-light"
-                      }`}
+                      } focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cg-sage`}
                     >
                       <div className="flex items-center space-x-2">
-                        {REPORT_ICONS[type.icon] || <FileText className="h-5 w-5" />}
+                        {REPORT_ICONS[type.icon] || <FileText className="h-5 w-5" aria-hidden="true" />}
                         <span className="font-medium text-slate-900">{type.name}</span>
                       </div>
-                      <p className="text-xs text-slate-500 mt-1">{type.description}</p>
+                      <p className="text-xs text-muted-foreground mt-1">{type.description}</p>
                     </div>
                   ))}
                 </div>
@@ -504,16 +513,16 @@ export default function ReportsPage() {
             {/* Date Range */}
             <div className="grid md:grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label>Start Date</Label>
-                <Input aria-label="Start Date"
+                <Label htmlFor="cp-cases-reports-start-date">Start Date</Label>
+                <Input id="cp-cases-reports-start-date"
                   type="date"
                   value={dateStart}
                   onChange={(e) => setDateStart(e.target.value)}
                 />
               </div>
               <div className="space-y-2">
-                <Label>End Date</Label>
-                <Input aria-label="End Date"
+                <Label htmlFor="cp-cases-reports-end-date">End Date</Label>
+                <Input id="cp-cases-reports-end-date"
                   type="date"
                   value={dateEnd}
                   onChange={(e) => setDateEnd(e.target.value)}
@@ -523,8 +532,8 @@ export default function ReportsPage() {
 
             {/* Purpose */}
             <div className="space-y-2">
-              <Label>Purpose (optional)</Label>
-              <Input aria-label="Purpose (optional)"
+              <Label htmlFor="cp-cases-reports-purpose">Purpose (optional)</Label>
+              <Input id="cp-cases-reports-purpose"
                 placeholder="e.g., Prepared for hearing on January 15, 2026"
                 value={purpose}
                 onChange={(e) => setPurpose(e.target.value)}
@@ -565,11 +574,11 @@ export default function ReportsPage() {
         </CardHeader>
         <CardContent>
           {isLoadingReports ? (
-            <div className="text-center py-8 text-slate-500">
+            <div className="text-center py-8 text-muted-foreground">
               Loading reports...
             </div>
           ) : reports.length === 0 ? (
-            <div className="text-center py-8 text-slate-500">
+            <div className="text-center py-8 text-muted-foreground">
               <span className="text-4xl">📄</span>
               <p className="mt-4">No reports generated yet</p>
               <p className="text-sm mt-2">Generate your first report to create court-ready evidence packages</p>
@@ -590,18 +599,18 @@ export default function ReportsPage() {
                   <div className="flex items-start justify-between">
                     <div>
                       <div className="flex items-center space-x-2">
-                        <span className={`p-1.5 rounded ${REPORT_COLORS[reportColor]?.split(' ')[0] || 'bg-gray-100'}`}>
-                          {REPORT_ICONS[reportIcon] || <FileText className="h-4 w-4" />}
+                        <span className={`p-1.5 rounded ${REPORT_COLORS[reportColor]?.split(' ')[0] || 'bg-muted'}`}>
+                          {REPORT_ICONS[reportIcon] || <FileText className="h-4 w-4" aria-hidden="true" />}
                         </span>
                         <h3 className="font-semibold text-slate-900">{report.title}</h3>
                         {report.is_expired && (
                           <Badge variant="error" className="text-xs">Expired</Badge>
                         )}
                       </div>
-                      <div className="text-sm text-slate-500 mt-1">
+                      <div className="text-sm text-muted-foreground mt-1">
                         {report.report_number} | {report.date_range_start} to {report.date_range_end}
                       </div>
-                      <div className="flex items-center space-x-4 mt-2 text-xs text-slate-500">
+                      <div className="flex items-center space-x-4 mt-2 text-xs text-muted-foreground">
                         <span>{report.page_count} pages</span>
                         <span>Downloaded {report.download_count} times</span>
                         <span>Generated {new Date(report.generated_at).toLocaleDateString()}</span>
@@ -649,6 +658,7 @@ export default function ReportsPage() {
         <CardContent>
           <div className="flex gap-3">
             <Input
+              aria-label="Report number"
               placeholder="Enter report number (e.g., RPT-20251230-A7B2)"
               value={verifyNumber}
               onChange={(e) => setVerifyNumber(e.target.value)}
@@ -677,21 +687,21 @@ export default function ReportsPage() {
               <span>🔒</span>
               <div>
                 <p className="font-medium text-slate-700">SHA-256 Verified</p>
-                <p className="text-slate-500 text-xs">Each report includes integrity hash</p>
+                <p className="text-muted-foreground text-xs">Each report includes integrity hash</p>
               </div>
             </div>
             <div className="flex items-start space-x-2">
               <span>🏷️</span>
               <div>
                 <p className="font-medium text-slate-700">Watermarked</p>
-                <p className="text-slate-500 text-xs">Your identity on every page</p>
+                <p className="text-muted-foreground text-xs">Your identity on every page</p>
               </div>
             </div>
             <div className="flex items-start space-x-2">
               <span>✅</span>
               <div>
                 <p className="font-medium text-slate-700">Court-Ready</p>
-                <p className="text-slate-500 text-xs">Formatted for legal proceedings</p>
+                <p className="text-muted-foreground text-xs">Formatted for legal proceedings</p>
               </div>
             </div>
           </div>

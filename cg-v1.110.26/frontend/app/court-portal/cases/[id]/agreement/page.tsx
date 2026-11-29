@@ -145,48 +145,12 @@ export default function AgreementUploadPage() {
     }
   }, [professional, isLoading, router]);
 
-  useEffect(() => {
-    if (professional && caseId && activeGrant) {
-      loadData();
-    }
-  }, [professional, caseId, activeGrant]);
-
   // Poll for extraction status
-  useEffect(() => {
-    if (!pollingUploadId || !token || !activeGrant) return;
-
-    const interval = setInterval(async () => {
-      try {
-        const response = await fetch(
-          `${API_BASE}/court/agreements/upload/${pollingUploadId}/status?professional_id=${activeGrant.professional_id}&grant_id=${activeGrant.id}`,
-          {
-            headers: { Authorization: `Bearer ${token}` },
-          }
-        );
-        if (response.ok) {
-          const status = await response.json();
-          if (status.status === "completed" || status.status === "failed") {
-            setPollingUploadId(null);
-            setUploadProgress(null);
-            loadData();
-          } else {
-            setUploadProgress(`Extracting... ${status.progress_percent || 0}%`);
-          }
-        }
-      } catch (err) {
-        console.error("Error polling status:", err);
-      }
-    }, 2000);
-
-    return () => clearInterval(interval);
-  }, [pollingUploadId, token, activeGrant]);
 
   const loadData = async () => {
     if (!activeGrant || !token) return;
 
     try {
-      setIsLoadingData(true);
-      setError(null);
 
       const headers: HeadersInit = { Authorization: `Bearer ${token}` };
       const params = `professional_id=${activeGrant.professional_id}&grant_id=${activeGrant.id}`;
@@ -207,11 +171,47 @@ export default function AgreementUploadPage() {
       }
     } catch (err) {
       console.error("Failed to load data:", err);
-      setError("Failed to load agreement data");
+      setError("We couldn't load agreement data. Try again.");
     } finally {
       setIsLoadingData(false);
     }
   };
+
+  useEffect(() => {
+    if (!pollingUploadId || !token || !activeGrant) return;
+
+    const interval = setInterval(async () => {
+      try {
+        const response = await fetch(
+          `${API_BASE}/court/agreements/upload/${pollingUploadId}/status?professional_id=${activeGrant.professional_id}&grant_id=${activeGrant.id}`,
+          {
+            headers: { Authorization: `Bearer ${token}` },
+          }
+        );
+        if (response.ok) {
+          const status = await response.json();
+          if (status.status === "completed" || status.status === "failed") {
+            setPollingUploadId(null);
+            setUploadProgress(null);
+            setIsLoadingData(true); setError(null);
+            loadData();
+          } else {
+            setUploadProgress(`Extracting... ${status.progress_percent || 0}%`);
+          }
+        }
+      } catch (err) {
+        console.error("Error polling status:", err);
+      }
+    }, 2000);
+
+    return () => clearInterval(interval);
+  }, [pollingUploadId, token, activeGrant]);
+  useEffect(() => {
+    if (professional && caseId && activeGrant) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- fetch-on-mount; the loader only sets state after its first await
+      loadData();
+    }
+  }, [professional, caseId, activeGrant]);
 
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -237,8 +237,8 @@ export default function AgreementUploadPage() {
       formData.append("file", selectedFile);
 
       const params = new URLSearchParams({
-        professional_id: activeGrant.professional_id,
-        grant_id: activeGrant.id,
+        professional_id: activeGrant.professional_id ?? "",
+        grant_id: activeGrant.id ?? "",
         document_type: "custody_order",
         form_type: formType,
         state: formState,
@@ -314,6 +314,7 @@ export default function AgreementUploadPage() {
       );
 
       if (response.ok) {
+        setIsLoadingData(true); setError(null);
         loadData();
         if (selectedOrder?.order.id === orderId) {
           loadOrderDetails(orderId);
@@ -327,7 +328,7 @@ export default function AgreementUploadPage() {
   if (isLoading || !professional) {
     return (
       <div className="flex items-center justify-center h-64">
-        <div className="text-slate-500">Loading...</div>
+        <div role="status" className="text-muted-foreground">Loading agreement…</div>
       </div>
     );
   }
@@ -362,7 +363,7 @@ export default function AgreementUploadPage() {
           <div className="flex items-center space-x-3">
             <Link
               href={`/court-portal/cases/${params.id}`}
-              className="text-slate-500 hover:text-slate-700"
+              className="text-muted-foreground hover:text-slate-700"
             >
               &larr; Back to Case
             </Link>
@@ -458,7 +459,7 @@ export default function AgreementUploadPage() {
                   disabled={isUploading}
                 />
                 {selectedFile && (
-                  <p className="text-sm text-slate-500">
+                  <p className="text-sm text-muted-foreground">
                     Selected: {selectedFile.name} ({(selectedFile.size / 1024).toFixed(1)} KB)
                   </p>
                 )}
@@ -490,7 +491,7 @@ export default function AgreementUploadPage() {
             </CardHeader>
             <CardContent>
               {uploads.length === 0 ? (
-                <div className="text-center py-8 text-slate-500">
+                <div className="text-center py-8 text-muted-foreground">
                   <span className="text-4xl">📄</span>
                   <p className="mt-4">No uploads yet</p>
                 </div>
@@ -507,7 +508,7 @@ export default function AgreementUploadPage() {
                         </span>
                         {getStatusBadge(upload.extraction_status)}
                       </div>
-                      <div className="flex items-center justify-between text-xs text-slate-500">
+                      <div className="flex items-center justify-between text-xs text-muted-foreground">
                         <span>{upload.form_type || "Unknown form"}</span>
                         {upload.extraction_confidence && getConfidenceBadge(upload.extraction_confidence)}
                       </div>
@@ -549,7 +550,7 @@ export default function AgreementUploadPage() {
             </CardHeader>
             <CardContent>
               {custodyOrders.length === 0 ? (
-                <div className="text-center py-8 text-slate-500">
+                <div className="text-center py-8 text-muted-foreground">
                   <span className="text-4xl">📋</span>
                   <p className="mt-4">No extracted orders</p>
                 </div>
@@ -575,7 +576,7 @@ export default function AgreementUploadPage() {
                           </span>
                         )}
                       </div>
-                      <div className="text-xs text-slate-500">
+                      <div className="text-xs text-muted-foreground">
                         {order.children_count} child(ren) &bull; {order.physical_custody} custody
                       </div>
                       {order.extraction_confidence && (
@@ -600,7 +601,7 @@ export default function AgreementUploadPage() {
             </CardHeader>
             <CardContent>
               {!selectedOrder ? (
-                <div className="text-center py-12 text-slate-500">
+                <div className="text-center py-12 text-muted-foreground">
                   <span className="text-4xl">👈</span>
                   <p className="mt-4">Select an order to view details</p>
                 </div>
@@ -613,7 +614,7 @@ export default function AgreementUploadPage() {
                         {selectedOrder.order.form_type} ({selectedOrder.order.form_state})
                       </h3>
                       {selectedOrder.order.court_case_number && (
-                        <p className="text-sm text-slate-500">
+                        <p className="text-sm text-muted-foreground">
                           Case #{selectedOrder.order.court_case_number}
                         </p>
                       )}
@@ -630,13 +631,13 @@ export default function AgreementUploadPage() {
                   </div>
 
                   {/* Custody Type */}
-                  <div className="grid grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div className="bg-slate-50 rounded-lg p-3">
-                      <div className="text-xs text-slate-500 uppercase">Physical Custody</div>
+                      <div className="text-xs text-muted-foreground uppercase">Physical Custody</div>
                       <div className="font-medium capitalize">{selectedOrder.order.physical_custody}</div>
                     </div>
                     <div className="bg-slate-50 rounded-lg p-3">
-                      <div className="text-xs text-slate-500 uppercase">Legal Custody</div>
+                      <div className="text-xs text-muted-foreground uppercase">Legal Custody</div>
                       <div className="font-medium capitalize">{selectedOrder.order.legal_custody}</div>
                     </div>
                   </div>
@@ -649,7 +650,7 @@ export default function AgreementUploadPage() {
                         {selectedOrder.children.map((child) => (
                           <div key={child.id} className="bg-slate-50 rounded-lg p-3">
                             <div className="font-medium">{child.child_name}</div>
-                            <div className="text-sm text-slate-500">
+                            <div className="text-sm text-muted-foreground">
                               {child.birth_date && `Born: ${child.birth_date}`}
                               {child.age_at_filing && ` (Age ${child.age_at_filing})`}
                             </div>
@@ -682,7 +683,7 @@ export default function AgreementUploadPage() {
                               </div>
                             )}
                             {schedule.start_day && (
-                              <div className="text-sm text-slate-500">
+                              <div className="text-sm text-muted-foreground">
                                 {schedule.start_day}
                                 {schedule.start_time && ` at ${schedule.start_time}`}
                                 {schedule.end_day && ` to ${schedule.end_day}`}
@@ -704,7 +705,7 @@ export default function AgreementUploadPage() {
                           <div key={holiday.id} className="bg-slate-50 rounded-lg p-3 flex justify-between">
                             <div>
                               <span className="font-medium">{holiday.holiday_name}</span>
-                              <span className="text-xs text-slate-500 ml-2">({holiday.holiday_type})</span>
+                              <span className="text-xs text-muted-foreground ml-2">({holiday.holiday_type})</span>
                             </div>
                             <span className="capitalize text-sm">
                               {holiday.assigned_to === "alternate"
@@ -758,18 +759,18 @@ export default function AgreementUploadPage() {
                       <div className="bg-slate-50 rounded-lg p-3 space-y-1 text-sm">
                         {selectedOrder.exchange_rules.exchange_start_address && (
                           <div>
-                            <span className="text-slate-500">Pickup:</span>{" "}
+                            <span className="text-muted-foreground">Pickup:</span>{" "}
                             {selectedOrder.exchange_rules.exchange_start_address}
                           </div>
                         )}
                         {selectedOrder.exchange_rules.exchange_end_address && (
                           <div>
-                            <span className="text-slate-500">Dropoff:</span>{" "}
+                            <span className="text-muted-foreground">Dropoff:</span>{" "}
                             {selectedOrder.exchange_rules.exchange_end_address}
                           </div>
                         )}
                         {selectedOrder.exchange_rules.curbside_exchange && (
-                          <div className="text-slate-500">Curbside exchange required</div>
+                          <div className="text-muted-foreground">Curbside exchange required</div>
                         )}
                       </div>
                     </div>

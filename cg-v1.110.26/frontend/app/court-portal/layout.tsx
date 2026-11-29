@@ -39,14 +39,26 @@ interface CourtProfessional {
   mfa_enabled: boolean;
 }
 
+/** The court access grant currently in focus (set when a case is opened). */
+export interface ActiveGrant {
+  case_id: string;
+  id?: string;
+  professional_id?: string;
+  case_name?: string;
+  case_number?: string;
+  role?: string;
+  status?: string;
+  days_remaining?: number;
+}
+
 interface CourtAuthContextType {
   professional: CourtProfessional | null;
-  activeGrant: any | null;
+  activeGrant: ActiveGrant | null;
   isLoading: boolean;
   token: string | null;
   login: (email: string, accessCode: string) => Promise<void>;
   logout: () => void;
-  setActiveGrant: (grant: any) => void;
+  setActiveGrant: (grant: ActiveGrant | null) => void;
 }
 
 const CourtAuthContext = createContext<CourtAuthContextType | null>(null);
@@ -61,12 +73,12 @@ export function useCourtAuth() {
 
 // Role display info
 const ROLE_INFO: Record<string, { icon: React.ReactNode; label: string; variant: 'default' | 'secondary' | 'success' | 'warning' }> = {
-  court_clerk: { icon: <FileCheck className="h-3.5 w-3.5" />, label: "Court Clerk", variant: "default" },
-  gal: { icon: <Shield className="h-3.5 w-3.5" />, label: "Guardian ad Litem", variant: "secondary" },
-  attorney_petitioner: { icon: <Scale className="h-3.5 w-3.5" />, label: "Attorney (Petitioner)", variant: "success" },
-  attorney_respondent: { icon: <Scale className="h-3.5 w-3.5" />, label: "Attorney (Respondent)", variant: "success" },
-  mediator: { icon: <Bot className="h-3.5 w-3.5" />, label: "Mediator", variant: "warning" },
-  judge: { icon: <Scale className="h-3.5 w-3.5" />, label: "Judge", variant: "default" },
+  court_clerk: { icon: <FileCheck className="h-3.5 w-3.5" aria-hidden="true" />, label: "Court Clerk", variant: "default" },
+  gal: { icon: <Shield className="h-3.5 w-3.5" aria-hidden="true" />, label: "Guardian ad Litem", variant: "secondary" },
+  attorney_petitioner: { icon: <Scale className="h-3.5 w-3.5" aria-hidden="true" />, label: "Attorney (Petitioner)", variant: "success" },
+  attorney_respondent: { icon: <Scale className="h-3.5 w-3.5" aria-hidden="true" />, label: "Attorney (Respondent)", variant: "success" },
+  mediator: { icon: <Bot className="h-3.5 w-3.5" aria-hidden="true" />, label: "Mediator", variant: "warning" },
+  judge: { icon: <Scale className="h-3.5 w-3.5" aria-hidden="true" />, label: "Judge", variant: "default" },
 };
 
 export default function CourtPortalLayout({
@@ -76,25 +88,30 @@ export default function CourtPortalLayout({
 }) {
   const pathname = usePathname();
   const [professional, setProfessional] = useState<CourtProfessional | null>(null);
-  const [activeGrant, setActiveGrant] = useState<any | null>(null);
+  const [activeGrant, setActiveGrant] = useState<ActiveGrant | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [token, setToken] = useState<string | null>(null);
 
+  /* eslint-disable react-hooks/set-state-in-effect -- the stored session lives in localStorage,
+     which only exists in the browser, so it has to be read after hydration rather than during render. */
   useEffect(() => {
     // Check for stored session
     const storedToken = localStorage.getItem("court_token");
     const stored = localStorage.getItem("court_professional");
     if (storedToken && stored) {
       try {
+        // Parse first so a corrupt profile doesn't leave a token without a professional.
+        const parsed: CourtProfessional = JSON.parse(stored);
         setToken(storedToken);
-        setProfessional(JSON.parse(stored));
-      } catch (e) {
+        setProfessional(parsed);
+      } catch {
         localStorage.removeItem("court_professional");
         localStorage.removeItem("court_token");
       }
     }
     setIsLoading(false);
   }, []);
+  /* eslint-enable react-hooks/set-state-in-effect */
 
   const login = async (email: string, accessCode: string) => {
     // Call the real backend API
@@ -106,7 +123,7 @@ export default function CourtPortalLayout({
 
     if (!response.ok) {
       const error = await response.json();
-      throw new Error(error.detail || "Login failed");
+      throw new Error(error.detail || "We couldn't sign you in. Check your email and access code, then try again.");
     }
 
     const data = await response.json();
@@ -146,13 +163,13 @@ export default function CourtPortalLayout({
     >
       <div className="min-h-screen bg-background">
         {/* Header - Professional dark for court context */}
-        <header className="bg-[var(--portal-primary-hover)] text-white shadow-lg">
+        <header className="bg-[var(--portal-primary-hover)] text-white shadow-sm">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-4">
                 <Link href="/court-portal" className="flex items-center gap-3">
                   <div className="p-1.5 bg-[var(--portal-primary)] rounded-lg">
-                    <Scale className="h-5 w-5" />
+                    <Scale className="h-5 w-5" aria-hidden="true" />
                   </div>
                   <div>
                     <span className="text-lg font-bold tracking-tight">MediatorMode</span>
@@ -178,7 +195,7 @@ export default function CourtPortalLayout({
                     size="sm"
                     className="text-white/70 hover:text-white hover:bg-[var(--portal-primary)]"
                   >
-                    <LogOut className="h-4 w-4 sm:mr-2" />
+                    <LogOut className="h-4 w-4 sm:mr-2" aria-hidden="true" />
                     <span className="hidden sm:inline">Sign Out</span>
                   </Button>
                 </div>
@@ -198,7 +215,7 @@ export default function CourtPortalLayout({
             <div className="max-w-7xl mx-auto px-4 sm:px-6 py-2">
               <div className="flex items-center justify-between text-sm">
                 <div className="flex items-center gap-3">
-                  <FolderOpen className="h-4 w-4 text-[var(--portal-primary)]" />
+                  <FolderOpen className="h-4 w-4 text-[var(--portal-primary)]" aria-hidden="true" />
                   <span className="font-medium text-[var(--portal-text-heading)]">
                     Active Case: {activeGrant.case_name || activeGrant.case_id}
                   </span>
@@ -209,7 +226,7 @@ export default function CourtPortalLayout({
                   )}
                 </div>
                 <div className="flex items-center gap-1.5 text-[var(--portal-primary)]">
-                  <Clock className="h-3.5 w-3.5" />
+                  <Clock className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>{activeGrant.days_remaining} days remaining</span>
                 </div>
               </div>
@@ -227,7 +244,7 @@ export default function CourtPortalLayout({
           <div className="max-w-7xl mx-auto px-4 sm:px-6 py-4">
             <div className="flex flex-col sm:flex-row items-center justify-between gap-2 text-sm text-muted-foreground">
               <div className="flex items-center gap-2">
-                <Shield className="h-4 w-4" />
+                <Shield className="h-4 w-4" aria-hidden="true" />
                 <span>MediatorMode by CommonGround</span>
               </div>
               <div className="flex items-center gap-4 text-xs">
@@ -253,7 +270,7 @@ export default function CourtPortalLayout({
 }
 
 // Enhanced Court Navigation Component
-function CourtNavigation({ pathname, activeGrant }: { pathname: string; activeGrant: any }) {
+function CourtNavigation({ pathname, activeGrant }: { pathname: string; activeGrant: ActiveGrant | null }) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   // Navigation items with categories
@@ -261,13 +278,13 @@ function CourtNavigation({ pathname, activeGrant }: { pathname: string; activeGr
     {
       href: "/court-portal/dashboard",
       label: "Dashboard",
-      icon: <LayoutDashboard className="h-4 w-4" />,
+      icon: <LayoutDashboard className="h-4 w-4" aria-hidden="true" />,
       description: "Overview & quick stats",
     },
     {
       href: "/court-portal/cases",
       label: "Cases",
-      icon: <FolderOpen className="h-4 w-4" />,
+      icon: <FolderOpen className="h-4 w-4" aria-hidden="true" />,
       description: "Manage assigned cases",
     },
   ];
@@ -276,14 +293,14 @@ function CourtNavigation({ pathname, activeGrant }: { pathname: string; activeGr
     {
       href: "/court-portal/forms-queue",
       label: "Form Queue",
-      icon: <FileText className="h-4 w-4" />,
+      icon: <FileText className="h-4 w-4" aria-hidden="true" />,
       description: "Forms pending review",
       badge: "3", // This would be dynamic
     },
     {
       href: "/court-portal/calendar",
       label: "Calendar",
-      icon: <Calendar className="h-4 w-4" />,
+      icon: <Calendar className="h-4 w-4" aria-hidden="true" />,
       description: "Hearings & events",
     },
   ];
@@ -292,7 +309,7 @@ function CourtNavigation({ pathname, activeGrant }: { pathname: string; activeGr
     {
       href: "/court-portal/aria",
       label: "ARIA",
-      icon: <Bot className="h-4 w-4" />,
+      icon: <Bot className="h-4 w-4" aria-hidden="true" />,
       description: "AI Assistant",
     },
   ];
@@ -302,32 +319,32 @@ function CourtNavigation({ pathname, activeGrant }: { pathname: string; activeGr
     {
       href: `/court-portal/cases/${activeGrant.case_id}`,
       label: "Overview",
-      icon: <FolderOpen className="h-4 w-4" />,
+      icon: <FolderOpen className="h-4 w-4" aria-hidden="true" />,
     },
     {
       href: `/court-portal/cases/${activeGrant.case_id}/forms`,
       label: "Forms",
-      icon: <FileText className="h-4 w-4" />,
+      icon: <FileText className="h-4 w-4" aria-hidden="true" />,
     },
     {
       href: `/court-portal/cases/${activeGrant.case_id}/events`,
       label: "Hearings",
-      icon: <Gavel className="h-4 w-4" />,
+      icon: <Gavel className="h-4 w-4" aria-hidden="true" />,
     },
     {
       href: `/court-portal/cases/${activeGrant.case_id}/messages`,
       label: "Messages",
-      icon: <Users className="h-4 w-4" />,
+      icon: <Users className="h-4 w-4" aria-hidden="true" />,
     },
     {
       href: `/court-portal/cases/${activeGrant.case_id}/agreement`,
       label: "Agreement",
-      icon: <FileCheck className="h-4 w-4" />,
+      icon: <FileCheck className="h-4 w-4" aria-hidden="true" />,
     },
     {
       href: `/court-portal/cases/${activeGrant.case_id}/reports`,
       label: "Reports",
-      icon: <BarChart3 className="h-4 w-4" />,
+      icon: <BarChart3 className="h-4 w-4" aria-hidden="true" />,
     },
   ] : [];
 
@@ -395,8 +412,8 @@ function CourtNavigation({ pathname, activeGrant }: { pathname: string; activeGr
                 size="sm"
                 className="text-muted-foreground hover:text-foreground relative"
               >
-                <Bell className="h-4 w-4" />
-                <span className="absolute -top-1 -right-1 h-4 w-4 bg-cg-error rounded-full text-[10px] text-white flex items-center justify-center">
+                <Bell className="h-4 w-4" aria-hidden="true" />
+                <span className="absolute -top-1 -right-1 h-4 w-4 bg-cg-error rounded-full text-xs text-white flex items-center justify-center">
                   2
                 </span>
               </Button>
@@ -439,7 +456,7 @@ function CourtNavigation({ pathname, activeGrant }: { pathname: string; activeGr
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
             className="flex items-center gap-2"
           >
-            {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+            {mobileMenuOpen ? <X className="h-5 w-5" aria-hidden="true" /> : <Menu className="h-5 w-5" aria-hidden="true" />}
             <span>Menu</span>
           </Button>
 
@@ -450,8 +467,8 @@ function CourtNavigation({ pathname, activeGrant }: { pathname: string; activeGr
 
           {/* Notifications */}
           <Button variant="ghost" size="sm" className="relative">
-            <Bell className="h-4 w-4" />
-            <span className="absolute -top-1 -right-1 h-4 w-4 bg-cg-error rounded-full text-[10px] text-white flex items-center justify-center">
+            <Bell className="h-4 w-4" aria-hidden="true" />
+            <span className="absolute -top-1 -right-1 h-4 w-4 bg-cg-error rounded-full text-xs text-white flex items-center justify-center">
               2
             </span>
           </Button>
@@ -578,7 +595,7 @@ function NavLink({
       {icon}
       {children}
       {badge && (
-        <span className="ml-1 px-1.5 py-0.5 text-[10px] font-semibold bg-cg-error text-white rounded-full">
+        <span className="ml-1 px-1.5 py-0.5 text-xs font-semibold bg-cg-error text-white rounded-full">
           {badge}
         </span>
       )}
@@ -619,7 +636,7 @@ function MobileNavLink({
         {children}
       </span>
       {badge && (
-        <span className="px-1.5 py-0.5 text-[10px] font-semibold bg-cg-error text-white rounded-full">
+        <span className="px-1.5 py-0.5 text-xs font-semibold bg-cg-error text-white rounded-full">
           {badge}
         </span>
       )}

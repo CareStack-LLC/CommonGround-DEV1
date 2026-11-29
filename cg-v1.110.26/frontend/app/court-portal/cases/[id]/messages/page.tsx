@@ -38,6 +38,18 @@ interface CourtMessage {
   is_urgent?: boolean;
 }
 
+// Shape of /court/messages/case/{id} items used below.
+interface CourtMessageApi {
+  id: string;
+  sent_by_name?: string | null;
+  subject: string;
+  content: string;
+  sent_at: string;
+  petitioner_read_at?: string | null;
+  respondent_read_at?: string | null;
+  is_urgent?: boolean;
+}
+
 export default function MessagesPage() {
   const params = useParams();
   const router = useRouter();
@@ -64,15 +76,8 @@ export default function MessagesPage() {
     }
   }, [professional, isLoading, router]);
 
-  useEffect(() => {
-    if (professional && caseId) {
-      loadAllMessages();
-    }
-  }, [professional, caseId]);
-
   const loadAllMessages = async () => {
     try {
-      setIsLoadingMessages(true);
 
       // Load parent-to-parent messages
       const parentResponse = await fetch(`${API_BASE}/court/parent-messages/${caseId}`, {
@@ -90,7 +95,7 @@ export default function MessagesPage() {
       if (courtResponse.ok) {
         const courtData = await courtResponse.json();
         // Transform API response to match our interface
-        const transformed = courtData.map((msg: any) => ({
+        const transformed = courtData.map((msg: CourtMessageApi) => ({
           id: msg.id,
           from: msg.sent_by_name || `Court Official`,
           subject: msg.subject,
@@ -112,10 +117,17 @@ export default function MessagesPage() {
     }
   };
 
+  useEffect(() => {
+    if (professional && caseId) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- fetch-on-mount; the loader only sets state after its first await
+      loadAllMessages();
+    }
+  }, [professional, caseId]);
+
   if (isLoading || !professional) {
     return (
       <div className="flex items-center justify-center h-64">
-        <div className="text-slate-500">Loading...</div>
+        <div role="status" className="text-muted-foreground">Loading messages…</div>
       </div>
     );
   }
@@ -163,7 +175,7 @@ export default function MessagesPage() {
         setMessageContent("");
         setIsUrgent(false);
       } else {
-        console.error("Failed to send court message");
+        console.error("We couldn't send court message. Try again.");
       }
     } catch (err) {
       console.error("Failed to send court message:", err);
@@ -180,7 +192,7 @@ export default function MessagesPage() {
   });
 
   const getToxicityColor = (score: number | null) => {
-    if (score === null) return "bg-gray-100 text-gray-700";
+    if (score === null) return "bg-muted text-foreground";
     if (score < 0.3) return "bg-cg-sage-subtle text-cg-sage-dark";
     if (score < 0.6) return "bg-cg-amber-subtle text-cg-amber-dark";
     return "bg-cg-error-subtle text-cg-error-dark";
@@ -199,7 +211,7 @@ export default function MessagesPage() {
           <div className="flex items-center space-x-3">
             <Link
               href={`/court-portal/cases/${params.id}`}
-              className="text-slate-500 hover:text-slate-700"
+              className="text-muted-foreground hover:text-slate-700"
             >
               ← Back to Case
             </Link>
@@ -242,7 +254,8 @@ export default function MessagesPage() {
           <div className="flex items-center space-x-4">
             <div className="flex-1 max-w-md">
               <Input
-                placeholder="Search messages..."
+                aria-label="Search messages"
+                placeholder="Search messages"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
               />
@@ -259,17 +272,17 @@ export default function MessagesPage() {
           </div>
 
           {/* ARIA Stats */}
-          <div className="grid grid-cols-4 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
             <Card>
               <CardContent className="p-4 text-center">
                 <div className="text-2xl font-bold text-slate-900">{messages.length}</div>
-                <div className="text-xs text-slate-500">Total Messages</div>
+                <div className="text-xs text-muted-foreground">Total Messages</div>
               </CardContent>
             </Card>
             <Card>
               <CardContent className="p-4 text-center">
                 <div className="text-2xl font-bold text-cg-error">{messages.filter(m => m.was_flagged).length}</div>
-                <div className="text-xs text-slate-500">ARIA Flagged</div>
+                <div className="text-xs text-muted-foreground">ARIA Flagged</div>
               </CardContent>
             </Card>
             <Card>
@@ -277,7 +290,7 @@ export default function MessagesPage() {
                 <div className="text-2xl font-bold text-cg-sage-dark">
                   {messages.filter(m => m.was_flagged && m.suggestion_accepted).length}
                 </div>
-                <div className="text-xs text-slate-500">Suggestions Accepted</div>
+                <div className="text-xs text-muted-foreground">Suggestions Accepted</div>
               </CardContent>
             </Card>
             <Card>
@@ -285,7 +298,7 @@ export default function MessagesPage() {
                 <div className="text-2xl font-bold text-cg-amber-dark">
                   {messages.filter(m => m.was_flagged && !m.suggestion_accepted).length}
                 </div>
-                <div className="text-xs text-slate-500">Sent Anyway</div>
+                <div className="text-xs text-muted-foreground">Sent Anyway</div>
               </CardContent>
             </Card>
           </div>
@@ -304,7 +317,7 @@ export default function MessagesPage() {
                   <div className="animate-spin rounded-full h-8 w-8 border-2 border-cg-slate border-t-transparent" />
                 </div>
               ) : sortedMessages.length === 0 ? (
-                <div className="text-center py-8 text-slate-500">
+                <div className="text-center py-8 text-muted-foreground">
                   <span className="text-4xl">💬</span>
                   <p className="mt-4">No messages found</p>
                 </div>
@@ -334,7 +347,7 @@ export default function MessagesPage() {
                             ARIA: {(msg.aria_score * 100).toFixed(0)}%
                           </span>
                         )}
-                        <span className="text-xs text-slate-500">
+                        <span className="text-xs text-muted-foreground">
                           {new Date(msg.sent_at).toLocaleString()}
                         </span>
                       </div>
@@ -357,7 +370,7 @@ export default function MessagesPage() {
                           )}
                         </div>
                         <div className="text-sm space-y-1">
-                          <div className="text-slate-500">
+                          <div className="text-muted-foreground">
                             <span className="font-medium">Original:</span>{" "}
                             <span className="line-through">{msg.original_content}</span>
                           </div>
@@ -398,19 +411,19 @@ export default function MessagesPage() {
               </CardHeader>
               <CardContent className="space-y-4">
                 <div className="space-y-2">
-                  <Label>Subject</Label>
-                  <Input aria-label="Subject"
+                  <Label htmlFor="cp-cases-messages-subject">Subject</Label>
+                  <Input id="cp-cases-messages-subject"
                     value={subject}
                     onChange={(e) => setSubject(e.target.value)}
                     placeholder="e.g., Document Request"
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label>Message</Label>
-                  <textarea aria-label="Message"
+                  <Label htmlFor="cp-cases-messages-message">Message</Label>
+                  <textarea id="cp-cases-messages-message"
                     value={messageContent}
                     onChange={(e) => setMessageContent(e.target.value)}
-                    placeholder="Enter your message to both parents..."
+                    placeholder="Enter your message to both parents"
                     className="w-full min-h-[120px] p-3 border rounded-lg resize-none focus:outline-none focus:ring-2 focus:ring-cg-slate"
                   />
                 </div>
@@ -436,7 +449,7 @@ export default function MessagesPage() {
             </CardHeader>
             <CardContent>
               {courtMessages.length === 0 ? (
-                <div className="text-center py-8 text-slate-500">
+                <div className="text-center py-8 text-muted-foreground">
                   <span className="text-4xl">📬</span>
                   <p className="mt-4">No court messages sent</p>
                 </div>
@@ -447,16 +460,16 @@ export default function MessagesPage() {
                       <div className="flex items-start justify-between mb-2">
                         <div>
                           <div className="font-medium text-slate-900">{msg.subject}</div>
-                          <div className="text-sm text-slate-500">From: {msg.from}</div>
+                          <div className="text-sm text-muted-foreground">From: {msg.from}</div>
                         </div>
-                        <span className="text-xs text-slate-500">
+                        <span className="text-xs text-muted-foreground">
                           {new Date(msg.sent_at).toLocaleString()}
                         </span>
                       </div>
                       <p className="text-slate-700 mt-2">{msg.content}</p>
                       <div className="mt-3 pt-3 border-t flex items-center justify-between">
                         <div className="flex space-x-2 text-xs">
-                          <span className="text-slate-500">Read by:</span>
+                          <span className="text-muted-foreground">Read by:</span>
                           {msg.read_by.includes("petitioner") && (
                             <span className="px-1.5 py-0.5 bg-cg-sage-subtle text-cg-sage-dark rounded">Petitioner</span>
                           )}

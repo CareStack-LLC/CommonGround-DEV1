@@ -57,18 +57,18 @@ interface EventTemplate {
 }
 
 const TEMPLATE_ICONS: Record<string, React.ReactNode> = {
-  "gavel": <Gavel className="h-5 w-5" />,
-  "edit": <FileText className="h-5 w-5" />,
-  "users": <Users className="h-5 w-5" />,
-  "clipboard": <ClipboardCheck className="h-5 w-5" />,
-  "handshake": <Users className="h-5 w-5" />,
-  "search": <Search className="h-5 w-5" />,
-  "file-text": <FileText className="h-5 w-5" />,
-  "clock": <Clock className="h-5 w-5" />,
-  "book": <Book className="h-5 w-5" />,
-  "user-check": <UserCheck className="h-5 w-5" />,
-  "clipboard-check": <ClipboardCheck className="h-5 w-5" />,
-  "calendar": <Calendar className="h-5 w-5" />,
+  "gavel": <Gavel className="h-5 w-5" aria-hidden="true" />,
+  "edit": <FileText className="h-5 w-5" aria-hidden="true" />,
+  "users": <Users className="h-5 w-5" aria-hidden="true" />,
+  "clipboard": <ClipboardCheck className="h-5 w-5" aria-hidden="true" />,
+  "handshake": <Users className="h-5 w-5" aria-hidden="true" />,
+  "search": <Search className="h-5 w-5" aria-hidden="true" />,
+  "file-text": <FileText className="h-5 w-5" aria-hidden="true" />,
+  "clock": <Clock className="h-5 w-5" aria-hidden="true" />,
+  "book": <Book className="h-5 w-5" aria-hidden="true" />,
+  "user-check": <UserCheck className="h-5 w-5" aria-hidden="true" />,
+  "clipboard-check": <ClipboardCheck className="h-5 w-5" aria-hidden="true" />,
+  "calendar": <Calendar className="h-5 w-5" aria-hidden="true" />,
 };
 
 const TEMPLATE_COLORS: Record<string, string> = {
@@ -78,8 +78,8 @@ const TEMPLATE_COLORS: Record<string, string> = {
   "blue": "bg-cg-slate-subtle text-cg-slate-dark border-cg-slate-subtle",
   "purple": "bg-cg-slate-subtle text-cg-slate-dark border-cg-slate-subtle",
   "amber": "bg-cg-amber-subtle text-cg-amber-dark border-cg-amber-subtle",
-  "gray": "bg-gray-100 text-gray-700 border-gray-200",
-  "teal": "bg-teal-100 text-teal-700 border-teal-200",
+  "gray": "bg-muted text-foreground border-border",
+  "teal": "bg-cg-sage-subtle text-cg-sage-dark border-border",
   "indigo": "bg-cg-slate-subtle text-cg-slate-dark border-cg-slate-subtle",
 };
 
@@ -123,13 +123,6 @@ export default function EventsPage() {
     }
   }, [professional, isLoading, router]);
 
-  useEffect(() => {
-    if (professional && caseId) {
-      loadEvents();
-      loadTemplates();
-    }
-  }, [professional, caseId]);
-
   const loadTemplates = async () => {
     try {
       const response = await fetch(`${API_BASE}/court/templates/events`, {
@@ -158,8 +151,6 @@ export default function EventsPage() {
 
   const loadEvents = async () => {
     try {
-      setIsLoadingEvents(true);
-      setError(null);
       // MVP Demo mode: grant params are optional
       let queryParams = "include_past=true";
       if (activeGrant?.professional_id && activeGrant?.id) {
@@ -172,23 +163,30 @@ export default function EventsPage() {
         const data = await response.json();
         setEvents(data);
       } else {
-        setError("Failed to load events");
+        setError("We couldn't load events. Try again.");
       }
     } catch (err) {
-      setError("Failed to load events");
+      setError("We couldn't load events. Try again.");
     } finally {
       setIsLoadingEvents(false);
     }
   };
 
+  useEffect(() => {
+    if (professional && caseId) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- fetch-on-mount; the loader only sets state after its first await
+      loadEvents();
+      loadTemplates();
+    }
+  }, [professional, caseId]);
+
   if (isLoading || !professional) {
     return (
       <div className="flex items-center justify-center h-64">
-        <div className="text-slate-500">Loading...</div>
+        <div role="status" className="text-muted-foreground">Loading court events…</div>
       </div>
     );
   }
-
 
   const handleCreate = async () => {
     if (!eventType || !title || !eventDate) return;
@@ -233,14 +231,14 @@ export default function EventsPage() {
         const errorData = await response.json();
         // Handle validation errors (422) which return an array of error objects
         if (Array.isArray(errorData.detail)) {
-          const messages = errorData.detail.map((err: any) => err.msg || err.message).join(", ");
-          setError(messages || "Validation error");
+          const messages = errorData.detail.map((err: { msg?: string; message?: string }) => err.msg || err.message).join(", ");
+          setError(messages || "Some event details aren't valid. Check the fields and try again.");
         } else {
-          setError(typeof errorData.detail === "string" ? errorData.detail : "Failed to create event");
+          setError(typeof errorData.detail === "string" ? errorData.detail : "We couldn't create event. Try again.");
         }
       }
     } catch (err) {
-      setError("Failed to create event");
+      setError("We couldn't create event. Try again.");
     } finally {
       setIsCreating(false);
     }
@@ -282,7 +280,7 @@ export default function EventsPage() {
       case "maybe":
         return <span className="px-2 py-0.5 bg-cg-amber-subtle text-cg-amber-dark rounded text-xs">? Maybe</span>;
       default:
-        return <span className="px-2 py-0.5 bg-gray-100 text-gray-600 rounded text-xs">No Response</span>;
+        return <span className="px-2 py-0.5 bg-muted text-muted-foreground rounded text-xs">No Response</span>;
     }
   };
 
@@ -304,7 +302,7 @@ export default function EventsPage() {
               href={`/court-portal/cases/${params.id}`}
               className="text-muted-foreground hover:text-foreground flex items-center gap-1"
             >
-              <ChevronLeft className="h-4 w-4" />
+              <ChevronLeft className="h-4 w-4" aria-hidden="true" />
               Back to Case
             </Link>
           </div>
@@ -315,11 +313,11 @@ export default function EventsPage() {
         </div>
         <div className="flex gap-2">
           <Button variant="outline" onClick={() => setShowTemplateSelector(true)}>
-            <Plus className="h-4 w-4 mr-2" />
+            <Plus className="h-4 w-4 mr-2" aria-hidden="true" />
             Use Template
           </Button>
           <Button onClick={() => setShowCreateForm(true)}>
-            <Calendar className="h-4 w-4 mr-2" />
+            <Calendar className="h-4 w-4 mr-2" aria-hidden="true" />
             Custom Event
           </Button>
         </div>
@@ -332,7 +330,7 @@ export default function EventsPage() {
             <div className="flex items-center justify-between">
               <div>
                 <CardTitle className="flex items-center gap-2">
-                  <FileText className="h-5 w-5 text-cg-slate" />
+                  <FileText className="h-5 w-5 text-cg-slate" aria-hidden="true" />
                   Quick Event Templates
                 </CardTitle>
                 <CardDescription>
@@ -340,7 +338,7 @@ export default function EventsPage() {
                 </CardDescription>
               </div>
               <Button aria-label="Close" variant="ghost" size="sm" onClick={() => setShowTemplateSelector(false)}>
-                <X className="h-4 w-4" />
+                <X className="h-4 w-4" aria-hidden="true" />
               </Button>
             </div>
           </CardHeader>
@@ -350,10 +348,10 @@ export default function EventsPage() {
                 <button
                   key={template.id}
                   onClick={() => applyTemplate(template)}
-                  className={`p-4 rounded-xl border-2 text-left transition-all hover:scale-[1.02] hover:shadow-md ${TEMPLATE_COLORS[template.color] || TEMPLATE_COLORS.indigo}`}
+                  className={`p-4 rounded-xl border-2 text-left transition-all hover:scale-[1.02] hover:border-cg-slate ${TEMPLATE_COLORS[template.color] || TEMPLATE_COLORS.indigo}`}
                 >
                   <div className="flex items-center gap-2 mb-2">
-                    {TEMPLATE_ICONS[template.icon] || <Calendar className="h-5 w-5" />}
+                    {TEMPLATE_ICONS[template.icon] || <Calendar className="h-5 w-5" aria-hidden="true" />}
                     <span className="font-medium text-sm">{template.name}</span>
                   </div>
                   <p className="text-xs opacity-75 line-clamp-2">{template.description}</p>
@@ -385,7 +383,7 @@ export default function EventsPage() {
 
       {/* Loading State */}
       {isLoadingEvents && (
-        <div className="text-center py-8 text-slate-500">
+        <div className="text-center py-8 text-muted-foreground">
           Loading events...
         </div>
       )}
@@ -430,7 +428,7 @@ export default function EventsPage() {
             {/* Event Type */}
             <div className="space-y-2">
               <Label>Event Type</Label>
-              <div className="grid grid-cols-3 gap-2">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                 {EVENT_TYPES.map((type) => (
                   <button
                     key={type.id}
@@ -451,24 +449,24 @@ export default function EventsPage() {
             {/* Title & Description */}
             <div className="grid md:grid-cols-3 gap-4">
               <div className="space-y-2">
-                <Label>Title</Label>
-                <Input aria-label="Title"
+                <Label htmlFor="cp-cases-events-title">Title</Label>
+                <Input id="cp-cases-events-title"
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
                   placeholder="e.g., Status Hearing"
                 />
               </div>
               <div className="space-y-2">
-                <Label>Date</Label>
-                <Input aria-label="Date"
+                <Label htmlFor="cp-cases-events-date">Date</Label>
+                <Input id="cp-cases-events-date"
                   type="date"
                   value={eventDate}
                   onChange={(e) => setEventDate(e.target.value)}
                 />
               </div>
               <div className="space-y-2">
-                <Label>Time</Label>
-                <Input aria-label="Time"
+                <Label htmlFor="cp-cases-events-time">Time</Label>
+                <Input id="cp-cases-events-time"
                   type="time"
                   value={startTime}
                   onChange={(e) => setStartTime(e.target.value)}
@@ -477,8 +475,8 @@ export default function EventsPage() {
             </div>
 
             <div className="space-y-2">
-              <Label>Description (optional)</Label>
-              <Input aria-label="Description (optional)"
+              <Label htmlFor="cp-cases-events-description">Description (optional)</Label>
+              <Input id="cp-cases-events-description"
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
                 placeholder="Brief description of the event"
@@ -487,16 +485,16 @@ export default function EventsPage() {
 
             <div className="grid md:grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label>Location (optional)</Label>
-                <Input aria-label="Location (optional)"
+                <Label htmlFor="cp-cases-events-location">Location (optional)</Label>
+                <Input id="cp-cases-events-location"
                   value={location}
                   onChange={(e) => setLocation(e.target.value)}
                   placeholder="e.g., Family Court Room 4B"
                 />
               </div>
               <div className="space-y-2">
-                <Label>Notes (optional)</Label>
-                <Input aria-label="Notes (optional)"
+                <Label htmlFor="cp-cases-events-notes">Notes (optional)</Label>
+                <Input id="cp-cases-events-notes"
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
                   placeholder="Any additional notes"
@@ -511,7 +509,7 @@ export default function EventsPage() {
                 id="is-mandatory"
                 checked={isMandatory}
                 onChange={(e) => setIsMandatory(e.target.checked)}
-                className="rounded border-gray-300"
+                className="rounded border-border"
               />
               <Label htmlFor="is-mandatory">This is a mandatory court event</Label>
             </div>
@@ -542,7 +540,7 @@ export default function EventsPage() {
         </CardHeader>
         <CardContent>
           {upcomingEvents.length === 0 ? (
-            <div className="text-center py-8 text-slate-500">
+            <div className="text-center py-8 text-muted-foreground">
               <span className="text-4xl">📅</span>
               <p className="mt-4">No upcoming events</p>
             </div>
@@ -564,7 +562,7 @@ export default function EventsPage() {
                           )}
                         </div>
                         {event.description && (
-                          <p className="text-sm text-slate-500">{event.description}</p>
+                          <p className="text-sm text-muted-foreground">{event.description}</p>
                         )}
                         <div className="flex items-center space-x-4 mt-2 text-sm">
                           <span className="text-slate-600">
@@ -572,7 +570,7 @@ export default function EventsPage() {
                             {event.start_time && ` at ${event.start_time.substring(0, 5)}`}
                           </span>
                           {event.location && (
-                            <span className="text-slate-500">
+                            <span className="text-muted-foreground">
                               📍 {event.location}
                             </span>
                           )}
@@ -580,19 +578,19 @@ export default function EventsPage() {
                       </div>
                     </div>
                     <div className="text-right space-y-2">
-                      <div className="text-xs text-slate-500">Parent RSVP</div>
+                      <div className="text-xs text-muted-foreground">Parent RSVP</div>
                       <div className="flex flex-col space-y-1">
                         <div className="flex items-center justify-end space-x-2">
-                          <span className="text-xs text-slate-500">Petitioner:</span>
+                          <span className="text-xs text-muted-foreground">Petitioner:</span>
                           {getRsvpBadge(event.petitioner_rsvp_status)}
                         </div>
                         <div className="flex items-center justify-end space-x-2">
-                          <span className="text-xs text-slate-500">Respondent:</span>
+                          <span className="text-xs text-muted-foreground">Respondent:</span>
                           {getRsvpBadge(event.respondent_rsvp_status)}
                         </div>
                       </div>
                       {(event.petitioner_rsvp_notes || event.respondent_rsvp_notes) && (
-                        <div className="text-xs text-slate-500 mt-1 space-y-1">
+                        <div className="text-xs text-muted-foreground mt-1 space-y-1">
                           {event.petitioner_rsvp_notes && (
                             <div className="text-left">
                               <span className="font-medium">P Note:</span> {event.petitioner_rsvp_notes}
@@ -629,7 +627,7 @@ export default function EventsPage() {
         </CardHeader>
         <CardContent>
           {pastEvents.length === 0 ? (
-            <div className="text-center py-8 text-slate-500">
+            <div className="text-center py-8 text-muted-foreground">
               <span className="text-4xl">📋</span>
               <p className="mt-4">No past events</p>
             </div>
@@ -645,7 +643,7 @@ export default function EventsPage() {
                       <span className="text-2xl opacity-50">{getEventIcon(event.event_type)}</span>
                       <div>
                         <h3 className="font-medium text-slate-700">{event.title}</h3>
-                        <div className="text-sm text-slate-500">
+                        <div className="text-sm text-muted-foreground">
                           {new Date(event.event_date).toLocaleDateString()}
                         </div>
                       </div>
@@ -653,11 +651,11 @@ export default function EventsPage() {
                     <div className="space-y-2">
                       <div className="flex flex-col space-y-1">
                         <div className="flex items-center justify-end space-x-2">
-                          <span className="text-xs text-slate-500">P:</span>
+                          <span className="text-xs text-muted-foreground">P:</span>
                           {getAttendanceBadge(event.petitioner_attended)}
                         </div>
                         <div className="flex items-center justify-end space-x-2">
-                          <span className="text-xs text-slate-500">R:</span>
+                          <span className="text-xs text-muted-foreground">R:</span>
                           {getAttendanceBadge(event.respondent_attended)}
                         </div>
                       </div>

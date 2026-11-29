@@ -26,7 +26,7 @@ interface CourtFormSubmission {
   form_type: string;
   status: string;
   submission_source: string;
-  form_data: Record<string, any>;
+  form_data: Record<string, unknown>;
   pdf_url?: string;
   aria_assisted: boolean;
   court_notes?: string;
@@ -77,16 +77,8 @@ function FormEditContent() {
     }
   }, [professional, isLoading, router]);
 
-  useEffect(() => {
-    if (professional && formId) {
-      loadFormAndCase();
-    }
-  }, [professional, formId]);
-
   const loadFormAndCase = async () => {
     try {
-      setIsLoadingData(true);
-      setError(null);
 
       const authToken = token || getCourtAuthToken();
       const headers: HeadersInit = authToken ? { Authorization: `Bearer ${authToken}` } : {};
@@ -98,7 +90,7 @@ function FormEditContent() {
       ]);
 
       if (!formRes.ok) {
-        throw new Error("Failed to load form");
+        throw new Error("We couldn't load form. Try again.");
       }
 
       const formData = await formRes.json();
@@ -121,13 +113,20 @@ function FormEditContent() {
       }
     } catch (err) {
       console.error("Failed to load data:", err);
-      setError("Failed to load form data");
+      setError("We couldn't load form data. Try again.");
     } finally {
       setIsLoadingData(false);
     }
   };
 
-  const handleSave = async (data: Record<string, any>) => {
+  useEffect(() => {
+    if (professional && formId) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- fetch-on-mount; the loader only sets state after its first await
+      loadFormAndCase();
+    }
+  }, [professional, formId]);
+
+  const handleSave = async (data: object) => {
     try {
       setIsSaving(true);
       setError(null);
@@ -144,7 +143,7 @@ function FormEditContent() {
 
       if (!response.ok) {
         const errData = await response.json().catch(() => ({}));
-        throw new Error(errData.detail || "Failed to save form");
+        throw new Error(errData.detail || "We couldn't save form. Try again.");
       }
 
       const updated = await response.json();
@@ -153,15 +152,15 @@ function FormEditContent() {
 
       // Clear success message after 3 seconds
       setTimeout(() => setSuccess(null), 3000);
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error("Failed to save form:", err);
-      setError(err.message || "Failed to save form");
+      setError((err instanceof Error && err.message) || "We couldn't save form. Try again.");
     } finally {
       setIsSaving(false);
     }
   };
 
-  const handleSubmit = async (data: Record<string, any>) => {
+  const handleSubmit = async (data: object) => {
     // For court portal, submit just saves and returns to form view
     await handleSave(data);
     router.push(`/court-portal/cases/${caseId}/forms/${formId}`);
@@ -202,11 +201,17 @@ function FormEditContent() {
   }
 
   const formInfo = FORM_LABELS[form.form_type];
-  const wizardCaseData = {
-    petitioner_name: caseData?.petitioner_name || form.form_data?.petitioner_name || "",
-    respondent_name: caseData?.respondent_name || form.form_data?.respondent_name || "",
-    case_number: caseData?.case_number || form.form_data?.case_number || "",
-    children: caseData?.children || form.form_data?.children || [],
+  const saved = form.form_data as {
+    petitioner_name?: string;
+    respondent_name?: string;
+    case_number?: string;
+    children?: FormWizardDisplayProps["caseData"]["children"];
+  } | undefined;
+  const wizardCaseData: FormWizardDisplayProps["caseData"] = {
+    petitioner_name: caseData?.petitioner_name || saved?.petitioner_name || "",
+    respondent_name: caseData?.respondent_name || saved?.respondent_name || "",
+    case_number: caseData?.case_number || saved?.case_number || "",
+    children: caseData?.children || saved?.children || [],
   };
 
   return (
@@ -215,7 +220,7 @@ function FormEditContent() {
       <div>
         <Link href={`/court-portal/cases/${caseId}/forms/${formId}`}>
           <Button variant="ghost" size="sm">
-            <ArrowLeft className="h-4 w-4 mr-2" />
+            <ArrowLeft className="h-4 w-4 mr-2" aria-hidden="true" />
             Back to Form
           </Button>
         </Link>
@@ -234,14 +239,14 @@ function FormEditContent() {
       {/* Messages */}
       {error && (
         <Alert variant="destructive">
-          <AlertCircle className="h-4 w-4" />
+          <AlertCircle className="h-4 w-4" aria-hidden="true" />
           <AlertDescription>{error}</AlertDescription>
         </Alert>
       )}
 
       {success && (
         <Alert className="bg-cg-sage-subtle border-cg-sage-subtle">
-          <AlertCircle className="h-4 w-4 text-cg-sage-dark" />
+          <AlertCircle className="h-4 w-4 text-cg-sage-dark" aria-hidden="true" />
           <AlertDescription className="text-cg-sage-dark">{success}</AlertDescription>
         </Alert>
       )}
@@ -264,7 +269,7 @@ function FormEditContent() {
 
 interface FormWizardDisplayProps {
   formType: string;
-  formData: Record<string, any>;
+  formData: Record<string, unknown>;
   caseData: {
     petitioner_name?: string;
     respondent_name?: string;
@@ -272,8 +277,8 @@ interface FormWizardDisplayProps {
     children?: { first_name: string; last_name: string; date_of_birth: string }[];
   };
   initialSection: number;
-  onSave: (data: Record<string, any>) => Promise<void>;
-  onSubmit: (data: Record<string, any>) => Promise<void>;
+  onSave: (data: object) => Promise<void>;
+  onSubmit: (data: object) => Promise<void>;
   isLoading: boolean;
 }
 
@@ -290,7 +295,7 @@ function FormWizardDisplay({
     case "FL-300":
       return (
         <FL300Wizard
-          initialData={formData}
+          initialData={formData as React.ComponentProps<typeof FL300Wizard>["initialData"]}
           caseData={caseData}
           onSave={onSave}
           onSubmit={onSubmit}
@@ -301,7 +306,7 @@ function FormWizardDisplay({
     case "FL-311":
       return (
         <FL311Wizard
-          initialData={formData}
+          initialData={formData as React.ComponentProps<typeof FL311Wizard>["initialData"]}
           caseData={caseData}
           onSave={onSave}
           onSubmit={onSubmit}
@@ -312,7 +317,7 @@ function FormWizardDisplay({
     case "FL-320":
       return (
         <FL320Wizard
-          initialData={formData}
+          initialData={formData as React.ComponentProps<typeof FL320Wizard>["initialData"]}
           caseData={caseData}
           onSave={onSave}
           onSubmit={onSubmit}
@@ -323,7 +328,7 @@ function FormWizardDisplay({
     case "FL-340":
       return (
         <FL340Wizard
-          initialData={formData}
+          initialData={formData as React.ComponentProps<typeof FL340Wizard>["initialData"]}
           caseData={caseData}
           onSave={onSave}
           onSubmit={onSubmit}
@@ -334,7 +339,7 @@ function FormWizardDisplay({
     case "FL-341":
       return (
         <FL341Wizard
-          initialData={formData}
+          initialData={formData as React.ComponentProps<typeof FL341Wizard>["initialData"]}
           caseData={caseData}
           onSave={onSave}
           onSubmit={onSubmit}
@@ -345,7 +350,7 @@ function FormWizardDisplay({
     case "FL-342":
       return (
         <FL342Wizard
-          initialData={formData}
+          initialData={formData as React.ComponentProps<typeof FL342Wizard>["initialData"]}
           caseData={caseData}
           onSave={onSave}
           onSubmit={onSubmit}
@@ -356,7 +361,7 @@ function FormWizardDisplay({
     default:
       return (
         <div className="p-8 text-center">
-          <AlertCircle className="h-12 w-12 text-cg-amber mx-auto mb-4" />
+          <AlertCircle className="h-12 w-12 text-cg-amber mx-auto mb-4" aria-hidden="true" />
           <h3 className="text-lg font-semibold">Unknown Form Type</h3>
           <p className="text-muted-foreground mt-2">
             No editor available for form type: {formType}
@@ -371,7 +376,7 @@ export default function CourtPortalFormEditPage() {
     <Suspense
       fallback={
         <div className="flex items-center justify-center h-64">
-          <Loader2 className="h-10 w-10 animate-spin text-cg-slate" />
+          <Loader2 className="h-10 w-10 animate-spin text-cg-slate" aria-hidden="true" />
         </div>
       }
     >

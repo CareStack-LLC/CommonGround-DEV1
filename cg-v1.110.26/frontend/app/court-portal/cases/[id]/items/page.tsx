@@ -95,16 +95,8 @@ export default function ItemsPage() {
     }
   }, [professional, isLoading, router]);
 
-  useEffect(() => {
-    if (professional && caseId) {
-      loadItemsData();
-    }
-  }, [professional, caseId]);
-
   const loadItemsData = async () => {
     try {
-      setIsLoadingData(true);
-      setError(null);
 
       const headers: HeadersInit = token ? { Authorization: `Bearer ${token}` } : {};
 
@@ -130,16 +122,23 @@ export default function ItemsPage() {
       }
     } catch (err) {
       console.error("Failed to load items data:", err);
-      setError("Failed to load items data");
+      setError("We couldn't load items data. Try again.");
     } finally {
       setIsLoadingData(false);
     }
   };
 
+  useEffect(() => {
+    if (professional && caseId) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- fetch-on-mount; the loader only sets state after its first await
+      loadItemsData();
+    }
+  }, [professional, caseId]);
+
   if (isLoading || !professional) {
     return (
       <div className="flex items-center justify-center h-64">
-        <div className="text-muted-foreground">Loading...</div>
+        <div role="status" className="text-muted-foreground">Loading case items…</div>
       </div>
     );
   }
@@ -175,7 +174,7 @@ export default function ItemsPage() {
       child_traveling: "bg-cg-sage-subtle text-cg-sage-dark",
     };
     return (
-      <span className={`px-2 py-1 text-xs font-medium rounded ${colors[location] || "bg-gray-100 text-gray-700"}`}>
+      <span className={`px-2 py-1 text-xs font-medium rounded ${colors[location] || "bg-muted text-foreground"}`}>
         {LOCATION_LABELS[location] || location}
       </span>
     );
@@ -190,7 +189,7 @@ export default function ItemsPage() {
       damaged: "bg-cg-error-subtle text-cg-error-dark",
     };
     return (
-      <span className={`px-2 py-1 text-xs font-medium rounded ${colors[condition] || "bg-gray-100 text-gray-700"}`}>
+      <span className={`px-2 py-1 text-xs font-medium rounded ${colors[condition] || "bg-muted text-foreground"}`}>
         {condition?.toUpperCase() || "N/A"}
       </span>
     );
@@ -229,7 +228,7 @@ export default function ItemsPage() {
             High-value item tracking and transfer history
           </p>
         </div>
-        <Button variant="outline" onClick={() => loadItemsData()}>
+        <Button variant="outline" onClick={() => { setIsLoadingData(true); setError(null); loadItemsData(); }}>
           Refresh Data
         </Button>
       </div>
@@ -296,7 +295,7 @@ export default function ItemsPage() {
               <CardContent className="p-4 text-center">
                 <div className="text-2xl font-bold text-foreground">{summary?.total_items || 0}</div>
                 <div className="text-xs text-muted-foreground flex items-center justify-center gap-1 mt-1">
-                  <Package className="h-3.5 w-3.5" />
+                  <Package className="h-3.5 w-3.5" aria-hidden="true" />
                   Total Items
                 </div>
               </CardContent>
@@ -311,7 +310,7 @@ export default function ItemsPage() {
               <CardContent className="p-4 text-center">
                 <div className="text-2xl font-bold text-cg-slate">{exchangesData?.total_transfers || 0}</div>
                 <div className="text-xs text-muted-foreground flex items-center justify-center gap-1 mt-1">
-                  <ArrowLeftRight className="h-3.5 w-3.5" />
+                  <ArrowLeftRight className="h-3.5 w-3.5" aria-hidden="true" />
                   Transfers
                 </div>
               </CardContent>
@@ -322,7 +321,7 @@ export default function ItemsPage() {
                   {disputedTransfers.length}
                 </div>
                 <div className="text-xs text-muted-foreground flex items-center justify-center gap-1 mt-1">
-                  <AlertTriangle className="h-3.5 w-3.5" />
+                  <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
                   Disputed
                 </div>
               </CardContent>
@@ -355,7 +354,7 @@ export default function ItemsPage() {
             <Card>
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
-                  <MapPin className="h-5 w-5 text-cg-slate" />
+                  <MapPin className="h-5 w-5 text-cg-slate" aria-hidden="true" />
                   Current Locations
                 </CardTitle>
                 <CardDescription>Where items are currently located</CardDescription>
@@ -380,7 +379,7 @@ export default function ItemsPage() {
             <Card className="border-destructive/30 bg-destructive/5">
               <CardHeader>
                 <CardTitle className="text-destructive flex items-center gap-2">
-                  <AlertTriangle className="h-5 w-5" />
+                  <AlertTriangle className="h-5 w-5" aria-hidden="true" />
                   Item Disputes
                 </CardTitle>
                 <CardDescription className="text-destructive/80">
@@ -423,7 +422,7 @@ export default function ItemsPage() {
           {(!summary || summary.total_items === 0) && (
             <Card className="bg-secondary/30">
               <CardContent className="py-12 text-center">
-                <Package className="h-12 w-12 mx-auto text-muted-foreground/50" />
+                <Package className="h-12 w-12 mx-auto text-muted-foreground/50" aria-hidden="true" />
                 <h3 className="mt-4 text-lg font-medium text-foreground">No Items Registered</h3>
                 <p className="mt-2 text-muted-foreground">
                   No high-value items have been registered in KidsCubbie for this case.
@@ -502,7 +501,7 @@ export default function ItemsPage() {
 
                         {item.photo_url && (
                           <div className="mt-3 pt-3 border-t flex items-center gap-2 text-sm text-muted-foreground">
-                            <Camera className="h-4 w-4" />
+                            <Camera className="h-4 w-4" aria-hidden="true" />
                             <a href={item.photo_url} target="_blank" rel="noopener noreferrer" className="text-cg-slate hover:underline">
                               View Photo
                             </a>
@@ -519,7 +518,7 @@ export default function ItemsPage() {
           {(!itemsData || itemsData.children.length === 0) && (
             <Card className="bg-secondary/30">
               <CardContent className="py-12 text-center">
-                <Package className="h-12 w-12 mx-auto text-muted-foreground/50" />
+                <Package className="h-12 w-12 mx-auto text-muted-foreground/50" aria-hidden="true" />
                 <h3 className="mt-4 text-lg font-medium text-foreground">No Items Found</h3>
                 <p className="mt-2 text-muted-foreground">
                   No children or items found for this case.
@@ -535,7 +534,7 @@ export default function ItemsPage() {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <ArrowLeftRight className="h-5 w-5 text-cg-slate" />
+              <ArrowLeftRight className="h-5 w-5 text-cg-slate" aria-hidden="true" />
               Transfer History
             </CardTitle>
             <CardDescription>Record of all item transfers between parents</CardDescription>
@@ -543,7 +542,7 @@ export default function ItemsPage() {
           <CardContent>
             {(!exchangesData || exchangesData.exchanges.length === 0) ? (
               <div className="text-center py-8 text-muted-foreground">
-                <ArrowLeftRight className="h-10 w-10 mx-auto text-muted-foreground/50" />
+                <ArrowLeftRight className="h-10 w-10 mx-auto text-muted-foreground/50" aria-hidden="true" />
                 <p className="mt-4">No item transfers recorded</p>
               </div>
             ) : (
@@ -564,7 +563,7 @@ export default function ItemsPage() {
                             )}
                           </div>
                           <div className="text-sm text-muted-foreground mt-0.5 flex items-center gap-1">
-                            <Calendar className="h-3.5 w-3.5" />
+                            <Calendar className="h-3.5 w-3.5" aria-hidden="true" />
                             {formatDate(transfer.exchange_date)}
                           </div>
                         </div>
@@ -572,7 +571,7 @@ export default function ItemsPage() {
                       <div className="text-right text-sm">
                         {transfer.condition_changed && (
                           <div className="flex items-center gap-2 mb-2">
-                            <AlertTriangle className="h-4 w-4 text-cg-warning" />
+                            <AlertTriangle className="h-4 w-4 text-cg-warning" aria-hidden="true" />
                             <span className="text-cg-warning">Condition Changed</span>
                           </div>
                         )}
@@ -614,7 +613,7 @@ export default function ItemsPage() {
 
                     {(transfer.photo_sent_url || transfer.photo_received_url) && (
                       <div className="mt-3 pt-3 border-t flex items-center gap-4 text-sm text-muted-foreground">
-                        <Camera className="h-4 w-4" />
+                        <Camera className="h-4 w-4" aria-hidden="true" />
                         {transfer.photo_sent_url && (
                           <a href={transfer.photo_sent_url} target="_blank" rel="noopener noreferrer" className="text-cg-slate hover:underline">
                             Photo (Sent)
@@ -640,7 +639,7 @@ export default function ItemsPage() {
         <Card>
           <CardHeader>
             <CardTitle className="text-destructive flex items-center gap-2">
-              <AlertTriangle className="h-5 w-5" />
+              <AlertTriangle className="h-5 w-5" aria-hidden="true" />
               Disputed Item Transfers
             </CardTitle>
             <CardDescription>
@@ -650,7 +649,7 @@ export default function ItemsPage() {
           <CardContent>
             {disputedTransfers.length === 0 ? (
               <div className="text-center py-8 text-muted-foreground">
-                <AlertTriangle className="h-10 w-10 mx-auto text-muted-foreground/50" />
+                <AlertTriangle className="h-10 w-10 mx-auto text-muted-foreground/50" aria-hidden="true" />
                 <p className="mt-4 text-lg font-medium text-foreground">No Disputes</p>
                 <p className="mt-1">No item disputes have been filed for this case.</p>
               </div>
@@ -667,7 +666,7 @@ export default function ItemsPage() {
                         <div>
                           <div className="font-medium text-foreground">{transfer.item_name}</div>
                           <div className="text-sm text-muted-foreground mt-0.5 flex items-center gap-1">
-                            <Calendar className="h-3.5 w-3.5" />
+                            <Calendar className="h-3.5 w-3.5" aria-hidden="true" />
                             {formatDate(transfer.exchange_date)}
                           </div>
                         </div>
@@ -696,7 +695,7 @@ export default function ItemsPage() {
                       )}
                     </div>
 
-                    <div className="mt-4 grid grid-cols-2 gap-4 text-sm">
+                    <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
                       <div>
                         <div className="text-muted-foreground">Sent By</div>
                         <div className="font-semibold">{transfer.sent_by}</div>
@@ -709,7 +708,7 @@ export default function ItemsPage() {
 
                     {(transfer.photo_sent_url || transfer.photo_received_url) && (
                       <div className="mt-3 pt-3 border-t flex items-center gap-4 text-sm">
-                        <Camera className="h-4 w-4 text-muted-foreground" />
+                        <Camera className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
                         <span className="font-medium">Evidence Photos:</span>
                         {transfer.photo_sent_url && (
                           <a href={transfer.photo_sent_url} target="_blank" rel="noopener noreferrer" className="text-cg-slate hover:underline">

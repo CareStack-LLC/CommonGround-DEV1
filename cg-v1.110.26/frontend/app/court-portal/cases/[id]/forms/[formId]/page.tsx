@@ -35,6 +35,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { sanitizeHtml } from "@/lib/sanitize";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { RequiredMark } from "@/components/court-forms/form-a11y";
 import { getCourtAuthToken } from "@/lib/court-api";
 
 // Import Summary components for rich form display
@@ -54,7 +56,7 @@ interface CourtFormSubmission {
   form_type: string;
   status: string;
   submission_source: string;
-  form_data: Record<string, any>;
+  form_data: Record<string, unknown>;
   pdf_url?: string;
   aria_assisted: boolean;
   court_notes?: string;
@@ -178,16 +180,8 @@ export default function CourtPortalFormDetailPage() {
     }
   }, [professional, isLoading, router]);
 
-  useEffect(() => {
-    if (professional && formId) {
-      loadForm();
-    }
-  }, [professional, formId]);
-
   const loadForm = async () => {
     try {
-      setIsLoadingData(true);
-      setError(null);
 
       const authToken = token || getCourtAuthToken();
       if (!authToken) {
@@ -207,17 +201,24 @@ export default function CourtPortalFormDetailPage() {
       }
 
       if (!response.ok) {
-        throw new Error("Failed to load form");
+        throw new Error("We couldn't load form. Try again.");
       }
 
       setForm(await response.json());
     } catch (err) {
       console.error("Failed to load form:", err);
-      setError("Failed to load form data");
+      setError("We couldn't load form data. Try again.");
     } finally {
       setIsLoadingData(false);
     }
   };
+
+  useEffect(() => {
+    if (professional && formId) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- fetch-on-mount; the loader only sets state after its first await
+      loadForm();
+    }
+  }, [professional, formId]);
 
   const handleApprove = async () => {
     try {
@@ -248,15 +249,15 @@ export default function CourtPortalFormDetailPage() {
 
       if (!response.ok) {
         const errorData = await response.json().catch(() => ({}));
-        throw new Error(errorData.detail || "Failed to approve form");
+        throw new Error(errorData.detail || "We couldn't approve form. Try again.");
       }
 
       setForm(await response.json());
       setSuccess("Form approved successfully");
       setShowApproveModal(false);
       setCourtNotes("");
-    } catch (err: any) {
-      setError(err.message || "Failed to approve form");
+    } catch (err: unknown) {
+      setError((err instanceof Error && err.message) || "We couldn't approve form. Try again.");
     } finally {
       setIsSubmitting(false);
     }
@@ -296,15 +297,15 @@ export default function CourtPortalFormDetailPage() {
 
       if (!response.ok) {
         const errorData = await response.json().catch(() => ({}));
-        throw new Error(errorData.detail || "Failed to reject form");
+        throw new Error(errorData.detail || "We couldn't reject form. Try again.");
       }
 
       setForm(await response.json());
       setSuccess("Form rejected");
       setShowRejectModal(false);
       setRejectReason("");
-    } catch (err: any) {
-      setError(err.message || "Failed to reject form");
+    } catch (err: unknown) {
+      setError((err instanceof Error && err.message) || "We couldn't reject form. Try again.");
     } finally {
       setIsSubmitting(false);
     }
@@ -353,7 +354,7 @@ export default function CourtPortalFormDetailPage() {
 
       if (!resubmitResponse.ok) {
         const errorData = await resubmitResponse.json().catch(() => ({}));
-        throw new Error(errorData.detail || "Failed to request resubmission");
+        throw new Error(errorData.detail || "We couldn't request resubmission. Try again.");
       }
 
       // Then, allow parent edits for the selected sections
@@ -377,7 +378,7 @@ export default function CourtPortalFormDetailPage() {
 
       if (!allowEditsResponse.ok) {
         const errorData = await allowEditsResponse.json().catch(() => ({}));
-        throw new Error(errorData.detail || "Failed to enable parent edits");
+        throw new Error(errorData.detail || "We couldn't enable parent edits. Try again.");
       }
 
       setForm(await allowEditsResponse.json());
@@ -386,8 +387,8 @@ export default function CourtPortalFormDetailPage() {
       setResubmitIssues("");
       setCourtNotes("");
       setSelectedSections([]);
-    } catch (err: any) {
-      setError(err.message || "Failed to request resubmission");
+    } catch (err: unknown) {
+      setError((err instanceof Error && err.message) || "We couldn't request resubmission. Try again.");
     } finally {
       setIsSubmitting(false);
     }
@@ -431,7 +432,7 @@ export default function CourtPortalFormDetailPage() {
 
       if (!response.ok) {
         const errorData = await response.json().catch(() => ({}));
-        throw new Error(errorData.detail || "Failed to mark as served");
+        throw new Error(errorData.detail || "We couldn't mark as served. Try again.");
       }
 
       setForm(await response.json());
@@ -440,8 +441,8 @@ export default function CourtPortalFormDetailPage() {
       setServiceType("electronic");
       setServedDate("");
       setCourtNotes("");
-    } catch (err: any) {
-      setError(err.message || "Failed to mark as served");
+    } catch (err: unknown) {
+      setError((err instanceof Error && err.message) || "We couldn't mark as served. Try again.");
     } finally {
       setIsSubmitting(false);
     }
@@ -480,13 +481,13 @@ export default function CourtPortalFormDetailPage() {
 
       if (!response.ok) {
         const errorData = await response.json().catch(() => ({}));
-        throw new Error(errorData.detail || "Failed to revoke edit permission");
+        throw new Error(errorData.detail || "We couldn't revoke edit permission. Try again.");
       }
 
       setForm(await response.json());
       setSuccess("Edit permission revoked");
-    } catch (err: any) {
-      setError(err.message || "Failed to revoke edit permission");
+    } catch (err: unknown) {
+      setError((err instanceof Error && err.message) || "We couldn't revoke edit permission. Try again.");
     } finally {
       setIsSubmitting(false);
     }
@@ -518,7 +519,7 @@ export default function CourtPortalFormDetailPage() {
     const statusConfig = STATUS_CONFIG[form.status] || STATUS_CONFIG.draft;
 
     // Format form data for display
-    const formatValue = (value: any): string => {
+    const formatValue = (value: unknown): string => {
       if (value === null || value === undefined) return "Not provided";
       if (typeof value === "boolean") return value ? "Yes" : "No";
       if (Array.isArray(value)) {
@@ -831,7 +832,7 @@ export default function CourtPortalFormDetailPage() {
       <div>
         <Link href={`/court-portal/cases/${caseId}/forms`}>
           <Button variant="ghost" size="sm">
-            <ArrowLeft className="h-4 w-4 mr-2" />
+            <ArrowLeft className="h-4 w-4 mr-2" aria-hidden="true" />
             Back to Forms
           </Button>
         </Link>
@@ -843,7 +844,7 @@ export default function CourtPortalFormDetailPage() {
           <div className="flex items-center gap-3">
             <h1 className="text-2xl font-bold text-foreground">{form.form_type}</h1>
             <Badge variant={statusConfig.variant} className="flex items-center gap-1">
-              <StatusIcon className="h-3 w-3" />
+              <StatusIcon className="h-3 w-3" aria-hidden="true" />
               {statusConfig.label}
             </Badge>
           </div>
@@ -861,7 +862,7 @@ export default function CourtPortalFormDetailPage() {
                 className="text-cg-amber-dark hover:bg-cg-amber-subtle border-cg-amber-subtle"
                 onClick={() => setShowResubmitModal(true)}
               >
-                <Edit className="h-4 w-4 mr-2" />
+                <Edit className="h-4 w-4 mr-2" aria-hidden="true" />
                 Request Changes
               </Button>
               <Button
@@ -869,11 +870,11 @@ export default function CourtPortalFormDetailPage() {
                 className="text-cg-error hover:bg-cg-error-subtle"
                 onClick={() => setShowRejectModal(true)}
               >
-                <XCircle className="h-4 w-4 mr-2" />
+                <XCircle className="h-4 w-4 mr-2" aria-hidden="true" />
                 Reject
               </Button>
               <Button onClick={() => setShowApproveModal(true)}>
-                <CheckCircle className="h-4 w-4 mr-2" />
+                <CheckCircle className="h-4 w-4 mr-2" aria-hidden="true" />
                 Approve
               </Button>
             </>
@@ -881,14 +882,14 @@ export default function CourtPortalFormDetailPage() {
 
           {canMarkServed() && (
             <Button onClick={() => setShowServedModal(true)}>
-              <Send className="h-4 w-4 mr-2" />
+              <Send className="h-4 w-4 mr-2" aria-hidden="true" />
               Mark as Served
             </Button>
           )}
 
           {/* PDF Report Button - Always Available in Header */}
           <Button variant="outline" onClick={generateFormPDF}>
-            <Printer className="h-4 w-4 mr-2" />
+            <Printer className="h-4 w-4 mr-2" aria-hidden="true" />
             Generate PDF Report
           </Button>
         </div>
@@ -897,14 +898,14 @@ export default function CourtPortalFormDetailPage() {
       {/* Messages */}
       {error && (
         <Alert variant="destructive">
-          <AlertCircle className="h-4 w-4" />
+          <AlertCircle className="h-4 w-4" aria-hidden="true" />
           <AlertDescription>{error}</AlertDescription>
         </Alert>
       )}
 
       {success && (
         <Alert className="bg-cg-sage-subtle border-cg-sage-subtle">
-          <CheckCircle className="h-4 w-4 text-cg-sage-dark" />
+          <CheckCircle className="h-4 w-4 text-cg-sage-dark" aria-hidden="true" />
           <AlertDescription className="text-cg-sage-dark">{success}</AlertDescription>
         </Alert>
       )}
@@ -956,7 +957,7 @@ export default function CourtPortalFormDetailPage() {
         <Card className="bg-cg-slate-subtle border-cg-slate-subtle">
           <CardHeader>
             <CardTitle className="text-foreground flex items-center gap-2">
-              <MessageSquare className="h-5 w-5" />
+              <MessageSquare className="h-5 w-5" aria-hidden="true" />
               Court Notes
             </CardTitle>
           </CardHeader>
@@ -971,7 +972,7 @@ export default function CourtPortalFormDetailPage() {
         <Card className="bg-cg-error-subtle border-cg-error-subtle">
           <CardHeader>
             <CardTitle className="text-cg-error-deep flex items-center gap-2">
-              <AlertCircle className="h-5 w-5" />
+              <AlertCircle className="h-5 w-5" aria-hidden="true" />
               Issues Requiring Resubmission
             </CardTitle>
           </CardHeader>
@@ -990,7 +991,7 @@ export default function CourtPortalFormDetailPage() {
         <Card className="bg-cg-amber-subtle border-cg-amber-subtle">
           <CardHeader>
             <CardTitle className="text-foreground flex items-center gap-2">
-              <Edit className="h-5 w-5" />
+              <Edit className="h-5 w-5" aria-hidden="true" />
               Parent Edits Allowed
             </CardTitle>
             <CardDescription className="text-cg-amber-dark">
@@ -1028,7 +1029,7 @@ export default function CourtPortalFormDetailPage() {
                 onClick={handleRevokeEdits}
                 disabled={isSubmitting}
               >
-                <XCircle className="h-4 w-4 mr-2" />
+                <XCircle className="h-4 w-4 mr-2" aria-hidden="true" />
                 {isSubmitting ? "Revoking..." : "Revoke Edit Permission"}
               </Button>
             </div>
@@ -1041,7 +1042,7 @@ export default function CourtPortalFormDetailPage() {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <FileText className="h-5 w-5 text-cg-slate" />
+              <FileText className="h-5 w-5 text-cg-slate" aria-hidden="true" />
               Court Document PDF
             </CardTitle>
             <CardDescription>
@@ -1049,7 +1050,7 @@ export default function CourtPortalFormDetailPage() {
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
-            <div className="border rounded-lg overflow-hidden bg-gray-100">
+            <div className="border rounded-lg overflow-hidden bg-muted">
               <iframe
                 src={form.pdf_url}
                 className="w-full h-[400px]"
@@ -1061,7 +1062,7 @@ export default function CourtPortalFormDetailPage() {
                 variant="outline"
                 onClick={() => window.open(form.pdf_url!, "_blank")}
               >
-                <ExternalLink className="h-4 w-4 mr-2" />
+                <ExternalLink className="h-4 w-4 mr-2" aria-hidden="true" />
                 Open in New Tab
               </Button>
               <Button
@@ -1072,7 +1073,7 @@ export default function CourtPortalFormDetailPage() {
                   link.click();
                 }}
               >
-                <Download className="h-4 w-4 mr-2" />
+                <Download className="h-4 w-4 mr-2" aria-hidden="true" />
                 Download PDF
               </Button>
             </div>
@@ -1084,7 +1085,7 @@ export default function CourtPortalFormDetailPage() {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <BookOpen className="h-5 w-5" />
+            <BookOpen className="h-5 w-5" aria-hidden="true" />
             Form Content
           </CardTitle>
           <CardDescription>
@@ -1110,18 +1111,18 @@ export default function CourtPortalFormDetailPage() {
 
       {/* Approve Modal */}
       {showApproveModal && (
-        <Modal onClose={() => setShowApproveModal(false)}>
-          <h2 className="text-xl font-bold mb-4">Approve Form</h2>
-          <p className="text-muted-foreground mb-4">
-            Approve this {form.form_type} submission?
-          </p>
+        <Modal
+          title="Approve form"
+          description={<>Approve this {form.form_type} submission?</>}
+          onClose={() => setShowApproveModal(false)}
+        >
           <div className="mb-4">
-            <Label htmlFor="approveNotes">Court Notes (Optional)</Label>
+            <Label htmlFor="approveNotes">Court notes (optional)</Label>
             <Textarea
               id="approveNotes"
               value={courtNotes}
               onChange={(e) => setCourtNotes(e.target.value)}
-              placeholder="Add any notes for the record..."
+              placeholder="Add any notes for the record"
               rows={3}
               className="mt-1"
             />
@@ -1131,7 +1132,7 @@ export default function CourtPortalFormDetailPage() {
               Cancel
             </Button>
             <Button onClick={handleApprove} disabled={isSubmitting}>
-              {isSubmitting ? "Approving..." : "Approve"}
+              {isSubmitting ? "Approving…" : "Approve form"}
             </Button>
           </div>
         </Modal>
@@ -1139,21 +1140,22 @@ export default function CourtPortalFormDetailPage() {
 
       {/* Reject Modal */}
       {showRejectModal && (
-        <Modal onClose={() => setShowRejectModal(false)}>
-          <h2 className="text-xl font-bold mb-4">Reject Form</h2>
-          <p className="text-muted-foreground mb-4">
-            Reject this {form.form_type} submission? This action cannot be undone.
-          </p>
+        <Modal
+          title="Reject form"
+          description={<>Reject this {form.form_type} submission? This can&apos;t be undone.</>}
+          onClose={() => setShowRejectModal(false)}
+        >
           <div className="mb-4">
-            <Label htmlFor="rejectReason">Reason for Rejection *</Label>
+            <Label htmlFor="rejectReason">Reason for rejection <RequiredMark /></Label>
             <Textarea
               id="rejectReason"
               value={rejectReason}
               onChange={(e) => setRejectReason(e.target.value)}
-              placeholder="Explain why this form is being rejected..."
+              placeholder="Explain why this form is being rejected"
               rows={3}
               className="mt-1"
               required
+              aria-required="true"
             />
           </div>
           <div className="flex justify-end gap-2">
@@ -1165,7 +1167,7 @@ export default function CourtPortalFormDetailPage() {
               onClick={handleReject}
               disabled={isSubmitting || !rejectReason.trim()}
             >
-              {isSubmitting ? "Rejecting..." : "Reject Form"}
+              {isSubmitting ? "Rejecting…" : "Reject form"}
             </Button>
           </div>
         </Modal>
@@ -1173,10 +1175,14 @@ export default function CourtPortalFormDetailPage() {
 
       {/* Request Changes Modal */}
       {showResubmitModal && (
-        <Modal onClose={() => { setShowResubmitModal(false); setSelectedSections([]); }} size="large">
-          <h2 className="text-xl font-bold mb-4">Request Changes</h2>
+        <Modal
+          title="Request changes"
+          description="Choose the sections the parent should correct and say what needs to change."
+          onClose={() => { setShowResubmitModal(false); setSelectedSections([]); }}
+          size="large"
+        >
           <Alert className="mb-4 bg-cg-amber-subtle border-cg-amber-subtle">
-            <AlertCircle className="h-4 w-4 text-cg-amber-dark" />
+            <AlertCircle className="h-4 w-4 text-cg-amber-dark" aria-hidden="true" />
             <AlertDescription className="text-cg-amber-dark">
               This will allow the parent to edit <strong>only</strong> the sections you select below.
               You cannot edit the form directly - only request corrections from the parent.
@@ -1185,15 +1191,15 @@ export default function CourtPortalFormDetailPage() {
 
           {/* Section Selection */}
           <div className="mb-4">
-            <Label className="text-base font-semibold">Select Sections to Edit *</Label>
+            <p id="resubmit-sections-label" className="text-base font-semibold">Sections to correct <RequiredMark /></p>
             <p className="text-sm text-muted-foreground mb-2">
               Choose which sections the parent should correct
             </p>
-            <div className="grid grid-cols-2 gap-2 border rounded-md p-3 bg-gray-50">
+            <div role="group" aria-labelledby="resubmit-sections-label" className="grid grid-cols-1 sm:grid-cols-2 gap-2 border rounded-md p-3 bg-muted/50">
               {(FORM_SECTIONS[form.form_type] || []).map((section) => (
                 <label
                   key={section.id}
-                  className="flex items-center gap-2 p-2 rounded hover:bg-white cursor-pointer"
+                  className="flex items-center gap-2 p-2 min-h-[44px] rounded hover:bg-white cursor-pointer"
                 >
                   <input
                     type="checkbox"
@@ -1205,14 +1211,14 @@ export default function CourtPortalFormDetailPage() {
                         setSelectedSections(selectedSections.filter((s) => s !== section.id));
                       }
                     }}
-                    className="h-4 w-4 rounded border-gray-300 text-cg-slate focus:ring-cg-slate"
+                    className="h-4 w-4 rounded border-border text-cg-slate focus:ring-cg-slate"
                   />
                   <span className="text-sm">{section.label}</span>
                 </label>
               ))}
             </div>
             {selectedSections.length > 0 && (
-              <p className="text-xs text-cg-slate mt-2">
+              <p className="text-sm text-cg-slate mt-2" aria-live="polite">
                 {selectedSections.length} section(s) selected
               </p>
             )}
@@ -1220,15 +1226,16 @@ export default function CourtPortalFormDetailPage() {
 
           {/* Issues Description */}
           <div className="mb-4">
-            <Label htmlFor="resubmitIssues">What Needs to be Corrected? *</Label>
+            <Label htmlFor="resubmitIssues">What needs to be corrected? <RequiredMark /></Label>
             <Textarea
               id="resubmitIssues"
               value={resubmitIssues}
               onChange={(e) => setResubmitIssues(e.target.value)}
-              placeholder="Describe what the parent needs to fix in each section..."
+              placeholder="Describe what the parent needs to fix in each section"
               rows={3}
               className="mt-1"
               required
+              aria-required="true"
             />
             <p className="text-xs text-muted-foreground mt-1">
               Be specific so the parent knows exactly what to correct
@@ -1237,12 +1244,12 @@ export default function CourtPortalFormDetailPage() {
 
           {/* Additional Notes */}
           <div className="mb-4">
-            <Label htmlFor="resubmitNotes">Additional Notes (Optional)</Label>
+            <Label htmlFor="resubmitNotes">Additional notes (optional)</Label>
             <Textarea
               id="resubmitNotes"
               value={courtNotes}
               onChange={(e) => setCourtNotes(e.target.value)}
-              placeholder="Any additional guidance or context..."
+              placeholder="Any additional guidance or context"
               rows={2}
               className="mt-1"
             />
@@ -1255,9 +1262,9 @@ export default function CourtPortalFormDetailPage() {
             <Button
               onClick={handleRequestResubmission}
               disabled={isSubmitting || !resubmitIssues.trim() || selectedSections.length === 0}
-              className="bg-cg-amber-dark hover:bg-cg-amber-dark"
+              variant="warning"
             >
-              {isSubmitting ? "Requesting..." : "Request Changes"}
+              {isSubmitting ? "Requesting…" : "Request changes"}
             </Button>
           </div>
         </Modal>
@@ -1265,13 +1272,13 @@ export default function CourtPortalFormDetailPage() {
 
       {/* Mark Served Modal */}
       {showServedModal && (
-        <Modal onClose={() => setShowServedModal(false)}>
-          <h2 className="text-xl font-bold mb-4">Mark as Served</h2>
-          <p className="text-muted-foreground mb-4">
-            Record service of this {form.form_type} to the respondent.
-          </p>
+        <Modal
+          title="Mark as served"
+          description={<>Record service of this {form.form_type} to the respondent.</>}
+          onClose={() => setShowServedModal(false)}
+        >
           <div className="mb-4">
-            <Label htmlFor="serviceType">Service Type</Label>
+            <Label htmlFor="serviceType">Service type</Label>
             <select
               id="serviceType"
               value={serviceType}
@@ -1279,13 +1286,13 @@ export default function CourtPortalFormDetailPage() {
               className="mt-1 w-full h-10 rounded-md border border-input bg-background px-3 py-2 text-sm"
             >
               <option value="electronic">Electronic (Platform)</option>
-              <option value="personal">Personal Service</option>
-              <option value="substituted">Substituted Service</option>
-              <option value="mail">Mail Service</option>
+              <option value="personal">Personal service</option>
+              <option value="substituted">Substituted service</option>
+              <option value="mail">Mail service</option>
             </select>
           </div>
           <div className="mb-4">
-            <Label htmlFor="servedDate">Date Served *</Label>
+            <Label htmlFor="servedDate">Date served <RequiredMark /></Label>
             <Input
               id="servedDate"
               type="date"
@@ -1293,15 +1300,16 @@ export default function CourtPortalFormDetailPage() {
               onChange={(e) => setServedDate(e.target.value)}
               className="mt-1"
               required
+              aria-required="true"
             />
           </div>
           <div className="mb-4">
-            <Label htmlFor="servedNotes">Notes (Optional)</Label>
+            <Label htmlFor="servedNotes">Notes (optional)</Label>
             <Textarea
               id="servedNotes"
               value={courtNotes}
               onChange={(e) => setCourtNotes(e.target.value)}
-              placeholder="Any notes about service..."
+              placeholder="Any notes about service"
               rows={2}
               className="mt-1"
             />
@@ -1314,7 +1322,7 @@ export default function CourtPortalFormDetailPage() {
               onClick={handleMarkServed}
               disabled={isSubmitting || !servedDate}
             >
-              {isSubmitting ? "Recording..." : "Mark as Served"}
+              {isSubmitting ? "Recording…" : "Mark as served"}
             </Button>
           </div>
         </Modal>
@@ -1324,20 +1332,28 @@ export default function CourtPortalFormDetailPage() {
 }
 
 function Modal({
+  title,
+  description,
   children,
   onClose,
   size = "default",
 }: {
+  title: string;
+  description: React.ReactNode;
   children: React.ReactNode;
   onClose: () => void;
   size?: "default" | "large";
 }) {
   return (
-    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-      <Card className={`w-full max-h-[90vh] flex flex-col ${size === "large" ? "max-w-2xl" : "max-w-lg"}`}>
-        <CardContent className="pt-6 overflow-y-auto">{children}</CardContent>
-      </Card>
-    </div>
+    <Dialog open onOpenChange={(open) => { if (!open) onClose(); }}>
+      <DialogContent className={`max-h-[90vh] overflow-y-auto ${size === "large" ? "sm:max-w-2xl" : "sm:max-w-lg"}`}>
+        <DialogHeader>
+          <DialogTitle>{title}</DialogTitle>
+          <DialogDescription>{description}</DialogDescription>
+        </DialogHeader>
+        {children}
+      </DialogContent>
+    </Dialog>
   );
 }
 
@@ -1346,7 +1362,7 @@ function FormContentDisplay({
   formData,
   formType,
 }: {
-  formData: Record<string, any>;
+  formData: Record<string, unknown>;
   formType: string;
   formStatus: string;
   caseId: string;
@@ -1367,7 +1383,7 @@ function FormContentDisplay({
     case "FL-300":
       return (
         <FL300Summary
-          formData={formData}
+          formData={formData as React.ComponentProps<typeof FL300Summary>["formData"]}
           canEdit={canEdit}
           onEditSection={handleEditSection}
         />
@@ -1376,7 +1392,7 @@ function FormContentDisplay({
     case "FL-311":
       return (
         <FL311Summary
-          formData={formData}
+          formData={formData as React.ComponentProps<typeof FL311Summary>["formData"]}
           canEdit={canEdit}
           onEditSection={handleEditSection}
         />
@@ -1385,7 +1401,7 @@ function FormContentDisplay({
     case "FL-320":
       return (
         <FL320Summary
-          formData={formData}
+          formData={formData as React.ComponentProps<typeof FL320Summary>["formData"]}
           canEdit={canEdit}
           onEditSection={handleEditSection}
         />
@@ -1394,7 +1410,7 @@ function FormContentDisplay({
     case "FL-340":
       return (
         <FL340Summary
-          formData={formData}
+          formData={formData as React.ComponentProps<typeof FL340Summary>["formData"]}
           canEdit={canEdit}
           onEditSection={handleEditSection}
         />
@@ -1403,7 +1419,7 @@ function FormContentDisplay({
     case "FL-341":
       return (
         <FL341Summary
-          formData={formData}
+          formData={formData as React.ComponentProps<typeof FL341Summary>["formData"]}
           canEdit={canEdit}
           onEditSection={handleEditSection}
         />
@@ -1412,7 +1428,7 @@ function FormContentDisplay({
     case "FL-342":
       return (
         <FL342Summary
-          formData={formData}
+          formData={formData as React.ComponentProps<typeof FL342Summary>["formData"]}
           canEdit={canEdit}
           onEditSection={handleEditSection}
         />
@@ -1425,7 +1441,7 @@ function FormContentDisplay({
 }
 
 // Generic form data display component with AI-style summary (fallback)
-function FormDataDisplay({ data, formType }: { data: Record<string, any>; formType: string }) {
+function FormDataDisplay({ data, formType }: { data: Record<string, unknown>; formType: string }) {
   // Generate AI-style summary based on form type and data
   const generateSummary = () => {
     const parts: string[] = [];
@@ -1441,7 +1457,7 @@ function FormDataDisplay({ data, formType }: { data: Record<string, any>; formTy
         parts.push(`The petitioner is requesting a court order regarding **${data.requesting_order_type}**.`);
       }
       if (data.facts_supporting_request) {
-        parts.push(`**Supporting Facts:** ${data.facts_supporting_request.substring(0, 200)}${data.facts_supporting_request.length > 200 ? '...' : ''}`);
+        parts.push(`**Supporting Facts:** ${String(data.facts_supporting_request).substring(0, 200)}${String(data.facts_supporting_request).length > 200 ? '...' : ''}`);
       }
       if (data.requested_orders) {
         parts.push(`**Requested Orders:** ${data.requested_orders}`);
@@ -1455,7 +1471,7 @@ function FormDataDisplay({ data, formType }: { data: Record<string, any>; formTy
         parts.push(`**Proposed Visitation:** ${data.visitation_schedule}`);
       }
       if (data.children && Array.isArray(data.children)) {
-        parts.push(`**Children Covered:** ${data.children.length} child(ren)`);
+        parts.push(`**Children Covered:** ${String(data.children).length} child(ren)`);
       }
     } else if (formType === "FL-320") {
       // Responsive Declaration
@@ -1466,12 +1482,12 @@ function FormDataDisplay({ data, formType }: { data: Record<string, any>; formTy
         parts.push(`**Counter-Proposal:** ${data.counter_proposal}`);
       }
       if (data.response_to_facts) {
-        parts.push(`**Response to Facts:** ${data.response_to_facts.substring(0, 200)}${data.response_to_facts.length > 200 ? '...' : ''}`);
+        parts.push(`**Response to Facts:** ${String(data.response_to_facts).substring(0, 200)}${String(data.response_to_facts).length > 200 ? '...' : ''}`);
       }
     } else if (formType === "FL-340") {
       // Findings and Order After Hearing
       if (data.hearing_date) {
-        parts.push(`Following a hearing on **${new Date(data.hearing_date).toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}**, the court has entered the following orders.`);
+        parts.push(`Following a hearing on **${new Date(String(data.hearing_date)).toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}**, the court has entered the following orders.`);
       }
       if (data.petitioner_present !== undefined) {
         parts.push(`**Petitioner:** ${data.petitioner_present ? 'Present' : 'Not Present'}`);
@@ -1502,7 +1518,7 @@ function FormDataDisplay({ data, formType }: { data: Record<string, any>; formTy
         parts.push(`**Payor:** ${data.payor}`);
       }
       if (data.effective_date) {
-        parts.push(`**Effective Date:** ${new Date(data.effective_date).toLocaleDateString()}`);
+        parts.push(`**Effective Date:** ${new Date(String(data.effective_date)).toLocaleDateString()}`);
       }
     }
 
@@ -1519,7 +1535,7 @@ function FormDataDisplay({ data, formType }: { data: Record<string, any>; formTy
   };
 
   // Render a value based on its type
-  const renderValue = (value: any): React.ReactNode => {
+  const renderValue = (value: unknown): React.ReactNode => {
     if (value === null || value === undefined) {
       return <span className="text-muted-foreground italic">Not provided</span>;
     }
@@ -1546,7 +1562,7 @@ function FormDataDisplay({ data, formType }: { data: Record<string, any>; formTy
     }
     if (typeof value === 'object') {
       return (
-        <div className="ml-4 mt-1 border-l-2 border-gray-200 pl-4 space-y-1">
+        <div className="ml-4 mt-1 border-l-2 border-border pl-4 space-y-1">
           {Object.entries(value).map(([k, v]) => (
             <div key={k}>
               <span className="font-medium text-muted-foreground">{formatLabel(k)}:</span>{' '}
@@ -1572,9 +1588,9 @@ function FormDataDisplay({ data, formType }: { data: Record<string, any>; formTy
   return (
     <div className="space-y-6">
       {/* AI-style Summary */}
-      <div className="bg-gradient-to-r from-cg-slate-subtle to-cg-slate-subtle rounded-lg p-4 border border-cg-slate-subtle">
+      <div className="bg-cg-slate-subtle rounded-lg p-4 border border-cg-slate-subtle">
         <div className="flex items-center gap-2 mb-3">
-          <Sparkles className="h-5 w-5 text-cg-slate" />
+          <Sparkles className="h-5 w-5 text-cg-slate" aria-hidden="true" />
           <h4 className="font-semibold text-foreground">Form Summary</h4>
         </div>
         <div className="prose prose-sm max-w-none text-cg-slate-dark">
@@ -1588,20 +1604,20 @@ function FormDataDisplay({ data, formType }: { data: Record<string, any>; formTy
 
       {/* Detailed Form Fields */}
       <div className="border rounded-lg overflow-hidden">
-        <div className="bg-gray-50 px-4 py-2 border-b">
-          <h4 className="font-medium text-gray-700 flex items-center gap-2">
-            <FileCheck className="h-4 w-4" />
+        <div className="bg-muted/50 px-4 py-2 border-b">
+          <h4 className="font-medium text-foreground flex items-center gap-2">
+            <FileCheck className="h-4 w-4" aria-hidden="true" />
             All Form Fields
           </h4>
         </div>
         <div className="p-4">
           <dl className="space-y-3">
             {Object.entries(data).map(([key, value]) => (
-              <div key={key} className="grid grid-cols-1 sm:grid-cols-3 gap-2 pb-3 border-b border-gray-100 last:border-0 last:pb-0">
-                <dt className="font-medium text-gray-600">
+              <div key={key} className="grid grid-cols-1 sm:grid-cols-3 gap-2 pb-3 border-b border-border last:border-0 last:pb-0">
+                <dt className="font-medium text-muted-foreground">
                   {formatLabel(key)}
                 </dt>
-                <dd className="sm:col-span-2 text-gray-900">
+                <dd className="sm:col-span-2 text-foreground">
                   {renderValue(value)}
                 </dd>
               </div>

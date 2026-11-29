@@ -57,23 +57,25 @@ export default function CourtSettingsPage() {
     }
   }, [professional, isLoading, router]);
 
-  useEffect(() => {
-    if (professional) {
-      setFormData({
-        full_name: professional.full_name || "",
-        title: professional.title || "",
-        organization: professional.organization || "",
-        phone: "",
-      });
-    }
-  }, [professional]);
+  // Refill the form when the signed-in professional changes (adjusting state during render,
+  // instead of an effect, avoids a second render pass).
+  const [formFor, setFormFor] = useState<typeof professional>(null);
+  if (professional && professional !== formFor) {
+    setFormFor(professional);
+    setFormData({
+      full_name: professional.full_name || "",
+      title: professional.title || "",
+      organization: professional.organization || "",
+      phone: "",
+    });
+  }
 
   if (isLoading || !professional) {
     return (
       <div className="flex items-center justify-center h-64">
         <div className="text-center">
           <div className="animate-spin rounded-full h-10 w-10 border-2 border-cg-slate border-t-transparent mx-auto" />
-          <p className="mt-4 text-muted-foreground">Loading...</p>
+          <p role="status" className="mt-4 text-muted-foreground">Loading your settings…</p>
         </div>
       </div>
     );
@@ -110,7 +112,7 @@ export default function CourtSettingsPage() {
       {/* Success Alert */}
       {showSuccess && (
         <Alert className="bg-cg-sage-subtle border-cg-sage-subtle">
-          <CheckCircle className="h-4 w-4 text-cg-sage-dark" />
+          <CheckCircle className="h-4 w-4 text-cg-sage-dark" aria-hidden="true" />
           <AlertDescription className="text-foreground">
             Settings saved successfully.
           </AlertDescription>
@@ -121,7 +123,7 @@ export default function CourtSettingsPage() {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <User className="h-5 w-5 text-cg-slate" />
+            <User className="h-5 w-5 text-cg-slate" aria-hidden="true" />
             Profile Information
           </CardTitle>
           <CardDescription>
@@ -185,7 +187,7 @@ export default function CourtSettingsPage() {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <Mail className="h-5 w-5 text-cg-slate" />
+            <Mail className="h-5 w-5 text-cg-slate" aria-hidden="true" />
             Account Information
           </CardTitle>
           <CardDescription>
@@ -195,24 +197,25 @@ export default function CourtSettingsPage() {
         <CardContent className="space-y-4">
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2">
-              <Label>Email Address</Label>
+              <Label htmlFor="cp-settings-email">Email address</Label>
               <div className="flex items-center gap-2">
                 <Input
+                  id="cp-settings-email"
                   value={professional.email}
                   disabled
                   className="bg-muted"
                 />
                 {professional.is_verified && (
                   <Badge variant="success" className="flex-shrink-0">
-                    <CheckCircle className="h-3 w-3 mr-1" />
+                    <CheckCircle className="h-3 w-3 mr-1" aria-hidden="true" />
                     Verified
                   </Badge>
                 )}
               </div>
             </div>
             <div className="space-y-2">
-              <Label>Role</Label>
-              <Input aria-label="Role"
+              <Label htmlFor="cp-settings-role">Role</Label>
+              <Input id="cp-settings-role"
                 value={roleLabels[professional.role] || professional.role}
                 disabled
                 className="bg-muted"
@@ -222,14 +225,14 @@ export default function CourtSettingsPage() {
 
           <div className="flex items-center gap-4 pt-2">
             <div className="flex items-center gap-2 text-sm text-muted-foreground">
-              <Shield className="h-4 w-4" />
+              <Shield className="h-4 w-4" aria-hidden="true" />
               <span>
                 MFA: {professional.mfa_enabled ? "Enabled" : "Disabled"}
               </span>
             </div>
             {!professional.mfa_enabled && (
               <Button variant="outline" size="sm">
-                <Key className="h-4 w-4 mr-2" />
+                <Key className="h-4 w-4 mr-2" aria-hidden="true" />
                 Enable MFA
               </Button>
             )}
@@ -241,7 +244,7 @@ export default function CourtSettingsPage() {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <Bell className="h-5 w-5 text-cg-slate" />
+            <Bell className="h-5 w-5 text-cg-slate" aria-hidden="true" />
             Notification Preferences
           </CardTitle>
           <CardDescription>
@@ -288,7 +291,7 @@ export default function CourtSettingsPage() {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <Clock className="h-5 w-5 text-cg-slate" />
+            <Clock className="h-5 w-5 text-cg-slate" aria-hidden="true" />
             Recent Access History
           </CardTitle>
           <CardDescription>
@@ -336,12 +339,12 @@ export default function CourtSettingsPage() {
         >
           {isSaving ? (
             <>
-              <RefreshCw className="h-4 w-4 mr-2 animate-spin" />
-              Saving...
+              <RefreshCw className="h-4 w-4 mr-2 animate-spin" aria-hidden="true" />
+              Saving…
             </>
           ) : (
             <>
-              <Save className="h-4 w-4 mr-2" />
+              <Save className="h-4 w-4 mr-2" aria-hidden="true" />
               Save Changes
             </>
           )}
@@ -370,8 +373,10 @@ function NotificationToggle({
         <div className="text-xs text-muted-foreground">{description}</div>
       </div>
       <button
+        type="button"
         role="switch"
         aria-checked={checked}
+        aria-label={label}
         onClick={() => onChange(!checked)}
         className={`
           relative inline-flex h-6 w-11 items-center rounded-full transition-colors

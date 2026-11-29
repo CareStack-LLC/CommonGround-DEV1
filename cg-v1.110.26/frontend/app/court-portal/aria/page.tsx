@@ -6,14 +6,15 @@ import { useCourtAuth } from "../layout";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Calendar, CheckCircle, MessageSquare, Settings, type LucideIcon } from "lucide-react";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
 // Suggested queries
-const SUGGESTED_QUERIES = [
+const SUGGESTED_QUERIES: { category: string; icon: LucideIcon; queries: string[] }[] = [
   {
     category: "Schedule",
-    icon: "📅",
+    icon: Calendar,
     queries: [
       "What is the current custody schedule?",
       "When was the last exchange?",
@@ -22,7 +23,7 @@ const SUGGESTED_QUERIES = [
   },
   {
     category: "Compliance",
-    icon: "✅",
+    icon: CheckCircle,
     queries: [
       "Have there been missed pickups?",
       "What is the on-time rate for exchanges?",
@@ -31,7 +32,7 @@ const SUGGESTED_QUERIES = [
   },
   {
     category: "Settings",
-    icon: "⚙️",
+    icon: Settings,
     queries: [
       "What settings are court-locked?",
       "Is investigation mode enabled?",
@@ -40,7 +41,7 @@ const SUGGESTED_QUERIES = [
   },
   {
     category: "Communication",
-    icon: "💬",
+    icon: MessageSquare,
     queries: [
       "How many messages in the last 30 days?",
       "What is the ARIA flag rate?",
@@ -50,7 +51,7 @@ const SUGGESTED_QUERIES = [
 ];
 
 // Fallback responses for when API is unavailable
-const FALLBACK_RESPONSES: Record<string, { response: string; data?: any }> = {
+const FALLBACK_RESPONSES: Record<string, { response: string; data?: unknown }> = {
   "what is the current custody schedule?": {
     response: "The current custody schedule is a 2-2-3 rotation. Parent A has custody Monday-Tuesday, Parent B has Wednesday-Thursday, and weekends alternate.",
     data: { schedule_type: "2-2-3" },
@@ -67,7 +68,7 @@ interface Message {
   id: string;
   type: "user" | "aria";
   content: string;
-  data?: any;
+  data?: unknown;
   timestamp: Date;
 }
 
@@ -103,7 +104,7 @@ export default function ARIAAssistantPage() {
             // Transform API response to match our format
             const transformed = data.suggestions.map((s: { category: string; queries: string[] }, idx: number) => ({
               category: s.category,
-              icon: ["📅", "✅", "⚙️", "💬"][idx % 4],
+              icon: [Calendar, CheckCircle, Settings, MessageSquare][idx % 4],
               queries: s.queries,
             }));
             setSuggestedQueries(transformed);
@@ -122,7 +123,7 @@ export default function ARIAAssistantPage() {
   if (isLoading || !professional) {
     return (
       <div className="flex items-center justify-center h-64">
-        <div className="text-slate-500">Loading...</div>
+        <div role="status" className="text-muted-foreground">Loading ARIA overview…</div>
       </div>
     );
   }
@@ -131,7 +132,7 @@ export default function ARIAAssistantPage() {
     if (!query.trim()) return;
 
     const userMessage: Message = {
-      id: Date.now().toString(),
+      id: crypto.randomUUID(),
       type: "user",
       content: query,
       timestamp: new Date(),
@@ -153,7 +154,7 @@ export default function ARIAAssistantPage() {
         );
 
         const ariaMessage: Message = {
-          id: (Date.now() + 1).toString(),
+          id: crypto.randomUUID(),
           type: "aria",
           content: fallback
             ? fallback[1].response
@@ -180,7 +181,7 @@ export default function ARIAAssistantPage() {
       if (response.ok) {
         const data = await response.json();
         const ariaMessage: Message = {
-          id: (Date.now() + 1).toString(),
+          id: crypto.randomUUID(),
           type: "aria",
           content: data.response,
           data: data.data,
@@ -190,7 +191,7 @@ export default function ARIAAssistantPage() {
       } else {
         // API error, use fallback
         const ariaMessage: Message = {
-          id: (Date.now() + 1).toString(),
+          id: crypto.randomUUID(),
           type: "aria",
           content: "I'm having trouble connecting to the case data. Please try again or select a different case.",
           timestamp: new Date(),
@@ -200,7 +201,7 @@ export default function ARIAAssistantPage() {
     } catch (err) {
       console.error("ARIA query error:", err);
       const ariaMessage: Message = {
-        id: (Date.now() + 1).toString(),
+        id: crypto.randomUUID(),
         type: "aria",
         content: "I'm having trouble processing your request. Please try again in a moment.",
         timestamp: new Date(),
@@ -259,7 +260,7 @@ export default function ARIAAssistantPage() {
             {/* Messages */}
             <CardContent className="flex-1 overflow-y-auto p-4 space-y-4">
               {messages.length === 0 ? (
-                <div className="text-center text-slate-500 py-12">
+                <div className="text-center text-muted-foreground py-12">
                   <span className="text-4xl">🤖</span>
                   <p className="mt-4 font-medium">Ask me about case facts</p>
                   <p className="text-sm mt-2">
@@ -280,7 +281,7 @@ export default function ARIAAssistantPage() {
                       }`}
                     >
                       <p className="text-sm">{message.content}</p>
-                      {message.data && (
+                      {message.data != null && (
                         <div className="mt-2 pt-2 border-t border-slate-200 text-xs font-mono">
                           {JSON.stringify(message.data, null, 2)}
                         </div>
@@ -320,31 +321,32 @@ export default function ARIAAssistantPage() {
                 className="flex space-x-2"
               >
                 <Input
+                  aria-label="Question for ARIA"
                   value={input}
                   onChange={(e) => setInput(e.target.value)}
-                  placeholder="Ask about case facts..."
+                  placeholder="Ask about case facts"
                   disabled={isProcessing}
                   className="flex-1"
                 />
                 <Button type="submit" disabled={isProcessing || !input.trim()}>
-                  Ask
+                  Ask ARIA
                 </Button>
               </form>
             </div>
           </Card>
         </div>
 
-        {/* Suggested Queries */}
+        {/* Suggested questions */}
         <div className="space-y-4">
           <Card>
             <CardHeader>
-              <CardTitle className="text-sm">Suggested Queries</CardTitle>
+              <CardTitle className="text-sm">Suggested questions</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
               {suggestedQueries.map((category) => (
                 <div key={category.category}>
                   <div className="flex items-center space-x-2 text-sm font-medium text-slate-700 mb-2">
-                    <span>{category.icon}</span>
+                    <category.icon className="h-4 w-4" aria-hidden="true" />
                     <span>{category.category}</span>
                   </div>
                   <div className="space-y-1">
@@ -353,7 +355,8 @@ export default function ARIAAssistantPage() {
                         key={query}
                         onClick={() => handleSuggestedQuery(query)}
                         disabled={isProcessing}
-                        className="w-full text-left text-xs p-2 rounded bg-slate-50 hover:bg-slate-100 text-slate-600 transition disabled:opacity-50"
+                        type="button"
+                        className="w-full text-left text-sm p-2 min-h-[44px] rounded bg-slate-50 hover:bg-slate-100 text-slate-600 transition disabled:opacity-50"
                       >
                         {query}
                       </button>

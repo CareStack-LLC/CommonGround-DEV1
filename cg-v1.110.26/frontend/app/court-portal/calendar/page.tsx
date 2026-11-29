@@ -48,7 +48,7 @@ const HEARING_TYPES: Record<string, { label: string; color: string; icon: typeof
   trial: { label: "Trial", color: "bg-cg-error-subtle text-cg-error-dark", icon: Scale },
   settlement_conference: { label: "Settlement Conference", color: "bg-cg-sage-subtle text-cg-sage-dark", icon: Users },
   mediation: { label: "Mediation", color: "bg-cg-amber-subtle text-cg-amber-dark", icon: Users },
-  other: { label: "Other Hearing", color: "bg-gray-100 text-gray-700", icon: CalendarIcon },
+  other: { label: "Other Hearing", color: "bg-muted text-foreground", icon: CalendarIcon },
 };
 
 export default function CourtCalendarPage() {
@@ -67,16 +67,8 @@ export default function CourtCalendarPage() {
     }
   }, [professional, isLoading, router]);
 
-  useEffect(() => {
-    if (professional) {
-      loadHearings();
-    }
-  }, [professional, currentDate]);
-
   const loadHearings = async () => {
     try {
-      setIsLoadingData(true);
-      setError(null);
 
       const authToken = token || getCourtAuthToken();
       const headers: HeadersInit = authToken ? { Authorization: `Bearer ${authToken}` } : {};
@@ -98,11 +90,18 @@ export default function CourtCalendarPage() {
       }
     } catch (err) {
       console.error("Failed to load hearings:", err);
-      setError("Failed to load court hearings");
+      setError("We couldn't load court hearings. Try again.");
     } finally {
       setIsLoadingData(false);
     }
   };
+
+  useEffect(() => {
+    if (professional) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- fetch-on-mount; the loader only sets state after its first await
+      loadHearings();
+    }
+  }, [professional, currentDate]);
 
   const formatDate = (dateString: string) => {
     return new Date(dateString).toLocaleDateString("en-US", {
@@ -122,10 +121,14 @@ export default function CourtCalendarPage() {
   };
 
   const navigateMonth = (direction: number) => {
+    setIsLoadingData(true);
+    setError(null);
     setCurrentDate(new Date(currentDate.getFullYear(), currentDate.getMonth() + direction, 1));
   };
 
   const goToToday = () => {
+    setIsLoadingData(true);
+    setError(null);
     setCurrentDate(new Date());
   };
 
@@ -169,7 +172,7 @@ export default function CourtCalendarPage() {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-foreground flex items-center gap-2">
-            <CalendarIcon className="h-6 w-6 text-cg-slate" />
+            <CalendarIcon className="h-6 w-6 text-cg-slate" aria-hidden="true" />
             Court Calendar
           </h1>
           <p className="text-muted-foreground">
@@ -186,14 +189,14 @@ export default function CourtCalendarPage() {
       {/* Error Display */}
       {error && (
         <Alert variant="destructive">
-          <AlertCircle className="h-4 w-4" />
+          <AlertCircle className="h-4 w-4" aria-hidden="true" />
           <AlertDescription>{error}</AlertDescription>
         </Alert>
       )}
 
       {/* Quick Stats */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <Card className="bg-gradient-to-br from-cg-slate-subtle to-white border-cg-slate-subtle">
+        <Card className="bg-cg-slate-subtle border-cg-slate-subtle">
           <CardContent className="pt-4">
             <div className="flex items-center justify-between">
               <div>
@@ -203,12 +206,12 @@ export default function CourtCalendarPage() {
                   {todaysHearings.length === 1 ? "hearing" : "hearings"}
                 </p>
               </div>
-              <CalendarIcon className="h-8 w-8 text-cg-slate-light" />
+              <CalendarIcon className="h-8 w-8 text-cg-slate-light" aria-hidden="true" />
             </div>
           </CardContent>
         </Card>
 
-        <Card className="bg-gradient-to-br from-cg-amber-subtle to-white border-cg-amber-subtle">
+        <Card className="bg-cg-amber-subtle border-cg-amber-subtle">
           <CardContent className="pt-4">
             <div className="flex items-center justify-between">
               <div>
@@ -216,12 +219,12 @@ export default function CourtCalendarPage() {
                 <p className="text-2xl font-bold text-cg-amber-dark">{upcomingHearings.length}</p>
                 <p className="text-xs text-cg-amber">upcoming</p>
               </div>
-              <Clock className="h-8 w-8 text-cg-amber" />
+              <Clock className="h-8 w-8 text-cg-amber" aria-hidden="true" />
             </div>
           </CardContent>
         </Card>
 
-        <Card className="bg-gradient-to-br from-cg-sage-subtle to-white border-cg-sage-subtle">
+        <Card className="bg-cg-sage-subtle border-cg-sage-subtle">
           <CardContent className="pt-4">
             <div className="flex items-center justify-between">
               <div>
@@ -229,7 +232,7 @@ export default function CourtCalendarPage() {
                 <p className="text-2xl font-bold text-cg-sage-dark">{hearings.length}</p>
                 <p className="text-xs text-cg-sage">total scheduled</p>
               </div>
-              <Gavel className="h-8 w-8 text-cg-sage-light" />
+              <Gavel className="h-8 w-8 text-cg-sage-light" aria-hidden="true" />
             </div>
           </CardContent>
         </Card>
@@ -240,7 +243,7 @@ export default function CourtCalendarPage() {
         <CardContent className="pt-4">
           <div className="flex items-center justify-between">
             <Button variant="ghost" size="sm" onClick={() => navigateMonth(-1)}>
-              <ChevronLeft className="h-4 w-4 mr-1" />
+              <ChevronLeft className="h-4 w-4 mr-1" aria-hidden="true" />
               Previous
             </Button>
             <h2 className="text-lg font-semibold">
@@ -248,7 +251,7 @@ export default function CourtCalendarPage() {
             </h2>
             <Button variant="ghost" size="sm" onClick={() => navigateMonth(1)}>
               Next
-              <ChevronRight className="h-4 w-4 ml-1" />
+              <ChevronRight className="h-4 w-4 ml-1" aria-hidden="true" />
             </Button>
           </div>
         </CardContent>
@@ -259,7 +262,7 @@ export default function CourtCalendarPage() {
         <Card className="border-cg-slate-subtle bg-cg-slate-subtle/30">
           <CardHeader>
             <CardTitle className="text-foreground flex items-center gap-2">
-              <CalendarIcon className="h-5 w-5" />
+              <CalendarIcon className="h-5 w-5" aria-hidden="true" />
               Today&apos;s Hearings
             </CardTitle>
             <CardDescription className="text-cg-slate">
@@ -300,8 +303,8 @@ export default function CourtCalendarPage() {
           <CardContent>
             {hearings.length === 0 ? (
               <div className="text-center py-8">
-                <CalendarIcon className="h-12 w-12 mx-auto text-gray-300 mb-4" />
-                <p className="text-gray-500">No hearings scheduled for this month</p>
+                <CalendarIcon className="h-12 w-12 mx-auto text-gray-300 mb-4" aria-hidden="true" />
+                <p className="text-muted-foreground">No hearings scheduled for this month</p>
               </div>
             ) : (
               <div className="space-y-4">
@@ -348,14 +351,14 @@ function HearingCard({ hearing }: { hearing: CourtHearing }) {
     >
       <div className="flex items-center gap-4">
         <div className={`h-12 w-12 rounded-lg flex items-center justify-center ${typeInfo.color}`}>
-          <TypeIcon className="h-6 w-6" />
+          <TypeIcon className="h-6 w-6" aria-hidden="true" />
         </div>
         <div>
           <div className="flex items-center gap-2">
-            <p className="font-medium text-gray-900">{typeInfo.label}</p>
+            <p className="font-medium text-foreground">{typeInfo.label}</p>
             {hearing.outcome ? (
               <Badge variant="success" className="text-xs">
-                <CheckCircle className="h-3 w-3 mr-1" />
+                <CheckCircle className="h-3 w-3 mr-1" aria-hidden="true" />
                 Completed
               </Badge>
             ) : (
@@ -364,33 +367,33 @@ function HearingCard({ hearing }: { hearing: CourtHearing }) {
               </Badge>
             )}
           </div>
-          <p className="text-sm text-gray-500">
+          <p className="text-sm text-muted-foreground">
             {hearing.case_name || `Case ${hearing.case_id.slice(0, 8)}...`}
           </p>
-          <div className="flex items-center gap-3 text-xs text-gray-400 mt-1">
+          <div className="flex items-center gap-3 text-xs text-muted-foreground mt-1">
             {hearing.scheduled_time && (
               <span className="flex items-center gap-1">
-                <Clock className="h-3 w-3" />
+                <Clock className="h-3 w-3" aria-hidden="true" />
                 {formatTime(hearing.scheduled_time)}
               </span>
             )}
             {hearing.department && (
               <span className="flex items-center gap-1">
-                <MapPin className="h-3 w-3" />
+                <MapPin className="h-3 w-3" aria-hidden="true" />
                 Dept. {hearing.department}
                 {hearing.room && `, Room ${hearing.room}`}
               </span>
             )}
             {hearing.judge_name && (
               <span className="flex items-center gap-1">
-                <Gavel className="h-3 w-3" />
+                <Gavel className="h-3 w-3" aria-hidden="true" />
                 {hearing.judge_name}
               </span>
             )}
           </div>
         </div>
       </div>
-      <ChevronRight className="h-5 w-5 text-gray-400 group-hover:text-gray-600" />
+      <ChevronRight className="h-5 w-5 text-muted-foreground group-hover:text-muted-foreground" aria-hidden="true" />
     </Link>
   );
 }
