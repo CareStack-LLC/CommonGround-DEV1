@@ -14,15 +14,16 @@ export function OriginalsBadge({ className, size = 'sm' }: OriginalsBadgeProps) 
     <div
       className={cn(
         'inline-flex items-center gap-1 rounded-full',
-        'bg-gradient-to-r from-cg-sage/90 to-cg-slate-light/90 backdrop-blur-sm',
-        isSmall ? 'px-2 py-0.5' : 'px-3 py-1',
+        'bg-kid-go',
+        isSmall ? 'px-2.5 py-0.5' : 'px-3 py-1',
         className
       )}
     >
       {/* Mini CG logo icon */}
       <svg
-        width={isSmall ? 10 : 14}
-        height={isSmall ? 10 : 14}
+        width={isSmall ? 14 : 18}
+        height={isSmall ? 14 : 18}
+        aria-hidden="true"
         viewBox="0 0 512 512"
         fill="none"
         xmlns="http://www.w3.org/2000/svg"
@@ -35,12 +36,12 @@ export function OriginalsBadge({ className, size = 'sm' }: OriginalsBadgeProps) 
       </svg>
       <span
         className={cn(
-          'font-bold text-white tracking-wide',
-          isSmall ? 'text-[8px]' : 'text-[10px]'
+          'font-bold text-white leading-tight',
+          isSmall ? 'text-sm' : 'text-base'
         )}
         style={{ fontFamily: 'var(--font-kid-body)' }}
       >
-        ORIGINAL
+        Original
       </span>
     </div>
   );

@@ -58,7 +58,7 @@ export function MovieDetailModal({
 
   return (
     <Dialog open={!!video} onOpenChange={(open) => { if (!open) onClose(); }}>
-      <DialogContent className="max-w-2xl p-0 overflow-hidden gap-0">
+      <DialogContent className="max-w-2xl p-0 overflow-hidden gap-0 rounded-kid bg-kid-card border-kid-line">
         {/* Trailer / Video Preview */}
         <div className="relative aspect-video w-full overflow-hidden">
           <video
@@ -71,19 +71,16 @@ export function MovieDetailModal({
             onEnded={() => setIsPlaying(false)}
           />
 
-          {/* Gradient overlay */}
-          <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent pointer-events-none" />
-
           {/* Play/Pause overlay */}
           <button
             onClick={togglePlay}
             className="absolute inset-0 flex items-center justify-center group cursor-pointer"
             aria-label={isPlaying ? 'Pause trailer' : 'Play trailer'}
           >
-            <div className={`w-16 h-16 rounded-full flex items-center justify-center transition-all duration-300 ${
+            <div className={`w-16 h-16 rounded-full flex items-center justify-center transition-opacity duration-200 ${
               isPlaying
-                ? 'bg-black/40 opacity-0 group-hover:opacity-100'
-                : 'bg-gradient-to-br from-cg-sage to-cg-slate-light shadow-lg shadow-cg-sage/30'
+                ? 'bg-black/50 opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100'
+                : 'bg-kid-go'
             }`}>
               {isPlaying ? (
                 <Pause className="w-7 h-7 text-white" />
@@ -100,13 +97,10 @@ export function MovieDetailModal({
 
           {/* Progress bar if in progress */}
           {progress && progressPercent > 0 && (
-            <div className="absolute bottom-0 left-0 right-0 h-1">
+            <div className="absolute bottom-0 left-0 right-0 h-2 bg-kid-line">
               <div
-                className="h-full rounded-full"
-                style={{
-                  width: `${progressPercent}%`,
-                  background: 'linear-gradient(90deg, var(--cg-sage), var(--cg-slate-light))',
-                }}
+                className="h-full bg-kid-go"
+                style={{ width: `${progressPercent}%` }}
               />
             </div>
           )}
@@ -116,7 +110,7 @@ export function MovieDetailModal({
         <div className="p-5 space-y-4">
           {/* Title */}
           <DialogTitle
-            className="text-2xl font-black"
+            className="text-2xl font-bold text-kid-ink"
             style={{ fontFamily: 'var(--font-kid-heading)' }}
           >
             {video.title}
@@ -126,23 +120,20 @@ export function MovieDetailModal({
           <div className="flex items-center gap-3 flex-wrap">
             {/* Star Rating */}
             <div className="flex items-center gap-1">
-              <Star className="w-4 h-4 text-amber-400 fill-amber-400" />
-              <span
-                className="text-sm font-bold"
-                style={{ fontFamily: 'var(--font-mono)', color: 'var(--portal-text-heading)' }}
-              >
+              <Star className="w-5 h-5 text-kid-deco fill-kid-deco" aria-hidden="true" />
+              <span className="text-base font-bold text-kid-ink">
                 {rating.toFixed(1)}
               </span>
-              <span className="text-xs" style={{ color: 'var(--portal-muted)' }}>
+              <span className="text-base text-kid-muted">
                 ({ratingCount >= 1000 ? `${(ratingCount / 1000).toFixed(1)}k` : ratingCount})
               </span>
             </div>
 
             {/* Duration */}
             {video.duration && (
-              <div className="flex items-center gap-1 px-2.5 py-1 rounded-full" style={{ background: 'var(--portal-background)' }}>
-                <Clock className="w-3.5 h-3.5" style={{ color: 'var(--portal-muted)' }} />
-                <span className="text-xs font-semibold" style={{ fontFamily: 'var(--font-mono)', color: 'var(--portal-text)' }}>
+              <div className="flex items-center gap-1 px-3 py-1 rounded-full bg-kid-wash">
+                <Clock className="w-4 h-4 text-kid-muted" aria-hidden="true" />
+                <span className="text-base font-semibold text-kid-ink">
                   {video.duration}
                 </span>
               </div>
@@ -150,8 +141,8 @@ export function MovieDetailModal({
 
             {/* Age Range */}
             {video.ageRange && (
-              <div className="px-2.5 py-1 rounded-full" style={{ background: 'var(--portal-background)' }}>
-                <span className="text-xs font-semibold" style={{ fontFamily: 'var(--font-kid-body)', color: 'var(--portal-text)' }}>
+              <div className="px-3 py-1 rounded-full bg-kid-wash">
+                <span className="text-base font-semibold text-kid-ink">
                   Ages {video.ageRange}
                 </span>
               </div>
@@ -159,10 +150,10 @@ export function MovieDetailModal({
 
             {/* Genre */}
             {category && (
-              <div className="flex items-center gap-1 px-2.5 py-1 rounded-full" style={{ background: 'var(--portal-background)' }}>
-                <Tag className="w-3.5 h-3.5" style={{ color: 'var(--portal-muted)' }} />
-                <span className="text-xs font-semibold" style={{ fontFamily: 'var(--font-kid-body)', color: 'var(--portal-text)' }}>
-                  {category.emoji} {category.name}
+              <div className="flex items-center gap-1 px-3 py-1 rounded-full bg-kid-wash">
+                <Tag className="w-4 h-4 text-kid-muted" aria-hidden="true" />
+                <span className="text-base font-semibold text-kid-ink">
+                  {category.name}
                 </span>
               </div>
             )}
@@ -170,25 +161,22 @@ export function MovieDetailModal({
 
           {/* Description */}
           <DialogDescription
-            className="text-sm leading-relaxed"
+            className="text-base text-kid-muted"
             style={{ fontFamily: 'var(--font-kid-body)' }}
           >
-            {video.description || `Enjoy ${video.title} — a great ${category?.name?.toLowerCase() || ''} pick for the whole family!`}
+            {video.description || `${video.title} is a ${category?.name?.toLowerCase() || 'fun'} show you can watch.`}
           </DialogDescription>
 
           {/* Progress indicator */}
           {progress && progressPercent > 0 && (
             <div className="flex items-center gap-3">
-              <div className="flex-1 h-1.5 rounded-full overflow-hidden" style={{ background: 'var(--portal-border)' }}>
+              <div className="flex-1 h-2 rounded-full overflow-hidden bg-kid-line">
                 <div
-                  className="h-full rounded-full transition-all"
-                  style={{
-                    width: `${progressPercent}%`,
-                    background: 'linear-gradient(90deg, var(--cg-sage), var(--cg-slate-light))',
-                  }}
+                  className="h-full rounded-full bg-kid-go transition-all"
+                  style={{ width: `${progressPercent}%` }}
                 />
               </div>
-              <span className="text-xs font-semibold" style={{ fontFamily: 'var(--font-mono)', color: 'var(--portal-muted)' }}>
+              <span className="text-base font-semibold text-kid-muted">
                 {progressPercent}%
               </span>
             </div>
@@ -198,29 +186,20 @@ export function MovieDetailModal({
           <div className="flex items-center gap-3 pt-1">
             <button
               onClick={() => onWatchNow(video)}
-              className="flex-1 flex items-center justify-center gap-2 px-6 py-3 rounded-xl font-bold text-white transition-all duration-200 hover:shadow-lg active:scale-[0.98]"
-              style={{
-                fontFamily: 'var(--font-kid-heading)',
-                background: 'linear-gradient(135deg, var(--cg-sage), var(--cg-slate-light))',
-                boxShadow: '0 4px 14px rgba(61, 170, 138, 0.3)',
-              }}
+              className="kid-target flex-1 flex items-center justify-center gap-2 px-6 py-3 rounded-kid font-bold text-lg text-white bg-kid-go hover:bg-kid-go-hover transition-colors"
+              style={{ fontFamily: 'var(--font-kid-heading)' }}
             >
-              <Play className="w-5 h-5 fill-white" />
-              {progress && progressPercent > 0 ? 'Continue Watching' : 'Watch Now'}
+              <Play className="w-6 h-6 fill-white" aria-hidden="true" />
+              {progress && progressPercent > 0 ? 'Keep watching' : 'Watch now'}
             </button>
 
             {onWatchTogether && (
               <button
                 onClick={() => onWatchTogether(video)}
-                className="flex items-center justify-center gap-2 px-5 py-3 rounded-xl font-semibold transition-all duration-200 hover:shadow-md active:scale-[0.98]"
-                style={{
-                  fontFamily: 'var(--font-kid-heading)',
-                  background: 'var(--portal-background)',
-                  color: 'var(--portal-text-heading)',
-                  border: '1px solid var(--portal-border)',
-                }}
+                className="kid-target flex items-center justify-center gap-2 px-5 py-3 rounded-kid font-semibold text-lg bg-kid-info-wash text-kid-info border border-kid-line hover:border-kid-info transition-colors"
+                style={{ fontFamily: 'var(--font-kid-heading)' }}
               >
-                <Users className="w-5 h-5" />
+                <Users className="w-6 h-6" aria-hidden="true" />
                 Together
               </button>
             )}

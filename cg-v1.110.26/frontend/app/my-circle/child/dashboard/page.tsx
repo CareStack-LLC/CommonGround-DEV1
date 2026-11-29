@@ -3,8 +3,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import {
-  Search,
-  Bell,
   Play,
   BookOpen,
   Gamepad2,
@@ -16,13 +14,10 @@ import {
   Calendar,
   ChevronRight,
   Plus,
-  Clock,
   Star,
-  Sparkles,
   Video,
   Phone,
   MessageCircle,
-  X,
   Check,
   Loader2,
 } from 'lucide-react';
@@ -36,7 +31,6 @@ import { theaterContent } from '@/lib/theater-content';
 import type { VideoContent, StorybookContent } from '@/lib/theater-content';
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
-import { useKidSpaceTheme } from '@/components/kidcoms/kidspace-theme-provider';
 import {
   circleMessagesAPI,
   circleCallsAPI,
@@ -59,20 +53,8 @@ interface ChildUserData {
   familyFileId: string;
 }
 
-const AVATAR_COLORS = [
-  'from-cg-slate-light to-cg-sage',
-  'from-red-500 to-orange-500',
-  'from-amber-500 to-orange-400',
-  'from-emerald-500 to-cg-sage',
-];
-
-const CONTACT_COLORS = [
-  'from-emerald-400 to-cg-sage',
-  'from-pink-400 to-rose-500',
-  'from-blue-400 to-indigo-500',
-  'from-amber-400 to-orange-500',
-  'from-purple-400 to-cg-slate',
-];
+// Flat fills for contact initials (white text is AA on all three)
+const CONTACT_COLORS = ['bg-kid-go', 'bg-kid-info', 'bg-kid-warm'];
 
 const COMING_SOON = [
   { id: 'cs-1', poster: '/kidsComms/posters/4D7C4F13-F90D-4EB2-A9E2-4E5DBFB68CE4.png' },
@@ -80,11 +62,25 @@ const COMING_SOON = [
   { id: 'cs-3', poster: '/kidsComms/posters/C7668A38-5A1C-4D9B-9F83-2366C14A2CD7.png' },
 ];
 
+type EventIcon = React.ComponentType<{ className?: string; strokeWidth?: number }>;
+
+const EVENT_STYLE: Record<string, { icon: EventIcon; tile: string; ink: string }> = {
+  movie_night: { icon: Film, tile: 'bg-kid-info-wash', ink: 'text-kid-info' },
+  reading_time: { icon: BookOpen, tile: 'bg-kid-wash', ink: 'text-kid-warm' },
+  game_session: { icon: Gamepad2, tile: 'bg-kid-go-wash', ink: 'text-kid-go' },
+  family_call: { icon: Phone, tile: 'bg-kid-go-wash', ink: 'text-kid-go' },
+  custom: { icon: Calendar, tile: 'bg-kid-info-wash', ink: 'text-kid-info' },
+};
+
+function eventStyle(type: string) {
+  return EVENT_STYLE[type] || EVENT_STYLE.custom;
+}
+
 const EVENT_TYPES = [
-  { key: 'movie_night' as const, emoji: '🎬', label: 'Movie Night', color: 'from-red-600 to-red-500' },
-  { key: 'reading_time' as const, emoji: '📚', label: 'Reading Time', color: 'from-amber-500 to-orange-400' },
-  { key: 'game_session' as const, emoji: '🎮', label: 'Game Session', color: 'from-cg-slate-light to-cg-sage' },
-  { key: 'family_call' as const, emoji: '📞', label: 'Family Call', color: 'from-emerald-500 to-cg-sage' },
+  { key: 'movie_night' as const, label: 'Movie Night' },
+  { key: 'reading_time' as const, label: 'Reading Time' },
+  { key: 'game_session' as const, label: 'Game Time' },
+  { key: 'family_call' as const, label: 'Family Call' },
 ];
 
 function formatRelativeTime(dateStr: string): string {
@@ -108,22 +104,6 @@ function formatEventTime(isoStr: string): { date: string; time: string } {
     date: d.toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' }),
     time: d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }),
   };
-}
-
-function getEventEmoji(type: string): string {
-  const map: Record<string, string> = {
-    movie_night: '🎬', reading_time: '📚', game_session: '🎮', family_call: '📞', custom: '📅',
-  };
-  return map[type] || '📅';
-}
-
-function getEventColor(type: string): string {
-  const map: Record<string, string> = {
-    movie_night: 'from-red-500 to-orange-500', reading_time: 'from-amber-500 to-yellow-400',
-    game_session: 'from-cg-slate-light to-cg-sage', family_call: 'from-emerald-500 to-cg-sage',
-    custom: 'from-purple-500 to-indigo-500',
-  };
-  return map[type] || 'from-slate-500 to-slate-600';
 }
 
 // Child devices are often shared family tablets: sign the child out without
@@ -416,178 +396,114 @@ export default function ChildDashboardPage() {
   const featuredVideo = apiVideos.length > 0 ? apiVideos[featuredIndex % apiVideos.length] : null;
 
   const userInitial = userData?.childName?.charAt(0).toUpperCase() || 'K';
-  const avatarGradient = AVATAR_COLORS[(userData?.childName?.length || 0) % AVATAR_COLORS.length];
-
-  const { resolvedTheme } = useKidSpaceTheme();
-  const logoVariant = resolvedTheme === 'dark' ? 'dark' : 'light';
+  const hour = new Date().getHours();
+  const greeting = hour < 12 ? 'Good morning,' : hour < 17 ? 'Good afternoon,' : 'Good evening,';
 
   if (isLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center" style={{ background: 'var(--portal-background)' }}>
+      <div className="min-h-screen flex items-center justify-center bg-kid-cream">
         <div className="text-center space-y-4">
-          <KidComsLogo showText={false} size="lg" variant={logoVariant} className="mx-auto animate-pulse" />
-          <p className="text-sm" style={{ fontFamily: 'var(--portal-font-body)', color: 'var(--portal-muted)' }}>Loading...</p>
+          <KidComsLogo showText={false} size="lg" variant="light" className="mx-auto" />
+          <p className="text-lg text-kid-muted" role="status" style={{ fontFamily: 'var(--portal-font-body)' }}>Getting things ready…</p>
         </div>
       </div>
     );
   }
 
-  return (
-    <div className="min-h-screen pb-24" style={{ background: 'var(--portal-background)' }}>
-      {/* Header — branded KidSpace logo */}
-      <KidSpaceHeader
-        title="KidSpace"
-        showBranding
-        userInitial={userInitial}
-        avatarGradient={avatarGradient}
-        sticky={false}
-      />
+  const sectionTitle = 'text-2xl font-bold text-kid-ink';
+  const seeAll =
+    'kid-target flex items-center gap-1 px-3 rounded-kid text-base font-bold text-kid-info hover:text-kid-ink';
 
-      <main className="space-y-6 pb-6">
-        {/* Greeting Card */}
+  return (
+    <div className="min-h-screen pb-28 bg-kid-cream">
+      {/* Header — branded KidSpace logo */}
+      <KidSpaceHeader title="KidSpace" showBranding userInitial={userInitial} sticky={false} />
+
+      <main className="space-y-8 pt-4 pb-6">
+        {/* Greeting */}
         <div className="px-4">
-          <div
-            className="relative overflow-hidden rounded-2xl p-6 border"
-            style={{
-              background: 'linear-gradient(135deg, var(--portal-primary, var(--cg-sage))08, var(--portal-primary, var(--cg-sage))18)',
-              borderColor: 'var(--portal-primary, var(--cg-sage))1a',
-            }}
-          >
+          <div className="relative overflow-hidden rounded-kid p-6 bg-kid-wash border border-kid-line">
             <div className="flex items-center gap-4">
-              {/* Avatar */}
-              <div className={`w-14 h-14 rounded-2xl bg-gradient-to-br ${avatarGradient} flex items-center justify-center shadow-lg flex-shrink-0`}>
-                <span className="text-white font-bold text-xl" style={{ fontFamily: 'var(--portal-font-heading)' }}>
+              <div className="w-16 h-16 rounded-full bg-kid-go flex items-center justify-center flex-shrink-0" aria-hidden="true">
+                <span className="text-white font-bold text-2xl" style={{ fontFamily: 'var(--portal-font-heading)' }}>
                   {userInitial}
                 </span>
               </div>
-              {/* Greeting text */}
               <div>
-                <p
-                  className="text-2xl font-semibold leading-tight"
-                  style={{
-                    fontFamily: 'var(--portal-font-display, var(--font-serif))',
-                    color: 'var(--portal-text-heading)',
-                  }}
-                >
-                  {new Date().getHours() < 12 ? 'Good Morning,' : new Date().getHours() < 17 ? 'Good Afternoon,' : 'Good Evening,'}
+                <p className="text-2xl font-semibold leading-tight text-kid-ink" style={{ fontFamily: 'var(--portal-font-heading)' }}>
+                  {greeting}
                 </p>
-                <p
-                  className="text-2xl font-semibold"
-                  style={{
-                    fontFamily: 'var(--portal-font-display, var(--font-serif))',
-                    color: 'var(--portal-primary, var(--cg-sage))',
-                  }}
-                >
+                <p className="text-3xl font-bold text-kid-go" style={{ fontFamily: 'var(--portal-font-heading)' }}>
                   {userData?.childName || 'friend'}
                 </p>
               </div>
             </div>
-            {/* Nature SVG illustration */}
-            <svg className="absolute right-2 bottom-0 w-32 h-32 opacity-[0.12]" viewBox="0 0 120 120" fill="none">
-              <path d="M90 100 Q85 70 60 60 Q35 50 30 20" stroke="var(--portal-primary, var(--cg-sage))" strokeWidth="2" fill="none" />
-              <circle cx="30" cy="20" r="8" fill="var(--portal-primary, var(--cg-sage))" opacity="0.4" />
-              <circle cx="60" cy="60" r="6" fill="var(--portal-accent, var(--cg-amber))" opacity="0.5" />
-              <path d="M60 60 Q70 40 85 45" stroke="var(--portal-primary, var(--cg-sage))" strokeWidth="1.5" fill="none" />
-              <circle cx="85" cy="45" r="5" fill="var(--portal-secondary, var(--cg-slate))" opacity="0.3" />
-              <path d="M30 20 Q20 35 25 50" stroke="var(--portal-primary, var(--cg-sage))" strokeWidth="1.5" fill="none" />
-              <circle cx="25" cy="50" r="4" fill="var(--portal-primary, var(--cg-sage))" opacity="0.3" />
+            {/* Decoration only */}
+            <svg aria-hidden="true" className="absolute right-3 bottom-2 w-24 h-24" viewBox="0 0 120 120" fill="none">
+              <circle cx="88" cy="30" r="10" fill="var(--kid-deco)" opacity="0.55" />
+              <circle cx="60" cy="78" r="7" fill="var(--kid-deco)" opacity="0.35" />
+              <circle cx="100" cy="88" r="5" fill="var(--kid-go)" opacity="0.25" />
             </svg>
           </div>
         </div>
 
-        {/* Parent↔Child Messages Card — always visible, unread badge draws the eye */}
-        <section className="px-4">
+        {/* Parent↔Child Messages + Calendar tiles */}
+        <section className="px-4 grid gap-3 sm:grid-cols-2">
           <button
             onClick={() => router.push('/my-circle/child/messages')}
-            className="w-full relative overflow-hidden rounded-2xl p-5 text-left transition-all hover:scale-[1.01] active:scale-[0.99]"
-            style={{
-              background:
-                'linear-gradient(135deg, var(--cg-amber) 0%, #E89514 60%, #D97706 100%)',
-              boxShadow: '0 10px 30px -10px rgba(245, 166, 35, 0.5)',
-            }}
+            className="kid-target w-full rounded-kid p-5 text-left bg-kid-warm hover:bg-kid-warm-hover transition-colors"
             aria-label={
               parentInboxUnread > 0
-                ? `Messages from your grown-ups — ${parentInboxUnread} new`
+                ? `Messages from your grown-ups, ${parentInboxUnread} new`
                 : 'Messages from your grown-ups'
             }
           >
-            {/* Decorative background blob */}
-            <div className="absolute -right-6 -bottom-6 w-32 h-32 rounded-full bg-white/10" />
-            <div className="absolute -right-10 -top-10 w-24 h-24 rounded-full bg-white/5" />
-
-            <div className="relative flex items-center gap-4">
-              {/* Icon with unread dot/badge */}
-              <div className="relative w-16 h-16 rounded-2xl bg-white/25 flex items-center justify-center shadow-lg flex-shrink-0 backdrop-blur-sm">
-                <MessageCircle className="w-9 h-9 text-white" strokeWidth={2} />
+            <div className="flex items-center gap-4">
+              <div className="relative w-16 h-16 rounded-kid bg-kid-card flex items-center justify-center flex-shrink-0">
+                <MessageCircle className="w-9 h-9 text-kid-warm" strokeWidth={2} aria-hidden="true" />
                 {parentInboxUnread > 0 && (
                   <span
-                    className="absolute -top-2 -right-2 min-w-[26px] h-[26px] px-1.5 rounded-full bg-red-500 text-white text-xs font-black flex items-center justify-center shadow-lg border-2 border-white"
-                    aria-label={`${parentInboxUnread} unread messages`}
+                    className="absolute -top-2 -right-2 min-w-[28px] h-7 px-1.5 rounded-full bg-kid-go text-white text-base font-bold flex items-center justify-center border-2 border-white"
+                    aria-hidden="true"
                   >
                     {parentInboxUnread > 99 ? '99+' : parentInboxUnread}
                   </span>
                 )}
               </div>
-
               <div className="flex-1 min-w-0">
-                <h2
-                  className="text-xl font-black text-white leading-tight"
-                  style={{ fontFamily: 'var(--portal-font-display, var(--font-serif))' }}
-                >
-                  {parentInboxLastSender
-                    ? `Messages from ${parentInboxLastSender}`
-                    : 'Messages from your grown-ups'}
+                <h2 className="text-xl font-bold text-white leading-tight" style={{ fontFamily: 'var(--portal-font-heading)' }}>
+                  {parentInboxLastSender ? `Messages from ${parentInboxLastSender}` : 'Messages from your grown-ups'}
                 </h2>
-                <p
-                  className="text-sm text-white/90 font-semibold mt-1 truncate"
-                  style={{ fontFamily: 'var(--portal-font-body)' }}
-                >
+                <p className="text-base text-white font-medium mt-1 truncate" style={{ fontFamily: 'var(--portal-font-body)' }}>
                   {parentInboxUnread > 0
-                    ? `${parentInboxUnread} new message${parentInboxUnread === 1 ? '' : 's'} — tap to read`
-                    : parentInboxLastPreview || 'Say hi to your mom or dad 💛'}
+                    ? `${parentInboxUnread} new message${parentInboxUnread === 1 ? '' : 's'}. Tap to read.`
+                    : parentInboxLastPreview || 'Say hi to your grown-ups'}
                 </p>
               </div>
-              <ChevronRight className="w-6 h-6 text-white flex-shrink-0" strokeWidth={2.5} />
+              <ChevronRight className="w-7 h-7 text-white flex-shrink-0" strokeWidth={2.5} aria-hidden="true" />
             </div>
           </button>
-        </section>
 
-        {/* My Calendar — sibling tile to Messages. Kid sees events their
-            grown-ups added and events they created themselves. Data source:
-            GET /events/child/upcoming (see app/my-circle/child/calendar/page.tsx). */}
-        <section className="px-4">
+          {/* My Calendar — events grown-ups added and events the child made.
+              Data source: GET /events/child/upcoming (see calendar/page.tsx). */}
           <button
             onClick={() => router.push('/my-circle/child/calendar')}
-            className="w-full relative overflow-hidden rounded-2xl p-5 text-left transition-all hover:scale-[1.01] active:scale-[0.99]"
-            style={{
-              background: 'linear-gradient(135deg, var(--cg-slate-light) 0%, #3D8DB4 60%, var(--cg-slate) 100%)',
-              boxShadow: '0 10px 30px -10px rgba(75, 168, 200, 0.5)',
-            }}
+            className="kid-target w-full rounded-kid p-5 text-left bg-kid-info hover:bg-kid-go transition-colors"
             aria-label="My calendar"
           >
-            <div className="absolute -right-6 -bottom-6 w-32 h-32 rounded-full bg-white/10" />
-            <div className="absolute -right-10 -top-10 w-24 h-24 rounded-full bg-white/5" />
-
-            <div className="relative flex items-center gap-4">
-              <div className="relative w-16 h-16 rounded-2xl bg-white/25 flex items-center justify-center shadow-lg flex-shrink-0 backdrop-blur-sm">
-                <Calendar className="w-9 h-9 text-white" strokeWidth={2} />
+            <div className="flex items-center gap-4">
+              <div className="w-16 h-16 rounded-kid bg-kid-card flex items-center justify-center flex-shrink-0">
+                <Calendar className="w-9 h-9 text-kid-info" strokeWidth={2} aria-hidden="true" />
               </div>
-
               <div className="flex-1 min-w-0">
-                <h2
-                  className="text-xl font-black text-white leading-tight"
-                  style={{ fontFamily: 'var(--portal-font-display, var(--font-serif))' }}
-                >
+                <h2 className="text-xl font-bold text-white leading-tight" style={{ fontFamily: 'var(--portal-font-heading)' }}>
                   My Calendar
                 </h2>
-                <p
-                  className="text-sm text-white/90 font-semibold mt-1 truncate"
-                  style={{ fontFamily: 'var(--portal-font-body)' }}
-                >
+                <p className="text-base text-white font-medium mt-1 truncate" style={{ fontFamily: 'var(--portal-font-body)' }}>
                   See what&apos;s coming up this week
                 </p>
               </div>
-              <ChevronRight className="w-6 h-6 text-white flex-shrink-0" strokeWidth={2.5} />
+              <ChevronRight className="w-7 h-7 text-white flex-shrink-0" strokeWidth={2.5} aria-hidden="true" />
             </div>
           </button>
         </section>
@@ -607,7 +523,7 @@ export default function ChildDashboardPage() {
                 rating: 4.5,
                 ratingCount: 2400,
               }}
-              badge="✨ Featured"
+              badge="Featured"
               onPlay={() => router.push(`/my-circle/child/movies/${featuredVideo.id}`)}
               onMoreInfo={() => setSelectedMovie(featuredVideo)}
               onFavorite={() => { }}
@@ -616,9 +532,9 @@ export default function ChildDashboardPage() {
           </div>
         ) : (
           <div className="px-4">
-            <div className="rounded-2xl bg-gradient-to-br from-slate-700/50 to-slate-800/50 p-8 text-center">
-              <div className="text-4xl mb-2 opacity-50">🎬</div>
-              <p className="text-sm text-white/60">Featured content coming soon</p>
+            <div className="rounded-kid bg-kid-wash border border-kid-line p-8 text-center">
+              <Film className="w-10 h-10 mx-auto mb-2 text-kid-info" aria-hidden="true" />
+              <p className="text-lg text-kid-muted" style={{ fontFamily: 'var(--portal-font-body)' }}>New movies are on the way.</p>
             </div>
           </div>
         )}
@@ -626,8 +542,8 @@ export default function ChildDashboardPage() {
         {/* Pick Back Up — real progress only */}
         {pickBackUp.length > 0 && (
           <section className="px-4">
-            <h2 className="text-xl font-bold mb-3" style={{ fontFamily: 'var(--portal-font-heading)', color: 'var(--portal-text-heading)' }}>
-              Pick Back Up
+            <h2 className={`${sectionTitle} mb-3`} style={{ fontFamily: 'var(--portal-font-heading)' }}>
+              Keep going
             </h2>
             <div className="overflow-x-auto scrollbar-hide -mx-4 px-4">
               <div className="flex gap-4 min-w-max pb-2">
@@ -640,38 +556,39 @@ export default function ChildDashboardPage() {
                     <button
                       key={`${entry.type}-${entry.id}`}
                       onClick={() => router.push(isVideo ? `/my-circle/child/movies/${entry.id}` : `/my-circle/child/library/${entry.id}`)}
-                      className="relative flex-shrink-0 w-[340px] rounded-2xl overflow-hidden group hover:scale-[1.02] active:scale-[0.98] transition-all duration-200"
-                      style={{ background: 'var(--portal-surface)', boxShadow: 'var(--portal-shadow-lg)' }}
+                      className="relative flex-shrink-0 w-[300px] rounded-kid overflow-hidden bg-kid-card border border-kid-line hover:bg-kid-wash transition-colors"
+                      style={{ padding: 0 }}
                     >
                       <div className="relative w-full" style={{ paddingBottom: '56.25%' }}>
                         <img
                           src={isVideo ? (item as any).thumbnail : (item as any).cover}
-                          alt={item.title}
+                          alt=""
                           className="absolute inset-0 w-full h-full object-cover"
                         />
-                        <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/10 to-transparent" />
-                        <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-200">
-                          <div className="w-16 h-16 rounded-full bg-white/20 backdrop-blur-sm flex items-center justify-center border border-white/30 shadow-xl">
-                            {isVideo ? <Play className="w-8 h-8 text-white ml-1" fill="currentColor" /> : <BookOpen className="w-8 h-8 text-white" />}
+                        <div className="absolute inset-0 flex items-center justify-center">
+                          <div className="w-16 h-16 rounded-full bg-kid-card flex items-center justify-center">
+                            {isVideo
+                              ? <Play className="w-8 h-8 text-kid-go ml-1" fill="currentColor" aria-hidden="true" />
+                              : <BookOpen className="w-8 h-8 text-kid-warm" aria-hidden="true" />}
                           </div>
                         </div>
-                        <div className="absolute bottom-0 left-0 right-0 h-1.5 bg-white/20">
-                          <div
-                            className={`h-full ${isVideo ? 'bg-cg-slate-light' : 'bg-amber-500'} rounded-r-full`}
-                            style={{ width: `${progressPct}%` }}
-                          />
-                        </div>
+                      </div>
+                      <div className="h-2 bg-kid-wash" aria-hidden="true">
+                        <div
+                          className={`h-full ${isVideo ? 'bg-kid-go' : 'bg-kid-warm'} rounded-r-full`}
+                          style={{ width: `${progressPct}%` }}
+                        />
                       </div>
                       <div className="px-4 py-3 flex items-center gap-3">
                         <div className="flex-1 min-w-0 text-left">
-                          <h3 className="font-bold text-sm leading-tight line-clamp-1" style={{ fontFamily: 'var(--portal-font-heading)', color: 'var(--portal-text-heading)' }}>
+                          <h3 className="font-bold text-lg leading-tight line-clamp-1 text-kid-ink" style={{ fontFamily: 'var(--portal-font-heading)' }}>
                             {item.title}
                           </h3>
-                          <span className="text-xs" style={{ fontFamily: 'var(--portal-font-body)', color: 'var(--portal-muted)' }}>
+                          <span className="text-base text-kid-muted" style={{ fontFamily: 'var(--portal-font-body)' }}>
                             {isVideo ? 'Movie' : 'Book'}
                           </span>
                         </div>
-                        <span className={`${isVideo ? 'text-cg-slate-light' : 'text-amber-400'} text-xs font-bold flex-shrink-0`} style={{ fontFamily: 'var(--portal-font-mono)' }}>
+                        <span className={`${isVideo ? 'text-kid-go' : 'text-kid-warm'} text-base font-bold flex-shrink-0`} style={{ fontFamily: 'var(--portal-font-body)' }}>
                           {progressPct}%
                         </span>
                       </div>
@@ -683,30 +600,29 @@ export default function ChildDashboardPage() {
           </section>
         )}
 
-        {/* Quick Actions — 2x2 Grid */}
+        {/* Things to do — flat tiles */}
         <section className="px-4">
-          <h2 className="text-xl font-bold mb-4" style={{ fontFamily: 'var(--portal-font-heading)', color: 'var(--portal-text-heading)' }}>
-            Quick Actions
+          <h2 className={`${sectionTitle} mb-4`} style={{ fontFamily: 'var(--portal-font-heading)' }}>
+            What do you want to do?
           </h2>
           <div className="grid grid-cols-2 gap-3">
             {[
-              { label: 'MOVIES', icon: Film, color: 'from-red-600 to-red-500', shadow: 'shadow-red-500/20', href: '/my-circle/child/movies' },
-              { label: 'BOOKS', icon: BookOpen, color: 'from-amber-500 to-orange-400', shadow: 'shadow-amber-500/20', href: '/my-circle/child/library' },
-              { label: 'GAMES', icon: Gamepad2, color: 'from-cg-slate-light to-cg-sage', shadow: 'shadow-cg-slate-light/20', href: '/my-circle/child/arcade' },
-              { label: 'WALLET', icon: Wallet, color: 'from-cg-sage to-cg-slate', shadow: 'shadow-cg-sage/20', href: '/my-circle/child/wallet' },
-              { label: 'CHORES', icon: ListChecks, color: 'from-indigo-500 to-violet-500', shadow: 'shadow-indigo-500/20', href: '/my-circle/child/chores' },
-              { label: 'REWARDS', icon: GiftIcon, color: 'from-pink-500 to-rose-500', shadow: 'shadow-pink-500/20', href: '/my-circle/child/rewards' },
-              { label: 'MY CIRCLE', icon: Users, color: 'from-emerald-500 to-cg-sage', shadow: 'shadow-emerald-500/20', href: '/my-circle/child/my-circle-page' },
-            ].map(({ label, icon: Icon, color, shadow, href }) => (
+              { label: 'Movies', icon: Film, tile: 'bg-kid-info-wash', ink: 'text-kid-info', href: '/my-circle/child/movies' },
+              { label: 'Books', icon: BookOpen, tile: 'bg-kid-wash', ink: 'text-kid-warm', href: '/my-circle/child/library' },
+              { label: 'Games', icon: Gamepad2, tile: 'bg-kid-go-wash', ink: 'text-kid-go', href: '/my-circle/child/arcade' },
+              { label: 'Wallet', icon: Wallet, tile: 'bg-kid-go-wash', ink: 'text-kid-go', href: '/my-circle/child/wallet' },
+              { label: 'Chores', icon: ListChecks, tile: 'bg-kid-info-wash', ink: 'text-kid-info', href: '/my-circle/child/chores' },
+              { label: 'Rewards', icon: GiftIcon, tile: 'bg-kid-wash', ink: 'text-kid-warm', href: '/my-circle/child/rewards' },
+              { label: 'My Circle', icon: Users, tile: 'bg-kid-go-wash', ink: 'text-kid-go', href: '/my-circle/child/my-circle-page' },
+            ].map(({ label, icon: Icon, tile, ink, href }) => (
               <button
                 key={label}
                 onClick={() => router.push(href)}
-                className={`group relative h-32 rounded-2xl overflow-hidden bg-gradient-to-br ${color} shadow-lg ${shadow} hover:opacity-90 hover:scale-[1.02] active:scale-[0.98] transition-all duration-200`}
+                className={`kid-target h-32 rounded-kid border border-kid-line ${tile} hover:border-kid-go transition-colors`}
               >
-                <div className="absolute inset-0 bg-black/10 group-hover:bg-transparent transition-colors" />
-                <div className="relative h-full flex flex-col items-center justify-center gap-2">
-                  <Icon className="w-10 h-10 text-white/90" strokeWidth={1.5} />
-                  <span className="text-white font-bold text-base" style={{ fontFamily: 'var(--portal-font-heading)' }}>{label}</span>
+                <div className="h-full flex flex-col items-center justify-center gap-2">
+                  <Icon className={`w-11 h-11 ${ink}`} strokeWidth={1.8} aria-hidden="true" />
+                  <span className="text-lg font-bold text-kid-ink" style={{ fontFamily: 'var(--portal-font-heading)' }}>{label}</span>
                 </div>
               </button>
             ))}
@@ -715,19 +631,19 @@ export default function ChildDashboardPage() {
 
         {/* Recent Calls — Real API data */}
         <section className="px-4">
-          <h2 className="text-xl font-bold mb-4" style={{ fontFamily: 'var(--portal-font-heading)', color: 'var(--portal-text-heading)' }}>
-            Recent Calls
+          <h2 className={`${sectionTitle} mb-4`} style={{ fontFamily: 'var(--portal-font-heading)' }}>
+            Recent calls
           </h2>
-          <div className="rounded-3xl overflow-hidden divide-y" style={{ background: 'var(--portal-surface)', border: '1px solid var(--portal-border)', ['--tw-divide-color' as string]: 'var(--portal-divider)' }}>
+          <div className="rounded-kid overflow-hidden bg-kid-card border border-kid-line divide-y divide-kid-line">
             {callsLoading ? (
               <div className="flex items-center justify-center py-8">
-                <Loader2 className="w-5 h-5 animate-spin" style={{ color: 'var(--portal-muted)' }} />
+                <Loader2 className="w-6 h-6 animate-spin text-kid-muted" aria-label="Loading calls" />
               </div>
             ) : recentCalls.length === 0 ? (
               <div className="flex flex-col items-center justify-center py-8 px-4 text-center">
-                <Phone className="w-8 h-8 mb-2" style={{ color: 'var(--portal-muted)' }} />
-                <p className="text-sm" style={{ fontFamily: 'var(--portal-font-body)', color: 'var(--portal-muted)' }}>
-                  No calls yet — call someone from your circle!
+                <Phone className="w-9 h-9 mb-2 text-kid-go" aria-hidden="true" />
+                <p className="text-base text-kid-muted" style={{ fontFamily: 'var(--portal-font-body)' }}>
+                  No calls yet. You can call someone from your circle.
                 </p>
               </div>
             ) : (
@@ -738,25 +654,25 @@ export default function ChildDashboardPage() {
                 const timeStr = call.initiated_at ? formatRelativeTime(call.initiated_at) : '';
 
                 return (
-                  <div key={call.id} className="flex items-center gap-4 p-4 transition-colors group" style={{ borderBottom: '1px solid var(--portal-divider)' }}>
-                    <div className={`w-12 h-12 rounded-2xl bg-gradient-to-br ${CONTACT_COLORS[colorIdx]} flex items-center justify-center shadow-lg transform group-hover:scale-105 transition-transform`}>
-                      <span className="text-white font-black text-lg" style={{ fontFamily: 'var(--portal-font-heading)' }}>{initial}</span>
+                  <div key={call.id} className="flex items-center gap-4 p-4">
+                    <div className={`w-14 h-14 rounded-full ${CONTACT_COLORS[colorIdx]} flex items-center justify-center flex-shrink-0`} aria-hidden="true">
+                      <span className="text-white font-bold text-xl" style={{ fontFamily: 'var(--portal-font-heading)' }}>{initial}</span>
                     </div>
                     <div className="flex-1 min-w-0">
-                      <h3 className="font-bold text-sm" style={{ fontFamily: 'var(--portal-font-heading)', color: 'var(--portal-text-heading)' }}>{call.contact_name}</h3>
-                      <p className="text-xs flex items-center gap-1.5" style={{ fontFamily: 'var(--portal-font-body)', color: 'var(--portal-muted)' }}>
-                        {isVideo ? <Video className="w-3 h-3" /> : <Phone className="w-3 h-3" />}
-                        {isVideo ? 'Video Call' : 'Voice Call'}
+                      <h3 className="font-bold text-lg text-kid-ink" style={{ fontFamily: 'var(--portal-font-heading)' }}>{call.contact_name}</h3>
+                      <p className="text-base flex flex-wrap items-center gap-1.5 text-kid-muted" style={{ fontFamily: 'var(--portal-font-body)' }}>
+                        {isVideo ? <Video className="w-4 h-4" aria-hidden="true" /> : <Phone className="w-4 h-4" aria-hidden="true" />}
+                        {isVideo ? 'Video call' : 'Voice call'}
                         {timeStr && <> · {timeStr}</>}
-                        {call.status === 'missed' && <span className="text-red-400 ml-1">Missed</span>}
+                        {call.status === 'missed' && <span className="text-kid-warm font-semibold ml-1">Missed</span>}
                       </p>
                     </div>
                     <button aria-label={`Call ${call.contact_name}`}
                       onClick={() => router.push(`/my-circle/child/my-circle-page`)}
-                      className="w-10 h-10 rounded-full flex items-center justify-center hover:text-cg-sage-light transition-all"
-                      style={{ background: 'var(--portal-surface-hover, var(--portal-surface))', color: 'var(--portal-muted)' }}
+                      className="kid-target rounded-full flex items-center justify-center bg-kid-go text-white hover:bg-kid-go-hover transition-colors"
+                      style={{ padding: 0 }}
                     >
-                      {isVideo ? <Video className="w-4 h-4" /> : <Phone className="w-4 h-4" />}
+                      {isVideo ? <Video className="w-6 h-6" aria-hidden="true" /> : <Phone className="w-6 h-6" aria-hidden="true" />}
                     </button>
                   </div>
                 );
@@ -768,23 +684,19 @@ export default function ChildDashboardPage() {
         {/* Recent Messages */}
         <section className="px-4">
           <div className="flex items-center justify-between mb-4">
-            <h2 className="text-xl font-bold" style={{ fontFamily: 'var(--portal-font-heading)', color: 'var(--portal-text-heading)' }}>
-              Recent Messages
+            <h2 className={sectionTitle} style={{ fontFamily: 'var(--portal-font-heading)' }}>
+              Recent messages
             </h2>
-            <button
-              onClick={() => router.push('/my-circle/child/my-circle-page')}
-              className="text-xs text-cg-sage hover:text-cg-sage-light font-semibold flex items-center gap-1"
-              style={{ fontFamily: 'var(--portal-font-body)' }}
-            >
-              View All <ChevronRight className="w-3 h-3" />
+            <button onClick={() => router.push('/my-circle/child/my-circle-page')} className={seeAll} style={{ fontFamily: 'var(--portal-font-body)' }}>
+              See all <ChevronRight className="w-5 h-5" aria-hidden="true" />
             </button>
           </div>
-          <div className="rounded-3xl overflow-hidden divide-y" style={{ background: 'var(--portal-surface)', border: '1px solid var(--portal-border)', ['--tw-divide-color' as string]: 'var(--portal-divider)' }}>
+          <div className="rounded-kid overflow-hidden bg-kid-card border border-kid-line divide-y divide-kid-line">
             {recentMessages.length === 0 ? (
               <div className="flex flex-col items-center justify-center py-8 px-4 text-center">
-                <MessageCircle className="w-8 h-8 mb-2" style={{ color: 'var(--portal-muted)' }} />
-                <p className="text-sm" style={{ fontFamily: 'var(--portal-font-body)', color: 'var(--portal-muted)' }}>
-                  No messages yet — say hi to someone in your circle!
+                <MessageCircle className="w-9 h-9 mb-2 text-kid-info" aria-hidden="true" />
+                <p className="text-base text-kid-muted" style={{ fontFamily: 'var(--portal-font-body)' }}>
+                  No messages yet. Say hi to someone in your circle.
                 </p>
               </div>
             ) : (
@@ -798,24 +710,25 @@ export default function ChildDashboardPage() {
                   <button
                     key={conv.partner_id}
                     onClick={() => router.push(`/my-circle/child/chat/${conv.partner_id}`)}
-                    className="w-full flex items-center gap-4 p-4 transition-colors group text-left"
-                    style={{ borderBottom: '1px solid var(--portal-divider)' }}
+                    className="w-full flex items-center gap-4 p-4 text-left hover:bg-kid-wash transition-colors"
+                    style={{ minHeight: 64 }}
                   >
-                    <div className={`w-12 h-12 rounded-2xl bg-gradient-to-br ${CONTACT_COLORS[colorIdx]} flex items-center justify-center shadow-lg transform group-hover:scale-105 transition-transform relative`}>
-                      <span className="text-white font-black text-lg" style={{ fontFamily: 'var(--portal-font-heading)' }}>{initial}</span>
+                    <div className={`relative w-14 h-14 rounded-full ${CONTACT_COLORS[colorIdx]} flex items-center justify-center flex-shrink-0`} aria-hidden="true">
+                      <span className="text-white font-bold text-xl" style={{ fontFamily: 'var(--portal-font-heading)' }}>{initial}</span>
                       {hasUnread && (
-                        <div className="absolute -top-1 -right-1 w-3.5 h-3.5 bg-cg-sage rounded-full" style={{ border: '2px solid var(--portal-background)' }} />
+                        <span className="absolute -top-0.5 -right-0.5 w-4 h-4 bg-kid-go rounded-full border-2 border-white" />
                       )}
                     </div>
                     <div className="flex-1 min-w-0">
-                      <h3 className="text-sm font-bold" style={{ fontFamily: 'var(--portal-font-heading)', color: hasUnread ? 'var(--portal-text-heading)' : 'var(--portal-text)' }}>
+                      <h3 className={`text-lg ${hasUnread ? 'font-bold' : 'font-semibold'} text-kid-ink`} style={{ fontFamily: 'var(--portal-font-heading)' }}>
                         {conv.partner_name}
+                        {hasUnread && <span className="sr-only"> (new message)</span>}
                       </h3>
-                      <p className="text-xs truncate" style={{ fontFamily: 'var(--portal-font-body)', color: hasUnread ? 'var(--portal-text)' : 'var(--portal-muted)' }}>
-                        {conv.last_message || 'Start a conversation'}
+                      <p className={`text-base truncate ${hasUnread ? 'text-kid-ink' : 'text-kid-muted'}`} style={{ fontFamily: 'var(--portal-font-body)' }}>
+                        {conv.last_message || 'Say hi'}
                       </p>
                     </div>
-                    <span className="text-[10px] flex-shrink-0" style={{ fontFamily: 'var(--portal-font-body)', color: 'var(--portal-muted)' }}>
+                    <span className="text-base flex-shrink-0 text-kid-muted" style={{ fontFamily: 'var(--portal-font-body)' }}>
                       {timeStr}
                     </span>
                   </button>
@@ -827,60 +740,53 @@ export default function ChildDashboardPage() {
 
         {/* Upcoming Events — Real API data */}
         <section className="px-4">
-          <div className="flex items-center justify-between mb-3">
-            <h2 className="text-xl font-bold" style={{ fontFamily: 'var(--portal-font-heading)', color: 'var(--portal-text-heading)' }}>
-              Upcoming Events
-            </h2>
-          </div>
+          <h2 className={`${sectionTitle} mb-3`} style={{ fontFamily: 'var(--portal-font-heading)' }}>
+            Coming up
+          </h2>
           <div className="space-y-3">
             {eventsLoading ? (
               <div className="flex items-center justify-center py-8">
-                <Loader2 className="w-5 h-5 animate-spin" style={{ color: 'var(--portal-muted)' }} />
+                <Loader2 className="w-6 h-6 animate-spin text-kid-muted" aria-label="Loading events" />
               </div>
             ) : upcomingEvents.length === 0 ? (
-              <div className="flex flex-col items-center justify-center py-6 px-4 text-center rounded-2xl" style={{ background: 'var(--portal-surface)', border: '1px solid var(--portal-border)' }}>
-                <Calendar className="w-8 h-8 mb-2" style={{ color: 'var(--portal-muted)' }} />
-                <p className="text-sm" style={{ fontFamily: 'var(--portal-font-body)', color: 'var(--portal-muted)' }}>
-                  No upcoming events — create one below!
+              <div className="flex flex-col items-center justify-center py-6 px-4 text-center rounded-kid bg-kid-card border border-kid-line">
+                <Calendar className="w-9 h-9 mb-2 text-kid-info" aria-hidden="true" />
+                <p className="text-base text-kid-muted" style={{ fontFamily: 'var(--portal-font-body)' }}>
+                  Nothing planned yet. You can add something below.
                 </p>
               </div>
             ) : (
               upcomingEvents.map(event => {
                 const { date, time } = formatEventTime(event.start_time);
+                const { icon: EvIcon, tile, ink } = eventStyle(event.event_type);
                 return (
-                  <div
-                    key={event.id}
-                    className="flex items-center gap-4 rounded-2xl p-4 transition-colors"
-                    style={{ background: 'var(--portal-surface)', border: '1px solid var(--portal-border)' }}
-                  >
-                    <div className={`w-12 h-12 rounded-xl bg-gradient-to-br ${getEventColor(event.event_type)} flex items-center justify-center flex-shrink-0 shadow-lg`}>
-                      <span className="text-2xl leading-none">{getEventEmoji(event.event_type)}</span>
+                  <div key={event.id} className="flex items-center gap-4 rounded-kid p-4 bg-kid-card border border-kid-line">
+                    <div className={`w-14 h-14 rounded-kid ${tile} flex items-center justify-center flex-shrink-0`} aria-hidden="true">
+                      <EvIcon className={`w-7 h-7 ${ink}`} strokeWidth={2} />
                     </div>
                     <div className="flex-1 min-w-0">
-                      <h3 className="font-bold text-sm" style={{ fontFamily: 'var(--portal-font-heading)', color: 'var(--portal-text-heading)' }}>
+                      <h3 className="font-bold text-lg text-kid-ink" style={{ fontFamily: 'var(--portal-font-heading)' }}>
                         {event.title}
                       </h3>
-                      <div className="flex items-center gap-2 mt-0.5">
-                        <Calendar className="w-3 h-3" style={{ color: 'var(--portal-muted)' }} />
-                        <span className="text-xs" style={{ fontFamily: 'var(--portal-font-body)', color: 'var(--portal-muted)' }}>
+                      <div className="flex flex-wrap items-center gap-x-2 mt-0.5">
+                        <span className="text-base text-kid-muted" style={{ fontFamily: 'var(--portal-font-body)' }}>
                           {date} · {time}
                         </span>
                         {event.created_by_child && (
-                          <span className="text-cg-slate-light text-[10px] font-medium ml-1">You created this</span>
+                          <span className="text-base font-semibold text-kid-go">You made this</span>
                         )}
                       </div>
                     </div>
-                    <ChevronRight className="w-4 h-4 flex-shrink-0" style={{ color: 'var(--portal-muted)' }} />
                   </div>
                 );
               })
             )}
             <button
               onClick={() => { setShowAddEvent(true); setEventStep('type'); setEventCreated(false); }}
-              className="w-full flex items-center justify-center gap-2 py-3 rounded-2xl border border-dashed hover:border-cg-slate-light/50 hover:text-cg-sage-light transition-all duration-200"
-              style={{ borderColor: 'var(--portal-border)', color: 'var(--portal-muted)', fontFamily: 'var(--portal-font-body)', fontSize: '14px' }}
+              className="kid-target w-full flex items-center justify-center gap-2 rounded-kid border-2 border-dashed border-kid-line text-lg font-bold text-kid-go hover:border-kid-go transition-colors"
+              style={{ fontFamily: 'var(--portal-font-body)' }}
             >
-              <Plus className="w-4 h-4" /> Add new event
+              <Plus className="w-6 h-6" aria-hidden="true" /> Add something
             </button>
           </div>
         </section>
@@ -888,31 +794,23 @@ export default function ChildDashboardPage() {
         {/* Coming Soon — only show if there are movies with posters */}
         {apiComingSoon.length > 0 && <section>
           <div className="px-4 flex items-center justify-between mb-3">
-            <h2 className="text-xl font-bold" style={{ fontFamily: 'var(--portal-font-heading)', color: 'var(--portal-text-heading)' }}>
-              Coming Soon
+            <h2 className={sectionTitle} style={{ fontFamily: 'var(--portal-font-heading)' }}>
+              Coming soon
             </h2>
-            <button
-              onClick={() => router.push('/my-circle/child/movies')}
-              className="flex items-center gap-1 text-sm font-semibold text-cg-slate-light hover:text-cg-sage-light transition-colors"
-            >
-              View All <ChevronRight className="w-4 h-4" />
+            <button onClick={() => router.push('/my-circle/child/movies')} className={seeAll} style={{ fontFamily: 'var(--portal-font-body)' }}>
+              See all <ChevronRight className="w-5 h-5" aria-hidden="true" />
             </button>
           </div>
           <div className="overflow-x-auto scrollbar-hide px-4">
             <div className="flex gap-4 min-w-max pb-2">
               {apiComingSoon.map(item => (
-                <div key={item.id} className="relative flex-shrink-0 w-72 rounded-2xl overflow-hidden hover:scale-[1.02] transition-transform duration-200 group" style={{ background: 'var(--portal-surface)', boxShadow: 'var(--portal-shadow-lg)' }}>
+                <div key={item.id} className="relative flex-shrink-0 w-72 rounded-kid overflow-hidden bg-kid-card border border-kid-line">
                   <div className="relative w-full" style={{ paddingBottom: '56.25%' }}>
                     <img src={item.poster} alt="Coming soon" className="absolute inset-0 w-full h-full object-cover" />
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
                     <div className="absolute top-3 left-3">
-                      <span className="px-3 py-1 rounded-full bg-cg-slate-light text-white text-[10px] font-bold uppercase tracking-wide shadow-lg">
-                        Coming Soon
+                      <span className="px-3 py-1 rounded-full bg-kid-info text-white text-base font-bold">
+                        Coming soon
                       </span>
-                    </div>
-                    <div className="absolute bottom-3 left-3 flex items-center gap-1.5">
-                      <Sparkles className="w-3.5 h-3.5 text-cg-sage-light" />
-                      <span className="text-white/80 text-xs font-medium" style={{ fontFamily: 'var(--portal-font-body)' }}>Watch for it!</span>
                     </div>
                   </div>
                 </div>
@@ -925,32 +823,31 @@ export default function ChildDashboardPage() {
         {featuredAuthor && (
           <section className="px-4">
             <div className="flex items-center justify-between mb-3">
-              <p className="text-cg-slate-light text-xs font-semibold uppercase tracking-widest" style={{ fontFamily: 'var(--portal-font-body)' }}>
-                Featured Author
-              </p>
-              <button onClick={() => router.push('/my-circle/child/library')} className="flex items-center gap-1 text-sm font-semibold text-cg-slate-light hover:text-cg-sage-light transition-colors">
-                Library <ChevronRight className="w-4 h-4" />
+              <h2 className={sectionTitle} style={{ fontFamily: 'var(--portal-font-heading)' }}>
+                Meet the author
+              </h2>
+              <button onClick={() => router.push('/my-circle/child/library')} className={seeAll} style={{ fontFamily: 'var(--portal-font-body)' }}>
+                Books <ChevronRight className="w-5 h-5" aria-hidden="true" />
               </button>
             </div>
-            <div className="bg-gradient-to-br from-amber-950/40 to-slate-800/60 rounded-2xl p-4 mb-4 border border-amber-800/30">
-              <div className="flex items-center gap-3">
+            <div className="rounded-kid p-5 bg-kid-wash border border-kid-line">
+              <div className="flex items-start gap-4">
                 {featuredAuthor.photo_url ? (
-                  <div className="w-16 h-16 rounded-full overflow-hidden border-2 border-amber-500/30 flex-shrink-0 shadow-lg shadow-amber-500/20">
+                  <div className="w-16 h-16 rounded-full overflow-hidden border-2 border-kid-card flex-shrink-0">
                     <img src={featuredAuthor.photo_url} alt={featuredAuthor.name} className="w-full h-full object-cover" />
                   </div>
                 ) : (
-                  <div className="w-16 h-16 rounded-full bg-gradient-to-br from-amber-500 to-orange-600 flex items-center justify-center flex-shrink-0 border-2 border-amber-500/30">
-                    <span className="text-white text-xl font-bold">{featuredAuthor.name[0]}</span>
+                  <div className="w-16 h-16 rounded-full bg-kid-warm flex items-center justify-center flex-shrink-0" aria-hidden="true">
+                    <span className="text-white text-2xl font-bold">{featuredAuthor.name[0]}</span>
                   </div>
                 )}
                 <div>
-                  <p className="font-bold text-base" style={{ fontFamily: 'var(--portal-font-heading)', color: 'var(--portal-text-heading)' }}>{featuredAuthor.name}</p>
-                  <div className="flex items-center gap-1 mt-0.5">
-                    {[1, 2, 3, 4, 5].map(i => <Star key={i} className="w-3 h-3 fill-amber-400 text-amber-400" />)}
-                    <span className="text-amber-400 text-xs ml-1" style={{ fontFamily: 'var(--portal-font-body)' }}>Featured Author</span>
+                  <p className="font-bold text-xl text-kid-ink" style={{ fontFamily: 'var(--portal-font-heading)' }}>{featuredAuthor.name}</p>
+                  <div className="flex items-center gap-1 mt-0.5" aria-hidden="true">
+                    {[1, 2, 3, 4, 5].map(i => <Star key={i} className="w-4 h-4 fill-kid-deco text-kid-deco" />)}
                   </div>
                   {featuredAuthor.bio && (
-                    <p className="text-xs mt-2 leading-relaxed" style={{ fontFamily: 'var(--portal-font-body)', color: 'var(--portal-text)' }}>
+                    <p className="text-base mt-2 leading-relaxed text-kid-ink" style={{ fontFamily: 'var(--portal-font-body)' }}>
                       {featuredAuthor.bio}
                     </p>
                   )}
@@ -977,143 +874,159 @@ export default function ChildDashboardPage() {
 
       {/* ARIA Greeting */}
       <ARIAHelper
-        message={`Hey ${userData?.childName || 'there'}! What shall we do today?`}
+        message={`Hi ${userData?.childName || 'there'}. What would you like to do today?`}
         mood="waving"
         position="bottom-right"
         autoDismiss
         dismissDelay={5000}
       />
 
-      {/* Add Event Modal */}
+      {/* Add Event sheet */}
       {showAddEvent && (
         <div
-          className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-end"
+          className="fixed inset-0 z-50 flex items-end"
+          style={{ background: 'var(--portal-overlay)' }}
           onClick={() => setShowAddEvent(false)}
         >
           <div
-            className="w-full rounded-t-3xl p-6 max-h-[80vh] overflow-y-auto"
-            style={{ background: 'var(--portal-surface)', borderTop: '1px solid var(--portal-border)' }}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Add something to your calendar"
+            className="w-full rounded-t-kid p-6 max-h-[85vh] overflow-y-auto bg-kid-card border-t border-kid-line shadow-lg"
             onClick={e => e.stopPropagation()}
           >
-            <div className="w-10 h-1 rounded-full mx-auto mb-6" style={{ background: 'var(--portal-border)' }} />
+            <div className="w-12 h-1.5 rounded-full mx-auto mb-6 bg-kid-line" aria-hidden="true" />
 
             {eventCreated ? (
-              <div className="text-center py-8">
-                <div className="w-16 h-16 rounded-full bg-emerald-500/20 flex items-center justify-center mx-auto mb-4">
-                  <Check className="w-8 h-8 text-emerald-400" />
+              <div className="text-center py-8" role="status">
+                <div className="w-16 h-16 rounded-full bg-kid-go-wash flex items-center justify-center mx-auto mb-4">
+                  <Check className="w-9 h-9 text-kid-go" aria-hidden="true" />
                 </div>
-                <h3 className="text-xl font-bold" style={{ fontFamily: 'var(--portal-font-heading)', color: 'var(--portal-text-heading)' }}>
-                  Event Created!
+                <h3 className="text-2xl font-bold text-kid-ink" style={{ fontFamily: 'var(--portal-font-heading)' }}>
+                  It&apos;s on your calendar
                 </h3>
-                <p className="text-slate-400 text-sm mt-1" style={{ fontFamily: 'var(--portal-font-body)' }}>
-                  Your event has been added
+                <p className="text-lg text-kid-muted mt-1" style={{ fontFamily: 'var(--portal-font-body)' }}>
+                  We added it for you.
                 </p>
               </div>
             ) : eventStep === 'type' ? (
               <>
-                <h3 className="text-xl font-bold mb-4" style={{ fontFamily: 'var(--portal-font-heading)', color: 'var(--portal-text-heading)' }}>
-                  What kind of event?
+                <h3 className="text-2xl font-bold mb-4 text-kid-ink" style={{ fontFamily: 'var(--portal-font-heading)' }}>
+                  What are you planning?
                 </h3>
                 <div className="space-y-3">
-                  {EVENT_TYPES.map(type => (
-                    <button
-                      key={type.key}
-                      onClick={() => openAddEventWithType(type.key, type.label)}
-                      className={`w-full flex items-center gap-4 p-4 rounded-2xl bg-gradient-to-r ${type.color} hover:opacity-90 active:scale-[0.98] transition-all`}
-                    >
-                      <span className="text-2xl">{type.emoji}</span>
-                      <span className="text-white font-bold" style={{ fontFamily: 'var(--portal-font-heading)' }}>{type.label}</span>
-                    </button>
-                  ))}
+                  {EVENT_TYPES.map(type => {
+                    const { icon: TypeIcon, tile, ink } = eventStyle(type.key);
+                    return (
+                      <button
+                        key={type.key}
+                        onClick={() => openAddEventWithType(type.key, type.label)}
+                        className={`kid-target w-full flex items-center gap-4 p-4 rounded-kid border border-kid-line ${tile} hover:border-kid-go transition-colors`}
+                      >
+                        <TypeIcon className={`w-8 h-8 ${ink}`} strokeWidth={2} aria-hidden="true" />
+                        <span className="text-lg text-kid-ink font-bold" style={{ fontFamily: 'var(--portal-font-heading)' }}>{type.label}</span>
+                      </button>
+                    );
+                  })}
                   <button
                     onClick={() => openAddEventWithType('custom', '')}
-                    className="w-full flex items-center gap-4 p-4 rounded-2xl transition-all"
-                    style={{ background: 'var(--portal-surface)', border: '1px solid var(--portal-border)' }}
+                    className="kid-target w-full flex items-center gap-4 p-4 rounded-kid bg-kid-card border border-kid-line hover:border-kid-go transition-colors"
                   >
-                    <span className="text-2xl">📅</span>
-                    <span className="text-white font-bold" style={{ fontFamily: 'var(--portal-font-heading)' }}>Custom Event</span>
+                    <Calendar className="w-8 h-8 text-kid-info" strokeWidth={2} aria-hidden="true" />
+                    <span className="text-lg text-kid-ink font-bold" style={{ fontFamily: 'var(--portal-font-heading)' }}>Something else</span>
                   </button>
                 </div>
               </>
             ) : (
               <>
                 <div className="flex items-center gap-3 mb-6">
-                  <button aria-label="Back" onClick={() => setEventStep('type')} className="text-slate-400 hover:text-white transition-colors">
-                    <ChevronRight className="w-5 h-5 rotate-180" />
+                  <button
+                    aria-label="Back"
+                    onClick={() => setEventStep('type')}
+                    className="kid-target rounded-full flex items-center justify-center text-kid-ink hover:bg-kid-wash transition-colors"
+                    style={{ padding: 0 }}
+                  >
+                    <ChevronRight className="w-7 h-7 rotate-180" aria-hidden="true" />
                   </button>
-                  <h3 className="text-xl font-bold" style={{ fontFamily: 'var(--portal-font-heading)', color: 'var(--portal-text-heading)' }}>
-                    Event Details
+                  <h3 className="text-2xl font-bold text-kid-ink" style={{ fontFamily: 'var(--portal-font-heading)' }}>
+                    Tell us more
                   </h3>
                 </div>
 
-                <div className="space-y-4">
+                <div className="space-y-5">
                   <div>
-                    <label className="text-xs font-medium mb-1.5 block" style={{ fontFamily: 'var(--portal-font-body)', color: 'var(--portal-muted)' }}>Event Name</label>
-                    <input aria-label="Event Name"
+                    <label htmlFor="kid-event-name" className="text-lg font-semibold mb-1.5 block text-kid-ink" style={{ fontFamily: 'var(--portal-font-body)' }}>What is it called?</label>
+                    <input
+                      id="kid-event-name"
                       type="text"
                       value={newEventTitle}
                       onChange={e => setNewEventTitle(e.target.value)}
-                      placeholder="What's happening?"
-                      className="w-full rounded-xl px-4 py-3 focus:outline-none focus:border-cg-slate-light transition-colors"
-                      style={{ fontFamily: 'var(--portal-font-body)', background: 'var(--portal-input-bg)', border: '1px solid var(--portal-input-border)', color: 'var(--portal-text)' }}
+                      placeholder="Pizza night"
+                      className="w-full min-h-[56px] rounded-kid px-4 text-lg bg-kid-card border-2 border-kid-line text-kid-ink placeholder:text-kid-muted focus:outline-none focus:border-kid-go"
+                      style={{ fontFamily: 'var(--portal-font-body)' }}
                     />
                   </div>
                   <div className="grid grid-cols-2 gap-3">
                     <div>
-                      <label className="text-xs font-medium mb-1.5 block" style={{ fontFamily: 'var(--portal-font-body)', color: 'var(--portal-muted)' }}>Date</label>
-                      <input aria-label="Date"
+                      <label htmlFor="kid-event-date" className="text-lg font-semibold mb-1.5 block text-kid-ink" style={{ fontFamily: 'var(--portal-font-body)' }}>Day</label>
+                      <input
+                        id="kid-event-date"
                         type="date"
                         value={newEventDate}
                         onChange={e => setNewEventDate(e.target.value)}
-                        className="w-full rounded-xl px-4 py-3 focus:outline-none focus:border-cg-slate-light transition-colors"
-                        style={{ fontFamily: 'var(--portal-font-body)', background: 'var(--portal-input-bg)', border: '1px solid var(--portal-input-border)', color: 'var(--portal-text)' }}
+                        className="w-full min-h-[56px] rounded-kid px-4 text-lg bg-kid-card border-2 border-kid-line text-kid-ink focus:outline-none focus:border-kid-go"
+                        style={{ fontFamily: 'var(--portal-font-body)' }}
                       />
                     </div>
                     <div>
-                      <label className="text-xs font-medium mb-1.5 block" style={{ fontFamily: 'var(--portal-font-body)', color: 'var(--portal-muted)' }}>Time</label>
-                      <input aria-label="Time"
+                      <label htmlFor="kid-event-time" className="text-lg font-semibold mb-1.5 block text-kid-ink" style={{ fontFamily: 'var(--portal-font-body)' }}>Time</label>
+                      <input
+                        id="kid-event-time"
                         type="time"
                         value={newEventTime}
                         onChange={e => setNewEventTime(e.target.value)}
-                        className="w-full rounded-xl px-4 py-3 focus:outline-none focus:border-cg-slate-light transition-colors"
-                        style={{ fontFamily: 'var(--portal-font-body)', background: 'var(--portal-input-bg)', border: '1px solid var(--portal-input-border)', color: 'var(--portal-text)' }}
+                        className="w-full min-h-[56px] rounded-kid px-4 text-lg bg-kid-card border-2 border-kid-line text-kid-ink focus:outline-none focus:border-kid-go"
+                        style={{ fontFamily: 'var(--portal-font-body)' }}
                       />
                     </div>
                   </div>
-                  <div>
-                    <label className="text-xs font-medium mb-1.5 block" style={{ fontFamily: 'var(--portal-font-body)', color: 'var(--portal-muted)' }}>Include Parents</label>
+                  <fieldset>
+                    <legend className="text-lg font-semibold mb-1.5 block text-kid-ink" style={{ fontFamily: 'var(--portal-font-body)' }}>Who is coming?</legend>
                     <div className="grid grid-cols-2 gap-2">
                       {[
-                        { value: 'both' as const, label: 'Both Parents' },
+                        { value: 'both' as const, label: 'Both grown-ups' },
                         { value: 'parent_a' as const, label: `${parentName('parent_a')} only` },
                         { value: 'parent_b' as const, label: `${parentName('parent_b')} only` },
-                        { value: 'none' as const, label: 'Just Me' },
-                      ].map(opt => (
-                        <button
-                          key={opt.value}
-                          onClick={() => setNewEventParents(opt.value)}
-                          className={`py-2.5 px-3 rounded-xl text-sm font-medium transition-all ${
-                            newEventParents === opt.value
-                              ? 'bg-cg-slate-light text-white'
-                              : ''
-                          }`}
-                          style={newEventParents !== opt.value ? { background: 'var(--portal-input-bg)', color: 'var(--portal-muted)', border: '1px solid var(--portal-input-border)', fontFamily: 'var(--portal-font-body)' } : { fontFamily: 'var(--portal-font-body)' }}
-                        >
-                          {opt.label}
-                        </button>
-                      ))}
+                        { value: 'none' as const, label: 'Just me' },
+                      ].map(opt => {
+                        const on = newEventParents === opt.value;
+                        return (
+                          <button
+                            key={opt.value}
+                            type="button"
+                            aria-pressed={on}
+                            onClick={() => setNewEventParents(opt.value)}
+                            className={`rounded-kid text-base font-semibold border-2 transition-colors ${
+                              on ? 'bg-kid-go border-kid-go text-white' : 'bg-kid-card border-kid-line text-kid-ink hover:border-kid-go'
+                            }`}
+                            style={{ fontFamily: 'var(--portal-font-body)' }}
+                          >
+                            {opt.label}
+                          </button>
+                        );
+                      })}
                     </div>
-                  </div>
+                  </fieldset>
                   <button
                     onClick={handleCreateEvent}
                     disabled={!newEventTitle || !newEventDate || !newEventTime || isCreatingEvent}
-                    className="w-full py-3.5 bg-gradient-to-r from-cg-slate-light to-cg-sage rounded-xl text-white font-bold shadow-lg shadow-cg-slate-light/20 hover:scale-[1.02] active:scale-[0.98] transition-all disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100"
+                    className="kid-target w-full rounded-kid bg-kid-go hover:bg-kid-go-hover text-white text-xl font-bold transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                     style={{ fontFamily: 'var(--portal-font-heading)' }}
                   >
                     {isCreatingEvent ? (
-                      <Loader2 className="w-5 h-5 animate-spin mx-auto" />
+                      <Loader2 className="w-6 h-6 animate-spin mx-auto" aria-label="Saving" />
                     ) : (
-                      'Create Event'
+                      'Add it'
                     )}
                   </button>
                 </div>
@@ -1123,10 +1036,10 @@ export default function ChildDashboardPage() {
             {!eventCreated && (
               <button
                 onClick={() => setShowAddEvent(false)}
-                className="w-full mt-4 py-3 text-sm transition-colors"
-                style={{ color: 'var(--portal-muted)', fontFamily: 'var(--portal-font-body)' }}
+                className="kid-target w-full mt-4 rounded-kid text-lg font-semibold text-kid-muted hover:text-kid-ink transition-colors"
+                style={{ fontFamily: 'var(--portal-font-body)' }}
               >
-                Cancel
+                Not now
               </button>
             )}
           </div>

@@ -12,15 +12,15 @@ interface StarRatingProps {
 }
 
 const SIZES = {
-  sm: 'w-3 h-3',
-  md: 'w-4 h-4',
-  lg: 'w-5 h-5',
+  sm: 'w-4 h-4',
+  md: 'w-5 h-5',
+  lg: 'w-6 h-6',
 };
 
 const TEXT_SIZES = {
-  sm: 'text-xs',
-  md: 'text-sm',
-  lg: 'text-base',
+  sm: 'text-base',
+  md: 'text-base',
+  lg: 'text-lg',
 };
 
 export function StarRating({
@@ -57,7 +57,7 @@ export function StarRating({
         {Array.from({ length: fullStars }).map((_, i) => (
           <Star
             key={`full-${i}`}
-            className={cn(SIZES[size], 'fill-amber-400 text-amber-400')}
+            className={cn(SIZES[size], 'fill-kid-deco text-kid-deco')}
             strokeWidth={0}
           />
         ))}
@@ -67,14 +67,14 @@ export function StarRating({
           <div className="relative">
             {/* Empty star background */}
             <Star
-              className={cn(SIZES[size], 'text-amber-400')}
+              className={cn(SIZES[size], 'text-kid-deco')}
               fill="none"
               strokeWidth={2}
             />
             {/* Half-filled star overlay */}
             <div className="absolute inset-0 overflow-hidden" style={{ width: '50%' }}>
               <Star
-                className={cn(SIZES[size], 'fill-amber-400 text-amber-400')}
+                className={cn(SIZES[size], 'fill-kid-deco text-kid-deco')}
                 strokeWidth={0}
               />
             </div>
@@ -85,7 +85,7 @@ export function StarRating({
         {Array.from({ length: emptyStars }).map((_, i) => (
           <Star
             key={`empty-${i}`}
-            className={cn(SIZES[size], 'text-amber-400')}
+            className={cn(SIZES[size], 'text-kid-deco')}
             fill="none"
             strokeWidth={2}
           />
@@ -94,8 +94,8 @@ export function StarRating({
 
       {/* Rating number */}
       <span
-        className={cn(TEXT_SIZES[size], 'font-bold text-amber-500')}
-        style={{ fontFamily: 'var(--font-mono)' }}
+        className={cn(TEXT_SIZES[size], 'font-bold text-kid-warm')}
+        style={{ fontFamily: 'var(--font-kid-body)' }}
       >
         {clampedRating.toFixed(1)}
       </span>
@@ -103,7 +103,7 @@ export function StarRating({
       {/* Review count (optional) */}
       {showCount && count !== undefined && count > 0 && (
         <span
-          className={cn(TEXT_SIZES[size], 'text-slate-500')}
+          className={cn(TEXT_SIZES[size], 'text-kid-muted')}
           style={{ fontFamily: 'var(--font-kid-body)' }}
         >
           ({formatCount(count)})

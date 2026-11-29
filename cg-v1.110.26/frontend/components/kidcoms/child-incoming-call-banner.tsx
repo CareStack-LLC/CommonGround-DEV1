@@ -15,7 +15,6 @@ export function ChildIncomingCallBanner({
   const router = useRouter();
   const [incomingCall, setIncomingCall] = useState<IncomingCall | null>(null);
   const [callerImage, setCallerImage] = useState<string | null>(null);
-  const [callerEmoji, setCallerEmoji] = useState<string | null>(null);
   const [isJoining, setIsJoining] = useState(false);
   const [isRejecting, setIsRejecting] = useState(false);
   const [dismissedSessionIds, setDismissedSessionIds] = useState<Set<string>>(new Set());
@@ -68,23 +67,11 @@ export function ChildIncomingCallBanner({
 
           if (contact) {
             setCallerImage(contact.profile_picture || null);
-
-            // Map common relationship types to emojis
-            const typeLower = (contact.contact_type || contact.relationship || '').toLowerCase();
-            const emojiMap: Record<string, string> = {
-              parent_a: '👩', parent_b: '👨', grandparent: '👴', grandma: '👵',
-              aunt: '👩‍🦰', uncle: '👨‍🦱', cousin: '🧒', family_friend: '🤗',
-              godparent: '💝', step_parent: '💕', sibling: '👦', therapist: '🧠',
-              tutor: '📚', coach: '⚽', other: '💜'
-            };
-            setCallerEmoji(emojiMap[typeLower] || '👋');
           }
         }
       } catch (e) {
         console.error('Failed to parse child contacts:', e);
       }
-    } else if (incomingCall?.caller_type === 'parent') {
-      setCallerEmoji('👩'); // Generic parent fallback
     }
   }, [incomingCall]);
 
@@ -172,74 +159,89 @@ export function ChildIncomingCallBanner({
 
   const CallIcon = isVideoCall ? Video : Phone;
 
+  const callerInitial = callerName.trim().charAt(0).toUpperCase();
+
   return (
-    <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 z-50 animate-in fade-in">
-      <div className="bg-card rounded-3xl p-8 max-w-sm w-full shadow-2xl text-center animate-in zoom-in-95 border border-border">
-        {/* Animated calling indicator */}
-        <div className="relative mx-auto w-28 h-28 mb-6">
-          <div className="absolute inset-0 rounded-full bg-teal-100 dark:bg-teal-900/40 animate-ping opacity-75" />
-          <div className="absolute inset-0 rounded-full bg-emerald-200 dark:bg-emerald-800/50 animate-pulse" />
-          <div className="relative w-28 h-28 rounded-full bg-gradient-to-br from-teal-400 to-emerald-500 overflow-hidden flex items-center justify-center shadow-lg border-4 border-card">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-4"
+      style={{ background: 'var(--portal-overlay)' }}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="kid-incoming-call-title"
+        className="w-full max-w-sm rounded-kid border border-kid-line bg-kid-card p-8 text-center shadow-md"
+      >
+        {/* Caller picture: a still ring, no pulsing */}
+        <div className="mx-auto mb-6 flex h-32 w-32 items-center justify-center rounded-full bg-kid-go-wash">
+          <div className="flex h-28 w-28 items-center justify-center overflow-hidden rounded-full border-4 border-kid-card bg-kid-go">
             {callerImage ? (
-              <img src={callerImage} alt={callerName} className="w-full h-full object-cover" />
-            ) : callerEmoji ? (
-              <span className="text-5xl">{callerEmoji}</span>
+              <img src={callerImage} alt={callerName} className="h-full w-full object-cover" />
+            ) : callerInitial ? (
+              <span
+                className="text-5xl font-bold text-white"
+                style={{ fontFamily: 'var(--portal-font-heading)' }}
+                aria-hidden="true"
+              >
+                {callerInitial}
+              </span>
             ) : (
-              <CallIcon className="h-12 w-12 text-white" />
+              <CallIcon className="h-12 w-12 text-white" aria-hidden="true" />
             )}
           </div>
         </div>
 
         {/* Caller Info */}
         <div className="mb-8">
-          <h2 className="text-3xl font-bold text-foreground mb-2">
+          <h2
+            id="kid-incoming-call-title"
+            className="mb-2 text-3xl font-bold text-kid-ink"
+            style={{ fontFamily: 'var(--portal-font-heading)' }}
+          >
             {callerName}
           </h2>
-          <p className="text-lg text-muted-foreground">is calling you!</p>
-          <div className="flex items-center justify-center gap-2 text-sm text-muted-foreground/70 mt-2">
-            <CallIcon className="h-4 w-4" />
-            <span>{isVideoCall ? 'Video Call' : 'Voice Call'}</span>
+          <p className="text-lg text-kid-ink">wants to talk to you</p>
+          <div className="mt-2 flex items-center justify-center gap-2 text-base text-kid-muted">
+            <CallIcon className="h-5 w-5" aria-hidden="true" />
+            <span>{isVideoCall ? 'Video call' : 'Voice call'}</span>
           </div>
         </div>
 
-        {/* Action Buttons - Kid-friendly large buttons */}
+        {/* Big, clear choices */}
         <div className="grid grid-cols-2 gap-4">
-          {/* Reject Button */}
           <button
             onClick={handleReject}
             disabled={isJoining || isRejecting}
-            className="flex flex-col items-center gap-3 p-6 bg-red-100 dark:bg-red-950/30 hover:bg-red-200 dark:hover:bg-red-950/50 rounded-2xl transition-all hover:scale-105 disabled:opacity-50 disabled:hover:scale-100"
+            className="kid-target flex flex-col items-center gap-3 rounded-kid border border-kid-line bg-kid-wash p-5 transition-colors hover:bg-kid-help-wash disabled:opacity-50"
           >
             {isRejecting ? (
-              <Loader2 className="h-10 w-10 text-red-600 dark:text-red-400 animate-spin" />
+              <Loader2 className="h-10 w-10 animate-spin text-kid-help" aria-hidden="true" />
             ) : (
-              <div className="w-16 h-16 rounded-full bg-red-500 flex items-center justify-center shadow-md">
-                <X className="h-8 w-8 text-white" />
+              <div className="flex h-16 w-16 items-center justify-center rounded-full bg-kid-help">
+                <X className="h-8 w-8 text-white" aria-hidden="true" />
               </div>
             )}
-            <span className="font-bold text-red-700 dark:text-red-400 text-lg">Not Now</span>
+            <span className="text-lg font-bold text-kid-ink">Not now</span>
           </button>
 
-          {/* Accept Button */}
           <button
             onClick={handleJoin}
             disabled={isJoining || isRejecting}
-            className="flex flex-col items-center gap-3 p-6 bg-emerald-100 dark:bg-emerald-950/30 hover:bg-emerald-200 dark:hover:bg-emerald-950/50 rounded-2xl transition-all hover:scale-105 disabled:opacity-50 disabled:hover:scale-100"
+            className="kid-target flex flex-col items-center gap-3 rounded-kid border border-kid-line bg-kid-go-wash p-5 transition-colors hover:bg-kid-wash disabled:opacity-50"
           >
             {isJoining ? (
-              <Loader2 className="h-10 w-10 text-emerald-600 dark:text-emerald-400 animate-spin" />
+              <Loader2 className="h-10 w-10 animate-spin text-kid-go" aria-hidden="true" />
             ) : (
-              <div className="w-16 h-16 rounded-full bg-gradient-to-br from-teal-400 to-emerald-500 flex items-center justify-center shadow-md">
-                <CallIcon className="h-8 w-8 text-white" />
+              <div className="flex h-16 w-16 items-center justify-center rounded-full bg-kid-go">
+                <CallIcon className="h-8 w-8 text-white" aria-hidden="true" />
               </div>
             )}
-            <span className="font-bold text-emerald-700 dark:text-emerald-400 text-lg">Answer!</span>
+            <span className="text-lg font-bold text-kid-ink">Answer</span>
           </button>
         </div>
 
-        {/* Fun message */}
-        <p className="text-center text-sm text-muted-foreground/70 mt-6">
-          Someone wants to talk to you!
+        <p className="mt-6 text-center text-base text-kid-muted">
+          It&apos;s okay to say not now. They can call again later.
         </p>
       </div>
     </div>

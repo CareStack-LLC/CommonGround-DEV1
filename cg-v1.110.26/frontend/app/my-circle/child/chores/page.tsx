@@ -124,7 +124,7 @@ export default function ChildChoresPage() {
       const rows = await choresAPI.listMyChoresAsChild();
       setChores(rows);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not load chores');
+      setError(err instanceof Error ? err.message : "We couldn't open your chores just now.");
     } finally {
       setLoading(false);
     }
@@ -149,7 +149,8 @@ export default function ChildChoresPage() {
       setChores((prev) => prev.map((c) => (c.id === updated.id ? updated : c)));
       setProofChore(null);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "That didn't work — try again");
+      setError(err instanceof Error ? err.message : "That didn't work. Try again in a little while.");
+
     } finally {
       setCompletingId(null);
     }
@@ -161,37 +162,39 @@ export default function ChildChoresPage() {
       : chores.filter((c) => statusGroup(c.status) === filter);
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-cg-ink via-foreground to-cg-ink text-white surface-dark">
-      <header className="sticky top-0 z-10 bg-cg-ink/80 backdrop-blur-md border-b border-cg-sage/10">
-        <div className="max-w-3xl mx-auto flex items-center justify-between px-4 py-3">
+    <div className="min-h-screen bg-kid-cream text-kid-ink">
+      <header className="sticky top-0 z-10 bg-kid-cream border-b border-kid-line">
+        <div className="max-w-3xl mx-auto flex items-center justify-between px-4 py-2">
           <button
             onClick={() => router.push('/my-circle/child/dashboard')}
-            className="flex items-center gap-1.5 text-white/80 hover:text-white text-sm"
+            className="kid-target rounded-kid !px-3 flex items-center gap-2 text-kid-ink hover:bg-kid-wash text-lg font-semibold"
           >
-            <ArrowLeft className="h-4 w-4" />
+            <ArrowLeft className="h-6 w-6" aria-hidden="true" />
             Back
           </button>
-          <div className="text-white font-bold" style={{ fontFamily: 'var(--font-kid-heading)' }}>
+          <h1 className="!text-2xl text-kid-ink font-bold" style={{ fontFamily: 'var(--font-kid-heading)' }}>
             My Chores
-          </div>
+          </h1>
           <button
             onClick={load}
-            className="p-2 text-white/70 hover:text-white rounded-full hover:bg-white/10"
+            className="kid-target rounded-full !p-0 flex items-center justify-center text-kid-info hover:bg-kid-info-wash"
             aria-label="Refresh"
           >
-            <RefreshCw className="h-4 w-4" />
+            <RefreshCw className="h-6 w-6" aria-hidden="true" />
           </button>
         </div>
 
-        <div className="max-w-3xl mx-auto px-4 pb-3 flex gap-2 text-xs">
+        <div className="max-w-3xl mx-auto px-4 pb-3 flex gap-2" role="tablist">
           {(['active', 'done', 'all'] as StatusFilter[]).map((f) => (
             <button
               key={f}
+              role="tab"
+              aria-selected={filter === f}
               onClick={() => setFilter(f)}
-              className={`px-3 py-1.5 rounded-full font-medium transition-colors ${
+              className={`!py-2 rounded-full text-lg font-semibold transition-colors ${
                 filter === f
-                  ? 'bg-cg-sage text-white'
-                  : 'bg-white/10 text-white/70 hover:bg-white/20'
+                  ? 'bg-kid-go text-white'
+                  : 'bg-kid-card border border-kid-line text-kid-ink hover:bg-kid-wash'
               }`}
             >
               {f === 'active' ? 'To do' : f === 'done' ? 'Done' : 'All'}
@@ -202,22 +205,22 @@ export default function ChildChoresPage() {
 
       <main className="max-w-3xl mx-auto px-4 py-5 space-y-3">
         {error && (
-          <div role="alert" className="rounded-2xl bg-amber-500/10 border border-amber-500/30 text-amber-200 px-4 py-3 text-sm">
+          <div role="alert" className="rounded-kid bg-kid-help-wash border border-kid-line text-kid-ink px-4 py-3 text-base">
             {error}
           </div>
         )}
 
         {loading ? (
           <div className="flex justify-center py-10">
-            <Loader2 className="h-8 w-8 animate-spin text-cg-sage" />
+            <Loader2 className="h-10 w-10 animate-spin text-kid-go" aria-label="Loading" />
           </div>
         ) : visible.length === 0 ? (
-          <div className="rounded-2xl border border-cg-sage/15 bg-foreground/40 px-4 py-10 text-center">
-            <Star className="h-8 w-8 text-white/40 mx-auto mb-2" />
-            <p className="text-white/70 text-sm">
+          <div className="rounded-kid border border-kid-line bg-kid-wash px-4 py-10 text-center">
+            <Star className="h-10 w-10 text-kid-warm mx-auto mb-2" aria-hidden="true" />
+            <p className="text-kid-ink text-lg">
               {filter === 'active'
-                ? 'No chores right now — nice!'
-                : 'Nothing to show yet.'}
+                ? 'No chores right now. Enjoy your free time.'
+                : 'Nothing here yet.'}
             </p>
           </div>
         ) : (
@@ -227,52 +230,52 @@ export default function ChildChoresPage() {
             return (
               <div
                 key={chore.id}
-                className="rounded-2xl border border-cg-sage/15 bg-foreground/60 px-4 py-4"
+                className="rounded-kid border border-kid-line bg-kid-card px-4 py-4"
               >
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
                       <h3
-                        className="text-white font-bold"
+                        className="!text-xl text-kid-ink font-bold"
                         style={{ fontFamily: 'var(--font-kid-heading)' }}
                       >
                         {chore.title}
                       </h3>
                       <span
-                        className={`text-[10px] font-semibold uppercase px-2 py-0.5 rounded-full ${
+                        className={`text-base font-semibold px-3 py-0.5 rounded-full ${
                           chore.status === 'approved'
-                            ? 'bg-emerald-500/20 text-emerald-300'
+                            ? 'bg-kid-go-wash text-kid-go'
                             : chore.status === 'rejected'
-                              ? 'bg-amber-500/20 text-amber-300'
+                              ? 'bg-kid-wash text-kid-warm'
                               : chore.status === 'completed'
-                                ? 'bg-cg-slate/30 text-cg-slate-light'
+                                ? 'bg-kid-info-wash text-kid-info'
                                 : chore.status === 'cancelled'
-                                  ? 'bg-white/10 text-white/50'
-                                  : 'bg-cg-sage/20 text-cg-sage'
+                                  ? 'bg-kid-wash text-kid-muted'
+                                  : 'bg-kid-go-wash text-kid-go'
                         }`}
                       >
                         {statusLabel(chore.status)}
                       </span>
                     </div>
                     {chore.description && (
-                      <p className="text-white/70 text-sm mt-1">{chore.description}</p>
+                      <p className="text-kid-ink text-base mt-1">{chore.description}</p>
                     )}
                     {chore.due_at && (
-                      <p className="text-white/50 text-xs mt-1 flex items-center gap-1">
-                        <Clock className="h-3 w-3" />
+                      <p className="text-kid-muted text-base mt-1 flex items-center gap-1">
+                        <Clock className="h-4 w-4" aria-hidden="true" />
                         Due {new Date(chore.due_at).toLocaleDateString()}
                       </p>
                     )}
                     {chore.status === 'rejected' && chore.rejection_reason && (
-                      <p className="mt-2 text-amber-200 text-sm bg-amber-500/10 border border-amber-500/20 rounded-lg px-3 py-2">
-                        <span className="font-semibold">Feedback:</span> {chore.rejection_reason}
+                      <p className="mt-2 text-kid-ink text-base bg-kid-wash border border-kid-line rounded-2xl px-3 py-2">
+                        <span className="font-semibold">Your parent says:</span> {chore.rejection_reason}
                       </p>
                     )}
                   </div>
                   {chore.reward_amount && Number(chore.reward_amount) > 0 && (
                     <div className="text-right flex-shrink-0">
-                      <p className="text-xs text-white/50">Reward</p>
-                      <p className="text-cg-sage font-bold">
+                      <p className="text-base text-kid-muted">You earn</p>
+                      <p className="text-kid-go text-lg font-bold">
                         {safeCurrency(chore.reward_amount)}
                       </p>
                     </div>
@@ -283,12 +286,12 @@ export default function ChildChoresPage() {
                   <button
                     onClick={() => setProofChore(chore)}
                     disabled={isCompleting}
-                    className="mt-3 w-full flex items-center justify-center gap-2 bg-cg-sage hover:bg-cg-sage/90 disabled:opacity-60 disabled:cursor-wait text-white font-semibold text-sm py-2.5 rounded-xl transition-colors"
+                    className="kid-target rounded-kid mt-3 w-full flex items-center justify-center gap-2 bg-kid-go hover:bg-kid-go-hover disabled:opacity-60 disabled:cursor-wait text-white text-lg font-bold transition-colors"
                   >
                     {isCompleting ? (
-                      <Loader2 className="h-4 w-4 animate-spin" />
+                      <Loader2 className="h-6 w-6 animate-spin" aria-hidden="true" />
                     ) : (
-                      <CheckCircle2 className="h-4 w-4" />
+                      <CheckCircle2 className="h-6 w-6" aria-hidden="true" />
                     )}
                     I did it!
                   </button>
@@ -304,11 +307,11 @@ export default function ChildChoresPage() {
                         <img
                           src={chore.completion_photo_url}
                           alt="What you sent"
-                          className="h-14 w-14 rounded-lg object-cover border border-white/15"
+                          className="h-16 w-16 rounded-2xl object-cover border border-kid-line"
                         />
                       )}
                       {chore.completion_note && (
-                        <p className="text-xs text-white/60 italic flex-1">
+                        <p className="text-base text-kid-muted italic flex-1">
                           &ldquo;{chore.completion_note}&rdquo;
                         </p>
                       )}
@@ -316,23 +319,23 @@ export default function ChildChoresPage() {
                   )}
 
                 {chore.status === 'completed' && (
-                  <div className="mt-3 flex items-center gap-2 text-xs text-cg-mist/80">
-                    <Loader2 className="h-3.5 w-3.5 animate-spin text-cg-slate-light" />
+                  <div className="mt-3 flex items-center gap-2 text-base text-kid-info">
+                    <Clock className="h-5 w-5" aria-hidden="true" />
                     A parent will check it soon.
                   </div>
                 )}
 
                 {chore.status === 'approved' && (
-                  <div className="mt-3 flex items-center gap-2 text-xs text-emerald-300">
-                    <CheckCircle2 className="h-3.5 w-3.5" />
-                    Approved — nice work!
+                  <div className="mt-3 flex items-center gap-2 text-base text-kid-go">
+                    <CheckCircle2 className="h-5 w-5" aria-hidden="true" />
+                    All done. Nice work.
                   </div>
                 )}
 
                 {chore.status === 'cancelled' && (
-                  <div className="mt-3 flex items-center gap-2 text-xs text-white/50">
-                    <X className="h-3.5 w-3.5" />
-                    Cancelled by a parent.
+                  <div className="mt-3 flex items-center gap-2 text-base text-kid-muted">
+                    <X className="h-5 w-5" aria-hidden="true" />
+                    A parent took this one off your list.
                   </div>
                 )}
               </div>
@@ -390,21 +393,21 @@ function ProofSheet({
       return;
     }
     if (!ALLOWED_PHOTO_TYPES.includes(f.type)) {
-      setLocalError('Please pick a JPG, PNG, WebP, or HEIC image.');
+      setLocalError('Please pick a photo (JPG, PNG, WebP or HEIC).');
       return;
     }
     setPreparing(true);
     try {
       const prepared = await compressIfNeeded(f);
       if (prepared.size > MAX_PHOTO_BYTES) {
-        setLocalError('That photo is too big — try taking a new one.');
+        setLocalError('That photo is too big. Try taking a new one.');
         return;
       }
       setPhoto(prepared);
       if (previewUrl) URL.revokeObjectURL(previewUrl);
       setPreviewUrl(URL.createObjectURL(prepared));
     } catch {
-      setLocalError('Could not read that photo. Try another one.');
+      setLocalError("We couldn't open that photo. Try another one.");
     } finally {
       setPreparing(false);
     }
@@ -420,34 +423,37 @@ function ProofSheet({
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-black/70 flex items-end sm:items-center justify-center p-0 sm:p-4"
+      className="fixed inset-0 z-50 bg-[var(--portal-overlay)] flex items-end sm:items-center justify-center p-0 sm:p-4"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-md bg-foreground border-t sm:border border-cg-sage/20 rounded-t-3xl sm:rounded-3xl p-5 space-y-4 text-white surface-dark"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Mark it done"
+        className="w-full max-w-md bg-kid-card border-t sm:border border-kid-line rounded-t-kid sm:rounded-kid shadow-md p-5 space-y-4 text-kid-ink"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <p
-              className="text-lg font-bold"
+              className="text-2xl font-bold text-kid-ink"
               style={{ fontFamily: 'var(--font-kid-heading)' }}
             >
               Mark it done
             </p>
-            <p className="text-sm text-white/60 truncate">{chore.title}</p>
+            <p className="text-base text-kid-muted truncate">{chore.title}</p>
           </div>
           <button
             onClick={onClose}
-            className="p-1.5 rounded-full text-white/70 hover:text-white hover:bg-white/10"
+            className="kid-target rounded-full !p-0 flex items-center justify-center text-kid-ink hover:bg-kid-wash"
             aria-label="Close"
           >
-            <X className="h-5 w-5" />
+            <X className="h-7 w-7" aria-hidden="true" />
           </button>
         </div>
 
-        <p className="text-xs text-white/60">
-          A photo is optional — it just helps your parent check it off faster.
+        <p className="text-base text-kid-muted">
+          You can add a photo if you like. It helps your parent check it faster.
         </p>
 
         <input
@@ -460,7 +466,7 @@ function ProofSheet({
         />
 
         {previewUrl ? (
-          <div className="relative rounded-2xl overflow-hidden border border-white/10">
+          <div className="relative rounded-kid overflow-hidden border border-kid-line">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={previewUrl}
@@ -469,24 +475,24 @@ function ProofSheet({
             />
             <button
               onClick={() => handleFile(null)}
-              className="absolute top-2 right-2 bg-black/60 hover:bg-black/80 rounded-full p-1.5"
+              className="absolute top-2 right-2 rounded-full !p-0 flex items-center justify-center bg-kid-card border border-kid-line hover:bg-kid-wash"
               aria-label="Remove photo"
             >
-              <X className="h-4 w-4 text-white" />
+              <X className="h-6 w-6 text-kid-ink" aria-hidden="true" />
             </button>
           </div>
         ) : (
           <button
             onClick={() => fileInputRef.current?.click()}
             disabled={preparing}
-            className="w-full flex items-center justify-center gap-2 border-2 border-dashed border-white/20 hover:border-cg-sage/60 hover:bg-cg-sage/5 rounded-2xl py-6 text-white/70 hover:text-white transition-colors"
+            className="kid-target w-full flex items-center justify-center gap-2 border-2 border-dashed border-kid-line hover:border-kid-go bg-kid-wash rounded-kid !py-6 text-kid-ink transition-colors"
           >
             {preparing ? (
-              <Loader2 className="h-5 w-5 animate-spin" />
+              <Loader2 className="h-6 w-6 animate-spin text-kid-go" aria-label="Getting your photo ready" />
             ) : (
               <>
-                <Camera className="h-5 w-5" />
-                <span className="text-sm font-semibold">Add a photo</span>
+                <Camera className="h-6 w-6 text-kid-go" aria-hidden="true" />
+                <span className="text-lg font-semibold">Add a photo</span>
               </>
             )}
           </button>
@@ -495,28 +501,28 @@ function ProofSheet({
         {!previewUrl && !preparing && (
           <button
             onClick={() => fileInputRef.current?.click()}
-            className="w-full flex items-center justify-center gap-2 text-xs text-white/50 hover:text-white/80 py-1"
+            className="w-full flex items-center justify-center gap-2 text-base text-kid-info hover:underline !py-2"
           >
-            <ImageIcon className="h-3.5 w-3.5" />
+            <ImageIcon className="h-5 w-5" aria-hidden="true" />
             or pick from your photos
           </button>
         )}
 
         <div>
-          <label className="block text-xs font-semibold text-white/70 mb-1">
-            Note (optional)
+          <label className="block text-base font-semibold text-kid-ink mb-1">
+            Add a note (if you want)
           </label>
           <textarea aria-label="Note (optional)"
             value={note}
             onChange={(e) => setNote(e.target.value.slice(0, 500))}
             rows={2}
-            placeholder="e.g. did dishes AND floor"
-            className="w-full rounded-xl bg-black/20 border border-white/10 px-3 py-2 text-sm text-white placeholder:text-white/40 focus:outline-none focus:ring-2 focus:ring-cg-sage"
+            placeholder="I did the dishes and swept the floor"
+            className="w-full rounded-2xl bg-kid-card border border-kid-line px-3 py-2 text-base text-kid-ink placeholder:text-kid-muted focus:outline-none focus:ring-2 focus:ring-kid-go"
           />
         </div>
 
         {localError && (
-          <p className="text-xs text-amber-300 bg-amber-500/10 border border-amber-500/20 rounded-lg px-3 py-2">
+          <p role="alert" className="text-base text-kid-ink bg-kid-help-wash border border-kid-line rounded-2xl px-3 py-2">
             {localError}
           </p>
         )}
@@ -525,21 +531,21 @@ function ProofSheet({
           <button
             onClick={submit}
             disabled={submitting || preparing}
-            className="flex-1 flex items-center justify-center gap-2 bg-cg-sage hover:bg-cg-sage/90 disabled:opacity-60 text-white font-semibold text-sm py-3 rounded-xl transition-colors"
+            className="kid-target rounded-kid flex-1 flex items-center justify-center gap-2 bg-kid-go hover:bg-kid-go-hover disabled:opacity-60 text-white text-lg font-bold transition-colors"
           >
             {submitting ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
+              <Loader2 className="h-6 w-6 animate-spin" aria-hidden="true" />
             ) : (
-              <CheckCircle2 className="h-4 w-4" />
+              <CheckCircle2 className="h-6 w-6" aria-hidden="true" />
             )}
             {photo ? 'Send with photo' : 'Mark done'}
           </button>
           <button
             onClick={onClose}
             disabled={submitting}
-            className="px-4 py-3 text-sm font-medium text-white/70 hover:text-white disabled:opacity-60"
+            className="kid-target rounded-kid text-lg font-semibold text-kid-ink bg-kid-card border border-kid-line hover:bg-kid-wash disabled:opacity-60"
           >
-            Cancel
+            Not yet
           </button>
         </div>
       </div>

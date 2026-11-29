@@ -1,7 +1,7 @@
 'use client';
 
 import Image from 'next/image';
-import { BookOpen, User, Clock, Layers, Tag, Users } from 'lucide-react';
+import { BookOpen, Check, User, Clock, Layers, Tag, Users } from 'lucide-react';
 import {
   Dialog,
   DialogContent,
@@ -46,7 +46,7 @@ export function BookDetailModal({
 
   return (
     <Dialog open={!!book} onOpenChange={(open) => { if (!open) onClose(); }}>
-      <DialogContent className="max-w-lg p-0 overflow-hidden gap-0">
+      <DialogContent className="max-w-lg p-0 overflow-hidden gap-0 rounded-kid bg-kid-card border-kid-line">
         {/* Cover Image Section */}
         <div className="relative w-full aspect-[16/10] overflow-hidden">
           {book.cover ? (
@@ -58,15 +58,12 @@ export function BookDetailModal({
               sizes="(max-width: 512px) 100vw, 512px"
             />
           ) : (
-            <div
-              className="w-full h-full flex items-center justify-center"
-              style={{ background: 'linear-gradient(135deg, #F59E0B, #D97706)' }}
-            >
-              <BookOpen className="w-16 h-16 text-white/50" />
+            <div className="w-full h-full flex items-center justify-center bg-kid-wash">
+              <BookOpen className="w-16 h-16 text-kid-warm" aria-hidden="true" />
             </div>
           )}
 
-          {/* Gradient overlay */}
+          {/* Photo scrim so the title on the cover stays legible */}
           <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent pointer-events-none" />
 
           {/* Originals badge */}
@@ -76,9 +73,9 @@ export function BookDetailModal({
 
           {/* Completed badge */}
           {isCompleted && (
-            <div className="absolute top-4 right-4 px-3 py-1 rounded-full bg-emerald-500/90 backdrop-blur-sm">
-              <span className="text-white text-xs font-bold" style={{ fontFamily: 'var(--font-kid-body)' }}>
-                ✓ Finished
+            <div className="absolute top-4 right-4 px-3 py-1 rounded-full bg-kid-go">
+              <span className="text-white text-base font-bold flex items-center gap-1" style={{ fontFamily: 'var(--font-kid-body)' }}>
+                <Check className="w-4 h-4" aria-hidden="true" /> Finished
               </span>
             </div>
           )}
@@ -86,7 +83,7 @@ export function BookDetailModal({
           {/* Title overlay at bottom */}
           <div className="absolute bottom-4 left-4 right-4">
             <DialogTitle
-              className="text-2xl font-black text-white drop-shadow-lg"
+              className="text-2xl font-bold text-white"
               style={{ fontFamily: 'var(--font-kid-heading)' }}
             >
               {book.title}
@@ -99,17 +96,14 @@ export function BookDetailModal({
           {/* Author Row */}
           {book.author && (
             <div className="flex items-center gap-2">
-              <div
-                className="w-8 h-8 rounded-full flex items-center justify-center"
-                style={{ background: 'linear-gradient(135deg, #F59E0B, #D97706)' }}
-              >
-                <User className="w-4 h-4 text-white" />
+              <div className="w-10 h-10 rounded-full flex items-center justify-center bg-kid-warm">
+                <User className="w-5 h-5 text-white" aria-hidden="true" />
               </div>
               <div>
-                <p className="text-sm font-semibold" style={{ fontFamily: 'var(--font-kid-body)', color: 'var(--portal-text-heading)' }}>
+                <p className="text-base font-semibold text-kid-ink" style={{ fontFamily: 'var(--font-kid-body)' }}>
                   {book.author}
                 </p>
-                <p className="text-xs" style={{ fontFamily: 'var(--font-kid-body)', color: 'var(--portal-muted)' }}>
+                <p className="text-base text-kid-muted" style={{ fontFamily: 'var(--font-kid-body)' }}>
                   Author
                 </p>
               </div>
@@ -120,8 +114,8 @@ export function BookDetailModal({
           <div className="flex items-center gap-2 flex-wrap">
             {/* Age Range */}
             {book.ageRange && (
-              <div className="px-2.5 py-1 rounded-full" style={{ background: 'var(--portal-background)' }}>
-                <span className="text-xs font-semibold" style={{ fontFamily: 'var(--font-kid-body)', color: 'var(--portal-text)' }}>
+              <div className="px-3 py-1 rounded-full bg-kid-wash">
+                <span className="text-base font-semibold text-kid-ink">
                   Ages {book.ageRange}
                 </span>
               </div>
@@ -129,28 +123,28 @@ export function BookDetailModal({
 
             {/* Page Count */}
             {pages > 0 && (
-              <div className="flex items-center gap-1 px-2.5 py-1 rounded-full" style={{ background: 'var(--portal-background)' }}>
-                <Layers className="w-3.5 h-3.5" style={{ color: 'var(--portal-muted)' }} />
-                <span className="text-xs font-semibold" style={{ fontFamily: 'var(--font-mono)', color: 'var(--portal-text)' }}>
+              <div className="flex items-center gap-1 px-3 py-1 rounded-full bg-kid-wash">
+                <Layers className="w-4 h-4 text-kid-muted" aria-hidden="true" />
+                <span className="text-base font-semibold text-kid-ink">
                   {pages} pages
                 </span>
               </div>
             )}
 
             {/* Read Time */}
-            <div className="flex items-center gap-1 px-2.5 py-1 rounded-full" style={{ background: 'var(--portal-background)' }}>
-              <Clock className="w-3.5 h-3.5" style={{ color: 'var(--portal-muted)' }} />
-              <span className="text-xs font-semibold" style={{ fontFamily: 'var(--font-mono)', color: 'var(--portal-text)' }}>
+            <div className="flex items-center gap-1 px-3 py-1 rounded-full bg-kid-wash">
+              <Clock className="w-4 h-4 text-kid-muted" aria-hidden="true" />
+              <span className="text-base font-semibold text-kid-ink">
                 ~{estimatedMinutes} min
               </span>
             </div>
 
             {/* Genre */}
             {category && (
-              <div className="flex items-center gap-1 px-2.5 py-1 rounded-full" style={{ background: 'var(--portal-background)' }}>
-                <Tag className="w-3.5 h-3.5" style={{ color: 'var(--portal-muted)' }} />
-                <span className="text-xs font-semibold" style={{ fontFamily: 'var(--font-kid-body)', color: 'var(--portal-text)' }}>
-                  {category.emoji} {category.name}
+              <div className="flex items-center gap-1 px-3 py-1 rounded-full bg-kid-wash">
+                <Tag className="w-4 h-4 text-kid-muted" aria-hidden="true" />
+                <span className="text-base font-semibold text-kid-ink">
+                  {category.name}
                 </span>
               </div>
             )}
@@ -158,33 +152,30 @@ export function BookDetailModal({
 
           {/* Description */}
           <DialogDescription
-            className="text-sm leading-relaxed"
+            className="text-base text-kid-muted"
             style={{ fontFamily: 'var(--font-kid-body)' }}
           >
-            {`Dive into "${book.title}" — a ${category?.name?.toLowerCase() || 'wonderful'} book${book.author ? ` by ${book.author}` : ''} perfect for ages ${book.ageRange || '5+'}.${pages > 0 ? ` ${pages} pages of adventure await!` : ''}`}
+            {`"${book.title}" is a ${category?.name?.toLowerCase() || 'story'} book${book.author ? ` by ${book.author}` : ''} for ages ${book.ageRange || '5+'}.${pages > 0 ? ` It has ${pages} pages.` : ''}`}
           </DialogDescription>
 
           {/* Progress bar */}
           {isInProgress && (
             <div className="space-y-1.5">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold" style={{ fontFamily: 'var(--font-kid-body)', color: 'var(--portal-muted)' }}>
-                  Reading progress
+                <span className="text-base font-semibold text-kid-muted" style={{ fontFamily: 'var(--font-kid-body)' }}>
+                  How far you are
                 </span>
-                <span className="text-xs font-bold" style={{ fontFamily: 'var(--font-mono)', color: 'var(--portal-text-heading)' }}>
+                <span className="text-base font-bold text-kid-ink">
                   {progressPercent}%
                 </span>
               </div>
-              <div className="h-2 rounded-full overflow-hidden" style={{ background: 'var(--portal-border)' }}>
+              <div className="h-2 rounded-full overflow-hidden bg-kid-line">
                 <div
-                  className="h-full rounded-full transition-all"
-                  style={{
-                    width: `${progressPercent}%`,
-                    background: 'linear-gradient(90deg, #F59E0B, #D97706)',
-                  }}
+                  className="h-full rounded-full bg-kid-warm transition-all"
+                  style={{ width: `${progressPercent}%` }}
                 />
               </div>
-              <p className="text-xs" style={{ fontFamily: 'var(--font-kid-body)', color: 'var(--portal-muted)' }}>
+              <p className="text-base text-kid-muted" style={{ fontFamily: 'var(--font-kid-body)' }}>
                 Page {progress!.currentPage} of {progress!.totalPages}
               </p>
             </div>
@@ -194,28 +185,19 @@ export function BookDetailModal({
           <div className="pt-1 space-y-2">
             <button
               onClick={() => onStartReading(book)}
-              className="w-full flex items-center justify-center gap-2 px-6 py-3 rounded-xl font-bold text-white transition-all duration-200 hover:shadow-lg active:scale-[0.98]"
-              style={{
-                fontFamily: 'var(--font-kid-heading)',
-                background: 'linear-gradient(135deg, #F59E0B, #D97706)',
-                boxShadow: '0 4px 14px rgba(245, 158, 11, 0.3)',
-              }}
+              className="kid-target w-full flex items-center justify-center gap-2 px-6 py-3 rounded-kid font-bold text-lg text-white bg-kid-warm hover:bg-kid-warm-hover transition-colors"
+              style={{ fontFamily: 'var(--font-kid-heading)' }}
             >
-              <BookOpen className="w-5 h-5" />
-              {isInProgress ? 'Continue Reading' : isCompleted ? 'Read Again' : 'Start Reading'}
+              <BookOpen className="w-6 h-6" aria-hidden="true" />
+              {isInProgress ? 'Keep reading' : isCompleted ? 'Read it again' : 'Start reading'}
             </button>
             {onStartReadTogether && (
               <button
                 onClick={() => onStartReadTogether(book)}
-                className="w-full flex items-center justify-center gap-2 px-6 py-2.5 rounded-xl font-semibold transition-all duration-200 hover:shadow active:scale-[0.98]"
-                style={{
-                  fontFamily: 'var(--font-kid-heading)',
-                  background: 'var(--portal-background)',
-                  color: 'var(--portal-text-heading)',
-                  border: '2px solid var(--portal-border)',
-                }}
+                className="kid-target w-full flex items-center justify-center gap-2 px-6 py-3 rounded-kid font-semibold text-lg bg-kid-info-wash text-kid-info border border-kid-line hover:border-kid-info transition-colors"
+                style={{ fontFamily: 'var(--font-kid-heading)' }}
               >
-                <Users className="w-5 h-5" />
+                <Users className="w-6 h-6" aria-hidden="true" />
                 Read with a grown-up
               </button>
             )}

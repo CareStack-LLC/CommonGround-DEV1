@@ -60,124 +60,124 @@ export default function ChildWalletPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-gradient-to-b from-cg-ink via-foreground to-cg-ink flex items-center justify-center surface-dark">
-        <Loader2 className="h-10 w-10 animate-spin text-cg-sage" />
+      <div className="min-h-screen bg-kid-cream flex items-center justify-center">
+        <Loader2 className="h-10 w-10 animate-spin text-kid-go" aria-label="Loading" />
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-cg-ink via-foreground to-cg-ink text-white surface-dark">
+    <div className="min-h-screen bg-kid-cream text-kid-ink">
       {/* Header */}
-      <header className="sticky top-0 z-10 bg-cg-ink/80 backdrop-blur-md border-b border-cg-sage/10">
-        <div className="max-w-3xl mx-auto flex items-center justify-between px-4 py-3">
+      <header className="sticky top-0 z-10 bg-kid-cream border-b border-kid-line">
+        <div className="max-w-3xl mx-auto flex items-center justify-between px-4 py-2">
           <button
             onClick={() => router.push('/my-circle/child/dashboard')}
-            className="flex items-center gap-1.5 text-white/80 hover:text-white text-sm"
+            className="kid-target rounded-kid !px-3 flex items-center gap-2 text-kid-ink hover:bg-kid-wash text-lg font-semibold"
             style={{ fontFamily: 'var(--font-kid-body)' }}
           >
-            <ArrowLeft className="h-4 w-4" />
+            <ArrowLeft className="h-6 w-6" aria-hidden="true" />
             Back
           </button>
-          <div
-            className="text-white font-bold"
+          <h1
+            className="!text-2xl text-kid-ink font-bold"
             style={{ fontFamily: 'var(--font-kid-heading)' }}
           >
             My Wallet
-          </div>
+          </h1>
           <button
             onClick={handleRefresh}
             disabled={refreshing}
-            className="p-2 text-white/70 hover:text-white rounded-full hover:bg-white/10 disabled:opacity-50"
-            aria-label="Refresh"
+            className="kid-target rounded-full !p-0 flex items-center justify-center text-kid-info hover:bg-kid-info-wash disabled:opacity-50"
+            aria-label="Check for new gifts"
           >
-            <RefreshCw className={`h-4 w-4 ${refreshing ? 'animate-spin' : ''}`} />
+            <RefreshCw className={`h-6 w-6 ${refreshing ? 'animate-spin' : ''}`} aria-hidden="true" />
           </button>
         </div>
       </header>
 
       <main className="max-w-3xl mx-auto px-4 py-6 space-y-6">
         {error && (
-          <div role="alert" className="rounded-2xl bg-amber-500/10 border border-amber-500/30 text-amber-200 px-4 py-3 text-sm">
-            {error}
+          <div role="alert" className="rounded-kid bg-kid-help-wash border border-kid-line text-kid-ink px-4 py-3 text-base">
+            We couldn&apos;t open your wallet just now. Try again in a little while.
           </div>
         )}
 
         {wallet && (
           <>
-            {/* Hero balance card */}
+            {/* Balance card */}
             <section
-              className="relative overflow-hidden rounded-3xl p-6 bg-gradient-to-br from-cg-sage to-cg-slate shadow-lg shadow-cg-sage/20"
+              className="rounded-kid p-6 bg-kid-go"
               aria-live="polite"
             >
               <div className="flex items-start justify-between">
                 <div>
                   <p
-                    className="text-white/80 text-sm"
+                    className="text-white text-lg"
                     style={{ fontFamily: 'var(--font-kid-body)' }}
                   >
-                    Hi {wallet.child_name || 'there'} — your balance
+                    Hi {wallet.child_name || 'there'}, here&apos;s your money
                   </p>
                   <p
-                    className="mt-2 text-5xl font-extrabold tracking-tight text-white"
+                    className="mt-2 text-5xl font-bold tracking-tight text-white"
                     style={{ fontFamily: 'var(--font-kid-heading)' }}
                   >
                     {safeCurrency(wallet.balance)}
                   </p>
-                  <div className="mt-3 flex items-center gap-4 text-white/80 text-xs">
+                  <div className="mt-3 flex flex-wrap items-center gap-4 text-white text-base">
                     <span className="inline-flex items-center gap-1.5">
-                      <Gift className="h-3.5 w-3.5" />
+                      <Gift className="h-5 w-5" aria-hidden="true" />
                       {wallet.contribution_count ?? 0}{' '}
                       {wallet.contribution_count === 1 ? 'gift' : 'gifts'}
                     </span>
                     <span className="inline-flex items-center gap-1.5">
-                      <Sparkles className="h-3.5 w-3.5" />
-                      {safeCurrency(wallet.total_received)} total received
+                      <Sparkles className="h-5 w-5" aria-hidden="true" />
+                      {safeCurrency(wallet.total_received)} in all
                     </span>
                   </div>
                 </div>
-                <div className="hidden sm:flex w-14 h-14 rounded-2xl bg-white/15 items-center justify-center">
-                  <Wallet className="h-7 w-7 text-white" />
+                <div className="hidden sm:flex w-16 h-16 rounded-kid bg-kid-go-hover items-center justify-center">
+                  <Wallet className="h-8 w-8 text-white" aria-hidden="true" />
                 </div>
               </div>
 
               <p
-                className="mt-5 text-white/80 text-sm"
+                className="mt-5 text-white text-base"
                 style={{ fontFamily: 'var(--font-kid-body)' }}
               >
-                Ask a parent before you want to spend any of this.
+                Ask a parent before you spend any of it.
               </p>
             </section>
 
             {/* Recent gifts */}
             <section>
               <h2
-                className="text-white/90 font-bold text-sm mb-3"
+                className="text-kid-ink font-bold !text-xl mb-3"
                 style={{ fontFamily: 'var(--font-kid-heading)' }}
               >
                 Recent gifts
               </h2>
 
               {wallet.recent_contributions && wallet.recent_contributions.length > 0 ? (
-                <ul className="space-y-2">
+                <ul className="space-y-3">
                   {wallet.recent_contributions.map((gift) => (
                     <li
                       key={gift.id}
-                      className="rounded-2xl border border-cg-sage/15 bg-foreground/60 px-4 py-3 flex items-start gap-3"
+                      className="rounded-kid border border-kid-line bg-kid-card px-4 py-4 flex items-start gap-3"
                     >
-                      <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-cg-amber to-[#E8941E] flex items-center justify-center flex-shrink-0">
-                        <Heart className="h-4 w-4 text-white" />
+                      <div className="w-12 h-12 rounded-2xl bg-kid-warm flex items-center justify-center flex-shrink-0">
+                        <Heart className="h-6 w-6 text-white" aria-hidden="true" />
                       </div>
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center justify-between gap-2">
                           <p
-                            className="text-white font-semibold truncate"
+                            className="text-kid-ink text-lg font-semibold truncate"
                             style={{ fontFamily: 'var(--font-kid-body)' }}
                           >
                             {gift.contributor_name || 'A friend'}
                           </p>
                           <p
-                            className="text-cg-sage font-bold"
+                            className="text-kid-go text-lg font-bold"
                             style={{ fontFamily: 'var(--font-kid-heading)' }}
                           >
                             +{safeCurrency(gift.net_amount ?? gift.amount)}
@@ -185,20 +185,20 @@ export default function ChildWalletPage() {
                         </div>
                         {gift.message && (
                           <p
-                            className="text-white/70 text-sm mt-1 break-words"
+                            className="text-kid-ink text-base mt-1 break-words"
                             style={{ fontFamily: 'var(--font-kid-body)' }}
                           >
                             &ldquo;{gift.message}&rdquo;
                           </p>
                         )}
                         {gift.purpose && (
-                          <p className="text-white/50 text-xs mt-1">
+                          <p className="text-kid-muted text-base mt-1">
                             For: {gift.purpose}
                           </p>
                         )}
                         {gift.status !== 'completed' && (
-                          <p className="text-amber-300 text-xs mt-1">
-                            Pending — will clear soon
+                          <p className="text-kid-warm text-base mt-1">
+                            On its way. It will be here soon.
                           </p>
                         )}
                       </div>
@@ -206,11 +206,11 @@ export default function ChildWalletPage() {
                   ))}
                 </ul>
               ) : (
-                <div className="rounded-2xl border border-cg-sage/15 bg-foreground/40 px-4 py-8 text-center">
-                  <Gift className="h-8 w-8 text-white/40 mx-auto mb-2" />
-                  <p className="text-white/70 text-sm">
-                    No gifts yet — share your family file link so grandparents
-                    and friends can send you something.
+                <div className="rounded-kid border border-kid-line bg-kid-wash px-4 py-8 text-center">
+                  <Gift className="h-10 w-10 text-kid-warm mx-auto mb-2" aria-hidden="true" />
+                  <p className="text-kid-ink text-lg">No gifts yet.</p>
+                  <p className="text-kid-muted text-base mt-1">
+                    When someone sends you one, it will show up here.
                   </p>
                 </div>
               )}

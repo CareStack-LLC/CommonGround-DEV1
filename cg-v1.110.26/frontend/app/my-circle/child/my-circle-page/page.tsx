@@ -6,7 +6,7 @@ import { ARIAMascot } from '@/components/kidcoms/aria-mascot';
 import { KidBottomNav } from '@/components/kidcoms/kid-bottom-nav';
 import { KidSpaceHeader } from '@/components/kidcoms/kidspace-header';
 import { kidcomsAPI, circleCallsAPI, ChildCallHistoryEntry } from '@/lib/api';
-import { Users, Phone, Video, MessageCircle, Camera, X, Check, Pencil, Loader2, Shield } from 'lucide-react';
+import { Phone, Video, MessageCircle, Camera, X, Check, Pencil, Loader2, Shield, Lock } from 'lucide-react';
 import { ARIAHelper } from '@/components/kidcoms/aria-helper';
 
 interface ChildUserData {
@@ -33,32 +33,12 @@ interface ContactOverride {
   photoDataUrl?: string;
 }
 
-const AVATAR_COLORS = [
-  'from-cg-sage to-emerald-500',
-  'from-cg-slate-light to-cg-sage',
-  'from-amber-500 to-orange-400',
-  'from-red-500 to-orange-500',
-  'from-pink-500 to-rose-500',
-  'from-cg-slate to-purple-500',
-];
+// Flat avatar fills; white initials are AA on each.
+const AVATAR_COLORS = ['bg-kid-go', 'bg-kid-info', 'bg-kid-warm'];
 
-const CONTACT_EMOJIS: Record<string, string> = {
-  parent_a: '👩',
-  parent_b: '👨',
-  grandparent: '👴',
-  grandma: '👵',
-  aunt: '👩‍🦰',
-  uncle: '👨‍🦱',
-  cousin: '🧒',
-  family_friend: '🤗',
-  godparent: '💝',
-  step_parent: '💕',
-  sibling: '👦',
-  therapist: '🧠',
-  tutor: '📚',
-  coach: '⚽',
-  other: '💜',
-};
+function initialOf(name?: string) {
+  return name?.trim().charAt(0).toUpperCase() || '?';
+}
 
 const OVERRIDES_KEY = 'kid_contact_overrides';
 
@@ -182,7 +162,8 @@ export default function MyCirclePage() {
       router.push(`/my-circle/child/call?session=${response.session_id}`);
     } catch (error) {
       console.error('Failed to start call:', error);
-      alert('Could not start call. Please try again!');
+      alert(`We couldn't reach ${contact.display_name} right now. Try again in a little while.`);
+
       setIsStartingCall(false);
     }
   }
@@ -234,9 +215,9 @@ export default function MyCirclePage() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center" style={{ background: 'var(--portal-background)' }}>
+      <div className="min-h-screen flex items-center justify-center bg-kid-cream">
         <div className="text-center">
-          <ARIAMascot state="loading" greeting="Loading your circle..." />
+          <ARIAMascot state="loading" greeting="Getting your circle..." />
         </div>
       </div>
     );
@@ -244,7 +225,7 @@ export default function MyCirclePage() {
 
   if (contacts.length === 0) {
     return (
-      <div className="min-h-screen pb-24" style={{ background: 'var(--portal-background)' }}>
+      <div className="min-h-screen pb-24 bg-kid-cream">
         <KidSpaceHeader
           title="My Circle"
           subtitle="Your people"
@@ -255,7 +236,10 @@ export default function MyCirclePage() {
 
         <div className="flex items-center justify-center min-h-[60vh]">
           <div className="text-center px-6">
-            <ARIAMascot state="idle" greeting="No contacts yet. Ask a grown-up to add people to your circle!" />
+            <ARIAMascot state="idle" greeting="No one here yet" />
+            <p className="mt-4 text-lg text-kid-muted max-w-sm mx-auto">
+              Ask a grown-up to add the people you want to call.
+            </p>
           </div>
         </div>
 
@@ -265,7 +249,7 @@ export default function MyCirclePage() {
   }
 
   return (
-    <div className="min-h-screen pb-24" style={{ background: 'var(--portal-background)' }}>
+    <div className="min-h-screen pb-24 bg-kid-cream text-kid-ink">
       {/* Header */}
       <KidSpaceHeader
         title="My Circle"
@@ -275,14 +259,13 @@ export default function MyCirclePage() {
       />
 
       <main className="px-4 py-6">
-        {/* ARIA monitoring status */}
+        {/* ARIA safety note */}
         <div className="mb-4 flex items-center gap-2 px-1">
-          <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full" style={{ background: 'var(--portal-surface)', border: '1px solid var(--portal-border)' }}>
-            <Shield className="w-3.5 h-3.5 text-emerald-400" />
-            <span className="text-[11px] font-semibold text-emerald-400" style={{ fontFamily: 'var(--portal-font-body)' }}>
-              ARIA is watching over your conversations
+          <div className="flex items-center gap-2 px-4 py-2 rounded-full bg-kid-go-wash border border-kid-line">
+            <Shield className="w-5 h-5 text-kid-go" aria-hidden="true" />
+            <span className="text-base font-semibold text-kid-go" style={{ fontFamily: 'var(--portal-font-body)' }}>
+              ARIA helps keep your chats safe
             </span>
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
           </div>
         </div>
 
@@ -290,48 +273,48 @@ export default function MyCirclePage() {
           {contacts.map(contact => {
             const displayName = getDisplayName(contact);
             const photoUrl = getDisplayPhoto(contact);
-            const emoji = CONTACT_EMOJIS[contact.contact_type] || CONTACT_EMOJIS.other;
             const avatarColor = getAvatarColor(contact);
 
             return (
               <div
                 key={contact.contact_id}
-                className="rounded-2xl p-4 flex items-center gap-4 transition-colors"
-                style={{ background: 'var(--portal-surface)', border: '1px solid var(--portal-border)' }}
+                className="rounded-kid p-4 flex items-center gap-4 bg-kid-card border border-kid-line"
               >
                 {/* Avatar — tap to edit */}
                 <button
                   onClick={() => openEdit(contact)}
-                  className="flex-shrink-0 relative group"
+                  className="flex-shrink-0 relative kid-target rounded-full !p-0"
                   aria-label={`Edit ${displayName}`}
                 >
-                  <div className={`w-16 h-16 rounded-full overflow-hidden flex items-center justify-center bg-gradient-to-br ${avatarColor} shadow-lg`}>
+                  <div className={`w-16 h-16 rounded-full overflow-hidden flex items-center justify-center ${avatarColor}`}>
                     {photoUrl ? (
                       // eslint-disable-next-line @next/next/no-img-element
                       <img src={photoUrl} alt={displayName} className="w-full h-full object-cover" />
                     ) : (
-                      <span className="text-3xl" role="img" aria-label={displayName}>{emoji}</span>
+                      <span className="text-2xl font-bold text-white" style={{ fontFamily: 'var(--portal-font-heading)' }} aria-hidden="true">
+                        {initialOf(displayName)}
+                      </span>
                     )}
                   </div>
-                  {/* Edit overlay */}
-                  <div className="absolute inset-0 rounded-full bg-black/50 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity">
-                    <Pencil className="w-5 h-5 text-white" />
-                  </div>
+                  <span className="absolute -bottom-1 -right-1 w-7 h-7 rounded-full bg-kid-card border border-kid-line flex items-center justify-center">
+                    <Pencil className="w-4 h-4 text-kid-go" aria-hidden="true" />
+                  </span>
                 </button>
 
                 {/* Name and relationship */}
                 <div className="flex-1 min-w-0">
-                  <h3 className="text-lg font-black truncate" style={{ fontFamily: 'var(--portal-font-heading)', color: 'var(--portal-text-heading)' }}>
+                  <h3 className="!text-xl font-bold truncate text-kid-ink" style={{ fontFamily: 'var(--portal-font-heading)' }}>
                     {displayName}
                   </h3>
                   {contact.relationship && (
-                    <p className="text-sm font-semibold capitalize truncate" style={{ fontFamily: 'var(--portal-font-body)', color: 'var(--portal-muted)' }}>
+                    <p className="text-base font-semibold capitalize truncate text-kid-muted" style={{ fontFamily: 'var(--portal-font-body)' }}>
                       {contact.relationship.replace('_', ' ')}
                     </p>
                   )}
                   {overrides[contact.contact_id]?.nickname && (
-                    <p className="text-[10px] text-cg-sage mt-0.5" style={{ fontFamily: 'var(--portal-font-body)' }}>
-                      ✏️ Custom name
+                    <p className="text-base text-kid-go mt-0.5 flex items-center gap-1" style={{ fontFamily: 'var(--portal-font-body)' }}>
+                      <Pencil className="w-4 h-4" aria-hidden="true" />
+                      Your name for them
                     </p>
                   )}
                 </div>
@@ -341,35 +324,35 @@ export default function MyCirclePage() {
                   {contact.can_chat && (
                     <button
                       onClick={() => router.push(`/my-circle/child/chat/${contact.contact_id}`)}
-                      className="w-12 h-12 rounded-full flex items-center justify-center transition-all duration-200 bg-purple-500 hover:bg-purple-400 shadow-lg shadow-purple-500/30 hover:scale-110 active:scale-95"
+                      className="kid-target rounded-full !p-0 flex items-center justify-center bg-kid-warm hover:bg-kid-warm-hover transition-colors"
                       aria-label={`Message ${displayName}`}
                     >
-                      <MessageCircle color="white" size={28} strokeWidth={3} className="relative z-10" />
+                      <MessageCircle className="w-7 h-7 text-white" aria-hidden="true" />
                     </button>
                   )}
 
                   <button
                     onClick={() => handleCall(contact, 'voice')}
                     disabled={!contact.can_voice_call}
-                    className={`w-12 h-12 rounded-full flex items-center justify-center transition-all duration-200 ${contact.can_voice_call
-                      ? 'bg-emerald-500 hover:bg-emerald-400 shadow-lg shadow-emerald-500/30 hover:scale-110 active:scale-95'
-                      : 'opacity-40 cursor-not-allowed'
+                    className={`kid-target rounded-full !p-0 flex items-center justify-center transition-colors ${contact.can_voice_call
+                      ? 'bg-kid-go hover:bg-kid-go-hover'
+                      : 'bg-kid-wash border border-kid-line cursor-not-allowed'
                       }`}
                     aria-label={`Call ${displayName}`}
                   >
-                    <Phone color="white" size={32} strokeWidth={3} className="relative z-10" />
+                    <Phone className={`w-7 h-7 ${contact.can_voice_call ? 'text-white' : 'text-kid-muted'}`} aria-hidden="true" />
                   </button>
 
                   <button
                     onClick={() => handleCall(contact, 'video')}
                     disabled={!contact.can_video_call}
-                    className={`w-12 h-12 rounded-full flex items-center justify-center transition-all duration-200 ${contact.can_video_call
-                      ? 'bg-cg-slate-light hover:bg-cg-sage-light shadow-lg shadow-cg-slate-light/30 hover:scale-110 active:scale-95'
-                      : 'opacity-40 cursor-not-allowed'
+                    className={`kid-target rounded-full !p-0 flex items-center justify-center transition-colors ${contact.can_video_call
+                      ? 'bg-kid-info hover:opacity-90'
+                      : 'bg-kid-wash border border-kid-line cursor-not-allowed'
                       }`}
                     aria-label={`Video call ${displayName}`}
                   >
-                    <Video color="white" size={32} strokeWidth={3} className="relative z-10" />
+                    <Video className={`w-7 h-7 ${contact.can_video_call ? 'text-white' : 'text-kid-muted'}`} aria-hidden="true" />
                   </button>
                 </div>
               </div>
@@ -377,47 +360,44 @@ export default function MyCirclePage() {
           })}
         </div>
 
-        {/* Recent Calls Section */}
-        <section className="mt-12 pb-8">
-          <h2 className="text-xl font-bold mb-4 px-1" style={{ fontFamily: 'var(--portal-font-heading)', color: 'var(--portal-text-heading)' }}>
-            Recent Calls
+        {/* Recent calls */}
+        <section className="mt-10 pb-8">
+          <h2 className="!text-2xl font-bold mb-4 px-1 text-kid-ink" style={{ fontFamily: 'var(--portal-font-heading)' }}>
+            Recent calls
           </h2>
-          <div className="rounded-3xl overflow-hidden" style={{ background: 'var(--portal-surface)', border: '1px solid var(--portal-border)', boxShadow: 'var(--portal-shadow-xl)' }}>
+          <div className="rounded-kid overflow-hidden bg-kid-card border border-kid-line">
             {callsLoading ? (
               <div className="flex items-center justify-center py-8">
-                <Loader2 className="w-6 h-6 animate-spin" style={{ color: 'var(--portal-muted)' }} />
+                <Loader2 className="w-8 h-8 animate-spin text-kid-go" aria-label="Loading" />
               </div>
             ) : recentCalls.length === 0 ? (
-              <div className="text-center py-8 px-4">
-                <Phone className="w-8 h-8 mx-auto mb-2" style={{ color: 'var(--portal-muted)' }} />
-                <p className="text-sm" style={{ fontFamily: 'var(--portal-font-body)', color: 'var(--portal-text-light)' }}>
-                  No calls yet. Tap a contact above to start!
+              <div className="text-center py-8 px-4 bg-kid-wash">
+                <Phone className="w-10 h-10 mx-auto mb-2 text-kid-warm" aria-hidden="true" />
+                <p className="text-lg text-kid-ink" style={{ fontFamily: 'var(--portal-font-body)' }}>
+                  No calls yet. Tap someone above to call them.
                 </p>
               </div>
             ) : (
               recentCalls.map((call) => {
-                const initial = call.contact_name?.charAt(0).toUpperCase() || '?';
-                const colorIdx = call.contact_name.length % AVATAR_COLORS.length;
+                const initial = initialOf(call.contact_name);
+                const colorIdx = (call.contact_name?.length || 0) % AVATAR_COLORS.length;
                 const color = AVATAR_COLORS[colorIdx];
                 const isVideo = call.call_type === 'video_call';
                 const timeAgo = call.initiated_at ? formatTimeAgo(call.initiated_at) : '';
 
                 return (
-                  <div key={call.id} className="flex items-center gap-4 p-4 last:border-0 transition-colors group" style={{ borderBottom: '1px solid var(--portal-divider)' }}>
-                    <div className={`w-12 h-12 rounded-2xl bg-gradient-to-br ${color} flex items-center justify-center shadow-lg transform group-hover:scale-105 transition-transform`}>
-                      <span className="text-white font-black text-lg" style={{ fontFamily: 'var(--portal-font-heading)' }}>{initial}</span>
+                  <div key={call.id} className="flex items-center gap-4 p-4 border-b border-kid-line last:border-0">
+                    <div className={`w-12 h-12 rounded-2xl ${color} flex items-center justify-center flex-shrink-0`}>
+                      <span className="text-white font-bold text-lg" style={{ fontFamily: 'var(--portal-font-heading)' }}>{initial}</span>
                     </div>
                     <div className="flex-1 min-w-0">
-                      <h3 className="font-bold text-sm" style={{ fontFamily: 'var(--portal-font-heading)', color: 'var(--portal-text-heading)' }}>{call.contact_name}</h3>
-                      <p className="text-xs flex items-center gap-1.5" style={{ fontFamily: 'var(--portal-font-body)', color: 'var(--portal-text-light)' }}>
-                        {isVideo ? <Video className="w-3 h-3" /> : <Phone className="w-3 h-3" />}
-                        {isVideo ? 'Video Call' : 'Voice Call'}
+                      <h3 className="font-bold !text-lg text-kid-ink" style={{ fontFamily: 'var(--portal-font-heading)' }}>{call.contact_name}</h3>
+                      <p className="text-base flex items-center gap-1.5 text-kid-muted" style={{ fontFamily: 'var(--portal-font-body)' }}>
+                        {isVideo ? <Video className="w-4 h-4" aria-hidden="true" /> : <Phone className="w-4 h-4" aria-hidden="true" />}
+                        {isVideo ? 'Video call' : 'Voice call'}
                         {timeAgo && ` · ${timeAgo}`}
                         {call.duration_seconds && ` · ${Math.round(call.duration_seconds / 60)}m`}
                       </p>
-                    </div>
-                    <div className="w-10 h-10 rounded-full flex items-center justify-center" style={{ background: 'var(--portal-surface-elevated)', color: 'var(--portal-muted)' }}>
-                      {isVideo ? <Video className="w-4 h-4" /> : <Phone className="w-4 h-4" />}
                     </div>
                   </div>
                 );
@@ -429,49 +409,49 @@ export default function MyCirclePage() {
 
       <KidBottomNav />
 
-      {/* ── Edit Contact Modal ── */}
+      {/* ── Edit contact sheet ── */}
       {editContact && (
         <div
-          className="fixed inset-0 z-50 backdrop-blur-sm flex items-end"
-          style={{ background: 'var(--portal-overlay)' }}
+          className="fixed inset-0 z-50 flex items-end bg-[var(--portal-overlay)]"
           onClick={() => setEditContact(null)}
         >
           <div
-            className="w-full rounded-t-3xl p-6 pb-safe"
-            style={{ background: 'var(--portal-surface-elevated)', borderTop: '1px solid var(--portal-border)' }}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Change how they look"
+            className="w-full rounded-t-kid p-6 pb-safe bg-kid-card border-t border-kid-line shadow-md"
             onClick={e => e.stopPropagation()}
           >
             {/* Handle */}
-            <div className="w-10 h-1 rounded-full mx-auto mb-5" style={{ background: 'var(--portal-muted)' }} />
+            <div className="w-12 h-1.5 rounded-full mx-auto mb-5 bg-kid-line" />
 
-            <h3 className="text-xl font-bold mb-1" style={{ fontFamily: 'var(--portal-font-heading)', color: 'var(--portal-text-heading)' }}>
-              Customize Contact
+            <h3 className="!text-2xl font-bold mb-1 text-kid-ink" style={{ fontFamily: 'var(--portal-font-heading)' }}>
+              Change how they look
             </h3>
-            <p className="text-xs mb-5" style={{ fontFamily: 'var(--portal-font-body)', color: 'var(--portal-muted)' }}>
-              Only you can see these changes 🔒
+            <p className="text-base mb-5 text-kid-muted flex items-center gap-1.5" style={{ fontFamily: 'var(--portal-font-body)' }}>
+              <Lock className="w-4 h-4" aria-hidden="true" />
+              Only you can see this
             </p>
 
             {/* Photo picker */}
             <div className="flex justify-center mb-6">
               <button
                 onClick={() => fileInputRef.current?.click()}
-                className="relative group"
+                className="relative !p-0 rounded-full"
                 aria-label="Change photo"
               >
-                <div className={`w-24 h-24 rounded-full overflow-hidden bg-gradient-to-br from-cg-sage to-cg-slate-light flex items-center justify-center shadow-xl ${!editPhoto ? 'ring-2 ring-[var(--portal-primary)]/20' : ''}`}>
+                <div className="w-24 h-24 rounded-full overflow-hidden bg-kid-go flex items-center justify-center">
                   {editPhoto ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img src={editPhoto} alt="Preview" className="w-full h-full object-cover" />
                   ) : (
-                    <span className="text-4xl">{CONTACT_EMOJIS[editContact.contact_type] || '💜'}</span>
+                    <span className="text-4xl font-bold text-white" style={{ fontFamily: 'var(--portal-font-heading)' }} aria-hidden="true">
+                      {initialOf(editName || editContact.display_name)}
+                    </span>
                   )}
                 </div>
-                {/* Camera overlay */}
-                <div className="absolute inset-0 rounded-full bg-black/50 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity">
-                  <Camera className="w-8 h-8 text-white" />
-                </div>
-                <div className="absolute -bottom-1 -right-1 w-8 h-8 rounded-full bg-cg-slate-light flex items-center justify-center shadow-lg" style={{ border: '2px solid var(--portal-surface-elevated)' }}>
-                  <Camera className="w-4 h-4 text-white" />
+                <div className="absolute -bottom-1 -right-1 w-10 h-10 rounded-full bg-kid-info flex items-center justify-center border-2 border-kid-card">
+                  <Camera className="w-5 h-5 text-white" aria-hidden="true" />
                 </div>
               </button>
               <input
@@ -485,7 +465,7 @@ export default function MyCirclePage() {
 
             {/* Name input */}
             <div className="mb-6">
-              <label className="text-xs font-semibold uppercase tracking-widest mb-2 block" style={{ fontFamily: 'var(--portal-font-body)', color: 'var(--portal-muted)' }}>
+              <label className="text-base font-semibold mb-2 block text-kid-ink" style={{ fontFamily: 'var(--portal-font-body)' }}>
                 Nickname
               </label>
               <input aria-label="Nickname"
@@ -493,8 +473,8 @@ export default function MyCirclePage() {
                 value={editName}
                 onChange={e => setEditName(e.target.value)}
                 placeholder={editContact.display_name}
-                className="w-full px-4 py-3 rounded-xl text-base focus:outline-none focus:ring-2 focus:ring-cg-slate-light focus:border-transparent transition-all"
-                style={{ fontFamily: 'var(--portal-font-heading)', background: 'var(--portal-input-bg)', border: '1px solid var(--portal-input-border)', color: 'var(--portal-text)' }}
+                className="w-full px-4 py-3 min-h-[56px] rounded-2xl text-lg bg-kid-card border border-kid-line text-kid-ink placeholder:text-kid-muted focus:outline-none focus:ring-2 focus:ring-kid-go"
+                style={{ fontFamily: 'var(--portal-font-heading)' }}
                 maxLength={30}
               />
             </div>
@@ -503,17 +483,17 @@ export default function MyCirclePage() {
             <div className="flex gap-3">
               <button
                 onClick={() => setEditContact(null)}
-                className="flex-1 py-3.5 rounded-2xl font-bold flex items-center justify-center gap-2 transition-colors"
-                style={{ fontFamily: 'var(--portal-font-body)', background: 'var(--portal-surface)', border: '1px solid var(--portal-border)', color: 'var(--portal-text-light)' }}
+                className="kid-target rounded-kid flex-1 font-bold text-lg flex items-center justify-center gap-2 bg-kid-card border border-kid-line text-kid-ink hover:bg-kid-wash"
+                style={{ fontFamily: 'var(--portal-font-body)' }}
               >
-                <X className="w-4 h-4" /> Cancel
+                <X className="w-5 h-5" aria-hidden="true" /> Cancel
               </button>
               <button
                 onClick={saveEdit}
-                className="flex-1 py-3.5 rounded-2xl bg-gradient-to-r from-cg-sage to-cg-slate-light text-white font-bold flex items-center justify-center gap-2 hover:opacity-90 active:scale-[0.98] transition-all shadow-lg shadow-cg-slate-light/20"
+                className="kid-target rounded-kid flex-1 bg-kid-go hover:bg-kid-go-hover text-white font-bold text-lg flex items-center justify-center gap-2 transition-colors"
                 style={{ fontFamily: 'var(--portal-font-body)' }}
               >
-                <Check className="w-4 h-4" /> Save
+                <Check className="w-5 h-5" aria-hidden="true" /> Save
               </button>
             </div>
 
@@ -527,10 +507,10 @@ export default function MyCirclePage() {
                   saveOverrides(updated);
                   setEditContact(null);
                 }}
-                className="w-full mt-3 py-2.5 text-sm hover:text-red-400 transition-colors"
-                style={{ color: 'var(--portal-text-light)', fontFamily: 'var(--portal-font-body)' }}
+                className="w-full mt-3 text-base text-kid-info hover:underline"
+                style={{ fontFamily: 'var(--portal-font-body)' }}
               >
-                Reset to original
+                Go back to how it was
               </button>
             )}
           </div>
@@ -539,7 +519,7 @@ export default function MyCirclePage() {
 
       {/* Calling overlay */}
       {isStartingCall && (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50">
+        <div className="fixed inset-0 bg-kid-cream flex items-center justify-center z-50" role="status">
           <div className="text-center">
             <ARIAMascot state="loading" greeting="Starting your call..." />
           </div>
