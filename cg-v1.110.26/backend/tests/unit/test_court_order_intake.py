@@ -240,6 +240,10 @@ async def test_adopt_stores_terms_and_activation_uses_location(ctx):
     assert "Parent B pays $650.00 monthly" in ag.summary
 
     review = (await c.get(f"/s/court-orders/{upload_id}")).json()
+    assert review["family_file_id"] == fam.id and review["viewer_parent"] == "A"
+    ctx["who"]["user"] = ctx["b"]
+    assert (await c.get(f"/s/court-orders/{upload_id}")).json()["viewer_parent"] == "B"
+    ctx["who"]["user"] = ctx["a"]
     adopted = review["adopted"]
     assert adopted["agreement_id"] == ag.id and adopted["status"] == "pending_approval"
     assert adopted["parent_a_confirmed"] is False and adopted["parent_b_confirmed"] is False

@@ -246,6 +246,8 @@ class CourtOrderReviewOut(BaseModel):
     upload_id: str
     status: str  # pending | processing | completed | failed
     filename: Optional[str] = None
+    family_file_id: Optional[str] = None
+    viewer_parent: Optional[Literal["A", "B"]] = None  # which parent is asking
     error: Optional[str] = None
     confidence: Optional[float] = None
     petitioner_is: str
@@ -462,6 +464,8 @@ async def review_court_order(
     out = CourtOrderReviewOut(
         upload_id=upload.id, status=upload.extraction_status, error=upload.extraction_error,
         filename=upload.original_filename,
+        family_file_id=fam.id,
+        viewer_parent="A" if current_user.id == fam.parent_a_id else "B",
         confidence=float(upload.extraction_confidence) if upload.extraction_confidence is not None else None,
         petitioner_is=petitioner_is,
     )
