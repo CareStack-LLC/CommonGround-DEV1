@@ -63,6 +63,12 @@ function ChildCallContent() {
   const sessionId = searchParams.get('session');
 
   const [callSession, setCallSession] = useState<CallSession | null>(null);
+  // Activities the parents switched off in KidComs settings stay hidden.
+  const featureAllowed = (f: 'theater' | 'arcade' | 'whiteboard') => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const allowed = (callSession as any)?.allowedFeatures as Record<string, boolean> | null | undefined;
+    return !allowed || allowed[f] !== false;
+  };
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [callEnded, setCallEnded] = useState(false);
@@ -676,6 +682,7 @@ function ChildCallContent() {
             </button>
 
             {/* Theater Mode - Watch Together! */}
+            {featureAllowed('theater') && (
             <button aria-label="Theater mode"
               onClick={() => setIsTheaterMode(true)}
               disabled={!isCallJoined}
@@ -687,8 +694,10 @@ function ChildCallContent() {
             >
               <Film className="h-6 w-6 md:h-5 md:w-5" />
             </button>
+            )}
 
             {/* Games - Links to KidSpace Arcade */}
+            {featureAllowed('arcade') && (
             <button aria-label="Arcade mode"
               onClick={() => setIsArcadeMode(true)}
               disabled={!isCallJoined}
@@ -700,8 +709,10 @@ function ChildCallContent() {
             >
               <Gamepad2 className="h-5 w-5" />
             </button>
+            )}
 
             {/* Whiteboard - Draw Together */}
+            {featureAllowed('whiteboard') && (
             <button aria-label="Whiteboard"
               onClick={() => setIsWhiteboardMode(true)}
               disabled={!isCallJoined}
@@ -713,6 +724,7 @@ function ChildCallContent() {
             >
               <PenTool className="h-5 w-5" />
             </button>
+            )}
           </div>
         </div>
       </div>

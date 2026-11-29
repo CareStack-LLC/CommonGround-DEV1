@@ -6381,6 +6381,10 @@ export interface KidComsSettings {
     whiteboard: boolean;
   };
   max_session_duration_minutes: number;
+  /** Daily minutes of KidSpace videos and books per child (null = no limit). */
+  media_daily_minutes?: number | null;
+  /** Movie/book ids hidden from this family's children. */
+  blocked_media_ids?: string[];
   max_daily_sessions: number;
   max_participants_per_session: number;
   require_parent_in_call: boolean;

@@ -31,6 +31,7 @@ import {
   CGButton,
 } from '@/components/cg';
 import { Sparkles } from 'lucide-react';
+import { KidSpaceMediaControls } from '@/components/kidcoms/kidspace-media-controls';
 
 export default function KidComsSettingsPage() {
   const params = useParams();
@@ -449,6 +450,11 @@ export default function KidComsSettingsPage() {
             </div>
           </div>
           </div>
+          {familyFileId && (
+            <div className="mt-8">
+              <KidSpaceMediaControls familyFileId={familyFileId} />
+            </div>
+          )}
         </PageContainer>
       </div>
     </ProtectedRoute>

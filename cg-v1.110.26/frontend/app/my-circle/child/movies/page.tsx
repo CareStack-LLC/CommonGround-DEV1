@@ -195,6 +195,8 @@ export default function MoviesPage() {
         sessionId: response.session_id,
         roomUrl: response.room_url,
         token: response.token,
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        allowedFeatures: (response as any).allowed_features ?? null,
         participantName: response.participant_name,
         contactName: contact.display_name,
         callType: 'video',

@@ -1052,6 +1052,7 @@ async def create_child_session(
         token=token,
         participant_name=child.display_name,
         participant_type=ParticipantType.CHILD.value,
+        allowed_features=(await get_or_create_settings(db, session.family_file_id)).allowed_features,
     )
 
 
@@ -1173,6 +1174,7 @@ async def child_join_session(
         token=token,
         participant_name=child_name,
         participant_type=ParticipantType.CHILD.value,
+        allowed_features=(await get_or_create_settings(db, session.family_file_id)).allowed_features,
     )
 
 
@@ -1804,6 +1806,7 @@ async def accept_incoming_call(
         token=token,
         participant_name=child_name,
         participant_type=ParticipantType.CHILD.value,
+        allowed_features=(await get_or_create_settings(db, session.family_file_id)).allowed_features,
     )
 
 

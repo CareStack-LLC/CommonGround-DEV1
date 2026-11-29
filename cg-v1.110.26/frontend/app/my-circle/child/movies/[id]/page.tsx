@@ -7,6 +7,8 @@ import { ArrowLeft, Play, Pause, Volume2, VolumeX, Maximize } from 'lucide-react
 import { cn } from '@/lib/utils';
 import { OriginalsBadge } from '@/components/kidcoms/originals-badge';
 import { kidspaceFetch } from '@/lib/kidspace-fetch';
+import { useScreenTime } from '@/hooks/use-screen-time';
+import { TimesUp } from '@/components/kidcoms/times-up';
 
 // MuxPlayer ships its own media element (Web Components) — dynamic import
 // so it never runs at SSR time, and bundle stays off the critical path
@@ -51,6 +53,7 @@ export default function MoviePlayerPage() {
   const [userData, setUserData] = useState<ChildUserData | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isPlaying, setIsPlaying] = useState(false);
+  const screenTime = useScreenTime(isPlaying);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
   const [volume, setVolume] = useState(1);
@@ -221,6 +224,7 @@ export default function MoviePlayerPage() {
       </div>
 
       {/* Video Player */}
+      {screenTime?.locked && <TimesUp />}
       <div className="relative h-screen flex items-center justify-center">
         {video.playbackProvider === 'mux' && video.muxPlaybackId ? (
           // Mux player handles HLS/adaptive bitrate, Safari iOS, analytics,
@@ -253,7 +257,10 @@ export default function MoviePlayerPage() {
               setCurrentTime(e.currentTarget.currentTime);
               setDuration(e.currentTarget.duration);
             }}
-            onPlay={() => setIsPlaying(true)}
+            onPlay={(e: any) => {
+              if (screenTime?.locked) { e?.target?.pause?.(); return; }
+              setIsPlaying(true);
+            }}
             onPause={() => setIsPlaying(false)}
             onEnded={() => setIsPlaying(false)}
           />

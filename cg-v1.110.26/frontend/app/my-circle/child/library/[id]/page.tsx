@@ -18,6 +18,8 @@ import { cn } from '@/lib/utils';
 import { OriginalsBadge } from '@/components/kidcoms/originals-badge';
 import { useRealtimeBookRead } from '@/hooks/use-realtime-book-read';
 import { kidspaceFetch } from '@/lib/kidspace-fetch';
+import { useScreenTime } from '@/hooks/use-screen-time';
+import { TimesUp } from '@/components/kidcoms/times-up';
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
 
@@ -45,6 +47,8 @@ export default function BookReaderPage() {
 
   const [userData, setUserData] = useState<ChildUserData | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  // Reading counts toward the daily budget while the book is open.
+  const screenTime = useScreenTime(true);
   const [numPages, setNumPages] = useState<number>(0);
   const [pageNumber, setPageNumber] = useState<number>(1);
   const [scale, setScale] = useState<number>(1.2);
@@ -193,6 +197,7 @@ export default function BookReaderPage() {
 
   return (
     <div className="min-h-screen" style={{ background: 'var(--portal-background)' }}>
+      {screenTime?.locked && <TimesUp />}
       {togetherMode && (
         <div
           className={cn(

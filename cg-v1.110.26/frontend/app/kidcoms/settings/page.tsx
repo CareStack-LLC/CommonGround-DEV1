@@ -19,6 +19,7 @@ import {
   AlertCircle,
 } from 'lucide-react';
 import { kidcomsAPI, KidComsSettings, KidComsSettingsUpdate } from '@/lib/api';
+import { KidSpaceMediaControls } from '@/components/kidcoms/kidspace-media-controls';
 
 const DAYS_OF_WEEK = [
   { key: 'monday', label: 'Mon' },
@@ -602,6 +603,11 @@ function SettingsContent() {
             </label>
           </div>
         </section>
+        {familyFileId && (
+          <div className="max-w-3xl mx-auto px-4 pb-8">
+            <KidSpaceMediaControls familyFileId={familyFileId} />
+          </div>
+        )}
       </main>
     </div>
   );
