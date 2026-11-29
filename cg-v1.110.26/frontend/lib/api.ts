@@ -3148,6 +3148,8 @@ export interface ObligationPaymentRequest {
   amount: number;
   payment_source: 'wallet' | 'card';
   payment_method_id?: string;
+  /** One key per payment attempt: retries and double clicks don't charge twice. */
+  idempotency_key?: string;
 }
 
 export interface ObligationPaymentResponse {

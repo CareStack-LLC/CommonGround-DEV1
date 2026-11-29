@@ -377,6 +377,12 @@ async def handle_account_updated(db: AsyncSession, event_data: dict) -> None:
     await wallet_service.sync_stripe_account(db, wallet)
     logger.info(f"Synced wallet {wallet.id} from account.updated webhook")
 
+    # Payouts that waited for this account to be ready can go out now.
+    if wallet.is_ready_for_payouts:
+        sent = await wallet_service.retry_pending_payouts(db, wallet)
+        if sent:
+            logger.info(f"Sent {sent} pending payout(s) to wallet {wallet.id}")
+
 
 async def handle_transfer_created(db: AsyncSession, event_data: dict) -> None:
     """Handle transfer creation (payout initiated)."""
@@ -811,6 +817,11 @@ async def handle_checkout_completed(db: AsyncSession, event_data: dict) -> None:
         await _handle_professional_report_checkout(db, event_data)
         return
 
+    # ClearFund obligation contributions paid through hosted Checkout
+    if metadata.get("commonground_flow") == "obligation_funding":
+        await _handle_obligation_checkout(db, event_data)
+        return
+
     if mode != "subscription":
         return
 
@@ -924,6 +935,91 @@ async def _handle_professional_report_checkout(db: AsyncSession, event_data: dic
 # Handler Mapping
 # ============================================================================
 
+async def _handle_obligation_checkout(db: AsyncSession, event_data: dict) -> None:
+    """Credit an obligation when a Checkout contribution is paid.
+
+    Fulfil only when payment_status is 'paid' (delayed methods such as ACH
+    complete later via checkout.session.async_payment_succeeded). Idempotent
+    on the Checkout Session id.
+    """
+    from decimal import Decimal
+
+    from app.models.clearfund import Obligation
+
+    if event_data.get("event_type") == "checkout.session.async_payment_failed":
+        logger.info("Obligation checkout %s async payment failed", event_data.get("session_id"))
+        return
+    if event_data.get("payment_status") != "paid":
+        return  # wait for async_payment_succeeded
+
+    session_id = event_data.get("session_id")
+    metadata = event_data.get("metadata") or {}
+    obligation_id = metadata.get("obligation_id")
+    payer_id = metadata.get("payer_user_id")
+    amount_total = event_data.get("amount_total")
+    if not (session_id and obligation_id and payer_id and amount_total):
+        logger.warning("Obligation checkout %s missing data; not credited", session_id)
+        return
+
+    key = f"checkout_{session_id}"
+    existing = (
+        await db.execute(
+            select(WalletFunding).where(
+                WalletFunding.payer_id == payer_id, WalletFunding.idempotency_key == key
+            )
+        )
+    ).scalar_one_or_none()
+    if existing is not None:
+        return  # already credited (duplicate or retried event)
+
+    obligation = (
+        await db.execute(select(Obligation).where(Obligation.id == obligation_id).with_for_update())
+    ).scalar_one_or_none()
+    if obligation is None:
+        logger.error("Obligation %s for checkout %s not found", obligation_id, session_id)
+        return
+
+    amount = Decimal(int(amount_total)) / Decimal(100)
+    remaining = (obligation.total_amount or Decimal(0)) - (obligation.amount_funded or Decimal(0))
+    credited = min(amount, max(remaining, Decimal(0)))
+
+    pi_id = event_data.get("payment_intent_id")
+    charge_id = None
+    if pi_id:
+        try:
+            charge_id = (await stripe_service.get_payment_intent(pi_id)).get("charge_id")
+        except Exception as exc:  # the transfer then falls back to platform balance
+            logger.warning("Couldn't read charge for %s: %s", pi_id, exc)
+
+    funding = WalletFunding(
+        id=str(uuid.uuid4()),
+        obligation_id=obligation.id,
+        payer_id=payer_id,
+        amount=credited,
+        payment_source="card",
+        stripe_payment_intent_id=pi_id,
+        stripe_charge_id=charge_id,
+        status="completed",
+        completed_at=datetime.utcnow(),
+        idempotency_key=key,
+        extra_data={"checkout_session_id": session_id, "paid_amount": str(amount)},
+    )
+    db.add(funding)
+    obligation.amount_funded = (obligation.amount_funded or Decimal(0)) + credited
+    if obligation.amount_funded >= obligation.total_amount:
+        obligation.status = "funded"
+        obligation.funded_at = datetime.utcnow()
+    elif obligation.amount_funded > 0:
+        obligation.status = "partially_funded"
+    if amount > credited:
+        logger.error(
+            "Checkout %s paid %s but only %s was owed on obligation %s; refund the difference",
+            session_id, amount, credited, obligation.id,
+        )
+    await db.flush()
+    await wallet_service._check_and_process_full_funding(db, obligation)
+
+
 WEBHOOK_HANDLERS = {
     # Wallet events
     "payment_intent.succeeded": handle_payment_intent_succeeded,
@@ -940,4 +1036,6 @@ WEBHOOK_HANDLERS = {
     "invoice.paid": handle_invoice_paid,
     "invoice.payment_failed": handle_invoice_payment_failed,
     "checkout.session.completed": handle_checkout_completed,
+    "checkout.session.async_payment_succeeded": handle_checkout_completed,
+    "checkout.session.async_payment_failed": handle_checkout_completed,
 }

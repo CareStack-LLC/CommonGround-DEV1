@@ -405,7 +405,15 @@ async def run_schedule_roller(db: AsyncSession) -> dict:
     ex_summary = await roll_custody_exchanges(db)
     ob_summary = await roll_obligations(db)
     v2_summary = await roll_schedule_v2(db)
+    payouts_sent = 0
+    try:
+        from app.services.wallet_service import wallet_service
+
+        payouts_sent = await wallet_service.retry_pending_payouts(db)
+    except Exception as exc:
+        logger.error("payout retry failed: %s", exc)
     return {
+        "payouts_retried": payouts_sent,
         "exchanges_scanned": ex_summary.exchanges_scanned,
         "exchange_instances_created": ex_summary.exchange_instances_created,
         "obligations_scanned": ob_summary.obligations_scanned,

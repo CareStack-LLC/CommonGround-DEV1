@@ -318,6 +318,9 @@ class WalletFunding(Base, UUIDMixin, TimestampMixin):
         String(100), nullable=True, index=True
     )
     stripe_charge_id: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
+    # Client-supplied key (one per "Pay" attempt) so a repeated click or
+    # retry returns this funding instead of charging again.
+    idempotency_key: Mapped[Optional[str]] = mapped_column(String(80), nullable=True)
 
     # Status
     status: Mapped[str] = mapped_column(String(20), default="pending")

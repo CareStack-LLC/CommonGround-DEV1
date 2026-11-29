@@ -327,9 +327,14 @@ class StripeService:
         obligation_id: str,
         metadata: Optional[Dict[str, Any]] = None,
         idempotency_key: Optional[str] = None,
+        source_transaction: Optional[str] = None,
     ) -> Dict[str, Any]:
         """
         Create a transfer to a Connect account (payout).
+
+        `source_transaction` ties the transfer to the charge that funded it,
+        so it succeeds while that charge's funds are still pending instead of
+        failing for insufficient available balance.
 
         This transfers funds from the platform to a parent's Connect account.
 
@@ -348,12 +353,15 @@ class StripeService:
         stripe_params = {}
         if idempotency_key:
             stripe_params["idempotency_key"] = idempotency_key
+        if source_transaction:
+            stripe_params["source_transaction"] = source_transaction
 
         transfer = await _stripe_call(
             stripe.Transfer.create,
             amount=amount_cents,
             currency="usd",
             destination=destination_account_id,
+            transfer_group=f"obligation_{obligation_id}",
             metadata={
                 "obligation_id": obligation_id,
                 "platform": "commonground",
@@ -920,8 +928,14 @@ class StripeService:
                 "next_payment_attempt": data.next_payment_attempt,
             })
 
-        elif event_type == "checkout.session.completed":
+        elif event_type in (
+            "checkout.session.completed",
+            "checkout.session.async_payment_succeeded",
+            "checkout.session.async_payment_failed",
+        ):
             result.update({
+                "payment_intent_id": getattr(data, "payment_intent", None),
+                "amount_total": getattr(data, "amount_total", None),
                 "session_id": data.id,
                 "customer_id": data.customer,
                 "subscription_id": data.subscription,

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { loadStripe } from '@stripe/stripe-js';
 import {
   Elements,
@@ -79,6 +79,8 @@ function PayObligationModalInner({
   );
   const [amount, setAmount] = useState<string>(userShare.toFixed(2));
   const [isLoading, setIsLoading] = useState(false);
+  // Stable for this payment attempt; a new key only after a failed attempt.
+  const attemptKey = useRef<string>(crypto.randomUUID());
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
   const [cardComplete, setCardComplete] = useState(false);
@@ -178,6 +180,7 @@ function PayObligationModalInner({
         amount: paymentAmount,
         payment_source: paymentSource,
         payment_method_id: paymentMethodId,
+        idempotency_key: attemptKey.current,
       });
 
       // Handle 3D Secure if required
@@ -188,6 +191,7 @@ function PayObligationModalInner({
 
         if (confirmError) {
           setError(confirmError.message || 'Payment confirmation failed');
+          attemptKey.current = crypto.randomUUID(); // a retry is a new attempt
           setIsLoading(false);
           return;
         }
@@ -200,6 +204,7 @@ function PayObligationModalInner({
       }
     } catch (err: any) {
       setError(err.message || 'Payment failed');
+      attemptKey.current = crypto.randomUUID(); // a retry is a new attempt
     } finally {
       setIsLoading(false);
     }
