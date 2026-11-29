@@ -465,3 +465,221 @@ async def custody_days(
         missed_days=summary["missed_days"],
         disputed_days=summary["disputed_days"],
     )
+
+
+# ---------------------------------------------------------------------------
+# Schedule change requests (swaps that actually change the schedule)
+# ---------------------------------------------------------------------------
+
+class ChangeRequestIn(BaseModel):
+    start_local: datetime
+    end_local: datetime
+    with_parent: str = "me"  # "me" | "other": who has the children in this window
+    reason: str
+    expires_in_hours: int = 72
+
+
+class ChangeResponseIn(BaseModel):
+    approve: bool
+    note: Optional[str] = None
+
+
+class ChangeRequestOut(BaseModel):
+    id: str
+    status: str
+    requested_by: str
+    custodial_parent_id: str
+    start_local: datetime
+    end_local: datetime
+    reason: str
+    expires_at: datetime
+    response_note: Optional[str] = None
+
+
+def _to_utc_naive(local: datetime, tz: str) -> datetime:
+    from datetime import timezone as _tz
+
+    return local.replace(tzinfo=ZoneInfo(tz)).astimezone(_tz.utc).replace(tzinfo=None)
+
+
+async def _change_out(db, req, fam) -> ChangeRequestOut:
+    tz = await schedule_sync.resolve_family_timezone(db, fam)
+    return ChangeRequestOut(
+        id=req.id, status=req.status, requested_by=req.requested_by,
+        custodial_parent_id=req.custodial_parent_id,
+        start_local=_local(req.start_at, tz), end_local=_local(req.end_at, tz),
+        reason=req.reason, expires_at=req.expires_at, response_note=req.response_note,
+    )
+
+
+async def _apply_family_schedule(db: AsyncSession, fam: FamilyFile) -> None:
+    """Regenerate the active agreement's plan (applies approved changes)."""
+    from app.models.child import Child
+    from app.services import feature_flags
+    from app.services.schedule_engine import tracker
+
+    agreement = (
+        await db.execute(
+            select(Agreement).where(Agreement.family_file_id == fam.id, Agreement.status == "active")
+        )
+    ).scalars().first()
+    rules = schedule_sync.load_rules(agreement) if agreement else None
+    if rules is None:
+        return
+    child_ids = [
+        str(c.id) for c in (
+            await db.execute(select(Child).where(Child.family_file_id == fam.id, Child.status == "active"))
+        ).scalars().all()
+    ]
+    today = date.today()
+    await schedule_sync.materialize(
+        db, fam, agreement, rules, child_ids, fam.parent_a_id,
+        start=today, end=today + timedelta(days=schedule_sync.HORIZON_DAYS),
+    )
+    if await feature_flags.is_enabled(db, fam.id, "custody_tracker_v2"):
+        await tracker.rebuild_day_records(
+            db, fam, child_ids, today - timedelta(days=1), today + timedelta(days=schedule_sync.HORIZON_DAYS)
+        )
+
+
+@router.post("/family-files/{family_file_id}/change-requests", response_model=ChangeRequestOut)
+async def create_change_request(
+    family_file_id: str,
+    body: ChangeRequestIn,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> ChangeRequestOut:
+    from app.models.schedule_change_request import ScheduleChangeRequest
+    from app.services.notification_service import NotificationService
+
+    fam = await _family_for_parent(db, family_file_id, current_user)
+    await _require_schedule_v2(db, fam.id)
+    if not fam.parent_b_id:
+        raise HTTPException(status_code=409, detail="The other parent hasn't joined yet.")
+    if body.with_parent not in ("me", "other"):
+        raise HTTPException(status_code=400, detail="with_parent must be 'me' or 'other'")
+    if not body.reason.strip() or len(body.reason) > 1000:
+        raise HTTPException(status_code=400, detail="Add a short reason (up to 1000 characters).")
+    tz = await schedule_sync.resolve_family_timezone(db, fam)
+    start_at, end_at = _to_utc_naive(body.start_local, tz), _to_utc_naive(body.end_local, tz)
+    if end_at <= start_at or (end_at - start_at) > timedelta(days=60):
+        raise HTTPException(status_code=400, detail="Choose an end after the start, up to 60 days.")
+    if end_at <= datetime.utcnow():
+        raise HTTPException(status_code=400, detail="That time has already passed.")
+
+    other_id = fam.parent_b_id if current_user.id == fam.parent_a_id else fam.parent_a_id
+    req = ScheduleChangeRequest(
+        family_file_id=fam.id,
+        requested_by=current_user.id,
+        custodial_parent_id=current_user.id if body.with_parent == "me" else other_id,
+        start_at=start_at, end_at=end_at, reason=body.reason.strip(),
+        expires_at=datetime.utcnow() + timedelta(hours=max(1, min(body.expires_in_hours, 24 * 14))),
+    )
+    db.add(req)
+    await db.commit()
+    try:
+        await NotificationService().create(
+            db, user_id=other_id, notification_type="agreement_change",
+            title="Schedule change request",
+            body=f"{current_user.first_name or 'Your co-parent'} asked to change the schedule "
+                 f"{_local(start_at, tz):%a %b %-d, %-I:%M %p} – {_local(end_at, tz):%a %b %-d, %-I:%M %p}.",
+            action_url=f"/schedule?change={req.id}", family_file_id=fam.id,
+        )
+    except Exception:
+        pass  # notification is best-effort; the request is saved
+    return await _change_out(db, req, fam)
+
+
+@router.post("/change-requests/{request_id}/respond", response_model=ChangeRequestOut)
+async def respond_change_request(
+    request_id: str,
+    body: ChangeResponseIn,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> ChangeRequestOut:
+    from app.models.schedule_change_request import ScheduleChangeRequest
+    from app.services.notification_service import NotificationService
+
+    req = (
+        await db.execute(select(ScheduleChangeRequest).where(ScheduleChangeRequest.id == request_id))
+    ).scalar_one_or_none()
+    if not req:
+        raise HTTPException(status_code=404, detail="Not found")
+    fam = await _family_for_parent(db, req.family_file_id, current_user)
+    if current_user.id == req.requested_by:
+        raise HTTPException(status_code=403, detail="The other parent responds to this request.")
+    if req.status != "pending":
+        raise HTTPException(status_code=409, detail=f"This request is already {req.status}.")
+    if req.expires_at <= datetime.utcnow():
+        req.status = "expired"
+        await db.commit()
+        raise HTTPException(status_code=409, detail="This request has expired.")
+
+    req.status = "approved" if body.approve else "declined"
+    req.responded_by, req.responded_at = current_user.id, datetime.utcnow()
+    req.response_note = (body.note or "").strip()[:1000] or None
+    if body.approve:
+        await _apply_family_schedule(db, fam)
+    await db.commit()
+    try:
+        await NotificationService().create(
+            db, user_id=req.requested_by, notification_type="agreement_change",
+            title=f"Schedule change {req.status}",
+            body=f"Your schedule change request was {req.status}.",
+            action_url=f"/schedule?change={req.id}", family_file_id=fam.id,
+        )
+    except Exception:
+        pass
+    return await _change_out(db, req, fam)
+
+
+@router.post("/change-requests/{request_id}/cancel", response_model=ChangeRequestOut)
+async def cancel_change_request(
+    request_id: str,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> ChangeRequestOut:
+    """The requester withdraws a pending or approved change (future windows only)."""
+    from app.models.schedule_change_request import ScheduleChangeRequest
+
+    req = (
+        await db.execute(select(ScheduleChangeRequest).where(ScheduleChangeRequest.id == request_id))
+    ).scalar_one_or_none()
+    if not req:
+        raise HTTPException(status_code=404, detail="Not found")
+    fam = await _family_for_parent(db, req.family_file_id, current_user)
+    if current_user.id != req.requested_by:
+        raise HTTPException(status_code=403, detail="Only the parent who asked can withdraw it.")
+    if req.status not in ("pending", "approved") or req.start_at <= datetime.utcnow():
+        raise HTTPException(status_code=409, detail="This request can't be withdrawn now.")
+    was_approved = req.status == "approved"
+    req.status = "cancelled"
+    if was_approved:
+        await _apply_family_schedule(db, fam)
+    await db.commit()
+    return await _change_out(db, req, fam)
+
+
+@router.get("/family-files/{family_file_id}/change-requests", response_model=List[ChangeRequestOut])
+async def list_change_requests(
+    family_file_id: str,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> List[ChangeRequestOut]:
+    from app.models.schedule_change_request import ScheduleChangeRequest
+
+    fam = await _family_for_parent(db, family_file_id, current_user)
+    rows = (
+        await db.execute(
+            select(ScheduleChangeRequest)
+            .where(ScheduleChangeRequest.family_file_id == fam.id)
+            .order_by(ScheduleChangeRequest.created_at.desc())
+            .limit(100)
+        )
+    ).scalars().all()
+    now = datetime.utcnow()
+    for r in rows:
+        if r.status == "pending" and r.expires_at <= now:
+            r.status = "expired"
+    await db.commit()
+    return [await _change_out(db, r, fam) for r in rows]

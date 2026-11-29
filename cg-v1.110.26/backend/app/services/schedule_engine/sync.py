@@ -212,6 +212,7 @@ class MaterializeSummary:
     intervals: int = 0
     exchanges_created: int = 0
     exchanges_existing: int = 0
+    exchanges_cancelled: int = 0
 
 
 async def materialize(
@@ -236,7 +237,30 @@ async def materialize(
     if not sched.intervals:
         return summary
     parent_ids = {"A": family_file.parent_a_id, "B": family_file.parent_b_id}
+    label_for = {v: k for k, v in parent_ids.items()}
     window_lo, window_hi = sched.intervals[0].start, sched.intervals[-1].end
+
+    # Approved change requests (swaps) are laid over the regenerated plan, so
+    # they survive every rebuild and move handoffs + intervals together.
+    from app.models.schedule_change_request import ScheduleChangeRequest
+    from app.services.schedule_engine.generator import apply_overrides
+
+    approved = (
+        await db.execute(
+            select(ScheduleChangeRequest).where(
+                ScheduleChangeRequest.family_file_id == family_file.id,
+                ScheduleChangeRequest.status == "approved",
+                ScheduleChangeRequest.end_at > window_lo,
+                ScheduleChangeRequest.start_at < window_hi,
+            )
+        )
+    ).scalars().all()
+    overrides = [
+        (r.start_at, r.end_at, label_for[r.custodial_parent_id], "swap")
+        for r in approved
+        if r.custodial_parent_id in label_for
+    ]
+    sched = apply_overrides(sched, overrides)
 
     # Intervals: replace the family's active plan inside the window. An
     # interval already in progress at the window start is trimmed to end
@@ -273,8 +297,8 @@ async def materialize(
     # Exchanges: one instance per change of custody, skipping ones that exist.
     series = await _series(db, family_file, agreement, child_ids, created_by, location)
     series_ids = [s.id for s in series.values()]
-    have = {
-        (row.exchange_id, row.scheduled_time)
+    existing_rows = {
+        (row.exchange_id, row.scheduled_time): row
         for row in (
             await db.execute(
                 select(CustodyExchangeInstance).where(
@@ -287,9 +311,34 @@ async def materialize(
             )
         ).scalars().all()
     }
+    # Future handoffs that the regenerated plan no longer contains (e.g. a
+    # swap moved them) are cancelled; past ones are evidence and stay.
+    wanted = {(series["AB" if ex.from_parent == "A" else "BA"].id, ex.at) for ex in sched.exchanges}
+    now = datetime.utcnow()
+    for row in (
+        await db.execute(
+            select(CustodyExchangeInstance).where(
+                CustodyExchangeInstance.exchange_id.in_(series_ids),
+                CustodyExchangeInstance.status == "scheduled",
+                CustodyExchangeInstance.scheduled_time >= max(window_lo, now),
+                CustodyExchangeInstance.scheduled_time < window_hi,
+            )
+        )
+    ).scalars().all():
+        if (row.exchange_id, row.scheduled_time) not in wanted:
+            row.status = "cancelled"
+            row.notes = "No longer needed after a schedule change"
+            summary.exchanges_cancelled += 1
+
     for ex in sched.exchanges:
         s = series["AB" if ex.from_parent == "A" else "BA"]
-        if (s.id, ex.at) in have:
+        prior = existing_rows.get((s.id, ex.at))
+        if prior is not None:
+            # A handoff cancelled by an earlier change comes back if the plan
+            # needs it again (e.g. the swap was withdrawn).
+            if prior.status == "cancelled" and ex.at >= now:
+                prior.status = "scheduled"
+                prior.notes = None
             summary.exchanges_existing += 1
             continue
         w_start, w_end = CustodyExchangeService.calculate_exchange_window(

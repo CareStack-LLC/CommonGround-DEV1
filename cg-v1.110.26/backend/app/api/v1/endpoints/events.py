@@ -441,6 +441,8 @@ async def request_swap(
         )
         return ScheduleEventResponse(**filtered_data)
 
+    except PermissionError:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Not found")
     except ValueError as e:
         logger.error(f"Failed to create swap request: {e}")
         capture_error(e)
@@ -481,6 +483,8 @@ async def respond_to_swap(
         )
         return ScheduleEventResponse(**filtered_data)
 
+    except PermissionError:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Not found")
     except ValueError as e:
         logger.error(f"Failed to respond to swap request: {e}")
         capture_error(e)

@@ -815,10 +815,16 @@ class EventService:
         reason: str
     ) -> ScheduleEvent:
         """
-        Create a swap request event.
+        Create a swap request event (legacy; schedule v2 uses change requests).
         
         This creates a 'modification' event with status 'pending'.
         """
+        family = (
+            await db.execute(select(FamilyFile).where(FamilyFile.id == family_file_id))
+        ).scalar_one_or_none()
+        if not family or user_id not in (family.parent_a_id, family.parent_b_id):
+            raise PermissionError("Family file not found")
+
         # Create event
         start_time = datetime.combine(target_date, datetime.min.time()) # All day placeholder
         end_time = datetime.combine(target_date, datetime.max.time())
@@ -883,9 +889,16 @@ class EventService:
         if not event.is_modification:
              raise ValueError("This event is not a swap request")
              
-        # Ideally check if user is the other parent
         if event.modification_requested_by == user_id:
             raise ValueError("You cannot approve your own request")
+        # Only the other parent in the same family may respond.
+        family = None
+        if event.family_file_id:
+            family = (
+                await db.execute(select(FamilyFile).where(FamilyFile.id == event.family_file_id))
+            ).scalar_one_or_none()
+        if not family or user_id not in (family.parent_a_id, family.parent_b_id):
+            raise PermissionError("Swap request not found")
 
         event.modification_approved = approved
         event.modification_approved_by = user_id

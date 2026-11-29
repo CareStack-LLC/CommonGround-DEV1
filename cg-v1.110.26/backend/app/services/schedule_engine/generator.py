@@ -258,3 +258,29 @@ def parent_on(schedule: GeneratedSchedule, at_utc: datetime) -> Optional[str]:
         if iv.start <= at_utc < iv.end:
             return iv.parent
     return None
+
+
+def apply_overrides(
+    schedule: GeneratedSchedule, overrides: List[Tuple[datetime, datetime, str, str]]
+) -> GeneratedSchedule:
+    """Overlay approved one-off changes (UTC start, UTC end, parent, source).
+
+    Used for approved swap/change requests: the base schedule is regenerated
+    from rules and these are laid on top, so a swap survives every rebuild.
+    """
+    if not overrides or not schedule.intervals:
+        return schedule
+    lo, hi = schedule.intervals[0].start, schedule.intervals[-1].end
+    segs: List[_Seg] = [(iv.start, iv.end, iv.parent, iv.source) for iv in schedule.intervals]
+    for start, end, parent, source in sorted(overrides, key=lambda o: o[0]):
+        s, e = max(start, lo), min(end, hi)
+        if s < e:
+            segs = _overlay(segs, s, e, parent, source)
+    merged = _merge(segs)
+    intervals = [Interval(s, e, p, src) for s, e, p, src in merged]
+    exchanges = [
+        Exchange(intervals[i].start, intervals[i - 1].parent, intervals[i].parent, intervals[i].source)
+        for i in range(1, len(intervals))
+        if intervals[i].parent != intervals[i - 1].parent
+    ]
+    return GeneratedSchedule(intervals, exchanges)
