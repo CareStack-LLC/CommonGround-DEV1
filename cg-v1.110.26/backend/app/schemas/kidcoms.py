@@ -823,6 +823,7 @@ class DeviceSetupResponse(BaseModel):
     family_file_id: str
     username: str
     child_name: str
+    avatar_id: Optional[str] = None
 
 
 # ============================================================

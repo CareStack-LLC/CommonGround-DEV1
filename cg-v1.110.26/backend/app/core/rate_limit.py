@@ -32,6 +32,7 @@ AUTH_PATHS = {
     "/auth/oauth/sync",
     "/child-users/login",  # child PIN login (also locked per account in the DB)
     "/circle-users/login",
+    "/device-setup/",  # child device pairing codes
 }
 
 # Sensitive endpoints that need tighter rate limits

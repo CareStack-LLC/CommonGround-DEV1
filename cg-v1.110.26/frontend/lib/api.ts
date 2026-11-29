@@ -7059,6 +7059,14 @@ export const myCircleAPI = {
   },
 
   /**
+   * One-time code to set up a child's tablet (valid 24h). The child enters it
+   * once on KidSpace; afterwards they sign in by tapping their picture + PIN.
+   */
+  async createDeviceSetupCode(childUserId: string): Promise<{ setup_code: string; expires_at: string; child_name: string }> {
+    return fetchAPI(`/my-circle/child-users/${childUserId}/device-setup`, { method: 'POST' });
+  },
+
+  /**
    * Child user login (PIN-based)
    */
   async childUserLogin(

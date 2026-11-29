@@ -52,6 +52,12 @@ const nextConfig: NextConfig = {
   },
   async redirects() {
     return [
+      // KidSpace has one home: child pages live under /my-circle/child (child
+      // layout + SOS button). The /kids prototype was removed.
+      { source: '/kidspace/messages', destination: '/my-circle/child/messages', permanent: true },
+      { source: '/kidspace/calendar', destination: '/my-circle/child/calendar', permanent: true },
+      { source: '/kids', destination: '/my-circle/child', permanent: true },
+      { source: '/kids/:path*', destination: '/my-circle/child', permanent: true },
       { source: '/superadmin/activity-log', destination: '/superadmin/users?tab=activity', permanent: true },
       { source: '/superadmin/performance', destination: '/superadmin/system-health?tab=api', permanent: true },
       { source: '/superadmin/status', destination: '/superadmin/system-health', permanent: true },

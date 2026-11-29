@@ -20,7 +20,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.core.database import get_db
-from app.core.security import get_current_user, get_current_circle_user, create_access_token
+from app.core.security import get_current_child_user, get_current_user, get_current_circle_user, create_access_token
 from app.models.user import User
 from app.models.family_file import FamilyFile
 from app.models.child import Child
@@ -1874,6 +1874,49 @@ async def validate_device_setup_code(
         family_file_id=child_user.family_file_id,
         username=child_user.username,
         child_name=child_name,
+        avatar_id=child_user.avatar_id,
+    )
+
+
+@router.post(
+    "/child-users/refresh",
+    response_model=ChildUserLoginResponse,
+    summary="Refresh a child session",
+    description="Exchange a still-valid child token for a fresh one (no PIN).",
+)
+async def refresh_child_session(
+    db: AsyncSession = Depends(get_db),
+    current_child=Depends(get_current_child_user),
+):
+    """Keeps a child signed in during a long activity without re-entering
+    the PIN. Only works while the current token is valid (max 1h), so a
+    lost token can't be refreshed forever without the device in use."""
+    child_user = await my_circle_service.get_child_user_by_id(db, current_child.id)
+    if not child_user or not child_user.is_active:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Sign in again")
+    token = create_access_token(
+        {
+            "sub": child_user.id,
+            "type": "child_user",
+            "child_id": child_user.child_id,
+            "family_file_id": child_user.family_file_id,
+        },
+        expires_delta=CHILD_TOKEN_TTL,
+    )
+    contacts = await my_circle_service.get_child_contacts(
+        db, child_id=child_user.child_id, family_file_id=child_user.family_file_id
+    )
+    child = child_user.child
+    return ChildUserLoginResponse(
+        access_token=token,
+        token_type="bearer",
+        expires_in=int(CHILD_TOKEN_TTL.total_seconds()),
+        user_id=child_user.id,
+        child_id=child_user.child_id,
+        child_name=child.display_name if child else child_user.username,
+        avatar_id=child_user.avatar_id,
+        family_file_id=child_user.family_file_id,
+        contacts=contacts,
     )
 
 

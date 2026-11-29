@@ -33,6 +33,7 @@ import { useLimitGate } from '@/hooks/use-feature-gate';
 import { TierBadge } from '@/components/tier-badge';
 import { UpgradeBanner } from '@/components/upgrade-banner';
 import { Lock } from 'lucide-react';
+import { DeviceSetupDialog } from '@/components/kidcoms/device-setup-dialog';
 
 interface PageParams {
   params: Promise<{ id: string }>;
@@ -102,6 +103,7 @@ function MyCircleContent({ params }: PageParams) {
   const [selectedRoom, setSelectedRoom] = useState<KidComsRoom | null>(null);
   const [showInviteModal, setShowInviteModal] = useState(false);
   const [showPermissionModal, setShowPermissionModal] = useState(false);
+  const [showDeviceSetup, setShowDeviceSetup] = useState(false);
   const [showChildSetupModal, setShowChildSetupModal] = useState(false);
   const [showEditContactModal, setShowEditContactModal] = useState(false);
   const [editingContact, setEditingContact] = useState<CircleContact | null>(null);
@@ -501,21 +503,24 @@ function MyCircleContent({ params }: PageParams) {
               </button>
 
               <button
-                onClick={() => {
-                  navigator.clipboard.writeText(childLoginUrl);
-                  alert('Child login link copied!');
-                }}
+                onClick={() => setShowDeviceSetup(true)}
                 className="bg-card border-2 border-border rounded-2xl shadow-lg hover:shadow-xl hover:border-border transition-all p-6 flex items-center gap-4 group"
               >
                 <div className="p-3 bg-gradient-to-br from-slate-500/10 to-slate-600/5 rounded-xl group-hover:from-slate-500/20 group-hover:to-slate-600/10 transition-all">
                   <QrCode className="h-6 w-6 text-muted-foreground" />
                 </div>
                 <div className="text-left">
-                  <h3 className="font-bold text-foreground">Child Login Link</h3>
-                  <p className="text-sm text-muted-foreground">Copy link for child device</p>
+                  <h3 className="font-bold text-foreground">Set up a child&apos;s device</h3>
+                  <p className="text-sm text-muted-foreground">One-time code for their tablet</p>
                 </div>
               </button>
             </div>
+
+            <DeviceSetupDialog
+              familyFileId={familyFileId}
+              open={showDeviceSetup}
+              onOpenChange={setShowDeviceSetup}
+            />
 
             {/* Tab Switcher */}
             <div className="flex gap-1 bg-muted/50 rounded-xl p-1">

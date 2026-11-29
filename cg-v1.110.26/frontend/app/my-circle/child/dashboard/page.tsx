@@ -231,7 +231,7 @@ export default function ChildDashboardPage() {
   }, []);
 
   // Refresh the parent↔child unread count when the window regains focus
-  // (e.g. returning from /kidspace/messages after reading).
+  // (e.g. returning from /my-circle/child/messages after reading).
   useEffect(() => {
     function onFocus() {
       if (userData?.childId) {
@@ -498,7 +498,7 @@ export default function ChildDashboardPage() {
         {/* Parent↔Child Messages Card — always visible, unread badge draws the eye */}
         <section className="px-4">
           <button
-            onClick={() => router.push('/kidspace/messages')}
+            onClick={() => router.push('/my-circle/child/messages')}
             className="w-full relative overflow-hidden rounded-2xl p-5 text-left transition-all hover:scale-[1.01] active:scale-[0.99]"
             style={{
               background:
@@ -554,10 +554,10 @@ export default function ChildDashboardPage() {
 
         {/* My Calendar — sibling tile to Messages. Kid sees events their
             grown-ups added and events they created themselves. Data source:
-            GET /events/child/upcoming (see app/kidspace/calendar/page.tsx). */}
+            GET /events/child/upcoming (see app/my-circle/child/calendar/page.tsx). */}
         <section className="px-4">
           <button
-            onClick={() => router.push('/kidspace/calendar')}
+            onClick={() => router.push('/my-circle/child/calendar')}
             className="w-full relative overflow-hidden rounded-2xl p-5 text-left transition-all hover:scale-[1.01] active:scale-[0.99]"
             style={{
               background: 'linear-gradient(135deg, var(--cg-slate-light) 0%, #3D8DB4 60%, var(--cg-slate) 100%)',

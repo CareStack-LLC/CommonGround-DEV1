@@ -88,3 +88,21 @@ async def test_token_lifetime_matches_expires_in(ctx):
     lifetime = claims["exp"] - time.time()
     assert resp.expires_in == 3600
     assert 3500 < lifetime <= 3600
+
+
+@pytest.mark.asyncio
+async def test_device_pairing_returns_avatar_and_refresh_extends_session(ctx):
+    from datetime import timedelta as _td
+    from types import SimpleNamespace
+
+    cu = ctx["cu"]
+    cu.avatar_id = "fox"
+    cu.device_setup_code = "ABCD2345"
+    cu.device_setup_expires_at = datetime.utcnow() + _td(hours=1)
+    await ctx["db"].commit()
+    info = await my_circle_ep.validate_device_setup_code(code="abcd2345", db=ctx["db"])
+    assert info.avatar_id == "fox" and info.username == "SuperKid"
+
+    resp = await my_circle_ep.refresh_child_session(db=ctx["db"], current_child=SimpleNamespace(id=cu.id))
+    assert resp.expires_in == 3600 and resp.access_token
+    assert _get_rate_limit("/api/v1/my-circle/device-setup/ABCD2345")[2] == "auth"
