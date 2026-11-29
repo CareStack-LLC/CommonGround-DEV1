@@ -26,6 +26,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.models.intake import IntakeSession, IntakeExtraction
 from app.core.config import settings
 from app.core.ai_clients import get_openai
+from app.core.ai_clients import call_blocking
 
 
 # =============================================================================
@@ -398,7 +399,7 @@ Return a JSON object with the extracted data following the schema structure."""
         extraction_prompt = self._get_extraction_prompt(target_form)
 
         try:
-            response = self.client.chat.completions.create(
+            response = await call_blocking(self.client.chat.completions.create, timeout=90,
                 model="gpt-4o",
                 messages=[
                     {"role": "system", "content": extraction_prompt},

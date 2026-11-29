@@ -26,6 +26,7 @@ from app.core.config import settings
 from app.core.ai_clients import get_openai, get_anthropic
 from app.models.message import Message, MessageFlag
 from app.utils.sentry_helpers import capture_error, metric_increment, metric_distribution
+from app.core.ai_clients import call_blocking
 
 logger = logging.getLogger(__name__)
 
@@ -1131,7 +1132,7 @@ Respond in JSON format:
             # Call OpenAI API with Sentry AI span
             from app.utils.sentry_helpers import ai_span
             with ai_span("message_analysis", "gpt-4", "openai") as span:
-                response = client.chat.completions.create(
+                response = await call_blocking(client.chat.completions.create, timeout=10,
                     model="gpt-4o",
                     messages=[
                         {"role": "system", "content": system_prompt},
@@ -1445,7 +1446,7 @@ The parent just tried to send this message:
 
 This message was flagged for: {flag_reason}
 """
-            response = client.messages.create(
+            response = await call_blocking(client.messages.create, timeout=15,
                 model="claude-sonnet-4-5",
                 max_tokens=256,
                 system=[{"type": "text", "text": system_prompt, "cache_control": {"type": "ephemeral"}}],
@@ -1465,7 +1466,7 @@ This message was flagged for: {flag_reason}
                 openai_client = get_openai()
 
                 # Use a similar prompt for OpenAI
-                response = openai_client.chat.completions.create(
+                response = await call_blocking(openai_client.chat.completions.create, timeout=15,
                     model="gpt-4o",
                     messages=[
                         {"role": "system", "content": "You are ARIA, a co-parenting communication assistant for CommonGround. Rewrite provided toxic messages to be calm, child-focused, and productive. Follow the BIFF method (Brief, Informative, Friendly, Firm). Output ONLY the rewritten message."},
@@ -1544,7 +1545,7 @@ Respond in valid JSON only:
 An incoming message was just received:
 "{incoming_message}"
 """
-            response = client.messages.create(
+            response = await call_blocking(client.messages.create, timeout=15,
                 model="claude-sonnet-4-5",
                 max_tokens=200,
                 system=[{"type": "text", "text": system_prompt, "cache_control": {"type": "ephemeral"}}],
@@ -1565,7 +1566,7 @@ An incoming message was just received:
                 logger.info("[ARIA v2] Attempting OpenAI fallback for reply suggestions...")
                 openai_client = get_openai()
 
-                response = openai_client.chat.completions.create(
+                response = await call_blocking(openai_client.chat.completions.create, timeout=15,
                     model="gpt-4o",
                     messages=[
                         {"role": "system", "content": "You are ARIA, a co-parenting communication assistant for CommonGround. Provide concise, civil reply options in JSON format: {\"suggestions\": [\"reply one\", \"reply two\"]}"},

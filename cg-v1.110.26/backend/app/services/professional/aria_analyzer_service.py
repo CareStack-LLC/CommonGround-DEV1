@@ -22,6 +22,7 @@ from app.models.message import Message, MessageFlag
 from app.models.user import User
 from app.core.config import settings
 from app.core.ai_clients import get_openai
+from app.core.ai_clients import call_blocking
 
 
 class ARIAAnalyzerService:
@@ -330,7 +331,7 @@ Transcript:
 """
 
         try:
-            response = self.openai_client.chat.completions.create(
+            response = await call_blocking(self.openai_client.chat.completions.create, timeout=60,
                 model="gpt-4o",
                 messages=[
                     {"role": "system", "content": prompt},

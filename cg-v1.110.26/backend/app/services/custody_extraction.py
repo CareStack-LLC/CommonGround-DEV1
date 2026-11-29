@@ -29,6 +29,7 @@ from app.models.custody_order import (
     AgreementUpload,
 )
 from app.schemas.custody_order import CustodyOrderExtraction
+from app.core.ai_clients import call_blocking
 
 
 # =============================================================================
@@ -293,7 +294,7 @@ class CustodyExtractionService:
             })
 
             # Call OpenAI GPT-4o with Vision
-            response = self.client.chat.completions.create(
+            response = await call_blocking(self.client.chat.completions.create, timeout=90,
                 model="gpt-4o",
                 max_tokens=8000,
                 messages=[

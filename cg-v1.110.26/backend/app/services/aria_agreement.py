@@ -56,6 +56,14 @@ class AriaAgreementService:
         # Legacy attribute for any direct references
         self.client = self._openai_client
 
+    async def _achat_completion(self, messages: list, max_tokens: int = 2000, model: str = None) -> str:
+        """Async entry point: the sync SDK calls run in a worker thread."""
+        import asyncio
+
+        return await asyncio.wait_for(
+            asyncio.to_thread(self._chat_completion, messages, max_tokens, model), 150
+        )
+
     def _chat_completion(self, messages: list, max_tokens: int = 2000, model: str = None) -> str:
         """
         Make a chat completion call, trying Claude first then OpenAI.
@@ -309,7 +317,7 @@ Start by warmly greeting the parent and letting them know they'll fill in names 
                 for msg in conversation.messages
             ]
 
-            assistant_message = self._chat_completion(openai_messages, max_tokens=2000)
+            assistant_message = await self._achat_completion(openai_messages, max_tokens=2000)
 
             # Add assistant response to conversation
             conversation.messages.append({
@@ -436,7 +444,7 @@ Start by warmly greeting the parent and letting them know they'll fill in names 
                 for msg in conversation.messages
             ]
 
-            assistant_message = self._chat_completion(openai_messages, max_tokens=3000)
+            assistant_message = await self._achat_completion(openai_messages, max_tokens=3000)
 
             # Add assistant response to conversation
             conversation.messages.append(
@@ -543,7 +551,7 @@ Use simple, clear language that both parents can understand."""
                 for msg in messages
             ]
 
-            summary = self._chat_completion(openai_messages, max_tokens=3000)
+            summary = await self._achat_completion(openai_messages, max_tokens=3000)
 
             # Save summary
             conversation.summary = summary
@@ -646,7 +654,7 @@ Use simple, clear language. Keep it practical - holiday details and travel plans
                 for msg in messages
             ]
 
-            summary = self._chat_completion(openai_messages, max_tokens=2000)
+            summary = await self._achat_completion(openai_messages, max_tokens=2000)
 
             # Save summary
             conversation.summary = summary
@@ -699,7 +707,7 @@ Use simple, clear language. Keep it practical - holiday details and travel plans
 
         try:
             # Use AI to extract structured data
-            json_text = self._chat_completion(
+            json_text = await self._achat_completion(
                 [
                     {"role": "system", "content": extraction_system},
                     {"role": "user", "content": extraction_prompt}
@@ -1134,7 +1142,7 @@ Start warmly and explain you'll help them build a simple, clear agreement."""
                 for msg in conversation.messages
             ]
 
-            assistant_message = self._chat_completion(openai_messages, max_tokens=1500)
+            assistant_message = await self._achat_completion(openai_messages, max_tokens=1500)
 
             # Add assistant response
             conversation.messages.append({
@@ -1209,7 +1217,7 @@ Start warmly and explain you'll help them build a simple, clear agreement."""
         )
 
         try:
-            json_text = self._chat_completion(
+            json_text = await self._achat_completion(
                 [
                     {"role": "system", "content": extraction_system},
                     {"role": "user", "content": extraction_prompt}
