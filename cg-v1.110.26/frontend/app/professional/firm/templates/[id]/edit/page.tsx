@@ -4,7 +4,8 @@ import { useState, useEffect } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft, CheckCircle2 } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import { useProfessionalAuth } from "../../../../layout";
 import { TemplateBuilder, type TemplateData } from "@/components/professional/firm/template-builder/TemplateBuilder";
 import { useToast } from "@/hooks/use-toast";
@@ -43,18 +44,17 @@ export default function TemplateEditPage() {
     const templateId = params?.id as string;
     const isNew = templateId === "new";
 
-    const [initialTemplate, setInitialTemplate] = useState<TemplateData | null>(null);
+    const [initialTemplate, setInitialTemplate] = useState<TemplateData | null>(
+        isNew ? EMPTY_TEMPLATE : null
+    );
     const [isLoading, setIsLoading] = useState(!isNew);
     const [isSaving, setIsSaving] = useState(false);
     const [savedStatus, setSavedStatus] = useState<"idle" | "saved" | "published">("idle");
 
     // Load existing template if editing
+    // (A new template starts from EMPTY_TEMPLATE via the useState initialiser.)
     useEffect(() => {
-        if (isNew) {
-            setInitialTemplate(EMPTY_TEMPLATE);
-            return;
-        }
-        if (!token) return;
+        if (isNew || !token) return;
 
         const load = async () => {
             setIsLoading(true);
@@ -74,17 +74,26 @@ export default function TemplateEditPage() {
                     };
                     setInitialTemplate(td);
                 } else {
-                    toast({ title: "Could not load template", variant: "destructive" });
+                    toast({
+                        title: "Template not loaded",
+                        description: "We couldn't load this template, so the builder opened a blank one. Go back to Templates and try again.",
+                        variant: "destructive",
+                    });
                     setInitialTemplate(EMPTY_TEMPLATE);
                 }
             } catch {
+                toast({
+                    title: "Template not loaded",
+                    description: "Check your connection, then go back to Templates and try again.",
+                    variant: "destructive",
+                });
                 setInitialTemplate(EMPTY_TEMPLATE);
             } finally {
                 setIsLoading(false);
             }
         };
         load();
-    }, [templateId, token, isNew]);
+    }, [templateId, token, isNew, toast]);
 
     const buildPayload = (template: TemplateData, isDraft: boolean) => ({
         name: template.name || "Untitled Template",
@@ -100,7 +109,7 @@ export default function TemplateEditPage() {
 
     const handleSaveDraft = async (template: TemplateData) => {
         if (!token || !activeFirm) {
-            toast({ title: "Authentication required", variant: "destructive" });
+            toast({ title: "Sign in required", description: "Sign in and choose a firm, then save the template again.", variant: "destructive" });
             return;
         }
         setIsSaving(true);
@@ -129,13 +138,13 @@ export default function TemplateEditPage() {
             } else {
                 const err = await res.json().catch(() => ({}));
                 toast({
-                    title: "Save failed",
-                    description: err.detail || "Please try again.",
+                    title: "Draft not saved",
+                    description: typeof err.detail === "string" ? err.detail : "We couldn't save the draft. Try again.",
                     variant: "destructive",
                 });
             }
         } catch {
-            toast({ title: "Network error", variant: "destructive" });
+            toast({ title: "Draft not saved", description: "Check your connection and try again.", variant: "destructive" });
         } finally {
             setIsSaving(false);
         }
@@ -143,7 +152,7 @@ export default function TemplateEditPage() {
 
     const handlePublish = async (template: TemplateData) => {
         if (!token || !activeFirm) {
-            toast({ title: "Authentication required", variant: "destructive" });
+            toast({ title: "Sign in required", description: "Sign in and choose a firm, then publish the template again.", variant: "destructive" });
             return;
         }
         setIsSaving(true);
@@ -163,7 +172,7 @@ export default function TemplateEditPage() {
             if (res.ok) {
                 setSavedStatus("published");
                 toast({
-                    title: "Template Published!",
+                    title: "Template published",
                     description: "The template is now available for intake sessions.",
                 });
                 setTimeout(() => {
@@ -172,13 +181,13 @@ export default function TemplateEditPage() {
             } else {
                 const err = await res.json().catch(() => ({}));
                 toast({
-                    title: "Publish failed",
-                    description: err.detail || "Please try again.",
+                    title: "Template not published",
+                    description: typeof err.detail === "string" ? err.detail : "We couldn't publish the template. Try again.",
                     variant: "destructive",
                 });
             }
         } catch {
-            toast({ title: "Network error", variant: "destructive" });
+            toast({ title: "Template not published", description: "Check your connection and try again.", variant: "destructive" });
         } finally {
             setIsSaving(false);
         }
@@ -186,8 +195,9 @@ export default function TemplateEditPage() {
 
     if (isLoading || !initialTemplate) {
         return (
-            <div className="flex items-center justify-center min-h-[60vh]">
-                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-cg-slate" />
+            <div className="flex items-center justify-center gap-3 min-h-[60vh] text-sm text-muted-foreground" role="status" aria-live="polite">
+                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-cg-slate" aria-hidden="true" />
+                Loading template…
             </div>
         );
     }
@@ -196,28 +206,31 @@ export default function TemplateEditPage() {
         <div className="space-y-4">
             {/* Page header */}
             <div className="flex items-center gap-3">
-                <Link href="/professional/firm/templates">
-                    <Button variant="ghost" size="sm" className="gap-1.5 text-slate-500 hover:text-slate-700">
-                        <ArrowLeft className="h-4 w-4" />
-                        Templates
-                    </Button>
+                <Link
+                    href="/professional/firm/templates"
+                    className={cn(buttonVariants({ variant: "ghost", size: "sm" }), "gap-1.5 min-h-11 text-muted-foreground hover:text-foreground")}
+                >
+                    <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+                    Templates
                 </Link>
-                <span className="text-slate-300">/</span>
-                <h1 className="text-lg font-bold text-slate-800">
-                    {isNew ? "New Template" : "Edit Template"}
+                <span className="text-muted-foreground" aria-hidden="true">/</span>
+                <h1 className="text-lg font-bold text-foreground">
+                    {isNew ? "New template" : "Edit template"}
                 </h1>
-                {savedStatus === "saved" && (
-                    <div className="flex items-center gap-1.5 text-xs text-cg-sage-dark font-medium">
-                        <CheckCircle2 className="h-3.5 w-3.5" />
-                        Saved
-                    </div>
-                )}
-                {savedStatus === "published" && (
-                    <div className="flex items-center gap-1.5 text-xs text-cg-slate font-medium">
-                        <CheckCircle2 className="h-3.5 w-3.5" />
-                        Published!
-                    </div>
-                )}
+                <div aria-live="polite">
+                    {savedStatus === "saved" && (
+                        <div className="flex items-center gap-1.5 text-sm text-cg-sage-dark font-medium">
+                            <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                            Draft saved
+                        </div>
+                    )}
+                    {savedStatus === "published" && (
+                        <div className="flex items-center gap-1.5 text-sm text-cg-slate font-medium">
+                            <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                            Published
+                        </div>
+                    )}
+                </div>
             </div>
 
             {/* Template Builder */}

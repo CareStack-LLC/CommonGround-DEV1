@@ -1,13 +1,12 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { FirmAuditLog } from "@/components/professional/firm/audit-log";
 import { useProfessionalAuth } from "../layout";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import {
   Select,
   SelectContent,
@@ -67,7 +66,7 @@ interface FirmDetails {
 }
 
 export default function FirmSettingsPage() {
-  const { token, activeFirm, firms } = useProfessionalAuth();
+  const { token, activeFirm } = useProfessionalAuth();
   const { toast } = useToast();
   const [firm, setFirm] = useState<FirmDetails | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -87,21 +86,14 @@ export default function FirmSettingsPage() {
     is_public: false,
   });
 
-  useEffect(() => {
-    if (token && activeFirm) {
-      fetchFirmDetails();
-    }
-  }, [token, activeFirm]);
-
-  const fetchFirmDetails = async () => {
+  const fetchFirmDetails = useCallback(async () => {
     if (!activeFirm) return;
-    setIsLoading(true);
     try {
       const response = await fetch(`${API_BASE}/api/v1/professional/firms/${activeFirm.id}`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       if (response.ok) {
-        const data = await response.json();
+        const data: FirmDetails = await response.json();
         setFirm(data);
         setFormData({
           name: data.name || "",
@@ -123,7 +115,15 @@ export default function FirmSettingsPage() {
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [activeFirm, token]);
+
+  useEffect(() => {
+    if (!token || !activeFirm) return;
+    const run = async () => {
+      await fetchFirmDetails();
+    };
+    run();
+  }, [token, activeFirm, fetchFirmDetails]);
 
   const handleSave = async () => {
     if (!activeFirm) return;
@@ -146,10 +146,10 @@ export default function FirmSettingsPage() {
       } else {
         throw new Error("Failed to save");
       }
-    } catch (err) {
+    } catch {
       toast({
-        title: "Error",
-        description: "Failed to save firm settings.",
+        title: "Settings not saved",
+        description: "We couldn't save your firm settings. Check your connection and try again.",
         variant: "destructive",
       });
     } finally {
@@ -162,9 +162,9 @@ export default function FirmSettingsPage() {
       <div className="p-6">
         <Card>
           <CardContent className="p-8 text-center">
-            <Building2 className="h-12 w-12 mx-auto text-gray-400 mb-4" />
-            <h2 className="text-lg font-semibold mb-2">No Firm Selected</h2>
-            <p className="text-gray-500 mb-4">Select a firm from the header to manage settings.</p>
+            <Building2 className="h-12 w-12 mx-auto text-muted-foreground mb-4" aria-hidden="true" />
+            <h2 className="text-lg font-semibold mb-2">No firm selected</h2>
+            <p className="text-muted-foreground mb-4">Choose a firm from the header to manage its settings.</p>
           </CardContent>
         </Card>
       </div>
@@ -173,13 +173,14 @@ export default function FirmSettingsPage() {
 
   if (isLoading) {
     return (
-      <div className="p-6 space-y-4">
-        <div className="h-8 w-48 bg-gray-200 animate-pulse rounded" />
+      <div className="p-6 space-y-4" role="status" aria-live="polite">
+        <span className="sr-only">Loading firm settings…</span>
+        <div className="h-8 w-48 bg-muted animate-pulse rounded" />
         <Card>
           <CardContent className="p-6 space-y-4">
-            <div className="h-10 bg-gray-200 animate-pulse rounded" />
-            <div className="h-10 bg-gray-200 animate-pulse rounded" />
-            <div className="h-10 bg-gray-200 animate-pulse rounded" />
+            <div className="h-10 bg-muted animate-pulse rounded" />
+            <div className="h-10 bg-muted animate-pulse rounded" />
+            <div className="h-10 bg-muted animate-pulse rounded" />
           </CardContent>
         </Card>
       </div>
@@ -191,14 +192,14 @@ export default function FirmSettingsPage() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900 tracking-tight">Firm Settings</h1>
-          <p className="text-sm text-slate-500 mt-1">Manage your firm profile and preferences</p>
+          <h1 className="text-2xl font-bold text-foreground tracking-tight">Firm settings</h1>
+          <p className="text-sm text-muted-foreground mt-1">Manage your firm profile and preferences.</p>
         </div>
         <div className="flex items-center gap-2">
-          <Badge className="bg-cg-sage/10 text-foreground border-0 text-xs font-medium">
+          <Badge className="bg-cg-sage-subtle text-foreground border-0 text-xs font-medium capitalize">
             {firm?.subscription_tier === "professional" ? "Professional" : firm?.subscription_tier}
           </Badge>
-          <Badge className={`text-xs ${firm?.subscription_status === "active" ? "bg-cg-sage-subtle text-cg-sage-dark border-0" : "bg-slate-100 text-slate-600 border-0"}`}>
+          <Badge className={`text-xs capitalize ${firm?.subscription_status === "active" ? "bg-cg-sage-subtle text-cg-sage-dark border-0" : "bg-muted text-muted-foreground border-0"}`}>
             {firm?.subscription_status || "trial"}
           </Badge>
         </div>
@@ -207,24 +208,22 @@ export default function FirmSettingsPage() {
       {/* Quick Actions */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
         {[
-          { href: "/professional/firm/team", icon: Users, label: "Team Members", desc: `${firm?.member_count || 0} members`, color: "text-blue-600 bg-blue-50" },
-          { href: "/professional/firm/templates", icon: FileText, label: "Templates", desc: "Intake & agreement templates", color: "text-cg-slate bg-cg-slate-tint" },
-          { href: "/professional/firm/analytics", icon: BarChart3, label: "Analytics", desc: "Firm performance & trends", color: "text-cg-sage bg-background" },
-          { href: "/professional/firm/queue", icon: Inbox, label: "Case Queue", desc: "Assign incoming cases", color: "text-foreground bg-slate-100" },
+          { href: "/professional/firm/team", icon: Users, label: "Team members", desc: `${firm?.member_count ?? 0} ${(firm?.member_count ?? 0) === 1 ? "member" : "members"}` },
+          { href: "/professional/firm/templates", icon: FileText, label: "Templates", desc: "Intake and agreement templates" },
+          { href: "/professional/firm/analytics", icon: BarChart3, label: "Analytics", desc: "Firm workload and trends" },
+          { href: "/professional/firm/queue", icon: Inbox, label: "Case queue", desc: "Assign incoming cases" },
         ].map((item) => (
-          <Link key={item.href} href={item.href}>
-            <Card className="border border-slate-200 hover:border-cg-sage/30 hover:shadow-sm transition-all cursor-pointer rounded-xl">
+          <Link key={item.href} href={item.href} className="rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cg-sage focus-visible:ring-offset-2">
+            <Card className="border border-border hover:border-cg-sage/40 transition-colors cursor-pointer rounded-xl">
               <CardContent className="p-4 flex items-center justify-between">
                 <div className="flex items-center gap-3">
-                  <div className={`p-2 rounded-lg ${item.color}`}>
-                    <item.icon className="h-4 w-4" />
-                  </div>
+                  <item.icon className="h-5 w-5 text-cg-sage" aria-hidden="true" />
                   <div>
-                    <p className="text-sm font-semibold text-slate-900">{item.label}</p>
-                    <p className="text-xs text-slate-500">{item.desc}</p>
+                    <p className="text-sm font-semibold text-foreground">{item.label}</p>
+                    <p className="text-sm text-muted-foreground">{item.desc}</p>
                   </div>
                 </div>
-                <ArrowRight className="h-4 w-4 text-slate-300" />
+                <ArrowRight className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
               </CardContent>
             </Card>
           </Link>
@@ -232,15 +231,15 @@ export default function FirmSettingsPage() {
       </div>
 
       {/* Basic Info */}
-      <Card className="mb-6 border border-slate-200 rounded-2xl">
-        <CardHeader className="border-b border-slate-100">
-          <CardTitle className="text-slate-900">Basic Information</CardTitle>
-          <CardDescription className="font-sans">Your firm's public profile information</CardDescription>
+      <Card className="mb-6 border border-border rounded-2xl">
+        <CardHeader className="border-b border-border">
+          <CardTitle className="text-foreground">Basic information</CardTitle>
+          <CardDescription className="font-sans">Your firm's public profile.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="space-y-2">
-              <Label htmlFor="name">Firm Name</Label>
+              <Label htmlFor="name">Firm name</Label>
               <Input
                 id="name"
                 value={formData.name}
@@ -249,12 +248,12 @@ export default function FirmSettingsPage() {
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="firm_type">Firm Type</Label>
+              <Label htmlFor="firm_type">Firm type</Label>
               <Select
                 value={formData.firm_type}
                 onValueChange={(value) => setFormData({ ...formData, firm_type: value })}
               >
-                <SelectTrigger aria-label="Firm Type">
+                <SelectTrigger id="firm_type">
                   <SelectValue placeholder="Select type" />
                 </SelectTrigger>
                 <SelectContent>
@@ -271,7 +270,7 @@ export default function FirmSettingsPage() {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label htmlFor="email">
-                <Mail className="h-4 w-4 inline mr-1" />
+                <Mail className="h-4 w-4 inline mr-1" aria-hidden="true" />
                 Email
               </Label>
               <Input autoComplete="email"
@@ -284,7 +283,7 @@ export default function FirmSettingsPage() {
             </div>
             <div className="space-y-2">
               <Label htmlFor="phone">
-                <Phone className="h-4 w-4 inline mr-1" />
+                <Phone className="h-4 w-4 inline mr-1" aria-hidden="true" />
                 Phone
               </Label>
               <Input
@@ -298,7 +297,7 @@ export default function FirmSettingsPage() {
 
           <div className="space-y-2">
             <Label htmlFor="website">
-              <Globe className="h-4 w-4 inline mr-1" />
+              <Globe className="h-4 w-4 inline mr-1" aria-hidden="true" />
               Website
             </Label>
             <Input
@@ -312,16 +311,16 @@ export default function FirmSettingsPage() {
       </Card>
 
       {/* Address */}
-      <Card className="mb-6 border border-slate-200 rounded-2xl">
-        <CardHeader className="border-b border-slate-100">
-          <CardTitle className="text-slate-900">
-            <MapPin className="h-5 w-5 inline mr-2 text-foreground" />
+      <Card className="mb-6 border border-border rounded-2xl">
+        <CardHeader className="border-b border-border">
+          <CardTitle className="text-foreground">
+            <MapPin className="h-5 w-5 inline mr-2 text-foreground" aria-hidden="true" />
             Address
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="space-y-2">
-            <Label htmlFor="address_line1">Street Address</Label>
+            <Label htmlFor="address_line1">Street address</Label>
             <Input
               id="address_line1"
               value={formData.address_line1}
@@ -330,7 +329,7 @@ export default function FirmSettingsPage() {
             />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="address_line2">Suite/Unit</Label>
+            <Label htmlFor="address_line2">Suite or unit</Label>
             <Input
               id="address_line2"
               value={formData.address_line2}
@@ -372,19 +371,19 @@ export default function FirmSettingsPage() {
       </Card>
 
       {/* Branding & Visibility */}
-      <Card className="mb-6 border border-slate-200 rounded-2xl">
-        <CardHeader className="border-b border-slate-100">
-          <CardTitle className="text-slate-900">
-            <Palette className="h-5 w-5 inline mr-2 text-foreground" />
-            Branding & Visibility
+      <Card className="mb-6 border border-border rounded-2xl">
+        <CardHeader className="border-b border-border">
+          <CardTitle className="text-foreground">
+            <Palette className="h-5 w-5 inline mr-2 text-foreground" aria-hidden="true" />
+            Branding and visibility
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="flex items-center justify-between">
             <div className="space-y-1">
-              <Label htmlFor="is_public">Directory Listing</Label>
-              <p className="text-sm text-gray-500">
-                Show your firm in the public professional directory
+              <Label htmlFor="is_public">Directory listing</Label>
+              <p className="text-sm text-muted-foreground">
+                Show your firm in the public professional directory.
               </p>
             </div>
             <Switch
@@ -395,16 +394,17 @@ export default function FirmSettingsPage() {
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="primary_color">Brand Color</Label>
+            <Label htmlFor="primary_color">Brand color</Label>
             <div className="flex items-center gap-3">
               <input
                 type="color"
                 id="primary_color"
                 value={formData.primary_color}
                 onChange={(e) => setFormData({ ...formData, primary_color: e.target.value })}
-                className="h-10 w-16 rounded border cursor-pointer"
+                className="h-11 w-16 rounded border cursor-pointer"
               />
               <Input
+                aria-label="Brand color hex code"
                 value={formData.primary_color}
                 onChange={(e) => setFormData({ ...formData, primary_color: e.target.value })}
                 placeholder="#4F46E5"
@@ -416,13 +416,13 @@ export default function FirmSettingsPage() {
       </Card>
 
       {/* Activity Log */}
-      <Card className="mb-6 border border-slate-200 rounded-2xl">
-        <CardHeader className="border-b border-slate-100">
-          <CardTitle className="text-slate-900">
-            <Clock className="h-5 w-5 inline mr-2 text-foreground" />
-            Recent Activity
+      <Card className="mb-6 border border-border rounded-2xl">
+        <CardHeader className="border-b border-border">
+          <CardTitle className="text-foreground">
+            <Clock className="h-5 w-5 inline mr-2 text-foreground" aria-hidden="true" />
+            Recent activity
           </CardTitle>
-          <CardDescription className="font-sans">Audit log of firm actions for compliance</CardDescription>
+          <CardDescription className="font-sans">Audit log of firm actions.</CardDescription>
         </CardHeader>
         <CardContent>
           <FirmAuditLog firmId={activeFirm.id} token={token || ""} />
@@ -431,9 +431,9 @@ export default function FirmSettingsPage() {
 
       {/* Save Button */}
       <div className="flex justify-end">
-        <Button onClick={handleSave} disabled={isSaving} className="bg-cg-sage hover:bg-cg-sage-dark text-white rounded-xl shadow-sm font-semibold">
-          <Save className="h-4 w-4 mr-2" />
-          {isSaving ? "Saving..." : "Save Changes"}
+        <Button onClick={handleSave} disabled={isSaving} className="font-semibold">
+          <Save className="h-4 w-4" aria-hidden="true" />
+          {isSaving ? "Saving firm settings…" : "Save firm settings"}
         </Button>
       </div>
     </div>

@@ -1,13 +1,14 @@
 "use client";
 
-import { useState, useCallback } from "react";
-import Link from "next/link";
-import { ArrowLeft, GripVertical, Plus, Trash2, Eye, EyeOff, CheckCircle2, AlertTriangle, Bot, MessageSquare, ChevronDown, ChevronRight, Save, Rocket, Play } from "lucide-react";
+import { useState } from "react";
+import {
+    ArrowDown, ArrowUp, GripVertical, Plus, Trash2, Eye, EyeOff, AlertTriangle, Bot,
+    MessageSquare, ChevronDown, ChevronRight, Save, Rocket,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
@@ -46,7 +47,7 @@ const uid = () => Math.random().toString(36).slice(2, 9);
 
 const blankSection = (): Section => ({
     id: uid(),
-    title: "New Section",
+    title: "New section",
     description: "",
     questions: [],
 });
@@ -60,17 +61,32 @@ const blankQuestion = (): Question => ({
     options: [],
 });
 
+/** Move the item at `from` to `to`, returning a new array. */
+function moveItem<T>(list: T[], from: number, to: number): T[] {
+    if (to < 0 || to >= list.length || from === to) return list;
+    const next = [...list];
+    const [moved] = next.splice(from, 1);
+    next.splice(to, 0, moved);
+    return next;
+}
+
+const ICON_BUTTON =
+    "inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cg-slate disabled:pointer-events-none disabled:opacity-40";
+
 // ─────────────────────────────────────────────
 // ValidationErrors component
 // ─────────────────────────────────────────────
 function ValidationErrors({ errors }: { errors: string[] }) {
     if (!errors.length) return null;
     return (
-        <div className="flex items-start gap-3 p-4 bg-cg-error-subtle border border-cg-error-subtle rounded-xl text-sm text-cg-error-dark">
-            <AlertTriangle className="h-4 w-4 mt-0.5 shrink-0 text-cg-error" />
-            <ul className="space-y-1 list-disc list-inside">
-                {errors.map((e, i) => <li key={i}>{e}</li>)}
-            </ul>
+        <div role="alert" className="flex items-start gap-3 p-4 bg-cg-error-subtle border border-cg-error-subtle rounded-xl text-sm text-cg-error-dark">
+            <AlertTriangle className="h-4 w-4 mt-0.5 shrink-0 text-cg-error" aria-hidden="true" />
+            <div>
+                <p className="font-medium mb-1">The template can&apos;t be published yet. Fix these items, then publish again:</p>
+                <ul className="space-y-1 list-disc list-inside">
+                    {errors.map((e, i) => <li key={i}>{e}</li>)}
+                </ul>
+            </div>
         </div>
     );
 }
@@ -84,29 +100,29 @@ function LivePreview({ template }: { template: TemplateData }) {
     const section = template.sections[activeSection];
 
     return (
-        <div className="h-full flex flex-col bg-slate-50 rounded-xl border border-slate-200 overflow-hidden">
+        <div className="h-full flex flex-col bg-muted rounded-xl border border-border overflow-hidden" aria-label="Intake preview" role="region">
             {/* Preview header */}
-            <div className="flex items-center gap-2 px-4 py-3 bg-white border-b border-slate-200">
-                <div className="p-1.5 bg-cg-slate-subtle rounded-lg">
-                    <Bot className="h-4 w-4 text-cg-slate" />
-                </div>
+            <div className="flex items-center gap-2 px-4 py-3 bg-card border-b border-border">
+                <Bot className="h-4 w-4 text-cg-slate shrink-0" aria-hidden="true" />
                 <div className="flex-1 min-w-0">
-                    <p className="text-xs font-semibold text-slate-700 truncate">ARIA — {template.name || "Untitled Template"}</p>
-                    <p className="text-xs text-slate-400">{template.estimated_minutes} min estimated</p>
+                    <p className="text-sm font-semibold text-foreground truncate">ARIA: {template.name || "Untitled template"}</p>
+                    <p className="text-xs text-muted-foreground">About {template.estimated_minutes} minutes</p>
                 </div>
-                <Badge variant="outline" className="text-xs text-cg-slate border-cg-slate-tint bg-cg-slate-tint">Preview</Badge>
+                <Badge variant="outline" className="text-xs text-cg-slate-dark border-cg-slate-tint bg-cg-slate-tint">Preview</Badge>
             </div>
 
             {/* Section picker */}
             {template.sections.length > 1 && (
-                <div className="flex gap-1 px-3 py-2 bg-white border-b border-slate-100 overflow-x-auto">
+                <div className="flex gap-1 px-3 py-2 bg-card border-b border-border overflow-x-auto" role="group" aria-label="Preview section">
                     {template.sections.map((s, i) => (
                         <button
                             key={s.id}
+                            type="button"
+                            aria-pressed={i === activeSection}
                             onClick={() => setActiveSection(i)}
-                            className={`px-2.5 py-1 rounded-full text-xs font-medium whitespace-nowrap transition-all ${i === activeSection
+                            className={`min-h-9 px-3 py-1 rounded-full text-xs font-medium whitespace-nowrap transition-colors ${i === activeSection
                                     ? "bg-cg-slate text-white"
-                                    : "bg-slate-100 text-slate-500 hover:bg-slate-200"
+                                    : "bg-muted text-muted-foreground hover:bg-border"
                                 }`}
                         >
                             {s.title || `Section ${i + 1}`}
@@ -119,14 +135,12 @@ function LivePreview({ template }: { template: TemplateData }) {
             <div className="flex-1 overflow-y-auto p-4 space-y-4">
                 {/* ARIA greeting */}
                 <div className="flex items-start gap-2">
-                    <div className="p-1.5 bg-cg-slate-subtle rounded-full shrink-0">
-                        <Bot className="h-3.5 w-3.5 text-cg-slate" />
-                    </div>
-                    <div className="bg-white rounded-xl rounded-tl-sm px-3 py-2 shadow-sm border border-slate-100 max-w-[85%]">
-                        <p className="text-xs text-slate-700">
+                    <Bot className="h-4 w-4 text-cg-slate shrink-0 mt-1" aria-hidden="true" />
+                    <div className="bg-card rounded-xl rounded-tl-sm px-3 py-2 border border-border max-w-[85%]">
+                        <p className="text-sm text-foreground">
                             {section
                                 ? `Let's go through ${section.title}. ${section.description || "I'll guide you through each question."}`
-                                : "Hello! I'm ARIA, your AI intake assistant. Let's get started."}
+                                : "Hi, I'm ARIA, your intake assistant. Let's get started."}
                         </p>
                     </div>
                 </div>
@@ -136,13 +150,16 @@ function LivePreview({ template }: { template: TemplateData }) {
                     <div key={q.id} className="space-y-2">
                         {/* ARIA asks */}
                         <div className="flex items-start gap-2">
-                            <div className="p-1.5 bg-cg-slate-subtle rounded-full shrink-0">
-                                <Bot className="h-3.5 w-3.5 text-cg-slate" />
-                            </div>
-                            <div className="bg-white rounded-xl rounded-tl-sm px-3 py-2 shadow-sm border border-slate-100 max-w-[85%]">
-                                <p className="text-xs text-slate-700">
+                            <Bot className="h-4 w-4 text-cg-slate shrink-0 mt-1" aria-hidden="true" />
+                            <div className="bg-card rounded-xl rounded-tl-sm px-3 py-2 border border-border max-w-[85%]">
+                                <p className="text-sm text-foreground">
                                     {q.text || `Question ${qi + 1}`}
-                                    {q.required && <span className="text-cg-error-light ml-1">*</span>}
+                                    {q.required && (
+                                        <span className="text-cg-error ml-1">
+                                            <span aria-hidden="true">*</span>
+                                            <span className="sr-only">(required)</span>
+                                        </span>
+                                    )}
                                 </p>
                             </div>
                         </div>
@@ -155,9 +172,9 @@ function LivePreview({ template }: { template: TemplateData }) {
                                         <span className="text-xs px-2 py-0.5 bg-white/20 rounded-full">No</span>
                                     </div>
                                 ) : q.type === "select" && q.options?.length ? (
-                                    <p className="text-xs text-cg-slate-tint italic">{q.options[0]}</p>
+                                    <p className="text-sm text-white italic">{q.options[0]}</p>
                                 ) : (
-                                    <p className="text-xs text-cg-slate-tint italic">{q.placeholder || "Client's response..."}</p>
+                                    <p className="text-sm text-white italic">{q.placeholder || "Client's response"}</p>
                                 )}
                             </div>
                         </div>
@@ -166,26 +183,22 @@ function LivePreview({ template }: { template: TemplateData }) {
 
                 {!section && (
                     <div className="text-center py-8">
-                        <MessageSquare className="h-8 w-8 mx-auto text-slate-300 mb-2" />
-                        <p className="text-xs text-slate-400">Add sections and questions to see the preview</p>
+                        <MessageSquare className="h-8 w-8 mx-auto text-muted-foreground mb-2" aria-hidden="true" />
+                        <p className="text-sm text-muted-foreground">Add a section and a question to see the preview.</p>
                     </div>
                 )}
 
                 {section?.questions.length === 0 && (
                     <div className="text-center py-4">
-                        <p className="text-xs text-slate-400">No questions in this section yet</p>
+                        <p className="text-sm text-muted-foreground">No questions in this section yet. Questions you add will appear here.</p>
                     </div>
                 )}
             </div>
 
-            {/* Input bar */}
-            <div className="border-t border-slate-200 p-3 bg-white">
-                <div className="flex gap-2 bg-slate-50 rounded-lg px-3 py-2 border border-slate-200">
-                    <input
-                        disabled
-                        placeholder="Client types response here..."
-                        className="flex-1 text-xs bg-transparent outline-none text-slate-400"
-                    />
+            {/* Input bar (illustrative only) */}
+            <div className="border-t border-border p-3 bg-card" aria-hidden="true">
+                <div className="flex gap-2 bg-muted rounded-lg px-3 py-2 border border-border">
+                    <span className="flex-1 text-sm text-muted-foreground">Client types a response here</span>
                     <div className="p-1 bg-cg-slate rounded-md opacity-50">
                         <ChevronRight className="h-3 w-3 text-white" />
                     </div>
@@ -201,8 +214,10 @@ function LivePreview({ template }: { template: TemplateData }) {
 function QuestionEditor({
     question,
     index,
+    total,
     onUpdate,
     onDelete,
+    onMove,
     onDragStart,
     onDragOver,
     onDrop,
@@ -210,50 +225,63 @@ function QuestionEditor({
 }: {
     question: Question;
     index: number;
+    total: number;
     onUpdate: (q: Question) => void;
     onDelete: () => void;
+    onMove: (to: number) => void;
     onDragStart: (id: string) => void;
     onDragOver: (e: React.DragEvent) => void;
     onDrop: (id: string) => void;
     dragId: string | null;
 }) {
     const isDragging = dragId === question.id;
+    const n = index + 1;
 
     const update = (patch: Partial<Question>) => onUpdate({ ...question, ...patch });
 
     return (
-        <div
+        <li
             draggable
             onDragStart={() => onDragStart(question.id)}
             onDragOver={(e) => { e.preventDefault(); onDragOver(e); }}
             onDrop={() => onDrop(question.id)}
-            className={`group flex items-start gap-2 p-3 bg-white rounded-lg border transition-all ${isDragging ? "opacity-40 border-cg-slate-light shadow-inner" : "border-slate-100 hover:border-slate-200 hover:shadow-sm"
+            className={`group flex items-start gap-2 p-3 bg-card rounded-lg border transition-colors ${isDragging ? "opacity-40 border-cg-slate-light" : "border-border hover:border-cg-slate-light"
                 }`}
         >
-            {/* Drag handle */}
-            <div className="cursor-grab active:cursor-grabbing mt-1 text-slate-300 hover:text-slate-500 transition-colors">
-                <GripVertical className="h-4 w-4" />
+            {/* Drag handle (mouse) + move buttons (keyboard) */}
+            <div className="flex flex-col items-center">
+                <GripVertical className="h-4 w-4 mt-1 cursor-grab active:cursor-grabbing text-muted-foreground" aria-hidden="true" />
+                <button type="button" className={ICON_BUTTON} onClick={() => onMove(index - 1)} disabled={index === 0} aria-label={`Move question ${n} up`}>
+                    <ArrowUp className="h-4 w-4" aria-hidden="true" />
+                </button>
+                <button type="button" className={ICON_BUTTON} onClick={() => onMove(index + 1)} disabled={index === total - 1} aria-label={`Move question ${n} down`}>
+                    <ArrowDown className="h-4 w-4" aria-hidden="true" />
+                </button>
             </div>
 
             <div className="flex-1 space-y-2">
                 {/* Question text + type */}
                 <div className="flex gap-2">
-                    <Input
-                        placeholder={`Question ${index + 1}...`}
-                        value={question.text}
-                        onChange={(e) => update({ text: e.target.value })}
-                        className="flex-1 h-8 text-sm border-slate-200"
-                    />
+                    <div className="flex-1">
+                        <Label htmlFor={`qtext-${question.id}`} className="sr-only">Question {n} text</Label>
+                        <Input
+                            id={`qtext-${question.id}`}
+                            placeholder={`Question ${n}`}
+                            value={question.text}
+                            onChange={(e) => update({ text: e.target.value })}
+                            className="text-sm border-border"
+                        />
+                    </div>
                     <Select value={question.type} onValueChange={(v) => update({ type: v as QuestionType })}>
-                        <SelectTrigger className="w-36 h-8 text-xs border-slate-200">
+                        <SelectTrigger className="w-40 text-sm border-border" aria-label={`Question ${n} answer type`}>
                             <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
-                            <SelectItem value="text">Short Text</SelectItem>
-                            <SelectItem value="textarea">Long Text</SelectItem>
-                            <SelectItem value="yes_no">Yes / No</SelectItem>
+                            <SelectItem value="text">Short text</SelectItem>
+                            <SelectItem value="textarea">Long text</SelectItem>
+                            <SelectItem value="yes_no">Yes / no</SelectItem>
                             <SelectItem value="select">Dropdown</SelectItem>
-                            <SelectItem value="multiple_choice">Multiple Choice</SelectItem>
+                            <SelectItem value="multiple_choice">Multiple choice</SelectItem>
                             <SelectItem value="date">Date</SelectItem>
                         </SelectContent>
                     </Select>
@@ -261,49 +289,55 @@ function QuestionEditor({
 
                 {/* Placeholder */}
                 {(question.type === "text" || question.type === "textarea") && (
-                    <Input
-                        placeholder="Placeholder hint (optional)..."
-                        value={question.placeholder || ""}
-                        onChange={(e) => update({ placeholder: e.target.value })}
-                        className="h-7 text-xs border-slate-200 text-slate-500"
-                    />
+                    <div>
+                        <Label htmlFor={`qph-${question.id}`} className="text-xs text-muted-foreground">Placeholder hint (optional)</Label>
+                        <Input
+                            id={`qph-${question.id}`}
+                            value={question.placeholder || ""}
+                            onChange={(e) => update({ placeholder: e.target.value })}
+                            className="text-sm border-border"
+                        />
+                    </div>
                 )}
 
                 {/* Options for select/multiple_choice */}
                 {(question.type === "select" || question.type === "multiple_choice") && (
                     <div className="space-y-1">
-                        <p className="text-xs text-slate-400 font-medium">Options (one per line)</p>
+                        <Label htmlFor={`qopt-${question.id}`} className="text-xs text-muted-foreground font-medium">Options (one per line)</Label>
                         <Textarea
+                            id={`qopt-${question.id}`}
                             rows={3}
                             placeholder="Option A&#10;Option B&#10;Option C"
                             value={(question.options || []).join("\n")}
                             onChange={(e) => update({ options: e.target.value.split("\n").filter(Boolean) })}
-                            className="text-xs border-slate-200 resize-none"
+                            className="text-sm border-border resize-none"
                         />
                     </div>
                 )}
 
                 {/* Required toggle */}
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 min-h-11">
                     <input
                         type="checkbox"
                         id={`req-${question.id}`}
                         checked={question.required}
                         onChange={(e) => update({ required: e.target.checked })}
-                        className="w-3.5 h-3.5 accent-cg-slate"
+                        className="w-4 h-4 accent-cg-slate"
                     />
-                    <label htmlFor={`req-${question.id}`} className="text-xs text-slate-500 cursor-pointer">Required</label>
+                    <label htmlFor={`req-${question.id}`} className="text-sm text-muted-foreground cursor-pointer">Required</label>
                 </div>
             </div>
 
             {/* Delete */}
-            <button aria-label="Delete"
+            <button
+                type="button"
+                aria-label={`Delete question ${n}`}
                 onClick={onDelete}
-                className="mt-1 text-slate-300 hover:text-cg-error transition-colors opacity-0 group-hover:opacity-100"
+                className={`${ICON_BUTTON} hover:text-cg-error opacity-0 group-hover:opacity-100 focus-visible:opacity-100`}
             >
-                <Trash2 className="h-4 w-4" />
+                <Trash2 className="h-4 w-4" aria-hidden="true" />
             </button>
-        </div>
+        </li>
     );
 }
 
@@ -316,6 +350,7 @@ function SectionEditor({
     total,
     onUpdate,
     onDelete,
+    onMove,
     onDragStart,
     onDragOver,
     onDrop,
@@ -326,6 +361,7 @@ function SectionEditor({
     total: number;
     onUpdate: (s: Section) => void;
     onDelete: () => void;
+    onMove: (to: number) => void;
     onDragStart: (id: string) => void;
     onDragOver: (e: React.DragEvent) => void;
     onDrop: (id: string) => void;
@@ -333,6 +369,8 @@ function SectionEditor({
 }) {
     const [collapsed, setCollapsed] = useState(false);
     const [dragQId, setDragQId] = useState<string | null>(null);
+    const n = index + 1;
+    const sectionName = section.title || `Section ${n}`;
 
     const updateSection = (patch: Partial<Section>) => onUpdate({ ...section, ...patch });
 
@@ -350,63 +388,74 @@ function SectionEditor({
         updateSection({ questions: section.questions.filter((_, i) => i !== qi) });
     };
 
+    const moveQuestion = (from: number, to: number) => {
+        updateSection({ questions: moveItem(section.questions, from, to) });
+    };
+
     // DnD for questions within this section
     const handleQDragOver = (e: React.DragEvent) => { e.preventDefault(); };
 
     const handleQDrop = (targetId: string) => {
         if (!dragQId || dragQId === targetId) return;
-        const qs = [...section.questions];
-        const fromIdx = qs.findIndex(q => q.id === dragQId);
-        const toIdx = qs.findIndex(q => q.id === targetId);
+        const fromIdx = section.questions.findIndex(q => q.id === dragQId);
+        const toIdx = section.questions.findIndex(q => q.id === targetId);
         if (fromIdx === -1 || toIdx === -1) return;
-        const [moved] = qs.splice(fromIdx, 1);
-        qs.splice(toIdx, 0, moved);
-        updateSection({ questions: qs });
+        moveQuestion(fromIdx, toIdx);
         setDragQId(null);
     };
 
     const isDragging = dragSectionId === section.id;
+    const qCount = section.questions.length;
 
     return (
-        <div
+        <li
             draggable
             onDragStart={() => onDragStart(section.id)}
             onDragOver={(e) => { e.preventDefault(); onDragOver(e); }}
             onDrop={() => onDrop(section.id)}
-            className={`border rounded-xl transition-all ${isDragging ? "opacity-40 border-cg-slate-light shadow-inner bg-cg-slate-tint/20" : "border-slate-200 bg-white hover:shadow-sm"
+            className={`list-none border rounded-xl transition-colors ${isDragging ? "opacity-40 border-cg-slate-light bg-cg-slate-tint/20" : "border-border bg-card"
                 }`}
         >
             {/* Section header */}
-            <div className="flex items-center gap-2 p-3 border-b border-slate-100">
-                <div className="cursor-grab active:cursor-grabbing text-slate-300 hover:text-slate-500 transition-colors">
-                    <GripVertical className="h-5 w-5" />
+            <div className="flex items-center gap-1 p-3 border-b border-border">
+                <GripVertical className="h-5 w-5 cursor-grab active:cursor-grabbing text-muted-foreground shrink-0" aria-hidden="true" />
+                <button type="button" className={ICON_BUTTON} onClick={() => onMove(index - 1)} disabled={index === 0} aria-label={`Move ${sectionName} up`}>
+                    <ArrowUp className="h-4 w-4" aria-hidden="true" />
+                </button>
+                <button type="button" className={ICON_BUTTON} onClick={() => onMove(index + 1)} disabled={index === total - 1} aria-label={`Move ${sectionName} down`}>
+                    <ArrowDown className="h-4 w-4" aria-hidden="true" />
+                </button>
+
+                <div className="w-6 h-6 rounded-full bg-muted text-muted-foreground text-xs font-bold flex items-center justify-center shrink-0" aria-hidden="true">
+                    {n}
                 </div>
 
-                <div className="w-6 h-6 rounded-full bg-slate-100 text-slate-600 text-xs font-bold flex items-center justify-center shrink-0">
-                    {index + 1}
-                </div>
-
+                <Label htmlFor={`stitle-${section.id}`} className="sr-only">Section {n} title</Label>
                 <Input
-                    placeholder="Section title..."
+                    id={`stitle-${section.id}`}
+                    placeholder="Section title"
                     value={section.title}
                     onChange={(e) => updateSection({ title: e.target.value })}
-                    className="flex-1 h-8 text-sm font-medium border-0 shadow-none px-1 focus-visible:ring-0 bg-transparent"
+                    className="flex-1 text-sm font-medium border-0 shadow-none px-1 bg-transparent"
                 />
 
-                <Badge variant="outline" className="text-xs shrink-0 border-slate-200 text-slate-500">
-                    {section.questions.length} Q{section.questions.length !== 1 ? "s" : ""}
+                <Badge variant="outline" className="text-xs shrink-0 border-border text-muted-foreground">
+                    {qCount} {qCount === 1 ? "question" : "questions"}
                 </Badge>
 
-                <button aria-label={collapsed ? 'Expand section' : 'Collapse section'} aria-expanded={!collapsed}
+                <button
+                    type="button"
+                    aria-label={collapsed ? `Expand ${sectionName}` : `Collapse ${sectionName}`}
+                    aria-expanded={!collapsed}
                     onClick={() => setCollapsed(!collapsed)}
-                    className="text-slate-400 hover:text-slate-600 transition-colors"
+                    className={ICON_BUTTON}
                 >
-                    {collapsed ? <ChevronRight className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+                    {collapsed ? <ChevronRight className="h-4 w-4" aria-hidden="true" /> : <ChevronDown className="h-4 w-4" aria-hidden="true" />}
                 </button>
 
                 {total > 1 && (
-                    <button aria-label="Delete" onClick={onDelete} className="text-slate-300 hover:text-cg-error transition-colors">
-                        <Trash2 className="h-4 w-4" />
+                    <button type="button" aria-label={`Delete ${sectionName}`} onClick={onDelete} className={`${ICON_BUTTON} hover:text-cg-error`}>
+                        <Trash2 className="h-4 w-4" aria-hidden="true" />
                     </button>
                 )}
             </div>
@@ -414,41 +463,47 @@ function SectionEditor({
             {!collapsed && (
                 <div className="p-3 space-y-3">
                     {/* Section description */}
-                    <Input
-                        placeholder="Section description (optional)..."
-                        value={section.description || ""}
-                        onChange={(e) => updateSection({ description: e.target.value })}
-                        className="h-7 text-xs border-slate-200 text-slate-500"
-                    />
+                    <div>
+                        <Label htmlFor={`sdesc-${section.id}`} className="text-xs text-muted-foreground">Section description (optional)</Label>
+                        <Input
+                            id={`sdesc-${section.id}`}
+                            value={section.description || ""}
+                            onChange={(e) => updateSection({ description: e.target.value })}
+                            className="text-sm border-border"
+                        />
+                    </div>
 
                     {/* Questions */}
-                    <div className="space-y-2">
+                    <ul className="space-y-2" aria-label={`Questions in ${sectionName}`}>
                         {section.questions.map((q, qi) => (
                             <QuestionEditor
                                 key={q.id}
                                 question={q}
                                 index={qi}
+                                total={qCount}
                                 onUpdate={(updated) => updateQuestion(qi, updated)}
                                 onDelete={() => deleteQuestion(qi)}
+                                onMove={(to) => moveQuestion(qi, to)}
                                 onDragStart={setDragQId}
                                 onDragOver={handleQDragOver}
                                 onDrop={handleQDrop}
                                 dragId={dragQId}
                             />
                         ))}
-                    </div>
+                    </ul>
 
                     {/* Add question */}
                     <button
+                        type="button"
                         onClick={addQuestion}
-                        className="w-full flex items-center justify-center gap-2 py-2.5 text-xs text-slate-400 hover:text-cg-slate border border-dashed border-slate-200 hover:border-[#9BCADF] rounded-lg transition-all hover:bg-cg-slate-tint/30"
+                        className="w-full flex items-center justify-center gap-2 min-h-11 py-2.5 text-sm text-muted-foreground hover:text-cg-slate border border-dashed border-border hover:border-cg-slate-light rounded-lg transition-colors hover:bg-cg-slate-tint/30"
                     >
-                        <Plus className="h-3.5 w-3.5" />
-                        Add Question
+                        <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                        Add question
                     </button>
                 </div>
             )}
-        </div>
+        </li>
     );
 }
 
@@ -470,7 +525,6 @@ export function TemplateBuilder({
     const [showPreview, setShowPreview] = useState(true);
     const [errors, setErrors] = useState<string[]>([]);
     const [dragSectionId, setDragSectionId] = useState<string | null>(null);
-    const [previewTourRunning, setPreviewTourRunning] = useState(false);
 
     const updateMeta = (patch: Partial<TemplateData>) => setTemplate(t => ({ ...t, ...patch }));
 
@@ -490,30 +544,31 @@ export function TemplateBuilder({
         setTemplate(t => ({ ...t, sections: t.sections.filter((_, i) => i !== si) }));
     };
 
+    const moveSection = (from: number, to: number) => {
+        setTemplate(t => ({ ...t, sections: moveItem(t.sections, from, to) }));
+    };
+
     // Section drag-and-drop
     const handleSectionDrop = (targetId: string) => {
         if (!dragSectionId || dragSectionId === targetId) return;
         setTemplate(t => {
-            const sections = [...t.sections];
-            const fromIdx = sections.findIndex(s => s.id === dragSectionId);
-            const toIdx = sections.findIndex(s => s.id === targetId);
+            const fromIdx = t.sections.findIndex(s => s.id === dragSectionId);
+            const toIdx = t.sections.findIndex(s => s.id === targetId);
             if (fromIdx === -1 || toIdx === -1) return t;
-            const [moved] = sections.splice(fromIdx, 1);
-            sections.splice(toIdx, 0, moved);
-            return { ...t, sections };
+            return { ...t, sections: moveItem(t.sections, fromIdx, toIdx) };
         });
         setDragSectionId(null);
     };
 
     const validate = (): boolean => {
         const errs: string[] = [];
-        if (!template.name.trim()) errs.push("Template name is required.");
-        if (template.sections.length === 0) errs.push("At least one section is required.");
+        if (!template.name.trim()) errs.push("Enter a template name.");
+        if (template.sections.length === 0) errs.push("Add at least one section.");
         template.sections.forEach((s, si) => {
-            if (!s.title.trim()) errs.push(`Section ${si + 1} needs a title.`);
-            if (s.questions.length === 0) errs.push(`Section "${s.title || si + 1}" must have at least one question.`);
+            if (!s.title.trim()) errs.push(`Give section ${si + 1} a title.`);
+            if (s.questions.length === 0) errs.push(`Add at least one question to section "${s.title || si + 1}".`);
             s.questions.forEach((q, qi) => {
-                if (!q.text.trim()) errs.push(`Section "${s.title}" — Question ${qi + 1} text is empty.`);
+                if (!q.text.trim()) errs.push(`Enter the text for question ${qi + 1} in section "${s.title || si + 1}".`);
             });
         });
         setErrors(errs);
@@ -535,34 +590,37 @@ export function TemplateBuilder({
     return (
         <div className="flex flex-col h-[calc(100vh-8rem)]">
             {/* Top bar */}
-            <div className="flex items-center justify-between gap-4 pb-4 border-b border-slate-200 mb-4">
+            <div className="flex items-center justify-between gap-4 pb-4 border-b border-border mb-4">
                 <div className="flex items-center gap-3 flex-1 min-w-0">
+                    <Label htmlFor="template-name" className="sr-only">Template name</Label>
                     <Input
-                        placeholder="Template name..."
+                        id="template-name"
+                        placeholder="Template name"
                         value={template.name}
                         onChange={(e) => updateMeta({ name: e.target.value })}
-                        className="max-w-xs h-9 font-semibold text-slate-800 border-slate-200 focus:border-cg-slate-light"
+                        className="max-w-xs font-semibold text-foreground border-border focus:border-cg-slate-light"
                     />
-                    <div className="hidden sm:flex items-center gap-1 text-xs text-slate-400">
-                        <span>{template.sections.length} section{template.sections.length !== 1 ? "s" : ""}</span>
-                        <span className="text-slate-300">·</span>
-                        <span>{totalQuestions} question{totalQuestions !== 1 ? "s" : ""}</span>
+                    <div className="hidden sm:flex items-center gap-1 text-sm text-muted-foreground">
+                        <span>{template.sections.length} {template.sections.length === 1 ? "section" : "sections"}</span>
+                        <span aria-hidden="true">·</span>
+                        <span>{totalQuestions} {totalQuestions === 1 ? "question" : "questions"}</span>
                     </div>
                 </div>
 
                 <div className="flex items-center gap-2">
                     {/* Estimated time */}
-                    <div className="flex items-center gap-1.5 border border-slate-200 rounded-lg px-2.5 py-1.5">
-                        <span className="text-xs text-slate-500">~</span>
+                    <div className="flex items-center gap-1.5 border border-border rounded-lg px-2.5 min-h-11">
+                        <label htmlFor="template-minutes" className="text-sm text-muted-foreground">Estimated</label>
                         <input
+                            id="template-minutes"
                             type="number"
                             min={1}
                             max={120}
                             value={template.estimated_minutes}
                             onChange={(e) => updateMeta({ estimated_minutes: parseInt(e.target.value) || 5 })}
-                            className="w-8 text-xs font-medium text-center bg-transparent outline-none text-slate-700"
+                            className="w-10 text-sm font-medium text-center bg-transparent text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cg-slate rounded"
                         />
-                        <span className="text-xs text-slate-500">min</span>
+                        <span className="text-sm text-muted-foreground">min</span>
                     </div>
 
                     {/* Preview toggle */}
@@ -570,10 +628,11 @@ export function TemplateBuilder({
                         variant="outline"
                         size="sm"
                         onClick={() => setShowPreview(!showPreview)}
-                        className="gap-1.5 text-xs border-slate-200"
+                        aria-pressed={showPreview}
+                        className="gap-1.5 text-sm border-border min-h-11"
                     >
-                        {showPreview ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
-                        {showPreview ? "Hide Preview" : "Preview"}
+                        {showPreview ? <EyeOff className="h-3.5 w-3.5" aria-hidden="true" /> : <Eye className="h-3.5 w-3.5" aria-hidden="true" />}
+                        {showPreview ? "Hide preview" : "Show preview"}
                     </Button>
 
                     {/* Save Draft */}
@@ -582,21 +641,22 @@ export function TemplateBuilder({
                         size="sm"
                         onClick={handleSaveDraft}
                         disabled={isSaving}
-                        className="gap-1.5 text-xs border-slate-200"
+                        className="gap-1.5 text-sm border-border min-h-11"
                     >
-                        <Save className="h-3.5 w-3.5" />
-                        Save Draft
+                        <Save className="h-3.5 w-3.5" aria-hidden="true" />
+                        Save draft
                     </Button>
 
                     {/* Publish */}
                     <Button
+                        variant="secondary"
                         size="sm"
                         onClick={handlePublish}
                         disabled={isSaving}
-                        className="gap-1.5 text-xs bg-cg-slate hover:bg-cg-slate-dark text-white"
+                        className="gap-1.5 text-sm min-h-11"
                     >
-                        <Rocket className="h-3.5 w-3.5" />
-                        Publish
+                        <Rocket className="h-3.5 w-3.5" aria-hidden="true" />
+                        Publish template
                     </Button>
                 </div>
             </div>
@@ -614,38 +674,43 @@ export function TemplateBuilder({
                 <div className="flex flex-col min-h-0 overflow-y-auto space-y-3 pr-1">
                     {/* Template description */}
                     <div className="space-y-1">
-                        <Label className="text-xs text-slate-500">Template Description (optional)</Label>
-                        <Input aria-label="Template Description (optional)"
-                            placeholder="Brief description shown to professionals selecting this template..."
+                        <Label htmlFor="template-description" className="text-sm text-muted-foreground">Template description (optional)</Label>
+                        <Input
+                            id="template-description"
+                            placeholder="Shown to professionals choosing this template"
                             value={template.description || ""}
                             onChange={(e) => updateMeta({ description: e.target.value })}
-                            className="h-8 text-sm border-slate-200"
+                            className="text-sm border-border"
                         />
                     </div>
 
                     {/* Sections */}
-                    {template.sections.map((section, si) => (
-                        <SectionEditor
-                            key={section.id}
-                            section={section}
-                            index={si}
-                            total={template.sections.length}
-                            onUpdate={(s) => updateSection(si, s)}
-                            onDelete={() => deleteSection(si)}
-                            onDragStart={setDragSectionId}
-                            onDragOver={(e) => e.preventDefault()}
-                            onDrop={handleSectionDrop}
-                            dragSectionId={dragSectionId}
-                        />
-                    ))}
+                    <ul className="space-y-3" aria-label="Template sections">
+                        {template.sections.map((section, si) => (
+                            <SectionEditor
+                                key={section.id}
+                                section={section}
+                                index={si}
+                                total={template.sections.length}
+                                onUpdate={(s) => updateSection(si, s)}
+                                onDelete={() => deleteSection(si)}
+                                onMove={(to) => moveSection(si, to)}
+                                onDragStart={setDragSectionId}
+                                onDragOver={(e) => e.preventDefault()}
+                                onDrop={handleSectionDrop}
+                                dragSectionId={dragSectionId}
+                            />
+                        ))}
+                    </ul>
 
                     {/* Add section */}
                     <button
+                        type="button"
                         onClick={addSection}
-                        className="w-full flex items-center justify-center gap-2 py-4 text-sm text-slate-400 hover:text-cg-slate border-2 border-dashed border-slate-200 hover:border-[#9BCADF] rounded-xl transition-all hover:bg-cg-slate-tint/20"
+                        className="w-full flex items-center justify-center gap-2 py-4 text-sm text-muted-foreground hover:text-cg-slate border-2 border-dashed border-border hover:border-cg-slate-light rounded-xl transition-colors hover:bg-cg-slate-tint/20"
                     >
-                        <Plus className="h-4 w-4" />
-                        Add Section
+                        <Plus className="h-4 w-4" aria-hidden="true" />
+                        Add section
                     </button>
                 </div>
 

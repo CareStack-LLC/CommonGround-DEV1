@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useProfessionalAuth } from "../../layout";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -33,22 +33,22 @@ interface AuditLogEntry {
     actor_id: string;
     event_type: string;
     description: string;
-    event_metadata: Record<string, any> | null;
+    event_metadata: Record<string, unknown> | null;
     created_at: string;
     actor_name: string | null;
     actor_email: string | null;
 }
 
 const EVENT_TYPE_LABELS: Record<string, string> = {
-    member_invited: "Member Invited",
-    member_joined: "Member Joined",
-    member_removed: "Member Removed",
-    role_updated: "Role Updated",
-    case_assigned: "Case Assigned",
-    settings_updated: "Settings Updated",
-    template_created: "Template Created",
-    template_updated: "Template Updated",
-    firm_updated: "Firm Updated",
+    member_invited: "Member invited",
+    member_joined: "Member joined",
+    member_removed: "Member removed",
+    role_updated: "Role updated",
+    case_assigned: "Case assigned",
+    settings_updated: "Settings updated",
+    template_created: "Template created",
+    template_updated: "Template updated",
+    firm_updated: "Firm updated",
 };
 
 export default function FirmAuditLogPage() {
@@ -58,15 +58,8 @@ export default function FirmAuditLogPage() {
     const [searchTerm, setSearchTerm] = useState("");
     const [eventTypeFilter, setEventTypeFilter] = useState<string>("all");
 
-    useEffect(() => {
-        if (token && activeFirm) {
-            fetchLogs();
-        }
-    }, [token, activeFirm]);
-
-    const fetchLogs = async () => {
+    const loadLogs = useCallback(async () => {
         if (!activeFirm) return;
-        setIsLoading(true);
         try {
             const response = await fetch(`${API_BASE}/api/v1/professional/firms/${activeFirm.id}/audit-log?limit=100`, {
                 headers: { Authorization: `Bearer ${token}` },
@@ -80,6 +73,19 @@ export default function FirmAuditLogPage() {
         } finally {
             setIsLoading(false);
         }
+    }, [activeFirm, token]);
+
+    useEffect(() => {
+        if (!token || !activeFirm) return;
+        const run = async () => {
+            await loadLogs();
+        };
+        run();
+    }, [token, activeFirm, loadLogs]);
+
+    const fetchLogs = () => {
+        setIsLoading(true);
+        loadLogs();
     };
 
     const filteredLogs = logs.filter((log) => {
@@ -100,9 +106,9 @@ export default function FirmAuditLogPage() {
             <div className="p-6">
                 <Card>
                     <CardContent className="p-8 text-center">
-                        <Shield className="h-12 w-12 mx-auto text-gray-400 mb-4" />
-                        <h2 className="text-lg font-semibold mb-2">No Firm Selected</h2>
-                        <p className="text-gray-500">Select a firm to view audit logs.</p>
+                        <Shield className="h-12 w-12 mx-auto text-muted-foreground mb-4" aria-hidden="true" />
+                        <h2 className="text-lg font-semibold mb-2">No firm selected</h2>
+                        <p className="text-muted-foreground">Choose a firm from the header to view its audit log.</p>
                     </CardContent>
                 </Card>
             </div>
@@ -114,22 +120,22 @@ export default function FirmAuditLogPage() {
             {/* Header */}
             <div className="flex items-center justify-between mb-6">
                 <div>
-                    <div className="flex items-center gap-2 text-sm text-gray-500 mb-2">
-                        <Link href="/professional/firm" className="hover:text-gray-700 flex items-center gap-1">
-                            <ArrowLeft className="h-4 w-4" />
-                            Firm Settings
+                    <div className="flex items-center gap-2 text-sm text-muted-foreground mb-2">
+                        <Link href="/professional/firm" className="hover:text-foreground flex items-center gap-1 min-h-11">
+                            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+                            Firm settings
                         </Link>
                     </div>
                     <h1 className="text-2xl font-bold flex items-center gap-2">
-                        <Shield className="h-6 w-6" />
-                        Compliance Audit Log
+                        <Shield className="h-6 w-6" aria-hidden="true" />
+                        Compliance audit log
                     </h1>
-                    <p className="text-gray-500 mt-1">
-                        Track all administrative actions and changes within your firm
+                    <p className="text-muted-foreground mt-1">
+                        Administrative actions and changes recorded for your firm.
                     </p>
                 </div>
                 <Button variant="outline" onClick={fetchLogs} disabled={isLoading}>
-                    Refresh
+                    Refresh audit log
                 </Button>
             </div>
 
@@ -137,23 +143,25 @@ export default function FirmAuditLogPage() {
             <Card className="mb-6">
                 <CardContent className="p-4 flex gap-4">
                     <div className="relative flex-1">
-                        <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-gray-500" />
+                        <label htmlFor="audit-search" className="sr-only">Search audit log</label>
+                        <Search className="absolute left-2.5 top-3.5 h-4 w-4 text-muted-foreground" aria-hidden="true" />
                         <Input
-                            placeholder="Search by description or user..."
+                            id="audit-search"
+                            placeholder="Search by description or user"
                             className="pl-9"
                             value={searchTerm}
                             onChange={(e) => setSearchTerm(e.target.value)}
                         />
                     </div>
                     <Select value={eventTypeFilter} onValueChange={setEventTypeFilter}>
-                        <SelectTrigger className="w-[200px]">
+                        <SelectTrigger className="w-[200px]" aria-label="Filter by event type">
                             <div className="flex items-center gap-2">
-                                <Filter className="h-4 w-4" />
+                                <Filter className="h-4 w-4" aria-hidden="true" />
                                 <SelectValue placeholder="Filter by event" />
                             </div>
                         </SelectTrigger>
                         <SelectContent>
-                            <SelectItem value="all">All Events</SelectItem>
+                            <SelectItem value="all">All events</SelectItem>
                             {uniqueEventTypes.map((type) => (
                                 <SelectItem key={type} value={type}>
                                     {EVENT_TYPE_LABELS[type] || type}
@@ -167,22 +175,27 @@ export default function FirmAuditLogPage() {
             {/* Logs Table */}
             <Card>
                 <CardHeader>
-                    <CardTitle>Activity History</CardTitle>
+                    <CardTitle>Activity history</CardTitle>
                     <CardDescription>
-                        Showing {filteredLogs.length} events
+                        Showing {filteredLogs.length} {filteredLogs.length === 1 ? "event" : "events"}
                     </CardDescription>
                 </CardHeader>
                 <CardContent>
                     {isLoading ? (
-                        <div className="space-y-4">
+                        <div className="space-y-4" role="status" aria-live="polite">
+                            <span className="sr-only">Loading audit log…</span>
                             {[1, 2, 3, 4, 5].map((i) => (
-                                <div key={i} className="h-12 bg-gray-100 animate-pulse rounded" />
+                                <div key={i} className="h-12 bg-muted animate-pulse rounded" />
                             ))}
                         </div>
                     ) : filteredLogs.length === 0 ? (
-                        <div className="text-center py-12 text-gray-500">
-                            <FileText className="h-12 w-12 mx-auto mb-4 text-gray-300" />
-                            <p>No audit logs found matching your criteria.</p>
+                        <div className="text-center py-12 text-muted-foreground">
+                            <FileText className="h-12 w-12 mx-auto mb-4 text-muted-foreground" aria-hidden="true" />
+                            <p>
+                                {logs.length === 0
+                                    ? "No audit entries yet. Actions such as inviting members or updating settings will be recorded here."
+                                    : "No audit entries match this search or filter. Clear the search or choose All events."}
+                            </p>
                         </div>
                     ) : (
                         <div className="rounded-md border">
@@ -208,16 +221,16 @@ export default function FirmAuditLogPage() {
                                             </TableCell>
                                             <TableCell>
                                                 <div className="flex items-center gap-2">
-                                                    <User className="h-3 w-3 text-gray-400" />
+                                                    <User className="h-3 w-3 text-muted-foreground" aria-hidden="true" />
                                                     <span className="text-sm">
                                                         {log.actor_name || log.actor_email || "System"}
                                                     </span>
                                                 </div>
                                             </TableCell>
-                                            <TableCell className="text-gray-500 text-sm whitespace-nowrap">
+                                            <TableCell className="text-muted-foreground text-sm whitespace-nowrap">
                                                 <div className="flex items-center gap-2">
-                                                    <Clock className="h-3 w-3" />
-                                                    {format(new Date(log.created_at), "MMM d, h:mm a")}
+                                                    <Clock className="h-3 w-3" aria-hidden="true" />
+                                                    {format(new Date(log.created_at), "MMMM d, yyyy, h:mm a")}
                                                 </div>
                                             </TableCell>
                                         </TableRow>
