@@ -25,6 +25,9 @@ import { useRealtimeKidcoms } from '@/hooks/use-realtime-kidcoms';
 import { TheaterMode } from '@/components/kidcoms/theater-mode';
 import { ArcadeMode } from '@/components/kidcoms/arcade-mode';
 import { WhiteboardMode } from '@/components/kidcoms/whiteboard-mode';
+import { useSupervisedVisit } from '@/hooks/use-supervised-visit';
+import { SupervisionBanner } from '@/components/kidcoms/supervision-banner';
+import type { SupervisionInfo } from '@/lib/api';
 
 interface VideoParticipant {
   odId: string;
@@ -53,6 +56,13 @@ function SessionContent() {
   // Daily.co call object
   const callRef = useRef<DailyCall | null>(null);
   const [isCallJoined, setIsCallJoined] = useState(false);
+  // Supervised visits: present only when this parent's visits are supervised.
+  const [supervision, setSupervision] = useState<SupervisionInfo | null>(null);
+  const sv = useSupervisedVisit({
+    supervision,
+    call: isCallJoined ? callRef.current : null,
+    joined: isCallJoined,
+  });
   const [isJoiningCall, setIsJoiningCall] = useState(false);
 
   // Video/audio state
@@ -242,6 +252,7 @@ function SessionContent() {
         const joinData = await kidcomsAPI.joinSession(sessionId);
         setToken(joinData.token);
         setRoomUrl(joinData.room_url);
+        setSupervision(joinData.supervision ?? null);
       }
 
       const messagesData = await kidcomsAPI.getMessages(sessionId);
@@ -268,6 +279,12 @@ function SessionContent() {
       console.error('Error ending call:', err);
     }
   }
+
+  useEffect(() => {
+    if (sv.state === 'ended' && callRef.current) {
+      void callRef.current.leave();
+    }
+  }, [sv.state]);
 
   const toggleVideo = useCallback(async () => {
     if (callRef.current) {
@@ -336,6 +353,16 @@ function SessionContent() {
     <div className="flex h-screen bg-gray-900">
       {/* Main Video Area */}
       <div className="flex-1 flex flex-col">
+        <SupervisionBanner
+          isSupervised={sv.isSupervised}
+          state={sv.state}
+          consentText={sv.consentText}
+          rules={sv.rules}
+          warning={sv.warning}
+          onDismissWarning={sv.dismissWarning}
+          pauseReason={sv.pauseReason}
+          onAcknowledge={sv.acknowledge}
+        />
         {/* Header - hidden on mobile during call */}
         <header className="bg-gray-800/50 px-4 py-2 flex items-center justify-between md:flex hidden">
           <div className="flex items-center space-x-3">

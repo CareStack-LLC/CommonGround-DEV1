@@ -6490,12 +6490,24 @@ export interface KidComsMessageList {
   has_more: boolean;
 }
 
+export interface SupervisionInfo {
+  session_id: string;
+  status: 'active' | 'paused' | 'ended';
+  consent_text: string;
+  rules: string[];
+  max_duration_minutes: number;
+  audio_chunk_seconds: number;
+  assurance: string;
+}
+
 export interface JoinSessionResponse {
   session_id: string;
   room_url: string;
   token: string;
   participant_name: string;
   participant_type: string;
+  /** Present only for a parent whose visits are supervised. */
+  supervision?: SupervisionInfo | null;
 }
 
 export interface ChildSessionCreate {

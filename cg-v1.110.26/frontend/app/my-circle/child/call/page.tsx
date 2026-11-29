@@ -71,6 +71,9 @@ function ChildCallContent() {
   const callRef = useRef<DailyCall | null>(null);
   const callCreatedRef = useRef(false);
   const [isCallJoined, setIsCallJoined] = useState(false);
+  // Supervised visit: the server can pause the visit (a calm break screen for
+  // the child) or end it. Warnings to the parent never reach the child.
+  const [supervisionBreak, setSupervisionBreak] = useState<string | null>(null);
   const [isJoiningCall, setIsJoiningCall] = useState(false);
 
   // Video/audio state
@@ -453,8 +456,37 @@ function ChildCallContent() {
   const localParticipant = participantList.find((p) => p.isLocal);
   const remoteParticipants = participantList.filter((p) => !p.isLocal);
 
+
+  useEffect(() => {
+    const call = callRef.current;
+    if (!call || !isCallJoined) return;
+    const onMessage = (ev: { data?: any }) => {
+      const msg = ev?.data;
+      if (!msg || msg.type !== 'supervision') return;
+      if (msg.action === 'pause') setSupervisionBreak(msg.child_text || "Let's take a short break.");
+      if (msg.action === 'resume') setSupervisionBreak(null);
+      if (msg.action === 'end') {
+        setSupervisionBreak(null);
+        void call.leave();
+      }
+    };
+    call.on('app-message', onMessage);
+    return () => {
+      call.off('app-message', onMessage);
+    };
+  }, [isCallJoined]);
+
   return (
     <div className="flex h-screen bg-cg-ink">
+      {/* Supervised visit break screen (child-facing, calm) */}
+      {supervisionBreak && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-cg-ink/90 p-6">
+          <div role="status" aria-live="polite" className="max-w-sm rounded-2xl bg-white p-8 text-center text-cg-ink">
+            <p className="text-2xl font-semibold">Short break</p>
+            <p className="mt-3 text-lg">{supervisionBreak}</p>
+          </div>
+        </div>
+      )}
       {/* ARIA Warning Overlay */}
       {ariaWarning && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm">

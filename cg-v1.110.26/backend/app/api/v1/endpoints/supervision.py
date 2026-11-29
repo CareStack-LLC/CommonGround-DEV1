@@ -190,8 +190,13 @@ async def relay_audio(
     data = await audio.read(MAX_CHUNK_BYTES + 1)
     if len(data) > MAX_CHUNK_BYTES:
         raise HTTPException(status_code=413, detail="Audio chunk too large")
-    fmt = "mp4" if "mp4" in (audio.content_type or "") else "webm"
-    text, _conf = await whisper_service.transcribe_audio(data, audio_format=fmt)
+    if len(data) < 1024:
+        # Heartbeat while the parent's mic is muted: nothing to transcribe,
+        # but it proves the relay is alive (muted speech can't reach the child).
+        text = ""
+    else:
+        fmt = "mp4" if "mp4" in (audio.content_type or "") else "webm"
+        text, _conf = await whisper_service.transcribe_audio(data, audio_format=fmt)
     result = await svc.process_transcript(db, sup, profile, text or "")
     await db.commit()
     return {**result, "status": sup.status, "strikes": sup.strikes}
