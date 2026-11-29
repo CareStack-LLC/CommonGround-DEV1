@@ -101,7 +101,12 @@ async def create_asset_from_url(
     """
     token_id, token_secret = _auth()
     body: dict[str, Any] = {
-        "inputs": [{"url": source_url}],
+        # Auto-generated English captions (WCAG 1.2.2); MuxPlayer shows
+        # the text track automatically.
+        "inputs": [{
+            "url": source_url,
+            "generated_subtitles": [{"language_code": "en", "name": "English (generated)"}],
+        }],
         "playback_policies": [playback_policy],
         "video_quality": video_quality,
     }
