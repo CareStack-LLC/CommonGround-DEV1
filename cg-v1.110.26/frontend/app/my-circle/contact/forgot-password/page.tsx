@@ -2,7 +2,8 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { ArrowLeft, Loader2, Mail, CheckCircle2 } from 'lucide-react';
+import { ArrowLeft, Loader2, Mail, CheckCircle2, AlertCircle } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
 
@@ -27,110 +28,111 @@ export default function CircleForgotPasswordPage() {
         setStatus('sent');
       } else {
         const body = await res.json().catch(() => ({}));
-        setMessage(body?.detail || 'We could not send the email. Try again in a few minutes.');
+        setMessage(body?.detail || "We couldn't send the email. Try again in a few minutes.");
         setStatus('error');
       }
     } catch {
-      setMessage('Connection problem. Please try again.');
+      setMessage("We couldn't reach CommonGround. Check your connection and try again.");
       setStatus('error');
     }
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-[#E8F4F8] via-white to-border">
+    <main className="min-h-screen flex items-center justify-center p-4 bg-background">
       <div className="w-full max-w-md">
         <Link
           href="/my-circle/contact"
-          className="inline-flex items-center gap-2 text-sm font-semibold text-slate-600 hover:text-slate-900 mb-6 transition"
+          className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-muted-foreground hover:text-foreground mb-4 transition-colors"
         >
-          <ArrowLeft className="w-4 h-4" />
+          <ArrowLeft className="w-4 h-4" aria-hidden="true" />
           Back to sign in
         </Link>
 
-        <div className="bg-white rounded-3xl shadow-2xl border-2 border-slate-200 overflow-hidden">
-          <div className="bg-gradient-to-br from-cg-sage to-cg-slate text-white p-6">
+        <div className="bg-card rounded-2xl border border-border overflow-hidden">
+          <div className="bg-cg-sage-subtle border-b border-border p-6">
             <div className="flex items-center gap-3 mb-2">
-              <div className="p-2 bg-white/20 rounded-xl">
-                <Mail className="w-6 h-6" />
-              </div>
-              <h1 className="text-2xl font-bold" style={{ fontFamily: 'var(--font-serif)' }}>
+              <Mail className="w-6 h-6 text-cg-sage" aria-hidden="true" />
+              <h1 className="text-2xl font-bold text-foreground" style={{ fontFamily: 'var(--font-serif)' }}>
                 Forgot your password?
               </h1>
             </div>
-            <p className="text-white/90 text-sm leading-relaxed">
-              Enter the email you used to join your child's circle and we'll send a reset link.
+            <p className="text-muted-foreground text-sm leading-relaxed">
+              Enter the email you used to join your child&apos;s Circle and we&apos;ll send a reset link.
             </p>
           </div>
 
           <div className="p-6">
             {status === 'sent' ? (
-              <div className="text-center space-y-3 py-4">
-                <div className="inline-flex w-14 h-14 items-center justify-center rounded-full bg-emerald-50">
-                  <CheckCircle2 className="w-8 h-8 text-emerald-600" />
+              <div role="status" className="text-center space-y-3 py-4">
+                <div className="inline-flex w-14 h-14 items-center justify-center rounded-full bg-cg-sage-subtle">
+                  <CheckCircle2 className="w-8 h-8 text-cg-sage" aria-hidden="true" />
                 </div>
-                <p className="font-bold text-lg text-slate-900" style={{ fontFamily: 'var(--font-serif)' }}>
+                <p className="font-bold text-lg text-foreground" style={{ fontFamily: 'var(--font-serif)' }}>
                   Check your inbox
                 </p>
-                <p className="text-sm text-slate-600">
-                  If <span className="font-mono text-slate-900">{email}</span> is on file,
-                  you'll have a reset link within a few minutes. The link expires in 30 minutes.
+                <p className="text-sm text-muted-foreground">
+                  If <span className="font-mono text-foreground">{email}</span> is on file,
+                  you&apos;ll have a reset link within a few minutes. The link expires in 30 minutes.
                 </p>
-                <Link
-                  href="/my-circle/contact"
-                  className="inline-block mt-4 px-5 py-2.5 bg-slate-100 hover:bg-slate-200 rounded-xl font-bold text-slate-900 transition"
-                >
-                  Back to sign in
-                </Link>
+                <Button asChild variant="outline" className="mt-4">
+                  <Link href="/my-circle/contact">Back to sign in</Link>
+                </Button>
               </div>
             ) : (
               <form onSubmit={onSubmit} className="space-y-4">
-                <label className="block">
-                  <span className="text-sm font-semibold text-slate-700 mb-1.5 block">
+                <div>
+                  <label htmlFor="circle-forgot-email" className="text-sm font-semibold text-foreground mb-1.5 block">
                     Email address
-                  </span>
-                  <input autoComplete="email"
+                  </label>
+                  <input
+                    id="circle-forgot-email"
+                    autoComplete="email"
                     type="email"
                     required
-                    autoFocus
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     disabled={status === 'working'}
                     placeholder="you@example.com"
-                    className="w-full border-2 border-slate-200 rounded-xl p-3 text-sm focus:border-cg-sage focus:ring-0 outline-none transition"
+                    aria-invalid={status === 'error' ? true : undefined}
+                    aria-describedby={status === 'error' && message ? 'circle-forgot-error' : undefined}
+                    className="w-full min-h-11 border border-border bg-card rounded-xl px-3 py-2.5 text-base text-foreground focus:border-cg-sage focus:ring-2 focus:ring-cg-sage/30 outline-none transition"
                   />
-                </label>
+                </div>
 
                 {status === 'error' && message && (
-                  <p className="text-sm text-rose-600 font-medium">{message}</p>
+                  <p id="circle-forgot-error" role="alert" className="flex items-start gap-2 text-sm text-cg-error font-medium">
+                    <AlertCircle className="w-4 h-4 mt-0.5 shrink-0" aria-hidden="true" />
+                    {message}
+                  </p>
                 )}
 
-                <button
+                <Button
                   type="submit"
+                  size="lg"
                   disabled={status === 'working' || !email.trim()}
-                  className="w-full bg-gradient-to-r from-cg-sage to-cg-slate text-white font-bold py-3.5 rounded-xl shadow-lg hover:shadow-xl transition disabled:opacity-50 flex items-center justify-center gap-2"
-                  style={{ fontFamily: 'var(--font-serif)' }}
+                  className="w-full"
                 >
                   {status === 'working' ? (
                     <>
-                      <Loader2 className="w-5 h-5 animate-spin" />
-                      Sending…
+                      <Loader2 className="w-5 h-5 animate-spin" aria-hidden="true" />
+                      Sending reset link…
                     </>
                   ) : (
                     'Send reset link'
                   )}
-                </button>
+                </Button>
               </form>
             )}
           </div>
         </div>
 
-        <p className="text-center text-xs text-slate-500 mt-6">
+        <p className="text-center text-sm text-muted-foreground mt-6">
           Need help? Email{' '}
-          <a href="mailto:support@commonground.family" className="font-semibold text-slate-700 hover:text-slate-900">
+          <a href="mailto:support@commonground.family" className="inline-flex min-h-11 items-center font-semibold text-cg-sage underline hover:text-cg-sage-dark">
             support@commonground.family
           </a>
         </p>
       </div>
-    </div>
+    </main>
   );
 }

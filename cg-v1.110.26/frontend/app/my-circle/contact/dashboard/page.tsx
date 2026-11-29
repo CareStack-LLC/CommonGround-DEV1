@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   Video,
@@ -14,7 +14,6 @@ import {
   Calendar,
   Shield,
   ChevronRight,
-  X,
   Sparkles,
   Star,
   Lock,
@@ -26,6 +25,9 @@ import {
   Camera,
   Pencil,
   Check,
+  X,
+  UserRound,
+  AlertCircle,
 } from 'lucide-react';
 import {
   myCircleAPI,
@@ -36,6 +38,14 @@ import {
   ContactSideThreadInfo,
 } from '@/lib/api';
 import IncomingCallAlert from '@/components/my-circle/incoming-call-alert';
+import { Button } from '@/components/ui/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import { cn } from '@/lib/utils';
 import { DARK_MODE_ENABLED } from '@/lib/theme';
 
@@ -52,10 +62,11 @@ function CommonGroundLogo({ size = 48 }: { size?: number }) {
       width={size}
       height={size}
       className="flex-shrink-0"
+      aria-hidden="true"
     >
       <defs>
         <linearGradient id="cg-dash-bg" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="#E8F4F8" />
+          <stop offset="0%" stopColor="var(--cg-slate-subtle)" />
           <stop offset="100%" stopColor="var(--border)" />
         </linearGradient>
         <linearGradient id="cg-dash-pa" x1="0" y1="0" x2="1" y2="1">
@@ -88,40 +99,43 @@ function CommonGroundLogo({ size = 48 }: { size?: number }) {
    ============================================================================= */
 type ThemePreference = 'light' | 'dark' | 'system';
 
-function CircleThemeToggle() {
-  const [preference, setPreference] = useState<ThemePreference>('system');
-
-  useEffect(() => {
-    const stored = localStorage.getItem('cg_theme_preference') as ThemePreference | null;
-    if (stored) {
-      setPreference(stored);
-      applyTheme(stored);
-    } else {
-      applyTheme('system');
-    }
-  }, []);
-
-  function applyTheme(pref: ThemePreference) {
-    const root = document.documentElement;
-    if (!DARK_MODE_ENABLED) {
-      root.classList.remove('dark');
-      return;
-    }
-    if (pref === 'dark') {
-      root.classList.add('dark');
-    } else if (pref === 'light') {
-      root.classList.remove('dark');
-    } else {
-      const systemDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-      if (systemDark) root.classList.add('dark');
-      else root.classList.remove('dark');
-    }
+function readThemePreference(): ThemePreference {
+  try {
+    if (typeof localStorage === 'undefined') return 'system';
+    return (localStorage.getItem('cg_theme_preference') as ThemePreference | null) || 'system';
+  } catch {
+    return 'system';
   }
+}
+
+function applyTheme(pref: ThemePreference) {
+  const root = document.documentElement;
+  if (!DARK_MODE_ENABLED) {
+    root.classList.remove('dark');
+    return;
+  }
+  if (pref === 'dark') {
+    root.classList.add('dark');
+  } else if (pref === 'light') {
+    root.classList.remove('dark');
+  } else {
+    const systemDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+    if (systemDark) root.classList.add('dark');
+    else root.classList.remove('dark');
+  }
+}
+
+function CircleThemeToggle() {
+  const [preference, setPreference] = useState<ThemePreference>(readThemePreference);
+
+  // Sync the preference to the document (an external system).
+  useEffect(() => {
+    applyTheme(preference);
+  }, [preference]);
 
   function setTheme(pref: ThemePreference) {
     setPreference(pref);
     localStorage.setItem('cg_theme_preference', pref);
-    applyTheme(pref);
   }
 
   const options: { value: ThemePreference; icon: typeof Sun; label: string }[] = [
@@ -131,20 +145,22 @@ function CircleThemeToggle() {
   ];
 
   return (
-    <div className="flex items-center gap-1 p-1 bg-muted rounded-lg">
+    <div role="group" aria-label="Colour theme" className="flex items-center gap-1 p-1 bg-muted rounded-lg">
       {options.map(({ value, icon: Icon, label }) => (
         <button
           key={value}
+          type="button"
           onClick={() => setTheme(value)}
+          aria-pressed={preference === value}
+          aria-label={`${label} theme`}
           className={cn(
-            'flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-medium transition-all duration-200',
+            'flex items-center justify-center gap-1.5 min-h-11 min-w-11 px-2.5 rounded-md text-sm font-medium transition-colors',
             preference === value
-              ? 'bg-card text-foreground shadow-sm'
+              ? 'bg-card text-foreground border border-border'
               : 'text-muted-foreground hover:text-foreground'
           )}
-          title={label}
         >
-          <Icon className="w-3.5 h-3.5" />
+          <Icon className="w-4 h-4" aria-hidden="true" />
           <span className="hidden sm:inline">{label}</span>
         </button>
       ))}
@@ -209,21 +225,6 @@ function saveContactProfile(profile: ContactProfile) {
   localStorage.setItem(PROFILE_KEY, JSON.stringify(profile));
 }
 
-const CHILD_AVATARS: Record<string, string> = {
-  lion: '\u{1F981}',
-  panda: '\u{1F43C}',
-  unicorn: '\u{1F984}',
-  bear: '\u{1F43B}',
-  cat: '\u{1F431}',
-  dog: '\u{1F436}',
-  rabbit: '\u{1F430}',
-  fox: '\u{1F98A}',
-  koala: '\u{1F428}',
-  penguin: '\u{1F427}',
-  monkey: '\u{1F435}',
-  dragon: '\u{1F409}',
-};
-
 const ENCOURAGING_MESSAGES = [
   "Your voice brings comfort and joy",
   "Every call creates lasting memories",
@@ -231,6 +232,10 @@ const ENCOURAGING_MESSAGES = [
   "Your connection matters more than you know",
   "Being present is the greatest gift",
 ];
+
+function ChildAvatarFallback({ className }: { className?: string }) {
+  return <UserRound className={cn('text-cg-sage', className)} aria-hidden="true" />;
+}
 
 export default function CircleContactDashboardPage() {
   const router = useRouter();
@@ -245,15 +250,16 @@ export default function CircleContactDashboardPage() {
     ENCOURAGING_MESSAGES[Math.floor(Math.random() * ENCOURAGING_MESSAGES.length)]
   );
 
-  // Contact editing state (for children)
-  const [overrides, setOverridesState] = useState<Record<string, ChildOverride>>({});
+  // Contact editing state (for children). Initialised lazily from
+  // localStorage instead of in an effect.
+  const [overrides, setOverridesState] = useState<Record<string, ChildOverride>>(getOverrides);
   const [editChild, setEditChild] = useState<ChildWithPermissions | null>(null);
   const [editName, setEditName] = useState('');
   const [editPhoto, setEditPhoto] = useState<string | undefined>(undefined);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Own profile editing state
-  const [contactProfile, setContactProfile] = useState<ContactProfile>({});
+  const [contactProfile, setContactProfile] = useState<ContactProfile>(getContactProfile);
   const [showProfileEdit, setShowProfileEdit] = useState(false);
   const [profileEditName, setProfileEditName] = useState('');
   const [profileEditPhoto, setProfileEditPhoto] = useState<string | undefined>(undefined);
@@ -263,34 +269,10 @@ export default function CircleContactDashboardPage() {
   const [parentThread, setParentThread] = useState<ContactSideThreadInfo | null>(null);
   const [parentThreadUnread, setParentThreadUnread] = useState(0);
 
-  // Poll for incoming calls
-  const checkIncomingCalls = useCallback(async () => {
-    try {
-      const calls = await myCircleAPI.getIncomingCallsForCircle();
-      if (calls.items.length > 0) {
-        setIncomingCall(calls.items[0]);
-      } else {
-        setIncomingCall(null);
-      }
-    } catch (err) {
-      console.debug('Incoming call check failed:', err);
-    }
-  }, []);
-
+  // Load the signed-in contact and their children. All state updates happen
+  // after an await so nothing is set synchronously in the effect body.
   useEffect(() => {
-    loadUserData();
-    setOverridesState(getOverrides());
-    setContactProfile(getContactProfile());
-  }, []);
-
-  useEffect(() => {
-    if (!userData) return;
-    checkIncomingCalls();
-    const interval = setInterval(checkIncomingCalls, 3000);
-    return () => clearInterval(interval);
-  }, [userData, checkIncomingCalls]);
-
-  async function loadUserData() {
+    let user: CircleUserData;
     try {
       const token = localStorage.getItem('circle_token');
       const userStr = localStorage.getItem('circle_user');
@@ -300,7 +282,7 @@ export default function CircleContactDashboardPage() {
         return;
       }
 
-      const user = JSON.parse(userStr) as CircleUserData;
+      user = JSON.parse(userStr) as CircleUserData;
 
       const loginData = localStorage.getItem('circle_login_data');
       if (loginData) {
@@ -310,55 +292,69 @@ export default function CircleContactDashboardPage() {
           return;
         }
       }
-
-      setUserData(user);
-      await loadChildrenWithPermissions();
     } catch (err) {
       console.error('Error loading user data:', err);
       router.push('/my-circle/contact');
+      return;
     }
-  }
 
-  async function loadChildrenWithPermissions() {
-    try {
-      setIsLoading(true);
-      const permissionList = await myCircleAPI.getMyPermissions();
-      const childrenData: ChildWithPermissions[] = permissionList.items.map((perm) => ({
-        child_id: perm.child_id,
-        child_name: perm.child_name || `Child ${perm.child_id.slice(0, 4)}`,
-        avatar_id: undefined,
-        permissions: perm,
-      }));
-      setChildren(childrenData);
-
-      // Load parent-thread info for the "Message parent" card. Failures
-      // are non-fatal — the card just won't render the badge.
+    (async () => {
       try {
-        const thread = await circleParentMessagesAPI.getThreadAsContact({
-          limit: 1,
-        });
-        setParentThread(thread.info);
-        setParentThreadUnread(thread.unread_count);
-      } catch {
-        setParentThread(null);
+        const permissionList = await myCircleAPI.getMyPermissions();
+        const childrenData: ChildWithPermissions[] = permissionList.items.map((perm) => ({
+          child_id: perm.child_id,
+          child_name: perm.child_name || `Child ${perm.child_id.slice(0, 4)}`,
+          avatar_id: undefined,
+          permissions: perm,
+        }));
+        setChildren(childrenData);
+
+        // Load parent-thread info for the "Message parent" card. Failures
+        // are non-fatal — the card just won't render the badge.
+        try {
+          const thread = await circleParentMessagesAPI.getThreadAsContact({
+            limit: 1,
+          });
+          setParentThread(thread.info);
+          setParentThreadUnread(thread.unread_count);
+        } catch {
+          setParentThread(null);
+        }
+      } catch (err) {
+        console.error('Error loading permissions:', err);
+        setError("We couldn't load the children in your Circle. Check your connection and refresh the page.");
+      } finally {
+        setUserData(user);
+        setIsLoading(false);
       }
-    } catch (err) {
-      console.error('Error loading permissions:', err);
-      setError('Failed to load your connections. Please try again.');
-    } finally {
-      setIsLoading(false);
-    }
-  }
+    })();
+  }, [router]);
+
+  // Poll for incoming calls
+  useEffect(() => {
+    if (!userData) return;
+    let cancelled = false;
+    const checkIncomingCalls = async () => {
+      try {
+        const calls = await myCircleAPI.getIncomingCallsForCircle();
+        if (cancelled) return;
+        setIncomingCall(calls.items.length > 0 ? calls.items[0] : null);
+      } catch (err) {
+        console.debug('Incoming call check failed:', err);
+      }
+    };
+    void checkIncomingCalls();
+    const interval = setInterval(checkIncomingCalls, 3000);
+    return () => {
+      cancelled = true;
+      clearInterval(interval);
+    };
+  }, [userData]);
 
   function handleLogout() {
     localStorage.removeItem('circle_token');
     localStorage.removeItem('circle_user');
     router.push('/my-circle/contact');
-  }
-
-  function getChildAvatar(avatarId?: string): string {
-    if (avatarId && CHILD_AVATARS[avatarId]) return CHILD_AVATARS[avatarId];
-    return '\u{1F9D2}';
   }
 
   function getDisplayName(child: ChildWithPermissions): string {
@@ -384,30 +380,30 @@ export default function CircleContactDashboardPage() {
   }
 
   function canCommunicate(permission: CirclePermission): { allowed: boolean; reason?: string } {
-    if (!isAllowedDay(permission)) return { allowed: false, reason: 'Not available on this day' };
-    if (!isWithinAllowedHours(permission)) return { allowed: false, reason: 'Outside allowed hours' };
+    if (!isAllowedDay(permission)) return { allowed: false, reason: "Not available today. Check \"When can I call?\" for the allowed days." };
+    if (!isWithinAllowedHours(permission)) return { allowed: false, reason: "Outside the allowed hours. Check \"When can I call?\" for the times." };
     return { allowed: true };
   }
 
   async function handleStartCall(child: ChildWithPermissions, type: 'video' | 'voice') {
     const canCall = canCommunicate(child.permissions);
     if (!canCall.allowed) {
-      alert(canCall.reason);
+      setError(canCall.reason ?? null);
       return;
     }
 
     if (type === 'video' && !child.permissions.can_video_call) {
-      alert('Video calls are not enabled for this connection');
+      setError("Video calls aren't turned on for you. Ask the parents if you'd like them added.");
       return;
     }
 
     if (type === 'voice' && !child.permissions.can_voice_call) {
-      alert('Voice calls are not enabled for this connection');
+      setError("Voice calls aren't turned on for you. Ask the parents if you'd like them added.");
       return;
     }
 
     if (!userData?.contactId) {
-      setError('User data not loaded properly');
+      setError("We couldn't load your account details. Refresh the page and try again.");
       return;
     }
 
@@ -435,9 +431,10 @@ export default function CircleContactDashboardPage() {
       }));
 
       router.push(`/my-circle/contact/circle-call/${response.session_id}`);
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Error starting call:', err);
-      setError(err?.message || 'Failed to start call. Please try again.');
+      setSelectedChild(null);
+      setError("We couldn't start the call. Check your connection and try again.");
       setIsStartingCall(false);
     }
   }
@@ -545,19 +542,16 @@ export default function CircleContactDashboardPage() {
   // --- Loading State ---
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center">
-        <div className="fixed inset-0 bg-gradient-to-br from-[#E8F4F8] via-background to-border dark:from-cg-ink dark:via-background dark:to-cg-ink -z-10" />
+      <div role="status" className="min-h-screen bg-background flex items-center justify-center">
         <div className="flex flex-col items-center gap-5">
-          <div className="relative">
-            <div className="absolute inset-0 bg-cg-sage/20 rounded-full blur-2xl animate-pulse" />
-            <CommonGroundLogo size={80} />
-          </div>
+          <CommonGroundLogo size={80} />
           <div className="text-center">
-            <p className="text-foreground font-semibold text-lg" style={{ fontFamily: 'var(--font-sans)' }}>
-              Connecting to your circle
+            <p className="text-foreground font-semibold text-lg">
+              Connecting to your Circle
             </p>
-            <p className="text-muted-foreground text-sm mt-1" style={{ fontFamily: 'var(--font-sans)' }}>
-              Loading your connections...
+            <p className="text-muted-foreground text-sm mt-1 flex items-center justify-center gap-2">
+              <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+              Loading the children in your Circle…
             </p>
           </div>
         </div>
@@ -565,11 +559,11 @@ export default function CircleContactDashboardPage() {
     );
   }
 
+  const hour = new Date().getHours();
+  const greeting = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
+
   return (
     <div className="min-h-screen bg-background">
-      {/* Branded Background */}
-      <div className="fixed inset-0 bg-gradient-to-br from-[#E8F4F8]/50 via-background to-border/30 dark:from-cg-ink/80 dark:via-background dark:to-cg-ink/60 -z-10" />
-
       {/* Incoming Call Alert */}
       {incomingCall && (
         <IncomingCallAlert
@@ -582,61 +576,61 @@ export default function CircleContactDashboardPage() {
       )}
 
       {/* Header */}
-      <header className="bg-card/80 backdrop-blur-xl border-b border-border sticky top-0 z-40">
+      <header className="bg-card border-b border-border sticky top-0 z-40">
         <div className="max-w-4xl mx-auto px-4 py-3">
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-2">
             {/* Logo & Brand */}
             <div className="flex items-center gap-3">
               <CommonGroundLogo size={40} />
               <div>
-                <h1 className="text-lg font-bold text-foreground leading-tight" style={{ fontFamily: 'var(--font-sans)' }}>
+                <p className="text-lg font-bold text-foreground leading-tight">
                   Common<span className="text-cg-sage">Ground</span>
-                </h1>
-                <p className="text-xs text-cg-slate dark:text-cg-slate-light font-medium" style={{ fontFamily: 'var(--font-sans)' }}>
-                  My Circle
+                </p>
+                <p className="text-sm text-cg-slate font-medium">
+                  Circle
                 </p>
               </div>
             </div>
 
             {/* Actions */}
-            <div className="flex items-center gap-2.5">
+            <div className="flex items-center gap-1.5 sm:gap-2.5">
               <CircleThemeToggle />
               {/* Profile avatar — tap to edit */}
               <button
+                type="button"
                 onClick={openProfileEdit}
-                className="relative group/profile flex-shrink-0"
+                className="relative group/profile flex-shrink-0 w-11 h-11 flex items-center justify-center"
                 aria-label="Edit your profile"
-                title="Edit your profile"
               >
-                <div className="w-9 h-9 rounded-full bg-gradient-to-br from-cg-sage to-cg-slate flex items-center justify-center text-white text-sm font-bold overflow-hidden shadow-sm ring-2 ring-transparent group-hover/profile:ring-cg-sage/40 transition-all">
+                <div className="w-9 h-9 rounded-full bg-cg-sage flex items-center justify-center text-white text-sm font-bold overflow-hidden ring-2 ring-transparent group-hover/profile:ring-cg-sage-tint transition-colors">
                   {contactProfile.photoDataUrl ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={contactProfile.photoDataUrl} alt={getContactDisplayName()} className="w-full h-full object-cover" />
+                    // eslint-disable-next-line @next/next/no-img-element -- local data: URL chosen by the user
+                    <img src={contactProfile.photoDataUrl} alt="" className="w-full h-full object-cover" />
                   ) : (
-                    getContactDisplayName().charAt(0).toUpperCase()
+                    <span aria-hidden="true">{getContactDisplayName().charAt(0).toUpperCase()}</span>
                   )}
                 </div>
-                <div className="absolute -bottom-0.5 -right-0.5 w-4 h-4 rounded-full bg-cg-sage flex items-center justify-center border-2 border-card">
-                  <Pencil className="w-2 h-2 text-white" />
+                <div className="absolute bottom-0.5 right-0.5 w-4 h-4 rounded-full bg-cg-sage flex items-center justify-center border-2 border-card">
+                  <Pencil className="w-2.5 h-2.5 text-white" aria-hidden="true" />
                 </div>
               </button>
               <button
+                type="button"
                 onClick={() => router.push('/my-circle/contact/schedule')}
-                className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-cg-slate hover:text-cg-sage rounded-lg hover:bg-cg-sage/5 transition-colors"
-                style={{ fontFamily: 'var(--font-sans)' }}
-                aria-label="See when you can call"
-                title="When can I call?"
+                className="flex items-center gap-1.5 min-h-11 min-w-11 justify-center px-3 text-sm font-medium text-cg-slate hover:text-cg-sage-dark rounded-lg hover:bg-cg-sage-subtle transition-colors"
+                aria-label="When can I call?"
               >
-                <Calendar className="h-3.5 w-3.5" />
+                <Calendar className="h-4 w-4" aria-hidden="true" />
                 <span className="hidden sm:inline">When can I call?</span>
               </button>
               <button
+                type="button"
                 onClick={handleLogout}
-                className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-muted-foreground hover:text-foreground rounded-lg hover:bg-muted transition-colors"
-                style={{ fontFamily: 'var(--font-sans)' }}
+                className="flex items-center gap-1.5 min-h-11 min-w-11 justify-center px-3 text-sm font-medium text-muted-foreground hover:text-foreground rounded-lg hover:bg-muted transition-colors"
+                aria-label="Sign out"
               >
-                <LogOut className="h-3.5 w-3.5" />
-                <span className="hidden sm:inline">Sign Out</span>
+                <LogOut className="h-4 w-4" aria-hidden="true" />
+                <span className="hidden sm:inline">Sign out</span>
               </button>
             </div>
           </div>
@@ -645,26 +639,27 @@ export default function CircleContactDashboardPage() {
 
       {/* Main Content */}
       <main className="max-w-4xl mx-auto px-4 py-8">
-        {/* Greeting Card — matches parent dashboard style */}
-        <div className="mb-8 relative overflow-hidden bg-gradient-to-br from-cg-sage/5 to-cg-sage/10 dark:from-cg-sage/10 dark:to-cg-slate/10 rounded-2xl p-6 border border-cg-sage/10">
+        {/* Greeting Card */}
+        <div className="mb-8 relative overflow-hidden bg-cg-sage-subtle rounded-2xl p-6 border border-border">
           <div className="relative z-10 flex items-center gap-4">
             {/* Profile photo in greeting */}
             {contactProfile.photoDataUrl && (
-              <button onClick={openProfileEdit} className="flex-shrink-0 group/greet">
-                <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl overflow-hidden shadow-lg ring-2 ring-white/50 dark:ring-white/20 group-hover/greet:ring-cg-sage/60 transition-all">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={contactProfile.photoDataUrl} alt={getContactDisplayName()} className="w-full h-full object-cover" />
+              <button
+                type="button"
+                onClick={openProfileEdit}
+                className="flex-shrink-0 group/greet"
+                aria-label="Edit your profile photo"
+              >
+                <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl overflow-hidden ring-2 ring-card group-hover/greet:ring-cg-sage-tint transition-colors">
+                  {/* eslint-disable-next-line @next/next/no-img-element -- local data: URL chosen by the user */}
+                  <img src={contactProfile.photoDataUrl} alt="" className="w-full h-full object-cover" />
                 </div>
               </button>
             )}
-            <div>
-              <h1 className="text-2xl sm:text-3xl font-semibold text-foreground" style={{ fontFamily: 'var(--font-serif)' }}>
-                {new Date().getHours() < 12 ? 'Good Morning' : new Date().getHours() < 17 ? 'Good Afternoon' : 'Good Evening'},
-              </h1>
-              <h2 className="text-2xl sm:text-3xl font-semibold text-cg-sage" style={{ fontFamily: 'var(--font-serif)' }}>
-                {getContactDisplayName()}
-              </h2>
-            </div>
+            <h1 className="text-2xl sm:text-3xl font-semibold text-foreground" style={{ fontFamily: 'var(--font-serif)' }}>
+              {greeting},
+              <span className="block text-cg-sage">{getContactDisplayName()}</span>
+            </h1>
           </div>
           {/* Calming nature illustration — same as parent dashboard */}
           <svg className="absolute right-2 bottom-0 w-32 h-32 sm:w-40 sm:h-40 opacity-15" viewBox="0 0 200 200" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -678,11 +673,17 @@ export default function CircleContactDashboardPage() {
 
         {/* Error Message */}
         {error && (
-          <div role="alert" className="mb-6 bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-800 rounded-2xl p-4 flex items-center gap-3">
-            <div className="w-8 h-8 rounded-full bg-red-100 dark:bg-red-900/50 flex items-center justify-center flex-shrink-0">
-              <X className="h-4 w-4 text-red-600 dark:text-red-400" />
-            </div>
-            <p className="text-red-600 dark:text-red-400 font-medium text-sm" style={{ fontFamily: 'var(--font-sans)' }}>{error}</p>
+          <div role="alert" className="mb-6 bg-cg-error-subtle border border-cg-error/30 rounded-2xl p-4 flex items-center gap-3">
+            <AlertCircle className="h-5 w-5 text-cg-error flex-shrink-0" aria-hidden="true" />
+            <p className="flex-1 text-cg-error-deep font-medium text-sm">{error}</p>
+            <button
+              type="button"
+              onClick={() => setError(null)}
+              className="w-11 h-11 flex items-center justify-center rounded-lg text-cg-error-deep hover:bg-card transition-colors"
+              aria-label="Dismiss message"
+            >
+              <X className="h-4 w-4" aria-hidden="true" />
+            </button>
           </div>
         )}
 
@@ -690,45 +691,39 @@ export default function CircleContactDashboardPage() {
         {parentThread && (
           <div className="mb-6">
             <button
+              type="button"
               onClick={() => router.push('/my-circle/contact/chat')}
               disabled={!parentThread.is_active || !parentThread.is_verified}
               className={cn(
-                'w-full bg-card rounded-2xl border border-border p-5 text-left transition-all',
-                'hover:border-cg-sage/40 hover:shadow-lg hover:shadow-cg-sage/5',
+                'w-full bg-card rounded-2xl border border-border p-5 text-left transition-colors',
+                'hover:border-cg-sage',
                 (!parentThread.is_active || !parentThread.is_verified) &&
-                  'opacity-60 cursor-not-allowed hover:border-border hover:shadow-none'
+                  'opacity-60 cursor-not-allowed hover:border-border'
               )}
             >
               <div className="flex items-center gap-4">
-                <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-cg-sage/20 to-cg-slate/20 dark:from-cg-sage/30 dark:to-cg-slate/30 flex items-center justify-center flex-shrink-0">
-                  <MessageCircle className="h-6 w-6 text-cg-sage" />
-                </div>
+                <MessageCircle className="h-6 w-6 text-cg-sage flex-shrink-0" aria-hidden="true" />
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2">
-                    <h4
-                      className="font-bold text-foreground truncate"
-                      style={{ fontFamily: 'var(--font-sans)' }}
-                    >
+                    <span className="font-bold text-foreground truncate">
                       Message {parentThread.parent_name}
-                    </h4>
+                    </span>
                     {parentThreadUnread > 0 && (
-                      <span className="min-w-[20px] h-5 px-1.5 rounded-full bg-cg-sage text-white text-[10px] font-semibold flex items-center justify-center">
+                      <span className="min-w-6 h-6 px-1.5 rounded-full bg-cg-sage text-white text-xs font-semibold flex items-center justify-center">
                         {parentThreadUnread}
+                        <span className="sr-only"> unread</span>
                       </span>
                     )}
                   </div>
-                  <p
-                    className="text-xs text-muted-foreground mt-0.5"
-                    style={{ fontFamily: 'var(--font-sans)' }}
-                  >
+                  <span className="block text-sm text-muted-foreground mt-0.5">
                     {!parentThread.is_active
-                      ? 'This contact is no longer active.'
+                      ? 'This conversation is closed.'
                       : !parentThread.is_verified
-                      ? 'Waiting on verification.'
-                      : 'Coordinate plans directly — ARIA monitored.'}
-                  </p>
+                      ? 'Waiting for the parent to verify you.'
+                      : 'Plan visits and pickups directly. ARIA monitored.'}
+                  </span>
                 </div>
-                <ChevronRight className="h-5 w-5 text-muted-foreground flex-shrink-0" />
+                <ChevronRight className="h-5 w-5 text-muted-foreground flex-shrink-0" aria-hidden="true" />
               </div>
             </button>
           </div>
@@ -737,38 +732,31 @@ export default function CircleContactDashboardPage() {
         {/* Connection Section Header */}
         <div className="mb-5">
           <div className="flex items-center gap-2.5 mb-1.5">
-            <div className="w-8 h-8 rounded-lg bg-cg-sage/10 dark:bg-cg-sage/20 flex items-center justify-center">
-              <HandHeart className="h-4 w-4 text-cg-sage" />
-            </div>
-            <h3 className="text-xl font-bold text-foreground" style={{ fontFamily: 'var(--font-sans)' }}>
-              Your Connections
-            </h3>
+            <HandHeart className="h-5 w-5 text-cg-sage" aria-hidden="true" />
+            <h2 className="text-xl font-bold text-foreground">
+              Your connections
+            </h2>
           </div>
-          <p className="text-sm text-muted-foreground ml-[42px]" style={{ fontFamily: 'var(--font-sans)' }}>
+          <p className="text-sm text-muted-foreground ml-[30px]">
             The children you&apos;re approved to connect with
           </p>
         </div>
 
         {/* Empty State */}
         {children.length === 0 ? (
-          <div className="bg-card rounded-2xl border border-border p-10 text-center shadow-sm">
-            <div className="w-20 h-20 rounded-full bg-gradient-to-br from-[#E8F4F8] to-border dark:from-cg-sage/20 dark:to-cg-slate/20 flex items-center justify-center mx-auto mb-5">
-              <Users className="h-10 w-10 text-cg-sage" />
-            </div>
-            <h3 className="text-xl font-bold text-foreground mb-2" style={{ fontFamily: 'var(--font-sans)' }}>
-              Awaiting Connections
+          <div className="bg-card rounded-2xl border border-border p-10 text-center">
+            <Users className="h-10 w-10 text-cg-sage mx-auto mb-5" aria-hidden="true" />
+            <h3 className="text-xl font-bold text-foreground mb-2">
+              No children in your Circle yet
             </h3>
-            <p className="text-muted-foreground max-w-sm mx-auto" style={{ fontFamily: 'var(--font-sans)' }}>
-              Once a parent adds you to their circle and approves your access,
-              you&apos;ll see the children you can connect with here.
-            </p>
-            <p className="text-sm text-cg-sage dark:text-cg-sage-light mt-4 font-medium" style={{ fontFamily: 'var(--font-sans)' }}>
-              Your patience and presence mean everything.
+            <p className="text-muted-foreground max-w-sm mx-auto">
+              When a parent adds you to their child&apos;s Circle and approves your access,
+              the child shows up here and you can call or message them.
             </p>
           </div>
         ) : (
           /* Children Grid */
-          <div className="grid gap-4 md:grid-cols-2">
+          <ul className="grid gap-4 md:grid-cols-2">
             {children.map((child) => {
               const status = canCommunicate(child.permissions);
               const displayName = getDisplayName(child);
@@ -776,36 +764,32 @@ export default function CircleContactDashboardPage() {
               const permCount = getPermissionCount(child.permissions);
 
               return (
-                <div
+                <li
                   key={child.child_id}
                   className={cn(
-                    'group bg-card rounded-2xl border border-border p-5 cursor-pointer transition-all duration-300',
-                    'hover:border-cg-sage/40 hover:shadow-lg hover:shadow-cg-sage/5',
-                    !status.allowed && 'opacity-60 cursor-not-allowed hover:border-border hover:shadow-none'
+                    'group bg-card rounded-2xl border border-border p-5 transition-colors',
+                    status.allowed && 'hover:border-cg-sage'
                   )}
-                  onClick={() => status.allowed && setSelectedChild(child)}
                 >
                   <div className="flex items-start gap-4">
                     {/* Avatar — tap to edit */}
                     <button
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        openEdit(child);
-                      }}
+                      type="button"
+                      onClick={() => openEdit(child)}
                       className="relative flex-shrink-0 group/avatar"
-                      aria-label={`Edit ${displayName}`}
+                      aria-label={`Change name or photo for ${displayName}`}
                     >
-                      <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-[#E8F4F8] to-cg-amber/20 dark:from-cg-sage/20 dark:to-cg-amber/10 flex items-center justify-center text-4xl shadow-sm overflow-hidden">
+                      <div className="w-16 h-16 rounded-2xl bg-cg-sage-subtle flex items-center justify-center overflow-hidden">
                         {photoUrl ? (
-                          // eslint-disable-next-line @next/next/no-img-element
-                          <img src={photoUrl} alt={displayName} className="w-full h-full object-cover" />
+                          // eslint-disable-next-line @next/next/no-img-element -- local data: URL chosen by the user
+                          <img src={photoUrl} alt="" className="w-full h-full object-cover" />
                         ) : (
-                          getChildAvatar(child.avatar_id)
+                          <ChildAvatarFallback className="w-8 h-8" />
                         )}
                       </div>
                       {/* Edit overlay */}
-                      <div className="absolute inset-0 rounded-2xl bg-black/40 opacity-0 group-hover/avatar:opacity-100 flex items-center justify-center transition-opacity">
-                        <Pencil className="w-4 h-4 text-white" />
+                      <div className="absolute inset-0 rounded-2xl bg-cg-ink/40 opacity-0 group-hover/avatar:opacity-100 group-focus-visible/avatar:opacity-100 flex items-center justify-center transition-opacity">
+                        <Pencil className="w-4 h-4 text-white" aria-hidden="true" />
                       </div>
                       {status.allowed && (
                         <div className="absolute -bottom-1 -right-1 w-5 h-5 bg-cg-sage rounded-full border-2 border-card flex items-center justify-center">
@@ -814,160 +798,168 @@ export default function CircleContactDashboardPage() {
                       )}
                     </button>
 
-                    {/* Info */}
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-2 mb-1.5">
-                        <h3 className="text-lg font-bold text-foreground truncate" style={{ fontFamily: 'var(--font-sans)' }}>
-                          {displayName}
-                        </h3>
-                        <span className={cn(
-                          'px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider rounded-full',
-                          status.allowed
-                            ? 'bg-cg-sage/10 text-cg-sage dark:bg-cg-sage/20 dark:text-cg-sage-light'
-                            : 'bg-muted text-muted-foreground'
-                        )} style={{ fontFamily: "var(--font-mono)" }}>
-                          {status.allowed ? 'Online' : 'Offline'}
-                        </span>
-                      </div>
-
-                      {overrides[child.child_id]?.nickname && (
-                        <p className="text-[10px] text-cg-sage dark:text-cg-sage-light mb-1" style={{ fontFamily: 'var(--font-sans)' }}>
-                          ✏️ Custom name
-                        </p>
+                    {/* Info — opens the connect dialog */}
+                    <button
+                      type="button"
+                      onClick={() => status.allowed && setSelectedChild(child)}
+                      disabled={!status.allowed}
+                      className={cn(
+                        'flex-1 min-w-0 flex items-start gap-2 text-left',
+                        !status.allowed && 'cursor-not-allowed'
                       )}
-
-                      {/* Permission Icons */}
-                      <div className="flex gap-1.5 mb-2.5">
-                        {child.permissions.can_video_call && (
-                          <div className="p-1.5 bg-cg-sage/10 dark:bg-cg-sage/20 rounded-lg" title="Video Calls">
-                            <Video className="h-3.5 w-3.5 text-cg-sage" />
-                          </div>
-                        )}
-                        {child.permissions.can_voice_call && (
-                          <div className="p-1.5 bg-cg-slate/10 dark:bg-cg-slate/20 rounded-lg" title="Voice Calls">
-                            <Phone className="h-3.5 w-3.5 text-cg-slate dark:text-cg-slate-light" />
-                          </div>
-                        )}
-                        {child.permissions.can_chat && (
-                          <div className="p-1.5 bg-cg-amber/10 dark:bg-cg-amber/20 rounded-lg" title="Chat">
-                            <MessageCircle className="h-3.5 w-3.5 text-cg-amber" />
-                          </div>
-                        )}
-                        {child.permissions.can_theater && (
-                          <div className="p-1.5 bg-foreground/10 dark:bg-cg-slate-light/15 rounded-lg" title="Watch Together">
-                            <Film className="h-3.5 w-3.5 text-foreground dark:text-cg-slate-light" />
-                          </div>
-                        )}
-                        <span className="text-[10px] text-muted-foreground self-center ml-1" style={{ fontFamily: "var(--font-mono)" }}>
-                          {permCount} {permCount === 1 ? 'mode' : 'modes'}
-                        </span>
-                      </div>
-
-                      {/* Schedule */}
-                      {(child.permissions.allowed_start_time || (child.permissions.allowed_days && child.permissions.allowed_days.length > 0)) && (
-                        <div className="space-y-1">
-                          {child.permissions.allowed_start_time && (
-                            <div className="flex items-center gap-1.5 text-xs text-muted-foreground" style={{ fontFamily: 'var(--font-sans)' }}>
-                              <Clock className="h-3 w-3" />
-                              <span style={{ fontFamily: "var(--font-mono)" }}>
-                                {formatTime(child.permissions.allowed_start_time)} – {formatTime(child.permissions.allowed_end_time)}
-                              </span>
-                            </div>
-                          )}
-                          {child.permissions.allowed_days && child.permissions.allowed_days.length > 0 && (
-                            <div className="flex items-center gap-1.5 text-xs text-muted-foreground" style={{ fontFamily: 'var(--font-sans)' }}>
-                              <Calendar className="h-3 w-3" />
-                              <span>{formatDays(child.permissions.allowed_days)}</span>
-                            </div>
-                          )}
+                      aria-label={status.allowed ? `Connect with ${displayName}` : `${displayName}: ${status.reason}`}
+                    >
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-2 mb-1.5">
+                          <h3 className="text-lg font-bold text-foreground truncate">
+                            {displayName}
+                          </h3>
+                          <span className={cn(
+                            'px-2 py-0.5 text-xs font-bold rounded-full',
+                            status.allowed
+                              ? 'bg-cg-sage-subtle text-cg-sage-deep'
+                              : 'bg-muted text-muted-foreground'
+                          )}>
+                            {status.allowed ? 'Available now' : 'Not available now'}
+                          </span>
                         </div>
-                      )}
 
-                      {/* Unavailable Reason */}
-                      {!status.allowed && status.reason && (
-                        <p className="mt-2 text-xs text-cg-amber font-medium" style={{ fontFamily: 'var(--font-sans)' }}>
-                          {status.reason}
-                        </p>
-                      )}
-                    </div>
+                        {overrides[child.child_id]?.nickname && (
+                          <p className="text-xs text-cg-sage-deep mb-1 flex items-center gap-1">
+                            <Pencil className="w-3 h-3" aria-hidden="true" />
+                            Custom name
+                          </p>
+                        )}
 
-                    {/* Arrow */}
-                    {status.allowed && (
-                      <ChevronRight className="h-5 w-5 text-muted-foreground group-hover:text-cg-sage transition-colors flex-shrink-0 mt-1" />
-                    )}
+                        {/* Permission Icons */}
+                        <div className="flex flex-wrap gap-1.5 mb-2.5 items-center">
+                          {child.permissions.can_video_call && (
+                            <span className="p-1.5 bg-cg-sage-subtle rounded-lg" title="Video calls">
+                              <Video className="h-4 w-4 text-cg-sage" aria-hidden="true" />
+                              <span className="sr-only">Video calls</span>
+                            </span>
+                          )}
+                          {child.permissions.can_voice_call && (
+                            <span className="p-1.5 bg-cg-slate-subtle rounded-lg" title="Voice calls">
+                              <Phone className="h-4 w-4 text-cg-slate" aria-hidden="true" />
+                              <span className="sr-only">Voice calls</span>
+                            </span>
+                          )}
+                          {child.permissions.can_chat && (
+                            <span className="p-1.5 bg-cg-amber-subtle rounded-lg" title="Chat">
+                              <MessageCircle className="h-4 w-4 text-cg-amber" aria-hidden="true" />
+                              <span className="sr-only">Chat</span>
+                            </span>
+                          )}
+                          {child.permissions.can_theater && (
+                            <span className="p-1.5 bg-muted rounded-lg" title="Watch together">
+                              <Film className="h-4 w-4 text-foreground" aria-hidden="true" />
+                              <span className="sr-only">Watch together</span>
+                            </span>
+                          )}
+                          <span className="text-xs text-muted-foreground ml-1" style={{ fontFamily: 'var(--font-mono)' }}>
+                            {permCount} {permCount === 1 ? 'way' : 'ways'} to connect
+                          </span>
+                        </div>
+
+                        {/* Schedule */}
+                        {(child.permissions.allowed_start_time || (child.permissions.allowed_days && child.permissions.allowed_days.length > 0)) && (
+                          <div className="space-y-1">
+                            {child.permissions.allowed_start_time && (
+                              <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
+                                <Clock className="h-4 w-4" aria-hidden="true" />
+                                <span style={{ fontFamily: 'var(--font-mono)' }}>
+                                  {formatTime(child.permissions.allowed_start_time)} – {formatTime(child.permissions.allowed_end_time)}
+                                </span>
+                              </div>
+                            )}
+                            {child.permissions.allowed_days && child.permissions.allowed_days.length > 0 && (
+                              <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
+                                <Calendar className="h-4 w-4" aria-hidden="true" />
+                                <span>{formatDays(child.permissions.allowed_days)}</span>
+                              </div>
+                            )}
+                          </div>
+                        )}
+
+                        {/* Unavailable Reason */}
+                        {!status.allowed && status.reason && (
+                          <p className="mt-2 text-sm text-cg-amber font-medium">
+                            {status.reason}
+                          </p>
+                        )}
+                      </div>
+
+                      {/* Arrow */}
+                      {status.allowed && (
+                        <ChevronRight className="h-5 w-5 text-muted-foreground group-hover:text-cg-sage transition-colors flex-shrink-0 mt-1" aria-hidden="true" />
+                      )}
+                    </button>
                   </div>
-                </div>
+                </li>
               );
             })}
-          </div>
+          </ul>
         )}
 
         {/* Encouraging Message — moved below connections */}
         <div className="mt-8 mb-8 text-center">
-          <div className="inline-flex items-center gap-2 px-4 py-2 bg-cg-sage/10 dark:bg-cg-sage/20 rounded-full mb-4 border border-cg-sage/20">
-            <Star className="h-4 w-4 text-cg-amber" />
-            <span className="text-sm font-semibold text-cg-slate dark:text-cg-slate-light" style={{ fontFamily: 'var(--font-sans)' }}>
-              You&apos;re Part of Something Special
+          <div className="inline-flex items-center gap-2 px-4 py-2 bg-cg-sage-subtle rounded-full mb-4 border border-border">
+            <Star className="h-4 w-4 text-cg-amber" aria-hidden="true" />
+            <span className="text-sm font-semibold text-cg-slate-dark">
+              You&apos;re part of something special
             </span>
           </div>
-          <h3 className="text-2xl md:text-3xl font-bold text-foreground mb-3 tracking-tight" style={{ fontFamily: 'var(--font-sans)' }}>
-            Thank You for Being Here
-          </h3>
-          <p className="text-muted-foreground max-w-xl mx-auto mb-3 leading-relaxed" style={{ fontFamily: 'var(--font-sans)' }}>
-            You&apos;re part of a trusted circle helping to keep a child grounded in love and connection.
-            In times of change, <span className="text-cg-sage dark:text-cg-sage-light font-medium">you are their constant</span>.
+          <h2 className="text-2xl md:text-3xl font-bold text-foreground mb-3 tracking-tight">
+            Thank you for being here
+          </h2>
+          <p className="text-muted-foreground max-w-xl mx-auto mb-3 leading-relaxed">
+            You&apos;re part of a trusted Circle helping to keep a child grounded in love and connection.
+            In times of change, <span className="text-cg-sage font-medium">you are their constant</span>.
           </p>
-          <p className="text-sm text-cg-sage dark:text-cg-sage-light italic flex items-center justify-center gap-2" style={{ fontFamily: 'var(--font-sans)' }}>
-            <Sparkles className="h-4 w-4" />
+          <p className="text-sm text-cg-sage italic flex items-center justify-center gap-2">
+            <Sparkles className="h-4 w-4" aria-hidden="true" />
             {encouragingMessage}
           </p>
         </div>
 
         {/* Trust & Safety Section */}
         <div className="mt-4 mb-8">
-          <div className="bg-card rounded-2xl p-6 border border-border shadow-sm">
+          <div className="bg-card rounded-2xl p-6 border border-border">
             <div className="flex items-start gap-4">
-              <div className="w-12 h-12 rounded-xl bg-cg-sage/10 dark:bg-cg-sage/20 flex items-center justify-center shadow-sm flex-shrink-0">
-                <Shield className="h-6 w-6 text-cg-sage" />
-              </div>
+              <Shield className="h-6 w-6 text-cg-sage flex-shrink-0 mt-0.5" aria-hidden="true" />
               <div className="flex-1">
-                <h4 className="font-bold text-foreground mb-2" style={{ fontFamily: 'var(--font-sans)' }}>
-                  A Safe Space for Connection
-                </h4>
-                <p className="text-sm text-muted-foreground mb-4 leading-relaxed" style={{ fontFamily: 'var(--font-sans)' }}>
+                <h2 className="font-bold text-foreground mb-2">
+                  A safe space for connection
+                </h2>
+                <p className="text-sm text-muted-foreground mb-4 leading-relaxed">
                   CommonGround creates a protected environment where children can stay connected
                   with the people who matter most.
                 </p>
                 <div className="grid sm:grid-cols-3 gap-4">
                   <div className="flex items-start gap-3">
-                    <div className="w-8 h-8 rounded-lg bg-cg-slate/10 dark:bg-cg-slate/20 flex items-center justify-center flex-shrink-0">
-                      <Eye className="h-4 w-4 text-cg-slate dark:text-cg-slate-light" />
-                    </div>
+                    <Eye className="h-5 w-5 text-cg-slate flex-shrink-0" aria-hidden="true" />
                     <div>
-                      <p className="text-sm font-semibold text-foreground" style={{ fontFamily: 'var(--font-sans)' }}>Monitored</p>
-                      <p className="text-xs text-muted-foreground" style={{ fontFamily: 'var(--font-sans)' }}>
+                      <p className="text-sm font-semibold text-foreground">Monitored</p>
+                      <p className="text-sm text-muted-foreground">
                         Parents are notified of all communications
                       </p>
                     </div>
                   </div>
                   <div className="flex items-start gap-3">
-                    <div className="w-8 h-8 rounded-lg bg-cg-amber/10 dark:bg-cg-amber/20 flex items-center justify-center flex-shrink-0">
-                      <Lock className="h-4 w-4 text-cg-amber" />
-                    </div>
+                    <Lock className="h-5 w-5 text-cg-amber flex-shrink-0" aria-hidden="true" />
                     <div>
-                      <p className="text-sm font-semibold text-foreground" style={{ fontFamily: 'var(--font-sans)' }}>Approved</p>
-                      <p className="text-xs text-muted-foreground" style={{ fontFamily: 'var(--font-sans)' }}>
+                      <p className="text-sm font-semibold text-foreground">Approved</p>
+                      <p className="text-sm text-muted-foreground">
                         Access controlled by parents
                       </p>
                     </div>
                   </div>
                   <div className="flex items-start gap-3">
-                    <div className="w-8 h-8 rounded-lg bg-cg-sage/10 dark:bg-cg-sage/20 flex items-center justify-center flex-shrink-0">
-                      <CommonGroundLogo size={16} />
-                    </div>
+                    <CommonGroundLogo size={20} />
                     <div>
-                      <p className="text-sm font-semibold text-foreground" style={{ fontFamily: 'var(--font-sans)' }}>Child-First</p>
-                      <p className="text-xs text-muted-foreground" style={{ fontFamily: 'var(--font-sans)' }}>
+                      <p className="text-sm font-semibold text-foreground">Child-first</p>
+                      <p className="text-sm text-muted-foreground">
                         Everything revolves around their wellbeing
                       </p>
                     </div>
@@ -980,98 +972,85 @@ export default function CircleContactDashboardPage() {
 
         {/* Footer */}
         <div className="text-center py-6">
-          <p className="text-sm text-muted-foreground mb-1.5" style={{ fontFamily: 'var(--font-sans)' }}>
-            <span className="text-cg-slate dark:text-cg-slate-light font-semibold">&quot;It takes a village to raise a child&quot;</span>
+          <p className="text-sm text-muted-foreground mb-1.5">
+            <span className="text-cg-slate font-semibold">&quot;It takes a village to raise a child&quot;</span>
           </p>
-          <p className="text-xs text-muted-foreground" style={{ fontFamily: 'var(--font-sans)' }}>
+          <p className="text-sm text-muted-foreground">
             Thank you for being part of this child&apos;s village.
-            Your love and consistency help them find their <span className="font-semibold text-cg-sage dark:text-cg-sage-light">common ground</span>.
+            Your love and consistency help them find their <span className="font-semibold text-cg-sage">common ground</span>.
           </p>
         </div>
       </main>
 
-      {/* Call Modal */}
-      {selectedChild && (
-        <div
-          className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 z-50"
-          onClick={() => setSelectedChild(null)}
-        >
-          <div
-            className="bg-card max-w-sm w-full rounded-2xl border border-border shadow-2xl animate-in zoom-in-95 duration-200"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="p-8 text-center">
+      {/* Call Dialog */}
+      <Dialog
+        open={selectedChild !== null}
+        onOpenChange={(open) => {
+          if (!open) setSelectedChild(null);
+        }}
+      >
+        <DialogContent className="max-w-sm">
+          {selectedChild && (
+            <div className="text-center">
               {/* Avatar */}
               <div className="relative inline-block mb-6">
-                <div className="w-28 h-28 rounded-3xl bg-gradient-to-br from-[#E8F4F8] to-cg-amber/20 dark:from-cg-sage/20 dark:to-cg-amber/10 flex items-center justify-center text-7xl mx-auto shadow-lg overflow-hidden">
+                <div className="w-28 h-28 rounded-3xl bg-cg-sage-subtle flex items-center justify-center mx-auto overflow-hidden">
                   {getDisplayPhoto(selectedChild) ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={getDisplayPhoto(selectedChild)!} alt={getDisplayName(selectedChild)} className="w-full h-full object-cover" />
+                    // eslint-disable-next-line @next/next/no-img-element -- local data: URL chosen by the user
+                    <img src={getDisplayPhoto(selectedChild)!} alt="" className="w-full h-full object-cover" />
                   ) : (
-                    getChildAvatar(selectedChild.avatar_id)
+                    <ChildAvatarFallback className="w-14 h-14" />
                   )}
                 </div>
-                <div className="absolute -bottom-2 left-1/2 -translate-x-1/2">
-                  <span className="px-3 py-1 text-[10px] font-bold uppercase tracking-wider rounded-full bg-cg-sage/10 text-cg-sage dark:bg-cg-sage/20 dark:text-cg-sage-light border border-cg-sage/20 shadow-sm" style={{ fontFamily: "var(--font-mono)" }}>
-                    Ready to Connect
+                <div className="absolute -bottom-2 left-1/2 -translate-x-1/2 whitespace-nowrap">
+                  <span className="px-3 py-1 text-xs font-bold rounded-full bg-cg-sage-subtle text-cg-sage-deep border border-cg-sage-tint">
+                    Available now
                   </span>
                 </div>
               </div>
 
-              {/* Name */}
-              <h2 className="text-2xl font-bold text-foreground mb-1" style={{ fontFamily: 'var(--font-sans)' }}>
-                {getDisplayName(selectedChild)}
-              </h2>
-              <p className="text-muted-foreground mb-1 text-sm" style={{ fontFamily: 'var(--font-sans)' }}>
-                is excited to hear from you!
-              </p>
-              <p className="text-sm text-cg-sage dark:text-cg-sage-light mb-6 font-medium" style={{ fontFamily: 'var(--font-sans)' }}>
-                Choose how to connect
-              </p>
+              <DialogHeader className="text-center sm:text-center mb-6">
+                <DialogTitle className="text-2xl font-bold text-foreground">
+                  {getDisplayName(selectedChild)}
+                </DialogTitle>
+                <DialogDescription className="text-sm text-muted-foreground">
+                  Choose how to connect.
+                </DialogDescription>
+              </DialogHeader>
 
               {/* Call Options */}
               <div className="grid grid-cols-2 gap-3 mb-5">
                 {selectedChild.permissions.can_video_call && (
                   <button
+                    type="button"
                     onClick={() => handleStartCall(selectedChild, 'video')}
                     disabled={isStartingCall}
-                    className={cn(
-                      'flex flex-col items-center gap-2.5 p-5 rounded-2xl transition-all duration-200',
-                      'bg-gradient-to-br from-cg-sage/10 to-cg-sage/20 hover:from-cg-sage/20 hover:to-cg-sage/30 active:scale-95',
-                      'dark:from-cg-sage/20 dark:to-cg-sage/10 dark:hover:from-cg-sage/30 dark:hover:to-cg-sage/20',
-                      'border border-cg-sage/20 hover:border-cg-sage/40',
-                      'disabled:opacity-50 disabled:active:scale-100'
-                    )}
+                    className="flex flex-col items-center gap-2.5 p-5 rounded-2xl transition-colors bg-cg-sage-subtle hover:bg-cg-sage-tint border border-cg-sage-tint disabled:opacity-50"
                   >
                     {isStartingCall ? (
-                      <Loader2 className="h-10 w-10 text-cg-sage animate-spin" />
+                      <Loader2 className="h-10 w-10 text-cg-sage animate-spin" aria-hidden="true" />
                     ) : (
-                      <Video className="h-10 w-10 text-cg-sage" />
+                      <Video className="h-10 w-10 text-cg-sage" aria-hidden="true" />
                     )}
-                    <span className="font-bold text-cg-sage dark:text-cg-sage-light text-sm" style={{ fontFamily: 'var(--font-sans)' }}>
-                      Video Call
+                    <span className="font-bold text-cg-sage-deep text-sm">
+                      Start video call
                     </span>
                   </button>
                 )}
                 {selectedChild.permissions.can_voice_call && (
                   <button
+                    type="button"
                     onClick={() => handleStartCall(selectedChild, 'voice')}
                     disabled={isStartingCall}
-                    className={cn(
-                      'flex flex-col items-center gap-2.5 p-5 rounded-2xl transition-all duration-200',
-                      'bg-gradient-to-br from-cg-slate/10 to-cg-slate/20 hover:from-cg-slate/20 hover:to-cg-slate/30 active:scale-95',
-                      'dark:from-cg-slate/20 dark:to-cg-slate/10 dark:hover:from-cg-slate/30 dark:hover:to-cg-slate/20',
-                      'border border-cg-slate/20 hover:border-cg-slate/40',
-                      'disabled:opacity-50 disabled:active:scale-100'
-                    )}
+                    className="flex flex-col items-center gap-2.5 p-5 rounded-2xl transition-colors bg-cg-slate-subtle hover:bg-cg-slate-tint border border-cg-slate-tint disabled:opacity-50"
                   >
                     {isStartingCall ? (
-                      <Loader2 className="h-10 w-10 text-cg-slate dark:text-cg-slate-light animate-spin" />
+                      <Loader2 className="h-10 w-10 text-cg-slate animate-spin" aria-hidden="true" />
                     ) : (
-                      <Phone className="h-10 w-10 text-cg-slate dark:text-cg-slate-light" />
+                      <Phone className="h-10 w-10 text-cg-slate" aria-hidden="true" />
                     )}
-                    <span className="font-bold text-cg-slate dark:text-cg-slate-light text-sm" style={{ fontFamily: 'var(--font-sans)' }}>
-                      Voice Call
+                    <span className="font-bold text-cg-slate-dark text-sm">
+                      Start voice call
                     </span>
                   </button>
                 )}
@@ -1082,258 +1061,236 @@ export default function CircleContactDashboardPage() {
                 <div className="flex justify-center gap-3 mb-5">
                   {selectedChild.permissions.can_chat && (
                     <button
+                      type="button"
                       onClick={() => {
                         setSelectedChild(null);
                         router.push(`/my-circle/contact/chat/${selectedChild.child_id}`);
                       }}
-                      className={cn(
-                        'flex flex-col items-center gap-2 p-4 rounded-2xl transition-all duration-200',
-                        'bg-gradient-to-br from-cg-amber/10 to-cg-amber/20',
-                        'hover:from-cg-amber/20 hover:to-cg-amber/30',
-                        'dark:from-cg-amber/15 dark:to-cg-amber/10',
-                        'dark:hover:from-cg-amber/25 dark:hover:to-cg-amber/15',
-                        'active:scale-95 border border-cg-amber/20 hover:border-cg-amber/40',
-                      )}
+                      className="flex flex-col items-center gap-2 p-4 rounded-2xl transition-colors bg-cg-amber-subtle hover:bg-cg-amber-tint border border-cg-amber-tint"
                     >
-                      <MessageCircle className="h-8 w-8 text-cg-amber" />
-                      <span className="font-bold text-sm text-cg-amber" style={{ fontFamily: 'var(--font-sans)' }}>Chat</span>
+                      <MessageCircle className="h-8 w-8 text-cg-amber" aria-hidden="true" />
+                      <span className="font-bold text-sm text-cg-amber">Open chat</span>
                     </button>
                   )}
                   {selectedChild.permissions.can_theater && (
                     <button
+                      type="button"
                       disabled
-                      className="flex flex-col items-center gap-2 p-4 bg-muted/50 rounded-2xl opacity-50 border border-border"
-                      title="Coming soon!"
+                      className="flex flex-col items-center gap-2 p-4 bg-muted rounded-2xl opacity-60 border border-border"
                     >
-                      <Film className="h-8 w-8 text-muted-foreground" />
-                      <span className="font-bold text-sm text-muted-foreground" style={{ fontFamily: 'var(--font-sans)' }}>Theater</span>
+                      <Film className="h-8 w-8 text-muted-foreground" aria-hidden="true" />
+                      <span className="font-bold text-sm text-muted-foreground">Watch together</span>
+                      <span className="text-xs text-muted-foreground">Coming soon</span>
                     </button>
                   )}
                 </div>
               )}
 
               {/* Cancel */}
-              <button
-                className="w-full py-3 rounded-xl bg-muted hover:bg-muted/80 text-foreground font-semibold text-sm transition-colors"
+              <Button
+                type="button"
+                variant="outline"
+                className="w-full"
                 onClick={() => setSelectedChild(null)}
-                style={{ fontFamily: 'var(--font-sans)' }}
               >
-                Maybe Later
-              </button>
+                Not now
+              </Button>
             </div>
+          )}
+        </DialogContent>
+      </Dialog>
+
+      {/* Edit Contact Dialog */}
+      <Dialog
+        open={editChild !== null}
+        onOpenChange={(open) => {
+          if (!open) setEditChild(null);
+        }}
+      >
+        <DialogContent className="sm:max-w-md">
+          {editChild && (
+            <>
+              <DialogHeader>
+                <DialogTitle className="text-xl font-bold text-foreground">
+                  Customize {editChild.child_name}
+                </DialogTitle>
+                <DialogDescription className="text-sm text-muted-foreground">
+                  Only you can see these changes.
+                </DialogDescription>
+              </DialogHeader>
+
+              {/* Photo picker */}
+              <div className="flex justify-center">
+                <button
+                  type="button"
+                  onClick={() => fileInputRef.current?.click()}
+                  className="relative group"
+                  aria-label="Choose a photo"
+                >
+                  <div className="w-24 h-24 rounded-full overflow-hidden bg-cg-sage-subtle flex items-center justify-center">
+                    {editPhoto ? (
+                      // eslint-disable-next-line @next/next/no-img-element -- local data: URL chosen by the user
+                      <img src={editPhoto} alt="" className="w-full h-full object-cover" />
+                    ) : (
+                      <ChildAvatarFallback className="w-12 h-12" />
+                    )}
+                  </div>
+                  {/* Camera overlay */}
+                  <div className="absolute inset-0 rounded-full bg-cg-ink/40 opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 flex items-center justify-center transition-opacity">
+                    <Camera className="w-8 h-8 text-white" aria-hidden="true" />
+                  </div>
+                  <div className="absolute -bottom-1 -right-1 w-8 h-8 rounded-full bg-cg-sage flex items-center justify-center border-2 border-card">
+                    <Camera className="w-4 h-4 text-white" aria-hidden="true" />
+                  </div>
+                </button>
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  tabIndex={-1}
+                  aria-label="Choose a photo"
+                  onChange={handleImageUpload}
+                />
+              </div>
+
+              {/* Name input */}
+              <div>
+                <label htmlFor="circle-child-nickname" className="text-sm font-semibold mb-2 block text-foreground">
+                  Nickname
+                </label>
+                <input
+                  id="circle-child-nickname"
+                  type="text"
+                  value={editName}
+                  onChange={e => setEditName(e.target.value)}
+                  placeholder={editChild.child_name}
+                  className="w-full min-h-11 px-4 py-3 rounded-xl text-base bg-card border border-border text-foreground focus:outline-none focus:ring-2 focus:ring-cg-sage focus:border-transparent transition-colors"
+                  maxLength={30}
+                />
+              </div>
+
+              {/* Action buttons */}
+              <div className="flex gap-3">
+                <Button type="button" variant="outline" className="flex-1" onClick={() => setEditChild(null)}>
+                  <X className="w-4 h-4" aria-hidden="true" /> Cancel
+                </Button>
+                <Button type="button" className="flex-1" onClick={saveEdit}>
+                  <Check className="w-4 h-4" aria-hidden="true" /> Save changes
+                </Button>
+              </div>
+
+              {/* Remove customization */}
+              {(overrides[editChild.child_id]?.nickname || overrides[editChild.child_id]?.photoDataUrl) && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const updated = { ...overrides };
+                    delete updated[editChild.child_id];
+                    setOverridesState(updated);
+                    saveOverrides(updated);
+                    setEditChild(null);
+                  }}
+                  className="w-full min-h-11 text-sm text-muted-foreground hover:text-cg-error transition-colors"
+                >
+                  Reset to original name and photo
+                </button>
+              )}
+            </>
+          )}
+        </DialogContent>
+      </Dialog>
+
+      {/* Profile Edit Dialog */}
+      <Dialog open={showProfileEdit} onOpenChange={setShowProfileEdit}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="text-xl font-bold text-foreground">
+              Your profile
+            </DialogTitle>
+            <DialogDescription className="text-sm text-muted-foreground">
+              Update your name and photo.
+            </DialogDescription>
+          </DialogHeader>
+
+          {/* Photo picker */}
+          <div className="flex justify-center">
+            <button
+              type="button"
+              onClick={() => profileFileInputRef.current?.click()}
+              className="relative group"
+              aria-label="Choose a profile photo"
+            >
+              <div className="w-24 h-24 rounded-full overflow-hidden bg-cg-sage flex items-center justify-center text-white text-4xl font-bold">
+                {profileEditPhoto ? (
+                  // eslint-disable-next-line @next/next/no-img-element -- local data: URL chosen by the user
+                  <img src={profileEditPhoto} alt="" className="w-full h-full object-cover" />
+                ) : (
+                  <span aria-hidden="true">{(profileEditName || userData?.contactName || '?').charAt(0).toUpperCase()}</span>
+                )}
+              </div>
+              {/* Camera overlay */}
+              <div className="absolute inset-0 rounded-full bg-cg-ink/40 opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 flex items-center justify-center transition-opacity">
+                <Camera className="w-8 h-8 text-white" aria-hidden="true" />
+              </div>
+              <div className="absolute -bottom-1 -right-1 w-8 h-8 rounded-full bg-cg-sage flex items-center justify-center border-2 border-card">
+                <Camera className="w-4 h-4 text-white" aria-hidden="true" />
+              </div>
+            </button>
+            <input
+              ref={profileFileInputRef}
+              type="file"
+              accept="image/*"
+              className="hidden"
+              tabIndex={-1}
+              aria-label="Choose a profile photo"
+              onChange={handleProfileImageUpload}
+            />
           </div>
-        </div>
-      )}
 
-      {/* Edit Contact Modal */}
-      {editChild && (
-        <div
-          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-end sm:items-center justify-center"
-          onClick={() => setEditChild(null)}
-        >
-          <div
-            className="w-full sm:max-w-md bg-card rounded-t-3xl sm:rounded-2xl p-6 pb-safe border border-border shadow-2xl"
-            onClick={(e) => e.stopPropagation()}
-          >
-            {/* Handle — mobile */}
-            <div className="w-10 h-1 rounded-full bg-muted mx-auto mb-5 sm:hidden" />
-
-            <h3 className="text-xl font-bold text-foreground mb-1" style={{ fontFamily: 'var(--font-sans)' }}>
-              Customize Contact
-            </h3>
-            <p className="text-xs text-muted-foreground mb-5" style={{ fontFamily: 'var(--font-sans)' }}>
-              Only you can see these changes
-            </p>
-
-            {/* Photo picker */}
-            <div className="flex justify-center mb-6">
-              <button
-                onClick={() => fileInputRef.current?.click()}
-                className="relative group"
-                aria-label="Change photo"
-              >
-                <div className="w-24 h-24 rounded-full overflow-hidden bg-gradient-to-br from-[#E8F4F8] to-cg-amber/20 dark:from-cg-sage/20 dark:to-cg-amber/10 flex items-center justify-center shadow-xl">
-                  {editPhoto ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={editPhoto} alt="Preview" className="w-full h-full object-cover" />
-                  ) : (
-                    <span className="text-5xl">{getChildAvatar(editChild.avatar_id)}</span>
-                  )}
-                </div>
-                {/* Camera overlay */}
-                <div className="absolute inset-0 rounded-full bg-black/40 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity">
-                  <Camera className="w-8 h-8 text-white" />
-                </div>
-                <div className="absolute -bottom-1 -right-1 w-8 h-8 rounded-full bg-cg-sage flex items-center justify-center shadow-lg border-2 border-card">
-                  <Camera className="w-4 h-4 text-white" />
-                </div>
-              </button>
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept="image/*"
-                className="hidden"
-                onChange={handleImageUpload}
-              />
-            </div>
-
-            {/* Name input */}
-            <div className="mb-6">
-              <label className="text-xs font-semibold uppercase tracking-widest mb-2 block text-muted-foreground" style={{ fontFamily: 'var(--font-sans)' }}>
-                Nickname
-              </label>
-              <input aria-label="Nickname"
-                type="text"
-                value={editName}
-                onChange={e => setEditName(e.target.value)}
-                placeholder={editChild.child_name}
-                className="w-full px-4 py-3 rounded-xl text-base bg-muted border border-border text-foreground focus:outline-none focus:ring-2 focus:ring-cg-sage focus:border-transparent transition-all"
-                style={{ fontFamily: 'var(--font-sans)' }}
-                maxLength={30}
-              />
-            </div>
-
-            {/* Action buttons */}
-            <div className="flex gap-3">
-              <button
-                onClick={() => setEditChild(null)}
-                className="flex-1 py-3 rounded-xl font-semibold text-sm flex items-center justify-center gap-2 bg-muted hover:bg-muted/80 text-foreground transition-colors"
-                style={{ fontFamily: 'var(--font-sans)' }}
-              >
-                <X className="w-4 h-4" /> Cancel
-              </button>
-              <button
-                onClick={saveEdit}
-                className="flex-1 py-3 rounded-xl bg-gradient-to-r from-cg-sage to-cg-slate text-white font-semibold text-sm flex items-center justify-center gap-2 hover:opacity-90 active:scale-[0.98] transition-all shadow-lg shadow-cg-sage/20"
-                style={{ fontFamily: 'var(--font-sans)' }}
-              >
-                <Check className="w-4 h-4" /> Save
-              </button>
-            </div>
-
-            {/* Remove customization */}
-            {(overrides[editChild.child_id]?.nickname || overrides[editChild.child_id]?.photoDataUrl) && (
-              <button
-                onClick={() => {
-                  const updated = { ...overrides };
-                  delete updated[editChild.child_id];
-                  setOverridesState(updated);
-                  saveOverrides(updated);
-                  setEditChild(null);
-                }}
-                className="w-full mt-3 py-2.5 text-sm text-muted-foreground hover:text-red-500 transition-colors"
-                style={{ fontFamily: 'var(--font-sans)' }}
-              >
-                Reset to original
-              </button>
-            )}
+          {/* Name input */}
+          <div>
+            <label htmlFor="circle-display-name" className="text-sm font-semibold mb-2 block text-foreground">
+              Display name
+            </label>
+            <input
+              id="circle-display-name"
+              type="text"
+              autoComplete="name"
+              value={profileEditName}
+              onChange={e => setProfileEditName(e.target.value)}
+              placeholder={userData?.contactName || 'Your name'}
+              className="w-full min-h-11 px-4 py-3 rounded-xl text-base bg-card border border-border text-foreground focus:outline-none focus:ring-2 focus:ring-cg-sage focus:border-transparent transition-colors"
+              maxLength={40}
+            />
           </div>
-        </div>
-      )}
 
-      {/* Profile Edit Modal */}
-      {showProfileEdit && (
-        <div
-          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-end sm:items-center justify-center"
-          onClick={() => setShowProfileEdit(false)}
-        >
-          <div
-            className="w-full sm:max-w-md bg-card rounded-t-3xl sm:rounded-2xl p-6 pb-safe border border-border shadow-2xl"
-            onClick={(e) => e.stopPropagation()}
-          >
-            {/* Handle — mobile */}
-            <div className="w-10 h-1 rounded-full bg-muted mx-auto mb-5 sm:hidden" />
-
-            <h3 className="text-xl font-bold text-foreground mb-1" style={{ fontFamily: 'var(--font-sans)' }}>
-              Your Profile
-            </h3>
-            <p className="text-xs text-muted-foreground mb-5" style={{ fontFamily: 'var(--font-sans)' }}>
-              Update your name and photo
-            </p>
-
-            {/* Photo picker */}
-            <div className="flex justify-center mb-6">
-              <button
-                onClick={() => profileFileInputRef.current?.click()}
-                className="relative group"
-                aria-label="Change profile photo"
-              >
-                <div className="w-24 h-24 rounded-full overflow-hidden bg-gradient-to-br from-cg-sage to-cg-slate flex items-center justify-center shadow-xl text-white text-4xl font-bold">
-                  {profileEditPhoto ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={profileEditPhoto} alt="Preview" className="w-full h-full object-cover" />
-                  ) : (
-                    (profileEditName || userData?.contactName || '?').charAt(0).toUpperCase()
-                  )}
-                </div>
-                {/* Camera overlay */}
-                <div className="absolute inset-0 rounded-full bg-black/40 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity">
-                  <Camera className="w-8 h-8 text-white" />
-                </div>
-                <div className="absolute -bottom-1 -right-1 w-8 h-8 rounded-full bg-cg-sage flex items-center justify-center shadow-lg border-2 border-card">
-                  <Camera className="w-4 h-4 text-white" />
-                </div>
-              </button>
-              <input
-                ref={profileFileInputRef}
-                type="file"
-                accept="image/*"
-                className="hidden"
-                onChange={handleProfileImageUpload}
-              />
-            </div>
-
-            {/* Name input */}
-            <div className="mb-6">
-              <label className="text-xs font-semibold uppercase tracking-widest mb-2 block text-muted-foreground" style={{ fontFamily: 'var(--font-sans)' }}>
-                Display Name
-              </label>
-              <input aria-label="Display Name"
-                type="text"
-                value={profileEditName}
-                onChange={e => setProfileEditName(e.target.value)}
-                placeholder={userData?.contactName || 'Your name'}
-                className="w-full px-4 py-3 rounded-xl text-base bg-muted border border-border text-foreground focus:outline-none focus:ring-2 focus:ring-cg-sage focus:border-transparent transition-all"
-                style={{ fontFamily: 'var(--font-sans)' }}
-                maxLength={40}
-              />
-            </div>
-
-            {/* Action buttons */}
-            <div className="flex gap-3">
-              <button
-                onClick={() => setShowProfileEdit(false)}
-                className="flex-1 py-3 rounded-xl font-semibold text-sm flex items-center justify-center gap-2 bg-muted hover:bg-muted/80 text-foreground transition-colors"
-                style={{ fontFamily: 'var(--font-sans)' }}
-              >
-                <X className="w-4 h-4" /> Cancel
-              </button>
-              <button
-                onClick={saveProfileEdit}
-                className="flex-1 py-3 rounded-xl bg-gradient-to-r from-cg-sage to-cg-slate text-white font-semibold text-sm flex items-center justify-center gap-2 hover:opacity-90 active:scale-[0.98] transition-all shadow-lg shadow-cg-sage/20"
-                style={{ fontFamily: 'var(--font-sans)' }}
-              >
-                <Check className="w-4 h-4" /> Save
-              </button>
-            </div>
-
-            {/* Remove customization */}
-            {(contactProfile.displayName || contactProfile.photoDataUrl) && (
-              <button
-                onClick={() => {
-                  setContactProfile({});
-                  saveContactProfile({});
-                  setShowProfileEdit(false);
-                }}
-                className="w-full mt-3 py-2.5 text-sm text-muted-foreground hover:text-red-500 transition-colors"
-                style={{ fontFamily: 'var(--font-sans)' }}
-              >
-                Reset to original
-              </button>
-            )}
+          {/* Action buttons */}
+          <div className="flex gap-3">
+            <Button type="button" variant="outline" className="flex-1" onClick={() => setShowProfileEdit(false)}>
+              <X className="w-4 h-4" aria-hidden="true" /> Cancel
+            </Button>
+            <Button type="button" className="flex-1" onClick={saveProfileEdit}>
+              <Check className="w-4 h-4" aria-hidden="true" /> Save profile
+            </Button>
           </div>
-        </div>
-      )}
+
+          {/* Remove customization */}
+          {(contactProfile.displayName || contactProfile.photoDataUrl) && (
+            <button
+              type="button"
+              onClick={() => {
+                setContactProfile({});
+                saveContactProfile({});
+                setShowProfileEdit(false);
+              }}
+              className="w-full min-h-11 text-sm text-muted-foreground hover:text-cg-error transition-colors"
+            >
+              Reset to original name and photo
+            </button>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
