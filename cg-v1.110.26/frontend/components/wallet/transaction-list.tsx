@@ -68,31 +68,32 @@ function getTransactionIcon(type: string) {
 function getStatusIcon(status: string) {
   switch (status) {
     case 'completed':
-      return { icon: CheckCircle, color: 'text-cg-success' };
+      return { icon: CheckCircle, color: 'text-cg-sage-dark', label: 'Completed' };
     case 'pending':
-      return { icon: Clock, color: 'text-cg-warning' };
+      return { icon: Clock, color: 'text-cg-amber', label: 'Pending' };
     case 'failed':
+      return { icon: XCircle, color: 'text-cg-error', label: 'Failed' };
     case 'cancelled':
-      return { icon: XCircle, color: 'text-cg-error' };
+      return { icon: XCircle, color: 'text-cg-error', label: 'Cancelled' };
     default:
-      return { icon: Clock, color: 'text-muted-foreground' };
+      return { icon: Clock, color: 'text-muted-foreground', label: status.replace(/_/g, ' ') };
   }
 }
 
 function getTransactionColor(type: string): { bg: string; text: string } {
   // Handle backend transaction types (deposit_card, deposit_ach, payout_received, etc.)
   if (type.startsWith('deposit') || type === 'payout_received') {
-    return { bg: 'bg-cg-success-subtle', text: 'text-cg-success' };
+    return { bg: 'bg-cg-sage-subtle', text: 'text-cg-sage-dark' };
   }
   switch (type) {
+    // Money going out is normal, not an error, so it stays neutral.
     case 'payment_to_obligation':
     case 'transfer_out':
     case 'fee':
-      return { bg: 'bg-cg-error-subtle', text: 'text-cg-error' };
+      return { bg: 'bg-muted', text: 'text-foreground' };
     case 'gift_received':
-      return { bg: 'bg-cg-slate-subtle dark:bg-foreground/30', text: 'text-cg-slate dark:text-cg-slate-light' };
     case 'refund':
-      return { bg: 'bg-cg-slate-subtle dark:bg-foreground/30', text: 'text-cg-slate dark:text-cg-slate-light' };
+      return { bg: 'bg-cg-slate-subtle', text: 'text-cg-slate-dark' };
     default:
       return { bg: 'bg-muted', text: 'text-muted-foreground' };
   }
@@ -108,13 +109,13 @@ function isCredit(type: string): boolean {
 export default function TransactionList({
   transactions,
   isLoading = false,
-  emptyMessage = 'No transactions yet'
+  emptyMessage = 'No transactions yet. Money you add, pay or receive shows up here.'
 }: TransactionListProps) {
   if (isLoading) {
     return (
-      <div className="flex flex-col items-center justify-center py-12">
-        <div className="w-14 h-14 border-3 border-[var(--portal-primary)]/20 border-t-[var(--portal-primary)] rounded-full animate-spin" />
-        <p className="mt-4 text-muted-foreground font-medium">Loading transactions...</p>
+      <div className="flex flex-col items-center justify-center py-12" role="status">
+        <div aria-hidden="true" className="w-14 h-14 border-3 border-[var(--portal-primary)]/20 border-t-[var(--portal-primary)] rounded-full animate-spin" />
+        <p className="mt-4 text-muted-foreground font-medium">Loading transactions…</p>
       </div>
     );
   }
@@ -122,7 +123,7 @@ export default function TransactionList({
   if (transactions.length === 0) {
     return (
       <div className="text-center py-12">
-        <div className="w-14 h-14 bg-gradient-to-br from-muted to-muted/50 rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-md">
+        <div aria-hidden="true" className="w-14 h-14 bg-muted rounded-2xl flex items-center justify-center mx-auto mb-4">
           <Receipt className="h-7 w-7 text-muted-foreground" />
         </div>
         <p className="text-muted-foreground font-medium">{emptyMessage}</p>
@@ -144,23 +145,24 @@ export default function TransactionList({
     <div className="space-y-6">
       {Object.entries(groupedTransactions).map(([date, txs]) => (
         <div key={date}>
-          <h4 className="text-sm font-bold text-muted-foreground mb-3" style={{ fontFamily: 'var(--font-serif)' }}>{date}</h4>
-          <div className="space-y-2">
+          <h4 className="text-sm font-bold text-muted-foreground mb-3">{date}</h4>
+          <ul className="space-y-2">
             {txs.map((tx) => {
               const Icon = getTransactionIcon(tx.transaction_type);
               const colors = getTransactionColor(tx.transaction_type);
               const statusInfo = getStatusIcon(tx.status);
               const StatusIcon = statusInfo.icon;
               const credit = isCredit(tx.transaction_type);
+              const isZero = Math.abs(parseFloat(tx.amount)) < 0.005;
 
               return (
-                <div
+                <li
                   key={tx.id}
-                  className="p-4 bg-card rounded-xl border-2 border-border hover:border-[var(--portal-primary)]/30 hover:shadow-lg transition-all duration-300"
+                  className="p-4 bg-card rounded-xl border border-border"
                 >
                   <div className="flex items-center gap-4">
                     {/* Icon */}
-                    <div className={`w-12 h-12 rounded-xl ${colors.bg} flex items-center justify-center flex-shrink-0 shadow-sm`}>
+                    <div aria-hidden="true" className={`w-12 h-12 rounded-xl ${colors.bg} flex items-center justify-center flex-shrink-0`}>
                       <Icon className={`h-5 w-5 ${colors.text}`} />
                     </div>
 
@@ -170,7 +172,8 @@ export default function TransactionList({
                         <p className="font-bold text-foreground truncate">
                           {tx.description}
                         </p>
-                        <StatusIcon className={`h-4 w-4 ${statusInfo.color} flex-shrink-0`} />
+                        <StatusIcon className={`h-4 w-4 ${statusInfo.color} flex-shrink-0`} aria-hidden="true" />
+                        <span className="sr-only">{statusInfo.label}</span>
                       </div>
                       <p className="text-sm text-muted-foreground font-medium">
                         {formatTime(tx.created_at)}
@@ -187,19 +190,19 @@ export default function TransactionList({
                       <p className={`font-mono text-lg tabular-nums font-bold ${
                         credit ? 'text-cg-sage-dark' : 'text-foreground'
                       }`}>
-                        {credit ? '+' : '-'}{formatCurrency(tx.amount)}
+                        {isZero ? '' : credit ? '+' : '-'}{formatCurrency(tx.amount)}
                       </p>
                       {tx.balance_after && (
-                        <p className="text-xs text-muted-foreground font-mono font-medium">
-                          Bal: {formatCurrency(tx.balance_after)}
+                        <p className="text-sm text-muted-foreground font-mono font-medium">
+                          Balance: {formatCurrency(tx.balance_after)}
                         </p>
                       )}
                     </div>
                   </div>
-                </div>
+                </li>
               );
             })}
-          </div>
+          </ul>
         </div>
       ))}
     </div>
