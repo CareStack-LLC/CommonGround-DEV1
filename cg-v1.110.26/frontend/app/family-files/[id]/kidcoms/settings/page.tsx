@@ -32,11 +32,15 @@ import {
 } from '@/components/cg';
 import { Sparkles } from 'lucide-react';
 import { KidSpaceMediaControls } from '@/components/kidcoms/kidspace-media-controls';
+import Link from 'next/link';
+import { ChevronRight, ShieldCheck } from 'lucide-react';
+import { useFamilyFeatures } from '@/hooks/use-family-features';
 
 export default function KidComsSettingsPage() {
   const params = useParams();
   const router = useRouter();
   const familyFileId = params.id as string;
+  const supervisionOn = useFamilyFeatures(familyFileId).isOn('supervised_visits');
 
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
@@ -450,6 +454,21 @@ export default function KidComsSettingsPage() {
             </div>
           </div>
           </div>
+          {supervisionOn && (
+            <Link
+              href={`/family-files/${familyFileId}/supervision`}
+              className="mt-8 flex min-h-[64px] items-center gap-3 rounded-2xl border border-border bg-card p-5 hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--portal-primary)]"
+            >
+              <ShieldCheck className="h-6 w-6 flex-shrink-0 text-cg-sage" aria-hidden="true" />
+              <span className="flex-1">
+                <span className="block font-semibold text-foreground">Supervised visits</span>
+                <span className="block text-sm text-muted-foreground">
+                  Visit rules, call windows and visit reports
+                </span>
+              </span>
+              <ChevronRight className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
+            </Link>
+          )}
           {familyFileId && (
             <div className="mt-8">
               <KidSpaceMediaControls familyFileId={familyFileId} />
