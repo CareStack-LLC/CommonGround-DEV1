@@ -1,10 +1,16 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { X, MapPin, Clock, Users, Calendar, Check, X as XIcon, HelpCircle, Stethoscope, GraduationCap, Trophy, RefreshCw, Smartphone, Gavel } from 'lucide-react';
+import { MapPin, Users, Calendar, Check, X as XIcon, HelpCircle, Stethoscope, GraduationCap, Trophy, RefreshCw, Smartphone, Gavel } from 'lucide-react';
 import { eventsAPI, scheduleAPI, EventV2, EventAttendance, UpdateRSVPRequest, MedicalCategoryData, SchoolCategoryData, SportsCategoryData, ExchangeCategoryData, SwapResponseAction, ExchangeCheckIn } from '@/lib/api';
 import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import { useAuth } from '@/lib/auth-context';
 import EventSilentHandoffCheckIn from './event-silent-handoff-checkin';
 
@@ -26,20 +32,12 @@ export default function EventDetails({
   );
   const [checkIns, setCheckIns] = useState<ExchangeCheckIn[]>([]);
   const [showCheckInModal, setShowCheckInModal] = useState(false);
-  const [isLoading, setIsLoading] = useState(false);
   const [isUpdating, setIsUpdating] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [rsvpNote, setRsvpNote] = useState('');
 
   // Determine if user has already checked in
   const myCheckIn = checkIns.find(ci => ci.user_id === user?.id);
-
-  useEffect(() => {
-    loadAttendance();
-    if (event.silent_handoff_enabled) {
-      loadCheckIns();
-    }
-  }, [event.id, event.silent_handoff_enabled]);
 
   const loadCheckIns = async () => {
     try {
@@ -52,15 +50,33 @@ export default function EventDetails({
 
   const loadAttendance = async () => {
     try {
-      setIsLoading(true);
       const data = await eventsAPI.getAttendance(event.id);
       setAttendance(data);
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Error loading attendance:', err);
-    } finally {
-      setIsLoading(false);
     }
   };
+
+  useEffect(() => {
+    let alive = true;
+    eventsAPI
+      .getAttendance(event.id)
+      .then((data) => {
+        if (alive) setAttendance(data);
+      })
+      .catch((err: unknown) => console.error('Error loading attendance:', err));
+    if (event.silent_handoff_enabled) {
+      scheduleAPI
+        .getCheckIns(event.id)
+        .then((data) => {
+          if (alive) setCheckIns(data);
+        })
+        .catch((err: unknown) => console.error('Error loading check-ins:', err));
+    }
+    return () => {
+      alive = false;
+    };
+  }, [event.id, event.silent_handoff_enabled]);
 
   const handleRsvp = async (status: 'going' | 'not_going' | 'maybe') => {
     try {
@@ -76,8 +92,8 @@ export default function EventDetails({
       setCurrentRsvpStatus(status); // Update local state immediately
       await loadAttendance();
       onRsvpUpdate?.();
-    } catch (err: any) {
-      setError(err.message || 'Failed to update RSVP');
+    } catch (err: unknown) {
+      setError(errorText(err, "We couldn't save your response. Try again."));
     } finally {
       setIsUpdating(false);
     }
@@ -96,8 +112,8 @@ export default function EventDetails({
       await eventsAPI.respondToSwap(event.id, action);
       onRsvpUpdate?.();
       onClose();
-    } catch (err: any) {
-      setError(err.message || 'Failed to respond to swap request');
+    } catch (err: unknown) {
+      setError(errorText(err, "We couldn't send your answer to this swap request. Try again."));
     } finally {
       setIsUpdating(false);
     }
@@ -131,7 +147,7 @@ export default function EventDetails({
       case 'going':
         return 'bg-cg-sage-subtle text-foreground dark:bg-foreground/30 dark:text-cg-sage-light';
       case 'not_going':
-        return 'bg-cg-error-subtle text-cg-error-dark dark:bg-cg-error-deep/30 dark:text-cg-error-light';
+        return 'bg-muted text-foreground';
       case 'maybe':
         return 'bg-cg-amber-subtle text-cg-amber-dark dark:bg-foreground/30 dark:text-cg-amber';
       default:
@@ -142,59 +158,51 @@ export default function EventDetails({
   const getRsvpLabel = (status: string) => {
     switch (status) {
       case 'going':
-        return 'Accepted';
+        return 'Going';
       case 'not_going':
-        return 'Rejected';
+        return 'Not going';
       case 'maybe':
         return 'Maybe';
       default:
-        return 'No Response';
+        return 'No response yet';
     }
   };
 
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-2 sm:p-4 surface-dark">
-      <Card className="w-full max-w-lg max-h-[95vh] overflow-y-auto">
-        <div className="p-6">
+    <Dialog open={true} onOpenChange={(open) => !open && onClose()}>
+      <DialogContent className="w-[calc(100%-1rem)] max-w-lg max-h-[95vh] overflow-y-auto">
+        <div>
           {/* Header */}
-          <div className="flex items-start justify-between mb-4">
-            <div>
-              <h2 className="text-xl font-bold text-foreground">{event.title}</h2>
-              <div className="flex items-center gap-2 mt-1 flex-wrap">
-                {event.is_owner && (
-                  <span className="text-xs bg-[var(--portal-primary)]/10 text-[var(--portal-primary)] px-2 py-0.5 rounded-full font-medium">
-                    Your Event
-                  </span>
-                )}
-                {(event.is_professional_event || event.professional_id) && (
-                  <span className="text-xs bg-[var(--portal-secondary)]/10 text-[var(--portal-secondary)] px-2 py-0.5 rounded-full font-medium">
-                    Professional Event
-                  </span>
-                )}
-              </div>
+          <DialogHeader className="mb-4 pr-8 text-left">
+            <DialogTitle className="text-xl font-bold text-foreground">{event.title}</DialogTitle>
+            <DialogDescription className="sr-only">Event details and your response</DialogDescription>
+            <div className="flex items-center gap-2 mt-1 flex-wrap">
+              {event.is_owner && (
+                <span className="text-sm bg-[var(--portal-primary)]/10 text-[var(--portal-primary)] px-2 py-0.5 rounded-full font-medium">
+                  Your event
+                </span>
+              )}
+              {(event.is_professional_event || event.professional_id) && (
+                <span className="text-sm bg-[var(--portal-secondary)]/10 text-[var(--portal-secondary)] px-2 py-0.5 rounded-full font-medium">
+                  Professional event
+                </span>
+              )}
             </div>
-            <button
-              onClick={onClose}
-              className="text-muted-foreground hover:text-foreground"
-              aria-label="Close"
-            >
-              <X className="h-6 w-6" />
-            </button>
-          </div>
+          </DialogHeader>
 
           {/* Professional Event Info */}
           {(event.is_professional_event || event.professional_id) && (
             <div className="mb-4 p-3 bg-[var(--portal-secondary)]/5 border border-[var(--portal-secondary)]/20 rounded-lg">
               <div className="flex items-center gap-2 mb-1">
-                <Gavel className="h-4 w-4 text-[var(--portal-secondary)]" />
+                <Gavel className="h-4 w-4 text-[var(--portal-secondary)]" aria-hidden="true" />
                 <span className="text-sm font-semibold text-foreground">
                   {event.professional_event_type
                     ? event.professional_event_type.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase())
-                    : 'Professional Event'}
+                    : 'Professional event'}
                 </span>
               </div>
               {event.professional_name && (
-                <p className="text-xs text-muted-foreground ml-6">
+                <p className="text-sm text-muted-foreground ml-6">
                   Added by: {event.professional_name}
                   {event.professional_role && ` (${event.professional_role})`}
                 </p>
@@ -212,7 +220,7 @@ export default function EventDetails({
           <div className="space-y-4 mb-6">
             {/* Date & Time */}
             <div className="flex items-start gap-3">
-              <Calendar className="h-5 w-5 text-muted-foreground mt-0.5" />
+              <Calendar className="h-5 w-5 text-muted-foreground mt-0.5" aria-hidden="true" />
               <div>
                 <div className="font-medium text-foreground">{formatDateTime(event.start_time)}</div>
                 <div className="text-sm text-muted-foreground">
@@ -224,7 +232,7 @@ export default function EventDetails({
             {/* Location */}
             {event.location && (
               <div className="flex items-start gap-3">
-                <MapPin className="h-5 w-5 text-muted-foreground mt-0.5" />
+                <MapPin className="h-5 w-5 text-muted-foreground mt-0.5" aria-hidden="true" />
                 <div className="text-foreground">{event.location}</div>
               </div>
             )}
@@ -239,7 +247,7 @@ export default function EventDetails({
             {/* Children */}
             {event.child_ids && event.child_ids.length > 0 && (
               <div className="flex items-start gap-3">
-                <Users className="h-5 w-5 text-muted-foreground mt-0.5" />
+                <Users className="h-5 w-5 text-muted-foreground mt-0.5" aria-hidden="true" />
                 <div className="text-sm text-muted-foreground">
                   {event.child_ids.length} child{event.child_ids.length !== 1 ? 'ren' : ''} involved
                 </div>
@@ -248,11 +256,11 @@ export default function EventDetails({
 
             {/* Visibility */}
             <div className="flex items-center gap-2">
-              <span className={`text-xs px-2 py-1 rounded-full ${event.visibility === 'private'
+              <span className={`text-sm px-2 py-1 rounded-full ${event.visibility === 'private'
                 ? 'bg-muted text-muted-foreground'
                 : 'bg-cg-sage-subtle text-cg-sage-dark dark:bg-foreground/30 dark:text-cg-sage-light'
                 }`}>
-                {event.visibility === 'private' ? 'Private' : 'Shared with Co-parent'}
+                {event.visibility === 'private' ? 'Private' : 'Shared with the other parent'}
               </span>
             </div>
 
@@ -264,15 +272,15 @@ export default function EventDetails({
                     'bg-cg-slate-subtle border-cg-slate-subtle dark:bg-foreground/20 dark:border-foreground/40'
                 }`}>
                 <div className="flex items-center gap-2 mb-2">
-                  {event.event_category === 'medical' && <Stethoscope className="h-4 w-4" />}
-                  {event.event_category === 'school' && <GraduationCap className="h-4 w-4" />}
-                  {event.event_category === 'sports' && <Trophy className="h-4 w-4" />}
-                  {event.event_category === 'exchange' && <RefreshCw className="h-4 w-4" />}
-                  <span className="font-medium text-sm capitalize">
-                    {event.event_category === 'medical' ? 'Medical Appointment' :
-                      event.event_category === 'school' ? 'School Activity' :
-                        event.event_category === 'sports' ? 'Sports/Recreation' :
-                          'Custody Exchange'}
+                  {event.event_category === 'medical' && <Stethoscope className="h-4 w-4" aria-hidden="true" />}
+                  {event.event_category === 'school' && <GraduationCap className="h-4 w-4" aria-hidden="true" />}
+                  {event.event_category === 'sports' && <Trophy className="h-4 w-4" aria-hidden="true" />}
+                  {event.event_category === 'exchange' && <RefreshCw className="h-4 w-4" aria-hidden="true" />}
+                  <span className="font-medium text-sm">
+                    {event.event_category === 'medical' ? 'Medical appointment' :
+                      event.event_category === 'school' ? 'School activity' :
+                        event.event_category === 'sports' ? 'Sports and activities' :
+                          'Handoff'}
                   </span>
                 </div>
                 <div className="text-sm space-y-1">
@@ -310,7 +318,7 @@ export default function EventDetails({
                         {data.coach_name && <p><span className="text-muted-foreground">Coach:</span> {data.coach_name}</p>}
                         {data.venue && <p><span className="text-muted-foreground">Venue:</span> {data.venue}</p>}
                         {data.equipment_needed && <p><span className="text-muted-foreground">Equipment:</span> {data.equipment_needed}</p>}
-                        {data.cost && <p><span className="text-muted-foreground">Cost:</span> ${data.cost}</p>}
+                        {data.cost ? <p><span className="text-muted-foreground">Cost:</span> ${Number(data.cost).toFixed(2)}</p> : null}
                       </>
                     );
                   })()}
@@ -336,13 +344,13 @@ export default function EventDetails({
               <div className="mt-4 p-3 bg-muted border border-border rounded-lg">
                 <div className="flex items-center justify-between mb-2">
                   <div className="flex items-center gap-2">
-                    <Smartphone className="h-4 w-4 text-cg-slate dark:text-cg-slate-light" />
-                    <h3 className="font-semibold text-sm text-foreground">Check-in Required</h3>
+                    <Smartphone className="h-4 w-4 text-cg-slate" aria-hidden="true" />
+                    <h3 className="font-semibold text-sm text-foreground">Check-in needed</h3>
                   </div>
                   {myCheckIn && (
-                    <span className="text-xs bg-cg-sage-subtle text-foreground dark:bg-foreground/30 dark:text-cg-sage-light px-2 py-0.5 rounded-full flex items-center">
-                      <Check className="h-3 w-3 mr-1" />
-                      Checked In
+                    <span className="text-sm bg-cg-sage-subtle text-foreground px-2 py-0.5 rounded-full flex items-center">
+                      <Check className="h-3 w-3 mr-1" aria-hidden="true" />
+                      Checked in
                     </span>
                   )}
                 </div>
@@ -350,20 +358,22 @@ export default function EventDetails({
                 {myCheckIn ? (
                   <div className="text-sm text-muted-foreground">
                     <p>Checked in at {new Date(myCheckIn.checked_in_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</p>
-                    {myCheckIn.location_lat && <p className="text-xs text-muted-foreground mt-1">Location verified via GPS</p>}
+                    {myCheckIn.location_lat
+                      ? <p className="text-sm text-muted-foreground mt-1">Location confirmed by GPS</p>
+                      : <p className="text-sm text-muted-foreground mt-1">Checked in without location</p>}
                   </div>
                 ) : (
                   <div>
                     <p className="text-sm text-muted-foreground mb-3">
-                      Please check in when you arrive at the location.
+                      Check in when you arrive at the location.
                     </p>
                     <Button
-                      size="sm"
-                      className="w-full bg-cg-slate hover:bg-cg-slate-dark text-white"
+                      type="button"
+                      className="w-full"
                       onClick={() => setShowCheckInModal(true)}
                     >
-                      <MapPin className="h-4 w-4 mr-2" />
-                      Check In Now
+                      <MapPin className="h-4 w-4 mr-2" aria-hidden="true" />
+                      Check in now
                     </Button>
                   </div>
                 )}
@@ -375,11 +385,11 @@ export default function EventDetails({
           <div className="border-t border-border pt-6">
             {/* Current RSVP Status */}
             <div className="mb-4">
-              <h3 className="font-semibold text-foreground mb-2">Your Response</h3>
+              <h3 className="font-semibold text-foreground mb-2">Your response</h3>
               <div className={`inline-flex items-center px-3 py-1.5 rounded-full ${getRsvpBadgeColor(currentRsvp)}`}>
-                {currentRsvp === 'going' && <Check className="h-4 w-4 mr-1" />}
-                {currentRsvp === 'not_going' && <XIcon className="h-4 w-4 mr-1" />}
-                {currentRsvp === 'maybe' && <HelpCircle className="h-4 w-4 mr-1" />}
+                {currentRsvp === 'going' && <Check className="h-4 w-4 mr-1" aria-hidden="true" />}
+                {currentRsvp === 'not_going' && <XIcon className="h-4 w-4 mr-1" aria-hidden="true" />}
+                {currentRsvp === 'maybe' && <HelpCircle className="h-4 w-4 mr-1" aria-hidden="true" />}
                 {getRsvpLabel(currentRsvp)}
               </div>
             </div>
@@ -388,20 +398,21 @@ export default function EventDetails({
             {!event.is_owner && (
               <div className="space-y-4">
                 <h3 className="font-semibold text-foreground">
-                  {event.event_type === 'swap_request' ? 'Respond to Request' : 'Update Your Response'}
+                  {event.event_type === 'swap_request' ? 'Respond to this request' : 'Update your response'}
                 </h3>
 
                 {/* Response Note */}
                 <div>
-                  <label className="block text-sm text-muted-foreground mb-1">
+                  <label htmlFor="event-response-note" className="block text-sm text-muted-foreground mb-1">
                     Note (optional)
                   </label>
-                  <input aria-label="Note (optional)"
+                  <input
+                    id="event-response-note"
                     type="text"
                     value={rsvpNote}
                     onChange={(e) => setRsvpNote(e.target.value)}
-                    placeholder="Add a note..."
-                    className="w-full px-3 py-2 border border-input rounded-md text-sm bg-background text-foreground placeholder:text-muted-foreground"
+                    placeholder="Add a note…"
+                    className="w-full min-h-11 px-3 py-2 border border-input rounded-md text-sm bg-background text-foreground placeholder:text-muted-foreground"
                   />
                 </div>
 
@@ -409,60 +420,60 @@ export default function EventDetails({
                   /* Swap Actions */
                   <div className="flex flex-col sm:flex-row gap-2">
                     <Button
+                      type="button"
                       onClick={() => handleSwapResponse(true)}
                       disabled={isUpdating || event.status !== 'pending'}
-                      className="flex-1 bg-cg-sage-dark hover:bg-cg-sage-dark"
+                      className="flex-1"
                     >
-                      <Check className="h-4 w-4 mr-1" />
-                      Approve Swap
+                      <Check className="h-4 w-4 mr-1" aria-hidden="true" />
+                      Approve swap
                     </Button>
                     <Button
+                      type="button"
+                      variant="outline"
                       onClick={() => handleSwapResponse(false)}
                       disabled={isUpdating || event.status !== 'pending'}
-                      className="flex-1 bg-cg-error hover:bg-cg-error-dark"
+                      className="flex-1"
                     >
-                      <XIcon className="h-4 w-4 mr-1" />
-                      Deny Request
+                      <XIcon className="h-4 w-4 mr-1" aria-hidden="true" />
+                      Decline swap
                     </Button>
                   </div>
                 ) : (
                   /* RSVP Buttons */
                   <div className="flex flex-col sm:flex-row gap-2">
                     <Button
+                      type="button"
                       onClick={() => handleRsvp('going')}
                       disabled={isUpdating}
-                      className={`flex-1 ${currentRsvp === 'going'
-                        ? 'bg-cg-sage-dark hover:bg-cg-sage-dark'
-                        : ''
-                        }`}
+                      aria-pressed={currentRsvp === 'going'}
+                      className="flex-1"
                       variant={currentRsvp === 'going' ? 'default' : 'outline'}
                     >
-                      <Check className="h-4 w-4 mr-1" />
-                      Accept
+                      <Check className="h-4 w-4 mr-1" aria-hidden="true" />
+                      Going
                     </Button>
                     <Button
+                      type="button"
                       onClick={() => handleRsvp('maybe')}
                       disabled={isUpdating}
-                      className={`flex-1 ${currentRsvp === 'maybe'
-                        ? 'bg-cg-amber-dark hover:bg-cg-amber-dark'
-                        : ''
-                        }`}
-                      variant={currentRsvp === 'maybe' ? 'default' : 'outline'}
+                      aria-pressed={currentRsvp === 'maybe'}
+                      className="flex-1"
+                      variant={currentRsvp === 'maybe' ? 'warning' : 'outline'}
                     >
-                      <HelpCircle className="h-4 w-4 mr-1" />
+                      <HelpCircle className="h-4 w-4 mr-1" aria-hidden="true" />
                       Maybe
                     </Button>
                     <Button
+                      type="button"
                       onClick={() => handleRsvp('not_going')}
                       disabled={isUpdating}
-                      className={`flex-1 ${currentRsvp === 'not_going'
-                        ? 'bg-cg-error hover:bg-cg-error-dark'
-                        : ''
-                        }`}
-                      variant={currentRsvp === 'not_going' ? 'default' : 'outline'}
+                      aria-pressed={currentRsvp === 'not_going'}
+                      className="flex-1"
+                      variant={currentRsvp === 'not_going' ? 'secondary' : 'outline'}
                     >
-                      <XIcon className="h-4 w-4 mr-1" />
-                      Reject
+                      <XIcon className="h-4 w-4 mr-1" aria-hidden="true" />
+                      Not going
                     </Button>
                   </div>
                 )}
@@ -479,8 +490,8 @@ export default function EventDetails({
                       key={att.id}
                       className="flex items-center justify-between p-2 bg-muted rounded"
                     >
-                      <span className="text-sm text-foreground">Co-parent</span>
-                      <span className={`text-xs px-2 py-1 rounded-full ${getRsvpBadgeColor(att.rsvp_status)}`}>
+                      <span className="text-sm text-foreground">The other parent</span>
+                      <span className={`text-sm px-2 py-1 rounded-full ${getRsvpBadgeColor(att.rsvp_status)}`}>
                         {getRsvpLabel(att.rsvp_status)}
                       </span>
                     </div>
@@ -492,17 +503,14 @@ export default function EventDetails({
 
           {/* Close Button */}
           <div className="mt-6">
-            <Button onClick={onClose} variant="outline" className="w-full">
+            <Button type="button" onClick={onClose} variant="outline" className="w-full">
               Close
             </Button>
           </div>
         </div>
-      </Card>
 
-
-      {/* Check-in Modal */}
-      {
-        showCheckInModal && (
+        {/* Check-in Modal (rendered inside the dialog so focus stays trapped here) */}
+        {showCheckInModal && (
           <EventSilentHandoffCheckIn
             event={event}
             onClose={() => setShowCheckInModal(false)}
@@ -511,8 +519,12 @@ export default function EventDetails({
               // Optional: close modal automatically or let user close it
             }}
           />
-        )
-      }
-    </div >
+        )}
+      </DialogContent>
+    </Dialog>
   );
+}
+
+function errorText(err: unknown, fallback: string) {
+  return err instanceof Error && err.message ? err.message : fallback;
 }

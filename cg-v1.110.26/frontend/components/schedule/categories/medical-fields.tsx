@@ -16,11 +16,11 @@ export default function MedicalFields({ data, onChange }: MedicalFieldsProps) {
 
   return (
     <div className="space-y-4 p-4 bg-cg-slate-subtle rounded-lg border border-cg-slate-subtle">
-      <h4 className="font-medium text-foreground">Medical Appointment Details</h4>
+      <h4 className="font-medium text-foreground">Medical appointment details</h4>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>
-          <Label htmlFor="provider_name">Provider/Clinic Name</Label>
+          <Label htmlFor="provider_name">Provider or clinic name</Label>
           <Input
             id="provider_name"
             value={data.provider_name || ''}
@@ -35,44 +35,44 @@ export default function MedicalFields({ data, onChange }: MedicalFieldsProps) {
             id="provider_specialty"
             value={data.provider_specialty || ''}
             onChange={(e) => updateField('provider_specialty', e.target.value)}
-            className="w-full mt-1 px-3 py-2 border border-gray-300 rounded-md"
+            className="w-full min-h-11 mt-1 px-3 py-2 border border-input bg-background rounded-md text-base text-foreground"
           >
-            <option value="">Select specialty...</option>
+            <option value="">Select specialty…</option>
             <option value="pediatrician">Pediatrician</option>
             <option value="dentist">Dentist</option>
             <option value="orthodontist">Orthodontist</option>
-            <option value="ophthalmologist">Eye Doctor</option>
-            <option value="therapist">Therapist/Counselor</option>
+            <option value="ophthalmologist">Eye doctor</option>
+            <option value="therapist">Therapist or counselor</option>
             <option value="specialist">Specialist</option>
-            <option value="urgent_care">Urgent Care</option>
+            <option value="urgent_care">Urgent care</option>
             <option value="other">Other</option>
           </select>
         </div>
       </div>
 
       <div>
-        <Label htmlFor="appointment_reason">Reason for Visit</Label>
+        <Label htmlFor="appointment_reason">Reason for visit</Label>
         <select
           id="appointment_reason"
           value={data.appointment_reason || ''}
           onChange={(e) => updateField('appointment_reason', e.target.value)}
-          className="w-full mt-1 px-3 py-2 border border-gray-300 rounded-md"
+          className="w-full min-h-11 mt-1 px-3 py-2 border border-input bg-background rounded-md text-base text-foreground"
         >
-          <option value="">Select reason...</option>
-          <option value="checkup">Regular Check-up</option>
+          <option value="">Select reason…</option>
+          <option value="checkup">Regular check-up</option>
           <option value="vaccination">Vaccination</option>
-          <option value="illness">Illness/Sick Visit</option>
-          <option value="follow_up">Follow-up Visit</option>
-          <option value="dental_cleaning">Dental Cleaning</option>
-          <option value="eye_exam">Eye Exam</option>
-          <option value="therapy">Therapy Session</option>
+          <option value="illness">Illness or sick visit</option>
+          <option value="follow_up">Follow-up visit</option>
+          <option value="dental_cleaning">Dental cleaning</option>
+          <option value="eye_exam">Eye exam</option>
+          <option value="therapy">Therapy session</option>
           <option value="other">Other</option>
         </select>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>
-          <Label htmlFor="address">Clinic Address</Label>
+          <Label htmlFor="address">Clinic address</Label>
           <Input
             id="address"
             value={data.address || ''}
@@ -82,7 +82,7 @@ export default function MedicalFields({ data, onChange }: MedicalFieldsProps) {
           />
         </div>
         <div>
-          <Label htmlFor="phone">Phone Number</Label>
+          <Label htmlFor="phone">Phone number</Label>
           <Input autoComplete="tel"
             id="phone"
             type="tel"
@@ -100,7 +100,7 @@ export default function MedicalFields({ data, onChange }: MedicalFieldsProps) {
           id="follow_up_needed"
           checked={data.follow_up_needed || false}
           onChange={(e) => updateField('follow_up_needed', e.target.checked)}
-          className="rounded"
+          className="rounded h-5 w-5"
         />
         <Label htmlFor="follow_up_needed" className="cursor-pointer">
           Follow-up appointment needed
@@ -108,14 +108,14 @@ export default function MedicalFields({ data, onChange }: MedicalFieldsProps) {
       </div>
 
       <div>
-        <Label htmlFor="medical_notes">Additional Notes</Label>
+        <Label htmlFor="medical_notes">Additional notes</Label>
         <textarea
           id="medical_notes"
           value={data.notes || ''}
           onChange={(e) => updateField('notes', e.target.value)}
-          placeholder="Any special instructions, medications, or information..."
+          placeholder="Any special instructions, medications, or information…"
           rows={2}
-          className="w-full mt-1 px-3 py-2 border border-gray-300 rounded-md"
+          className="w-full min-h-11 mt-1 px-3 py-2 border border-input bg-background rounded-md text-base text-foreground"
         />
       </div>
     </div>

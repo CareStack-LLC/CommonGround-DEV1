@@ -13,7 +13,7 @@ interface CustodyOverrideBannerProps {
 }
 
 /**
- * Banner shown when the co-parent claims "With Me" for a child.
+ * Banner shown when the other parent records that a child is with them.
  * Shows the claim with Acknowledge/Dispute buttons.
  * Listens for custody_override WebSocket events.
  */
@@ -22,6 +22,7 @@ export default function CustodyOverrideBanner({ onRefresh }: CustodyOverrideBann
   const [processing, setProcessing] = useState<string | null>(null);
   const [disputeNotes, setDisputeNotes] = useState('');
   const [showDisputeInput, setShowDisputeInput] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<{ key: string; message: string } | null>(null);
 
   const { onCustodyOverride } = useWebSocket();
 
@@ -35,6 +36,7 @@ export default function CustodyOverrideBanner({ onRefresh }: CustodyOverrideBann
   const handleAcknowledge = async (event: CustodyOverrideEvent) => {
     const eventKey = `${event.family_file_id}-${event.timestamp}`;
     setProcessing(eventKey);
+    setActionError(null);
 
     try {
       await familyFilesAPI.acknowledgeCustodyOverride(
@@ -47,6 +49,7 @@ export default function CustodyOverrideBanner({ onRefresh }: CustodyOverrideBann
       onRefresh?.();
     } catch (err) {
       console.error('Failed to acknowledge:', err);
+      setActionError({ key: eventKey, message: "We couldn't save your response. Try again." });
     } finally {
       setProcessing(null);
     }
@@ -55,6 +58,7 @@ export default function CustodyOverrideBanner({ onRefresh }: CustodyOverrideBann
   const handleDispute = async (event: CustodyOverrideEvent) => {
     const eventKey = `${event.family_file_id}-${event.timestamp}`;
     setProcessing(eventKey);
+    setActionError(null);
 
     try {
       await familyFilesAPI.acknowledgeCustodyOverride(
@@ -69,6 +73,7 @@ export default function CustodyOverrideBanner({ onRefresh }: CustodyOverrideBann
       onRefresh?.();
     } catch (err) {
       console.error('Failed to dispute:', err);
+      setActionError({ key: eventKey, message: "We couldn't send your dispute. Try again." });
     } finally {
       setProcessing(null);
     }
@@ -91,28 +96,32 @@ export default function CustodyOverrideBanner({ onRefresh }: CustodyOverrideBann
           <div
             key={eventKey}
             role="alert"
-            className="bg-cg-amber-subtle dark:bg-foreground/20 border border-cg-amber-subtle dark:border-cg-amber-dark rounded-xl p-4 shadow-md animate-in slide-in-from-top duration-300"
+            className="bg-cg-amber-subtle border border-cg-amber/40 rounded-xl p-4 animate-in slide-in-from-top duration-300"
           >
             <div className="flex items-start gap-3">
-              <div className="w-10 h-10 rounded-full bg-cg-amber-subtle dark:bg-foreground/50 flex items-center justify-center shrink-0">
-                <Hand className="h-5 w-5 text-cg-amber-dark dark:text-cg-amber" />
-              </div>
+              <Hand className="h-5 w-5 text-cg-amber-dark shrink-0 mt-0.5" aria-hidden="true" />
 
               <div className="flex-1 min-w-0">
-                <p className="font-semibold text-foreground dark:text-cg-amber-subtle text-sm">
+                <p className="font-semibold text-foreground text-sm">
                   {event.message}
                 </p>
                 {event.notes && (
-                  <p className="text-xs text-cg-amber-dark dark:text-cg-amber mt-0.5">
+                  <p className="text-sm text-cg-amber-dark mt-0.5">
                     Note: {event.notes}
                   </p>
                 )}
-                <p className="text-xs text-cg-amber-dark dark:text-cg-amber mt-1">
+                <p className="text-sm text-cg-amber-dark mt-1">
                   {new Date(event.timestamp).toLocaleTimeString('en-US', {
                     hour: 'numeric',
                     minute: '2-digit',
                   })}
                 </p>
+
+                {actionError?.key === eventKey && (
+                  <p role="alert" className="text-sm text-cg-error-dark mt-2">
+                    {actionError.message}
+                  </p>
+                )}
 
                 {/* Action Buttons */}
                 {!isDisputing && (
@@ -121,14 +130,17 @@ export default function CustodyOverrideBanner({ onRefresh }: CustodyOverrideBann
                       onClick={() => handleAcknowledge(event)}
                       disabled={isProcessing}
                       size="sm"
-                      className="bg-cg-sage-dark hover:bg-cg-sage-dark text-white"
+                      className="min-h-11"
                     >
                       {isProcessing ? (
-                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        <>
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                          <span className="sr-only">Saving…</span>
+                        </>
                       ) : (
                         <>
-                          <CheckCircle className="h-3.5 w-3.5 mr-1" />
-                          Acknowledge
+                          <CheckCircle className="h-3.5 w-3.5 mr-1" aria-hidden="true" />
+                          Confirm
                         </>
                       )}
                     </Button>
@@ -137,10 +149,10 @@ export default function CustodyOverrideBanner({ onRefresh }: CustodyOverrideBann
                       disabled={isProcessing}
                       size="sm"
                       variant="outline"
-                      className="border-[#FCA5A5] text-cg-error-dark hover:bg-cg-error-subtle dark:border-cg-error-dark dark:text-cg-error-light"
+                      className="min-h-11 border-cg-amber text-cg-amber-dark hover:bg-cg-amber-subtle"
                     >
-                      <AlertTriangle className="h-3.5 w-3.5 mr-1" />
-                      Dispute
+                      <AlertTriangle className="h-3.5 w-3.5 mr-1" aria-hidden="true" />
+                      Dispute this
                     </Button>
                   </div>
                 )}
@@ -148,24 +160,32 @@ export default function CustodyOverrideBanner({ onRefresh }: CustodyOverrideBann
                 {/* Dispute Input */}
                 {isDisputing && (
                   <div className="mt-3 space-y-2">
+                    <label htmlFor={`dispute-notes-${eventKey}`} className="block text-sm font-medium text-foreground">
+                      Why are you disputing this? (optional)
+                    </label>
                     <textarea
+                      id={`dispute-notes-${eventKey}`}
                       value={disputeNotes}
                       onChange={(e) => setDisputeNotes(e.target.value)}
-                      placeholder="Optional: Explain why you are disputing this claim..."
+                      placeholder="What happened"
                       rows={2}
-                      className="w-full px-3 py-2 border border-cg-error-subtle dark:border-cg-error-dark rounded-md bg-background text-foreground placeholder:text-muted-foreground text-sm"
+                      className="w-full px-3 py-2 border border-input rounded-md bg-background text-foreground placeholder:text-muted-foreground text-sm"
                     />
                     <div className="flex gap-2">
                       <Button
                         onClick={() => handleDispute(event)}
                         disabled={isProcessing}
                         size="sm"
-                        className="bg-cg-error hover:bg-cg-error-dark text-white"
+                        variant="warning"
+                        className="min-h-11"
                       >
                         {isProcessing ? (
-                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                          <>
+                            <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                            <span className="sr-only">Sending…</span>
+                          </>
                         ) : (
-                          'Submit Dispute'
+                          'Send dispute'
                         )}
                       </Button>
                       <Button
@@ -175,6 +195,7 @@ export default function CustodyOverrideBanner({ onRefresh }: CustodyOverrideBann
                         }}
                         size="sm"
                         variant="ghost"
+                        className="min-h-11"
                       >
                         Cancel
                       </Button>
@@ -183,11 +204,13 @@ export default function CustodyOverrideBanner({ onRefresh }: CustodyOverrideBann
                 )}
               </div>
 
-              <button aria-label="Close"
+              <button
+                type="button"
+                aria-label="Dismiss this notice"
                 onClick={() => dismissEvent(event)}
-                className="text-cg-amber hover:text-cg-amber-dark shrink-0"
+                className="text-cg-amber-dark hover:text-foreground shrink-0 -mr-2 -mt-2 h-11 w-11 flex items-center justify-center rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--portal-primary)]"
               >
-                <X className="h-4 w-4" />
+                <X className="h-4 w-4" aria-hidden="true" />
               </button>
             </div>
           </div>

@@ -16,11 +16,11 @@ export default function SchoolFields({ data, onChange }: SchoolFieldsProps) {
 
   return (
     <div className="space-y-4 p-4 bg-cg-sage-subtle rounded-lg border border-cg-sage-subtle">
-      <h4 className="font-medium text-foreground">School Activity Details</h4>
+      <h4 className="font-medium text-foreground">School activity details</h4>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>
-          <Label htmlFor="school_name">School Name</Label>
+          <Label htmlFor="school_name">School name</Label>
           <Input
             id="school_name"
             value={data.school_name || ''}
@@ -30,30 +30,30 @@ export default function SchoolFields({ data, onChange }: SchoolFieldsProps) {
           />
         </div>
         <div>
-          <Label htmlFor="activity_type">Activity Type</Label>
+          <Label htmlFor="activity_type">Activity type</Label>
           <select
             id="activity_type"
             value={data.activity_type || ''}
             onChange={(e) => updateField('activity_type', e.target.value)}
-            className="w-full mt-1 px-3 py-2 border border-gray-300 rounded-md"
+            className="w-full min-h-11 mt-1 px-3 py-2 border border-input bg-background rounded-md text-base text-foreground"
           >
-            <option value="">Select type...</option>
-            <option value="parent_conference">Parent-Teacher Conference</option>
-            <option value="performance">Performance/Concert</option>
-            <option value="sports_game">Sports Game</option>
-            <option value="field_trip">Field Trip</option>
-            <option value="open_house">Open House</option>
-            <option value="graduation">Graduation/Ceremony</option>
-            <option value="awards">Awards Ceremony</option>
-            <option value="meeting">School Meeting</option>
-            <option value="other">Other Event</option>
+            <option value="">Select type…</option>
+            <option value="parent_conference">Parent-teacher conference</option>
+            <option value="performance">Performance or concert</option>
+            <option value="sports_game">Sports game</option>
+            <option value="field_trip">Field trip</option>
+            <option value="open_house">Open house</option>
+            <option value="graduation">Graduation or ceremony</option>
+            <option value="awards">Awards ceremony</option>
+            <option value="meeting">School meeting</option>
+            <option value="other">Other event</option>
           </select>
         </div>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>
-          <Label htmlFor="teacher_name">Teacher/Contact Name</Label>
+          <Label htmlFor="teacher_name">Teacher or contact name</Label>
           <Input
             id="teacher_name"
             value={data.teacher_name || ''}
@@ -63,7 +63,7 @@ export default function SchoolFields({ data, onChange }: SchoolFieldsProps) {
           />
         </div>
         <div>
-          <Label htmlFor="teacher_contact">Contact Email/Phone</Label>
+          <Label htmlFor="teacher_contact">Contact email or phone</Label>
           <Input
             id="teacher_contact"
             value={data.teacher_contact || ''}
@@ -80,7 +80,7 @@ export default function SchoolFields({ data, onChange }: SchoolFieldsProps) {
           id="is_required"
           checked={data.is_required || false}
           onChange={(e) => updateField('is_required', e.target.checked)}
-          className="rounded"
+          className="rounded h-5 w-5"
         />
         <Label htmlFor="is_required" className="cursor-pointer">
           Required attendance (parent/guardian must attend)
@@ -88,14 +88,14 @@ export default function SchoolFields({ data, onChange }: SchoolFieldsProps) {
       </div>
 
       <div>
-        <Label htmlFor="school_notes">Additional Notes</Label>
+        <Label htmlFor="school_notes">Additional notes</Label>
         <textarea
           id="school_notes"
           value={data.notes || ''}
           onChange={(e) => updateField('notes', e.target.value)}
-          placeholder="Room number, what to bring, parking info..."
+          placeholder="Room number, what to bring, parking info…"
           rows={2}
-          className="w-full mt-1 px-3 py-2 border border-gray-300 rounded-md"
+          className="w-full min-h-11 mt-1 px-3 py-2 border border-input bg-background rounded-md text-base text-foreground"
         />
       </div>
     </div>

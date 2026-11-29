@@ -16,7 +16,7 @@ export default function SportsFields({ data, onChange }: SportsFieldsProps) {
 
   return (
     <div className="space-y-4 p-4 bg-cg-amber-subtle rounded-lg border border-cg-amber-subtle">
-      <h4 className="font-medium text-foreground">Sports/Recreation Details</h4>
+      <h4 className="font-medium text-foreground">Sports and activities details</h4>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>
@@ -25,26 +25,26 @@ export default function SportsFields({ data, onChange }: SportsFieldsProps) {
             id="activity_name"
             value={data.activity_name || ''}
             onChange={(e) => updateField('activity_name', e.target.value)}
-            className="w-full mt-1 px-3 py-2 border border-gray-300 rounded-md"
+            className="w-full min-h-11 mt-1 px-3 py-2 border border-input bg-background rounded-md text-base text-foreground"
           >
-            <option value="">Select activity...</option>
+            <option value="">Select activity…</option>
             <option value="soccer">Soccer</option>
             <option value="basketball">Basketball</option>
-            <option value="baseball">Baseball/Softball</option>
+            <option value="baseball">Baseball or softball</option>
             <option value="football">Football</option>
             <option value="swimming">Swimming</option>
             <option value="gymnastics">Gymnastics</option>
             <option value="dance">Dance</option>
-            <option value="martial_arts">Martial Arts</option>
+            <option value="martial_arts">Martial arts</option>
             <option value="tennis">Tennis</option>
-            <option value="music">Music Lesson</option>
-            <option value="art">Art Class</option>
+            <option value="music">Music lesson</option>
+            <option value="art">Art class</option>
             <option value="scouts">Scouts</option>
             <option value="other">Other</option>
           </select>
         </div>
         <div>
-          <Label htmlFor="organization">League/Organization</Label>
+          <Label htmlFor="organization">League or organization</Label>
           <Input
             id="organization"
             value={data.organization || ''}
@@ -57,7 +57,7 @@ export default function SportsFields({ data, onChange }: SportsFieldsProps) {
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>
-          <Label htmlFor="coach_name">Coach/Instructor</Label>
+          <Label htmlFor="coach_name">Coach or instructor</Label>
           <Input
             id="coach_name"
             value={data.coach_name || ''}
@@ -67,7 +67,7 @@ export default function SportsFields({ data, onChange }: SportsFieldsProps) {
           />
         </div>
         <div>
-          <Label htmlFor="coach_contact">Coach Contact</Label>
+          <Label htmlFor="coach_contact">Coach contact</Label>
           <Input
             id="coach_contact"
             value={data.coach_contact || ''}
@@ -80,7 +80,7 @@ export default function SportsFields({ data, onChange }: SportsFieldsProps) {
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>
-          <Label htmlFor="venue">Venue/Location</Label>
+          <Label htmlFor="venue">Venue or location</Label>
           <Input
             id="venue"
             value={data.venue || ''}
@@ -105,7 +105,7 @@ export default function SportsFields({ data, onChange }: SportsFieldsProps) {
       </div>
 
       <div>
-        <Label htmlFor="equipment_needed">Equipment Needed</Label>
+        <Label htmlFor="equipment_needed">Equipment needed</Label>
         <Input
           id="equipment_needed"
           value={data.equipment_needed || ''}
@@ -116,14 +116,14 @@ export default function SportsFields({ data, onChange }: SportsFieldsProps) {
       </div>
 
       <div>
-        <Label htmlFor="sports_notes">Additional Notes</Label>
+        <Label htmlFor="sports_notes">Additional notes</Label>
         <textarea
           id="sports_notes"
           value={data.notes || ''}
           onChange={(e) => updateField('notes', e.target.value)}
-          placeholder="Uniform requirements, arrival time, snack duty..."
+          placeholder="Uniform requirements, arrival time, snack duty…"
           rows={2}
-          className="w-full mt-1 px-3 py-2 border border-gray-300 rounded-md"
+          className="w-full min-h-11 mt-1 px-3 py-2 border border-input bg-background rounded-md text-base text-foreground"
         />
       </div>
     </div>

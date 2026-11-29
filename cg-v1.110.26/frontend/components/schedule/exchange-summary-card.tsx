@@ -1,8 +1,16 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import Link from "next/link";
 import { MapPin, Clock, CalendarDays, FileText, ChevronDown, ChevronUp } from "lucide-react";
-import { agreementsAPI, ExchangeSummaryResponse, ExchangeScheduleItem, AgreementSection } from "@/lib/api";
+import {
+  agreementsAPI,
+  fetchAPI,
+  APIError,
+  ExchangeSummaryResponse,
+  ExchangeScheduleItem,
+  AgreementSection,
+} from "@/lib/api";
 
 interface ExchangeSummaryCardProps {
   familyFileId: string;
@@ -124,30 +132,35 @@ function extractExchangeFromSections(
 function formatLocation(loc: string): string {
   const map: Record<string, string> = {
     school: "School",
-    parent_a_home: "Parent A's Home",
-    parent_b_home: "Parent B's Home",
-    neutral_location: "Neutral Location",
+    parent_a_home: "Parent A's home",
+    parent_b_home: "Parent B's home",
+    neutral_location: "Neutral location",
   };
-  return map[loc] || loc.replace(/_/g, " ").replace(/\b\w/g, c => c.toUpperCase());
+  const text = loc.replace(/_/g, " ");
+  return map[loc] || text.charAt(0).toUpperCase() + text.slice(1);
 }
 
 /** Format schedule_pattern enum values into readable text */
 function formatPattern(pattern: string): string {
   const map: Record<string, string> = {
-    week_on_week_off: "Week on/Week off",
-    "2-2-3": "2-2-3 Rotation",
-    every_other_weekend: "Every Other Weekend",
-    custom: "Custom Schedule",
+    week_on_week_off: "Week on, week off",
+    "2-2-3": "2-2-3 rotation",
+    every_other_weekend: "Every other weekend",
+    custom: "Custom schedule",
   };
-  return map[pattern] || pattern.replace(/_/g, " ").replace(/\b\w/g, c => c.toUpperCase());
+  const text = pattern.replace(/_/g, " ");
+  return map[pattern] || text.charAt(0).toUpperCase() + text.slice(1);
 }
 
 export function ExchangeSummaryCard({ familyFileId, agreementId }: ExchangeSummaryCardProps) {
   const [data, setData] = useState<ExchangeSummaryResponse | null>(null);
+  const hasSource = Boolean(familyFileId || agreementId);
   const [loading, setLoading] = useState(true);
   const [expanded, setExpanded] = useState(true);
 
   useEffect(() => {
+    if (!hasSource) return;
+    let cancelled = false;
     async function load() {
       try {
         if (agreementId) {
@@ -157,24 +170,35 @@ export function ExchangeSummaryCard({ familyFileId, agreementId }: ExchangeSumma
             result.sections,
             result.agreement.title
           );
-          setData(extracted);
+          if (!cancelled) setData(extracted);
         } else {
-          // Fallback: try the exchange summary endpoint
-          const summary = await agreementsAPI.getExchangeSummary(familyFileId);
-          setData(summary);
+          // Fallback: try the exchange summary endpoint. A 404 means the family
+          // has no active agreement yet — the normal empty state, not an error —
+          // so the request is silent and the 404 just leaves `data` empty.
+          const summary = await fetchAPI<ExchangeSummaryResponse>(
+            `/agreements/family-file/${familyFileId}/exchange-summary`,
+            { silent: true }
+          );
+          if (!cancelled) setData(summary);
         }
-      } catch {
-        // No active agreement or no exchange data
+      } catch (err: unknown) {
+        // No active agreement (404) or no exchange data: show the empty state.
+        if (!(err instanceof APIError && err.status === 404)) {
+          console.warn("Could not load the handoff schedule:", err);
+        }
       } finally {
-        setLoading(false);
+        if (!cancelled) setLoading(false);
       }
     }
-    if (familyFileId || agreementId) load();
-  }, [familyFileId, agreementId]);
+    load();
+    return () => {
+      cancelled = true;
+    };
+  }, [familyFileId, agreementId, hasSource]);
 
-  if (loading) {
+  if (loading && hasSource) {
     return (
-      <div className="bg-card border border-border rounded-xl p-4 animate-pulse">
+      <div className="bg-card border border-border rounded-xl p-4 animate-pulse" role="status" aria-label="Loading your handoff schedule">
         <div className="h-5 bg-muted rounded w-48 mb-3" />
         <div className="h-4 bg-muted rounded w-64" />
       </div>
@@ -184,17 +208,21 @@ export function ExchangeSummaryCard({ familyFileId, agreementId }: ExchangeSumma
   if (!data || data.schedules.length === 0) {
     return (
       <div className="bg-card border border-border rounded-xl p-4">
-        <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-lg bg-[var(--portal-primary)]/10 flex items-center justify-center">
-            <FileText className="w-4.5 h-4.5 text-[var(--portal-primary)]" />
-          </div>
+        <div className="flex items-start gap-3">
+          <FileText className="w-5 h-5 text-[var(--portal-primary)] shrink-0 mt-0.5" aria-hidden="true" />
           <div>
-            <h3 className="text-sm font-semibold text-foreground">
-              Exchange Schedule
+            <h3 className="text-base font-semibold text-foreground">
+              Handoff schedule
             </h3>
-            <p className="text-xs text-muted-foreground">
-              No exchange schedule found. Once an agreement with custody exchange terms is active, schedule details will appear here.
+            <p className="text-sm text-muted-foreground">
+              No handoff schedule yet. When an agreement with handoff terms is active, the days, times and places will show up here.
             </p>
+            <Link
+              href="/agreements"
+              className="mt-2 inline-flex items-center min-h-11 text-sm font-medium text-[var(--portal-primary)] underline-offset-4 hover:underline"
+            >
+              Go to agreements
+            </Link>
           </div>
         </div>
       </div>
@@ -204,33 +232,34 @@ export function ExchangeSummaryCard({ familyFileId, agreementId }: ExchangeSumma
   return (
     <div className="bg-card border border-border rounded-xl overflow-hidden">
       <button
+        type="button"
         onClick={() => setExpanded(!expanded)}
+        aria-expanded={expanded}
+        aria-controls="exchange-summary-details"
         className="w-full flex items-center justify-between p-4 hover:bg-muted/50 transition-colors"
       >
         <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-lg bg-[var(--portal-primary)]/10 flex items-center justify-center">
-            <FileText className="w-4.5 h-4.5 text-[var(--portal-primary)]" />
-          </div>
+          <FileText className="w-5 h-5 text-[var(--portal-primary)] shrink-0" aria-hidden="true" />
           <div className="text-left">
-            <h3 className="text-sm font-semibold text-foreground">
-              Exchange Schedule
+            <h3 className="text-base font-semibold text-foreground">
+              Handoff schedule
             </h3>
             {data.agreement_title && (
-              <p className="text-xs text-muted-foreground">
+              <p className="text-sm text-muted-foreground">
                 From: {data.agreement_title}
               </p>
             )}
           </div>
         </div>
         {expanded ? (
-          <ChevronUp className="w-4 h-4 text-muted-foreground" />
+          <ChevronUp className="w-4 h-4 text-muted-foreground" aria-hidden="true" />
         ) : (
-          <ChevronDown className="w-4 h-4 text-muted-foreground" />
+          <ChevronDown className="w-4 h-4 text-muted-foreground" aria-hidden="true" />
         )}
       </button>
 
       {expanded && (
-        <div className="px-4 pb-4 space-y-3">
+        <div id="exchange-summary-details" className="px-4 pb-4 space-y-3">
           {data.schedules.map((schedule, idx) => (
             <div
               key={idx}
@@ -238,7 +267,7 @@ export function ExchangeSummaryCard({ familyFileId, agreementId }: ExchangeSumma
             >
               {schedule.day_of_week && (
                 <div className="flex items-center gap-2 text-sm">
-                  <CalendarDays className="w-3.5 h-3.5 text-[var(--portal-primary)]" />
+                  <CalendarDays className="w-3.5 h-3.5 text-[var(--portal-primary)]" aria-hidden="true" />
                   <span className="font-medium text-foreground">
                     {schedule.day_of_week}
                   </span>
@@ -246,13 +275,13 @@ export function ExchangeSummaryCard({ familyFileId, agreementId }: ExchangeSumma
               )}
               {schedule.time && (
                 <div className="flex items-center gap-2 text-sm">
-                  <Clock className="w-3.5 h-3.5 text-muted-foreground" />
+                  <Clock className="w-3.5 h-3.5 text-muted-foreground" aria-hidden="true" />
                   <span className="text-muted-foreground">{schedule.time}</span>
                 </div>
               )}
               {schedule.location && (
                 <div className="flex items-center gap-2 text-sm">
-                  <MapPin className="w-3.5 h-3.5 text-muted-foreground" />
+                  <MapPin className="w-3.5 h-3.5 text-muted-foreground" aria-hidden="true" />
                   <span className="text-muted-foreground">{schedule.location}</span>
                 </div>
               )}
