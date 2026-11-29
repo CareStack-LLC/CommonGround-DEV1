@@ -27,6 +27,7 @@ import {
 import { useWebSocket } from '@/contexts/websocket-context';
 import GeofenceAlert from '@/components/schedule/geofence-alert';
 import CustodyOverrideBanner from '@/components/schedule/custody-override-banner';
+import { ScheduleV2Section } from '@/components/schedule-v2/schedule-v2-section';
 import type { GeofenceEntryEvent } from '@/lib/websocket';
 
 interface FamilyFileWithAgreements {
@@ -450,6 +451,13 @@ function ScheduleContent() {
             />
           </div>
         )}
+
+        {/* Custody tracker, schedule changes, calendar link (feature-flagged per family) */}
+        <ScheduleV2Section
+          family={selectedFamilyFile}
+          meId={user?.id}
+          onScheduleChanged={() => setCalendarKey(prev => prev + 1)}
+        />
 
         {/* Quick Actions */}
         <div className="space-y-3 mb-6">
