@@ -6,8 +6,27 @@ import Link from 'next/link';
 import { useAuth } from '@/lib/auth-context';
 import { APIError } from '@/lib/api';
 import { signInWithGoogle } from '@/lib/supabase';
-import { Loader2, Mail, Lock, ArrowRight } from 'lucide-react';
+import { Loader2, Mail, Lock, ArrowRight, AlertCircle } from 'lucide-react';
 import { trackLogin } from '@/lib/analytics';
+
+/** Turn a failed sign-in into "what happened → what to do" copy. */
+function loginErrorMessage(err: unknown): string {
+  if (err instanceof APIError) {
+    if (err.status === 400 || err.status === 401) {
+      return "That email and password don't match. Check them and try again, or reset your password.";
+    }
+    if (err.status === 403) {
+      return "This account can't sign in right now. Contact support and we'll help you get back in.";
+    }
+    if (err.status === 429) {
+      return 'Too many sign-in attempts. Wait a few minutes, then try again.';
+    }
+    if (err.status === 409 || err.status === 503) {
+      return "We couldn't sign you in just now. Wait a moment and try again.";
+    }
+  }
+  return "We couldn't sign you in. Check your connection and try again.";
+}
 
 function LoginContent() {
   const router = useRouter();
@@ -26,7 +45,8 @@ function LoginContent() {
       trackLogin('google');
       await signInWithGoogle();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to sign in with Google');
+      console.error('Google sign-in failed:', err);
+      setError("We couldn't start Google sign-in. Try again, or sign in with your email and password.");
       setOauthLoading(false);
     }
   };
@@ -48,11 +68,7 @@ function LoginContent() {
       );
       router.push(redirectTo);
     } catch (err) {
-      if (err instanceof APIError) {
-        setError(err.message);
-      } else {
-        setError('An unexpected error occurred. Please try again.');
-      }
+      setError(loginErrorMessage(err));
     } finally {
       setIsLoading(false);
     }
@@ -60,15 +76,11 @@ function LoginContent() {
 
   return (
     <div className="min-h-screen flex flex-col bg-background">
-      {/* On-brand botanical background */}
-      <div className="absolute inset-0 overflow-hidden pointer-events-none">
+      {/* On-brand botanical background, kept faint so text stays readable */}
+      <div className="absolute inset-0 overflow-hidden pointer-events-none" aria-hidden="true">
         <div
           className="absolute inset-0 bg-cover bg-center opacity-[0.08] sm:opacity-[0.12]"
           style={{ backgroundImage: "url('/images/auth-bg.png')" }}
-        />
-        <div
-          className="absolute inset-0"
-          style={{ background: 'radial-gradient(ellipse at center, rgba(244,248,247,0.95) 0%, rgba(244,248,247,0.6) 50%, rgba(244,248,247,0.3) 100%)' }}
         />
       </div>
 
@@ -78,7 +90,7 @@ function LoginContent() {
           href="/"
           className="inline-flex flex-col items-center gap-3 text-foreground hover:text-[var(--portal-primary)] transition-colors group"
         >
-          <svg className="w-[72px] h-[72px] sm:w-[80px] sm:h-[80px]" viewBox="0 0 512 512" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <svg className="w-[72px] h-[72px] sm:w-[80px] sm:h-[80px]" viewBox="0 0 512 512" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
             <defs>
               <linearGradient id="login-bg" x1="0" y1="0" x2="1" y2="1">
                 <stop offset="0%" stopColor="var(--cg-slate-subtle)" />
@@ -115,23 +127,24 @@ function LoginContent() {
       <main className="relative z-10 flex-1 flex items-center justify-center px-4 py-12">
         <div className="w-full max-w-md">
           {/* Welcome Card */}
-          <div className="bg-white rounded-3xl shadow-xl border border-[var(--portal-primary)]/10 p-8 sm:p-10">
+          <div className="bg-card rounded-2xl border border-border p-8 sm:p-10">
             {/* Header */}
             <div className="text-center mb-8">
               <h1
                 className="text-3xl sm:text-4xl font-bold text-foreground mb-3"
                 style={{ fontFamily: 'var(--font-serif)' }}
               >
-                Welcome Back
+                Welcome back
               </h1>
-              <p className="text-gray-600 text-base">
-                Sign in to continue your co-parenting journey
+              <p className="text-muted-foreground text-base">
+                Sign in to see your schedule, messages and expenses.
               </p>
             </div>
 
             {/* Error Message */}
             {error && (
-              <div role="alert" className="mb-6 p-4 bg-cg-error-subtle border border-cg-error-subtle rounded-xl">
+              <div id="login-error" role="alert" className="mb-6 p-4 bg-cg-error-subtle border border-cg-error/30 rounded-xl flex items-start gap-3">
+                <AlertCircle className="h-5 w-5 text-cg-error flex-shrink-0 mt-0.5" aria-hidden="true" />
                 <p className="text-sm text-cg-error-dark font-medium">{error}</p>
               </div>
             )}
@@ -140,12 +153,12 @@ function LoginContent() {
             <form onSubmit={handleSubmit} className="space-y-5">
               {/* Email Field */}
               <div className="space-y-2">
-                <label htmlFor="email" className="block text-sm font-semibold text-gray-700">
+                <label htmlFor="email" className="block text-sm font-semibold text-foreground">
                   Email
                 </label>
                 <div className="relative">
                   <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-                    <Mail className="h-5 w-5 text-gray-400" />
+                    <Mail className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
                   </div>
                   <input autoComplete="email"
                     id="email"
@@ -154,8 +167,10 @@ function LoginContent() {
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="you@example.com"
                     required
+                    aria-invalid={error ? true : undefined}
+                    aria-describedby={error ? 'login-error' : undefined}
                     disabled={isLoading}
-                    className="w-full pl-12 pr-4 py-3.5 rounded-xl border-2 border-gray-200 bg-white text-gray-900 placeholder:text-gray-400 focus:outline-none focus:border-[var(--portal-primary)] focus:ring-2 focus:ring-[var(--portal-primary)]/20 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="w-full min-h-[44px] pl-12 pr-4 py-3.5 rounded-xl border border-input bg-card text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-[var(--portal-primary)] focus:ring-2 focus:ring-[var(--portal-primary)]/20 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                   />
                 </div>
               </div>
@@ -163,19 +178,19 @@ function LoginContent() {
               {/* Password Field */}
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
-                  <label htmlFor="password" className="block text-sm font-semibold text-gray-700">
+                  <label htmlFor="password" className="block text-sm font-semibold text-foreground">
                     Password
                   </label>
                   <Link
                     href="/forgot-password"
-                    className="text-sm text-[var(--portal-primary)] hover:text-cg-slate font-medium transition-colors"
+                    className="inline-flex items-center min-h-[44px] text-sm text-[var(--portal-primary)] hover:text-cg-slate font-medium transition-colors"
                   >
                     Forgot password?
                   </Link>
                 </div>
                 <div className="relative">
                   <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-                    <Lock className="h-5 w-5 text-gray-400" />
+                    <Lock className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
                   </div>
                   <input autoComplete="current-password"
                     id="password"
@@ -184,8 +199,10 @@ function LoginContent() {
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="••••••••"
                     required
+                    aria-invalid={error ? true : undefined}
+                    aria-describedby={error ? 'login-error' : undefined}
                     disabled={isLoading}
-                    className="w-full pl-12 pr-4 py-3.5 rounded-xl border-2 border-gray-200 bg-white text-gray-900 placeholder:text-gray-400 focus:outline-none focus:border-[var(--portal-primary)] focus:ring-2 focus:ring-[var(--portal-primary)]/20 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="w-full min-h-[44px] pl-12 pr-4 py-3.5 rounded-xl border border-input bg-card text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-[var(--portal-primary)] focus:ring-2 focus:ring-[var(--portal-primary)]/20 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                   />
                 </div>
               </div>
@@ -194,17 +211,17 @@ function LoginContent() {
               <button
                 type="submit"
                 disabled={isLoading || oauthLoading}
-                className="w-full py-4 px-6 rounded-xl bg-[var(--portal-primary)] hover:bg-cg-slate text-white font-semibold transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 shadow-lg hover:shadow-xl"
+                className="w-full min-h-[44px] py-4 px-6 rounded-xl bg-cg-sage hover:bg-cg-sage-dark text-white font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
               >
                 {isLoading ? (
                   <>
-                    <Loader2 className="h-5 w-5 animate-spin" />
-                    <span>Signing in...</span>
+                    <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
+                    <span>Signing in…</span>
                   </>
                 ) : (
                   <>
-                    <span>Sign In</span>
-                    <ArrowRight className="h-5 w-5" />
+                    <span>Sign in</span>
+                    <ArrowRight className="h-5 w-5" aria-hidden="true" />
                   </>
                 )}
               </button>
@@ -213,10 +230,10 @@ function LoginContent() {
             {/* Divider */}
             <div className="relative my-7">
               <div className="absolute inset-0 flex items-center">
-                <div className="w-full border-t-2 border-gray-100" />
+                <div className="w-full border-t border-border" />
               </div>
               <div className="relative flex justify-center">
-                <span className="bg-white px-4 text-sm text-gray-500 font-medium">
+                <span className="bg-card px-4 text-sm text-muted-foreground font-medium">
                   or continue with
                 </span>
               </div>
@@ -229,12 +246,13 @@ function LoginContent() {
                 type="button"
                 onClick={handleGoogleSignIn}
                 disabled={isLoading || oauthLoading}
-                className="flex items-center justify-center gap-2 py-3.5 px-4 rounded-xl border-2 border-gray-200 bg-white hover:bg-gray-50 hover:border-gray-300 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                className="flex items-center justify-center gap-2 min-h-[44px] py-3.5 px-4 rounded-xl border border-input bg-card hover:bg-muted transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {oauthLoading ? (
-                  <Loader2 className="h-5 w-5 animate-spin text-gray-400" />
+                  <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" aria-hidden="true" />
                 ) : (
-                  <svg className="h-5 w-5" viewBox="0 0 24 24">
+                  // Google's logo colours are required by its brand rules, so they stay as hex.
+                  <svg className="h-5 w-5" viewBox="0 0 24 24" aria-hidden="true">
                     <path
                       fill="#4285F4"
                       d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
@@ -253,17 +271,17 @@ function LoginContent() {
                     />
                   </svg>
                 )}
-                <span className="text-sm font-semibold text-gray-700">Continue with Google</span>
+                <span className="text-sm font-semibold text-foreground">Continue with Google</span>
               </button>
             </div>
 
             {/* Register Divider */}
             <div className="relative my-8">
               <div className="absolute inset-0 flex items-center">
-                <div className="w-full border-t-2 border-gray-100" />
+                <div className="w-full border-t border-border" />
               </div>
               <div className="relative flex justify-center">
-                <span className="bg-white px-4 text-sm text-gray-500 font-medium">
+                <span className="bg-card px-4 text-sm text-muted-foreground font-medium">
                   New to CommonGround?
                 </span>
               </div>
@@ -272,33 +290,32 @@ function LoginContent() {
             {/* Register Link */}
             <Link
               href="/early-access"
-              className="block w-full py-4 px-6 rounded-xl border-2 border-[var(--portal-primary)] text-[var(--portal-primary)] hover:bg-[var(--portal-primary)] hover:text-white font-semibold transition-all text-center"
+              className="block w-full min-h-[44px] py-4 px-6 rounded-xl border border-cg-sage text-cg-sage hover:bg-cg-sage-subtle font-semibold transition-colors text-center"
             >
-              Create an Account
+              Create an account
             </Link>
           </div>
 
           {/* Trust Indicators */}
           <div className="mt-8 text-center">
-            <p className="text-sm text-gray-600 mb-4 font-medium">Trusted by thousands of co-parents</p>
-            <div className="flex items-center justify-center gap-6 text-gray-500">
+            <div className="flex flex-wrap items-center justify-center gap-6 text-muted-foreground">
               <div className="flex items-center gap-2">
-                <svg className="h-5 w-5 text-[var(--portal-primary)]" fill="currentColor" viewBox="0 0 20 20">
+                <svg className="h-5 w-5 text-cg-sage" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
                   <path fillRule="evenodd" d="M2.166 4.999A11.954 11.954 0 0010 1.944 11.954 11.954 0 0017.834 5c.11.65.166 1.32.166 2.001 0 5.225-3.34 9.67-8 11.317C5.34 16.67 2 12.225 2 7c0-.682.057-1.35.166-2.001zm11.541 3.708a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
                 </svg>
-                <span className="text-xs font-medium">Secure</span>
+                <span className="text-sm font-medium">Secure</span>
               </div>
               <div className="flex items-center gap-2">
-                <svg className="h-5 w-5 text-cg-amber" fill="currentColor" viewBox="0 0 20 20">
+                <svg className="h-5 w-5 text-cg-amber" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
                   <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
                 </svg>
-                <span className="text-xs font-medium">Court-Ready</span>
+                <span className="text-sm font-medium">Court-ready</span>
               </div>
               <div className="flex items-center gap-2">
-                <svg className="h-5 w-5 text-[var(--portal-primary)]" fill="currentColor" viewBox="0 0 20 20">
+                <svg className="h-5 w-5 text-cg-sage" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
                   <path fillRule="evenodd" d="M3.172 5.172a4 4 0 015.656 0L10 6.343l1.172-1.171a4 4 0 115.656 5.656L10 17.657l-6.828-6.829a4 4 0 010-5.656z" clipRule="evenodd" />
                 </svg>
-                <span className="text-xs font-medium">Child-Focused</span>
+                <span className="text-sm font-medium">Child-focused</span>
               </div>
             </div>
           </div>
@@ -307,7 +324,7 @@ function LoginContent() {
 
       {/* Footer */}
       <footer className="relative z-10 py-6 text-center">
-        <div className="flex items-center justify-center gap-6 text-sm text-gray-600">
+        <div className="flex items-center justify-center gap-6 text-sm text-muted-foreground">
           <Link href="/legal/privacy" className="hover:text-[var(--portal-primary)] transition-colors font-medium">Privacy</Link>
           <Link href="/legal/terms" className="hover:text-[var(--portal-primary)] transition-colors font-medium">Terms</Link>
           <Link href="/help" className="hover:text-[var(--portal-primary)] transition-colors font-medium">Help</Link>
@@ -319,7 +336,7 @@ function LoginContent() {
 
 export default function LoginPage() {
   return (
-    <Suspense fallback={<div className="flex items-center justify-center min-h-screen"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-cg-sage-dark" /></div>}>
+    <Suspense fallback={<div className="flex items-center justify-center min-h-screen" role="status" aria-label="Loading sign-in"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-cg-sage-dark" aria-hidden="true" /></div>}>
       <LoginContent />
     </Suspense>
   );
