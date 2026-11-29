@@ -413,21 +413,21 @@ export default function NewIntakePage() {
                 onChange={(e) => setFormData((prev) => ({ ...prev, client_name: e.target.value }))}
                 placeholder="Jane Smith"
                 required
-                className="border-slate-200 focus:border-cg-sage focus:ring-cg-sage/20 rounded-lg"
+                className="border-slate-200 focus:border-cg-sage focus:ring-cg-sage rounded-lg"
               />
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="client_email" className="text-xs font-medium text-slate-600 flex items-center gap-1.5">
                 <Mail className="h-3.5 w-3.5 text-slate-400" /> Client Email <span className="text-red-400">*</span>
               </Label>
-              <Input
+              <Input autoComplete="email"
                 id="client_email"
                 type="email"
                 value={formData.client_email}
                 onChange={(e) => setFormData((prev) => ({ ...prev, client_email: e.target.value }))}
                 placeholder="jane@example.com"
                 required
-                className="border-slate-200 focus:border-cg-sage focus:ring-cg-sage/20 rounded-lg"
+                className="border-slate-200 focus:border-cg-sage focus:ring-cg-sage rounded-lg"
               />
             </div>
           </div>
@@ -437,13 +437,13 @@ export default function NewIntakePage() {
             <Label htmlFor="client_phone" className="text-xs font-medium text-slate-600 flex items-center gap-1.5">
               <Phone className="h-3.5 w-3.5 text-slate-400" /> Client Phone <span className="text-slate-400 font-normal">(Optional)</span>
             </Label>
-            <Input
+            <Input autoComplete="tel"
               id="client_phone"
               type="tel"
               value={formData.client_phone}
               onChange={(e) => setFormData((prev) => ({ ...prev, client_phone: e.target.value }))}
               placeholder="(555) 123-4567"
-              className="border-slate-200 focus:border-cg-sage focus:ring-cg-sage/20 rounded-lg"
+              className="border-slate-200 focus:border-cg-sage focus:ring-cg-sage rounded-lg"
             />
           </div>
 
@@ -458,7 +458,7 @@ export default function NewIntakePage() {
               onChange={(e) => setFormData((prev) => ({ ...prev, notes: e.target.value }))}
               placeholder="Notes for your team about this intake..."
               rows={3}
-              className="border-slate-200 focus:border-cg-sage focus:ring-cg-sage/20 rounded-lg resize-none"
+              className="border-slate-200 focus:border-cg-sage focus:ring-cg-sage rounded-lg resize-none"
             />
             <p className="text-[10px] text-slate-400">Not shared with the client.</p>
           </div>
@@ -493,7 +493,7 @@ export default function NewIntakePage() {
         {/* Actions */}
         <div className="flex justify-end gap-3">
           <Button type="button" variant="outline" onClick={() => setStep(1)} className="rounded-xl border-slate-200">Back</Button>
-          <Button aria-label="Send message"
+          <Button
             type="submit"
             disabled={isSubmitting || !formData.client_name || !formData.client_email}
             className="bg-cg-sage hover:bg-cg-sage-dark rounded-xl gap-2 min-w-[140px]"

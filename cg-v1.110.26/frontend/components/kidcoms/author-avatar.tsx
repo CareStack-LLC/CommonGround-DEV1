@@ -92,7 +92,7 @@ export function AuthorAvatar({
               className={cn(
                 'font-black text-white drop-shadow-md'
               )}
-              style={{ fontFamily: 'Space Grotesk, sans-serif' }}
+              style={{ fontFamily: 'var(--font-kid-heading)' }}
             >
               {initials}
             </span>
@@ -107,7 +107,7 @@ export function AuthorAvatar({
             sizeConfig.text,
             'font-semibold text-white truncate'
           )}
-          style={{ fontFamily: 'Inter, sans-serif' }}
+          style={{ fontFamily: 'var(--font-kid-body)' }}
           title={name}
         >
           {name}

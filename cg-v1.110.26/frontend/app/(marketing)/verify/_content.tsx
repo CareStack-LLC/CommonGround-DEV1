@@ -36,7 +36,7 @@ export function VerifyContent() {
 
           <h1
             className="text-5xl sm:text-6xl font-serif text-foreground mb-6"
-            style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}
+            style={{ fontFamily: 'var(--font-serif)' }}
           >
             Report{' '}
             <span className="text-cg-sage">Verification</span>
@@ -56,7 +56,7 @@ export function VerifyContent() {
                 value={identifier}
                 onChange={(e) => setIdentifier(e.target.value)}
                 placeholder="RPT-20260315-A1B2 or SHA-256 hash"
-                className="w-full pl-12 pr-4 py-4 rounded-xl border border-[#D1E0E5] bg-white text-foreground text-lg placeholder:text-[#8BA3AE] focus:outline-none focus:ring-2 focus:ring-cg-sage/40 focus:border-cg-sage shadow-sm"
+                className="w-full pl-12 pr-4 py-4 rounded-xl border border-[#D1E0E5] bg-white text-foreground text-lg placeholder:text-[#8BA3AE] focus:outline-none focus:ring-2 focus:ring-cg-sage focus:border-cg-sage shadow-sm"
               />
             </div>
             <button
@@ -75,7 +75,7 @@ export function VerifyContent() {
         <div className="max-w-4xl mx-auto">
           <h2
             className="text-2xl font-serif text-foreground text-center mb-12"
-            style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}
+            style={{ fontFamily: 'var(--font-serif)' }}
           >
             How Verification Works
           </h2>

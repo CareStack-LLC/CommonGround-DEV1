@@ -121,6 +121,9 @@ class FamilyFile(Base, UUIDMixin, TimestampMixin):
 
     # Jurisdiction (for legal context, optional)
     state: Mapped[Optional[str]] = mapped_column(String(2), nullable=True)
+    # IANA timezone the family's schedule is expressed in (exchange times are
+    # local wall-clock in this zone). Null -> fall back to parent A's profile.
+    timezone: Mapped[Optional[str]] = mapped_column(String(50), nullable=True)
     county: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
 
     # DV Case Flag

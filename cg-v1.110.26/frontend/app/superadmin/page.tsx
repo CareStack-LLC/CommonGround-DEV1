@@ -477,7 +477,7 @@ function DashboardInner() {
                             className={`w-full rounded-t transition-all ${isWeekend ? 'bg-cg-sage/25' : 'bg-cg-sage/60 group-hover:bg-cg-sage-light/80'}`}
                             style={{ height: `${height}%` }}
                           />
-                          <div className="absolute -top-8 left-1/2 -translate-x-1/2 bg-foreground text-white text-[10px] px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-10 shadow-lg">
+                          <div className="absolute -top-8 left-1/2 -translate-x-1/2 bg-foreground text-white text-[10px] px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-10 shadow-lg surface-dark">
                             {d.count} users • {new Date(d.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
                           </div>
                         </div>
@@ -522,7 +522,7 @@ function DashboardInner() {
                             <span className="text-cg-slate-muted capitalize">{tier.replace('_', ' ')}</span>
                             <span className="text-muted-foreground">{count as number} ({pct}%)</span>
                           </div>
-                          <div className="h-1.5 bg-foreground rounded-full overflow-hidden">
+                          <div className="h-1.5 bg-foreground rounded-full overflow-hidden surface-dark">
                             <div className="h-full rounded-full bg-gradient-to-r from-cg-sage to-cg-sage-light transition-all duration-500" style={{ width: `${pct}%` }} />
                           </div>
                         </div>
@@ -945,7 +945,7 @@ function DashboardInner() {
           onClick={() => setCustomizeOpen(false)}
         >
           <div
-            className="bg-cg-ink border border-cg-slate/30 rounded-xl p-6 w-full max-w-md shadow-2xl"
+            className="bg-cg-ink border border-cg-slate/30 rounded-xl p-6 w-full max-w-md shadow-2xl surface-dark"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-start justify-between mb-4">

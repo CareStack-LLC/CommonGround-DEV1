@@ -33,6 +33,7 @@ import { useLimitGate } from '@/hooks/use-feature-gate';
 import { TierBadge } from '@/components/tier-badge';
 import { UpgradeBanner } from '@/components/upgrade-banner';
 import { Lock } from 'lucide-react';
+import { DeviceSetupDialog } from '@/components/kidcoms/device-setup-dialog';
 
 interface PageParams {
   params: Promise<{ id: string }>;
@@ -102,6 +103,7 @@ function MyCircleContent({ params }: PageParams) {
   const [selectedRoom, setSelectedRoom] = useState<KidComsRoom | null>(null);
   const [showInviteModal, setShowInviteModal] = useState(false);
   const [showPermissionModal, setShowPermissionModal] = useState(false);
+  const [showDeviceSetup, setShowDeviceSetup] = useState(false);
   const [showChildSetupModal, setShowChildSetupModal] = useState(false);
   const [showEditContactModal, setShowEditContactModal] = useState(false);
   const [editingContact, setEditingContact] = useState<CircleContact | null>(null);
@@ -410,7 +412,7 @@ function MyCircleContent({ params }: PageParams) {
                 <ArrowLeft className="h-5 w-5 text-muted-foreground" />
               </button>
               <div>
-                <h1 className="text-3xl font-bold text-foreground flex items-center gap-3" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
+                <h1 className="text-3xl font-bold text-foreground flex items-center gap-3" style={{ fontFamily: 'var(--font-serif)' }}>
                   <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-teal-500/10 to-teal-600/5 flex items-center justify-center shadow-md">
                     <Users className="h-6 w-6 text-teal-600" />
                   </div>
@@ -421,7 +423,7 @@ function MyCircleContent({ params }: PageParams) {
             </div>
 
             {error && (
-              <div className="bg-cg-error-subtle border-2 border-cg-error-subtle rounded-2xl p-4">
+              <div role="alert" className="bg-cg-error-subtle border-2 border-cg-error-subtle rounded-2xl p-4">
                 <div className="flex items-center gap-3">
                   <div className="w-10 h-10 rounded-lg bg-cg-error-subtle flex items-center justify-center flex-shrink-0">
                     <X className="h-5 w-5 text-cg-error" />
@@ -501,21 +503,24 @@ function MyCircleContent({ params }: PageParams) {
               </button>
 
               <button
-                onClick={() => {
-                  navigator.clipboard.writeText(childLoginUrl);
-                  alert('Child login link copied!');
-                }}
+                onClick={() => setShowDeviceSetup(true)}
                 className="bg-card border-2 border-border rounded-2xl shadow-lg hover:shadow-xl hover:border-border transition-all p-6 flex items-center gap-4 group"
               >
                 <div className="p-3 bg-gradient-to-br from-slate-500/10 to-slate-600/5 rounded-xl group-hover:from-slate-500/20 group-hover:to-slate-600/10 transition-all">
                   <QrCode className="h-6 w-6 text-muted-foreground" />
                 </div>
                 <div className="text-left">
-                  <h3 className="font-bold text-foreground">Child Login Link</h3>
-                  <p className="text-sm text-muted-foreground">Copy link for child device</p>
+                  <h3 className="font-bold text-foreground">Set up a child&apos;s device</h3>
+                  <p className="text-sm text-muted-foreground">One-time code for their tablet</p>
                 </div>
               </button>
             </div>
+
+            <DeviceSetupDialog
+              familyFileId={familyFileId}
+              open={showDeviceSetup}
+              onOpenChange={setShowDeviceSetup}
+            />
 
             {/* Tab Switcher */}
             <div className="flex gap-1 bg-muted/50 rounded-xl p-1">
@@ -557,7 +562,7 @@ function MyCircleContent({ params }: PageParams) {
             {activeTab === 'contacts' && (
             <div className="space-y-4">
               <div className="flex items-center justify-between">
-                <h2 className="text-2xl font-bold text-foreground" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>Circle Contacts</h2>
+                <h2 className="text-2xl font-bold text-foreground" style={{ fontFamily: 'var(--font-serif)' }}>Circle Contacts</h2>
                 <span className="text-sm text-muted-foreground font-medium">{contacts.length} contact{contacts.length !== 1 ? 's' : ''}</span>
               </div>
 
@@ -566,7 +571,7 @@ function MyCircleContent({ params }: PageParams) {
                   <div className="w-20 h-20 rounded-full bg-teal-50 flex items-center justify-center mx-auto mb-6">
                     <Users className="h-10 w-10 text-teal-500" />
                   </div>
-                  <h3 className="text-xl font-bold text-foreground mb-2" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>No contacts yet</h3>
+                  <h3 className="text-xl font-bold text-foreground mb-2" style={{ fontFamily: 'var(--font-serif)' }}>No contacts yet</h3>
                   <p className="text-muted-foreground mb-6">Invite trusted people to your circle</p>
                   {contactLimitGate.canAddMore ? (
                     <button
@@ -844,7 +849,7 @@ function MyCircleContent({ params }: PageParams) {
                       <label className="block text-sm font-medium text-foreground mb-1">
                         Contact Name *
                       </label>
-                      <input
+                      <input aria-label="Contact Name"
                         type="text"
                         value={inviteContactName}
                         onChange={(e) => setInviteContactName(e.target.value)}
@@ -857,7 +862,7 @@ function MyCircleContent({ params }: PageParams) {
                       <label className="block text-sm font-medium text-foreground mb-1">
                         Email Address *
                       </label>
-                      <input
+                      <input autoComplete="email" aria-label="Email Address"
                         type="email"
                         value={inviteEmail}
                         onChange={(e) => setInviteEmail(e.target.value)}
@@ -870,7 +875,7 @@ function MyCircleContent({ params }: PageParams) {
                       <label className="block text-sm font-medium text-foreground mb-1">
                         Relationship
                       </label>
-                      <select
+                      <select aria-label="Relationship"
                         value={inviteRelationship}
                         onChange={(e) => setInviteRelationship(e.target.value)}
                         className="w-full px-4 py-2 border border-border rounded-xl focus:ring-2 focus:ring-cg-sage focus:border-cg-sage bg-background text-foreground"
@@ -886,7 +891,7 @@ function MyCircleContent({ params }: PageParams) {
                       <label className="block text-sm font-medium text-foreground mb-1">
                         Room Number
                       </label>
-                      <select
+                      <select aria-label="Room Number"
                         value={inviteRoomNumber}
                         onChange={(e) => setInviteRoomNumber(parseInt(e.target.value))}
                         className="w-full px-4 py-2 border border-border rounded-xl focus:ring-2 focus:ring-cg-sage focus:border-cg-sage bg-background text-foreground"
@@ -939,7 +944,7 @@ function MyCircleContent({ params }: PageParams) {
           <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
             <div className="bg-card border-2 border-border rounded-2xl shadow-2xl w-full max-w-md p-6">
               <div className="flex items-center justify-between mb-6">
-                <h3 className="text-lg font-bold text-foreground" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>Edit Contact</h3>
+                <h3 className="text-lg font-bold text-foreground" style={{ fontFamily: 'var(--font-serif)' }}>Edit Contact</h3>
                 <button aria-label="Close" onClick={() => setShowEditContactModal(false)} className="p-1 hover:bg-muted rounded-lg"><X className="h-5 w-5 text-muted-foreground" /></button>
               </div>
 
@@ -972,7 +977,7 @@ function MyCircleContent({ params }: PageParams) {
               {/* Contact Name */}
               <div className="space-y-1.5 mb-4">
                 <label className="text-sm font-medium text-foreground">Contact Name</label>
-                <input
+                <input aria-label="Contact Name"
                   type="text"
                   value={editContactName}
                   onChange={(e) => setEditContactName(e.target.value)}
@@ -984,7 +989,7 @@ function MyCircleContent({ params }: PageParams) {
               {/* Relationship */}
               <div className="space-y-1.5 mb-6">
                 <label className="text-sm font-medium text-foreground">Relationship</label>
-                <select
+                <select aria-label="Relationship"
                   value={editRelationship}
                   onChange={(e) => setEditRelationship(e.target.value)}
                   className="w-full px-4 py-2.5 border border-border rounded-xl bg-background text-foreground focus:ring-2 focus:ring-cg-sage focus:border-cg-sage transition-all"
@@ -1160,7 +1165,7 @@ function MyCircleContent({ params }: PageParams) {
                   <label className="block text-sm font-medium text-foreground mb-1">
                     Select Child
                   </label>
-                  <select
+                  <select aria-label="Select Child"
                     value={selectedChildId}
                     onChange={(e) => setSelectedChildId(e.target.value)}
                     className="w-full px-4 py-2 border border-border rounded-xl focus:ring-2 focus:ring-cg-sage focus:border-cg-sage bg-background text-foreground"
@@ -1178,7 +1183,7 @@ function MyCircleContent({ params }: PageParams) {
                   <label className="block text-sm font-medium text-foreground mb-1">
                     Child&apos;s Username
                   </label>
-                  <input
+                  <input aria-label="Child&apos;s Username"
                     type="text"
                     value={childSetupName}
                     onChange={(e) => setChildSetupName(e.target.value)}
@@ -1191,7 +1196,7 @@ function MyCircleContent({ params }: PageParams) {
                   <label className="block text-sm font-medium text-foreground mb-1">
                     4-Digit PIN
                   </label>
-                  <input
+                  <input aria-label="4-Digit PIN"
                     type="password"
                     maxLength={6}
                     value={childSetupPin}
@@ -1384,7 +1389,7 @@ function MessagesSection({ familyFileId, children: childrenList, contacts }: Mes
         <div className="w-20 h-20 rounded-full bg-teal-50 dark:bg-teal-900/30 flex items-center justify-center mx-auto mb-6">
           <MessageCircle className="h-10 w-10 text-teal-500" />
         </div>
-        <h3 className="text-xl font-bold text-foreground mb-2" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
+        <h3 className="text-xl font-bold text-foreground mb-2" style={{ fontFamily: 'var(--font-serif)' }}>
           No conversations yet
         </h3>
         <p className="text-muted-foreground">
@@ -1399,7 +1404,7 @@ function MessagesSection({ familyFileId, children: childrenList, contacts }: Mes
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <h2 className="text-2xl font-bold text-foreground" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
+        <h2 className="text-2xl font-bold text-foreground" style={{ fontFamily: 'var(--font-serif)' }}>
           Conversations
         </h2>
         <span className="text-sm text-muted-foreground font-medium">

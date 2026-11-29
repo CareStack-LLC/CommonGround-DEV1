@@ -133,7 +133,7 @@ export default function ParentingTimeCard({
           <div className="w-9 h-9 rounded-xl bg-cg-sage/10 flex items-center justify-center">
             <Clock className="h-4.5 w-4.5 text-cg-sage" />
           </div>
-          <h3 className="font-semibold text-foreground" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>Parenting Time</h3>
+          <h3 className="font-semibold text-foreground" style={{ fontFamily: 'var(--font-serif)' }}>Parenting Time</h3>
         </div>
 
         {/* Period Selector */}
@@ -141,7 +141,7 @@ export default function ParentingTimeCard({
           <select
             value={currentPeriod}
             onChange={(e) => onPeriodChange(e.target.value)}
-            className="text-sm border border-border rounded-lg px-3 py-1.5 bg-background text-foreground focus:ring-2 focus:ring-cg-sage/30 focus:border-cg-sage transition-all"
+            className="text-sm border border-border rounded-lg px-3 py-1.5 bg-background text-foreground focus:ring-2 focus:ring-cg-sage focus:border-cg-sage transition-all"
           >
             {PERIOD_OPTIONS.map((option) => (
               <option key={option.value} value={option.value}>

@@ -1,6 +1,7 @@
 'use client';
 
 import { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import { DARK_MODE_ENABLED } from '@/lib/theme';
 
 type KidSpaceTheme = 'light' | 'dark' | 'system';
 
@@ -26,13 +27,14 @@ function getSystemTheme(): 'light' | 'dark' {
 }
 
 function resolveTheme(theme: KidSpaceTheme): 'light' | 'dark' {
+  if (!DARK_MODE_ENABLED) return 'light'; // light, warm KidSpace (brand decision)
   if (theme === 'system') return getSystemTheme();
   return theme;
 }
 
 export function KidSpaceThemeProvider({ children }: { children: React.ReactNode }) {
   const [theme, setThemeState] = useState<KidSpaceTheme>('dark');
-  const [resolvedTheme, setResolvedTheme] = useState<'light' | 'dark'>('dark');
+  const [resolvedTheme, setResolvedTheme] = useState<'light' | 'dark'>(DARK_MODE_ENABLED ? 'dark' : 'light');
 
   // Initialize theme from localStorage
   useEffect(() => {
@@ -42,7 +44,7 @@ export function KidSpaceThemeProvider({ children }: { children: React.ReactNode 
       setThemeState(initial);
       setResolvedTheme(resolveTheme(initial));
     } catch {
-      setResolvedTheme('dark');
+      setResolvedTheme(resolveTheme('dark'));
     }
   }, []);
 

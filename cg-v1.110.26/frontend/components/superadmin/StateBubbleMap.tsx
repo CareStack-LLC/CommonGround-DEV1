@@ -79,7 +79,7 @@ export function StateBubbleMap({
 
   return (
     <div
-      className="relative bg-cg-ink border border-cg-slate/20 rounded-xl overflow-hidden"
+      className="relative bg-cg-ink border border-cg-slate/20 rounded-xl overflow-hidden surface-dark"
       style={{ height }}
     >
       <Map

@@ -192,7 +192,7 @@ export default function NewFirmPage() {
                             </div>
                             <div className="space-y-1.5">
                                 <Label htmlFor="firm-email">Primary Email *</Label>
-                                <Input
+                                <Input autoComplete="email"
                                     id="firm-email"
                                     type="email"
                                     value={form.email}
@@ -267,7 +267,7 @@ export default function NewFirmPage() {
                                 <div className="space-y-1.5">
                                     <Label>State *</Label>
                                     <Select value={form.state} onValueChange={(v) => update("state", v)}>
-                                        <SelectTrigger>
+                                        <SelectTrigger aria-label="State">
                                             <SelectValue placeholder="Select state" />
                                         </SelectTrigger>
                                         <SelectContent>

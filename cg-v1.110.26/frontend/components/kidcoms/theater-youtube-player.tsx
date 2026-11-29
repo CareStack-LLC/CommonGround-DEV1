@@ -314,7 +314,7 @@ export function TheaterYoutubePlayer({
 
   if (error) {
     return (
-      <div className="h-full w-full flex items-center justify-center bg-gray-900 rounded-xl">
+      <div className="h-full w-full flex items-center justify-center bg-gray-900 rounded-xl surface-dark">
         <div className="text-center">
           <AlertCircle className="h-12 w-12 text-red-500 mx-auto mb-4" />
           <p className="text-white mb-2">{error}</p>
@@ -327,7 +327,7 @@ export function TheaterYoutubePlayer({
   return (
     <div
       ref={containerRef}
-      className="relative h-full w-full bg-black rounded-xl overflow-hidden group"
+      className="relative h-full w-full bg-black rounded-xl overflow-hidden group surface-dark"
       onMouseMove={showControlsTemporarily}
       onMouseLeave={() => isPlaying && setShowControls(false)}
     >
@@ -338,7 +338,7 @@ export function TheaterYoutubePlayer({
 
       {/* Loading Overlay */}
       {isLoading && (
-        <div className="absolute inset-0 flex items-center justify-center bg-gray-900">
+        <div className="absolute inset-0 flex items-center justify-center bg-gray-900 surface-dark">
           <div className="text-center">
             <Loader2 className="h-12 w-12 animate-spin text-purple-500 mx-auto mb-4" />
             <p className="text-gray-400">Loading video...</p>
@@ -390,7 +390,7 @@ export function TheaterYoutubePlayer({
                 <SkipBack className="h-5 w-5" />
               </button>
 
-              <button aria-label="Play"
+              <button aria-label={isPlaying ? 'Pause' : 'Play'}
                 onClick={(e) => { e.stopPropagation(); handlePlayPause(); }}
                 className="p-3 bg-red-600 hover:bg-red-700 rounded-full text-white transition-colors"
               >
@@ -423,7 +423,7 @@ export function TheaterYoutubePlayer({
 
             <div className="flex items-center space-x-2">
               {/* Volume */}
-              <button aria-label="Toggle sound"
+              <button aria-label={isMuted ? 'Unmute' : 'Mute'}
                 onClick={(e) => { e.stopPropagation(); handleMuteToggle(); }}
                 className="p-2 text-white hover:text-red-300 transition-colors"
               >

@@ -495,7 +495,7 @@ function PaymentsContent() {
               <div className="w-20 h-20 bg-gradient-to-br from-[var(--portal-primary)]/10 to-[var(--portal-primary)]/5 rounded-3xl flex items-center justify-center mx-auto mb-6 shadow-lg">
                 <Wallet className="w-10 h-10 text-[var(--portal-primary)]" />
               </div>
-              <h2 className="text-2xl font-bold text-foreground mb-3" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
+              <h2 className="text-2xl font-bold text-foreground mb-3" style={{ fontFamily: 'var(--font-serif)' }}>
                 Welcome to ClearFund
               </h2>
               <p className="text-muted-foreground font-medium mb-8 max-w-md mx-auto">
@@ -537,7 +537,7 @@ function PaymentsContent() {
                 <Wallet className="w-6 h-6 text-[var(--portal-primary)]" />
               </div>
               <div>
-                <h1 className="text-2xl sm:text-3xl font-semibold text-foreground" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
+                <h1 className="text-2xl sm:text-3xl font-semibold text-foreground" style={{ fontFamily: 'var(--font-serif)' }}>
                   ClearFund
                 </h1>
               </div>
@@ -582,7 +582,7 @@ function PaymentsContent() {
           </button>
         </div>
         {error && (
-          <div className="flex items-center gap-3 p-4 bg-destructive/10 border-2 border-destructive/20 rounded-2xl">
+          <div role="alert" className="flex items-center gap-3 p-4 bg-destructive/10 border-2 border-destructive/20 rounded-2xl">
             <AlertCircle className="h-5 w-5 text-destructive flex-shrink-0" />
             <p className="text-sm text-destructive font-medium">{error}</p>
           </div>
@@ -596,7 +596,7 @@ function PaymentsContent() {
                 <CreditCard className="w-6 h-6 text-[var(--portal-primary)]" />
               </div>
               <div className="flex-1">
-                <h3 className="font-bold text-foreground" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
+                <h3 className="font-bold text-foreground" style={{ fontFamily: 'var(--font-serif)' }}>
                   {wallet ? 'Complete Wallet Setup' : 'Set Up Payment Wallet'}
                 </h3>
                 <p className="text-sm text-muted-foreground mt-0.5 font-medium">
@@ -663,7 +663,7 @@ function PaymentsContent() {
         {/* Category Spending Breakdown */}
         {categorySpending && categorySpending.categories.length > 0 && (
           <div className="bg-card rounded-2xl border-2 border-border shadow-lg p-5">
-            <h3 className="text-sm font-bold text-foreground mb-3 flex items-center gap-2" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
+            <h3 className="text-sm font-bold text-foreground mb-3 flex items-center gap-2" style={{ fontFamily: 'var(--font-serif)' }}>
               <BarChart3 className="h-4 w-4 text-[var(--portal-primary)]" />
               Spending by Category
             </h3>
@@ -714,7 +714,7 @@ function PaymentsContent() {
               </span>
             </div>
             <div className="flex-1">
-              <p className="font-bold text-destructive" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
+              <p className="font-bold text-destructive" style={{ fontFamily: 'var(--font-serif)' }}>
                 Action Required: {metrics.total_overdue} Overdue
               </p>
               <p className="text-sm text-destructive/80 font-medium">
@@ -747,7 +747,7 @@ function PaymentsContent() {
             `}
           >
             <Clock className={`h-4 w-4 transition-transform duration-200 ${activeTab === 'pending' ? '' : 'group-hover:scale-110'}`} />
-            <span style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>Pending</span>
+            <span style={{ fontFamily: 'var(--font-serif)' }}>Pending</span>
             {metrics && metrics.total_pending_funding > 0 && (
               <span className={`text-xs px-2 py-0.5 rounded-full font-semibold ${
                 activeTab === 'pending' ? 'bg-white/20 text-white' : 'bg-muted text-muted-foreground'
@@ -768,7 +768,7 @@ function PaymentsContent() {
             `}
           >
             <ArrowUpRight className={`h-4 w-4 transition-transform duration-200 ${activeTab === 'active' ? '' : 'group-hover:scale-110'}`} />
-            <span style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>Active</span>
+            <span style={{ fontFamily: 'var(--font-serif)' }}>Active</span>
             {metrics && metrics.total_funded > 0 && (
               <span className={`text-xs px-2 py-0.5 rounded-full font-semibold ${
                 activeTab === 'active' ? 'bg-white/20 text-white' : 'bg-muted text-muted-foreground'
@@ -789,7 +789,7 @@ function PaymentsContent() {
             `}
           >
             <CheckCircle className={`h-4 w-4 transition-transform duration-200 ${activeTab === 'completed' ? '' : 'group-hover:scale-110'}`} />
-            <span style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>Completed</span>
+            <span style={{ fontFamily: 'var(--font-serif)' }}>Completed</span>
           </button>
           <button
             onClick={() => setActiveTab('ledger')}
@@ -803,7 +803,7 @@ function PaymentsContent() {
             `}
           >
             <BarChart3 className={`h-4 w-4 transition-transform duration-200 ${activeTab === 'ledger' ? '' : 'group-hover:scale-110'}`} />
-            <span style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>Ledger</span>
+            <span style={{ fontFamily: 'var(--font-serif)' }}>Ledger</span>
           </button>
         </div>
 
@@ -821,7 +821,7 @@ function PaymentsContent() {
                   <div className="w-20 h-20 bg-gradient-to-br from-muted to-muted/50 rounded-3xl flex items-center justify-center mx-auto mb-4 shadow-lg">
                     <Receipt className="w-10 h-10 text-muted-foreground" />
                   </div>
-                  <h3 className="font-bold text-foreground mb-2 text-lg" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
+                  <h3 className="font-bold text-foreground mb-2 text-lg" style={{ fontFamily: 'var(--font-serif)' }}>
                     No {activeTab} expenses
                   </h3>
                   <p className="text-sm text-muted-foreground mb-6 font-medium">
@@ -856,7 +856,7 @@ function PaymentsContent() {
               <div className="w-20 h-20 bg-gradient-to-br from-cg-slate-subtle to-cg-slate-subtle rounded-3xl flex items-center justify-center mx-auto mb-4 shadow-lg">
                 <BarChart3 className="w-10 h-10 text-cg-slate" />
               </div>
-              <h3 className="font-bold text-foreground mb-2 text-lg" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
+              <h3 className="font-bold text-foreground mb-2 text-lg" style={{ fontFamily: 'var(--font-serif)' }}>
                 Transaction Ledger
               </h3>
               <p className="text-sm text-muted-foreground mb-6 font-medium">

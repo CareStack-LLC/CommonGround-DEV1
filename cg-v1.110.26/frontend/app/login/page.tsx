@@ -104,7 +104,7 @@ function LoginContent() {
           </svg>
           <span
             className="text-2xl sm:text-3xl tracking-tight"
-            style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+            style={{ fontFamily: 'var(--font-serif)' }}
           >
             <span className="font-bold text-foreground">Common</span><span className="font-normal text-cg-sage">Ground</span>
           </span>
@@ -120,7 +120,7 @@ function LoginContent() {
             <div className="text-center mb-8">
               <h1
                 className="text-3xl sm:text-4xl font-bold text-foreground mb-3"
-                style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}
+                style={{ fontFamily: 'var(--font-serif)' }}
               >
                 Welcome Back
               </h1>
@@ -131,7 +131,7 @@ function LoginContent() {
 
             {/* Error Message */}
             {error && (
-              <div className="mb-6 p-4 bg-cg-error-subtle border border-cg-error-subtle rounded-xl">
+              <div role="alert" className="mb-6 p-4 bg-cg-error-subtle border border-cg-error-subtle rounded-xl">
                 <p className="text-sm text-cg-error-dark font-medium">{error}</p>
               </div>
             )}
@@ -147,7 +147,7 @@ function LoginContent() {
                   <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
                     <Mail className="h-5 w-5 text-gray-400" />
                   </div>
-                  <input
+                  <input autoComplete="email"
                     id="email"
                     type="email"
                     value={email}
@@ -177,7 +177,7 @@ function LoginContent() {
                   <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
                     <Lock className="h-5 w-5 text-gray-400" />
                   </div>
-                  <input
+                  <input autoComplete="current-password"
                     id="password"
                     type="password"
                     value={password}
@@ -191,7 +191,7 @@ function LoginContent() {
               </div>
 
               {/* Submit Button */}
-              <button aria-label="Next"
+              <button
                 type="submit"
                 disabled={isLoading || oauthLoading}
                 className="w-full py-4 px-6 rounded-xl bg-[var(--portal-primary)] hover:bg-cg-slate text-white font-semibold transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 shadow-lg hover:shadow-xl"

@@ -1148,7 +1148,9 @@ class ParentReportService:
         """
         html = HTML(string=html_content, base_url=str(TEMPLATE_DIR))
         pdf_buffer = io.BytesIO()
-        html.write_pdf(pdf_buffer)
+        # Tagged PDF/UA so screen readers get structure and reading order
+        # (court and parent documents must be accessible).
+        html.write_pdf(pdf_buffer, pdf_variant="pdf/ua-1")
         pdf_buffer.seek(0)
         pdf_bytes = pdf_buffer.read()
 

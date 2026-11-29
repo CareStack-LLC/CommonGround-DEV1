@@ -328,7 +328,7 @@ export function InlineTicTacToe({
             </div>
             <button
               onClick={handleReset}
-              className="flex items-center gap-1 text-xs text-cg-mist/80 hover:text-white px-2 py-1 rounded-md bg-cg-ink border border-cg-sage/20"
+              className="flex items-center gap-1 text-xs text-cg-mist/80 hover:text-white px-2 py-1 rounded-md bg-cg-ink border border-cg-sage/20 surface-dark"
             >
               <RotateCcw className="h-3.5 w-3.5" />
               Reset

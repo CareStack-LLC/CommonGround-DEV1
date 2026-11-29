@@ -6,69 +6,74 @@ import { FaqJsonLd } from '@/components/marketing';
 import {
   Video,
   BookOpen,
-  Film,
   Gamepad2,
   ShieldCheck,
   CheckCircle,
   ChevronDown,
-  Quote,
-  Gift,
+  ArrowDown,
   Heart,
   Smartphone,
 } from 'lucide-react';
 
 export const metadata: Metadata = {
-  title: 'KidSpace for grandparents & extended family | CommonGround',
+  title: 'Lost touch with the grandkids? | CommonGround',
   description:
-    'Grandparents, aunts, and uncles stay in the kids’ world with KidSpace — safe, parent-approved video calls, bedtime stories, movie nights, and games, even from miles away.',
+    'After a separation, staying close can get hard. With a parent’s OK, video call, play games and share stories with the grandkids in KidSpace.',
   alternates: { canonical: '/grandparents' },
   openGraph: {
     type: 'website',
-    title: 'KidSpace for grandparents & extended family | CommonGround',
+    title: 'Lost touch with the grandkids since the separation?',
     description:
-      'Safe, parent-approved video calls, stories, movie nights, and games that keep grandparents, aunts, and uncles close to the kids — from anywhere.',
+      'With a parent’s approval, video call, play games and share stories with the grandkids in KidSpace, without taking sides.',
     url: 'https://www.find-commonground.com/grandparents',
     siteName: 'CommonGround',
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'KidSpace for grandparents & extended family | CommonGround',
+    title: 'Lost touch with the grandkids? | CommonGround',
     description:
-      'Stay in the kids’ world — safe, simple video calls, stories, movies, and games for the whole family.',
+      'Video calls, games and stories with the grandkids, approved by their parents.',
   },
 };
 
+const RISK_REVERSAL = 'Free to join · No card · 30% off paid plans for 3 years';
+
 const heroTrust = [
-  'Parent-approved & safe',
-  'Works on any device',
-  'No tech skills needed',
-  'Free to try',
+  'Parents approve every contact',
+  'Free for approved family',
+  'Phone, tablet or computer',
+];
+
+const problems = [
+  'Calls go through one parent, and you never know if it’s a good time.',
+  'Visits depend on a schedule you aren’t part of.',
+  'You don’t want to take sides, so you wait, and birthdays pass with a text.',
+];
+
+const steps = [
+  { title: 'Ask a parent to add you', body: 'Either parent can invite you to their child’s Circle. Share this page if they haven’t heard of it.' },
+  { title: 'Accept the invite', body: 'Open the email link and set up your account in a few minutes.' },
+  { title: 'Call when the kids are free', body: 'Video call and play together inside the hours the parents set.' },
 ];
 
 const doTogether = [
   {
     icon: Video,
-    title: 'Video & voice calls',
-    body: 'A quick “goodnight, sweetheart” or a long catch-up — call the grandkids in their own safe space, on a schedule that works for everyone.',
+    title: 'Video calls',
+    body: 'A quick goodnight or a long catch-up. Call the grandkids in their own safe space, inside the hours the parents set.',
     accent: 'var(--cg-sage)',
   },
   {
-    icon: BookOpen,
-    title: 'Read stories together',
-    body: 'Be the voice of bedtime again. Read the same book on the same screen, turning pages together from two homes — or two time zones.',
-    accent: 'var(--cg-amber)',
-  },
-  {
-    icon: Film,
-    title: 'Family movie night',
-    body: 'Press play together and watch an age-appropriate movie in sync. Popcorn optional. Being there is the point.',
-    accent: 'var(--cg-slate)',
-  },
-  {
     icon: Gamepad2,
-    title: 'Play games together',
-    body: 'Cooperative games and a shared whiteboard. Beat Grandpa at tic-tac-toe, draw silly pictures — connection that feels like play.',
+    title: 'Games you play together',
+    body: 'Connect four, checkers, memory match, dots and boxes and tic-tac-toe, played together on the call.',
     accent: '#E85D75',
+  },
+  {
+    icon: BookOpen,
+    title: 'Books and shows for their age',
+    body: 'The KidSpace library has curated, age-filtered books and videos to share. No open YouTube.',
+    accent: 'var(--cg-amber)',
   },
 ];
 
@@ -76,49 +81,45 @@ const safeSimple = [
   {
     icon: ShieldCheck,
     title: 'Parents approve every contact',
-    body: 'The kids’ parents add you through My Circle. You only ever see and reach the children their parents have approved.',
+    body: 'A parent adds you to the Circle. You only reach the children their parents have approved.',
   },
   {
     icon: Heart,
-    title: 'ARIA keeps it safe',
-    body: 'Calls and messages are gently monitored for safety, and everything is private. Loving connection, zero worry.',
+    title: 'Limits the parents set',
+    body: 'Calling hours, calls up to 2 hours, and an activity log the parents can check.',
   },
   {
     icon: Smartphone,
     title: 'Simple enough for anyone',
-    body: 'No complicated setup. Tap to call, tap to read, tap to watch. Works on the phone or tablet you already own.',
+    body: 'Tap to call, tap to play. Works in the web browser on the phone, tablet or computer you have.',
   },
 ];
 
 const faqs = [
   {
-    q: 'Do I need to be tech-savvy to use it?',
-    a: 'Not at all. KidSpace is built to be tap-simple — one button to start a video call, read a story, or watch a movie together. If you can make a phone call, you can use KidSpace.',
+    q: 'Is this taking sides?',
+    a: 'No. Either parent can add you, and KidSpace is only for you and the kids. Parent business stays out of it.',
   },
   {
-    q: 'Who controls whether I can reach the kids?',
-    a: 'The children’s parents do. They add approved family members through My Circle and set the rules — so you’re always welcome, and always within the boundaries the parents are comfortable with.',
+    q: 'Who decides whether I can reach the kids?',
+    a: 'The children’s parents. A parent adds you to the Circle and sets calling hours, and can change them at any time.',
   },
   {
     q: 'Is it safe for the children?',
-    a: 'Yes. Every contact is parent-approved, calls and messages are monitored by ARIA for safety, and parents can set calling hours and end any call. KidSpace is built around the kids, not the conflict.',
+    a: 'Every contact is approved by a parent, calls have time limits, and parents can see each call in the activity log.',
+  },
+  {
+    q: 'Do I need to be good with technology?',
+    a: 'No. You tap to start a call or a game. If you can video chat on a phone, you can use KidSpace.',
+  },
+  {
+    q: 'Do I have to pay?',
+    a: 'No. You join free when a parent on the Complete plan adds you to their child’s Circle.',
   },
   {
     q: 'What devices does it work on?',
-    a: 'Any modern phone, tablet, or computer. Most grandparents use a tablet — the bigger screen makes story time and movie nights feel close.',
+    a: 'A phone, tablet or computer with a camera and a web browser. A tablet’s bigger screen is nice for games.',
   },
-  {
-    q: 'Can I give KidSpace as a gift?',
-    a: 'Absolutely. Many grandparents and aunts gift or cover a plan just to keep their weekly movie nights and bedtime stories going. It may be the most meaningful gift you give all year.',
-  },
-];
-
-const story = [
-  { time: 'Every Sunday', tone: 'before', text: 'Carol used to wait by the phone, never sure the call would come. Caught between her son and his ex, she had become something to negotiate over.' },
-  { time: 'Birthday after birthday', tone: 'before', text: 'They passed with a text, if that. She loved those kids more than anything and saw them less than she saw the mailman.' },
-  { time: 'The month it changed', tone: 'turn', text: 'The family set up KidSpace in CommonGround — approved contacts and scheduled calls, so no parent had to broker every hello.' },
-  { time: 'Now', tone: 'after', text: 'Sunday at 4 is hers. The call just happens. She reads the same bedtime story she once read their father — two states away, every single week.' },
-  { time: 'These days', tone: 'after', kicker: true, text: 'Her granddaughter calls it “Grandma o’clock.” Carol hasn’t missed one yet.' },
 ];
 
 export default function GrandparentsPage() {
@@ -129,9 +130,9 @@ export default function GrandparentsPage() {
         data={{
           '@context': 'https://schema.org',
           '@type': 'WebPage',
-          name: 'KidSpace for Grandparents & Extended Family',
+          name: 'KidSpace for grandparents and extended family',
           description:
-            'Safe, parent-approved video calls, stories, movie nights, and games that keep grandparents, aunts, and uncles connected to the children.',
+            'Parent-approved video calls, games, books and videos that help grandparents, aunts and uncles stay close to the children after a separation.',
           url: 'https://www.find-commonground.com/grandparents',
           provider: {
             '@type': 'Organization',
@@ -152,24 +153,25 @@ export default function GrandparentsPage() {
               </p>
               <h1
                 className="text-4xl sm:text-5xl lg:text-[3.4rem] text-foreground mb-6 leading-[1.1] tracking-tight"
-                style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+                style={{ fontFamily: 'var(--font-serif)' }}
               >
-                Stay in their world —{' '}
-                <span className="text-cg-sage">even from miles away.</span>
+                Lost touch with the grandkids since the separation?{' '}
+                <span className="text-cg-sage">There&apos;s a calm way back in.</span>
               </h1>
               <p className="text-lg text-gray-600 leading-relaxed mb-8 max-w-xl mx-auto lg:mx-0">
-                Don&apos;t let distance or a separation quietly cost you the grandkids.
-                Once parents approve you through My Circle, KidSpace gives the whole
-                family a safe, simple way to call, read, watch, and play together &mdash;
-                so you don&apos;t miss the little moments. You&apos;re just there.
+                When a parent adds you to their child&apos;s Circle, you can video call,
+                play games and share stories with the kids in KidSpace. No taking sides,
+                no asking for every call.
               </p>
               <a
                 href="#early-adopter"
                 className="inline-flex items-center gap-2 bg-cg-sage text-white font-semibold px-8 py-4 rounded-xl transition-all duration-200 hover:bg-[#2E9577] hover:shadow-lg hover:shadow-cg-sage/20 text-base"
               >
-                Start staying close &mdash; free to try
+                Get early access
+                <ArrowDown className="w-4 h-4" />
               </a>
-              <div className="mt-6 flex flex-wrap items-center justify-center lg:justify-start gap-x-5 gap-y-2 text-sm text-gray-600">
+              <p className="mt-4 text-sm text-gray-600">{RISK_REVERSAL}</p>
+              <div className="mt-4 flex flex-wrap items-center justify-center lg:justify-start gap-x-5 gap-y-2 text-sm text-gray-600">
                 {heroTrust.map((t) => (
                   <span key={t} className="flex items-center gap-1.5">
                     <CheckCircle className="w-4 h-4 text-cg-sage" />
@@ -193,87 +195,55 @@ export default function GrandparentsPage() {
         </div>
       </section>
 
-      {/* ═══════════════ EMOTIONAL BEAT ═══════════════ */}
+      {/* ═══════════════ PROBLEM ═══════════════ */}
       <section className="py-20 lg:py-24 bg-white">
-        <div className="max-w-3xl mx-auto px-6 text-center">
+        <div className="max-w-3xl mx-auto px-6">
           <h2
-            className="text-3xl sm:text-4xl text-foreground mb-6"
-            style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+            className="text-3xl sm:text-4xl text-foreground mb-4 text-center"
+            style={{ fontFamily: 'var(--font-serif)' }}
           >
-            They grow up so fast. <span className="text-cg-sage">Don&apos;t miss it.</span>
+            You didn&apos;t stop caring. <span className="text-cg-sage">The easy contact stopped.</span>
           </h2>
-          <p className="text-gray-600 text-lg leading-relaxed">
-            A move across the country. A separation that made things complicated. Schedules
-            that never line up. The reasons families drift apart are real — but the love
-            doesn&apos;t have to fade with the miles. KidSpace turns &ldquo;we hardly see
-            them anymore&rdquo; into a standing Wednesday movie night and a bedtime story
-            you read together.
+          <p className="text-gray-600 text-lg leading-relaxed text-center mb-10">
+            A separation changes who holds the phone and who sets the schedule.
           </p>
+          <ul className="space-y-4">
+            {problems.map((p) => (
+              <li key={p} className="bg-background rounded-2xl p-5 text-lg text-gray-700">
+                {p}
+              </li>
+            ))}
+          </ul>
         </div>
       </section>
 
-      {/* ═══════════════════════════════════════════════════
-          STORY — A short narrative that captivates
-      ═══════════════════════════════════════════════════ */}
-      <section className="relative overflow-hidden py-20 lg:py-28 bg-gradient-to-b from-background to-white">
-        <div className="max-w-3xl mx-auto px-6">
-          <div className="text-center mb-16">
+      {/* ═══════════════ HOW IT WORKS ═══════════════ */}
+      <section className="py-20 lg:py-24 bg-gradient-to-b from-background to-white">
+        <div className="max-w-5xl mx-auto px-6">
+          <div className="text-center mb-14">
             <p className="font-medium mb-3 tracking-wide uppercase text-sm" style={{ color: 'var(--cg-amber)' }}>
-              A day in the life
+              How it works
             </p>
             <h2
-              className="text-3xl sm:text-4xl lg:text-[2.75rem] text-foreground leading-[1.15]"
-              style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+              className="text-3xl sm:text-4xl text-foreground leading-[1.15]"
+              style={{ fontFamily: 'var(--font-serif)' }}
             >
-              The video call Grandma
-              <br className="hidden sm:block" /> almost didn’t get
+              Three steps to your first call
             </h2>
           </div>
-          <div className="relative">
-            <div className="absolute left-[19px] top-3 bottom-3 w-px bg-gradient-to-b from-[#E85D75]/40 via-cg-amber/40 to-cg-sage/50" />
-            <div className="space-y-10">
-              {story.map((beat, i) => {
-                const dot =
-                  beat.tone === 'before'
-                    ? '#E85D75'
-                    : beat.tone === 'turn'
-                    ? 'var(--cg-amber)'
-                    : 'var(--cg-sage)';
-                return (
-                  <div key={i} className="relative pl-14">
-                    <div className="absolute left-0 top-0.5">
-                      <div
-                        className="w-10 h-10 rounded-full bg-white border-2 flex items-center justify-center shadow-sm"
-                        style={{ borderColor: dot }}
-                      >
-                        <div className="w-3 h-3 rounded-full" style={{ backgroundColor: dot }} />
-                      </div>
-                    </div>
-                    <span
-                      className="block text-xs font-semibold uppercase tracking-wider mb-2"
-                      style={{ color: dot }}
-                    >
-                      {beat.time}
-                    </span>
-                    {beat.kicker ? (
-                      <p
-                        className="text-xl sm:text-2xl text-foreground leading-relaxed"
-                        style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
-                      >
-                        {beat.text}
-                      </p>
-                    ) : (
-                      <p className="text-gray-600 leading-relaxed text-[17px]">{beat.text}</p>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-          <p className="text-center text-gray-600 text-lg mt-16 max-w-2xl mx-auto">
-            Carol didn’t take sides or fight for time. She just got a door that stays
-            open. Here’s what keeps it that way.
-          </p>
+          <ol className="grid md:grid-cols-3 gap-6 lg:gap-8">
+            {steps.map((s, i) => (
+              <li key={s.title} className="flex gap-4 items-start">
+                <span className="w-10 h-10 bg-cg-sage rounded-full flex items-center justify-center text-white font-bold flex-shrink-0">
+                  {i + 1}
+                </span>
+                <div>
+                  <h3 className="font-semibold text-foreground mb-1">{s.title}</h3>
+                  <p className="text-gray-600 text-[15px] leading-relaxed">{s.body}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
         </div>
       </section>
 
@@ -287,14 +257,13 @@ export default function GrandparentsPage() {
               </p>
               <h2
                 className="text-3xl sm:text-4xl text-foreground mb-4 leading-tight"
-                style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+                style={{ fontFamily: 'var(--font-serif)' }}
               >
-                Do real things together, not just talk
+                Do things together, not just talk
               </h2>
               <p className="text-gray-600 text-lg leading-relaxed">
-                A five-minute call is lovely. But bonding happens in the doing — the same
-                story, the same movie, the same silly game. KidSpace lets you share the
-                moment, not just the screen.
+                Small talk with a six-year-old runs out fast. A game or a story gives you
+                something to share.
               </p>
             </div>
             <div className="order-1 lg:order-2 relative mx-auto w-full max-w-xl lg:max-w-none">
@@ -308,7 +277,7 @@ export default function GrandparentsPage() {
             </div>
           </div>
 
-          <div className="grid sm:grid-cols-2 gap-6 lg:gap-8">
+          <div className="grid md:grid-cols-3 gap-6 lg:gap-8">
             {doTogether.map((d) => {
               const Icon = d.icon;
               return (
@@ -324,7 +293,7 @@ export default function GrandparentsPage() {
                   </div>
                   <h3
                     className="text-xl text-foreground mb-2"
-                    style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+                    style={{ fontFamily: 'var(--font-serif)' }}
                   >
                     {d.title}
                   </h3>
@@ -342,13 +311,12 @@ export default function GrandparentsPage() {
           <div className="text-center mb-14">
             <h2
               className="text-3xl sm:text-4xl text-foreground mb-4"
-              style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+              style={{ fontFamily: 'var(--font-serif)' }}
             >
               Safe for the kids. <span className="text-cg-sage">Simple for you.</span>
             </h2>
             <p className="text-gray-600 text-lg max-w-2xl mx-auto">
-              KidSpace isn&apos;t unsupervised internet time. It&apos;s a protected space
-              the parents control — and it&apos;s easy enough for anyone to use.
+              The parents stay in control, which is what makes it easy for them to say yes.
             </p>
           </div>
           <div className="grid md:grid-cols-3 gap-6 lg:gap-8">
@@ -365,69 +333,36 @@ export default function GrandparentsPage() {
               );
             })}
           </div>
-        </div>
-      </section>
 
-      {/* ═══════════════ GIFT / SOCIAL PROOF ═══════════════ */}
-      <section className="py-20 lg:py-24 bg-background">
-        <div className="max-w-4xl mx-auto px-6 space-y-10">
-          <div className="bg-cg-amber-subtle rounded-3xl p-8 md:p-12 flex flex-col md:flex-row items-center gap-8">
-            <div className="w-20 h-20 bg-amber-100 rounded-2xl flex items-center justify-center flex-shrink-0">
-              <Gift className="w-10 h-10 text-amber-600" />
-            </div>
-            <div>
-              <h3
-                className="text-2xl md:text-3xl text-foreground mb-3"
-                style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
-              >
-                The gift that keeps the family close
-              </h3>
-              <p className="text-gray-600 text-lg">
-                Many grandparents and aunts cover a plan themselves — just to protect their
-                weekly movie night and bedtime stories. It&apos;s the kind of gift the whole
-                family feels, all year long.
-              </p>
-            </div>
-          </div>
-
-          <div className="relative bg-white rounded-3xl p-8 sm:p-12 shadow-sm border border-gray-100">
-            <Quote className="w-10 h-10 text-cg-sage/20 mb-6" />
-            <blockquote
-              className="text-xl sm:text-2xl text-foreground leading-relaxed mb-8"
-              style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+          {/* Mid-page CTA */}
+          <div className="text-center mt-14">
+            <a
+              href="#early-adopter"
+              className="inline-flex items-center gap-2 bg-cg-sage text-white font-semibold px-8 py-4 rounded-xl transition-all duration-200 hover:bg-[#2E9577] hover:shadow-lg hover:shadow-cg-sage/20 text-base"
             >
-              I live three states away and I used to only see my granddaughter in photos.
-              Now we read a story every Sunday night. She calls it &ldquo;our book.&rdquo;
-            </blockquote>
-            <div className="flex items-center gap-4">
-              <div className="w-12 h-12 rounded-full bg-cg-amber/15 flex items-center justify-center">
-                <span className="text-cg-amber font-semibold text-lg">G</span>
-              </div>
-              <div>
-                <p className="font-semibold text-foreground">Grandma Lewis</p>
-                <p className="text-sm text-gray-600">KidSpace family member</p>
-              </div>
-            </div>
+              Get early access
+              <ArrowDown className="w-4 h-4" />
+            </a>
+            <p className="mt-4 text-sm text-gray-600">{RISK_REVERSAL}</p>
           </div>
         </div>
       </section>
 
-      {/* ═══════════════ EARLY ADOPTER CTA ═══════════════ */}
-      <section id="early-adopter" className="py-20 lg:py-28 bg-white scroll-mt-20">
+      {/* ═══════════════ EARLY ACCESS CTA ═══════════════ */}
+      <section id="early-adopter" className="py-20 lg:py-28 bg-background scroll-mt-20">
         <div className="max-w-2xl mx-auto px-6">
           <div className="text-center mb-10">
             <p className="text-cg-amber font-medium mb-3 tracking-wide uppercase text-sm">
-              Early Adopter Offer
+              Early access
             </p>
             <h2
               className="text-3xl sm:text-4xl text-foreground mb-4"
-              style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+              style={{ fontFamily: 'var(--font-serif)' }}
             >
-              Don&apos;t miss another bedtime story
+              Be ready when the parents say yes
             </h2>
             <p className="text-gray-600 text-lg">
-              Join the early list and be first to start weekly calls, stories, and
-              movie nights in KidSpace. No credit card required &mdash; just your email.
+              Join the list, then share this page with the kids&apos; parents. {RISK_REVERSAL}.
             </p>
           </div>
           <EarlyAdopterForm source="grandparents" />
@@ -435,11 +370,11 @@ export default function GrandparentsPage() {
       </section>
 
       {/* ═══════════════ FAQ ═══════════════ */}
-      <section className="py-20 lg:py-24 bg-background">
+      <section className="py-20 lg:py-24 bg-white">
         <div className="max-w-3xl mx-auto px-6">
           <h2
             className="text-3xl sm:text-4xl text-foreground mb-12 text-center"
-            style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+            style={{ fontFamily: 'var(--font-serif)' }}
           >
             Questions families ask
           </h2>
@@ -458,6 +393,16 @@ export default function GrandparentsPage() {
                 </div>
               </details>
             ))}
+          </div>
+          <div className="text-center mt-14">
+            <a
+              href="#early-adopter"
+              className="inline-flex items-center gap-2 bg-cg-sage text-white font-semibold px-8 py-4 rounded-xl transition-all duration-200 hover:bg-[#2E9577] hover:shadow-lg hover:shadow-cg-sage/20 text-base"
+            >
+              Get early access
+              <ArrowDown className="w-4 h-4" />
+            </a>
+            <p className="mt-4 text-sm text-gray-600">{RISK_REVERSAL}</p>
           </div>
         </div>
       </section>

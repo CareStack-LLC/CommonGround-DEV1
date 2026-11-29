@@ -61,7 +61,7 @@ export function ProfessionalCard({ firm, onViewProfile, onInvite }: Professional
                             </div>
                         ) : (
                             <div className="w-20 h-20 rounded-full bg-slate-200 flex items-center justify-center shadow-inner">
-                                <span className="text-4xl font-bold text-slate-400" style={{ fontFamily: 'DM Serif Display, serif' }}>
+                                <span className="text-4xl font-bold text-slate-400" style={{ fontFamily: 'var(--font-serif)' }}>
                                     {firm.name.charAt(0)}
                                 </span>
                             </div>
@@ -88,7 +88,7 @@ export function ProfessionalCard({ firm, onViewProfile, onInvite }: Professional
             <CardContent className="flex-1 p-6 space-y-4">
                 <div>
                     <div className="flex justify-between items-start gap-2 mb-2">
-                        <h3 className="font-bold text-xl leading-tight group-hover:text-[var(--portal-primary)] transition-colors cursor-pointer text-slate-900" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
+                        <h3 className="font-bold text-xl leading-tight group-hover:text-[var(--portal-primary)] transition-colors cursor-pointer text-slate-900" style={{ fontFamily: 'var(--font-serif)' }}>
                             {firm.name}
                         </h3>
                     </div>

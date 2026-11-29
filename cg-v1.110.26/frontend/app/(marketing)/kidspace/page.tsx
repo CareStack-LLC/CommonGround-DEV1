@@ -2,23 +2,23 @@ import type { Metadata } from 'next';
 import { KidSpaceContent } from './_content';
 
 export const metadata: Metadata = {
-  title: 'KidSpace — safe video calls for kids | CommonGround',
+  title: 'Stay close to your kids between homes | KidSpace',
   description:
-    'Safe, parent-approved video, voice, and messaging for kids to stay close to both parents and extended family — with built-in ARIA monitoring.',
+    "On the other parent's days, your kids can still call you, play a game or share a story, with contacts and screen time you approve.",
   alternates: { canonical: '/kidspace' },
   openGraph: {
     type: 'website',
-    title: 'KidSpace — safe video calls for kids',
+    title: "Miss them on the other parent's days? You can still be there.",
     description:
-      'Parent-approved video, voice, and messaging that keeps kids connected to both homes.',
+      'Safe video calls, play-together games, books and videos for kids in two homes, with contacts you approve.',
     url: 'https://www.find-commonground.com/kidspace',
     siteName: 'CommonGround',
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'KidSpace | CommonGround',
+    title: 'Stay close to your kids between homes | KidSpace',
     description:
-      'Safe video calls for kids to stay connected to both parents.',
+      'Calls, games and stories with both parents and the family you approve.',
   },
 };
 

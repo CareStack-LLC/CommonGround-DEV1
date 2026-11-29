@@ -318,9 +318,8 @@ export default function QuestionnaireBuilderPage() {
         return (
             <div className="p-6 max-w-4xl mx-auto">
                 <style>{`
-                    @import url('https://fonts.googleapis.com/css2?family=Crimson+Pro:wght@400;600;700&family=Outfit:wght@300;400;500;600&display=swap');
-                    .serif { font-family: 'Crimson Pro', serif; }
-                    .sans { font-family: 'Outfit', sans-serif; }
+                    .serif { font-family: var(--font-serif); }
+                    .sans { font-family: var(--font-sans); }
                 `}</style>
 
                 <div className="flex items-center gap-3 mb-6">
@@ -344,7 +343,7 @@ export default function QuestionnaireBuilderPage() {
                             The standard 17-section ARIA intake is available on all tiers.
                         </p>
                         <Link href="/professional/settings/subscription">
-                            <Button className="bg-foreground hover:bg-foreground text-background border-2 border-foreground/40 shadow-lg">
+                            <Button className="bg-foreground hover:bg-foreground text-background border-2 border-foreground/40 shadow-lg surface-dark">
                                 Upgrade to Solo
                             </Button>
                         </Link>
@@ -359,9 +358,8 @@ export default function QuestionnaireBuilderPage() {
         return (
             <div className="p-6 max-w-5xl mx-auto">
                 <style>{`
-                    @import url('https://fonts.googleapis.com/css2?family=Crimson+Pro:wght@400;600;700&family=Outfit:wght@300;400;500;600&display=swap');
-                    .serif { font-family: 'Crimson Pro', serif; }
-                    .sans { font-family: 'Outfit', sans-serif; }
+                    .serif { font-family: var(--font-serif); }
+                    .sans { font-family: var(--font-sans); }
                 `}</style>
 
                 <div className="flex items-center justify-between mb-6">
@@ -378,7 +376,7 @@ export default function QuestionnaireBuilderPage() {
                             </p>
                         </div>
                     </div>
-                    <Button onClick={startNew} className="bg-foreground hover:bg-foreground text-background border-2 border-foreground/40 shadow-lg sans">
+                    <Button onClick={startNew} className="bg-foreground hover:bg-foreground text-background border-2 border-foreground/40 shadow-lg sans surface-dark">
                         <Plus className="h-4 w-4 mr-2" />
                         New Questionnaire
                     </Button>
@@ -435,7 +433,7 @@ export default function QuestionnaireBuilderPage() {
                                 <CardContent className="py-4">
                                     <div className="flex items-center justify-between">
                                         <div className="flex items-center gap-3">
-                                            <div className="p-3 bg-gradient-to-br from-foreground to-cg-slate border-2 border-foreground/40 rounded-sm shadow-md">
+                                            <div className="p-3 bg-gradient-to-br from-foreground to-cg-slate border-2 border-foreground/40 rounded-sm shadow-md surface-dark">
                                                 <FileText className="h-5 w-5 text-background" strokeWidth={1.5} />
                                             </div>
                                             <div>
@@ -487,9 +485,8 @@ export default function QuestionnaireBuilderPage() {
         return (
             <div className="p-6 max-w-3xl mx-auto">
                 <style>{`
-                    @import url('https://fonts.googleapis.com/css2?family=Crimson+Pro:wght@400;600;700&family=Outfit:wght@300;400;500;600&display=swap');
-                    .serif { font-family: 'Crimson Pro', serif; }
-                    .sans { font-family: 'Outfit', sans-serif; }
+                    .serif { font-family: var(--font-serif); }
+                    .sans { font-family: var(--font-sans); }
                 `}</style>
 
                 <div className="flex items-center justify-between mb-6">
@@ -620,9 +617,8 @@ export default function QuestionnaireBuilderPage() {
     return (
         <div className="p-6 max-w-5xl mx-auto">
             <style>{`
-                @import url('https://fonts.googleapis.com/css2?family=Crimson+Pro:wght@400;600;700&family=Outfit:wght@300;400;500;600&display=swap');
-                .serif { font-family: 'Crimson Pro', serif; }
-                .sans { font-family: 'Outfit', sans-serif; }
+                .serif { font-family: var(--font-serif); }
+                .sans { font-family: var(--font-sans); }
             `}</style>
 
             {/* Header */}
@@ -648,7 +644,7 @@ export default function QuestionnaireBuilderPage() {
                     <Button
                         onClick={handleSave}
                         disabled={saving || !name.trim()}
-                        className="bg-foreground hover:bg-foreground text-background border-2 border-foreground/40 shadow-lg sans"
+                        className="bg-foreground hover:bg-foreground text-background border-2 border-foreground/40 shadow-lg sans surface-dark"
                     >
                         {saving ? (
                             <Loader2 className="h-4 w-4 mr-2 animate-spin" />
@@ -665,7 +661,7 @@ export default function QuestionnaireBuilderPage() {
                 <div className="space-y-6">
                     {/* Metadata */}
                     <Card className="border-2 border-foreground/30 bg-gradient-to-br from-white via-background/30 to-white shadow-lg">
-                        <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-foreground via-[#C8A951] to-foreground"></div>
+                        <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-foreground via-[#C8A951] to-foreground surface-dark"></div>
                         <CardContent className="py-4 space-y-4">
                             <div>
                                 <Label htmlFor="q-name" className="text-sm font-medium">
@@ -736,7 +732,7 @@ export default function QuestionnaireBuilderPage() {
                                         />
                                     </div>
                                     <div className="flex items-center gap-1 self-end sm:self-auto">
-                                        <Button aria-label="Move up"
+                                        <Button aria-label="Move section up"
                                             variant="ghost"
                                             size="icon"
                                             className="h-7 w-7"
@@ -745,7 +741,7 @@ export default function QuestionnaireBuilderPage() {
                                         >
                                             <ChevronUp className="h-4 w-4" />
                                         </Button>
-                                        <Button
+                                        <Button aria-label="Move section down"
                                             variant="ghost"
                                             size="icon"
                                             className="h-7 w-7"
@@ -754,7 +750,7 @@ export default function QuestionnaireBuilderPage() {
                                         >
                                             <ChevronDown className="h-4 w-4" />
                                         </Button>
-                                        <Button aria-label="Delete"
+                                        <Button aria-label="Delete section"
                                             variant="ghost"
                                             size="icon"
                                             className="h-7 w-7 text-red-500 hover:text-red-700"
@@ -834,7 +830,7 @@ export default function QuestionnaireBuilderPage() {
                                                         <Label className="text-xs text-muted-foreground">
                                                             Options (comma-separated)
                                                         </Label>
-                                                        <Input
+                                                        <Input aria-label="Options (comma-separated)"
                                                             value={(field.options || []).join(", ")}
                                                             onChange={(e) =>
                                                                 updateField(section.id, field.id, {
@@ -854,7 +850,7 @@ export default function QuestionnaireBuilderPage() {
                                                 {field.type === "scale" && (
                                                     <div className="flex gap-2 items-center">
                                                         <Label className="text-xs text-muted-foreground">From</Label>
-                                                        <Input
+                                                        <Input aria-label="From"
                                                             type="number"
                                                             value={field.scaleMin || 1}
                                                             onChange={(e) =>
@@ -865,7 +861,7 @@ export default function QuestionnaireBuilderPage() {
                                                             className="w-16 h-8 bg-white text-sm"
                                                         />
                                                         <Label className="text-xs text-muted-foreground">to</Label>
-                                                        <Input
+                                                        <Input aria-label="to"
                                                             type="number"
                                                             value={field.scaleMax || 10}
                                                             onChange={(e) =>
@@ -890,7 +886,7 @@ export default function QuestionnaireBuilderPage() {
                                                     className="bg-white text-sm text-muted-foreground"
                                                 />
                                             </div>
-                                            <Button aria-label="Delete"
+                                            <Button aria-label="Delete question"
                                                 variant="ghost"
                                                 size="icon"
                                                 className="h-7 w-7 text-red-400 hover:text-red-600 mt-1"

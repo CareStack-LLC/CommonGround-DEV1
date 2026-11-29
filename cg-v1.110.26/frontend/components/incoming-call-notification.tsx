@@ -154,7 +154,7 @@ export function IncomingCallNotification() {
 
         {/* Call Info */}
         <div className="text-center mb-8">
-          <h2 className="text-white text-2xl font-semibold mb-2" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
+          <h2 className="text-white text-2xl font-semibold mb-2" style={{ fontFamily: 'var(--font-serif)' }}>
             {incomingCall.caller_name}
           </h2>
           <p className="text-slate-400 flex items-center justify-center gap-2">
@@ -175,7 +175,7 @@ export function IncomingCallNotification() {
         {/* Action Buttons */}
         <div className="flex justify-center gap-8">
           {/* Decline Button */}
-          <button aria-label="End call"
+          <button aria-label="Decline call"
             onClick={handleDecline}
             className="w-16 h-16 rounded-full bg-cg-error hover:bg-cg-error transition-all shadow-lg flex items-center justify-center"
             title="Decline"
@@ -184,7 +184,7 @@ export function IncomingCallNotification() {
           </button>
 
           {/* Accept Button */}
-          <button aria-label="Toggle camera"
+          <button aria-label={incomingCall.call_type === 'video' ? 'Accept video call' : 'Accept call'}
             onClick={handleAccept}
             className="w-16 h-16 rounded-full bg-cg-sage hover:bg-cg-sage-dark transition-all shadow-lg flex items-center justify-center animate-pulse"
             title="Accept"

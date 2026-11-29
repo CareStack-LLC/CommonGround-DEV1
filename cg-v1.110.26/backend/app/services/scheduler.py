@@ -105,6 +105,23 @@ async def _run_schedule_roller() -> None:
         sentry_sdk.capture_exception(exc)
 
 
+async def _run_supervision_watchdog() -> None:
+    """Fail closed when a supervised parent's audio relay stops (pause, then end)."""
+    try:
+        async with redis_lock("sched:supervision_watchdog", ttl_seconds=15) as acquired:
+            if not acquired:
+                return
+            async with AsyncSessionLocal() as db:
+                from app.services.supervision import watchdog
+
+                changed = await watchdog(db)
+        if changed:
+            logger.info("scheduler: supervision watchdog changed=%d", changed)
+    except Exception as exc:  # noqa: BLE001 — never kill the scheduler
+        logger.exception("scheduler: supervision watchdog failed: %s", exc)
+        sentry_sdk.capture_exception(exc)
+
+
 async def _run_auto_close_expired_exchanges() -> None:
     """
     Court-ready custody tracking: auto-close exchange instances whose
@@ -139,81 +156,15 @@ async def _run_auto_close_expired_exchanges() -> None:
 
 
 async def _run_exchange_reminders() -> None:
-    """Notify both parents ~24h before an upcoming custody exchange.
-
-    Runs hourly over a 23–25h window so each exchange is caught at least once;
-    a Redis sentinel per instance prevents duplicate reminders (no schema
-    change needed).
-    """
+    """24h and 2h handoff reminders (in-app, email, push); sent once each."""
     try:
         async with redis_lock("sched:exchange_reminders", ttl_seconds=600) as acquired:
             if not acquired:
                 return
-            from datetime import datetime, timedelta
-            from sqlalchemy import select, and_
-            from app.models.custody_exchange import CustodyExchange, CustodyExchangeInstance
-            from app.services.notification_service import notification_service
-            from app.models.notification import NotificationType
-            from app.core.redis_client import get_redis
-
-            now = datetime.utcnow()
-            lo, hi = now + timedelta(hours=23), now + timedelta(hours=25)
-            sent = 0
             async with AsyncSessionLocal() as db:
-                rows = (
-                    await db.execute(
-                        select(CustodyExchangeInstance, CustodyExchange)
-                        .join(
-                            CustodyExchange,
-                            CustodyExchangeInstance.exchange_id == CustodyExchange.id,
-                        )
-                        .where(
-                            and_(
-                                CustodyExchangeInstance.scheduled_time >= lo,
-                                CustodyExchangeInstance.scheduled_time <= hi,
-                                CustodyExchangeInstance.status == "scheduled",
-                            )
-                        )
-                    )
-                ).all()
-                r = await get_redis()
-                for inst, tmpl in rows:
-                    sentinel = f"exch_remind:{inst.id}"
-                    if r is not None:
-                        try:
-                            if await r.get(sentinel):
-                                continue
-                        except Exception:
-                            pass
-                    when = (
-                        inst.scheduled_time.strftime("%a %b %d at %I:%M %p")
-                        if inst.scheduled_time else "soon"
-                    )
-                    loc = f" at {tmpl.location}" if getattr(tmpl, "location", None) else ""
-                    title = tmpl.title or "Custody exchange"
-                    for pid in {tmpl.from_parent_id, tmpl.to_parent_id}:
-                        if not pid:
-                            continue
-                        try:
-                            await notification_service.create(
-                                db=db,
-                                user_id=str(pid),
-                                notification_type=NotificationType.EXCHANGE_REMINDER.value,
-                                title="Exchange tomorrow",
-                                body=f'"{title}" is scheduled for {when}{loc}.',
-                                action_url="/schedule",
-                                family_file_id=(
-                                    str(tmpl.family_file_id) if tmpl.family_file_id else None
-                                ),
-                            )
-                            sent += 1
-                        except Exception as e:
-                            logger.warning("exchange reminder notify failed: %s", e)
-                    if r is not None:
-                        try:
-                            await r.setex(sentinel, 26 * 3600, "1")
-                        except Exception:
-                            pass
+                from app.services.exchange_reminders import send_due_reminders
+
+                sent = await send_due_reminders(db)
         if sent:
             logger.info("scheduler: exchange_reminders sent=%d", sent)
     except Exception as exc:  # noqa: BLE001 — never kill the scheduler
@@ -356,10 +307,21 @@ def start_scheduler(app) -> AsyncIOScheduler:  # noqa: ARG001 — FastAPI app ke
         coalesce=True,
         max_instances=1,
     )
-    # 24h-ahead custody exchange reminders — hourly, dedup via Redis sentinel.
+    # Supervised visits: pause/end calls whose monitoring audio stopped.
+    _scheduler.add_job(
+        _run_supervision_watchdog,
+        trigger=IntervalTrigger(seconds=20),
+        id="supervision_watchdog",
+        name="Supervised-visit monitoring watchdog",
+        replace_existing=True,
+        coalesce=True,
+        max_instances=1,
+    )
+    # Handoff reminders 24h and 2h ahead — every 15 min, sent once each
+    # (tracked on the instance, not in Redis).
     _scheduler.add_job(
         _run_exchange_reminders,
-        trigger=CronTrigger(minute=0),
+        trigger=IntervalTrigger(minutes=15),
         id="exchange_reminders",
         name="24h custody exchange reminders",
         replace_existing=True,

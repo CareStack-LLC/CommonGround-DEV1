@@ -195,7 +195,7 @@ export default function ParentRewardsPage() {
             <div className="flex-1">
               <h1
                 className="text-3xl font-bold text-foreground flex items-center gap-3"
-                style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}
+                style={{ fontFamily: 'var(--font-serif)' }}
               >
                 <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-cg-sage/10 to-cg-slate/5 flex items-center justify-center shadow-md">
                   <Gift className="h-6 w-6 text-cg-sage" />
@@ -224,7 +224,7 @@ export default function ParentRewardsPage() {
           </div>
 
           {error && (
-            <div className="mb-6 bg-cg-error-subtle border-2 border-cg-error-subtle rounded-2xl p-4">
+            <div role="alert" className="mb-6 bg-cg-error-subtle border-2 border-cg-error-subtle rounded-2xl p-4">
               <div className="flex items-center gap-3">
                 <XCircle className="h-5 w-5 text-cg-error" />
                 <p className="text-cg-error-dark font-medium">{error}</p>
@@ -242,7 +242,7 @@ export default function ParentRewardsPage() {
               <section className="bg-card border-2 border-border rounded-2xl shadow-lg p-6">
                 <h2
                   className="text-lg font-bold text-foreground mb-4 flex items-center gap-2"
-                  style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}
+                  style={{ fontFamily: 'var(--font-serif)' }}
                 >
                   <Store className="h-5 w-5 text-cg-sage" />
                   Catalog
@@ -296,7 +296,7 @@ export default function ParentRewardsPage() {
               <section className="bg-card border-2 border-border rounded-2xl shadow-lg p-6">
                 <h2
                   className="text-lg font-bold text-foreground mb-4 flex items-center gap-2"
-                  style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}
+                  style={{ fontFamily: 'var(--font-serif)' }}
                 >
                   <Package className="h-5 w-5 text-cg-amber-dark" />
                   To fulfill
@@ -375,7 +375,7 @@ export default function ParentRewardsPage() {
               <section className="bg-card border-2 border-border rounded-2xl shadow-lg p-6 lg:col-span-2">
                 <h2
                   className="text-lg font-bold text-foreground mb-4"
-                  style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}
+                  style={{ fontFamily: 'var(--font-serif)' }}
                 >
                   Redemption history
                 </h2>
@@ -620,14 +620,14 @@ function RewardFormInline({
         value={title}
         onChange={(e) => setTitle(e.target.value)}
         placeholder="Title"
-        className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-cg-sage/40"
+        className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-cg-sage"
       />
       <textarea
         value={description}
         onChange={(e) => setDescription(e.target.value)}
         rows={2}
         placeholder="Description (optional)"
-        className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-cg-sage/40"
+        className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-cg-sage"
       />
       <div className="grid grid-cols-2 gap-2">
         <input
@@ -637,7 +637,7 @@ function RewardFormInline({
           value={cost}
           onChange={(e) => setCost(e.target.value)}
           placeholder="Cost"
-          className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-cg-sage/40"
+          className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-cg-sage"
         />
         <input
           type="number"
@@ -646,7 +646,7 @@ function RewardFormInline({
           value={stock}
           onChange={(e) => setStock(e.target.value)}
           placeholder="Stock (optional)"
-          className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-cg-sage/40"
+          className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-cg-sage"
         />
       </div>
       {err && <p className="text-xs text-cg-error">{err}</p>}
@@ -735,7 +735,7 @@ function RewardFormModal({
         <div className="flex items-center justify-between p-5 border-b border-border">
           <h2
             className="text-xl font-bold text-foreground"
-            style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}
+            style={{ fontFamily: 'var(--font-serif)' }}
           >
             {modalTitle}
           </h2>
@@ -771,11 +771,11 @@ function RewardFormModal({
             <label className="text-sm font-semibold text-foreground block mb-1">
               Title
             </label>
-            <input
+            <input aria-label="Title"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="e.g. Extra screen time"
-              className="w-full rounded-lg border border-border bg-background px-3 py-2 focus:outline-none focus:ring-2 focus:ring-cg-sage/40"
+              className="w-full rounded-lg border border-border bg-background px-3 py-2 focus:outline-none focus:ring-2 focus:ring-cg-sage"
             />
           </div>
 
@@ -783,12 +783,12 @@ function RewardFormModal({
             <label className="text-sm font-semibold text-foreground block mb-1">
               Description (optional)
             </label>
-            <textarea
+            <textarea aria-label="Description (optional)"
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               rows={3}
               placeholder="e.g. 30 extra minutes after homework"
-              className="w-full rounded-lg border border-border bg-background px-3 py-2 focus:outline-none focus:ring-2 focus:ring-cg-sage/40"
+              className="w-full rounded-lg border border-border bg-background px-3 py-2 focus:outline-none focus:ring-2 focus:ring-cg-sage"
             />
           </div>
 
@@ -797,34 +797,34 @@ function RewardFormModal({
               <label className="text-sm font-semibold text-foreground block mb-1">
                 Cost
               </label>
-              <input
+              <input aria-label="Cost"
                 type="number"
                 step="0.01"
                 min="0"
                 value={cost}
                 onChange={(e) => setCost(e.target.value)}
                 placeholder="5.00"
-                className="w-full rounded-lg border border-border bg-background px-3 py-2 focus:outline-none focus:ring-2 focus:ring-cg-sage/40"
+                className="w-full rounded-lg border border-border bg-background px-3 py-2 focus:outline-none focus:ring-2 focus:ring-cg-sage"
               />
             </div>
             <div>
               <label className="text-sm font-semibold text-foreground block mb-1">
                 Stock (optional)
               </label>
-              <input
+              <input aria-label="Stock (optional)"
                 type="number"
                 step="1"
                 min="0"
                 value={stock}
                 onChange={(e) => setStock(e.target.value)}
                 placeholder="Unlimited"
-                className="w-full rounded-lg border border-border bg-background px-3 py-2 focus:outline-none focus:ring-2 focus:ring-cg-sage/40"
+                className="w-full rounded-lg border border-border bg-background px-3 py-2 focus:outline-none focus:ring-2 focus:ring-cg-sage"
               />
             </div>
           </div>
 
           {err && (
-            <div className="bg-cg-error-subtle border border-cg-error-subtle text-cg-error-dark rounded-lg px-3 py-2 text-sm">
+            <div role="alert" className="bg-cg-error-subtle border border-cg-error-subtle text-cg-error-dark rounded-lg px-3 py-2 text-sm">
               {err}
             </div>
           )}

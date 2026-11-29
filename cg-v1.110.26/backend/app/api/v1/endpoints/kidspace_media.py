@@ -145,6 +145,107 @@ def _book_to_dict(b: KidSpaceBook) -> dict:
 # PUBLIC ENDPOINTS
 # =============================================================================
 
+async def _child_blocked_ids(request: Request, db: AsyncSession = Depends(get_db)) -> set:
+    """Titles the signed-in child's parents have hidden (empty for others)."""
+    ctx = _child_claims(request)
+    if not ctx:
+        return set()
+    from app.models.kidcoms import KidComsSettings
+
+    row = (
+        await db.execute(
+            select(KidComsSettings.blocked_media_ids).where(
+                KidComsSettings.family_file_id == ctx["family_file_id"]
+            )
+        )
+    ).first()
+    return set((row[0] or []) if row else [])
+
+
+def _child_claims(request: Request) -> Optional[dict]:
+    auth = request.headers.get("authorization") or ""
+    if not auth.lower().startswith("bearer "):
+        return None
+    try:
+        payload = decode_token(auth.split(" ", 1)[1].strip())
+    except Exception:
+        return None
+    if payload.get("type") != "child_user" or not payload.get("child_id"):
+        return None
+    return {"child_id": payload["child_id"], "family_file_id": payload.get("family_file_id")}
+
+
+class UsageOut(BaseModel):
+    used_minutes: int
+    limit_minutes: Optional[int]
+    remaining_minutes: Optional[int]
+    locked: bool
+
+
+async def _usage_summary(db: AsyncSession, child_id: str, family_file_id: Optional[str]) -> UsageOut:
+    from datetime import date as _date
+
+    from app.models.kidcoms import KidComsSettings, KidSpaceUsage
+
+    row = (
+        await db.execute(
+            select(KidSpaceUsage).where(
+                KidSpaceUsage.child_id == child_id, KidSpaceUsage.usage_date == _date.today()
+            )
+        )
+    ).scalar_one_or_none()
+    used = row.minutes if row else 0
+    limit = None
+    if family_file_id:
+        limit = (
+            await db.execute(
+                select(KidComsSettings.media_daily_minutes).where(
+                    KidComsSettings.family_file_id == family_file_id
+                )
+            )
+        ).scalar_one_or_none()
+    remaining = None if limit is None else max(0, limit - used)
+    return UsageOut(used_minutes=used, limit_minutes=limit, remaining_minutes=remaining,
+                    locked=remaining == 0)
+
+
+@router.get("/usage/today", response_model=UsageOut, summary="Child's screen time today")
+async def usage_today(request: Request, db: AsyncSession = Depends(get_db)) -> UsageOut:
+    ctx = _child_claims(request)
+    if not ctx:
+        raise HTTPException(status_code=401, detail="Child sign-in required")
+    return await _usage_summary(db, ctx["child_id"], ctx["family_file_id"])
+
+
+@router.post("/usage/heartbeat", response_model=UsageOut, summary="Count a minute of watching/reading")
+async def usage_heartbeat(request: Request, db: AsyncSession = Depends(get_db)) -> UsageOut:
+    """Sent once a minute while a child is watching or reading. Counts at most
+    one minute per 50 seconds, so a looping client can't burn the budget."""
+    from datetime import date as _date, timedelta as _td
+
+    from app.models.kidcoms import KidSpaceUsage
+
+    ctx = _child_claims(request)
+    if not ctx:
+        raise HTTPException(status_code=401, detail="Child sign-in required")
+    today, now = _date.today(), datetime.utcnow()
+    row = (
+        await db.execute(
+            select(KidSpaceUsage).where(
+                KidSpaceUsage.child_id == ctx["child_id"], KidSpaceUsage.usage_date == today
+            ).with_for_update()
+        )
+    ).scalar_one_or_none()
+    if row is None:
+        row = KidSpaceUsage(child_id=ctx["child_id"], usage_date=today, minutes=0)
+        db.add(row)
+    if not row.last_heartbeat_at or now - row.last_heartbeat_at >= _td(seconds=50):
+        row.minutes = (row.minutes or 0) + 1
+        row.last_heartbeat_at = now
+    await db.commit()
+    return await _usage_summary(db, ctx["child_id"], ctx["family_file_id"])
+
+
 @router.get(
     "/movies",
     summary="List visible movies (public)",
@@ -156,6 +257,7 @@ async def list_visible_movies(
     offset: int = Query(0, ge=0),
     db: AsyncSession = Depends(get_db),
     child_age: Optional[int] = Depends(_optional_child_age),
+    blocked: set = Depends(_child_blocked_ids),
 ) -> dict:
     """List visible and approved movies for the KidSpace theater."""
     query = select(KidSpaceMovie).where(
@@ -178,7 +280,7 @@ async def list_visible_movies(
     query = query.offset(offset).limit(limit)
 
     result = await db.execute(query)
-    movies = result.scalars().all()
+    movies = [m for m in result.scalars().all() if str(m.id) not in blocked]
 
     return {"movies": [_movie_to_dict(m) for m in movies]}
 
@@ -194,6 +296,7 @@ async def list_visible_books(
     offset: int = Query(0, ge=0),
     db: AsyncSession = Depends(get_db),
     child_age: Optional[int] = Depends(_optional_child_age),
+    blocked: set = Depends(_child_blocked_ids),
 ) -> dict:
     """List visible and approved books for the KidSpace reading section."""
     query = select(KidSpaceBook).where(
@@ -215,7 +318,7 @@ async def list_visible_books(
     query = query.offset(offset).limit(limit)
 
     result = await db.execute(query)
-    books = result.scalars().all()
+    books = [b for b in result.scalars().all() if str(b.id) not in blocked]
 
     return {"books": [_book_to_dict(b) for b in books]}
 

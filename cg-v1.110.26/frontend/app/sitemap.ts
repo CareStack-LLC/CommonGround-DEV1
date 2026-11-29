@@ -1,5 +1,4 @@
 import { MetadataRoute } from 'next';
-import { CASE_STUDIES } from '@/content/case-studies/case-studies';
 import { blogPosts } from '@/lib/blog-data';
 
 // State landing pages served by /lp/[slug]. Source of truth for the seeded
@@ -55,16 +54,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
 
   ];
 
-  // — Dynamic case-study slugs ————————————————————————————————————
-  // CASE_STUDIES is a compile-time constant, so iterating at build time
-  // is safe and does not require a network call.
-  const caseStudyRoutes: MetadataRoute.Sitemap = CASE_STUDIES.map((cs) => ({
-    url: `${baseUrl}/case-studies/${cs.slug}`,
-    lastModified: now,
-    changeFrequency: 'monthly' as const,
-    priority: 0.7,
-  }));
-
   // — Blog posts ——————————————————————————————————————————————————
   // blogPosts is a compile-time constant in lib/blog-data.ts.
   const blogRoutes: MetadataRoute.Sitemap = blogPosts.map((post) => ({
@@ -82,5 +71,5 @@ export default function sitemap(): MetadataRoute.Sitemap {
     priority: 0.7,
   }));
 
-  return [...staticRoutes, ...caseStudyRoutes, ...blogRoutes, ...landingRoutes];
+  return [...staticRoutes, ...blogRoutes, ...landingRoutes];
 }

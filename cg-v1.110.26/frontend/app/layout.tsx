@@ -3,12 +3,12 @@ import dynamic from "next/dynamic";
 import "./globals.css";
 import { AuthProvider } from "@/lib/auth-context";
 import {
-  DM_Sans,
-  DM_Serif_Display,
-  Inter,
-  Space_Grotesk,
+  Fraunces,
+  Atkinson_Hyperlegible_Next,
+  Andika,
   DM_Mono,
 } from "next/font/google";
+import { RouteA11y } from "@/components/a11y/route-a11y";
 
 /* ── Lazy-loaded client components ─────────────────────────────────
  * Heavy providers (WebSocket, Realtime, Notification, Subscription)
@@ -26,35 +26,32 @@ const AppProviders = dynamic(
  * and served from the same origin as the page.
  * ------------------------------------------------------------------- */
 
-const dmSans = DM_Sans({
+/* Fraunces: headings (soft, warm serif; variable optical size).
+ * Atkinson Hyperlegible Next: body and UI (built for low-vision readers).
+ * Andika: KidSpace (letterforms designed for children learning to read). */
+const fraunces = Fraunces({
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
+  axes: ["opsz", "SOFT"],
   display: "swap",
-  variable: "--font-dm-sans",
+  variable: "--font-fraunces",
   preload: true,
 });
 
-const dmSerifDisplay = DM_Serif_Display({
+const atkinson = Atkinson_Hyperlegible_Next({
   subsets: ["latin"],
-  weight: ["400"],
   display: "swap",
-  variable: "--font-dm-serif-display",
+  // next/font has no metrics for this family yet, so name the fallback.
+  adjustFontFallback: false,
+  fallback: ["system-ui", "-apple-system", "sans-serif"],
+  variable: "--font-atkinson",
   preload: true,
 });
 
-const inter = Inter({
+const andika = Andika({
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
+  weight: ["400", "700"],
   display: "swap",
-  variable: "--font-inter",
-  preload: false,
-});
-
-const spaceGrotesk = Space_Grotesk({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-  display: "swap",
-  variable: "--font-space-grotesk",
+  variable: "--font-andika",
   preload: false,
 });
 
@@ -133,7 +130,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${dmSans.variable} ${dmSerifDisplay.variable} ${inter.variable} ${spaceGrotesk.variable} ${dmMono.variable}`}
+      className={`${fraunces.variable} ${atkinson.variable} ${andika.variable} ${dmMono.variable}`}
     >
       <head>
         {/* Google Analytics (gtag.js) — G-Y3BC0JNN56.
@@ -177,10 +174,8 @@ export default function RootLayout({
             __html: `
               (function() {
                 try {
-                  var pref = localStorage.getItem('cg_theme_preference');
-                  if (pref === 'dark' || (!pref && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
-                    document.documentElement.classList.add('dark');
-                  }
+                  // Light mode only for now (lib/theme.ts DARK_MODE_ENABLED).
+                  document.documentElement.classList.remove('dark');
                 } catch(e) {}
               })();
             `,
@@ -200,6 +195,7 @@ export default function RootLayout({
             {/* Focus target for the skip link; a div (not <main>) so pages
                 that render their own <main> don't create nested landmarks. */}
             <div id="main-content" tabIndex={-1}>{children}</div>
+            <RouteA11y />
           </AppProviders>
         </AuthProvider>
       </body>

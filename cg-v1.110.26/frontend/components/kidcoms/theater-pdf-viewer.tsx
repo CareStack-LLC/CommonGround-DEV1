@@ -84,7 +84,7 @@ export function TheaterPdfViewer({
   }
 
   return (
-    <div className="h-full w-full flex flex-col bg-gray-900 rounded-xl overflow-hidden">
+    <div className="h-full w-full flex flex-col bg-gray-900 rounded-xl overflow-hidden surface-dark">
       {/* Header with title and controls */}
       <div className="flex items-center justify-between px-4 py-2 bg-gray-800/50 border-b border-gray-700">
         <div className="flex items-center space-x-3">
@@ -136,7 +136,7 @@ export function TheaterPdfViewer({
         )}
 
         {error && (
-          <div className="text-center">
+          <div role="alert" className="text-center">
             <p className="text-red-400 mb-2">{error}</p>
             <p className="text-gray-500 text-sm">Please try another storybook</p>
           </div>

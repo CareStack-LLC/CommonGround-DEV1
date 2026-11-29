@@ -76,7 +76,7 @@ export function ChildSosButton() {
         onClick={() => setOpen(true)}
         aria-label="I need help"
         className="fixed bottom-5 right-5 z-[60] flex items-center gap-2 bg-rose-500 hover:bg-rose-600 active:scale-95 text-white font-bold rounded-full shadow-2xl px-5 py-3 transition-all border-4 border-white"
-        style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}
+        style={{ fontFamily: 'var(--font-serif)' }}
       >
         <Shield className="h-5 w-5" strokeWidth={2.5} />
         <span className="text-sm">I need help</span>
@@ -103,7 +103,7 @@ export function ChildSosButton() {
               </button>
               <div className="flex items-center gap-3 mb-2">
                 <Shield className="h-7 w-7" strokeWidth={2.5} />
-                <h2 className="text-2xl font-bold" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
+                <h2 className="text-2xl font-bold" style={{ fontFamily: 'var(--font-serif)' }}>
                   Tell your parents
                 </h2>
               </div>
@@ -145,7 +145,7 @@ export function ChildSosButton() {
                     onClick={send}
                     disabled={status === 'sending'}
                     className="w-full bg-rose-500 hover:bg-rose-600 disabled:opacity-70 text-white font-bold py-4 rounded-2xl shadow-lg flex items-center justify-center gap-2 transition"
-                    style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}
+                    style={{ fontFamily: 'var(--font-serif)' }}
                   >
                     {status === 'sending' ? (
                       <>

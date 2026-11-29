@@ -144,7 +144,7 @@ function ResetPasswordForm() {
 
           {/* Error Message */}
           {error && (
-            <div className="mb-6 p-4 bg-cg-error-subtle border border-cg-error/20 rounded-xl">
+            <div role="alert" className="mb-6 p-4 bg-cg-error-subtle border border-cg-error/20 rounded-xl">
               <p className="text-sm text-cg-error font-medium">{error}</p>
             </div>
           )}
@@ -170,7 +170,7 @@ function ResetPasswordForm() {
                   disabled={isLoading}
                   className="w-full pl-12 pr-12 py-3 rounded-xl border border-border bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-cg-sage focus:border-transparent transition-all disabled:opacity-50"
                 />
-                <button aria-label="Show"
+                <button aria-label={showPassword ? 'Hide password' : 'Show password'}
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
                   className="absolute inset-y-0 right-0 pr-4 flex items-center text-muted-foreground hover:text-foreground transition-colors"
@@ -202,7 +202,7 @@ function ResetPasswordForm() {
                   disabled={isLoading}
                   className="w-full pl-12 pr-12 py-3 rounded-xl border border-border bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-cg-sage focus:border-transparent transition-all disabled:opacity-50"
                 />
-                <button aria-label="Show"
+                <button aria-label={showConfirmPassword ? 'Hide password' : 'Show password'}
                   type="button"
                   onClick={() => setShowConfirmPassword(!showConfirmPassword)}
                   className="absolute inset-y-0 right-0 pr-4 flex items-center text-muted-foreground hover:text-foreground transition-colors"
@@ -281,7 +281,7 @@ export default function ResetPasswordPage() {
             <circle cx="256" cy="330" r="38" fill="var(--cg-amber)" />
             <path d="M218 382 Q256 414 294 382" stroke="var(--cg-amber)" strokeWidth="12" strokeLinecap="round" fill="none" />
           </svg>
-          <span className="text-xl text-foreground" style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}>
+          <span className="text-xl text-foreground" style={{ fontFamily: 'var(--font-serif)' }}>
             <span className="font-bold">Common</span><span className="font-normal text-cg-sage">Ground</span>
           </span>
         </Link>

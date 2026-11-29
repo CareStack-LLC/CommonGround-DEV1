@@ -651,7 +651,7 @@ function CaseDetailsContent() {
                             </div>
                             <div>
                               <Label htmlFor="inviteEmail">Email Address *</Label>
-                              <Input
+                              <Input autoComplete="email"
                                 id="inviteEmail"
                                 type="email"
                                 placeholder="attorney@lawfirm.com"
@@ -744,7 +744,7 @@ function CaseDetailsContent() {
                               {grant.status.replace(/_/g, ' ')}
                             </Badge>
                             {grant.status === 'active' && (
-                              <Button aria-label="Close"
+                              <Button aria-label="Revoke access"
                                 variant="ghost"
                                 size="sm"
                                 onClick={() => handleRevokeGrant(grant.id)}

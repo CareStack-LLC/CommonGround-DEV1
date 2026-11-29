@@ -200,7 +200,7 @@ export function ComplianceReportGenerator({
             <div className="space-y-2">
               <Label className="text-sm font-semibold text-slate-900">Date Range</Label>
               <Select value={dateRange} onValueChange={setDateRange}>
-                <SelectTrigger className="border-2 border-slate-300">
+                <SelectTrigger aria-label="Date Range" className="border-2 border-slate-300">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -254,7 +254,7 @@ export function ComplianceReportGenerator({
             <div className="space-y-2">
               <Label className="text-sm font-semibold text-slate-900">Format</Label>
               <Select value={format} onValueChange={setFormat}>
-                <SelectTrigger className="border-2 border-slate-300">
+                <SelectTrigger aria-label="Format" className="border-2 border-slate-300">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -302,7 +302,7 @@ export function ComplianceReportGenerator({
             )}
 
             {error && (
-              <div className="p-3 bg-cg-error-subtle border border-cg-error-deep/30 rounded-lg flex items-start gap-2">
+              <div role="alert" className="p-3 bg-cg-error-subtle border border-cg-error-deep/30 rounded-lg flex items-start gap-2">
                 <XCircle className="h-5 w-5 text-cg-error-deep shrink-0 mt-0.5" />
                 <p className="text-sm text-cg-error-deep">{error}</p>
               </div>

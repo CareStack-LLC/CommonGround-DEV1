@@ -448,7 +448,7 @@ export default function GTMCommandCenter() {
               <span className="text-sm font-medium text-cg-slate-tint">GTM Playbook Progress</span>
               <span className="text-xs text-muted-foreground">{completedCount} of {totalTasks} tasks</span>
             </div>
-            <div className="h-3 bg-cg-slate-deep rounded-full overflow-hidden">
+            <div className="h-3 bg-cg-slate-deep rounded-full overflow-hidden surface-dark">
               <div className="h-full bg-gradient-to-r from-cg-sage to-cg-sage-light rounded-full transition-all duration-500" style={{ width: `${progressPct}%` }} />
             </div>
             <div className="flex gap-4 mt-3">
@@ -615,9 +615,9 @@ export default function GTMCommandCenter() {
                 ))}
               </div>
               {['blog', 'reddit', 'linkedin'].includes(draftChannel) && (
-                <input type="text" value={draftTitle} onChange={(e) => setDraftTitle(e.target.value)} placeholder="Title (optional)" className="w-full px-3 py-2 rounded-lg bg-cg-slate-deep border border-cg-slate/30 text-sm text-cg-slate-tint placeholder-muted-foreground focus:outline-none focus:border-cg-sage/50" />
+                <input type="text" value={draftTitle} onChange={(e) => setDraftTitle(e.target.value)} placeholder="Title (optional)" className="w-full px-3 py-2 rounded-lg bg-cg-slate-deep border border-cg-slate/30 text-sm text-cg-slate-tint placeholder-muted-foreground focus:outline-none focus:border-cg-sage/50 surface-dark" />
               )}
-              <textarea value={draftBody} onChange={(e) => setDraftBody(e.target.value)} placeholder="Write your content..." rows={6} className="w-full px-3 py-2 rounded-lg bg-cg-slate-deep border border-cg-slate/30 text-sm text-cg-slate-tint placeholder-muted-foreground focus:outline-none focus:border-cg-sage/50 resize-none" />
+              <textarea value={draftBody} onChange={(e) => setDraftBody(e.target.value)} placeholder="Write your content..." rows={6} className="w-full px-3 py-2 rounded-lg bg-cg-slate-deep border border-cg-slate/30 text-sm text-cg-slate-tint placeholder-muted-foreground focus:outline-none focus:border-cg-sage/50 resize-none surface-dark" />
               <div className="flex justify-end gap-2">
                 <button onClick={() => { setShowDraftForm(false); setEditDraftId(null); setDraftTitle(''); setDraftBody(''); }} className="px-3 py-1.5 rounded-lg text-xs text-cg-slate-muted hover:bg-cg-slate/20">Cancel</button>
                 <button onClick={saveDraft} disabled={!draftBody.trim()} className="px-4 py-1.5 rounded-lg bg-cg-sage hover:bg-cg-sage-light text-white text-xs font-medium disabled:opacity-50 transition-colors">
@@ -656,7 +656,7 @@ export default function GTMCommandCenter() {
                         </button>
                         {draft.status === 'draft' && (
                           <>
-                            <button aria-label="Send message" onClick={() => markPosted(draft.id)} className="p-1.5 rounded-lg hover:bg-emerald-500/10 text-muted-foreground hover:text-emerald-400" title="Mark posted">
+                            <button aria-label="Mark posted" onClick={() => markPosted(draft.id)} className="p-1.5 rounded-lg hover:bg-emerald-500/10 text-muted-foreground hover:text-emerald-400" title="Mark posted">
                               <Send className="w-4 h-4" />
                             </button>
                             <button aria-label="Edit" onClick={() => { setEditDraftId(draft.id); setDraftChannel(draft.channel); setDraftTitle(draft.title); setDraftBody(draft.body); }} className="p-1.5 rounded-lg hover:bg-cg-slate/20 text-muted-foreground hover:text-cg-slate-muted" title="Edit">
@@ -719,9 +719,9 @@ export default function GTMCommandCenter() {
           ) : (
             <div className="bg-cg-slate-deep/60 border border-cg-sage/30 rounded-xl p-5 space-y-3">
               <div className="grid grid-cols-3 gap-3">
-                <input type="text" value={contactName} onChange={(e) => setContactName(e.target.value)} placeholder="Name" className="px-3 py-2 rounded-lg bg-cg-slate-deep border border-cg-slate/30 text-sm text-cg-slate-tint placeholder-muted-foreground focus:outline-none focus:border-cg-sage/50" />
-                <input type="email" value={contactEmail} onChange={(e) => setContactEmail(e.target.value)} placeholder="Email" className="px-3 py-2 rounded-lg bg-cg-slate-deep border border-cg-slate/30 text-sm text-cg-slate-tint placeholder-muted-foreground focus:outline-none focus:border-cg-sage/50" />
-                <select value={contactType} onChange={(e) => setContactType(e.target.value as Contact['type'])} className="px-3 py-2 rounded-lg bg-cg-slate-deep border border-cg-slate/30 text-sm text-cg-slate-tint">
+                <input type="text" value={contactName} onChange={(e) => setContactName(e.target.value)} placeholder="Name" className="px-3 py-2 rounded-lg bg-cg-slate-deep border border-cg-slate/30 text-sm text-cg-slate-tint placeholder-muted-foreground focus:outline-none focus:border-cg-sage/50 surface-dark" />
+                <input autoComplete="email" type="email" value={contactEmail} onChange={(e) => setContactEmail(e.target.value)} placeholder="Email" className="px-3 py-2 rounded-lg bg-cg-slate-deep border border-cg-slate/30 text-sm text-cg-slate-tint placeholder-muted-foreground focus:outline-none focus:border-cg-sage/50 surface-dark" />
+                <select value={contactType} onChange={(e) => setContactType(e.target.value as Contact['type'])} className="px-3 py-2 rounded-lg bg-cg-slate-deep border border-cg-slate/30 text-sm text-cg-slate-tint surface-dark">
                   <option value="attorney">Attorney</option>
                   <option value="mediator">Mediator</option>
                   <option value="therapist">Therapist</option>
@@ -729,7 +729,7 @@ export default function GTMCommandCenter() {
                   <option value="other">Other</option>
                 </select>
               </div>
-              <input type="text" value={contactNotes} onChange={(e) => setContactNotes(e.target.value)} placeholder="Notes (optional)" className="w-full px-3 py-2 rounded-lg bg-cg-slate-deep border border-cg-slate/30 text-sm text-cg-slate-tint placeholder-muted-foreground focus:outline-none focus:border-cg-sage/50" />
+              <input type="text" value={contactNotes} onChange={(e) => setContactNotes(e.target.value)} placeholder="Notes (optional)" className="w-full px-3 py-2 rounded-lg bg-cg-slate-deep border border-cg-slate/30 text-sm text-cg-slate-tint placeholder-muted-foreground focus:outline-none focus:border-cg-sage/50 surface-dark" />
               <div className="flex justify-end gap-2">
                 <button onClick={() => setShowContactForm(false)} className="px-3 py-1.5 rounded-lg text-xs text-cg-slate-muted">Cancel</button>
                 <button onClick={addContact} disabled={!contactName.trim() || !contactEmail.trim()} className="px-4 py-1.5 rounded-lg bg-cg-sage hover:bg-cg-sage-light text-white text-xs font-medium disabled:opacity-50">Add Contact</button>
@@ -740,7 +740,7 @@ export default function GTMCommandCenter() {
           {/* Contact list */}
           {contacts.length > 0 && (
             <div className="bg-cg-slate-deep/60 border border-cg-slate/20 rounded-xl overflow-hidden">
-              <div className="grid grid-cols-6 gap-0 text-[10px] font-medium text-muted-foreground uppercase tracking-wider bg-cg-slate-deep px-5 py-3">
+              <div className="grid grid-cols-6 gap-0 text-[10px] font-medium text-muted-foreground uppercase tracking-wider bg-cg-slate-deep px-5 py-3 surface-dark">
                 <span>Name</span><span>Type</span><span>Email</span><span>Status</span><span>Last Contact</span><span>Notes</span>
               </div>
               {contacts.map((c, i) => {
@@ -790,7 +790,7 @@ export default function GTMCommandCenter() {
           {/* Channel performance */}
           <div className="bg-cg-slate-deep/60 border border-cg-slate/20 rounded-xl overflow-hidden">
             <h3 className="text-sm font-semibold text-cg-slate-tint px-5 pt-4 pb-2">Channel Performance</h3>
-            <div className="grid grid-cols-4 gap-0 text-[10px] font-medium text-muted-foreground uppercase tracking-wider bg-cg-slate-deep px-5 py-2">
+            <div className="grid grid-cols-4 gap-0 text-[10px] font-medium text-muted-foreground uppercase tracking-wider bg-cg-slate-deep px-5 py-2 surface-dark">
               <span>Channel</span><span className="text-center">Drafted</span><span className="text-center">Posted</span><span className="text-center">Status</span>
             </div>
             {CHANNELS.map((ch, i) => {

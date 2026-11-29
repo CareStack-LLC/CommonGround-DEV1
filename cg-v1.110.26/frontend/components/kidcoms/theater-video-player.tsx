@@ -214,7 +214,7 @@ export function TheaterVideoPlayer({
 
   return (
     <div
-      className="relative bg-black rounded-xl overflow-hidden group h-full w-full"
+      className="relative bg-black rounded-xl overflow-hidden group h-full w-full surface-dark"
       onMouseMove={showControlsTemporarily}
       onMouseLeave={() => isPlaying && setShowControls(false)}
     >
@@ -290,7 +290,7 @@ export function TheaterVideoPlayer({
                 <SkipBack className="h-5 w-5" />
               </button>
 
-              <button aria-label="Play"
+              <button aria-label={isPlaying ? 'Pause' : 'Play'}
                 onClick={handlePlayPause}
                 className="p-3 bg-purple-600 hover:bg-purple-700 rounded-full text-white transition-colors"
               >
@@ -323,7 +323,7 @@ export function TheaterVideoPlayer({
 
             <div className="flex items-center space-x-2">
               {/* Volume */}
-              <button aria-label="Toggle sound"
+              <button aria-label={isMuted ? 'Unmute' : 'Mute'}
                 onClick={handleVolumeToggle}
                 className="p-2 text-white hover:text-purple-300 transition-colors"
               >

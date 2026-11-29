@@ -203,7 +203,7 @@ function ThreadDetailContent() {
           <div className="flex-1 min-w-0">
             <h1
               className="text-lg font-bold text-foreground truncate"
-              style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}
+              style={{ fontFamily: 'var(--font-serif)' }}
             >
               {childName}
             </h1>
@@ -229,7 +229,7 @@ function ThreadDetailContent() {
               </div>
               <h2
                 className="text-lg font-semibold text-foreground mb-2"
-                style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}
+                style={{ fontFamily: 'var(--font-serif)' }}
               >
                 Say hi
               </h2>

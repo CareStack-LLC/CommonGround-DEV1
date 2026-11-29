@@ -37,7 +37,7 @@ const tocItems = [
 const relatedGuides = [
   { icon: BookOpen, title: 'Getting Started', href: '/help/guides/getting-started', description: 'Create your account, invite your co-parent, and send your first message.' },
   { icon: Brain, title: 'Messaging & ARIA', href: '/help/guides/messaging-aria', description: 'How ARIA coaches your messages and shields you from hostility.' },
-  { icon: MapPin, title: 'Custody Exchanges', href: '/help/guides/custody-exchanges', description: 'GPS-verified handoffs, QR check-in, and compliance tracking.' },
+  { icon: MapPin, title: 'Custody Exchanges', href: '/help/guides/custody-exchanges', description: 'GPS check-in at handoffs, QR check-in, and compliance tracking.' },
 ];
 
 export default function CalendarSchedulingGuidePage() {
@@ -50,7 +50,7 @@ export default function CalendarSchedulingGuidePage() {
         </div>
         <h1
           className="text-4xl md:text-5xl font-bold text-foreground mb-4"
-          style={{ fontFamily: 'DM Serif Display, serif' }}
+          style={{ fontFamily: 'var(--font-serif)' }}
         >
           Calendar & Scheduling
         </h1>
@@ -83,7 +83,7 @@ export default function CalendarSchedulingGuidePage() {
             <div className="flex items-center justify-center w-10 h-10 rounded-xl bg-cg-sage/10">
               <Calendar className="w-5 h-5 text-cg-sage" />
             </div>
-            <h2 className="text-2xl font-bold text-foreground" style={{ fontFamily: 'DM Serif Display, serif' }}>
+            <h2 className="text-2xl font-bold text-foreground" style={{ fontFamily: 'var(--font-serif)' }}>
               Viewing the shared calendar
             </h2>
           </div>
@@ -121,7 +121,7 @@ export default function CalendarSchedulingGuidePage() {
             <div className="flex items-center justify-center w-10 h-10 rounded-xl bg-cg-sage/10">
               <CalendarPlus className="w-5 h-5 text-cg-sage" />
             </div>
-            <h2 className="text-2xl font-bold text-foreground" style={{ fontFamily: 'DM Serif Display, serif' }}>
+            <h2 className="text-2xl font-bold text-foreground" style={{ fontFamily: 'var(--font-serif)' }}>
               Adding events and custody time
             </h2>
           </div>
@@ -156,7 +156,7 @@ export default function CalendarSchedulingGuidePage() {
             <div className="flex items-center justify-center w-10 h-10 rounded-xl bg-cg-sage/10">
               <Repeat className="w-5 h-5 text-cg-sage" />
             </div>
-            <h2 className="text-2xl font-bold text-foreground" style={{ fontFamily: 'DM Serif Display, serif' }}>
+            <h2 className="text-2xl font-bold text-foreground" style={{ fontFamily: 'var(--font-serif)' }}>
               Setting up recurring schedules
             </h2>
           </div>
@@ -193,7 +193,7 @@ export default function CalendarSchedulingGuidePage() {
             <div className="flex items-center justify-center w-10 h-10 rounded-xl bg-cg-sage/10">
               <Snowflake className="w-5 h-5 text-cg-sage" />
             </div>
-            <h2 className="text-2xl font-bold text-foreground" style={{ fontFamily: 'DM Serif Display, serif' }}>
+            <h2 className="text-2xl font-bold text-foreground" style={{ fontFamily: 'var(--font-serif)' }}>
               Holiday rotation management
             </h2>
           </div>
@@ -215,9 +215,9 @@ export default function CalendarSchedulingGuidePage() {
         </section>
 
         {/* Video Placeholder */}
-        <div className="bg-gradient-to-br from-foreground to-cg-slate rounded-2xl p-8 text-center text-white">
+        <div className="bg-gradient-to-br from-foreground to-cg-slate rounded-2xl p-8 text-center text-white surface-dark">
           <Play className="w-12 h-12 mx-auto mb-4 opacity-80" />
-          <h3 className="text-xl font-semibold mb-2" style={{ fontFamily: 'DM Serif Display, serif' }}>
+          <h3 className="text-xl font-semibold mb-2" style={{ fontFamily: 'var(--font-serif)' }}>
             Calendar Setup Walkthrough
           </h3>
           <p className="text-white/70 text-sm">Video walkthrough coming soon</p>
@@ -229,7 +229,7 @@ export default function CalendarSchedulingGuidePage() {
             <div className="flex items-center justify-center w-10 h-10 rounded-xl bg-cg-sage/10">
               <Bell className="w-5 h-5 text-cg-sage" />
             </div>
-            <h2 className="text-2xl font-bold text-foreground" style={{ fontFamily: 'DM Serif Display, serif' }}>
+            <h2 className="text-2xl font-bold text-foreground" style={{ fontFamily: 'var(--font-serif)' }}>
               Automatic reminders
             </h2>
           </div>
@@ -267,7 +267,7 @@ export default function CalendarSchedulingGuidePage() {
             <div className="flex items-center justify-center w-10 h-10 rounded-xl bg-cg-sage/10">
               <Handshake className="w-5 h-5 text-cg-sage" />
             </div>
-            <h2 className="text-2xl font-bold text-foreground" style={{ fontFamily: 'DM Serif Display, serif' }}>
+            <h2 className="text-2xl font-bold text-foreground" style={{ fontFamily: 'var(--font-serif)' }}>
               Quick Accords for schedule modifications
             </h2>
           </div>
@@ -309,7 +309,7 @@ export default function CalendarSchedulingGuidePage() {
 
         {/* Section 7: Calendar Tips */}
         <section id="calendar-tips">
-          <h2 className="text-2xl font-bold text-foreground mb-6" style={{ fontFamily: 'DM Serif Display, serif' }}>
+          <h2 className="text-2xl font-bold text-foreground mb-6" style={{ fontFamily: 'var(--font-serif)' }}>
             Tips for using the calendar effectively
           </h2>
           <ul className="space-y-3">
@@ -356,7 +356,7 @@ export default function CalendarSchedulingGuidePage() {
 
       {/* Related Guides */}
       <div className="mt-20 pt-12 border-t border-gray-200">
-        <h2 className="text-2xl font-bold text-foreground mb-8" style={{ fontFamily: 'DM Serif Display, serif' }}>
+        <h2 className="text-2xl font-bold text-foreground mb-8" style={{ fontFamily: 'var(--font-serif)' }}>
           Related guides
         </h2>
         <div className="grid md:grid-cols-3 gap-6">

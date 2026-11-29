@@ -6,7 +6,7 @@ const TOAST_LIMIT = 3
 // Time a dismissed toast stays mounted for its exit transition.
 const TOAST_REMOVE_DELAY = 300
 // Toasts auto-dismiss after 5s.
-const TOAST_AUTO_DISMISS_DELAY = 5000
+const TOAST_AUTO_DISMISS_DELAY = 8000  // long enough to read (WCAG 2.2.1)
 
 type ToasterToast = {
   id: string
@@ -159,8 +159,10 @@ function toast({ ...props }: Toast) {
   })
 
   // Auto-dismiss; the reducer's remove queue unmounts it after the exit
-  // transition.
-  setTimeout(dismiss, TOAST_AUTO_DISMISS_DELAY)
+  // transition. Errors stay until the person closes them.
+  if (props.variant !== "destructive") {
+    setTimeout(dismiss, TOAST_AUTO_DISMISS_DELAY)
+  }
 
   return {
     id: id,

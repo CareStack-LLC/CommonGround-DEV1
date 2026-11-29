@@ -83,7 +83,7 @@ function QuickActionCard({
         <Icon className={`w-6 h-6 ${classes.iconColor}`} />
       </div>
       <div className="flex-1 min-w-0">
-        <p className="font-bold text-foreground" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>{title}</p>
+        <p className="font-bold text-foreground" style={{ fontFamily: 'var(--font-serif)' }}>{title}</p>
         <p className="text-sm text-muted-foreground truncate font-medium">{description}</p>
       </div>
       <ChevronLeft className="h-5 w-5 rotate-180 text-muted-foreground flex-shrink-0 group-hover:text-[var(--portal-primary)] group-hover:translate-x-1 transition-all duration-300" />
@@ -349,7 +349,7 @@ function ScheduleContent() {
               <div className="w-20 h-20 bg-gradient-to-br from-[var(--portal-primary)]/10 to-[var(--portal-primary)]/5 rounded-3xl flex items-center justify-center mx-auto mb-6 shadow-lg">
                 <Calendar className="w-10 h-10 text-[var(--portal-primary)]" />
               </div>
-              <h2 className="text-2xl font-bold text-foreground mb-3" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
+              <h2 className="text-2xl font-bold text-foreground mb-3" style={{ fontFamily: 'var(--font-serif)' }}>
                 Welcome to TimeBridge
               </h2>
               <p className="text-muted-foreground font-medium mb-8 max-w-md mx-auto">
@@ -406,7 +406,7 @@ function ScheduleContent() {
               <Calendar className="w-6 h-6 text-[var(--portal-primary)]" />
             </div>
             <div>
-              <h1 className="text-2xl sm:text-3xl font-semibold text-foreground" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
+              <h1 className="text-2xl sm:text-3xl font-semibold text-foreground" style={{ fontFamily: 'var(--font-serif)' }}>
                 TimeBridge
               </h1>
             </div>
@@ -477,7 +477,7 @@ function ScheduleContent() {
         </div>
 
         {error && (
-          <div className="mb-6 flex items-center gap-3 p-4 bg-destructive/10 border-2 border-destructive/20 rounded-2xl">
+          <div role="alert" className="mb-6 flex items-center gap-3 p-4 bg-destructive/10 border-2 border-destructive/20 rounded-2xl">
             <AlertCircle className="h-5 w-5 text-destructive flex-shrink-0" />
             <p className="text-sm text-destructive font-medium">{error}</p>
           </div>

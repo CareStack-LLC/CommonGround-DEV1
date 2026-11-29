@@ -202,7 +202,7 @@ export default function AccountSettingsPage() {
           <User className="w-6 h-6 text-cg-slate" />
         </div>
         <div>
-          <h2 className="text-xl font-semibold text-foreground" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
+          <h2 className="text-xl font-semibold text-foreground" style={{ fontFamily: 'var(--font-serif)' }}>
             Account Settings
           </h2>
           <p className="text-sm text-muted-foreground font-medium">
@@ -232,7 +232,7 @@ export default function AccountSettingsPage() {
         {/* Profile Information */}
         <Card className="border-2 border-border rounded-2xl shadow-lg">
           <CardHeader className="pb-4">
-            <CardTitle className="flex items-center gap-3 text-lg font-bold" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
+            <CardTitle className="flex items-center gap-3 text-lg font-bold" style={{ fontFamily: 'var(--font-serif)' }}>
               <div className="p-2 bg-gradient-to-br from-cg-slate/10 to-cg-slate/5 rounded-xl shadow-md">
                 <User className="h-5 w-5 text-cg-slate" />
               </div>
@@ -290,7 +290,7 @@ export default function AccountSettingsPage() {
         {/* Contact Information */}
         <Card className="border-2 border-border rounded-2xl shadow-lg">
           <CardHeader className="pb-4">
-            <CardTitle className="flex items-center gap-3 text-lg font-bold" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
+            <CardTitle className="flex items-center gap-3 text-lg font-bold" style={{ fontFamily: 'var(--font-serif)' }}>
               <div className="p-2 bg-gradient-to-br from-cg-sage/10 to-cg-sage-dark/5 rounded-xl shadow-md">
                 <Mail className="h-5 w-5 text-cg-sage-dark" />
               </div>
@@ -303,7 +303,7 @@ export default function AccountSettingsPage() {
           <CardContent className="space-y-4">
             <div className="space-y-2">
               <Label htmlFor="email">Email Address</Label>
-              <Input
+              <Input autoComplete="email"
                 id="email"
                 type="email"
                 value={user?.email || ''}
@@ -322,7 +322,7 @@ export default function AccountSettingsPage() {
                   (optional)
                 </span>
               </Label>
-              <Input
+              <Input autoComplete="tel"
                 id="phone"
                 name="phone"
                 type="tel"
@@ -365,7 +365,7 @@ export default function AccountSettingsPage() {
         {/* Address Information */}
         <Card className="border-2 border-border rounded-2xl shadow-lg">
           <CardHeader className="pb-4">
-            <CardTitle className="flex items-center gap-3 text-lg font-bold" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
+            <CardTitle className="flex items-center gap-3 text-lg font-bold" style={{ fontFamily: 'var(--font-serif)' }}>
               <div className="p-2 bg-gradient-to-br from-cg-amber/10 to-cg-amber-dark/5 rounded-xl shadow-md">
                 <MapPin className="h-5 w-5 text-cg-amber-dark" />
               </div>
@@ -500,7 +500,7 @@ export default function AccountSettingsPage() {
       {/* Data & Privacy */}
       <Card className="border-2 border-border rounded-2xl shadow-lg">
         <CardHeader className="pb-4">
-          <CardTitle className="flex items-center gap-3 text-lg font-bold" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
+          <CardTitle className="flex items-center gap-3 text-lg font-bold" style={{ fontFamily: 'var(--font-serif)' }}>
             <div className="p-2 bg-gradient-to-br from-slate-500/10 to-slate-600/5 rounded-xl shadow-md">
               <ShieldCheck className="h-5 w-5 text-slate-700" />
             </div>
@@ -527,7 +527,7 @@ export default function AccountSettingsPage() {
                 <p className="text-xs text-cg-amber-dark font-semibold mt-1.5">{exportError}</p>
               )}
             </div>
-            <button aria-label="Download"
+            <button
               type="button"
               onClick={handleExport}
               disabled={exportStatus === 'working'}
@@ -590,7 +590,7 @@ export default function AccountSettingsPage() {
                 <AlertTriangle className="h-6 w-6 text-cg-amber-dark" />
               </div>
               <div>
-                <h3 className="text-lg font-bold text-foreground" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
+                <h3 className="text-lg font-bold text-foreground" style={{ fontFamily: 'var(--font-serif)' }}>
                   Delete your CommonGround account?
                 </h3>
                 <p className="text-sm text-cg-amber-dark/90 mt-1 font-medium">
@@ -653,7 +653,7 @@ export default function AccountSettingsPage() {
                     >
                       Cancel
                     </button>
-                    <button aria-label="Delete"
+                    <button
                       onClick={handleRequestDeletion}
                       disabled={deleteConfirmText !== 'DELETE' || deleteStatus === 'working'}
                       className="px-4 py-2.5 bg-cg-amber-dark hover:bg-cg-amber-dark text-white rounded-xl font-bold transition disabled:opacity-50 disabled:cursor-not-allowed inline-flex items-center gap-2"

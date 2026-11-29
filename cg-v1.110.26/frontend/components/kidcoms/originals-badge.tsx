@@ -38,7 +38,7 @@ export function OriginalsBadge({ className, size = 'sm' }: OriginalsBadgeProps) 
           'font-bold text-white tracking-wide',
           isSmall ? 'text-[8px]' : 'text-[10px]'
         )}
-        style={{ fontFamily: 'Inter, sans-serif' }}
+        style={{ fontFamily: 'var(--font-kid-body)' }}
       >
         ORIGINAL
       </span>

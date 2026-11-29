@@ -90,7 +90,7 @@ export default function PlatformControlsPage() {
             <p className="text-sm text-slate-500">Feature kill-switches and platform announcements.</p>
           </div>
         </div>
-        <button onClick={load} className="flex items-center gap-1.5 rounded-md bg-slate-900 px-3 py-1.5 text-sm text-white hover:bg-slate-800">
+        <button onClick={load} className="flex items-center gap-1.5 rounded-md bg-slate-900 px-3 py-1.5 text-sm text-white hover:bg-slate-800 surface-dark">
           <RefreshCw className="h-4 w-4" /> Refresh
         </button>
       </div>
@@ -143,7 +143,7 @@ export default function PlatformControlsPage() {
                 <option value="warning">Warning</option>
                 <option value="critical">Critical</option>
               </select>
-              <button onClick={createAnnouncement} disabled={saving || !title.trim() || !body.trim()} className="rounded-md bg-slate-900 px-4 py-1.5 text-sm text-white hover:bg-slate-800 disabled:opacity-50">
+              <button onClick={createAnnouncement} disabled={saving || !title.trim() || !body.trim()} className="rounded-md bg-slate-900 px-4 py-1.5 text-sm text-white hover:bg-slate-800 disabled:opacity-50 surface-dark">
                 {saving ? 'Publishing…' : 'Publish'}
               </button>
             </div>

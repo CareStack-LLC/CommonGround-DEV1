@@ -13,51 +13,51 @@ import {
 } from 'lucide-react';
 
 export const metadata: Metadata = {
-  title: 'Safe Space — for parents who need distance | CommonGround',
+  title: 'Need distance from the other parent? | CommonGround',
   description:
-    'Silent Handoff GPS exchanges, no-contact messaging, and court-ready records for parents who need safety and distance from a difficult ex.',
+    'Hand off the kids with one-tap GPS check-in, keep every message in the app, and build a court-ready record. No need to share your phone number.',
   alternates: { canonical: '/safe-space' },
   openGraph: {
     type: 'website',
-    title: 'Safe Space — for parents who need distance | CommonGround',
+    title: 'Need distance from the other parent? | CommonGround',
     description:
-      'GPS-verified Silent Handoff, no-contact messaging, and court-ready records built for safety.',
+      'One-tap GPS check-in at handoffs, messages that stay in the app, and a court-ready record.',
     url: 'https://www.find-commonground.com/safe-space',
     siteName: 'CommonGround',
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Safe Space | CommonGround',
+    title: 'Need distance from the other parent? | CommonGround',
     description:
-      'GPS-verified exchanges and no-contact messaging for parents who need distance.',
+      'Handoffs without the face-to-face, and a record you can take to court.',
   },
 };
 
+const RISK_REVERSAL = 'Free to join · No card · 30% off paid plans for 3 years';
+
 const painPoints = [
   {
-    old: 'Having to stand face-to-face with the person you\'re trying to protect yourself from',
-    cg: 'Silent Handoff uses GPS verification — prove the exchange happened without any interaction',
+    old: 'Standing face to face with someone you need distance from, every handoff',
+    cg: 'Silent handoff: one-tap GPS check-in at an agreed spot records the handoff, no conversation needed',
   },
   {
     old: 'Giving out your phone number and dreading every notification',
-    cg: 'All communication stays inside CommonGround — no personal contact info exchanged',
+    cg: 'Messages stay inside CommonGround, and ARIA blocks threats before they are sent',
   },
   {
-    old: 'His word against yours when he claims he showed up on time',
-    cg: 'GPS timestamps, QR check-ins, and documented exchanges create undeniable records',
+    old: 'Your word against theirs about who showed up, and when',
+    cg: 'Every check-in is timestamped. One made without location is marked unverified, so the record stays honest',
   },
   {
-    old: 'Spending thousands on a lawyer just to prove he isn\'t complying',
-    cg: 'Court-ready exports organized by date with timestamps, GPS data, and communication logs',
+    old: 'Paying a lawyer to sort through months of screenshots',
+    cg: 'Export messages and handoffs by date as a court-ready record',
   },
 ];
 
-const story = [
-  { time: 'Every Sunday', tone: 'before', text: 'For Maria, the parking lot was the scariest part of the week — face to face, every exchange, with the person she had worked so hard to get away from.' },
-  { time: 'For a long time', tone: 'before', text: 'She documented what she could on scraps and screenshots, never sure it would be enough, never quite feeling safe.' },
-  { time: 'The week it changed', tone: 'turn', text: 'Silent Handoff rewrote the rules — GPS-verified exchanges with no contact required, and every message and handoff logged automatically.' },
-  { time: 'Now', tone: 'after', text: 'The kids move between homes without a confrontation. There’s a clear, timestamped record of everything — boundaries that hold without a fight.' },
-  { time: 'This Sunday', tone: 'after', kicker: true, text: 'For the first time in a long time, the exchange came and went, and Maria felt safe.' },
+const steps = [
+  { title: 'Set up the schedule', body: 'Import your court order or build an agreement. Handoff times and places follow from it.' },
+  { title: 'Check in at the handoff', body: 'Tap once at the agreed spot. GPS check-in records when and where.' },
+  { title: 'Keep the record', body: 'Messages and handoffs are saved and can’t be deleted. Export them when you need to.' },
 ];
 
 const features: {
@@ -69,46 +69,54 @@ const features: {
 }[] = [
   {
     brandIcon: 'exchange',
-    name: 'Silent Handoff',
-    tagline: 'Exchanges without interaction',
+    name: 'Silent handoff',
+    tagline: 'Handoffs without a conversation',
     description:
-      'GPS-verified custody exchanges with QR check-in. Both parents confirm the handoff happened — without needing to see, speak to, or text each other. Location, time, and confirmation are logged automatically for court.',
+      'Each parent checks in with one tap at the handoff spot. GPS check-in records the time and place. QR check-in works too.',
     accent: 'var(--cg-sage)',
   },
   {
     brandIcon: 'aria',
-    name: 'ARIA Shield',
-    tagline: 'Communication without contact',
+    name: 'ARIA message review',
+    tagline: 'Messages without the dread',
     description:
-      'All messages stay inside CommonGround. No phone numbers exchanged. No direct contact. ARIA monitors for threatening language, documents patterns, and helps you respond to child-related logistics without engaging with manipulation.',
+      'ARIA reviews each message before it sends, suggests calmer wording and blocks threats. Messages can’t be deleted.',
     accent: 'var(--cg-slate)',
   },
   {
     brandIcon: 'export',
-    name: 'Court-Ready Records',
-    tagline: 'Documentation that protects',
+    name: 'Court-ready records',
+    tagline: 'A record you can hand to your attorney',
     description:
-      'Every exchange, message, missed pickup, and schedule change is timestamped and exportable. When your attorney needs evidence of non-compliance or concerning behavior, you have a clean, organized record — not a shoebox of screenshots.',
+      'Messages, handoffs and schedule changes are timestamped. Exports include a SHA-256 integrity check.',
     accent: 'var(--cg-amber)',
   },
 ];
 
 const faqs = [
   {
-    q: 'Does he get my phone number or email?',
-    a: 'No. All communication happens inside CommonGround. He never sees your phone number, email address, or any personal contact information. Your identity is protected within the platform.',
+    q: 'Does the other parent get my phone number?',
+    a: 'You don’t need to share it. Messages, schedules and handoffs all happen inside CommonGround.',
+  },
+  {
+    q: 'Can the other parent see my location?',
+    a: 'GPS check-in records whether you were at the agreed handoff spot when you checked in. It doesn’t show the other parent where you are the rest of the time.',
   },
   {
     q: 'What if I have a protective order?',
-    a: 'CommonGround is designed to support court-ordered no-contact communication. Silent Handoff allows custody exchanges to be documented without any direct interaction. Many family courts recommend platform-based communication for protective order cases.',
+    a: 'Follow the terms of your order, and check with your attorney or advocate first. If written communication about the children is allowed, CommonGround keeps it in the app and on the record.',
   },
   {
-    q: 'Can he see my location through Silent Handoff?',
-    a: 'No. Silent Handoff only records that an exchange occurred at the designated location and time. Your real-time location, home address, and movement patterns are never shared with the other parent. Only the exchange confirmation is logged.',
+    q: 'Can I use it in court?',
+    a: 'You can export messages and handoffs as a court-ready record with a SHA-256 integrity check. What it shows is up to the court.',
   },
   {
-    q: 'What does "30% off for 3 years" actually mean?',
-    a: 'As one of our first 50 early adopters, your subscription rate is locked at 30% below the standard price for 36 months on any paid plan. The discount stays with your account regardless of future price changes.',
+    q: 'What if the other parent won’t join?',
+    a: 'You can start alone: set up your schedule and record your own check-ins. Invite the other parent when you’re ready.',
+  },
+  {
+    q: 'What is early access?',
+    a: 'CommonGround hasn’t launched yet. Joining the list is free and needs no card, and early-access members get 30% off paid plans for 3 years.',
   },
 ];
 
@@ -123,8 +131,8 @@ export default function SafeSpacePage() {
         data={{
           '@context': 'https://schema.org',
           '@type': 'WebPage',
-          name: 'CommonGround Safe Space — Co-Parenting for DV Survivors',
-          description: 'Zero-contact co-parenting with GPS-verified exchanges and court-ready documentation for domestic violence survivors.',
+          name: 'CommonGround Safe Space — co-parenting when you need distance',
+          description: 'One-tap GPS check-in at handoffs, in-app messaging reviewed by ARIA, and court-ready records for parents who need distance from the other parent.',
           url: 'https://www.find-commonground.com/safe-space',
           provider: {
             '@type': 'Organization',
@@ -133,9 +141,8 @@ export default function SafeSpacePage() {
           },
           offers: {
             '@type': 'Offer',
-            name: 'Early Adopter — 30% Off for 3 Years',
-            description: 'First 50 members get 30% off all subscriptions, locked for 36 months.',
-            eligibleQuantity: { '@type': 'QuantitativeValue', value: 50 },
+            name: 'Early access — 30% off paid plans for 3 years',
+            description: 'Free to join, no card. Early-access families get 30% off any paid plan, locked in for 3 years.',
           },
         }}
       />
@@ -150,30 +157,30 @@ export default function SafeSpacePage() {
             <div>
               <p className="text-cg-sage font-medium mb-4 tracking-wide uppercase text-sm flex items-center gap-2">
                 <Shield className="w-4 h-4" />
-                For survivors who need safety first
+                For parents who need distance
               </p>
               <h1
                 className="text-4xl sm:text-5xl lg:text-[3.4rem] text-foreground mb-6 leading-[1.1] tracking-tight"
-                style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+                style={{ fontFamily: 'var(--font-serif)' }}
               >
-                Co-parent{' '}
-                <span className="text-cg-sage">without</span> the face-to-face
+                Need distance from the other parent?{' '}
+                <span className="text-cg-sage">Co-parent without the face-to-face.</span>
               </h1>
               <p className="text-lg text-gray-600 leading-relaxed mb-8 max-w-xl">
-                Raise your child with your safety intact. Silent Handoff hands off
-                the kids with GPS-verified, contactless exchanges — no phone number
-                shared, no face-to-face — and logs every handoff and message,
-                court-ready the day you need it.
+                Check in at handoffs with one tap, keep every message inside the app,
+                and build a record you can take to court. You don&apos;t need to share
+                your phone number.
               </p>
               <a
                 href="#early-adopter"
                 className="inline-flex items-center gap-2 bg-cg-sage text-white font-semibold px-8 py-4 rounded-xl transition-all duration-200 hover:bg-cg-sage-dark hover:shadow-lg hover:shadow-cg-sage/20 text-base"
               >
-                Claim your spot — no card needed
+                Get early access
                 <ArrowDown className="w-4 h-4" />
               </a>
-              <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-gray-600">
-                {['Contactless exchanges', 'Private & encrypted', 'Court-ready evidence', 'You control contact'].map((t) => (
+              <p className="mt-4 text-sm text-gray-600">{RISK_REVERSAL}</p>
+              <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-gray-600">
+                {['One-tap GPS check-in', 'No phone number needed', 'Encrypted in transit and at rest', 'Court-ready exports'].map((t) => (
                   <span key={t} className="flex items-center gap-1.5">
                     <CheckCircle className="w-4 h-4 text-cg-sage" />
                     {t}
@@ -207,12 +214,12 @@ export default function SafeSpacePage() {
           <div className="text-center mb-14">
             <h2
               className="text-3xl sm:text-4xl text-foreground mb-4"
-              style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+              style={{ fontFamily: 'var(--font-serif)' }}
             >
-              Sound Familiar?
+              Sound familiar?
             </h2>
             <p className="text-gray-600 text-lg">
-              You shouldn&apos;t have to sacrifice your safety to be a good parent.
+              You shouldn&apos;t have to give up your peace of mind to share parenting.
             </p>
           </div>
 
@@ -225,7 +232,7 @@ export default function SafeSpacePage() {
                 <div className="flex flex-col sm:flex-row gap-4 sm:gap-8">
                   <div className="flex-1">
                     <span className="text-xs font-semibold uppercase tracking-wider text-gray-600 mb-2 block">
-                      The fear
+                      Today
                     </span>
                     <p className="text-gray-600 line-through decoration-[#E85D75]/40 decoration-2">
                       {point.old}
@@ -257,68 +264,33 @@ export default function SafeSpacePage() {
         </div>
       </section>
 
-      {/* ═══════════════════════════════════════════════════
-          STORY — A short narrative that captivates
-      ═══════════════════════════════════════════════════ */}
-      <section className="relative overflow-hidden py-20 lg:py-28 bg-gradient-to-b from-background to-white">
-        <div className="max-w-3xl mx-auto px-6">
-          <div className="text-center mb-16">
+      {/* HOW IT WORKS */}
+      <section className="py-20 lg:py-24 bg-white">
+        <div className="max-w-5xl mx-auto px-6">
+          <div className="text-center mb-14">
             <p className="font-medium mb-3 tracking-wide uppercase text-sm" style={{ color: 'var(--cg-slate)' }}>
-              A day in the life
+              How it works
             </p>
             <h2
-              className="text-3xl sm:text-4xl lg:text-[2.75rem] text-foreground leading-[1.15]"
-              style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+              className="text-3xl sm:text-4xl text-foreground leading-[1.15]"
+              style={{ fontFamily: 'var(--font-serif)' }}
             >
-              The exchange where she
-              <br className="hidden sm:block" /> didn’t have to see him
+              Less contact, a clearer record
             </h2>
           </div>
-          <div className="relative">
-            <div className="absolute left-[19px] top-3 bottom-3 w-px bg-gradient-to-b from-[#E85D75]/40 via-cg-amber/40 to-cg-sage/50" />
-            <div className="space-y-10">
-              {story.map((beat, i) => {
-                const dot =
-                  beat.tone === 'before'
-                    ? '#E85D75'
-                    : beat.tone === 'turn'
-                    ? 'var(--cg-amber)'
-                    : 'var(--cg-sage)';
-                return (
-                  <div key={i} className="relative pl-14">
-                    <div className="absolute left-0 top-0.5">
-                      <div
-                        className="w-10 h-10 rounded-full bg-white border-2 flex items-center justify-center shadow-sm"
-                        style={{ borderColor: dot }}
-                      >
-                        <div className="w-3 h-3 rounded-full" style={{ backgroundColor: dot }} />
-                      </div>
-                    </div>
-                    <span
-                      className="block text-xs font-semibold uppercase tracking-wider mb-2"
-                      style={{ color: dot }}
-                    >
-                      {beat.time}
-                    </span>
-                    {beat.kicker ? (
-                      <p
-                        className="text-xl sm:text-2xl text-foreground leading-relaxed"
-                        style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
-                      >
-                        {beat.text}
-                      </p>
-                    ) : (
-                      <p className="text-gray-600 leading-relaxed text-[17px]">{beat.text}</p>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-          <p className="text-center text-gray-600 text-lg mt-16 max-w-2xl mx-auto">
-            Safety isn’t a feature you switch on. It’s what’s left when contact, chaos,
-            and doubt are designed out. Here’s how.
-          </p>
+          <ol className="grid md:grid-cols-3 gap-6 lg:gap-8">
+            {steps.map((step, i) => (
+              <li key={step.title} className="flex gap-4 items-start">
+                <span className="w-10 h-10 bg-cg-sage rounded-full flex items-center justify-center text-white font-bold flex-shrink-0">
+                  {i + 1}
+                </span>
+                <div>
+                  <h3 className="font-semibold text-foreground mb-1">{step.title}</h3>
+                  <p className="text-gray-600 text-[15px] leading-relaxed">{step.body}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
         </div>
       </section>
 
@@ -331,13 +303,13 @@ export default function SafeSpacePage() {
             </p>
             <h2
               className="text-3xl sm:text-4xl text-foreground mb-4"
-              style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+              style={{ fontFamily: 'var(--font-serif)' }}
             >
-              Protection Built Into Every Feature
+              What keeps the distance
             </h2>
             <p className="text-gray-600 text-lg max-w-2xl mx-auto">
-              GPS-verified handoffs, no-contact messaging, and timestamped
-              records — safety designed in, not bolted on.
+              Fewer moments face to face, fewer messages you dread, and a record
+              that holds up.
             </p>
           </div>
 
@@ -362,7 +334,7 @@ export default function SafeSpacePage() {
                   </span>
                   <h3
                     className="text-xl text-foreground mb-3"
-                    style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+                    style={{ fontFamily: 'var(--font-serif)' }}
                   >
                     {feature.tagline}
                   </h3>
@@ -372,6 +344,18 @@ export default function SafeSpacePage() {
                 </div>
               );
             })}
+          </div>
+
+          {/* Mid-page CTA */}
+          <div className="text-center mt-14">
+            <a
+              href="#early-adopter"
+              className="inline-flex items-center gap-2 bg-cg-sage text-white font-semibold px-8 py-4 rounded-xl transition-all duration-200 hover:bg-cg-sage-dark hover:shadow-lg hover:shadow-cg-sage/20 text-base"
+            >
+              Get early access
+              <ArrowDown className="w-4 h-4" />
+            </a>
+            <p className="mt-4 text-sm text-gray-600">{RISK_REVERSAL}</p>
           </div>
         </div>
       </section>
@@ -383,7 +367,7 @@ export default function SafeSpacePage() {
             <Quote className="w-10 h-10 text-cg-sage/20 mb-6" />
             <blockquote
               className="text-xl sm:text-2xl text-foreground leading-relaxed mb-8"
-              style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+              style={{ fontFamily: 'var(--font-serif)' }}
             >
               For the first time in years, I could focus on my daughter —
               helping with homework, planning weekend adventures — instead
@@ -412,17 +396,16 @@ export default function SafeSpacePage() {
         <div className="max-w-2xl mx-auto px-6">
           <div className="text-center mb-10">
             <p className="text-cg-amber font-medium mb-3 tracking-wide uppercase text-sm">
-              Early Adopter Offer
+              Early access
             </p>
             <h2
               className="text-3xl sm:text-4xl text-foreground mb-4"
-              style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+              style={{ fontFamily: 'var(--font-serif)' }}
             >
-              Start safe — in about two minutes
+              Get the tools before your next handoff
             </h2>
             <p className="text-gray-600 text-lg">
-              Join the first 50 members and lock in 30% off for 3 years.
-              No credit card required. Just your email.
+              Join the list and be first to set up CommonGround. {RISK_REVERSAL}.
             </p>
           </div>
           <EarlyAdopterForm source="safe_space" />
@@ -434,9 +417,9 @@ export default function SafeSpacePage() {
         <div className="max-w-3xl mx-auto px-6">
           <h2
             className="text-3xl sm:text-4xl text-foreground mb-12 text-center"
-            style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+            style={{ fontFamily: 'var(--font-serif)' }}
           >
-            Questions You Might Have
+            Questions you might have
           </h2>
           <div className="space-y-4">
             {faqs.map((faq, i) => (
@@ -454,14 +437,20 @@ export default function SafeSpacePage() {
               </details>
             ))}
           </div>
-          <div className="text-center mt-14">
+          <p className="mt-10 text-sm text-gray-600 text-center">
+            CommonGround reduces contact and keeps a record. It can&apos;t guarantee your
+            physical safety. If you&apos;re in danger, call 911 or the National Domestic
+            Violence Hotline at 1-800-799-7233.
+          </p>
+          <div className="text-center mt-10">
             <a
               href="#early-adopter"
-              className="inline-flex items-center gap-2 text-cg-sage font-semibold hover:text-cg-sage-dark transition-colors"
+              className="inline-flex items-center gap-2 bg-cg-sage text-white font-semibold px-8 py-4 rounded-xl transition-all duration-200 hover:bg-cg-sage-dark hover:shadow-lg hover:shadow-cg-sage/20 text-base"
             >
-              <Shield className="w-4 h-4" />
-              Claim your early adopter spot
+              Get early access
+              <ArrowDown className="w-4 h-4" />
             </a>
+            <p className="mt-4 text-sm text-gray-600">{RISK_REVERSAL}</p>
           </div>
         </div>
       </section>

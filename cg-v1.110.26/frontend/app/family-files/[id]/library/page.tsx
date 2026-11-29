@@ -85,7 +85,7 @@ function LibraryContent() {
           <div>
             <h1
               className="text-2xl font-bold text-foreground"
-              style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}
+              style={{ fontFamily: 'var(--font-serif)' }}
             >
               Read together
             </h1>

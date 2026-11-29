@@ -302,7 +302,7 @@ export default function ProfessionalPortalLayout({
     >
       <div className="min-h-screen bg-slate-50 flex flex-col">
         {/* Header - Distinguished Navy/Slate gradient for professional context */}
-        <header className="bg-gradient-to-r from-slate-900 via-slate-800 to-slate-900 text-white shadow-xl border-b border-slate-700/50">
+        <header className="bg-gradient-to-r from-slate-900 via-slate-800 to-slate-900 text-white shadow-xl border-b border-slate-700/50 surface-dark">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 py-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-4">
@@ -332,7 +332,7 @@ export default function ProfessionalPortalLayout({
                     <path d="M218 382 Q256 414 294 382" stroke="var(--cg-amber)" strokeWidth="12" strokeLinecap="round" fill="none" />
                   </svg>
                   <div className="flex items-center gap-2.5">
-                    <span className="text-xl tracking-tight" style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}>
+                    <span className="text-xl tracking-tight" style={{ fontFamily: 'var(--font-serif)' }}>
                       <span className="font-bold text-white">Common</span><span className="font-normal text-cg-sage">Ground</span>
                     </span>
                     <Badge className="text-[10px] font-semibold bg-[var(--portal-primary)]/20 text-[var(--portal-accent)] border border-[var(--portal-primary)]/30 hover:bg-[var(--portal-primary)]/30">

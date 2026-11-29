@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { DailyCall } from '@daily-co/daily-js';
 import { X, Gamepad2, Trophy, ArrowRight, Cpu, Users, User as UserIcon, ChevronLeft } from 'lucide-react';
 import { InlineTicTacToe } from './arcade/inline-tic-tac-toe';
+import { SharedGame, SHARED_GAMES } from './games/shared-game';
 
 interface VideoParticipant {
   odId: string;
@@ -70,6 +71,7 @@ export function ArcadeMode({
   const router = useRouter();
   const [activeGame, setActiveGame] = useState<'tic-tac-toe' | null>(null);
   const [opponentKind, setOpponentKind] = useState<OpponentKind | null>(null);
+  const [sharedGame, setSharedGame] = useState<string | null>(null);
 
   // First remote participant — used as the opponent for "vs participant" mode.
   const remoteParticipant = useMemo(() => {
@@ -95,6 +97,13 @@ export function ArcadeMode({
     setOpponentKind(null);
   }
 
+  // ── Play-together games (host-authoritative sync over Daily) ─────────
+  if (sharedGame) {
+    return (
+      <SharedGame gameId={sharedGame} call={callRef?.current ?? null} onExit={() => setSharedGame(null)} />
+    );
+  }
+
   // ── Lobby: game picker ──────────────────────────────────────────────
   if (!activeGame) {
     return (
@@ -105,10 +114,10 @@ export function ArcadeMode({
               <Gamepad2 className="h-5 w-5 text-white" />
             </div>
             <div>
-              <h2 className="text-white font-bold text-lg" style={{ fontFamily: "'Space Grotesk', sans-serif" }}>
+              <h2 className="text-white font-bold text-lg" style={{ fontFamily: 'var(--font-kid-heading)' }}>
                 Arcade
               </h2>
-              <p className="text-cg-mist/50 text-xs" style={{ fontFamily: "'Inter', sans-serif" }}>
+              <p className="text-cg-mist/50 text-xs" style={{ fontFamily: 'var(--font-kid-body)' }}>
                 Play games during your call
               </p>
             </div>
@@ -123,6 +132,20 @@ export function ArcadeMode({
 
         <div className="flex-1 overflow-y-auto p-4">
           <div className="max-w-lg mx-auto space-y-4">
+            {canPlayVsParticipant && (
+              <section aria-labelledby="play-together-title" className="space-y-3">
+                <h3 id="play-together-title" className="text-white text-lg font-bold">Play together</h3>
+                <div className="grid grid-cols-2 gap-3">
+                  {SHARED_GAMES.map((g) => (
+                    <button key={g.id} type="button" onClick={() => setSharedGame(g.id)}
+                            className="flex flex-col items-center gap-2 rounded-2xl bg-white p-4 text-cg-ink focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-cg-amber-bright">
+                      <span aria-hidden="true" className="text-4xl">{g.emoji}</span>
+                      <span className="text-base font-bold">{g.title}</span>
+                    </button>
+                  ))}
+                </div>
+              </section>
+            )}
             <div className="space-y-3">
               {INLINE_GAMES.map((game) => (
                 <button
@@ -134,10 +157,10 @@ export function ArcadeMode({
                     {game.emoji}
                   </div>
                   <div className="flex-1 text-left">
-                    <h3 className="text-white font-bold" style={{ fontFamily: "'Space Grotesk', sans-serif" }}>
+                    <h3 className="text-white font-bold" style={{ fontFamily: 'var(--font-kid-heading)' }}>
                       {game.title}
                     </h3>
-                    <p className="text-cg-mist/50 text-sm" style={{ fontFamily: "'Inter', sans-serif" }}>
+                    <p className="text-cg-mist/50 text-sm" style={{ fontFamily: 'var(--font-kid-body)' }}>
                       {game.description}
                       {callRef && <span className="text-cg-sage"> · 2-player ready</span>}
                     </p>
@@ -156,10 +179,10 @@ export function ArcadeMode({
                     {game.emoji}
                   </div>
                   <div className="flex-1 text-left">
-                    <h3 className="text-white font-bold" style={{ fontFamily: "'Space Grotesk', sans-serif" }}>
+                    <h3 className="text-white font-bold" style={{ fontFamily: 'var(--font-kid-heading)' }}>
                       {game.title}
                     </h3>
-                    <p className="text-cg-mist/50 text-sm" style={{ fontFamily: "'Inter', sans-serif" }}>
+                    <p className="text-cg-mist/50 text-sm" style={{ fontFamily: 'var(--font-kid-body)' }}>
                       {game.description}
                     </p>
                   </div>
@@ -174,12 +197,12 @@ export function ArcadeMode({
             >
               <div className="flex items-center justify-center gap-3">
                 <Trophy className="h-6 w-6 text-cg-amber" />
-                <span className="text-white font-bold text-lg" style={{ fontFamily: "'Space Grotesk', sans-serif" }}>
+                <span className="text-white font-bold text-lg" style={{ fontFamily: 'var(--font-kid-heading)' }}>
                   Open Full Arcade
                 </span>
                 <ArrowRight className="h-5 w-5 text-cg-sage group-hover:translate-x-1 transition-transform" />
               </div>
-              <p className="text-cg-mist/50 text-sm mt-1" style={{ fontFamily: "'Inter', sans-serif" }}>
+              <p className="text-cg-mist/50 text-sm mt-1" style={{ fontFamily: 'var(--font-kid-body)' }}>
                 See all games, scores, and badges
               </p>
             </button>
@@ -201,7 +224,7 @@ export function ArcadeMode({
             <ChevronLeft className="h-4 w-4" />
             Games
           </button>
-          <div className="text-white font-semibold" style={{ fontFamily: "'Space Grotesk', sans-serif" }}>
+          <div className="text-white font-semibold" style={{ fontFamily: 'var(--font-kid-heading)' }}>
             Pick an opponent
           </div>
           <button aria-label="Close"
@@ -266,7 +289,7 @@ export function ArcadeMode({
           <ChevronLeft className="h-4 w-4" />
           Opponent
         </button>
-        <div className="text-white font-semibold" style={{ fontFamily: "'Space Grotesk', sans-serif" }}>
+        <div className="text-white font-semibold" style={{ fontFamily: 'var(--font-kid-heading)' }}>
           Tic Tac Toe · {opponentKind === 'computer' ? 'vs Computer' : `vs ${remoteParticipant?.odName || 'Partner'}`}
         </div>
         <button aria-label="Close"

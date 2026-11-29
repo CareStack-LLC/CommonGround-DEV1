@@ -23,6 +23,7 @@ from app.core.ai_clients import get_openai
 from app.models.chatbot import ChatbotVisitor, ChatbotSession, ChatbotMessage, ChatbotConfig
 from app.services.email import email_service
 from app.utils.sentry_helpers import capture_error
+from app.core.ai_clients import call_blocking
 
 logger = logging.getLogger(__name__)
 
@@ -213,7 +214,7 @@ class ChatbotService:
         try:
             client = get_openai()
             oai_messages = [{"role": "system", "content": system_prompt}] + messages
-            response = client.chat.completions.create(
+            response = await call_blocking(client.chat.completions.create, timeout=30,
                 model=self.MODEL,
                 max_tokens=250,
                 messages=oai_messages,

@@ -71,7 +71,7 @@ export function TermsOfServiceContent() {
           </div>
           <h1
             className="text-4xl sm:text-5xl lg:text-6xl font-serif text-foreground mb-4 leading-[1.1]"
-            style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}
+            style={{ fontFamily: 'var(--font-serif)' }}
           >
             Terms of <span className="text-cg-amber">Service</span>
           </h1>
@@ -93,7 +93,7 @@ export function TermsOfServiceContent() {
               <div>
                 <h2
                   className="text-xl font-serif text-foreground mb-2"
-                  style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}
+                  style={{ fontFamily: 'var(--font-serif)' }}
                 >
                   Important Notice
                 </h2>
@@ -113,7 +113,7 @@ export function TermsOfServiceContent() {
         <div className="max-w-4xl mx-auto px-6">
           <h2
             className="text-3xl font-serif text-foreground mb-8 text-center"
-            style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}
+            style={{ fontFamily: 'var(--font-serif)' }}
           >
             What is <span className="text-cg-amber">CommonGround</span>
           </h2>
@@ -141,7 +141,7 @@ export function TermsOfServiceContent() {
         <div className="max-w-4xl mx-auto px-6">
           <h2
             className="text-3xl font-serif text-foreground mb-8 text-center"
-            style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}
+            style={{ fontFamily: 'var(--font-serif)' }}
           >
             Account <span className="text-cg-amber">Requirements</span>
           </h2>
@@ -198,7 +198,7 @@ export function TermsOfServiceContent() {
         <div className="max-w-4xl mx-auto px-6">
           <h2
             className="text-3xl font-serif text-foreground mb-8 text-center"
-            style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}
+            style={{ fontFamily: 'var(--font-serif)' }}
           >
             Prohibited <span className="text-cg-amber">Uses</span>
           </h2>
@@ -226,7 +226,7 @@ export function TermsOfServiceContent() {
         <div className="max-w-4xl mx-auto px-6">
           <h2
             className="text-3xl font-serif text-foreground mb-8 text-center"
-            style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}
+            style={{ fontFamily: 'var(--font-serif)' }}
           >
             ARIA AI <span className="text-cg-amber">Assistant</span>
           </h2>
@@ -255,7 +255,7 @@ export function TermsOfServiceContent() {
         <div className="max-w-4xl mx-auto px-6">
           <h2
             className="text-3xl font-serif text-foreground mb-8 text-center"
-            style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}
+            style={{ fontFamily: 'var(--font-serif)' }}
           >
             Court <span className="text-cg-amber">Documentation</span>
           </h2>
@@ -301,7 +301,7 @@ export function TermsOfServiceContent() {
         <div className="max-w-4xl mx-auto px-6">
           <h2
             className="text-3xl font-serif text-foreground mb-8 text-center"
-            style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}
+            style={{ fontFamily: 'var(--font-serif)' }}
           >
             Subscription & <span className="text-cg-amber">Payment</span>
           </h2>
@@ -342,7 +342,7 @@ export function TermsOfServiceContent() {
         <div className="max-w-4xl mx-auto px-6">
           <h2
             className="text-3xl font-serif text-foreground mb-8 text-center"
-            style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}
+            style={{ fontFamily: 'var(--font-serif)' }}
           >
             Important <span className="text-cg-amber">Disclaimers</span>
           </h2>
@@ -365,7 +365,7 @@ export function TermsOfServiceContent() {
         <div className="max-w-4xl mx-auto px-6">
           <h2
             className="text-3xl font-serif text-foreground mb-8 text-center"
-            style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}
+            style={{ fontFamily: 'var(--font-serif)' }}
           >
             Limitation of <span className="text-cg-amber">Liability</span>
           </h2>
@@ -398,7 +398,7 @@ export function TermsOfServiceContent() {
         <div className="max-w-4xl mx-auto px-6">
           <h2
             className="text-3xl font-serif text-foreground mb-8 text-center"
-            style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}
+            style={{ fontFamily: 'var(--font-serif)' }}
           >
             Indemnification
           </h2>
@@ -425,7 +425,7 @@ export function TermsOfServiceContent() {
         <div className="max-w-4xl mx-auto px-6">
           <h2
             className="text-3xl font-serif text-foreground mb-8 text-center"
-            style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}
+            style={{ fontFamily: 'var(--font-serif)' }}
           >
             Dispute <span className="text-cg-amber">Resolution</span>
           </h2>
@@ -476,7 +476,7 @@ export function TermsOfServiceContent() {
         <div className="max-w-4xl mx-auto px-6">
           <h2
             className="text-3xl font-serif text-foreground mb-8 text-center"
-            style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}
+            style={{ fontFamily: 'var(--font-serif)' }}
           >
             Termination
           </h2>
@@ -509,7 +509,7 @@ export function TermsOfServiceContent() {
         <div className="max-w-4xl mx-auto px-6">
           <h2
             className="text-3xl font-serif text-foreground mb-8 text-center"
-            style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}
+            style={{ fontFamily: 'var(--font-serif)' }}
           >
             General <span className="text-cg-amber">Provisions</span>
           </h2>
@@ -540,7 +540,7 @@ export function TermsOfServiceContent() {
         <div className="max-w-4xl mx-auto px-6 text-center">
           <h2
             className="text-3xl sm:text-4xl font-serif mb-4"
-            style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}
+            style={{ fontFamily: 'var(--font-serif)' }}
           >
             Questions about these terms?
           </h2>

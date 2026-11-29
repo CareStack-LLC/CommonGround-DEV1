@@ -156,7 +156,7 @@ export default function BrandPage() {
             </p>
           </div>
           <div className="rounded-2xl border border-border bg-white p-8">
-            <div className="flex h-40 items-center justify-center gap-6 rounded-xl bg-foreground">
+            <div className="flex h-40 items-center justify-center gap-6 rounded-xl bg-foreground surface-dark">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src="/brand/icons/logo-glyph.svg" alt="Glyph on navy" width={64} height={64} />
               {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -192,7 +192,7 @@ export default function BrandPage() {
               </div>
               <div className="p-3">
                 <p className="text-sm font-semibold">{c.name}</p>
-                <p className="font-mono text-[11px] text-muted-foreground">{c.token}</p>
+                <p className="font-mono text-xs text-muted-foreground">{c.token}</p>
                 <p className="mt-1 text-xs text-[#4A4A47]">{c.note}</p>
               </div>
             </div>
@@ -209,7 +209,7 @@ export default function BrandPage() {
                 <div key={c.hex} className="rounded-xl border border-border bg-white p-2">
                   <div className="h-12 rounded-lg" style={{ backgroundColor: c.hex }} />
                   <p className="mt-2 text-xs font-medium">{c.name}</p>
-                  <p className="font-mono text-[10px] text-muted-foreground">{c.hex}</p>
+                  <p className="font-mono text-xs text-muted-foreground">{c.hex}</p>
                 </div>
               ))}
             </div>
@@ -242,13 +242,13 @@ export default function BrandPage() {
         <div className="grid gap-8 md:grid-cols-2">
           <div className="rounded-2xl border border-border bg-white p-8">
             <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-              DM Serif Display · headings
+              Fraunces · headings
             </p>
             <p className="mt-3 text-5xl leading-tight" style={serif}>
               A calmer way to co-parent
             </p>
             <p className="mt-6 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-              DM Sans · body — 17px base, 1.6 line-height
+              Atkinson Hyperlegible Next · body — 17px base, 1.6 line-height
             </p>
             <p className="mt-3 text-[17px] leading-[1.6] text-[#4A4A47]">
               We use larger sizes and generous spacing because our readers are
@@ -311,7 +311,7 @@ export default function BrandPage() {
                     className="flex flex-col items-center gap-2 rounded-2xl border border-border bg-white p-4 transition-shadow hover:shadow-[0_4px_12px_rgba(0,0,0,0.05)]"
                   >
                     <BrandIcon name={icon.name as never} size={34} />
-                    <span className="text-center text-[11px] leading-tight text-[#4A4A47]">
+                    <span className="text-center text-xs leading-tight text-[#4A4A47]">
                       {icon.label}
                     </span>
                   </div>

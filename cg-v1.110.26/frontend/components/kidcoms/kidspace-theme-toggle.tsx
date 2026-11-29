@@ -3,6 +3,7 @@
 import { Sun, Moon } from 'lucide-react';
 import { useKidSpaceTheme } from './kidspace-theme-provider';
 import { cn } from '@/lib/utils';
+import { DARK_MODE_ENABLED } from '@/lib/theme';
 
 interface KidSpaceThemeToggleProps {
   className?: string;
@@ -15,6 +16,9 @@ export function KidSpaceThemeToggle({ className, size = 'sm' }: KidSpaceThemeTog
 
   const iconSize = size === 'sm' ? 'w-4 h-4' : 'w-5 h-5';
   const buttonSize = size === 'sm' ? 'w-8 h-8' : 'w-10 h-10';
+
+  // Dark mode is disabled for now (lib/theme.ts); hide the switch.
+  if (!DARK_MODE_ENABLED) return null;
 
   return (
     <button

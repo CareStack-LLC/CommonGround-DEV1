@@ -118,11 +118,11 @@ export const designTokens = {
   typography: {
     // Font Family - see frontend/app/layout.tsx for the next/font loaders
     fontFamily: {
-      sans: 'var(--font-dm-sans), system-ui, -apple-system, sans-serif',
-      serif: 'var(--font-dm-serif-display), Georgia, serif', // display / headings
+      sans: 'var(--font-atkinson), system-ui, -apple-system, sans-serif',
+      serif: 'var(--font-serif)', // display / headings
       mono: 'var(--font-dm-mono), "DM Mono", "SF Mono", Monaco, monospace',
-      kidBody: 'var(--font-inter), var(--font-dm-sans), system-ui, sans-serif',
-      kidHeading: 'var(--font-space-grotesk), var(--font-dm-sans), sans-serif',
+      kidBody: 'var(--font-andika), var(--font-atkinson), system-ui, sans-serif',
+      kidHeading: 'var(--font-andika), var(--font-atkinson), sans-serif',
     },
 
     // Font Sizes - Larger than typical apps

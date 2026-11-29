@@ -208,7 +208,7 @@ export function CaseOverviewTab({ familyFileId, token }: CaseOverviewTabProps) {
         <div className="space-y-8">
             <style>{`
                 .legal-section-number {
-                    font-family: 'Crimson Pro', Georgia, serif;
+                    font-family: var(--font-serif);
                     font-weight: 700;
                     color: #8F5E14;
                     font-size: 3rem;
@@ -219,8 +219,8 @@ export function CaseOverviewTab({ familyFileId, token }: CaseOverviewTabProps) {
                     left: -0.25rem;
                 }
 
-                .serif { font-family: 'Crimson Pro', Georgia, serif; }
-                .sans { font-family: 'Outfit', system-ui, sans-serif; }
+                .serif { font-family: var(--font-serif); }
+                .sans { font-family: var(--font-sans); }
 
                 .legal-divider {
                     height: 2px;
@@ -717,7 +717,7 @@ export function CaseOverviewTab({ familyFileId, token }: CaseOverviewTabProps) {
                             <div className="space-y-2">
                                 <Label className="sans text-sm font-semibold text-slate-900">Priority Level</Label>
                                 <Select value={taskForm.priority} onValueChange={v => setTaskForm({ ...taskForm, priority: v })}>
-                                    <SelectTrigger className="sans border-2 border-slate-300">
+                                    <SelectTrigger aria-label="Priority Level" className="sans border-2 border-slate-300">
                                         <SelectValue />
                                     </SelectTrigger>
                                     <SelectContent>
@@ -730,7 +730,7 @@ export function CaseOverviewTab({ familyFileId, token }: CaseOverviewTabProps) {
                             </div>
                             <div className="space-y-2">
                                 <Label className="sans text-sm font-semibold text-slate-900">Due Date</Label>
-                                <Input
+                                <Input aria-label="Due Date"
                                     type="date"
                                     value={taskForm.due_date}
                                     onChange={e => setTaskForm({ ...taskForm, due_date: e.target.value })}

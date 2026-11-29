@@ -141,7 +141,7 @@ function NotificationItem({
                         <Check className="h-3.5 w-3.5" />
                     </button>
                 )}
-                <button aria-label="Delete"
+                <button aria-label="Dismiss notification"
                     onClick={(e) => { e.stopPropagation(); onDismiss(notification.id); }}
                     title="Dismiss"
                     className="p-1.5 text-slate-400 hover:text-red-900 hover:bg-red-50 rounded-sm transition-all border-2 border-transparent hover:border-red-900/20"
@@ -242,10 +242,6 @@ export default function NotificationsPage() {
 
     return (
         <div className="max-w-3xl mx-auto space-y-5">
-            <link
-                href="https://fonts.googleapis.com/css2?family=Crimson+Pro:wght@400;600;700&family=Outfit:wght@400;500;600;700&display=swap"
-                rel="stylesheet"
-            />
 
             {/* Header */}
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-2">
@@ -344,10 +340,10 @@ export default function NotificationsPage() {
 
             <style>{`
                 .serif {
-                    font-family: "Crimson Pro", serif;
+                    font-family: var(--font-serif);
                 }
                 .sans {
-                    font-family: "Outfit", sans-serif;
+                    font-family: var(--font-sans);
                 }
             `}</style>
         </div>

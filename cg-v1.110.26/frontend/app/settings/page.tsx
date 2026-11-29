@@ -97,7 +97,7 @@ export default function SettingsPage() {
               </div>
 
               <h3 className="text-xl font-bold text-foreground mb-3 group-hover:text-[var(--portal-primary)]
-                transition-colors duration-300" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
+                transition-colors duration-300" style={{ fontFamily: 'var(--font-serif)' }}>
                 {card.title}
               </h3>
 
@@ -128,7 +128,7 @@ export default function SettingsPage() {
             </svg>
           </div>
           <div className="flex-1">
-            <h4 className="text-base font-bold text-foreground mb-2" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
+            <h4 className="text-base font-bold text-foreground mb-2" style={{ fontFamily: 'var(--font-serif)' }}>
               Need help with settings?
             </h4>
             <p className="text-sm text-muted-foreground font-medium">

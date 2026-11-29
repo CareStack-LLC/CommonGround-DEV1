@@ -67,7 +67,7 @@ export default function NewBugHuntPage() {
       </div>
 
       {error && (
-        <div className="bg-red-500/10 border border-red-500/20 rounded-lg p-4 text-red-400 text-sm">
+        <div role="alert" className="bg-red-500/10 border border-red-500/20 rounded-lg p-4 text-red-400 text-sm">
           {error}
         </div>
       )}
@@ -76,12 +76,12 @@ export default function NewBugHuntPage() {
         {/* Name */}
         <div>
           <label className="block text-sm font-medium text-cg-slate-tint mb-1.5">Name</label>
-          <input
+          <input aria-label="Name"
             type="text"
             value={name}
             onChange={e => setName(e.target.value)}
             placeholder="e.g., Exchange System Verification Q1"
-            className="w-full px-3 py-2 bg-foreground border border-cg-slate/30 rounded-lg text-white placeholder-cg-slate-strong focus:outline-none focus:border-cg-sage/50 text-sm"
+            className="w-full px-3 py-2 bg-foreground border border-cg-slate/30 rounded-lg text-white placeholder-cg-slate-strong focus:outline-none focus:border-cg-sage/50 text-sm surface-dark"
             required
           />
         </div>
@@ -89,12 +89,12 @@ export default function NewBugHuntPage() {
         {/* Description */}
         <div>
           <label className="block text-sm font-medium text-cg-slate-tint mb-1.5">Description</label>
-          <textarea
+          <textarea aria-label="Description"
             value={description}
             onChange={e => setDescription(e.target.value)}
             placeholder="What are we testing and why?"
             rows={2}
-            className="w-full px-3 py-2 bg-foreground border border-cg-slate/30 rounded-lg text-white placeholder-cg-slate-strong focus:outline-none focus:border-cg-sage/50 text-sm resize-none"
+            className="w-full px-3 py-2 bg-foreground border border-cg-slate/30 rounded-lg text-white placeholder-cg-slate-strong focus:outline-none focus:border-cg-sage/50 text-sm resize-none surface-dark"
           />
         </div>
 
@@ -165,7 +165,7 @@ export default function NewBugHuntPage() {
             onChange={e => setTestInstructions(e.target.value)}
             placeholder="Step-by-step instructions for testers..."
             rows={4}
-            className="w-full px-3 py-2 bg-foreground border border-cg-slate/30 rounded-lg text-white placeholder-cg-slate-strong focus:outline-none focus:border-cg-sage/50 text-sm resize-none font-mono"
+            className="w-full px-3 py-2 bg-foreground border border-cg-slate/30 rounded-lg text-white placeholder-cg-slate-strong focus:outline-none focus:border-cg-sage/50 text-sm resize-none font-mono surface-dark"
           />
         </div>
 

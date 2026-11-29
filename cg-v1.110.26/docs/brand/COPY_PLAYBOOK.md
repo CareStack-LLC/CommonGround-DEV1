@@ -1,109 +1,152 @@
-# CommonGround — Conversion Copy Playbook
+# CommonGround — Voice & Copy Playbook
 
-**Companion to [BRAND_GUIDE.md](./BRAND_GUIDE.md). Governs all marketing copy.**
+**Companion to [BRAND_GUIDE.md](./BRAND_GUIDE.md) and `frontend/PRODUCT.md`.
+Governs every word a person reads: marketing, product UI, notifications, emails,
+ARIA, and KidSpace.**
 
-Our reader is a stressed, often frightened parent (or a busy professional). We
-convert by **lowering the temperature and showing the way out** — not by hyping.
-Sharpen the calm voice: clearer, more specific, more benefit-led, less friction.
-Never louder, never pushy, never fake.
+Our reader is a stressed, often frightened parent, a child, or a busy
+professional. We help by **lowering the temperature and showing the next step**,
+not by hyping. Clearer, more specific, less friction. Never louder, never
+pushy, never fake.
 
 ---
 
-## The one-line test
+## 1. The voice: calm, plain, neutral
 
+| Trait | Means | Sounds like | Never sounds like |
+|---|---|---|---|
+| **Calm** | Even tone, no alarm unless something is truly urgent | "The handoff was marked missed." | "Uh oh! You missed it!" |
+| **Plain** | 8th-grade reading level, short sentences, common words | "We couldn't save this. Try again." | "An unexpected error occurred while persisting your data." |
+| **Neutral** | Never takes a side, never keeps score between parents | "The other parent hasn't replied yet." | "Still waiting on them… again." |
+| **Child-first** | When it touches the kids, say so | "This helps keep pickups predictable for Maya." | "Win your custody case." |
+
+**Gender-neutral by default.** "You" and "the other parent", or the parent's
+name. Never "Mom"/"Dad" unless that is the label the family chose.
+
+**Honest about limits.** If the system can't verify something, say so in the UI:
+"Checked in without location", "Supervision ran on this device's connection".
+Never describe a check-in as "verified" unless GPS confirmed it.
+
+## 2. Product UI patterns
+
+### Buttons and links
+- Verb + object: **Send message**, **Approve expense**, **Check in**, **Add child**.
+- Never "Submit", "OK", "Click here", "Learn more" when a specific verb exists.
+- Destructive actions name the consequence: **Cancel this handoff**, not **Yes**.
+
+### Errors
+Formula: **what happened → what to do.** No blame, no codes, no "Oops".
+- ✅ "We couldn't load your messages. Check your connection and try again."
+- ✅ "That PIN didn't match. You have 3 tries left."
+- ❌ "Oops! Something went wrong." · ❌ "Error 500" · ❌ "Invalid input"
+- Field errors sit under the field and say how to fix it: "Enter an amount above $0."
+
+### Empty states
+Say what will appear here, then the first action.
+- ✅ "No expenses yet. When you or the other parent add one, it shows up here." **Add an expense**
+- ❌ "Nothing to see here! 🎉"
+
+### Loading
+Name the thing: "Loading your schedule…". Never a bare "Loading…" on a full page.
+
+### Confirmations and success
+Short and factual: "Message sent." · "Expense approved. The other parent was notified."
+No exclamation marks except in KidSpace.
+
+### Money (ClearFund)
+- Always show who pays what, in dollars, before anyone pays: "You pay $42.50 · The other parent pays $42.50".
+- "Paid" only when Stripe confirmed it. Self-reported payments say "Marked as paid — waiting for the other parent to confirm".
+- Never moralise about money ("You still owe…"). Use "Outstanding: $40".
+
+### Handoffs and schedule
+- UI says **handoff**; code says exchange. Never "drop-off battle", "visitation" (unless quoting a court order).
+- Times always include the day and the family's time zone when it differs from the reader's: "Friday 5:00 PM (Pacific)".
+- Missed or late: state the fact, no judgment. "Checked in 25 min after the window closed."
+
+### ARIA (message coaching)
+- ARIA suggests; the parent decides. "ARIA suggests a calmer way to say this." Never "ARIA blocked your hostile message".
+- When a message is blocked: say why in one plain line and what is still possible. "This message includes a threat, so it can't be sent. You can rewrite it."
+- Never quote the other parent's words back in a coaching tip.
+
+### Notifications (push, email, lock screen)
+- No message content on the lock screen: "New message from the other parent".
+- Reminders lead with the time: "Handoff tomorrow at 5:00 PM at Lincoln Park."
+
+### Supervised visits
+- Warnings to the parent are private and specific: "Please keep the conversation away from the court case."
+- What the child sees is calm and never blames the parent: "Let's take a little break. The call will be right back."
+
+## 3. KidSpace voice (ages 3–12)
+
+Warmer and simpler than the parent voice, still never babyish.
+- 1–6 words per line where possible. Many readers can't read yet: pair every label with an icon or picture.
+- Speak to the child as "you"; name the parent the way the family labels them.
+- Exclamation marks are fine, one at a time: "Your call is ready!"
+- Never shame or scare: "Time's up for today. See you tomorrow!" not "You used too much screen time."
+- Never suggest the child picks a side, keeps a secret from a parent, or reports on a parent's home.
+- SOS and safety copy is plain, not playful: "Need help? Tap here to tell a grown-up."
+
+## 4. Professional & court surfaces
+
+Formal-plain. Full dates ("March 4, 2026"), exact counts, no adjectives on
+evidence ("12 messages flagged", never "a concerning number of messages").
+Exports describe what the record is, not what it proves.
+
+---
+
+## 5. Marketing
+
+### The one-line test
 Every hero must let the reader answer three questions in five seconds:
-**What is this? What do I get? What do I do next?** If a headline doesn't move
-one of those forward, cut or rewrite it.
+**What is this? What do I get? What do I do next?**
 
-## Voice (unchanged from the brand guide)
+### Headlines
+- Lead with the outcome or the tension, not the tool. "Co-parent without the fight" beats "AI-powered messaging."
+- Keep ownable lines (e.g. *"The calm way to co-parent"*). Don't churn strong equity for novelty.
+- One idea per headline. Payoff in the first four words. Specific > grand.
 
-Quietly modern · emotionally safe · court-credible. Child-first. Neutral
-(Parent A / Parent B, "you / the other parent"). Empathetic. Plain language
-(~8th grade). Gender-neutral. Short sentences win.
-
----
-
-## Headlines
-
-- **Lead with the outcome or the tension, not the tool.** "Co-parent without the
-  fight" beats "AI-powered messaging." Name the feeling before the feature.
-- Keep our ownable lines (e.g. *"The calm way to co-parent"*). Don't churn strong
-  equity for novelty.
-- One idea per headline. Put the payoff in the first four words.
-- Specific > grand. "Every message, handoff, and payment — documented" beats
-  "The complete co-parenting solution."
-
-## Subheads (the money line)
-
-Formula: **outcome first → how (named feature) → proof/So-that.**
+### Subheads
+Formula: **outcome → how (named feature) → so-that.** ≤ 2 sentences.
 > *You handle your kids. CommonGround handles the coordination — messaging,
-> schedules, and expenses — and quietly documents all of it, court-ready.*
+> schedules, and expenses — and quietly keeps a court-ready record of all of it.*
 
-- Cut filler ("Our platform helps you to…"). Start on the verb or the benefit.
-- ≤ 2 sentences. If it needs three, the headline is underperforming.
+### CTAs
+- Action + outcome + low risk: "Start free — no card needed".
+- Replace "Learn more" with the real next step: *See plans & pricing, Try the ARIA demo.*
+- One primary CTA per section; repeat it at hero, mid-page and end.
+- Risk-reversal microcopy beside the button: *Free plan · No credit card · Cancel anytime.*
 
-## CTAs
+### Proof (honesty is non-negotiable)
+- Concrete mechanisms over adjectives: "SHA-256 verified exports", "every message timestamped".
+- **Never invent statistics, user counts, outcomes, or testimonials.** Don't add named quotes or families. Flag, don't invent.
+- Only claim what the product enforces today. Check with engineering before describing safety features (supervision, moderation, age filters).
 
-- **Action + outcome + low risk.** "Start free — no card needed" beats "Sign up."
-- **Kill vague CTAs.** Replace "Learn more" / "See details" / "View more" with the
-  specific next step: *See plans & pricing, Try the ARIA demo, Take the 2-min tour,
-  Get court-ready today.*
-- One clear **primary** CTA per section; everything else is visibly secondary.
-- Repeat the primary CTA at hero, mid-page, and end. Don't make people scroll back.
-- Put **risk-reversal microcopy** next to the button: *Free forever · No credit
-  card · 2-minute setup · Cancel anytime · Your data stays yours.*
-
-## Proof & specificity (honesty is non-negotiable)
-
-- Prefer **concrete mechanisms** over adjectives: "SHA-256 verified exports,"
-  "GPS-checked handoffs," "every message timestamped." These are true and they sell.
-- **Never invent statistics, user counts, outcomes, or testimonials.** This is a
-  court-credible legal product; a fabricated number is a liability, not a hook.
-- Do **not** add new named quotes or families. Existing grant stories
-  (4Ever Forward) and any `TODO(marketing)`/placeholder testimonials stay as-is —
-  never fabricate around them, and don't attribute new claims to real people.
-- If a stat already on the page is unverifiable, don't amplify it; prefer to reframe
-  it as a described capability rather than a hard number. Flag, don't invent.
-- Comparative/illustrative framings ("about the cost of one coffee a week") are
-  fine when clearly illustrative and not stated as a measured fact.
-
-## Friction reducers (worth real conversion points)
-
-- State the **free path** early and everywhere. "$0 forever" is our best hook.
-- Remove jargon that raises friction: prefer "start free" over "start your family
-  file," "see plans" over "explore tiers."
-- Answer the silent objection near the CTA: *Will the other parent have to join?
-  Is my data private? Can I use it for court? How long to set up?*
-- Reassure the anxious: no lock-in, no card, works on any device, private by default.
-
-## Structure of a high-converting page
-
-1. **Hero** — outcome headline + money subhead + primary CTA + risk-reversal + proof image.
-2. **Problem → relief** — name the specific pain, then the specific fix (mechanism).
-3. **How it works** — 3 steps, plain verbs.
-4. **Proof / trust** — mechanisms, security, credibility (only true claims).
-5. **Pricing clarity** — free tier first, no surprises.
-6. **Objections / FAQ** — remove the last reasons not to act.
-7. **Close** — restate the outcome + primary CTA + reassurance.
-
-## Word-level do / don't
-
-| ✅ Do | ❌ Don't |
-|---|---|
-| you, your kids, calm, documented, court-ready, free | leverage, seamless, revolutionary, best-in-class |
-| specific verbs: rewrites, splits, logs, verifies | vague verbs: empowers, enables, facilitates |
-| honest scarcity ("early access") | fake urgency ("only 3 spots left!") |
-| "no credit card · cancel anytime" | buried or missing risk-reversal |
-
-## Feature glossary (use exact names, consistently)
-
-**ARIA** (message-tone AI) · **TimeBridge** (automated schedule) · **ClearFund**
-(shared expenses) · **KidSpace / KidComs** (kids' video & chat) · **Silent Handoff**
-(GPS-verified, contactless exchanges) · **Agreement Builder** · **Court-ready
-exports** (SHA-256) · **Professional portal** · **My Circle** (approved contacts).
-First mention on a page may add a 3–4 word gloss; after that, just the name.
+### Page structure
+Hero → problem → relief → how it works (3 steps) → proof/trust → pricing → FAQ → close.
 
 ---
 
-*Sharpen, don't shout. If an edit makes the page louder but less trustworthy,
+## 6. Word list
+
+| ✅ Use | ❌ Avoid |
+|---|---|
+| you, the other parent, your kids, calm, record, court-ready, free | leverage, seamless, revolutionary, best-in-class, empower, unlock |
+| specific verbs: rewrites, splits, logs, reminds, checks in | vague verbs: enables, facilitates, streamlines |
+| handoff, schedule, expense, agreement | visitation (unless quoting), battle, ex, deadbeat, win |
+| "Something didn't work" | "Oops!", "Uh oh!", "Whoops" |
+| honest scarcity ("early access") | fake urgency ("only 3 spots left!") |
+
+## 7. Feature glossary (exact names)
+
+**ARIA** (message coaching) · **ClearFund** (shared expenses) · **KidSpace**
+(the children's space: calls, games, books, videos — the only child-facing name;
+never KidComs or My Circle in UI) · **Circle** (approved contacts) · **GPS
+check-in** (handoff check-in; say "silent handoff" only alongside "one-tap GPS
+check-in") · **Agreement Builder** · **Court-order import** · **Custody
+tracker** · **Supervised visits** · **Court-ready exports** · **Professional
+portal**. First mention may add a 3–4 word gloss; after that, just the name.
+
+---
+
+*Sharpen, don't shout. If an edit makes a screen louder but less trustworthy,
 it's wrong.*

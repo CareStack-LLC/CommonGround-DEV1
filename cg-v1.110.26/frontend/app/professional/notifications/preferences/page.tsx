@@ -243,7 +243,7 @@ export default function NotificationPreferencesPage() {
                         <div className="flex items-center gap-4 pl-4">
                             <div className="flex items-center gap-2">
                                 <Label className="text-sm text-slate-600 w-10">From</Label>
-                                <input
+                                <input aria-label="From"
                                     type="time"
                                     value={prefs.quiet_hours_start}
                                     onChange={(e) => setPrefs(p => ({ ...p, quiet_hours_start: e.target.value }))}
@@ -252,7 +252,7 @@ export default function NotificationPreferencesPage() {
                             </div>
                             <div className="flex items-center gap-2">
                                 <Label className="text-sm text-slate-600 w-10">Until</Label>
-                                <input
+                                <input aria-label="Until"
                                     type="time"
                                     value={prefs.quiet_hours_end}
                                     onChange={(e) => setPrefs(p => ({ ...p, quiet_hours_end: e.target.value }))}

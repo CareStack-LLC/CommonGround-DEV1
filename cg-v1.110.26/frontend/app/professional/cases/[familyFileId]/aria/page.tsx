@@ -490,7 +490,7 @@ export default function ARIAControlPage() {
                     <div className="space-y-3">
                       <Label className="font-medium">Sensitivity Level</Label>
                       <Select value={settings.sensitivity_level} disabled>
-                        <SelectTrigger>
+                        <SelectTrigger aria-label="Sensitivity Level">
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
@@ -887,7 +887,7 @@ export default function ARIAControlPage() {
                     AI-powered communication analysis with V2 Sentinel Shield enrichment
                   </CardDescription>
                 </div>
-                <Button aria-label="Refresh"
+                <Button
                   size="sm"
                   onClick={runNewAnalysis}
                   disabled={isAnalyzing}

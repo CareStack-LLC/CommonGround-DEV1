@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 
-const faqItems = [
+const DEFAULT_FAQ_ITEMS: { question: string; answer: string }[] = [
   {
     question: "What if my co-parent won't sign up?",
     answer:
@@ -27,7 +27,7 @@ const faqItems = [
   {
     question: 'How is CommonGround different from other co-parenting apps?',
     answer:
-      'CommonGround includes ARIA messaging free (most competitors charge for AI features), plus unique features like KidSpace for direct parent-child video calls and Silent Handoff for GPS-verified contactless exchanges. No other co-parenting app offers these.',
+      'ARIA message coaching is included in the free plan. CommonGround also gives children their own KidSpace for calls, games and stories with each parent, and one-tap GPS check-ins for handoffs.',
   },
   {
     question: 'Can my attorney access my records?',
@@ -36,7 +36,11 @@ const faqItems = [
   },
 ];
 
-export default function FAQSection() {
+export default function FAQSection({
+  items = DEFAULT_FAQ_ITEMS,
+}: {
+  items?: { question: string; answer: string }[];
+}) {
   const [openIndex, setOpenIndex] = useState<number | null>(null);
 
   return (
@@ -45,17 +49,17 @@ export default function FAQSection() {
         <div className="text-center mb-12">
           <h2
             className="text-3xl sm:text-4xl font-serif text-foreground mb-4"
-            style={{ fontFamily: 'var(--font-dm-serif-display), Georgia, serif' }}
+            style={{ fontFamily: 'var(--font-serif)' }}
           >
             Questions parents ask
           </h2>
         </div>
 
         <div className="space-y-3">
-          {faqItems.map((item, index) => (
+          {items.map((item, index) => (
             <div
               key={index}
-              className="bg-gradient-to-br from-cg-sand to-white rounded-2xl border-2 border-gray-100 hover:border-cg-sage/20 transition-all overflow-hidden"
+              className="bg-cg-sand rounded-2xl border-2 border-gray-100 hover:border-cg-sage/20 transition-all overflow-hidden"
             >
               <button
                 onClick={() => setOpenIndex(openIndex === index ? null : index)}

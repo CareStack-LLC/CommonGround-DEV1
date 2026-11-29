@@ -83,7 +83,7 @@ export default function MedicalFields({ data, onChange }: MedicalFieldsProps) {
         </div>
         <div>
           <Label htmlFor="phone">Phone Number</Label>
-          <Input
+          <Input autoComplete="tel"
             id="phone"
             type="tel"
             value={data.phone || ''}

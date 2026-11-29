@@ -45,12 +45,12 @@ export default function ContactTermsPage() {
             </div>
             <h1
               className="text-2xl font-bold text-foreground"
-              style={{ fontFamily: 'Space Grotesk, sans-serif' }}
+              style={{ fontFamily: 'var(--font-sans)' }}
             >
               My Circle
             </h1>
           </div>
-          <p className="text-muted-foreground" style={{ fontFamily: 'Inter, sans-serif' }}>
+          <p className="text-muted-foreground" style={{ fontFamily: 'var(--font-sans)' }}>
             Welcome! Before you connect, please review and accept these terms.
           </p>
         </div>
@@ -66,12 +66,12 @@ export default function ContactTermsPage() {
 
           <h2
             className="text-xl font-bold text-foreground text-center"
-            style={{ fontFamily: 'Space Grotesk, sans-serif' }}
+            style={{ fontFamily: 'var(--font-sans)' }}
           >
             Communication Safety Terms
           </h2>
 
-          <p className="text-sm text-muted-foreground text-center" style={{ fontFamily: 'Inter, sans-serif' }}>
+          <p className="text-sm text-muted-foreground text-center" style={{ fontFamily: 'var(--font-sans)' }}>
             CommonGround prioritizes child safety. By using My Circle, you agree to the following:
           </p>
 
@@ -104,7 +104,7 @@ export default function ContactTermsPage() {
 
           {/* Error */}
           {error && (
-            <div className="bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-800 rounded-lg p-3 text-sm text-red-600 dark:text-red-400 text-center">
+            <div role="alert" className="bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-800 rounded-lg p-3 text-sm text-red-600 dark:text-red-400 text-center">
               {error}
             </div>
           )}
@@ -114,7 +114,7 @@ export default function ContactTermsPage() {
             onClick={handleAccept}
             disabled={isAccepting}
             className="w-full py-3 px-6 rounded-xl font-semibold text-white bg-gradient-to-r from-teal-500 to-cyan-500 hover:from-teal-600 hover:to-cyan-600 shadow-md hover:shadow-lg transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
-            style={{ fontFamily: 'Space Grotesk, sans-serif' }}
+            style={{ fontFamily: 'var(--font-sans)' }}
           >
             {isAccepting ? (
               <>
@@ -129,7 +129,7 @@ export default function ContactTermsPage() {
             )}
           </button>
 
-          <p className="text-xs text-muted-foreground text-center" style={{ fontFamily: 'Inter, sans-serif' }}>
+          <p className="text-xs text-muted-foreground text-center" style={{ fontFamily: 'var(--font-sans)' }}>
             By clicking &quot;I Accept & Continue,&quot; you acknowledge and agree to the terms above.
             These terms are designed to ensure child safety on the CommonGround platform.
           </p>
@@ -156,13 +156,13 @@ function TermItem({
       <div>
         <h3
           className="font-semibold text-foreground text-sm"
-          style={{ fontFamily: 'Space Grotesk, sans-serif' }}
+          style={{ fontFamily: 'var(--font-sans)' }}
         >
           {title}
         </h3>
         <p
           className="text-xs text-muted-foreground leading-relaxed"
-          style={{ fontFamily: 'Inter, sans-serif' }}
+          style={{ fontFamily: 'var(--font-sans)' }}
         >
           {description}
         </p>

@@ -98,7 +98,7 @@ export default function AccountBillingGuidePage() {
           </div>
           <h1
             className="text-3xl sm:text-4xl text-foreground mb-4"
-            style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+            style={{ fontFamily: 'var(--font-serif)' }}
           >
             Account & Billing
           </h1>
@@ -136,7 +136,7 @@ export default function AccountBillingGuidePage() {
             <CreditCard className="w-6 h-6 text-cg-sage flex-shrink-0" />
             <h2
               className="text-2xl text-foreground"
-              style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+              style={{ fontFamily: 'var(--font-serif)' }}
             >
               Plan comparison
             </h2>
@@ -160,7 +160,7 @@ export default function AccountBillingGuidePage() {
                   <div>
                     <h3
                       className="text-lg text-foreground"
-                      style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+                      style={{ fontFamily: 'var(--font-serif)' }}
                     >
                       {plan.name}
                     </h3>
@@ -196,7 +196,7 @@ export default function AccountBillingGuidePage() {
             <ArrowUpCircle className="w-6 h-6 text-cg-sage flex-shrink-0" />
             <h2
               className="text-2xl text-foreground"
-              style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+              style={{ fontFamily: 'var(--font-serif)' }}
             >
               How to upgrade
             </h2>
@@ -240,7 +240,7 @@ export default function AccountBillingGuidePage() {
             <ArrowDownCircle className="w-6 h-6 text-cg-sage flex-shrink-0" />
             <h2
               className="text-2xl text-foreground"
-              style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+              style={{ fontFamily: 'var(--font-serif)' }}
             >
               How to downgrade
             </h2>
@@ -272,7 +272,7 @@ export default function AccountBillingGuidePage() {
             <XCircle className="w-6 h-6 text-cg-sage flex-shrink-0" />
             <h2
               className="text-2xl text-foreground"
-              style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+              style={{ fontFamily: 'var(--font-serif)' }}
             >
               How to cancel
             </h2>
@@ -295,11 +295,11 @@ export default function AccountBillingGuidePage() {
         </section>
 
         {/* Video placeholder */}
-        <div className="bg-gradient-to-br from-foreground to-cg-slate rounded-2xl p-8 text-center text-white mb-14">
+        <div className="bg-gradient-to-br from-foreground to-cg-slate rounded-2xl p-8 text-center text-white mb-14 surface-dark">
           <Play className="w-12 h-12 mx-auto mb-4 opacity-80" />
           <h3
             className="text-xl mb-2"
-            style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+            style={{ fontFamily: 'var(--font-serif)' }}
           >
             Managing Your Account
           </h3>
@@ -312,7 +312,7 @@ export default function AccountBillingGuidePage() {
             <CalendarClock className="w-6 h-6 text-cg-sage flex-shrink-0" />
             <h2
               className="text-2xl text-foreground"
-              style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+              style={{ fontFamily: 'var(--font-serif)' }}
             >
               Billing cycle &amp; payment methods
             </h2>
@@ -347,7 +347,7 @@ export default function AccountBillingGuidePage() {
             <Heart className="w-6 h-6 text-cg-sage flex-shrink-0" />
             <h2
               className="text-2xl text-foreground"
-              style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+              style={{ fontFamily: 'var(--font-serif)' }}
             >
               Hardship pricing
             </h2>
@@ -388,7 +388,7 @@ export default function AccountBillingGuidePage() {
             <Bell className="w-6 h-6 text-cg-sage flex-shrink-0" />
             <h2
               className="text-2xl text-foreground"
-              style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+              style={{ fontFamily: 'var(--font-serif)' }}
             >
               Managing notifications
             </h2>
@@ -419,7 +419,7 @@ export default function AccountBillingGuidePage() {
             <UserCog className="w-6 h-6 text-cg-sage flex-shrink-0" />
             <h2
               className="text-2xl text-foreground"
-              style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+              style={{ fontFamily: 'var(--font-serif)' }}
             >
               Updating your profile
             </h2>
@@ -448,7 +448,7 @@ export default function AccountBillingGuidePage() {
         <section className="border-t border-gray-200 pt-12 mb-14">
           <h2
             className="text-xl text-foreground mb-6"
-            style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+            style={{ fontFamily: 'var(--font-serif)' }}
           >
             Related guides
           </h2>
@@ -478,7 +478,7 @@ export default function AccountBillingGuidePage() {
         <section className="bg-white rounded-2xl border border-gray-100 shadow-sm p-8 text-center">
           <h2
             className="text-xl text-foreground mb-2"
-            style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+            style={{ fontFamily: 'var(--font-serif)' }}
           >
             Still need help?
           </h2>

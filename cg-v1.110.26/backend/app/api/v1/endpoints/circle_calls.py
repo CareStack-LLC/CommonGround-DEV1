@@ -26,6 +26,7 @@ from app.core.database import get_db
 from app.core.security import get_current_user, get_current_participant_user, get_current_child_user
 from app.models.user import User
 from app.models.family_file import FamilyFile
+from pydantic import BaseModel, Field
 from app.models.circle import CircleContact
 from app.models.child import Child
 from app.models.kidcoms import ChildUser, CircleUser
@@ -62,6 +63,35 @@ from app.utils.sentry_helpers import capture_error
 logger = logging.getLogger(__name__)
 
 router = APIRouter()
+
+class CircleVideoFrameIn(BaseModel):
+    frame_b64: str = Field(..., max_length=2_000_000)
+    participant_id: str = Field(..., max_length=200)
+    frame_number: int = 0
+    call_time_seconds: float = 0.0
+
+
+async def _require_circle_participant(
+    db: AsyncSession, session: CircleCallSession, participant: dict
+) -> None:
+    """The child, the circle contact, or a parent of the family on this call."""
+    kind = participant.get("type")
+    who = participant.get("user")
+    if kind == "child" and str(who.child_id) == str(session.child_id):
+        return
+    if kind == "circle_contact" and str(who.circle_contact_id) == str(session.circle_contact_id):
+        return
+    if kind == "parent":
+        fam = (
+            await db.execute(select(FamilyFile).where(FamilyFile.id == session.family_file_id))
+        ).scalar_one_or_none()
+        if fam and who.id in (fam.parent_a_id, fam.parent_b_id):
+            return
+    raise HTTPException(
+        status_code=status.HTTP_403_FORBIDDEN,
+        detail="You are not a participant in this call",
+    )
+
 
 
 @router.post("/initiate", response_model=CircleCallJoinResponse)
@@ -1378,11 +1408,9 @@ async def get_circle_call_report(
 @router.post("/{session_id}/video-frame")
 async def analyze_circle_call_video_frame(
     session_id: str,
-    frame_b64: str,
-    participant_id: str,
-    frame_number: int = 0,
-    call_time_seconds: float = 0.0,
+    body: CircleVideoFrameIn,
     db: AsyncSession = Depends(get_db),
+    participant: dict = Depends(get_current_participant_user),
 ):
     """
     Receive and analyze a video frame from a circle call.
@@ -1411,6 +1439,13 @@ async def analyze_circle_call_video_frame(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Circle call session not found"
         )
+
+    await _require_circle_participant(db, session, participant)
+
+    frame_b64 = body.frame_b64
+    participant_id = body.participant_id
+    frame_number = body.frame_number
+    call_time_seconds = body.call_time_seconds
 
     if not session.aria_active:
         return {"message": "ARIA monitoring disabled", "flagged": False}

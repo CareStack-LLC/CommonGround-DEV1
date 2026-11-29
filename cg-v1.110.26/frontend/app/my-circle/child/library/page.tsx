@@ -16,6 +16,7 @@ import { BookDetailModal } from '@/components/kidcoms/book-detail-modal';
 import type { StorybookContent } from '@/lib/theater-content';
 
 import type { ReadingProgress, ReadingStats } from '@/lib/reading-progress';
+import { kidspaceFetch } from '@/lib/kidspace-fetch';
 
 interface ChildUserData {
   userId: string;
@@ -75,8 +76,8 @@ export default function LibraryPage() {
   async function fetchApiContent() {
     try {
       const [booksRes, authorsRes] = await Promise.all([
-        fetch(`${API_BASE}/api/v1/kidspace/books?limit=50`).catch(() => null),
-        fetch(`${API_BASE}/api/v1/kidspace/authors/featured`).catch(() => null),
+        kidspaceFetch(`${API_BASE}/api/v1/kidspace/books?limit=50`).catch(() => null),
+        kidspaceFetch(`${API_BASE}/api/v1/kidspace/authors/featured`).catch(() => null),
       ]);
 
       if (booksRes?.ok) {
@@ -172,7 +173,7 @@ export default function LibraryPage() {
       <div className="min-h-screen flex items-center justify-center" style={{ background: 'var(--portal-background)' }}>
         <div className="text-center">
           <div className="w-16 h-16 border-4 border-amber-500 border-t-transparent rounded-full animate-spin mx-auto mb-4" />
-          <div className="text-xl font-bold" style={{ fontFamily: 'Space Grotesk, sans-serif', color: 'var(--portal-text-heading)' }}>
+          <div className="text-xl font-bold" style={{ fontFamily: 'var(--font-kid-heading)', color: 'var(--portal-text-heading)' }}>
             Loading Library...
           </div>
         </div>
@@ -200,7 +201,7 @@ export default function LibraryPage() {
               onChange={e => setSearchQuery(e.target.value)}
               className="w-full pl-10 pr-4 py-2.5 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-transparent transition-all"
               style={{
-                fontFamily: 'Inter, sans-serif',
+                fontFamily: 'var(--font-kid-body)',
                 background: 'var(--portal-input-bg)',
                 border: '1px solid var(--portal-input-border)',
                 color: 'var(--portal-text)',
@@ -225,11 +226,11 @@ export default function LibraryPage() {
                   : ''
                   }`}
                 style={selectedCategory !== key ? {
-                  fontFamily: 'Inter, sans-serif',
+                  fontFamily: 'var(--font-kid-body)',
                   background: 'var(--portal-input-bg)',
                   color: 'var(--portal-muted)',
                   border: '1px solid var(--portal-border)',
-                } : { fontFamily: 'Inter, sans-serif' }}
+                } : { fontFamily: 'var(--font-kid-body)' }}
               >
                 {label}
               </button>
@@ -251,7 +252,7 @@ export default function LibraryPage() {
             >
               <h3
                 className="font-bold text-amber-400 mb-3 text-sm flex items-center gap-2"
-                style={{ fontFamily: 'Space Grotesk, sans-serif' }}
+                style={{ fontFamily: 'var(--font-kid-heading)' }}
               >
                 <Trophy className="w-4 h-4" /> Your Reading Journey
               </h3>
@@ -268,7 +269,7 @@ export default function LibraryPage() {
                         {value}
                       </div>
                     </div>
-                    <div className="text-xs" style={{ fontFamily: 'Inter, sans-serif', color: 'var(--portal-muted)' }}>
+                    <div className="text-xs" style={{ fontFamily: 'var(--font-kid-body)', color: 'var(--portal-muted)' }}>
                       {label}
                     </div>
                   </div>
@@ -281,7 +282,7 @@ export default function LibraryPage() {
         {/* Author Spotlight */}
         {selectedCategory === 'all' && !searchQuery && authors.length > 0 && (
           <div className="px-4">
-            <h2 className="text-xl font-bold mb-4" style={{ fontFamily: 'Space Grotesk, sans-serif', color: 'var(--portal-text-heading)' }}>
+            <h2 className="text-xl font-bold mb-4" style={{ fontFamily: 'var(--font-kid-heading)', color: 'var(--portal-text-heading)' }}>
               ✍️ Author Spotlight
             </h2>
             <div className="grid grid-cols-3 gap-3">
@@ -300,10 +301,10 @@ export default function LibraryPage() {
                     avatar={author.avatar}
                     size="lg"
                   />
-                  <p className="text-xs font-semibold mt-2 line-clamp-1" style={{ fontFamily: 'Inter, sans-serif', color: 'var(--portal-text)' }}>
+                  <p className="text-xs font-semibold mt-2 line-clamp-1" style={{ fontFamily: 'var(--font-kid-body)', color: 'var(--portal-text)' }}>
                     {author.name}
                   </p>
-                  <p className="text-[10px] mt-0.5" style={{ fontFamily: 'Inter, sans-serif', color: 'var(--portal-muted)' }}>
+                  <p className="text-[10px] mt-0.5" style={{ fontFamily: 'var(--font-kid-body)', color: 'var(--portal-muted)' }}>
                     {author.bookCount} {author.bookCount === 1 ? 'book' : 'books'}
                   </p>
                 </button>
@@ -361,7 +362,7 @@ export default function LibraryPage() {
           <section className="px-4">
             <h2
               className="text-xl font-bold mb-4"
-              style={{ fontFamily: 'Space Grotesk, sans-serif', color: 'var(--portal-text-heading)' }}
+              style={{ fontFamily: 'var(--font-kid-heading)', color: 'var(--portal-text-heading)' }}
             >
               {selectedCategory === 'reading'
                 ? 'Currently Reading'
@@ -373,7 +374,7 @@ export default function LibraryPage() {
             {filteredBooks.length === 0 ? (
               <div className="text-center py-20">
                 <div className="text-6xl mb-4">📚</div>
-                <p className="font-medium text-lg" style={{ fontFamily: 'Inter, sans-serif', color: 'var(--portal-muted)' }}>
+                <p className="font-medium text-lg" style={{ fontFamily: 'var(--font-kid-body)', color: 'var(--portal-muted)' }}>
                   {searchQuery ? 'No books found' : allBooks.length === 0 ? 'No Books Yet' : 'No books in this category'}
                 </p>
                 {allBooks.length === 0 && !searchQuery && (

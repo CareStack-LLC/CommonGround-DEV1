@@ -274,7 +274,7 @@ function NewExpenseContent() {
             <div className="w-14 h-14 bg-muted rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-md">
               <DollarSign className="h-7 w-7 text-muted-foreground" />
             </div>
-            <h2 className="text-2xl font-semibold text-foreground mb-2" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>No Active Cases or Family Files</h2>
+            <h2 className="text-2xl font-semibold text-foreground mb-2" style={{ fontFamily: 'var(--font-serif)' }}>No Active Cases or Family Files</h2>
             <p className="text-muted-foreground mb-6 font-medium">
               You need an active case or family file to create expense requests.
             </p>
@@ -309,7 +309,7 @@ function NewExpenseContent() {
             <ArrowLeft className="h-4 w-4 mr-1 group-hover:-translate-x-1 transition-transform duration-300" />
             Back to Payments
           </button>
-          <h1 className="text-2xl font-semibold text-foreground flex items-center gap-3" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
+          <h1 className="text-2xl font-semibold text-foreground flex items-center gap-3" style={{ fontFamily: 'var(--font-serif)' }}>
             <div className="w-12 h-12 bg-gradient-to-br from-[var(--portal-primary)]/10 to-[var(--portal-primary)]/5 rounded-2xl flex items-center justify-center shadow-md">
               <DollarSign className="h-6 w-6 text-[var(--portal-primary)]" />
             </div>
@@ -323,7 +323,7 @@ function NewExpenseContent() {
 
       <div className="max-w-2xl mx-auto px-6 py-6 pb-32">
         {error && (
-          <div className="mb-4 bg-cg-error-subtle border-2 border-cg-error-subtle text-cg-error-dark px-4 py-3 rounded-2xl flex items-center gap-2 shadow-lg">
+          <div role="alert" className="mb-4 bg-cg-error-subtle border-2 border-cg-error-subtle text-cg-error-dark px-4 py-3 rounded-2xl flex items-center gap-2 shadow-lg">
             <AlertCircle className="h-5 w-5 flex-shrink-0" />
             <span className="font-medium">{error}</span>
           </div>
@@ -364,10 +364,10 @@ function NewExpenseContent() {
               {/* Case/Family File Selection */}
               {items.length > 1 && (
                 <div>
-                  <label className="block text-sm font-bold text-foreground mb-2" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
+                  <label className="block text-sm font-bold text-foreground mb-2" style={{ fontFamily: 'var(--font-serif)' }}>
                     Case / Family File
                   </label>
-                  <select
+                  <select aria-label="Case / Family File"
                     value={selectedCaseId}
                     onChange={(e) => setSelectedCaseId(e.target.value)}
                     className="w-full px-4 py-3 border-2 border-border rounded-xl bg-card text-foreground focus:ring-2 focus:ring-[var(--portal-primary)]/20 focus:border-[var(--portal-primary)] transition-all duration-300"
@@ -384,10 +384,10 @@ function NewExpenseContent() {
 
               {/* Title */}
               <div>
-                <label className="block text-sm font-bold text-foreground mb-2" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
+                <label className="block text-sm font-bold text-foreground mb-2" style={{ fontFamily: 'var(--font-serif)' }}>
                   Title *
                 </label>
-                <input
+                <input aria-label="Title"
                   type="text"
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
@@ -400,7 +400,7 @@ function NewExpenseContent() {
 
               {/* Category */}
               <div>
-                <label className="block text-sm font-bold text-foreground mb-2" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
+                <label className="block text-sm font-bold text-foreground mb-2" style={{ fontFamily: 'var(--font-serif)' }}>
                   Category *
                 </label>
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
@@ -430,7 +430,7 @@ function NewExpenseContent() {
 
               {/* Amount */}
               <div>
-                <label className="block text-sm font-bold text-foreground mb-2" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
+                <label className="block text-sm font-bold text-foreground mb-2" style={{ fontFamily: 'var(--font-serif)' }}>
                   Total Amount *
                 </label>
                 <div className="relative">
@@ -451,7 +451,7 @@ function NewExpenseContent() {
               {/* Split Percentage */}
               <div>
                 <div className="flex items-center gap-2 mb-2">
-                  <label className="block text-sm font-bold text-foreground" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
+                  <label className="block text-sm font-bold text-foreground" style={{ fontFamily: 'var(--font-serif)' }}>
                     Cost Split
                   </label>
                   {splitFromAgreement && (
@@ -496,10 +496,10 @@ function NewExpenseContent() {
 
               {/* Due Date */}
               <div>
-                <label className="block text-sm font-bold text-foreground mb-2" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
+                <label className="block text-sm font-bold text-foreground mb-2" style={{ fontFamily: 'var(--font-serif)' }}>
                   Due Date
                 </label>
-                <input
+                <input aria-label="Due Date"
                   type="date"
                   value={dueDate}
                   onChange={(e) => setDueDate(e.target.value)}
@@ -509,10 +509,10 @@ function NewExpenseContent() {
 
               {/* Description */}
               <div>
-                <label className="block text-sm font-bold text-foreground mb-2" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
+                <label className="block text-sm font-bold text-foreground mb-2" style={{ fontFamily: 'var(--font-serif)' }}>
                   Description
                 </label>
-                <textarea
+                <textarea aria-label="Description"
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
                   placeholder="Provide details about this expense..."
@@ -524,7 +524,7 @@ function NewExpenseContent() {
 
               {/* Requirements */}
               <div className="space-y-3">
-                <label className="block text-sm font-bold text-foreground" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
+                <label className="block text-sm font-bold text-foreground" style={{ fontFamily: 'var(--font-serif)' }}>
                   Requirements
                 </label>
                 <label className="flex items-center gap-3 cursor-pointer p-3 bg-muted rounded-xl border-2 border-border hover:border-[var(--portal-primary)]/30 transition-all duration-300">
@@ -585,10 +585,10 @@ function NewExpenseContent() {
 
               {/* Notes */}
               <div>
-                <label className="block text-sm font-bold text-foreground mb-2" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
+                <label className="block text-sm font-bold text-foreground mb-2" style={{ fontFamily: 'var(--font-serif)' }}>
                   Notes (optional)
                 </label>
-                <textarea
+                <textarea aria-label="Notes (optional)"
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
                   placeholder="Any additional notes..."

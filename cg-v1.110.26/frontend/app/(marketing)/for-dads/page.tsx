@@ -13,126 +13,121 @@ import {
   Quote,
   Shield,
   Lock,
-  Scale,
   FileCheck,
-  Eye,
-  UserCheck,
+  EyeOff,
 } from 'lucide-react';
 
 export const metadata: Metadata = {
-  title: 'Co-parenting app for dads | CommonGround',
+  title: 'Dads: co-parent without walking on eggshells | CommonGround',
   description:
-    'Tools for dads who want more time with their kids — documented messaging, KidSpace video calls, and court-ready records that protect every interaction.',
+    'Worried every text gets twisted? Keep messages calm, your parenting time on the record and your kids close between visits. Join early access, free.',
   alternates: { canonical: '/for-dads' },
   openGraph: {
     type: 'website',
-    title: 'Co-parenting app for dads | CommonGround',
+    title: 'Dads: co-parent without walking on eggshells | CommonGround',
     description:
-      'Documented messaging, KidSpace video calls, and court-ready records built for dads fighting for more time with their kids.',
+      'Calmer messages, your parenting time on the record, and KidSpace calls with your kids between visits. Join early access, free.',
     url: 'https://www.find-commonground.com/for-dads',
     siteName: 'CommonGround',
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Co-parenting app for dads | CommonGround',
+    title: 'Dads: co-parent without walking on eggshells | CommonGround',
     description:
-      'Documented messaging, KidSpace video, and court-ready records for dads.',
+      'Calmer messages, your time on the record, and calls with your kids between visits.',
   },
 };
+
+/* Pre-launch: the primary CTA goes to the early-access form on this page. */
+const PRIMARY_CTA = { label: 'Get early access', href: '#early-adopter' };
+const RISK_REVERSAL = ['Free to join', 'No card', '30% off paid plans for 3 years'];
 
 const outcomes = [
   {
     icon: Video,
-    text: 'More real time with your kids — video calls, storytime, and movie nights through KidSpace, on your schedule.',
+    text: 'Time with your kids between visits: video calls and games together in KidSpace.',
   },
   {
     icon: FileText,
-    text: 'Every interaction documented automatically — no more screenshots, no more he-said-she-said.',
+    text: 'Every message timestamped and kept, so there’s no arguing over who said what.',
   },
   {
-    icon: Eye,
-    text: 'Manipulation flagged the moment it happens, so you respond calm instead of reactive.',
+    icon: MessageSquare,
+    text: 'A calmer reply when you’re upset: ARIA suggests better wording before you send.',
   },
   {
     icon: FileCheck,
-    text: 'A clean, organized file your attorney can use — court-ready the day you need it.',
+    text: 'An organized file your attorney can use, ready the day you need it.',
   },
   {
     icon: CheckCircle,
-    text: 'Calm, contactless handoffs with GPS-verified check-ins — less friction, fewer flashpoints.',
+    text: 'Handoffs with a one-tap GPS check-in, so there’s less to argue about at the curb.',
   },
 ];
 
 const trustBand = [
-  { icon: UserCheck, label: 'Built by co-parents' },
-  { icon: Scale, label: 'Attorney-reviewed workflows' },
-  { icon: Shield, label: 'SHA-256 verified exports' },
-  { icon: Lock, label: 'Encrypted & private' },
-];
-
-const heroTrust = [
-  'Court-ready records',
-  'Free forever tier',
-  'No credit card',
-  'Time-stamped & tamper-evident',
+  { icon: Shield, label: 'SHA-256 integrity-checked exports' },
+  { icon: FileText, label: 'Messages can’t be deleted' },
+  { icon: Lock, label: 'Encrypted in transit and at rest' },
+  { icon: EyeOff, label: 'Your data is never sold' },
 ];
 
 const features = [
   {
     icon: MessageSquare,
     name: 'ARIA',
-    tagline: 'Your words, protected',
+    tagline: 'Say what you mean, without the heat',
     description:
-      'ARIA monitors conversations for manipulative patterns — guilt-tripping, gaslighting, gatekeeping. It flags what\'s happening so you can see it clearly, respond calmly, and build a documented record over time.',
+      'ARIA reviews your message before it sends and suggests calmer wording. You stay clear and child-focused, and every message is timestamped and kept.',
     accent: 'var(--cg-amber)',
   },
   {
     icon: Video,
     name: 'KidSpace',
-    tagline: 'Bond without barriers',
+    tagline: 'Stay close between visits',
     description:
-      'Video calls, shared movies, storytime, and games — all in a safe, monitored space. Your kids see Dad, not a phone screen controlled by someone else. She doesn\'t need to be involved for you to be present.',
+      'Your kids video call you in KidSpace and play games with you during the call, like checkers or connect four. Parents set the controls.',
     accent: 'var(--cg-sage)',
   },
   {
     icon: FileText,
-    name: 'Evidence Exports',
-    tagline: 'Documentation that speaks for itself',
+    name: 'Court-ready exports',
+    tagline: 'Your time, on the record',
     description:
-      'Every message, schedule change, missed pickup, and financial transaction is timestamped and exportable. When your attorney asks for records, you hand them a clean, organized file — not a folder of screenshots.',
+      'Messages, handoffs and planned vs actual overnights, exported in one file with a SHA-256 integrity check. Not a folder of screenshots.',
     accent: 'var(--cg-slate)',
   },
 ];
 
 const faqs = [
   {
-    q: 'Can ARIA really detect manipulation?',
-    a: 'ARIA is trained to recognize common high-conflict communication patterns including guilt-tripping, gatekeeping, gaslighting, and blame-shifting. It flags these patterns privately for you — it doesn\'t confront the other parent or change their messages. Over time, you build a documented record of behavioral patterns.',
+    q: 'What if the other parent won’t join?',
+    a: 'You can start alone. Set up your schedule, check in at handoffs and keep your records, then invite the other parent when you’re ready.',
   },
   {
-    q: 'What if she refuses to let the kids use KidSpace?',
-    a: 'KidSpace works best when both parents participate, but the documentation features work regardless. If you\'re court-ordered to have communication or visitation, CommonGround provides the structured framework many family courts recommend. Your attorney can advise on how to request platform-based communication.',
+    q: 'Will using this make things worse?',
+    a: 'It’s built to lower the temperature. ARIA suggests calmer wording before you send, and handoffs can happen with a check-in instead of a conversation.',
   },
   {
-    q: 'Will using this app make things worse?',
-    a: 'CommonGround is designed to de-escalate. ARIA coaches your messages to be clear and child-focused, and the structured format removes the emotional back-and-forth that fuels conflict. Many family law professionals recommend moving high-conflict communication to a monitored platform.',
+    q: 'Is it private?',
+    a: 'Yes. Your data is encrypted in transit and at rest, and it is never sold. An attorney or mediator sees your records only with consent.',
   },
   {
-    q: 'Will the records actually hold up in court?',
-    a: 'Every message, schedule change, and exchange is time-stamped and logged in a tamper-evident record. Exports are SHA-256 verified, so the file you hand your attorney is organized, chronological, and integrity-checked — not a folder of disputable screenshots. Many family law professionals already recommend moving communication to a monitored platform for exactly this reason.',
+    q: 'Can I use it in court?',
+    a: 'Every message, schedule change and handoff is timestamped and kept, and exports carry a SHA-256 integrity check. What a court accepts is up to the court, so ask your attorney.',
   },
   {
     q: 'What does "30% off for 3 years" actually mean?',
-    a: 'As one of our first 50 early adopters, your subscription rate is locked at 30% below the standard price for 36 months on any paid plan. The discount stays with your account regardless of future price changes.',
+    a: 'Early-access families get 30% off any paid plan, locked in for 3 years. The discount stays with your account regardless of future price changes.',
   },
 ];
 
 const story = [
-  { time: 'Championship week', tone: 'before', text: 'The group text about the big game lands. Marcus offers to drive. The reply is a list of everything he’s done wrong since March.' },
-  { time: 'Every time before', tone: 'before', text: 'He used to just let it go — skip the game rather than start a fight, and tell himself the kids knew he tried, even when he wasn’t there to see it.' },
-  { time: 'The week it shifted', tone: 'turn', text: 'Then he put the schedule into CommonGround, switched ARIA on, and started logging every exchange — not to win anything, just to show up clearly.' },
-  { time: 'This season', tone: 'after', text: 'Now his parenting time is on the record. The game is on both calendars. ARIA kept his messages short and about his son — no fight to dodge, no point to prove.' },
-  { time: 'Game night', tone: 'after', kicker: true, text: 'He was in the third row when his son looked up into the stands. Marcus was already there.' },
+  { time: 'Championship week', tone: 'before', text: 'The group text about the big game lands. You offer to drive. The reply turns into a list of everything that went wrong since March.' },
+  { time: 'Every time before', tone: 'before', text: 'You’d let it go and skip the game rather than start a fight, and hope the kids knew you tried.' },
+  { time: 'The week it shifts', tone: 'turn', text: 'You put the schedule into CommonGround, turn on ARIA and check in at every handoff. Not to win anything, just to show up clearly.' },
+  { time: 'This season', tone: 'after', text: 'Your parenting time is on the record. The game is on both calendars. Your messages stay short and about your son.' },
+  { time: 'Game night', tone: 'after', kicker: true, text: 'You’re in the third row when he looks up into the stands. You’re already there.' },
 ];
 
 export default function ForDadsPage() {
@@ -147,7 +142,7 @@ export default function ForDadsPage() {
           '@context': 'https://schema.org',
           '@type': 'WebPage',
           name: 'CommonGround for Dads',
-          description: 'AI-powered co-parenting app for fathers dealing with high-conflict custody situations.',
+          description: 'Co-parenting app for dads who want calm messages, their parenting time on the record and time with their kids between visits.',
           url: 'https://www.find-commonground.com/for-dads',
           provider: {
             '@type': 'Organization',
@@ -157,7 +152,7 @@ export default function ForDadsPage() {
           offers: {
             '@type': 'Offer',
             name: 'Early Adopter — 30% Off for 3 Years',
-            description: 'First 50 members get 30% off all subscriptions, locked for 36 months.',
+            description: 'Free to join, no card. Early-access families get 30% off any paid plan, locked in for 3 years.',
             eligibleQuantity: { '@type': 'QuantitativeValue', value: 50 },
           },
         }}
@@ -171,31 +166,30 @@ export default function ForDadsPage() {
           <div className="grid items-center gap-10 lg:gap-14 lg:grid-cols-2">
             <div className="text-center lg:text-left">
               <p className="text-cg-slate font-medium mb-4 tracking-wide uppercase text-sm">
-                For dads who refuse to disappear
+                For dads who want to stay close
               </p>
               <h1
                 className="text-4xl sm:text-5xl lg:text-[3.4rem] text-foreground mb-6 leading-[1.1] tracking-tight"
-                style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+                style={{ fontFamily: 'var(--font-serif)' }}
               >
-                Being a Good Dad Shouldn&apos;t Mean{' '}
-                <span className="text-cg-sage">Walking on Eggshells</span>
+                Being a good dad shouldn&apos;t mean{' '}
+                <span className="text-cg-sage">walking on eggshells</span>
               </h1>
               <p className="text-lg text-gray-600 leading-relaxed mb-8 max-w-xl mx-auto lg:mx-0">
-                Every text gets twisted. You play nice because the alternative is
-                losing time with your kids. CommonGround puts the facts on your
-                side with ARIA and SHA-256 exports, keeps you present through
-                KidSpace, and helps you stay the dad they count on.
+                When every text feels like it could be used against you, it&apos;s hard to
+                just be Dad. Keep your messages calm, your parenting time on the record
+                and your kids close between visits.
               </p>
               <a
-                href="#early-adopter"
+                href={PRIMARY_CTA.href}
                 className="inline-flex items-center gap-2 bg-cg-sage text-white font-semibold px-8 py-4 rounded-xl transition-all duration-200 hover:bg-[#2E9577] hover:shadow-lg hover:shadow-cg-sage/20 text-base"
               >
-                Lock in 30% off for 3 years
+                {PRIMARY_CTA.label}
                 <ArrowDown className="w-4 h-4" />
               </a>
 
               <ul className="mt-6 flex flex-wrap justify-center lg:justify-start gap-x-5 gap-y-2">
-                {heroTrust.map((item) => (
+                {RISK_REVERSAL.map((item) => (
                   <li
                     key={item}
                     className="flex items-center gap-1.5 text-sm text-gray-600"
@@ -227,20 +221,19 @@ export default function ForDadsPage() {
       </section>
 
       {/* ═══════════════════════════════════════════════════
-          STORY — A short narrative that captivates
+          STORY — the reader's own season, before and after
       ═══════════════════════════════════════════════════ */}
       <section className="relative overflow-hidden py-20 lg:py-28 bg-gradient-to-b from-background to-white">
         <div className="max-w-3xl mx-auto px-6">
           <div className="text-center mb-16">
             <p className="font-medium mb-3 tracking-wide uppercase text-sm" style={{ color: 'var(--cg-slate)' }}>
-              A day in the life
+              What it can look like
             </p>
             <h2
               className="text-3xl sm:text-4xl lg:text-[2.75rem] text-foreground leading-[1.15]"
-              style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+              style={{ fontFamily: 'var(--font-serif)' }}
             >
-              The season Marcus stopped
-              <br className="hidden sm:block" /> feeling like a visitor
+              The season you stop feeling like a visitor
             </h2>
           </div>
           <div className="relative">
@@ -272,7 +265,7 @@ export default function ForDadsPage() {
                     {beat.kicker ? (
                       <p
                         className="text-xl sm:text-2xl text-foreground leading-relaxed"
-                        style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+                        style={{ fontFamily: 'var(--font-serif)' }}
                       >
                         {beat.text}
                       </p>
@@ -285,8 +278,8 @@ export default function ForDadsPage() {
             </div>
           </div>
           <p className="text-center text-gray-600 text-lg mt-16 max-w-2xl mx-auto">
-            Marcus didn’t argue his way back into his kids’ lives. He just made it
-            impossible to be left out. Here’s what did the showing up for him.
+            You don&apos;t have to argue your way into your kids&apos; lives. You just
+            keep showing up, and it&apos;s on the record.
           </p>
         </div>
       </section>
@@ -300,13 +293,12 @@ export default function ForDadsPage() {
             </p>
             <h2
               className="text-3xl sm:text-4xl text-foreground mb-4"
-              style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+              style={{ fontFamily: 'var(--font-serif)' }}
             >
-              Tools That Have Your Back
+              Tools that have your back
             </h2>
             <p className="text-gray-600 text-lg max-w-2xl mx-auto">
-              You shouldn&apos;t need to be a lawyer to protect your relationship
-              with your kids.
+              You shouldn&apos;t need to be a lawyer to stay close to your kids.
             </p>
           </div>
 
@@ -332,7 +324,7 @@ export default function ForDadsPage() {
                   </span>
                   <h3
                     className="text-xl text-foreground mb-3"
-                    style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+                    style={{ fontFamily: 'var(--font-serif)' }}
                   >
                     {feature.tagline}
                   </h3>
@@ -362,17 +354,17 @@ export default function ForDadsPage() {
 
             <div className="text-center lg:text-left">
               <p className="text-cg-slate font-medium mb-3 tracking-wide uppercase text-sm">
-                Get back in the game
+                What changes
               </p>
               <h2
                 className="text-3xl sm:text-4xl text-foreground mb-5 leading-tight"
-                style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+                style={{ fontFamily: 'var(--font-serif)' }}
               >
-                Show Up — And Have the Receipts
+                Show up, and have it on the record
               </h2>
               <p className="text-gray-600 text-lg leading-relaxed mb-8 max-w-xl mx-auto lg:mx-0">
-                You don&apos;t need to win an argument. You need to be present and
-                have a clean record while you do it. Here&apos;s what changes:
+                You don&apos;t need to win an argument. You need to be there, with a
+                clear record while you are.
               </p>
 
               <ul className="space-y-4 text-left">
@@ -395,12 +387,13 @@ export default function ForDadsPage() {
               </ul>
 
               <a
-                href="#early-adopter"
+                href={PRIMARY_CTA.href}
                 className="mt-8 inline-flex items-center gap-2 bg-cg-sage text-white font-semibold px-8 py-4 rounded-xl transition-all duration-200 hover:bg-[#2E9577] hover:shadow-lg hover:shadow-cg-sage/20 text-base"
               >
-                Get set up in 2 minutes &mdash; free
+                {PRIMARY_CTA.label}
                 <ArrowDown className="w-4 h-4" />
               </a>
+              <p className="mt-3 text-sm text-gray-600">{RISK_REVERSAL.join(' · ')}</p>
             </div>
           </div>
         </div>
@@ -426,98 +419,45 @@ export default function ForDadsPage() {
         </div>
       </section>
 
-      {/* SOCIAL PROOF — two dad voices */}
+      {/* SOCIAL PROOF — 4Ever Forward grant participant */}
       <section className="py-20 lg:py-24 bg-background">
-        <div className="max-w-5xl mx-auto px-6">
-          <div className="grid gap-6 lg:gap-8 md:grid-cols-2">
-            {/* Marcus */}
-            <div className="relative bg-white rounded-3xl p-8 sm:p-10 shadow-sm border border-gray-100 overflow-hidden">
-              <Quote className="w-10 h-10 text-cg-sage/20 mb-6" />
-              <blockquote
-                className="text-xl text-foreground leading-relaxed mb-8"
-                style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
-              >
-                My son stopped asking &ldquo;is Mom mad?&rdquo; because the tension
-                at handoffs had disappeared. Now we have a standing KidSpace movie
-                night every Wednesday — even on weeks when we&apos;re apart.
-              </blockquote>
-              <div className="flex items-center gap-4">
-                <div className="w-12 h-12 rounded-full bg-cg-slate/10 flex items-center justify-center flex-shrink-0">
-                  <span className="text-cg-slate font-semibold text-lg">M</span>
-                </div>
-                <div>
-                  <p className="font-semibold text-foreground">Marcus</p>
-                  <p className="text-sm text-gray-600">
-                    4Ever Forward Foundation Grant Program
-                  </p>
-                </div>
-              </div>
-              <div className="absolute top-0 right-0 w-32 h-32 overflow-hidden rounded-tr-3xl pointer-events-none">
-                <div className="absolute -top-16 -right-16 w-32 h-32 rounded-full border-2 border-cg-amber/10" />
-              </div>
-            </div>
-
-            {/* Second dad voice */}
-            <div className="relative bg-white rounded-3xl p-8 sm:p-10 shadow-sm border border-gray-100 overflow-hidden">
-              <Quote className="w-10 h-10 text-cg-sage/20 mb-6" />
-              <blockquote
-                className="text-xl text-foreground leading-relaxed mb-8"
-                style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
-              >
-                When the schedule got disputed, I didn&apos;t panic — I exported
-                the record and handed it to my attorney in five minutes. The
-                back-and-forth stopped, and I went from every-other-weekend to
-                real midweek time with my daughter.
-              </blockquote>
-              <div className="flex items-center gap-4">
-                <div className="w-12 h-12 rounded-full bg-cg-sage/10 flex items-center justify-center flex-shrink-0">
-                  <span className="text-cg-sage font-semibold text-lg">D</span>
-                </div>
-                <div>
-                  <p className="font-semibold text-foreground">Derek</p>
-                  <p className="text-sm text-gray-600">
-                    Dad of one, 14 months on CommonGround
-                  </p>
-                </div>
-              </div>
-              <div className="absolute top-0 right-0 w-32 h-32 overflow-hidden rounded-tr-3xl pointer-events-none">
-                <div className="absolute -top-16 -right-16 w-32 h-32 rounded-full border-2 border-cg-sage/10" />
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* EARLY ADOPTER CTA */}
-      <section id="early-adopter" className="py-20 lg:py-28 bg-white scroll-mt-20">
-        <div className="max-w-2xl mx-auto px-6">
-          <div className="text-center mb-10">
-            <p className="text-cg-amber font-medium mb-3 tracking-wide uppercase text-sm">
-              Early Adopter Offer
-            </p>
-            <h2
-              className="text-3xl sm:text-4xl text-foreground mb-4"
-              style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+        <div className="max-w-3xl mx-auto px-6">
+          <div className="relative bg-white rounded-3xl p-8 sm:p-10 shadow-sm border border-gray-100 overflow-hidden">
+            <Quote className="w-10 h-10 text-cg-sage/20 mb-6" />
+            <blockquote
+              className="text-xl text-foreground leading-relaxed mb-8"
+              style={{ fontFamily: 'var(--font-serif)' }}
             >
-              Your Kids Need You Present
-            </h2>
-            <p className="text-gray-600 text-lg">
-              Join the first 50 members and lock in 30% off for 3 years.
-              No credit card required. Just your email.
-            </p>
+              My son stopped asking &ldquo;is Mom mad?&rdquo; because the tension
+              at handoffs had disappeared. Now we have a standing KidSpace movie
+              night every Wednesday — even on weeks when we&apos;re apart.
+            </blockquote>
+            <div className="flex items-center gap-4">
+              <div className="w-12 h-12 rounded-full bg-cg-slate/10 flex items-center justify-center flex-shrink-0">
+                <span className="text-cg-slate font-semibold text-lg">M</span>
+              </div>
+              <div>
+                <p className="font-semibold text-foreground">Marcus</p>
+                <p className="text-sm text-gray-600">
+                  4Ever Forward Foundation Grant Program
+                </p>
+              </div>
+            </div>
+            <div className="absolute top-0 right-0 w-32 h-32 overflow-hidden rounded-tr-3xl pointer-events-none">
+              <div className="absolute -top-16 -right-16 w-32 h-32 rounded-full border-2 border-cg-amber/10" />
+            </div>
           </div>
-          <EarlyAdopterForm source="for_dads" />
         </div>
       </section>
 
-      {/* FAQ */}
-      <section className="py-20 lg:py-24 bg-background">
+      {/* FAQ — objections before the sign-up */}
+      <section className="py-20 lg:py-24 bg-white">
         <div className="max-w-3xl mx-auto px-6">
           <h2
             className="text-3xl sm:text-4xl text-foreground mb-12 text-center"
-            style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+            style={{ fontFamily: 'var(--font-serif)' }}
           >
-            Questions You Might Have
+            Questions you might have
           </h2>
           <div className="space-y-4">
             {faqs.map((faq, i) => (
@@ -535,15 +475,28 @@ export default function ForDadsPage() {
               </details>
             ))}
           </div>
-          <div className="text-center mt-14">
-            <a
-              href="#early-adopter"
-              className="inline-flex items-center gap-2 text-cg-sage font-semibold hover:text-[#2E9577] transition-colors"
+        </div>
+      </section>
+
+      {/* EARLY ACCESS — close */}
+      <section id="early-adopter" className="py-20 lg:py-28 bg-background scroll-mt-20">
+        <div className="max-w-2xl mx-auto px-6">
+          <div className="text-center mb-10">
+            <p className="text-cg-amber font-medium mb-3 tracking-wide uppercase text-sm">
+              Early access
+            </p>
+            <h2
+              className="text-3xl sm:text-4xl text-foreground mb-4"
+              style={{ fontFamily: 'var(--font-serif)' }}
             >
-              <Shield className="w-4 h-4" />
-              Claim your early adopter spot
-            </a>
+              Your kids need you there
+            </h2>
+            <p className="text-gray-600 text-lg">
+              Free to join, no card needed. Early members get 30% off any paid plan,
+              locked in for 3 years.
+            </p>
           </div>
+          <EarlyAdopterForm source="for_dads" />
         </div>
       </section>
     </div>

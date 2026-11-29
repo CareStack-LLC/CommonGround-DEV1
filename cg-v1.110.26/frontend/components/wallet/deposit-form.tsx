@@ -39,7 +39,7 @@ const cardElementOptions = {
     base: {
       fontSize: '16px',
       color: '#1f2937',
-      fontFamily: 'system-ui, -apple-system, sans-serif',
+      fontFamily: 'var(--font-sans)',
       '::placeholder': {
         color: '#9ca3af',
       },
@@ -210,7 +210,7 @@ function DepositFormInner({
             value={amount}
             onChange={(e) => handleAmountChange(e.target.value)}
             placeholder="0.00"
-            className="w-full pl-10 pr-4 py-3 text-2xl font-mono bg-card border border-border rounded-xl focus:outline-none focus:ring-2 focus:ring-cg-sage/20 focus:border-cg-sage transition-colors"
+            className="w-full pl-10 pr-4 py-3 text-2xl font-mono bg-card border border-border rounded-xl focus:outline-none focus:ring-2 focus:ring-cg-sage focus:border-cg-sage transition-colors"
           />
         </div>
 
@@ -306,7 +306,7 @@ function DepositFormInner({
 
       {/* Error */}
       {error && (
-        <div className="flex items-center gap-3 p-4 bg-cg-error-subtle border border-cg-error/20 rounded-xl">
+        <div role="alert" className="flex items-center gap-3 p-4 bg-cg-error-subtle border border-cg-error/20 rounded-xl">
           <AlertCircle className="h-5 w-5 text-cg-error flex-shrink-0" />
           <p className="text-sm text-cg-error">{error}</p>
         </div>

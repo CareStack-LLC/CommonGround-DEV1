@@ -175,6 +175,19 @@ class ClearFundService:
             petitioner_share = data.total_amount * Decimal(petitioner_percentage) / 100
             respondent_share = data.total_amount - petitioner_share
 
+            # With the expense_approval family flag, a parent's new expense waits
+            # for the other parent's approval before it can be paid.
+            from app.services import feature_flags as _ff
+
+            initial_status = "open"
+            # (Court-ordered and agreement-based expenses are already agreed.)
+            if (
+                data.source_type == "request"
+                and access.is_family_file
+                and await _ff.is_enabled(self.db, data.case_id, "expense_approval")
+            ):
+                initial_status = "pending_approval"
+
             # Create the obligation - set case_id or family_file_id based on access type
             obligation = Obligation(
                 case_id=access.effective_case_id if not access.is_family_file else None,
@@ -191,7 +204,7 @@ class ClearFundService:
                 petitioner_percentage=petitioner_percentage,
                 split_from_agreement=split_from_agreement,
                 due_date=data.due_date,
-                status="open",
+                status=initial_status,
                 verification_required=data.verification_required,
                 receipt_required=data.receipt_required,
                 notes=data.notes,
@@ -240,6 +253,13 @@ class ClearFundService:
 
             await self.db.commit()
             await self.db.refresh(obligation)
+
+            if obligation.status == "pending_approval":
+                await self._notify_other_parent(
+                    obligation, user, "Expense needs your approval",
+                    f"{user.first_name or 'Your co-parent'} added \"{obligation.title}\" "
+                    f"(${obligation.total_amount}). Approve or decline it.",
+                )
 
             # WS5: Broadcast obligation creation via WebSocket
             broadcast_id = obligation.family_file_id or obligation.case_id
@@ -604,6 +624,56 @@ class ClearFundService:
     # Dispute
     # ========================================================================
 
+    async def _notify_other_parent(self, obligation, user, title: str, body: str) -> None:
+        try:
+            from app.models.family_file import FamilyFile
+            from app.services.notification_service import notification_service
+
+            if not obligation.family_file_id:
+                return
+            fam = (
+                await self.db.execute(select(FamilyFile).where(FamilyFile.id == obligation.family_file_id))
+            ).scalar_one_or_none()
+            if not fam:
+                return
+            other = fam.parent_b_id if user.id == fam.parent_a_id else fam.parent_a_id
+            if other:
+                await notification_service.create(
+                    db=self.db, user_id=str(other), notification_type="other", title=title,
+                    body=body, action_url=f"/payments/{obligation.id}", family_file_id=fam.id,
+                )
+        except Exception as exc:  # notification is best-effort
+            logger.warning("obligation notification failed: %s", exc)
+
+    async def respond_to_obligation(
+        self, obligation_id: str, user: User, approve: bool, reason: Optional[str] = None
+    ) -> Obligation:
+        """The other parent approves (opens for payment) or declines a new expense."""
+        obligation = await self.get_obligation(obligation_id, user)
+        if obligation.status != "pending_approval":
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail=f"This expense is {obligation.status.replace('_', ' ')}, not waiting for approval.",
+            )
+        if obligation.created_by == user.id:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="The other parent approves or declines this expense.",
+            )
+        if not approve and not (reason or "").strip():
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Please give a reason.")
+        obligation.status = "open" if approve else "declined"
+        if not approve:
+            obligation.notes = ((obligation.notes or "") + f"\nDeclined: {reason.strip()}").strip()
+        await self.db.commit()
+        await self.db.refresh(obligation)
+        await self._notify_other_parent(
+            obligation, user,
+            "Expense approved" if approve else "Expense declined",
+            f"\"{obligation.title}\" was {'approved and is ready to pay' if approve else 'declined: ' + reason.strip()}.",
+        )
+        return obligation
+
     async def dispute_obligation(
         self,
         obligation_id: str,
@@ -748,6 +818,12 @@ class ClearFundService:
         # Money-path hardening: when a Stripe PaymentIntent is supplied, verify
         # it actually succeeded for (at least) this amount before recording, and
         # claim it atomically so the same payment can never fund twice.
+        if obligation.status in ("pending_approval", "declined"):
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="This expense hasn't been approved by the other parent yet.",
+            )
+
         pi_id = getattr(data, "stripe_payment_intent_id", None)
         _idem_key = f"cf_pi:{pi_id}" if pi_id else None
         _redis = None
@@ -755,9 +831,12 @@ class ClearFundService:
             from app.core.config import settings as _settings
             if _settings.STRIPE_SECRET_KEY:
                 try:
+                    import asyncio as _asyncio
+
                     import stripe
                     stripe.api_key = _settings.STRIPE_SECRET_KEY
-                    pi = stripe.PaymentIntent.retrieve(pi_id)
+                    # Sync SDK call: keep it off the event loop.
+                    pi = await _asyncio.to_thread(stripe.PaymentIntent.retrieve, pi_id)
                 except Exception as e:
                     logger.warning("record_funding: cannot retrieve PaymentIntent %s: %s", pi_id, e)
                     raise HTTPException(
@@ -779,6 +858,30 @@ class ClearFundService:
                         status_code=status.HTTP_400_BAD_REQUEST,
                         detail="Payment amount is less than the funding amount.",
                     )
+                # The payment must be for THIS obligation (when tagged) — any
+                # other succeeded PaymentIntent must not fund it.
+                pi_meta = dict(getattr(pi, "metadata", None) or {})
+                tagged = pi_meta.get("obligation_id")
+                if tagged and tagged != str(obligation.id):
+                    raise HTTPException(
+                        status_code=status.HTTP_400_BAD_REQUEST,
+                        detail="That payment belongs to a different expense.",
+                    )
+            # Durable check (Redis below is only a fast path and fails open):
+            # a PaymentIntent funds at most one obligation share, ever.
+            already = (
+                await self.db.execute(
+                    select(ObligationFunding.id).where(
+                        ObligationFunding.stripe_payment_intent_id == pi_id,
+                        ObligationFunding.id != funding.id,
+                    )
+                )
+            ).first()
+            if already or (funding.stripe_payment_intent_id == pi_id and funding.amount_funded > 0):
+                raise HTTPException(
+                    status_code=status.HTTP_409_CONFLICT,
+                    detail="This payment has already been recorded.",
+                )
             # Atomic idempotency claim — a PaymentIntent funds at most once.
             try:
                 from app.core.redis_client import get_redis
@@ -796,10 +899,13 @@ class ClearFundService:
                 _redis = None  # fail-open on cache outage; PI verification still applied
 
         try:
-            # Update funding amount
+            # Update funding amount (capped at this parent's share), and move
+            # the obligation total by the SAME capped amount — the uncapped
+            # increment let one parent mark the whole obligation funded.
             new_funded = funding.amount_funded + data.amount
             if new_funded > funding.amount_required:
                 new_funded = funding.amount_required  # Cap at required amount
+            applied = new_funded - funding.amount_funded
 
             funding.amount_funded = new_funded
             funding.stripe_payment_intent_id = data.stripe_payment_intent_id
@@ -811,7 +917,9 @@ class ClearFundService:
                 funding.funded_at = datetime.utcnow()
 
             # Update obligation total funded
-            obligation.amount_funded = obligation.amount_funded + data.amount
+            obligation.amount_funded = min(
+                obligation.amount_funded + applied, obligation.total_amount
+            )
 
             # Check if fully funded
             if obligation.amount_funded >= obligation.total_amount:

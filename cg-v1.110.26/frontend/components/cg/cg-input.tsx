@@ -43,7 +43,7 @@ const CGInput = React.forwardRef<HTMLInputElement, CGInputProps>(
               'w-full bg-card border border-border rounded-xl px-4 py-3',
               'text-foreground placeholder:text-muted-foreground',
               'transition-all duration-200',
-              'focus:border-cg-sage focus:ring-2 focus:ring-cg-sage/20 focus:outline-none',
+              'focus:border-cg-sage focus:ring-2 focus:ring-cg-sage focus:outline-none',
               'disabled:opacity-50 disabled:cursor-not-allowed',
               leftIcon && 'pl-10',
               rightIcon && 'pr-10',
@@ -59,7 +59,7 @@ const CGInput = React.forwardRef<HTMLInputElement, CGInputProps>(
           )}
         </div>
         {error && (
-          <p className="mt-1.5 text-sm text-cg-error">{error}</p>
+          <p role="alert" className="mt-1.5 text-sm text-cg-error">{error}</p>
         )}
         {hint && !error && (
           <p className="mt-1.5 text-sm text-muted-foreground">{hint}</p>
@@ -101,7 +101,7 @@ const CGTextarea = React.forwardRef<HTMLTextAreaElement, CGTextareaProps>(
             'w-full bg-card border border-border rounded-xl px-4 py-3',
             'text-foreground placeholder:text-muted-foreground',
             'transition-all duration-200 min-h-[120px] resize-y',
-            'focus:border-cg-sage focus:ring-2 focus:ring-cg-sage/20 focus:outline-none',
+            'focus:border-cg-sage focus:ring-2 focus:ring-cg-sage focus:outline-none',
             'disabled:opacity-50 disabled:cursor-not-allowed',
             error && 'border-cg-error focus:border-cg-error focus:ring-cg-error/20',
             className
@@ -109,7 +109,7 @@ const CGTextarea = React.forwardRef<HTMLTextAreaElement, CGTextareaProps>(
           {...props}
         />
         {error && (
-          <p className="mt-1.5 text-sm text-cg-error">{error}</p>
+          <p role="alert" className="mt-1.5 text-sm text-cg-error">{error}</p>
         )}
         {hint && !error && (
           <p className="mt-1.5 text-sm text-muted-foreground">{hint}</p>

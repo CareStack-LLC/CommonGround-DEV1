@@ -327,7 +327,7 @@ export default function IntakeManagementPage() {
                   </Button>
                 </div>
               ) : (
-                <Button aria-label="Send message"
+                <Button
                   onClick={createSession}
                   disabled={!selectedParent || selectedForms.length === 0 || creating}
                   className="w-full"

@@ -73,13 +73,13 @@ export function InlineNewsletterCta({
           <span className="font-semibold text-foreground text-sm">{headline}</span>
         </div>
         <form onSubmit={handleSubmit} className="flex gap-2">
-          <input aria-label="Email address"
+          <input autoComplete="email" aria-label="Email address"
             type="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder="you@example.com"
             required
-            className="flex-1 px-3 py-2 rounded-lg border border-gray-200 bg-white text-sm text-foreground placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-cg-sage/50 focus:border-transparent"
+            className="flex-1 px-3 py-2 rounded-lg border border-gray-200 bg-white text-sm text-foreground placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-cg-sage focus:border-transparent"
           />
           <button
             type="submit"
@@ -99,12 +99,12 @@ export function InlineNewsletterCta({
       <div className={`rounded-2xl bg-gradient-to-br from-foreground to-cg-slate p-6 sm:p-8 text-center ${className}`}>
         <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-cg-sage via-cg-amber to-cg-sage rounded-t-2xl" />
         <Mail className="w-8 h-8 text-cg-amber mx-auto mb-3" />
-        <h3 className="text-xl font-semibold text-white mb-2" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
+        <h3 className="text-xl font-semibold text-white mb-2" style={{ fontFamily: 'var(--font-serif)' }}>
           {headline}
         </h3>
         <p className="text-white/70 text-sm mb-5 max-w-md mx-auto">{subtext}</p>
         <form onSubmit={handleSubmit} className="flex flex-col sm:flex-row gap-3 max-w-md mx-auto">
-          <input aria-label="Email address"
+          <input autoComplete="email" aria-label="Email address"
             type="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
@@ -121,7 +121,7 @@ export function InlineNewsletterCta({
           </button>
         </form>
         {error && <p className="text-xs text-[#FCA5A5] mt-2">{error}</p>}
-        <p className="text-white/40 text-xs mt-3">No spam. Unsubscribe anytime.</p>
+        <p className="text-white/75 text-xs mt-3">No spam. Unsubscribe anytime.</p>
       </div>
     );
   }
@@ -134,19 +134,19 @@ export function InlineNewsletterCta({
       </div>
       <h3
         className="text-xl font-semibold text-foreground mb-2"
-        style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}
+        style={{ fontFamily: 'var(--font-serif)' }}
       >
         {headline}
       </h3>
       <p className="text-gray-600 text-sm mb-5 max-w-md mx-auto">{subtext}</p>
       <form onSubmit={handleSubmit} className="flex flex-col sm:flex-row gap-3 max-w-md mx-auto">
-        <input aria-label="Email address"
+        <input autoComplete="email" aria-label="Email address"
           type="email"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           placeholder="Enter your email"
           required
-          className="flex-1 px-4 py-3 rounded-lg border border-gray-200 bg-white text-foreground placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-cg-sage/50 focus:border-transparent"
+          className="flex-1 px-4 py-3 rounded-lg border border-gray-200 bg-white text-foreground placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-cg-sage focus:border-transparent"
         />
         <button
           type="submit"

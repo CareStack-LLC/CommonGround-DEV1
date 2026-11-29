@@ -26,9 +26,15 @@ from app.core.config import settings
 from app.core.ai_clients import get_openai, get_anthropic
 from app.models.message import Message, MessageFlag
 from app.utils.sentry_helpers import capture_error, metric_increment, metric_distribution
+from app.core.ai_clients import call_blocking
 
 logger = logging.getLogger(__name__)
 
+
+
+
+class _SkipRecording(Exception):
+    """Internal: draft analysis must not update session memory/baseline."""
 
 class ToxicityLevel(Enum):
     """Levels of detected toxicity"""
@@ -541,20 +547,7 @@ class ARIAService:
         4. If Allowed/Flagged -> Queue for Async ML (aria_jobs) & Return Fast Result
         """
         # 0. Look up DV sensitivity offset from family file
-        sensitivity_offset = 0.0
-        if family_file_id:
-            from app.models.family_file import FamilyFile
-            result = await db.execute(
-                select(FamilyFile.is_dv_case, FamilyFile.aria_sensitivity_level)
-                .where(FamilyFile.id == family_file_id)
-            )
-            row = result.first()
-            if row:
-                is_dv, level = row
-                if is_dv or level == "maximum":
-                    sensitivity_offset = 0.15
-                elif level == "elevated":
-                    sensitivity_offset = 0.08
+        sensitivity_offset = await self.family_sensitivity_offset(db, family_file_id)
 
         # 1. Fast Regex Check
         regex_result = self.analyze_message(message_text, context, sensitivity_offset)
@@ -1131,7 +1124,7 @@ Respond in JSON format:
             # Call OpenAI API with Sentry AI span
             from app.utils.sentry_helpers import ai_span
             with ai_span("message_analysis", "gpt-4", "openai") as span:
-                response = client.chat.completions.create(
+                response = await call_blocking(client.chat.completions.create, timeout=10,
                     model="gpt-4o",
                     messages=[
                         {"role": "system", "content": system_prompt},
@@ -1445,7 +1438,7 @@ The parent just tried to send this message:
 
 This message was flagged for: {flag_reason}
 """
-            response = client.messages.create(
+            response = await call_blocking(client.messages.create, timeout=15,
                 model="claude-sonnet-4-5",
                 max_tokens=256,
                 system=[{"type": "text", "text": system_prompt, "cache_control": {"type": "ephemeral"}}],
@@ -1465,7 +1458,7 @@ This message was flagged for: {flag_reason}
                 openai_client = get_openai()
 
                 # Use a similar prompt for OpenAI
-                response = openai_client.chat.completions.create(
+                response = await call_blocking(openai_client.chat.completions.create, timeout=15,
                     model="gpt-4o",
                     messages=[
                         {"role": "system", "content": "You are ARIA, a co-parenting communication assistant for CommonGround. Rewrite provided toxic messages to be calm, child-focused, and productive. Follow the BIFF method (Brief, Informative, Friendly, Firm). Output ONLY the rewritten message."},
@@ -1544,7 +1537,7 @@ Respond in valid JSON only:
 An incoming message was just received:
 "{incoming_message}"
 """
-            response = client.messages.create(
+            response = await call_blocking(client.messages.create, timeout=15,
                 model="claude-sonnet-4-5",
                 max_tokens=200,
                 system=[{"type": "text", "text": system_prompt, "cache_control": {"type": "ephemeral"}}],
@@ -1565,7 +1558,7 @@ An incoming message was just received:
                 logger.info("[ARIA v2] Attempting OpenAI fallback for reply suggestions...")
                 openai_client = get_openai()
 
-                response = openai_client.chat.completions.create(
+                response = await call_blocking(openai_client.chat.completions.create, timeout=15,
                     model="gpt-4o",
                     messages=[
                         {"role": "system", "content": "You are ARIA, a co-parenting communication assistant for CommonGround. Provide concise, civil reply options in JSON format: {\"suggestions\": [\"reply one\", \"reply two\"]}"},
@@ -1590,6 +1583,27 @@ An incoming message was just received:
     # ARIA V2 Sentinel Shield — Full Pipeline
     # =========================================================================
 
+    async def family_sensitivity_offset(self, db: AsyncSession, family_file_id: Optional[str]) -> float:
+        """Lower ARIA thresholds for DV cases and elevated/maximum sensitivity."""
+        if not family_file_id:
+            return 0.0
+        from app.models.family_file import FamilyFile
+
+        row = (
+            await db.execute(
+                select(FamilyFile.is_dv_case, FamilyFile.aria_sensitivity_level)
+                .where(FamilyFile.id == family_file_id)
+            )
+        ).first()
+        if not row:
+            return 0.0
+        is_dv, level = row
+        if is_dv or level == "maximum":
+            return 0.15
+        if level == "elevated":
+            return 0.08
+        return 0.0
+
     async def analyze_message_v2(
         self,
         db: AsyncSession,
@@ -1597,11 +1611,16 @@ An incoming message was just received:
         sender_id: str,
         recipient_id: str,
         family_file_id: str,
-        sensitivity_offset: float = 0.0,
+        sensitivity_offset: Optional[float] = None,
         other_parent_name: Optional[str] = None,
+        record: bool = True,
     ) -> Dict[str, Any]:
         """
         ARIA V2 Sentinel Shield — 4-Layer Analysis Pipeline.
+
+        `sensitivity_offset` defaults to the family's DV/sensitivity setting.
+        `record=False` (draft previews) skips session-memory and baseline
+        updates, so previews and retries don't count as sent messages.
 
         Layer 1: Regex (32-category taxonomy with confidence scoring)
         Layer 2: Thread Intelligence (rolling window heat + session memory)
@@ -1649,6 +1668,8 @@ An incoming message was just received:
             max_severity = get_max_severity(list(category_confidence.keys()))
 
             # Apply sensitivity offset for DV cases
+            if sensitivity_offset is None:
+                sensitivity_offset = await self.family_sensitivity_offset(db, family_file_id)
             if sensitivity_offset > 0:
                 v2_score = min(1.0, v2_score + sensitivity_offset)
 
@@ -1754,8 +1775,10 @@ An incoming message was just received:
                 other_parent_name=other_parent_name,
             )
 
-            # ── Update session memory and baseline (fire-and-forget) ──
+            # ── Update session memory and baseline (sent messages only) ──
             try:
+                if not record:
+                    raise _SkipRecording()
                 await update_session_memory(
                     db, sender_id, recipient_id, family_file_id,
                     v2_cat_names, v2_score,
@@ -1764,6 +1787,8 @@ An incoming message was just received:
                     db, sender_id, family_file_id,
                     len(message_text), v2_score,
                 )
+            except _SkipRecording:
+                pass
             except Exception as e:
                 logger.error(f"[ARIA V2] Memory/baseline update failed: {e}")
 

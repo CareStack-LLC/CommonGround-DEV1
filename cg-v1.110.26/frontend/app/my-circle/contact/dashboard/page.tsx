@@ -37,6 +37,7 @@ import {
 } from '@/lib/api';
 import IncomingCallAlert from '@/components/my-circle/incoming-call-alert';
 import { cn } from '@/lib/utils';
+import { DARK_MODE_ENABLED } from '@/lib/theme';
 
 /* =============================================================================
    CommonGround SVG Logo — same logo used across the entire platform
@@ -102,6 +103,10 @@ function CircleThemeToggle() {
 
   function applyTheme(pref: ThemePreference) {
     const root = document.documentElement;
+    if (!DARK_MODE_ENABLED) {
+      root.classList.remove('dark');
+      return;
+    }
     if (pref === 'dark') {
       root.classList.add('dark');
     } else if (pref === 'light') {
@@ -548,10 +553,10 @@ export default function CircleContactDashboardPage() {
             <CommonGroundLogo size={80} />
           </div>
           <div className="text-center">
-            <p className="text-foreground font-semibold text-lg" style={{ fontFamily: "'Space Grotesk', sans-serif" }}>
+            <p className="text-foreground font-semibold text-lg" style={{ fontFamily: 'var(--font-sans)' }}>
               Connecting to your circle
             </p>
-            <p className="text-muted-foreground text-sm mt-1" style={{ fontFamily: "'Inter', sans-serif" }}>
+            <p className="text-muted-foreground text-sm mt-1" style={{ fontFamily: 'var(--font-sans)' }}>
               Loading your connections...
             </p>
           </div>
@@ -584,10 +589,10 @@ export default function CircleContactDashboardPage() {
             <div className="flex items-center gap-3">
               <CommonGroundLogo size={40} />
               <div>
-                <h1 className="text-lg font-bold text-foreground leading-tight" style={{ fontFamily: "'Space Grotesk', sans-serif" }}>
+                <h1 className="text-lg font-bold text-foreground leading-tight" style={{ fontFamily: 'var(--font-sans)' }}>
                   Common<span className="text-cg-sage">Ground</span>
                 </h1>
-                <p className="text-xs text-cg-slate dark:text-cg-slate-light font-medium" style={{ fontFamily: "'Inter', sans-serif" }}>
+                <p className="text-xs text-cg-slate dark:text-cg-slate-light font-medium" style={{ fontFamily: 'var(--font-sans)' }}>
                   My Circle
                 </p>
               </div>
@@ -618,7 +623,7 @@ export default function CircleContactDashboardPage() {
               <button
                 onClick={() => router.push('/my-circle/contact/schedule')}
                 className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-cg-slate hover:text-cg-sage rounded-lg hover:bg-cg-sage/5 transition-colors"
-                style={{ fontFamily: "'Inter', sans-serif" }}
+                style={{ fontFamily: 'var(--font-sans)' }}
                 aria-label="See when you can call"
                 title="When can I call?"
               >
@@ -628,7 +633,7 @@ export default function CircleContactDashboardPage() {
               <button
                 onClick={handleLogout}
                 className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-muted-foreground hover:text-foreground rounded-lg hover:bg-muted transition-colors"
-                style={{ fontFamily: "'Inter', sans-serif" }}
+                style={{ fontFamily: 'var(--font-sans)' }}
               >
                 <LogOut className="h-3.5 w-3.5" />
                 <span className="hidden sm:inline">Sign Out</span>
@@ -653,10 +658,10 @@ export default function CircleContactDashboardPage() {
               </button>
             )}
             <div>
-              <h1 className="text-2xl sm:text-3xl font-semibold text-foreground" style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}>
+              <h1 className="text-2xl sm:text-3xl font-semibold text-foreground" style={{ fontFamily: 'var(--font-serif)' }}>
                 {new Date().getHours() < 12 ? 'Good Morning' : new Date().getHours() < 17 ? 'Good Afternoon' : 'Good Evening'},
               </h1>
-              <h2 className="text-2xl sm:text-3xl font-semibold text-cg-sage" style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}>
+              <h2 className="text-2xl sm:text-3xl font-semibold text-cg-sage" style={{ fontFamily: 'var(--font-serif)' }}>
                 {getContactDisplayName()}
               </h2>
             </div>
@@ -673,11 +678,11 @@ export default function CircleContactDashboardPage() {
 
         {/* Error Message */}
         {error && (
-          <div className="mb-6 bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-800 rounded-2xl p-4 flex items-center gap-3">
+          <div role="alert" className="mb-6 bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-800 rounded-2xl p-4 flex items-center gap-3">
             <div className="w-8 h-8 rounded-full bg-red-100 dark:bg-red-900/50 flex items-center justify-center flex-shrink-0">
               <X className="h-4 w-4 text-red-600 dark:text-red-400" />
             </div>
-            <p className="text-red-600 dark:text-red-400 font-medium text-sm" style={{ fontFamily: "'Inter', sans-serif" }}>{error}</p>
+            <p className="text-red-600 dark:text-red-400 font-medium text-sm" style={{ fontFamily: 'var(--font-sans)' }}>{error}</p>
           </div>
         )}
 
@@ -702,7 +707,7 @@ export default function CircleContactDashboardPage() {
                   <div className="flex items-center gap-2">
                     <h4
                       className="font-bold text-foreground truncate"
-                      style={{ fontFamily: "'Space Grotesk', sans-serif" }}
+                      style={{ fontFamily: 'var(--font-sans)' }}
                     >
                       Message {parentThread.parent_name}
                     </h4>
@@ -714,7 +719,7 @@ export default function CircleContactDashboardPage() {
                   </div>
                   <p
                     className="text-xs text-muted-foreground mt-0.5"
-                    style={{ fontFamily: "'Inter', sans-serif" }}
+                    style={{ fontFamily: 'var(--font-sans)' }}
                   >
                     {!parentThread.is_active
                       ? 'This contact is no longer active.'
@@ -735,11 +740,11 @@ export default function CircleContactDashboardPage() {
             <div className="w-8 h-8 rounded-lg bg-cg-sage/10 dark:bg-cg-sage/20 flex items-center justify-center">
               <HandHeart className="h-4 w-4 text-cg-sage" />
             </div>
-            <h3 className="text-xl font-bold text-foreground" style={{ fontFamily: "'Space Grotesk', sans-serif" }}>
+            <h3 className="text-xl font-bold text-foreground" style={{ fontFamily: 'var(--font-sans)' }}>
               Your Connections
             </h3>
           </div>
-          <p className="text-sm text-muted-foreground ml-[42px]" style={{ fontFamily: "'Inter', sans-serif" }}>
+          <p className="text-sm text-muted-foreground ml-[42px]" style={{ fontFamily: 'var(--font-sans)' }}>
             The children you&apos;re approved to connect with
           </p>
         </div>
@@ -750,14 +755,14 @@ export default function CircleContactDashboardPage() {
             <div className="w-20 h-20 rounded-full bg-gradient-to-br from-[#E8F4F8] to-border dark:from-cg-sage/20 dark:to-cg-slate/20 flex items-center justify-center mx-auto mb-5">
               <Users className="h-10 w-10 text-cg-sage" />
             </div>
-            <h3 className="text-xl font-bold text-foreground mb-2" style={{ fontFamily: "'Space Grotesk', sans-serif" }}>
+            <h3 className="text-xl font-bold text-foreground mb-2" style={{ fontFamily: 'var(--font-sans)' }}>
               Awaiting Connections
             </h3>
-            <p className="text-muted-foreground max-w-sm mx-auto" style={{ fontFamily: "'Inter', sans-serif" }}>
+            <p className="text-muted-foreground max-w-sm mx-auto" style={{ fontFamily: 'var(--font-sans)' }}>
               Once a parent adds you to their circle and approves your access,
               you&apos;ll see the children you can connect with here.
             </p>
-            <p className="text-sm text-cg-sage dark:text-cg-sage-light mt-4 font-medium" style={{ fontFamily: "'Inter', sans-serif" }}>
+            <p className="text-sm text-cg-sage dark:text-cg-sage-light mt-4 font-medium" style={{ fontFamily: 'var(--font-sans)' }}>
               Your patience and presence mean everything.
             </p>
           </div>
@@ -812,7 +817,7 @@ export default function CircleContactDashboardPage() {
                     {/* Info */}
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2 mb-1.5">
-                        <h3 className="text-lg font-bold text-foreground truncate" style={{ fontFamily: "'Space Grotesk', sans-serif" }}>
+                        <h3 className="text-lg font-bold text-foreground truncate" style={{ fontFamily: 'var(--font-sans)' }}>
                           {displayName}
                         </h3>
                         <span className={cn(
@@ -826,7 +831,7 @@ export default function CircleContactDashboardPage() {
                       </div>
 
                       {overrides[child.child_id]?.nickname && (
-                        <p className="text-[10px] text-cg-sage dark:text-cg-sage-light mb-1" style={{ fontFamily: "'Inter', sans-serif" }}>
+                        <p className="text-[10px] text-cg-sage dark:text-cg-sage-light mb-1" style={{ fontFamily: 'var(--font-sans)' }}>
                           ✏️ Custom name
                         </p>
                       )}
@@ -862,7 +867,7 @@ export default function CircleContactDashboardPage() {
                       {(child.permissions.allowed_start_time || (child.permissions.allowed_days && child.permissions.allowed_days.length > 0)) && (
                         <div className="space-y-1">
                           {child.permissions.allowed_start_time && (
-                            <div className="flex items-center gap-1.5 text-xs text-muted-foreground" style={{ fontFamily: "'Inter', sans-serif" }}>
+                            <div className="flex items-center gap-1.5 text-xs text-muted-foreground" style={{ fontFamily: 'var(--font-sans)' }}>
                               <Clock className="h-3 w-3" />
                               <span style={{ fontFamily: "var(--font-mono)" }}>
                                 {formatTime(child.permissions.allowed_start_time)} – {formatTime(child.permissions.allowed_end_time)}
@@ -870,7 +875,7 @@ export default function CircleContactDashboardPage() {
                             </div>
                           )}
                           {child.permissions.allowed_days && child.permissions.allowed_days.length > 0 && (
-                            <div className="flex items-center gap-1.5 text-xs text-muted-foreground" style={{ fontFamily: "'Inter', sans-serif" }}>
+                            <div className="flex items-center gap-1.5 text-xs text-muted-foreground" style={{ fontFamily: 'var(--font-sans)' }}>
                               <Calendar className="h-3 w-3" />
                               <span>{formatDays(child.permissions.allowed_days)}</span>
                             </div>
@@ -880,7 +885,7 @@ export default function CircleContactDashboardPage() {
 
                       {/* Unavailable Reason */}
                       {!status.allowed && status.reason && (
-                        <p className="mt-2 text-xs text-cg-amber font-medium" style={{ fontFamily: "'Inter', sans-serif" }}>
+                        <p className="mt-2 text-xs text-cg-amber font-medium" style={{ fontFamily: 'var(--font-sans)' }}>
                           {status.reason}
                         </p>
                       )}
@@ -901,18 +906,18 @@ export default function CircleContactDashboardPage() {
         <div className="mt-8 mb-8 text-center">
           <div className="inline-flex items-center gap-2 px-4 py-2 bg-cg-sage/10 dark:bg-cg-sage/20 rounded-full mb-4 border border-cg-sage/20">
             <Star className="h-4 w-4 text-cg-amber" />
-            <span className="text-sm font-semibold text-cg-slate dark:text-cg-slate-light" style={{ fontFamily: "'Inter', sans-serif" }}>
+            <span className="text-sm font-semibold text-cg-slate dark:text-cg-slate-light" style={{ fontFamily: 'var(--font-sans)' }}>
               You&apos;re Part of Something Special
             </span>
           </div>
-          <h3 className="text-2xl md:text-3xl font-bold text-foreground mb-3 tracking-tight" style={{ fontFamily: "'Space Grotesk', sans-serif" }}>
+          <h3 className="text-2xl md:text-3xl font-bold text-foreground mb-3 tracking-tight" style={{ fontFamily: 'var(--font-sans)' }}>
             Thank You for Being Here
           </h3>
-          <p className="text-muted-foreground max-w-xl mx-auto mb-3 leading-relaxed" style={{ fontFamily: "'Inter', sans-serif" }}>
+          <p className="text-muted-foreground max-w-xl mx-auto mb-3 leading-relaxed" style={{ fontFamily: 'var(--font-sans)' }}>
             You&apos;re part of a trusted circle helping to keep a child grounded in love and connection.
             In times of change, <span className="text-cg-sage dark:text-cg-sage-light font-medium">you are their constant</span>.
           </p>
-          <p className="text-sm text-cg-sage dark:text-cg-sage-light italic flex items-center justify-center gap-2" style={{ fontFamily: "'Inter', sans-serif" }}>
+          <p className="text-sm text-cg-sage dark:text-cg-sage-light italic flex items-center justify-center gap-2" style={{ fontFamily: 'var(--font-sans)' }}>
             <Sparkles className="h-4 w-4" />
             {encouragingMessage}
           </p>
@@ -926,10 +931,10 @@ export default function CircleContactDashboardPage() {
                 <Shield className="h-6 w-6 text-cg-sage" />
               </div>
               <div className="flex-1">
-                <h4 className="font-bold text-foreground mb-2" style={{ fontFamily: "'Space Grotesk', sans-serif" }}>
+                <h4 className="font-bold text-foreground mb-2" style={{ fontFamily: 'var(--font-sans)' }}>
                   A Safe Space for Connection
                 </h4>
-                <p className="text-sm text-muted-foreground mb-4 leading-relaxed" style={{ fontFamily: "'Inter', sans-serif" }}>
+                <p className="text-sm text-muted-foreground mb-4 leading-relaxed" style={{ fontFamily: 'var(--font-sans)' }}>
                   CommonGround creates a protected environment where children can stay connected
                   with the people who matter most.
                 </p>
@@ -939,8 +944,8 @@ export default function CircleContactDashboardPage() {
                       <Eye className="h-4 w-4 text-cg-slate dark:text-cg-slate-light" />
                     </div>
                     <div>
-                      <p className="text-sm font-semibold text-foreground" style={{ fontFamily: "'Inter', sans-serif" }}>Monitored</p>
-                      <p className="text-xs text-muted-foreground" style={{ fontFamily: "'Inter', sans-serif" }}>
+                      <p className="text-sm font-semibold text-foreground" style={{ fontFamily: 'var(--font-sans)' }}>Monitored</p>
+                      <p className="text-xs text-muted-foreground" style={{ fontFamily: 'var(--font-sans)' }}>
                         Parents are notified of all communications
                       </p>
                     </div>
@@ -950,8 +955,8 @@ export default function CircleContactDashboardPage() {
                       <Lock className="h-4 w-4 text-cg-amber" />
                     </div>
                     <div>
-                      <p className="text-sm font-semibold text-foreground" style={{ fontFamily: "'Inter', sans-serif" }}>Approved</p>
-                      <p className="text-xs text-muted-foreground" style={{ fontFamily: "'Inter', sans-serif" }}>
+                      <p className="text-sm font-semibold text-foreground" style={{ fontFamily: 'var(--font-sans)' }}>Approved</p>
+                      <p className="text-xs text-muted-foreground" style={{ fontFamily: 'var(--font-sans)' }}>
                         Access controlled by parents
                       </p>
                     </div>
@@ -961,8 +966,8 @@ export default function CircleContactDashboardPage() {
                       <CommonGroundLogo size={16} />
                     </div>
                     <div>
-                      <p className="text-sm font-semibold text-foreground" style={{ fontFamily: "'Inter', sans-serif" }}>Child-First</p>
-                      <p className="text-xs text-muted-foreground" style={{ fontFamily: "'Inter', sans-serif" }}>
+                      <p className="text-sm font-semibold text-foreground" style={{ fontFamily: 'var(--font-sans)' }}>Child-First</p>
+                      <p className="text-xs text-muted-foreground" style={{ fontFamily: 'var(--font-sans)' }}>
                         Everything revolves around their wellbeing
                       </p>
                     </div>
@@ -975,10 +980,10 @@ export default function CircleContactDashboardPage() {
 
         {/* Footer */}
         <div className="text-center py-6">
-          <p className="text-sm text-muted-foreground mb-1.5" style={{ fontFamily: "'Inter', sans-serif" }}>
+          <p className="text-sm text-muted-foreground mb-1.5" style={{ fontFamily: 'var(--font-sans)' }}>
             <span className="text-cg-slate dark:text-cg-slate-light font-semibold">&quot;It takes a village to raise a child&quot;</span>
           </p>
-          <p className="text-xs text-muted-foreground" style={{ fontFamily: "'Inter', sans-serif" }}>
+          <p className="text-xs text-muted-foreground" style={{ fontFamily: 'var(--font-sans)' }}>
             Thank you for being part of this child&apos;s village.
             Your love and consistency help them find their <span className="font-semibold text-cg-sage dark:text-cg-sage-light">common ground</span>.
           </p>
@@ -1014,13 +1019,13 @@ export default function CircleContactDashboardPage() {
               </div>
 
               {/* Name */}
-              <h2 className="text-2xl font-bold text-foreground mb-1" style={{ fontFamily: "'Space Grotesk', sans-serif" }}>
+              <h2 className="text-2xl font-bold text-foreground mb-1" style={{ fontFamily: 'var(--font-sans)' }}>
                 {getDisplayName(selectedChild)}
               </h2>
-              <p className="text-muted-foreground mb-1 text-sm" style={{ fontFamily: "'Inter', sans-serif" }}>
+              <p className="text-muted-foreground mb-1 text-sm" style={{ fontFamily: 'var(--font-sans)' }}>
                 is excited to hear from you!
               </p>
-              <p className="text-sm text-cg-sage dark:text-cg-sage-light mb-6 font-medium" style={{ fontFamily: "'Inter', sans-serif" }}>
+              <p className="text-sm text-cg-sage dark:text-cg-sage-light mb-6 font-medium" style={{ fontFamily: 'var(--font-sans)' }}>
                 Choose how to connect
               </p>
 
@@ -1043,7 +1048,7 @@ export default function CircleContactDashboardPage() {
                     ) : (
                       <Video className="h-10 w-10 text-cg-sage" />
                     )}
-                    <span className="font-bold text-cg-sage dark:text-cg-sage-light text-sm" style={{ fontFamily: "'Space Grotesk', sans-serif" }}>
+                    <span className="font-bold text-cg-sage dark:text-cg-sage-light text-sm" style={{ fontFamily: 'var(--font-sans)' }}>
                       Video Call
                     </span>
                   </button>
@@ -1065,7 +1070,7 @@ export default function CircleContactDashboardPage() {
                     ) : (
                       <Phone className="h-10 w-10 text-cg-slate dark:text-cg-slate-light" />
                     )}
-                    <span className="font-bold text-cg-slate dark:text-cg-slate-light text-sm" style={{ fontFamily: "'Space Grotesk', sans-serif" }}>
+                    <span className="font-bold text-cg-slate dark:text-cg-slate-light text-sm" style={{ fontFamily: 'var(--font-sans)' }}>
                       Voice Call
                     </span>
                   </button>
@@ -1091,7 +1096,7 @@ export default function CircleContactDashboardPage() {
                       )}
                     >
                       <MessageCircle className="h-8 w-8 text-cg-amber" />
-                      <span className="font-bold text-sm text-cg-amber" style={{ fontFamily: "'Space Grotesk', sans-serif" }}>Chat</span>
+                      <span className="font-bold text-sm text-cg-amber" style={{ fontFamily: 'var(--font-sans)' }}>Chat</span>
                     </button>
                   )}
                   {selectedChild.permissions.can_theater && (
@@ -1101,7 +1106,7 @@ export default function CircleContactDashboardPage() {
                       title="Coming soon!"
                     >
                       <Film className="h-8 w-8 text-muted-foreground" />
-                      <span className="font-bold text-sm text-muted-foreground" style={{ fontFamily: "'Space Grotesk', sans-serif" }}>Theater</span>
+                      <span className="font-bold text-sm text-muted-foreground" style={{ fontFamily: 'var(--font-sans)' }}>Theater</span>
                     </button>
                   )}
                 </div>
@@ -1111,7 +1116,7 @@ export default function CircleContactDashboardPage() {
               <button
                 className="w-full py-3 rounded-xl bg-muted hover:bg-muted/80 text-foreground font-semibold text-sm transition-colors"
                 onClick={() => setSelectedChild(null)}
-                style={{ fontFamily: "'Inter', sans-serif" }}
+                style={{ fontFamily: 'var(--font-sans)' }}
               >
                 Maybe Later
               </button>
@@ -1133,10 +1138,10 @@ export default function CircleContactDashboardPage() {
             {/* Handle — mobile */}
             <div className="w-10 h-1 rounded-full bg-muted mx-auto mb-5 sm:hidden" />
 
-            <h3 className="text-xl font-bold text-foreground mb-1" style={{ fontFamily: "'Space Grotesk', sans-serif" }}>
+            <h3 className="text-xl font-bold text-foreground mb-1" style={{ fontFamily: 'var(--font-sans)' }}>
               Customize Contact
             </h3>
-            <p className="text-xs text-muted-foreground mb-5" style={{ fontFamily: "'Inter', sans-serif" }}>
+            <p className="text-xs text-muted-foreground mb-5" style={{ fontFamily: 'var(--font-sans)' }}>
               Only you can see these changes
             </p>
 
@@ -1174,16 +1179,16 @@ export default function CircleContactDashboardPage() {
 
             {/* Name input */}
             <div className="mb-6">
-              <label className="text-xs font-semibold uppercase tracking-widest mb-2 block text-muted-foreground" style={{ fontFamily: "'Inter', sans-serif" }}>
+              <label className="text-xs font-semibold uppercase tracking-widest mb-2 block text-muted-foreground" style={{ fontFamily: 'var(--font-sans)' }}>
                 Nickname
               </label>
-              <input
+              <input aria-label="Nickname"
                 type="text"
                 value={editName}
                 onChange={e => setEditName(e.target.value)}
                 placeholder={editChild.child_name}
                 className="w-full px-4 py-3 rounded-xl text-base bg-muted border border-border text-foreground focus:outline-none focus:ring-2 focus:ring-cg-sage focus:border-transparent transition-all"
-                style={{ fontFamily: "'Space Grotesk', sans-serif" }}
+                style={{ fontFamily: 'var(--font-sans)' }}
                 maxLength={30}
               />
             </div>
@@ -1193,14 +1198,14 @@ export default function CircleContactDashboardPage() {
               <button
                 onClick={() => setEditChild(null)}
                 className="flex-1 py-3 rounded-xl font-semibold text-sm flex items-center justify-center gap-2 bg-muted hover:bg-muted/80 text-foreground transition-colors"
-                style={{ fontFamily: "'Inter', sans-serif" }}
+                style={{ fontFamily: 'var(--font-sans)' }}
               >
                 <X className="w-4 h-4" /> Cancel
               </button>
               <button
                 onClick={saveEdit}
                 className="flex-1 py-3 rounded-xl bg-gradient-to-r from-cg-sage to-cg-slate text-white font-semibold text-sm flex items-center justify-center gap-2 hover:opacity-90 active:scale-[0.98] transition-all shadow-lg shadow-cg-sage/20"
-                style={{ fontFamily: "'Inter', sans-serif" }}
+                style={{ fontFamily: 'var(--font-sans)' }}
               >
                 <Check className="w-4 h-4" /> Save
               </button>
@@ -1217,7 +1222,7 @@ export default function CircleContactDashboardPage() {
                   setEditChild(null);
                 }}
                 className="w-full mt-3 py-2.5 text-sm text-muted-foreground hover:text-red-500 transition-colors"
-                style={{ fontFamily: "'Inter', sans-serif" }}
+                style={{ fontFamily: 'var(--font-sans)' }}
               >
                 Reset to original
               </button>
@@ -1239,10 +1244,10 @@ export default function CircleContactDashboardPage() {
             {/* Handle — mobile */}
             <div className="w-10 h-1 rounded-full bg-muted mx-auto mb-5 sm:hidden" />
 
-            <h3 className="text-xl font-bold text-foreground mb-1" style={{ fontFamily: "'Space Grotesk', sans-serif" }}>
+            <h3 className="text-xl font-bold text-foreground mb-1" style={{ fontFamily: 'var(--font-sans)' }}>
               Your Profile
             </h3>
-            <p className="text-xs text-muted-foreground mb-5" style={{ fontFamily: "'Inter', sans-serif" }}>
+            <p className="text-xs text-muted-foreground mb-5" style={{ fontFamily: 'var(--font-sans)' }}>
               Update your name and photo
             </p>
 
@@ -1280,16 +1285,16 @@ export default function CircleContactDashboardPage() {
 
             {/* Name input */}
             <div className="mb-6">
-              <label className="text-xs font-semibold uppercase tracking-widest mb-2 block text-muted-foreground" style={{ fontFamily: "'Inter', sans-serif" }}>
+              <label className="text-xs font-semibold uppercase tracking-widest mb-2 block text-muted-foreground" style={{ fontFamily: 'var(--font-sans)' }}>
                 Display Name
               </label>
-              <input
+              <input aria-label="Display Name"
                 type="text"
                 value={profileEditName}
                 onChange={e => setProfileEditName(e.target.value)}
                 placeholder={userData?.contactName || 'Your name'}
                 className="w-full px-4 py-3 rounded-xl text-base bg-muted border border-border text-foreground focus:outline-none focus:ring-2 focus:ring-cg-sage focus:border-transparent transition-all"
-                style={{ fontFamily: "'Space Grotesk', sans-serif" }}
+                style={{ fontFamily: 'var(--font-sans)' }}
                 maxLength={40}
               />
             </div>
@@ -1299,14 +1304,14 @@ export default function CircleContactDashboardPage() {
               <button
                 onClick={() => setShowProfileEdit(false)}
                 className="flex-1 py-3 rounded-xl font-semibold text-sm flex items-center justify-center gap-2 bg-muted hover:bg-muted/80 text-foreground transition-colors"
-                style={{ fontFamily: "'Inter', sans-serif" }}
+                style={{ fontFamily: 'var(--font-sans)' }}
               >
                 <X className="w-4 h-4" /> Cancel
               </button>
               <button
                 onClick={saveProfileEdit}
                 className="flex-1 py-3 rounded-xl bg-gradient-to-r from-cg-sage to-cg-slate text-white font-semibold text-sm flex items-center justify-center gap-2 hover:opacity-90 active:scale-[0.98] transition-all shadow-lg shadow-cg-sage/20"
-                style={{ fontFamily: "'Inter', sans-serif" }}
+                style={{ fontFamily: 'var(--font-sans)' }}
               >
                 <Check className="w-4 h-4" /> Save
               </button>
@@ -1321,7 +1326,7 @@ export default function CircleContactDashboardPage() {
                   setShowProfileEdit(false);
                 }}
                 className="w-full mt-3 py-2.5 text-sm text-muted-foreground hover:text-red-500 transition-colors"
-                style={{ fontFamily: "'Inter', sans-serif" }}
+                style={{ fontFamily: 'var(--font-sans)' }}
               >
                 Reset to original
               </button>

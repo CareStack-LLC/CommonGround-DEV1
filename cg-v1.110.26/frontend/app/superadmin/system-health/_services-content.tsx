@@ -149,7 +149,7 @@ export default function ServicesContent() {
 
       {/* Error */}
       {error && (
-        <div className="bg-red-500/10 border border-red-500/20 rounded-xl px-4 py-3 flex items-center gap-2">
+        <div role="alert" className="bg-red-500/10 border border-red-500/20 rounded-xl px-4 py-3 flex items-center gap-2">
           <XCircle className="w-4 h-4 text-red-400" />
           <span className="text-sm text-red-300">{error}</span>
         </div>

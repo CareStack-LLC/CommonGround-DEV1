@@ -143,7 +143,7 @@ export function TicTacToe() {
       <div className="max-w-lg mx-auto mb-5">
         <div className="rounded-2xl p-5" style={{ background: 'var(--portal-surface, #1e293b)', border: '1px solid var(--portal-border, #334155)' }}>
           <div className="flex items-center justify-between mb-4">
-            <p className="text-sm font-medium" style={{ fontFamily: 'Inter, sans-serif', color: 'var(--portal-text, #E2E8F0)' }}>
+            <p className="text-sm font-medium" style={{ fontFamily: 'var(--font-kid-body)', color: 'var(--portal-text, #E2E8F0)' }}>
               {winner
                 ? winner === 'draw' ? "It's a draw!" : winner === 'X' ? 'You won!' : 'AI won!'
                 : isPlayerTurn ? "Your turn (X)" : "AI thinking..."}
@@ -159,12 +159,12 @@ export function TicTacToe() {
 
           <div className="grid grid-cols-2 gap-3">
             <div className="bg-emerald-500/10 border border-emerald-500/20 rounded-xl p-3 text-center">
-              <div className="text-2xl font-black text-emerald-400" style={{ fontFamily: 'Space Grotesk, sans-serif' }}>{playerScore}</div>
-              <div className="text-xs font-semibold text-emerald-400/70" style={{ fontFamily: 'Inter, sans-serif' }}>You (X)</div>
+              <div className="text-2xl font-black text-emerald-400" style={{ fontFamily: 'var(--font-kid-heading)' }}>{playerScore}</div>
+              <div className="text-xs font-semibold text-emerald-400/70" style={{ fontFamily: 'var(--font-kid-body)' }}>You (X)</div>
             </div>
             <div className="bg-red-500/10 border border-red-500/20 rounded-xl p-3 text-center">
-              <div className="text-2xl font-black text-red-400" style={{ fontFamily: 'Space Grotesk, sans-serif' }}>{aiScore}</div>
-              <div className="text-xs font-semibold text-red-400/70" style={{ fontFamily: 'Inter, sans-serif' }}>AI (O)</div>
+              <div className="text-2xl font-black text-red-400" style={{ fontFamily: 'var(--font-kid-heading)' }}>{aiScore}</div>
+              <div className="text-xs font-semibold text-red-400/70" style={{ fontFamily: 'var(--font-kid-body)' }}>AI (O)</div>
             </div>
           </div>
         </div>
@@ -213,12 +213,12 @@ export function TicTacToe() {
                 </div>
               )}
             </div>
-            <h2 className="text-2xl font-black mb-2" style={{ fontFamily: 'Space Grotesk, sans-serif', color: 'var(--portal-text-heading, #fff)' }}>
+            <h2 className="text-2xl font-black mb-2" style={{ fontFamily: 'var(--font-kid-heading)', color: 'var(--portal-text-heading, #fff)' }}>
               {winner === 'X' && 'YOU WON!'}
               {winner === 'O' && 'AI WON!'}
               {winner === 'draw' && "IT'S A DRAW!"}
             </h2>
-            <p className="mb-6" style={{ fontFamily: 'Inter, sans-serif', color: 'var(--portal-muted, #94A3B8)' }}>
+            <p className="mb-6" style={{ fontFamily: 'var(--font-kid-body)', color: 'var(--portal-muted, #94A3B8)' }}>
               {winner === 'X' && 'Great job! You beat the AI!'}
               {winner === 'O' && 'Good try! Want to play again?'}
               {winner === 'draw' && 'Well played! Try again?'}
@@ -226,7 +226,7 @@ export function TicTacToe() {
             <button
               onClick={resetGame}
               className="px-8 py-3 rounded-full bg-gradient-to-r from-cg-sage to-cg-slate-light text-white font-bold shadow-lg hover:scale-105 active:scale-95 transition-all"
-              style={{ fontFamily: 'Space Grotesk, sans-serif' }}
+              style={{ fontFamily: 'var(--font-kid-heading)' }}
             >
               Play Again
             </button>

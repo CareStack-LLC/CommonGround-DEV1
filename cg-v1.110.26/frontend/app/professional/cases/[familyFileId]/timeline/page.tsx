@@ -177,10 +177,6 @@ export default function CaseTimelinePage() {
 
   return (
     <div className="space-y-6">
-      <link
-        href="https://fonts.googleapis.com/css2?family=Crimson+Pro:wght@400;600;700&family=Outfit:wght@400;500;600;700&display=swap"
-        rel="stylesheet"
-      />
 
       {/* Back Link */}
       <Link
@@ -192,7 +188,7 @@ export default function CaseTimelinePage() {
       </Link>
 
       {/* Header */}
-      <div className="relative overflow-hidden rounded-sm bg-gradient-to-br from-foreground via-cg-slate to-foreground px-8 py-8 shadow-2xl border-2 border-foreground/40">
+      <div className="relative overflow-hidden rounded-sm bg-gradient-to-br from-foreground via-cg-slate to-foreground px-8 py-8 shadow-2xl border-2 border-foreground/40 surface-dark">
         <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-cg-slate via-[#C8A951] to-cg-slate" />
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="flex items-start gap-5">
@@ -335,10 +331,10 @@ export default function CaseTimelinePage() {
 
       <style>{`
         .serif {
-          font-family: "Crimson Pro", serif;
+          font-family: var(--font-serif);
         }
         .sans {
-          font-family: "Outfit", sans-serif;
+          font-family: var(--font-sans);
         }
       `}</style>
     </div>

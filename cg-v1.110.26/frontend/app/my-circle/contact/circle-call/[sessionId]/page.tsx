@@ -580,7 +580,7 @@ function VideoTile({ participant, isFullScreen, isCompact }: VideoTileProps) {
 
   if (isFullScreen) {
     return (
-      <div className="relative h-full w-full bg-gray-900">
+      <div className="relative h-full w-full bg-gray-900 surface-dark">
         {participant.videoOn && participant.videoTrack ? (
           <video
             ref={videoRef}

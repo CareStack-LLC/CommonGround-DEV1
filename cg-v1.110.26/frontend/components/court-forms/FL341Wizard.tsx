@@ -270,7 +270,7 @@ export default function FL341Wizard({
             <div className="grid grid-cols-2 gap-4">
               <div>
                 <Label>Petitioner</Label>
-                <Input
+                <Input aria-label="Petitioner"
                   value={formData.petitioner_name || ''}
                   onChange={(e) => updateField('petitioner_name', e.target.value)}
                   className="mt-1"
@@ -278,7 +278,7 @@ export default function FL341Wizard({
               </div>
               <div>
                 <Label>Respondent</Label>
-                <Input
+                <Input aria-label="Respondent"
                   value={formData.respondent_name || ''}
                   onChange={(e) => updateField('respondent_name', e.target.value)}
                   className="mt-1"
@@ -289,7 +289,7 @@ export default function FL341Wizard({
             <div className="grid grid-cols-2 gap-4">
               <div>
                 <Label>Other Parent/Party</Label>
-                <Input
+                <Input aria-label="Other Parent/Party"
                   value={formData.other_parent_party_name || ''}
                   onChange={(e) => updateField('other_parent_party_name', e.target.value)}
                   className="mt-1"
@@ -297,7 +297,7 @@ export default function FL341Wizard({
               </div>
               <div>
                 <Label>Case Number</Label>
-                <Input
+                <Input aria-label="Case Number"
                   value={formData.case_number || ''}
                   onChange={(e) => updateField('case_number', e.target.value)}
                   className="mt-1"
@@ -492,7 +492,7 @@ export default function FL341Wizard({
               {formData.mediation_referral_enabled && (
                 <div className="ml-6">
                   <Label>Details</Label>
-                  <Textarea
+                  <Textarea aria-label="Details"
                     value={formData.mediation_referral_details || ''}
                     onChange={(e) => updateField('mediation_referral_details', e.target.value)}
                     placeholder="Specify mediation or counseling details..."
@@ -541,7 +541,7 @@ export default function FL341Wizard({
                   <div className="grid grid-cols-2 gap-4">
                     <div>
                       <Label className="text-sm">Child&apos;s Name</Label>
-                      <Input
+                      <Input aria-label="Child&apos;s Name"
                         value={child.child_name || ''}
                         onChange={(e) => updateChild(index, 'child_name', e.target.value)}
                         className="mt-1"
@@ -549,7 +549,7 @@ export default function FL341Wizard({
                     </div>
                     <div>
                       <Label className="text-sm">Birth Date</Label>
-                      <Input
+                      <Input aria-label="Birth Date"
                         type="date"
                         value={child.birth_date || ''}
                         onChange={(e) => updateChild(index, 'birth_date', e.target.value)}
@@ -558,7 +558,7 @@ export default function FL341Wizard({
                     </div>
                     <div>
                       <Label className="text-sm">Legal Custody To</Label>
-                      <select
+                      <select aria-label="Legal Custody To"
                         value={child.legal_custody_to || ''}
                         onChange={(e) => updateChild(index, 'legal_custody_to', e.target.value)}
                         className="mt-1 w-full h-10 rounded-md border border-input bg-background px-3 py-2 text-sm"
@@ -572,7 +572,7 @@ export default function FL341Wizard({
                     </div>
                     <div>
                       <Label className="text-sm">Physical Custody To</Label>
-                      <select
+                      <select aria-label="Physical Custody To"
                         value={child.physical_custody_to || ''}
                         onChange={(e) => updateChild(index, 'physical_custody_to', e.target.value)}
                         className="mt-1 w-full h-10 rounded-md border border-input bg-background px-3 py-2 text-sm"
@@ -852,7 +852,7 @@ export default function FL341Wizard({
 
               <div>
                 <Label>Visitation for:</Label>
-                <select
+                <select aria-label="Visitation for"
                   value={formData.visitation_for_party || ''}
                   onChange={(e) => updateField('visitation_for_party', e.target.value)}
                   className="mt-1 w-full h-10 rounded-md border border-input bg-background px-3 py-2 text-sm"
@@ -877,7 +877,7 @@ export default function FL341Wizard({
                     <div className="mt-2 grid grid-cols-2 gap-4">
                       <div>
                         <Label className="text-sm">Starting date</Label>
-                        <Input
+                        <Input aria-label="Starting date"
                           type="date"
                           value={formData.alternate_weekends_starting || ''}
                           onChange={(e) => updateField('alternate_weekends_starting', e.target.value)}
@@ -886,7 +886,7 @@ export default function FL341Wizard({
                       </div>
                       <div>
                         <Label className="text-sm">From</Label>
-                        <Input
+                        <Input aria-label="From"
                           value={formData.alternate_weekends_from_day || ''}
                           onChange={(e) => updateField('alternate_weekends_from_day', e.target.value)}
                           placeholder="e.g., Friday"
@@ -895,7 +895,7 @@ export default function FL341Wizard({
                       </div>
                       <div>
                         <Label className="text-sm">From time</Label>
-                        <Input
+                        <Input aria-label="From time"
                           type="time"
                           value={formData.alternate_weekends_from_time || ''}
                           onChange={(e) => updateField('alternate_weekends_from_time', e.target.value)}
@@ -904,7 +904,7 @@ export default function FL341Wizard({
                       </div>
                       <div>
                         <Label className="text-sm">To</Label>
-                        <Input
+                        <Input aria-label="To"
                           value={formData.alternate_weekends_to_day || ''}
                           onChange={(e) => updateField('alternate_weekends_to_day', e.target.value)}
                           placeholder="e.g., Sunday"
@@ -929,7 +929,7 @@ export default function FL341Wizard({
                     <div className="mt-2 grid grid-cols-2 gap-4">
                       <div>
                         <Label className="text-sm">Starting date</Label>
-                        <Input
+                        <Input aria-label="Starting date"
                           type="date"
                           value={formData.weekdays_starting || ''}
                           onChange={(e) => updateField('weekdays_starting', e.target.value)}
@@ -938,7 +938,7 @@ export default function FL341Wizard({
                       </div>
                       <div>
                         <Label className="text-sm">Day(s)</Label>
-                        <Input
+                        <Input aria-label="Day(s)"
                           value={formData.weekdays_from_day || ''}
                           onChange={(e) => updateField('weekdays_from_day', e.target.value)}
                           placeholder="e.g., Wednesday"
@@ -1032,7 +1032,7 @@ export default function FL341Wizard({
 
                 <div>
                   <Label>Supervised party:</Label>
-                  <select
+                  <select aria-label="Supervised party"
                     value={formData.supervised_party || ''}
                     onChange={(e) => updateField('supervised_party', e.target.value)}
                     className="mt-1 w-full h-10 rounded-md border border-input bg-background px-3 py-2 text-sm"
@@ -1080,7 +1080,7 @@ export default function FL341Wizard({
 
                 <div>
                   <Label>11b. Transportation TO visits by:</Label>
-                  <select
+                  <select aria-label="11b. Transportation TO visits by"
                     value={formData.transportation_to_by || ''}
                     onChange={(e) => updateField('transportation_to_by', e.target.value)}
                     className="mt-1 w-full h-10 rounded-md border border-input bg-background px-3 py-2 text-sm"
@@ -1094,7 +1094,7 @@ export default function FL341Wizard({
 
                 <div>
                   <Label>11c. Transportation FROM visits by:</Label>
-                  <select
+                  <select aria-label="11c. Transportation FROM visits by"
                     value={formData.transportation_from_by || ''}
                     onChange={(e) => updateField('transportation_from_by', e.target.value)}
                     className="mt-1 w-full h-10 rounded-md border border-input bg-background px-3 py-2 text-sm"
@@ -1108,7 +1108,7 @@ export default function FL341Wizard({
 
                 <div>
                   <Label>11d. Exchange point at start of visit:</Label>
-                  <Input
+                  <Input aria-label="11d. Exchange point at start of visit"
                     value={formData.exchange_start_address || ''}
                     onChange={(e) => updateField('exchange_start_address', e.target.value)}
                     placeholder="Address"
@@ -1118,7 +1118,7 @@ export default function FL341Wizard({
 
                 <div>
                   <Label>11e. Exchange point at end of visit:</Label>
-                  <Input
+                  <Input aria-label="11e. Exchange point at end of visit"
                     value={formData.exchange_end_address || ''}
                     onChange={(e) => updateField('exchange_end_address', e.target.value)}
                     placeholder="Address"
@@ -1137,7 +1137,7 @@ export default function FL341Wizard({
 
                 <div>
                   <Label>11g. Other transportation orders:</Label>
-                  <Textarea
+                  <Textarea aria-label="11g. Other transportation orders"
                     value={formData.transportation_other || ''}
                     onChange={(e) => updateField('transportation_other', e.target.value)}
                     placeholder="Specify other arrangements..."
@@ -1173,7 +1173,7 @@ export default function FL341Wizard({
               <div className="space-y-4 ml-4">
                 <div>
                   <Label>Restricted party:</Label>
-                  <select
+                  <select aria-label="Restricted party"
                     value={formData.travel_restricted_party || ''}
                     onChange={(e) => updateField('travel_restricted_party', e.target.value)}
                     className="mt-1 w-full h-10 rounded-md border border-input bg-background px-3 py-2 text-sm"
@@ -1488,7 +1488,7 @@ export default function FL341Wizard({
               <ArrowRight className="h-4 w-4 ml-2" />
             </Button>
           ) : (
-            <Button aria-label="Send message" onClick={handleSubmit} disabled={isLoading} className="bg-cg-sage-dark hover:bg-cg-sage-dark">
+            <Button onClick={handleSubmit} disabled={isLoading} className="bg-cg-sage-dark hover:bg-cg-sage-dark">
               {isLoading ? (
                 <>
                   <div className="animate-spin rounded-full h-4 w-4 border-2 border-white border-t-transparent mr-2" />

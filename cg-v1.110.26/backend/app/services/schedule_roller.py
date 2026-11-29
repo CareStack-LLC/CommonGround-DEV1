@@ -337,14 +337,88 @@ async def roll_obligations(db: AsyncSession) -> RollSummary:
     return summary
 
 
+async def roll_schedule_v2(db: AsyncSession) -> RollSummary:
+    """Keep the schedule-engine horizon 12 weeks ahead for flagged families.
+
+    Regenerates [today, today + HORIZON) from each active agreement's stored
+    ScheduleRules; materialize() is idempotent, so existing handoffs are kept.
+    """
+    from datetime import date as _date, timedelta as _td
+
+    from app.models.agreement import Agreement
+    from app.models.child import Child
+    from app.models.family_file import FamilyFile
+    from app.services import feature_flags
+    from app.services.schedule_engine import sync as schedule_sync
+
+    summary = RollSummary()
+    agreements = (
+        await db.execute(
+            select(Agreement).where(
+                Agreement.status == "active", Agreement.family_file_id.isnot(None)
+            )
+        )
+    ).scalars().all()
+    today = _date.today()
+    for agreement in agreements:
+        rules = schedule_sync.load_rules(agreement)
+        if rules is None:
+            continue
+        if not await feature_flags.is_enabled(db, agreement.family_file_id, "schedule_v2"):
+            continue
+        summary.exchanges_scanned += 1
+        try:
+            family = (
+                await db.execute(select(FamilyFile).where(FamilyFile.id == agreement.family_file_id))
+            ).scalar_one()
+            child_ids = [
+                str(c.id)
+                for c in (
+                    await db.execute(
+                        select(Child).where(
+                            Child.family_file_id == family.id, Child.status == "active"
+                        )
+                    )
+                ).scalars().all()
+            ]
+            result = await schedule_sync.materialize(
+                db, family, agreement, rules, child_ids, family.parent_a_id,
+                start=today, end=today + _td(days=schedule_sync.HORIZON_DAYS),
+            )
+            summary.exchange_instances_created += result.exchanges_created
+            if await feature_flags.is_enabled(db, family.id, "custody_tracker_v2"):
+                from app.services.schedule_engine import tracker
+
+                await tracker.rebuild_day_records(
+                    db, family, child_ids, today - _td(days=14), today + _td(days=schedule_sync.HORIZON_DAYS)
+                )
+            await db.commit()
+        except Exception as exc:  # one family's failure must not stop the rest
+            await db.rollback()
+            logger.error("schedule v2 roll failed for agreement %s: %s", agreement.id, exc)
+            summary.errors.append(f"agreement {agreement.id}: {exc}")
+    return summary
+
+
 async def run_schedule_roller(db: AsyncSession) -> dict:
-    """Run both rollers. Safe to call multiple times per day."""
+    """Run all rollers. Safe to call multiple times per day."""
     ex_summary = await roll_custody_exchanges(db)
     ob_summary = await roll_obligations(db)
+    v2_summary = await roll_schedule_v2(db)
+    payouts_sent = 0
+    try:
+        from app.services.wallet_service import wallet_service
+
+        payouts_sent = await wallet_service.retry_pending_payouts(db)
+    except Exception as exc:
+        logger.error("payout retry failed: %s", exc)
     return {
+        "payouts_retried": payouts_sent,
         "exchanges_scanned": ex_summary.exchanges_scanned,
         "exchange_instances_created": ex_summary.exchange_instances_created,
         "obligations_scanned": ob_summary.obligations_scanned,
         "obligation_children_created": ob_summary.obligation_children_created,
-        "errors": ex_summary.errors + ob_summary.errors,
+        "schedule_v2_agreements": v2_summary.exchanges_scanned,
+        "schedule_v2_instances_created": v2_summary.exchange_instances_created,
+        "errors": ex_summary.errors + ob_summary.errors + v2_summary.errors,
     }

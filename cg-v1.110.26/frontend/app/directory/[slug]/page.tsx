@@ -171,7 +171,7 @@ export default function ProfessionalProfilePage() {
 
                         <div className="flex-1 text-white pb-2">
                             <div className="flex items-center gap-3 mb-2">
-                                <h1 className="text-3xl md:text-5xl font-bold tracking-tight" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>{firm.name}</h1>
+                                <h1 className="text-3xl md:text-5xl font-bold tracking-tight" style={{ fontFamily: 'var(--font-serif)' }}>{firm.name}</h1>
                                 {firm.safety_vetted && (
                                     <Badge className="bg-cg-sage text-white border-0">
                                         <ShieldCheck className="w-3 h-3 mr-1" /> Vetted
@@ -254,7 +254,7 @@ export default function ProfessionalProfilePage() {
                         <TabsContent value="overview" className="space-y-6 animate-in fade-in-50 duration-300">
                             <Card className="bg-white rounded-3xl border-2 border-slate-100 shadow-md">
                                 <CardHeader className="pb-4">
-                                    <CardTitle className="text-2xl text-slate-900" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>About Us</CardTitle>
+                                    <CardTitle className="text-2xl text-slate-900" style={{ fontFamily: 'var(--font-serif)' }}>About Us</CardTitle>
                                 </CardHeader>
                                 <CardContent className="space-y-4">
                                     <div className="prose dark:prose-invert max-w-none text-gray-600 dark:text-gray-300">
@@ -327,7 +327,7 @@ export default function ProfessionalProfilePage() {
                                                 <div className="flex-1 p-8">
                                                     <div className="flex justify-between items-start mb-2">
                                                         <div>
-                                                            <h3 className="font-bold text-2xl text-slate-900" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
+                                                            <h3 className="font-bold text-2xl text-slate-900" style={{ fontFamily: 'var(--font-serif)' }}>
                                                                 {pro.user_first_name} {pro.user_last_name}
                                                             </h3>
                                                             <p className="text-sm text-cg-sage font-bold tracking-wide uppercase mt-1">{pro.headline || pro.professional_type.replace('_', ' ')}</p>
@@ -380,7 +380,7 @@ export default function ProfessionalProfilePage() {
                         <TabsContent value="services" className="space-y-6 animate-in fade-in-50 duration-300">
                             <Card className="bg-white rounded-3xl border-2 border-slate-100 shadow-md">
                                 <CardHeader className="pb-4">
-                                    <CardTitle className="text-2xl text-slate-900" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>Programs & Financials</CardTitle>
+                                    <CardTitle className="text-2xl text-slate-900" style={{ fontFamily: 'var(--font-serif)' }}>Programs & Financials</CardTitle>
                                 </CardHeader>
                                 <CardContent className="space-y-6">
                                     <div className="grid sm:grid-cols-2 gap-4">
@@ -422,7 +422,7 @@ export default function ProfessionalProfilePage() {
                 <div className="w-full md:w-80 space-y-6 mt-8 md:mt-0 shrink-0">
                     <Card className="bg-white rounded-3xl border-2 border-slate-100 shadow-md">
                         <CardHeader className="pb-4">
-                            <CardTitle className="text-xl text-slate-900" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>Contact Information</CardTitle>
+                            <CardTitle className="text-xl text-slate-900" style={{ fontFamily: 'var(--font-serif)' }}>Contact Information</CardTitle>
                         </CardHeader>
                         <CardContent className="space-y-4">
                             {firm.phone && (

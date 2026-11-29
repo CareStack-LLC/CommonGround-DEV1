@@ -700,7 +700,7 @@ export default function NewCaseWizardPage() {
                 </div>
                 <div>
                   <Label htmlFor="petitioner_email">Email Address</Label>
-                  <Input
+                  <Input autoComplete="email"
                     id="petitioner_email"
                     type="email"
                     value={formData.petitioner_email}
@@ -734,7 +734,7 @@ export default function NewCaseWizardPage() {
                 </div>
                 <div>
                   <Label htmlFor="respondent_email">Email Address</Label>
-                  <Input
+                  <Input autoComplete="email"
                     id="respondent_email"
                     type="email"
                     value={formData.respondent_email}
@@ -770,7 +770,7 @@ export default function NewCaseWizardPage() {
                   <div key={index} className="flex items-end gap-4 p-4 bg-gray-50 rounded-lg">
                     <div className="flex-1">
                       <Label>Child Name</Label>
-                      <Input
+                      <Input aria-label="Child Name"
                         value={child.name}
                         onChange={(e) => updateChild(index, "name", e.target.value)}
                         placeholder="Child's full name"
@@ -778,7 +778,7 @@ export default function NewCaseWizardPage() {
                     </div>
                     <div className="flex-1">
                       <Label>Date of Birth</Label>
-                      <Input
+                      <Input aria-label="Date of Birth"
                         type="date"
                         value={child.date_of_birth}
                         onChange={(e) => updateChild(index, "date_of_birth", e.target.value)}
@@ -836,7 +836,7 @@ export default function NewCaseWizardPage() {
               <ArrowLeft className="h-4 w-4 mr-2" />
               Back
             </Button>
-            <Button aria-label="Next"
+            <Button
               onClick={createCase}
               disabled={isProcessing || !formData.petitioner_name || !formData.respondent_name}
               className="bg-cg-slate hover:bg-cg-slate-dark"

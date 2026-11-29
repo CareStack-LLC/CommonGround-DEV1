@@ -107,7 +107,7 @@ export function StreamingBookCard({
           {/* Continue Reading badge */}
           {progress && progress.currentPage > 0 && !progress.completed && (
             <div className="absolute top-2 right-2 z-20 bg-amber-500/90 backdrop-blur-sm rounded-full px-2 py-0.5">
-              <span className="text-white text-[10px] font-bold" style={{ fontFamily: 'Inter, sans-serif' }}>
+              <span className="text-white text-[10px] font-bold" style={{ fontFamily: 'var(--font-kid-body)' }}>
                 Continue
               </span>
             </div>
@@ -142,7 +142,7 @@ export function StreamingBookCard({
 
         {/* Info Section */}
         <div className="p-2.5" style={{ background: 'var(--portal-surface, #1E293B)' }}>
-          <h3 className="font-bold text-xs line-clamp-1 mb-0.5" style={{ fontFamily: 'Space Grotesk, sans-serif', color: 'var(--portal-text-heading, #fff)' }}>
+          <h3 className="font-bold text-xs line-clamp-1 mb-0.5" style={{ fontFamily: 'var(--font-kid-heading)', color: 'var(--portal-text-heading, #fff)' }}>
             {book.title}
           </h3>
 

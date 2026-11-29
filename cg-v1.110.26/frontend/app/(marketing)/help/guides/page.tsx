@@ -113,7 +113,7 @@ export default function GuidesIndexPage() {
         <div className="max-w-5xl mx-auto px-6 text-center">
           <h1
             className="text-3xl sm:text-4xl text-foreground mb-4"
-            style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+            style={{ fontFamily: 'var(--font-serif)' }}
           >
             Step-by-step <span className="text-cg-sage">guides</span>
           </h1>
@@ -147,7 +147,7 @@ export default function GuidesIndexPage() {
                   <h3
                     className="text-lg text-foreground mb-1.5"
                     style={{
-                      fontFamily: "'DM Serif Display', Georgia, serif",
+                      fontFamily: 'var(--font-serif)',
                     }}
                   >
                     {guide.title}

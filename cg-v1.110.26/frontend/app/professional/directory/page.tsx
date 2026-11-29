@@ -107,13 +107,12 @@ export default function ProfessionalDirectoryPage() {
     return (
         <div className="space-y-6">
             <style>{`
-                @import url('https://fonts.googleapis.com/css2?family=Crimson+Pro:wght@400;600;700&family=Outfit:wght@300;400;500;600&display=swap');
-                .serif { font-family: 'Crimson Pro', serif; }
-                .sans { font-family: 'Outfit', sans-serif; }
+                .serif { font-family: var(--font-serif); }
+                .sans { font-family: var(--font-sans); }
             `}</style>
 
             {/* Header */}
-            <div className="relative overflow-hidden rounded-sm bg-gradient-to-br from-foreground via-cg-slate to-cg-sage px-8 py-8 shadow-2xl border-2 border-foreground/40">
+            <div className="relative overflow-hidden rounded-sm bg-gradient-to-br from-foreground via-cg-slate to-cg-sage px-8 py-8 shadow-2xl border-2 border-foreground/40 surface-dark">
                 <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-cg-slate via-[#D4AF37] to-cg-slate" />
                 <div className="flex items-start gap-5">
                     <div className="p-4 bg-background border-2 border-foreground/20 rounded-sm shadow-xl shrink-0">
@@ -177,7 +176,7 @@ export default function ProfessionalDirectoryPage() {
                             <div>
                                 <label className="sans text-xs font-bold text-foreground/60 block mb-1.5 tracking-[0.1em] uppercase">License State</label>
                                 <Select value={stateFilter} onValueChange={setStateFilter}>
-                                    <SelectTrigger className="bg-white border-2 border-slate-300 sans"><SelectValue placeholder="All states" /></SelectTrigger>
+                                    <SelectTrigger aria-label="License State" className="bg-white border-2 border-slate-300 sans"><SelectValue placeholder="All states" /></SelectTrigger>
                                     <SelectContent>
                                         <SelectItem value="all">All States</SelectItem>
                                         {US_STATES.map((s) => (
@@ -189,7 +188,7 @@ export default function ProfessionalDirectoryPage() {
                             <div>
                                 <label className="sans text-xs font-bold text-foreground/60 block mb-1.5 tracking-[0.1em] uppercase">Professional Type</label>
                                 <Select value={typeFilter} onValueChange={setTypeFilter}>
-                                    <SelectTrigger className="bg-white border-2 border-slate-300 sans"><SelectValue placeholder="All types" /></SelectTrigger>
+                                    <SelectTrigger aria-label="Professional Type" className="bg-white border-2 border-slate-300 sans"><SelectValue placeholder="All types" /></SelectTrigger>
                                     <SelectContent>
                                         <SelectItem value="all">All Types</SelectItem>
                                         {Object.entries(PROFESSIONAL_TYPE_INFO).map(([k, v]) => (

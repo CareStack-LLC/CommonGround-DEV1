@@ -140,7 +140,7 @@ export default function PartnerLandingPage() {
 
     if (loading) {
         return (
-            <div className="min-h-screen flex items-center justify-center bg-gradient-to-b from-gray-900 to-gray-800">
+            <div className="min-h-screen flex items-center justify-center bg-gradient-to-b from-gray-900 to-gray-800 surface-dark">
                 <Loader2 className="h-8 w-8 animate-spin text-cg-amber" />
             </div>
         );
@@ -148,7 +148,7 @@ export default function PartnerLandingPage() {
 
     if (error || !partner) {
         return (
-            <div className="min-h-screen flex flex-col items-center justify-center bg-gradient-to-b from-gray-900 to-gray-800 text-white p-6">
+            <div className="min-h-screen flex flex-col items-center justify-center bg-gradient-to-b from-gray-900 to-gray-800 text-white p-6 surface-dark">
                 <h1 className="text-2xl font-bold mb-4">Partner Not Found</h1>
                 <p className="text-gray-400 mb-6">This partnership page doesn't exist or is no longer active.</p>
                 <Link href="/">
@@ -172,7 +172,7 @@ export default function PartnerLandingPage() {
 
     return (
         <div
-            className="min-h-screen bg-gradient-to-b from-gray-900 via-gray-800 to-gray-900"
+            className="min-h-screen bg-gradient-to-b from-gray-900 via-gray-800 to-gray-900 surface-dark"
             style={brandingStyle}
         >
             {/* Header */}
@@ -231,10 +231,10 @@ export default function PartnerLandingPage() {
                                     className="bg-gray-700 border-gray-600 text-white placeholder:text-gray-500"
                                     disabled={validating || codeValid}
                                 />
-                                <Button aria-label="Next"
+                                <Button aria-label="Validate code"
                                     onClick={handleValidateCode}
                                     disabled={validating || codeValid}
-                                    className="bg-cg-amber hover:bg-cg-amber-dark text-gray-900 font-semibold"
+                                    className="bg-cg-amber-bright hover:brightness-95 text-gray-900 font-semibold"
                                 >
                                     {validating ? (
                                         <Loader2 className="h-4 w-4 animate-spin" />
@@ -297,7 +297,7 @@ export default function PartnerLandingPage() {
                             { step: "3", title: "Start Co-Parenting", desc: "Invite your co-parent. Build your schedule. Communicate safely." }
                         ].map((item, idx) => (
                             <div key={idx} className="flex flex-col items-center">
-                                <div className="w-12 h-12 rounded-full bg-cg-amber text-gray-900 font-bold text-xl flex items-center justify-center mb-4">
+                                <div className="w-12 h-12 rounded-full bg-cg-amber-bright text-gray-900 font-bold text-xl flex items-center justify-center mb-4">
                                     {item.step}
                                 </div>
                                 <h3 className="text-white font-semibold mb-2">{item.title}</h3>

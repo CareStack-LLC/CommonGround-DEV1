@@ -18,7 +18,7 @@ import {
 export const metadata = {
   title: 'Court Documentation Guide | CommonGround Help Center',
   description:
-    'Learn about SHA-256 tamper-proof verification, the 5 export types, generating court-ready PDFs, and working with your attorney.',
+    'Learn about SHA-256 tamper-evident verification, the 5 export types, generating court-ready PDFs, and working with your attorney.',
 };
 
 const tocItems = [
@@ -65,12 +65,12 @@ export default function CourtExportsGuidePage() {
           </div>
           <h1
             className="text-3xl sm:text-4xl text-foreground mb-3"
-            style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+            style={{ fontFamily: 'var(--font-serif)' }}
           >
             Court <span className="text-cg-sage">Documentation</span>
           </h1>
           <p className="text-lg text-gray-600 max-w-xl mx-auto">
-            Tamper-proof, court-ready exports with SHA-256 verification, professional access, and acceptance across all 50 states.
+            Tamper-evident, court-ready exports with SHA-256 verification, professional access, and acceptance across all 50 states.
           </p>
         </div>
       </section>
@@ -96,7 +96,7 @@ export default function CourtExportsGuidePage() {
             <Scale className="w-5 h-5 text-cg-sage" />
             <h2
               className="text-2xl text-foreground"
-              style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+              style={{ fontFamily: 'var(--font-serif)' }}
             >
               What makes CommonGround court-ready
             </h2>
@@ -106,7 +106,7 @@ export default function CourtExportsGuidePage() {
           </p>
           <ul className="space-y-2 mb-4">
             {[
-              'SHA-256 tamper-proof verification on every record and export.',
+              'SHA-256 tamper-evident verification on every record and export.',
               'Complete chain of custody showing who created, viewed, and modified each record.',
               'Precise timestamps on every action, down to the second.',
               'Immutable audit logs that cannot be edited or deleted by either parent.',
@@ -126,7 +126,7 @@ export default function CourtExportsGuidePage() {
             <Fingerprint className="w-5 h-5 text-cg-sage" />
             <h2
               className="text-2xl text-foreground"
-              style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+              style={{ fontFamily: 'var(--font-serif)' }}
             >
               SHA-256 verification explained
             </h2>
@@ -153,7 +153,7 @@ export default function CourtExportsGuidePage() {
             <FolderOpen className="w-5 h-5 text-cg-sage" />
             <h2
               className="text-2xl text-foreground"
-              style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+              style={{ fontFamily: 'var(--font-serif)' }}
             >
               5 export types
             </h2>
@@ -182,7 +182,7 @@ export default function CourtExportsGuidePage() {
             <Download className="w-5 h-5 text-cg-sage" />
             <h2
               className="text-2xl text-foreground"
-              style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+              style={{ fontFamily: 'var(--font-serif)' }}
             >
               How to generate an export
             </h2>
@@ -223,7 +223,7 @@ export default function CourtExportsGuidePage() {
             <UserCheck className="w-5 h-5 text-cg-sage" />
             <h2
               className="text-2xl text-foreground"
-              style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+              style={{ fontFamily: 'var(--font-serif)' }}
             >
               Working with your attorney
             </h2>
@@ -253,7 +253,7 @@ export default function CourtExportsGuidePage() {
             <Lock className="w-5 h-5 text-cg-sage" />
             <h2
               className="text-2xl text-foreground"
-              style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+              style={{ fontFamily: 'var(--font-serif)' }}
             >
               What courts accept
             </h2>
@@ -280,7 +280,7 @@ export default function CourtExportsGuidePage() {
             <ClipboardList className="w-5 h-5 text-cg-sage" />
             <h2
               className="text-2xl text-foreground"
-              style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+              style={{ fontFamily: 'var(--font-serif)' }}
             >
               Tips for strong records
             </h2>
@@ -307,13 +307,13 @@ export default function CourtExportsGuidePage() {
         </section>
 
         {/* Video Placeholder */}
-        <div className="bg-gradient-to-br from-foreground to-cg-slate rounded-2xl p-8 text-center text-white mb-12">
+        <div className="bg-gradient-to-br from-foreground to-cg-slate rounded-2xl p-8 text-center text-white mb-12 surface-dark">
           <div className="w-14 h-14 rounded-full bg-white/10 flex items-center justify-center mx-auto mb-4">
             <Play className="w-7 h-7 text-white" />
           </div>
           <h3
             className="text-xl mb-2"
-            style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+            style={{ fontFamily: 'var(--font-serif)' }}
           >
             Court exports walkthrough
           </h3>
@@ -324,7 +324,7 @@ export default function CourtExportsGuidePage() {
         <section className="mb-12">
           <h2
             className="text-xl text-foreground mb-5"
-            style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+            style={{ fontFamily: 'var(--font-serif)' }}
           >
             Related guides
           </h2>
@@ -353,7 +353,7 @@ export default function CourtExportsGuidePage() {
         <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-8 text-center">
           <h2
             className="text-xl text-foreground mb-2"
-            style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+            style={{ fontFamily: 'var(--font-serif)' }}
           >
             Still need help?
           </h2>

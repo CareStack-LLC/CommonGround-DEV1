@@ -240,7 +240,7 @@ function ChildSupportTrackingInner() {
         </header>
 
         {error && (
-          <div className="rounded-xl border border-cg-amber-subtle bg-cg-amber-subtle text-foreground px-4 py-3 text-sm flex items-start gap-2">
+          <div role="alert" className="rounded-xl border border-cg-amber-subtle bg-cg-amber-subtle text-foreground px-4 py-3 text-sm flex items-start gap-2">
             <AlertCircle className="h-4 w-4 mt-0.5 flex-shrink-0" />
             <span>{error}</span>
           </div>
@@ -331,7 +331,7 @@ function ChildSupportTrackingInner() {
                 Already paid? Record it for the other parent and the court.
               </p>
             </div>
-            <button aria-label="Add"
+            <button
               onClick={() => setShowLogForm((s) => !s)}
               className="inline-flex items-center gap-1.5 rounded-md bg-primary text-primary-foreground px-3 py-1.5 text-sm font-medium hover:opacity-90"
             >

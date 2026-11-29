@@ -47,6 +47,7 @@ from app.schemas.clearfund import (
 )
 from app.services.clearfund import ClearFundService, LedgerService
 from app.services.activity import log_expense_activity
+from pydantic import BaseModel
 
 logger = logging.getLogger(__name__)
 
@@ -198,6 +199,26 @@ async def cancel_obligation(
     service = ClearFundService(db)
     obligation = await service.cancel_obligation(
         obligation_id, data.reason, current_user
+    )
+    return ObligationResponse.model_validate(obligation)
+
+
+class ObligationResponseIn(BaseModel):
+    approve: bool
+    reason: Optional[str] = None
+
+
+@router.post("/obligations/{obligation_id}/respond")
+async def respond_to_obligation(
+    obligation_id: str,
+    data: ObligationResponseIn,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db)
+) -> ObligationResponse:
+    """The other parent approves or declines a new expense (expense_approval flag)."""
+    service = ClearFundService(db)
+    obligation = await service.respond_to_obligation(
+        obligation_id, current_user, data.approve, data.reason
     )
     return ObligationResponse.model_validate(obligation)
 

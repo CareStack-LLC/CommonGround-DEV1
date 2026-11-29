@@ -1,97 +1,125 @@
 'use client';
 
-import { useState, useEffect, Suspense } from 'react';
+/**
+ * KidSpace sign-in.
+ *
+ * A parent sets up the child's tablet once with an 8-character code
+ * (Parent app → My Circle → "Set up device"). The device remembers each
+ * paired child, so sign-in is: tap your picture, enter your PIN.
+ *
+ * Families that haven't paired a device yet can still use a family link
+ * (?family=…) and type their username.
+ */
+
+import { Suspense, useEffect, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Loader2, ArrowLeft, Delete, LogIn } from 'lucide-react';
-import { myCircleAPI, ChildAvatar } from '@/lib/api';
-import { KidComsLogo } from '@/components/kidcoms/kidcoms-logo';
-import { KidSpaceThemeToggle } from '@/components/kidcoms/kidspace-theme-toggle';
-import { useKidSpaceTheme } from '@/components/kidcoms/kidspace-theme-provider';
-import { ARIAHelper } from '@/components/kidcoms/aria-helper';
+import { Loader2 } from 'lucide-react';
+import { myCircleAPI } from '@/lib/api';
 
-const DEFAULT_AVATARS: ChildAvatar[] = [
-  { id: 'lion', emoji: '🦁', name: 'Lion' },
-  { id: 'panda', emoji: '🐼', name: 'Panda' },
-  { id: 'unicorn', emoji: '🦄', name: 'Unicorn' },
-  { id: 'bear', emoji: '🐻', name: 'Bear' },
-  { id: 'cat', emoji: '🐱', name: 'Cat' },
-  { id: 'dog', emoji: '🐶', name: 'Dog' },
-  { id: 'rabbit', emoji: '🐰', name: 'Rabbit' },
-  { id: 'fox', emoji: '🦊', name: 'Fox' },
-  { id: 'koala', emoji: '🐨', name: 'Koala' },
-  { id: 'penguin', emoji: '🐧', name: 'Penguin' },
-  { id: 'monkey', emoji: '🐵', name: 'Monkey' },
-  { id: 'dragon', emoji: '🐉', name: 'Dragon' },
-];
+const API = process.env.NEXT_PUBLIC_API_URL || '';
+const DEVICE_KEY = 'kidspace_device_profiles';
+const MIN_PIN = 4;
+const MAX_PIN = 6;
 
-function ChildLoginContent() {
+const AVATAR_EMOJI: Record<string, string> = {
+  lion: '🦁', panda: '🐼', unicorn: '🦄', bear: '🐻', cat: '🐱', dog: '🐶',
+  rabbit: '🐰', fox: '🦊', koala: '🐨', penguin: '🐧', monkey: '🐵', dragon: '🐉',
+};
+
+interface Profile {
+  family_file_id: string;
+  username: string;
+  child_name: string;
+  avatar_id?: string | null;
+}
+
+function loadProfiles(): Profile[] {
+  try {
+    const raw = localStorage.getItem(DEVICE_KEY);
+    return raw ? (JSON.parse(raw) as Profile[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveProfiles(profiles: Profile[]) {
+  try {
+    localStorage.setItem(DEVICE_KEY, JSON.stringify(profiles));
+  } catch {
+    // storage unavailable: pairing lasts for this visit only
+  }
+}
+
+function ChildSignIn() {
   const router = useRouter();
-  const searchParams = useSearchParams();
-  const familyFileId = searchParams.get('family');
+  const params = useSearchParams();
+  const familyFromLink = params.get('family');
+  const codeFromLink = params.get('code');
 
-  const [step, setStep] = useState<'username' | 'pin'>('username');
-  const [username, setUsername] = useState('');
+  const [profiles, setProfiles] = useState<Profile[]>([]);
+  const [step, setStep] = useState<'pick' | 'pair' | 'pin' | 'name'>('pick');
+  const [selected, setSelected] = useState<Profile | null>(null);
+  const [code, setCode] = useState(codeFromLink || '');
+  const [typedName, setTypedName] = useState('');
   const [pin, setPin] = useState('');
   const [error, setError] = useState<string | null>(null);
-  const [isLoading, setIsLoading] = useState(false);
-  const [avatars, setAvatars] = useState<ChildAvatar[]>(DEFAULT_AVATARS);
+  const [busy, setBusy] = useState(false);
+  const pinInput = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    loadAvatars();
-  }, []);
+    const saved = loadProfiles();
+    setProfiles(saved);
+    if (codeFromLink) setStep('pair');
+    else if (saved.length === 0) setStep(familyFromLink ? 'name' : 'pair');
+  }, [codeFromLink, familyFromLink]);
 
-  async function loadAvatars() {
+  useEffect(() => {
+    if (step === 'pin') pinInput.current?.focus();
+  }, [step]);
+
+  async function pairDevice(e?: React.FormEvent) {
+    e?.preventDefault();
+    const clean = code.trim().toUpperCase();
+    if (clean.length !== 8) {
+      setError('The code has 8 letters and numbers.');
+      return;
+    }
+    setBusy(true);
+    setError(null);
     try {
-      const data = await myCircleAPI.getAvatars();
-      setAvatars(data);
+      const res = await fetch(`${API}/api/v1/my-circle/device-setup/${encodeURIComponent(clean)}`);
+      if (!res.ok) {
+        setError(res.status === 400 ? 'That code has expired. Ask a grown-up for a new one.' : "That code didn't work. Check it with a grown-up.");
+        return;
+      }
+      const info = (await res.json()) as Profile;
+      const next = [...profiles.filter((p) => p.username !== info.username || p.family_file_id !== info.family_file_id), info];
+      saveProfiles(next);
+      setProfiles(next);
+      setCode('');
+      setSelected(info);
+      setStep('pin');
     } catch {
-      // Use defaults
+      setError("We couldn't reach CommonGround. Check the internet and try again.");
+    } finally {
+      setBusy(false);
     }
   }
 
-  function handleUsernameSelect(name: string) {
-    setUsername(name);
-    setStep('pin');
-    setPin('');
-    setError(null);
-  }
-
-  function handlePinDigit(digit: string) {
-    if (pin.length < 6) {
-      setPin(pin + digit);
-      setError(null);
-    }
-  }
-
-  function handlePinBackspace() {
-    setPin(pin.slice(0, -1));
-    setError(null);
-  }
-
-  function handlePinClear() {
-    setPin('');
-    setError(null);
-  }
-
-  async function handleLogin() {
-    if (!familyFileId) {
-      setError('Family code is missing. Please scan the QR code again.');
+  async function signIn(e?: React.FormEvent) {
+    e?.preventDefault();
+    const who = selected ?? (familyFromLink && typedName ? { family_file_id: familyFromLink, username: typedName.trim(), child_name: typedName.trim() } : null);
+    if (!who) return;
+    if (pin.length < MIN_PIN) {
+      setError(`Your PIN has ${MIN_PIN} to ${MAX_PIN} numbers.`);
       return;
     }
-
-    if (pin.length < 4) {
-      setError('Please enter your full PIN');
-      return;
-    }
-
+    setBusy(true);
+    setError(null);
     try {
-      setIsLoading(true);
-      setError(null);
-
-      const response = await myCircleAPI.childUserLogin(familyFileId, username, pin);
-
-      // Store the token and user info
+      const response = await myCircleAPI.childUserLogin(who.family_file_id, who.username, pin);
       localStorage.setItem('child_token', response.access_token);
+      localStorage.setItem('child_token_expires_at', String(Date.now() + response.expires_in * 1000));
       localStorage.setItem('child_user', JSON.stringify({
         userId: response.user_id,
         childId: response.child_id,
@@ -99,313 +127,171 @@ function ChildLoginContent() {
         avatarId: response.avatar_id,
         familyFileId: response.family_file_id,
       }));
-
-      // Store contacts from login response
-      if (response.contacts && response.contacts.length > 0) {
+      if (response.contacts?.length) {
         localStorage.setItem('child_contacts', JSON.stringify(response.contacts));
       }
-
-      // Redirect to child dashboard
       router.push('/my-circle/child/dashboard');
     } catch (err: unknown) {
-      console.error('Login error:', err);
-      const errorMessage = err instanceof Error ? err.message : 'Wrong PIN. Try again!';
-      setError(errorMessage);
+      const msg = err instanceof Error ? err.message : '';
+      setError(/too many/i.test(msg) ? msg : "That PIN didn't match. Try again.");
       setPin('');
+      pinInput.current?.focus();
     } finally {
-      setIsLoading(false);
+      setBusy(false);
     }
   }
 
-  // Auto-submit when PIN is complete
-  useEffect(() => {
-    if (pin.length === 4 && !isLoading) {
-      handleLogin();
-    }
-  }, [pin]);
+  function pressDigit(d: string) {
+    setError(null);
+    setPin((p) => (p.length < MAX_PIN ? p + d : p));
+    pinInput.current?.focus();
+  }
 
-  if (!familyFileId) {
-    return (
-      <div className="min-h-screen flex items-center justify-center p-4 relative overflow-hidden" style={{ background: 'linear-gradient(to bottom, var(--portal-background), var(--portal-surface), var(--portal-background))' }}>
-        {/* Subtle decorative elements */}
-        <div className="absolute inset-0 overflow-hidden pointer-events-none opacity-[0.03]">
-          <div className="absolute top-32 left-0 w-full h-px" style={{ background: 'var(--portal-border)' }} />
-          <div className="absolute top-64 right-0 w-3/4 h-px" style={{ background: 'var(--portal-border)' }} />
-        </div>
-
-        <div className="relative z-10 backdrop-blur-sm rounded-3xl p-8 max-w-md w-full text-center" style={{ background: 'var(--portal-surface)', border: '1px solid var(--portal-border)', boxShadow: 'var(--portal-shadow-lg)' }}>
-          <KidComsLogo size="lg" className="mb-6 justify-center" />
-          <p className="text-sm font-medium mb-4" style={{ color: 'var(--portal-muted)', fontFamily: 'Inter, sans-serif' }}>
-            KidSpace by CommonGround
-          </p>
-          <div className="text-6xl mb-4">🔍</div>
-          <h1 className="text-2xl font-bold mb-2" style={{ color: 'var(--portal-text-heading)', fontFamily: 'Space Grotesk, sans-serif' }}>Oops!</h1>
-          <p className="mb-6" style={{ color: 'var(--portal-muted)', fontFamily: 'Inter, sans-serif' }}>
-            We need your family code to log you in. Ask a parent to help you scan the QR code.
-          </p>
-          <button
-            onClick={() => router.push('/')}
-            className="px-6 py-3 text-white rounded-full font-semibold transition-all duration-300 hover:scale-105 active:scale-95"
-            style={{ background: 'linear-gradient(135deg, #06b6d4, #14b8a6)', fontFamily: 'Inter, sans-serif' }}
-          >
-            Go Home
-          </button>
-        </div>
+  const shell = (children: React.ReactNode) => (
+    <main id="main-content" className="min-h-screen bg-[var(--portal-background,#F4F8F7)] px-4 py-10 text-cg-ink">
+      <div className="mx-auto w-full max-w-md">
+        <p className="text-center text-sm font-semibold uppercase tracking-wide text-cg-sage">KidSpace</p>
+        {children}
+        <p className="mt-10 text-center text-base text-cg-slate">Need help? Ask a grown-up.</p>
       </div>
+    </main>
+  );
+
+  if (step === 'pair') {
+    return shell(
+      <form onSubmit={pairDevice} className="mt-6 rounded-2xl bg-white p-6 shadow-sm">
+        <h1 className="text-2xl font-bold">Set up this device</h1>
+        <p className="mt-2 text-base text-cg-slate">
+          A grown-up can find the code in the CommonGround app, under My Circle.
+        </p>
+        <label htmlFor="pair-code" className="mt-5 block text-base font-semibold">Setup code</label>
+        <input
+          id="pair-code"
+          value={code}
+          onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8))}
+          autoComplete="one-time-code"
+          autoCapitalize="characters"
+          spellCheck={false}
+          className="mt-2 w-full rounded-xl border-2 border-cg-slate/40 px-4 py-4 text-center text-2xl font-bold tracking-[0.3em] focus:border-cg-sage focus:outline-none focus:ring-2 focus:ring-cg-sage"
+          aria-describedby={error ? 'pair-error' : undefined}
+          aria-invalid={!!error}
+        />
+        {error && <p id="pair-error" role="alert" className="mt-3 text-base font-medium text-cg-error">{error}</p>}
+        <button type="submit" disabled={busy || code.length !== 8}
+                className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-cg-sage px-4 py-4 text-lg font-bold text-white disabled:opacity-50">
+          {busy && <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />} Set up
+        </button>
+        {profiles.length > 0 && (
+          <button type="button" onClick={() => { setError(null); setStep('pick'); }}
+                  className="mt-3 w-full rounded-xl px-4 py-3 text-base font-semibold text-cg-sage underline">
+            Back to sign in
+          </button>
+        )}
+      </form>
     );
   }
 
-  return (
-    <div className="min-h-screen flex flex-col items-center justify-center p-4 relative overflow-hidden" style={{ background: 'linear-gradient(to bottom, var(--portal-background), var(--portal-surface), var(--portal-background))' }}>
-      {/* Subtle decorative elements */}
-      <div className="absolute inset-0 overflow-hidden pointer-events-none opacity-[0.03]">
-        <div className="absolute top-32 left-0 w-full h-px" style={{ background: 'var(--portal-border)' }} />
-        <div className="absolute top-64 right-0 w-3/4 h-px" style={{ background: 'var(--portal-border)' }} />
-        <div className="absolute bottom-32 left-0 w-2/3 h-px" style={{ background: 'var(--portal-border)' }} />
-      </div>
+  if (step === 'name') {
+    return shell(
+      <form onSubmit={(e) => { e.preventDefault(); if (typedName.trim()) setStep('pin'); }} className="mt-6 rounded-2xl bg-white p-6 shadow-sm">
+        <h1 className="text-2xl font-bold">Hi! What&apos;s your username?</h1>
+        <label htmlFor="kid-username" className="mt-5 block text-base font-semibold">Username</label>
+        <input id="kid-username" value={typedName} onChange={(e) => setTypedName(e.target.value)}
+               autoComplete="username" autoCapitalize="none"
+               className="mt-2 w-full rounded-xl border-2 border-cg-slate/40 px-4 py-4 text-xl focus:border-cg-sage focus:outline-none focus:ring-2 focus:ring-cg-sage" />
+        <button type="submit" disabled={!typedName.trim()}
+                className="mt-5 w-full rounded-xl bg-cg-sage px-4 py-4 text-lg font-bold text-white disabled:opacity-50">
+          Next
+        </button>
+        <button type="button" onClick={() => setStep('pair')} className="mt-3 w-full px-4 py-3 text-base font-semibold text-cg-sage underline">
+          I have a setup code
+        </button>
+      </form>
+    );
+  }
 
-      {/* Large KidComsLogo at top */}
-      <div className="relative z-10 text-center mb-8">
-        <KidComsLogo size="lg" showText={true} className="mb-3 justify-center" />
-        <p
-          className="text-sm font-medium tracking-wide"
-          style={{
-            color: 'var(--portal-muted)',
-            fontFamily: 'Inter, sans-serif',
-            letterSpacing: '0.05em',
-          }}
-        >
-          KidSpace by CommonGround
-        </p>
-      </div>
-
-      <div className="relative z-10 backdrop-blur-sm rounded-3xl p-8 max-w-md w-full" style={{ background: 'var(--portal-surface)', border: '1px solid var(--portal-border)', boxShadow: 'var(--portal-shadow-lg)' }}>
-        {step === 'username' ? (
-          <>
-            {/* Username Selection */}
-            <div className="text-center mb-6">
-              <h1
-                className="text-3xl font-bold"
-                style={{ color: 'var(--portal-text-heading)', fontFamily: 'Space Grotesk, sans-serif' }}
-              >
-                Hi there!
-              </h1>
-              <p className="mt-1" style={{ color: 'var(--portal-muted)', fontFamily: 'Inter, sans-serif' }}>
-                Who are you?
-              </p>
-            </div>
-
-            {/* Avatar Grid */}
-            <div className="grid grid-cols-4 gap-3 mb-6">
-              {avatars.slice(0, 8).map((avatar) => (
-                <button
-                  key={avatar.id}
-                  onClick={() => handleUsernameSelect(avatar.name)}
-                  className="flex flex-col items-center p-3 rounded-2xl transition-all duration-200 hover:scale-105 active:scale-95"
-                  style={{ background: 'var(--portal-background)', border: '1px solid transparent' }}
-                  onMouseEnter={(e) => { e.currentTarget.style.borderColor = 'var(--portal-border)'; }}
-                  onMouseLeave={(e) => { e.currentTarget.style.borderColor = 'transparent'; }}
-                >
-                  <span className="text-4xl">{avatar.emoji}</span>
-                  <span
-                    className="text-xs mt-1 truncate w-full text-center"
-                    style={{ color: 'var(--portal-muted)', fontFamily: 'Inter, sans-serif' }}
-                  >
-                    {avatar.name}
-                  </span>
-                </button>
-              ))}
-            </div>
-
-            {/* Manual Entry */}
-            <div className="relative">
-              <input
-                type="text"
-                placeholder="Or type your name..."
-                value={username}
-                onChange={(e) => setUsername(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' && username) {
-                    setStep('pin');
-                  }
-                }}
-                className="w-full px-4 py-3 rounded-xl focus:outline-none text-lg transition-all duration-200"
-                style={{
-                  background: 'var(--portal-background)',
-                  border: '2px solid var(--portal-border)',
-                  color: 'var(--portal-text)',
-                  fontFamily: 'Inter, sans-serif',
-                }}
-                onFocus={(e) => { e.currentTarget.style.borderColor = '#14b8a6'; }}
-                onBlur={(e) => { e.currentTarget.style.borderColor = 'var(--portal-border)'; }}
-              />
-              {username && (
-                <button
-                  onClick={() => setStep('pin')}
-                  className="absolute right-2 top-1/2 -translate-y-1/2 p-2 text-white rounded-lg transition-all duration-200 hover:scale-105 active:scale-95"
-                  style={{ background: 'linear-gradient(135deg, #06b6d4, #14b8a6)' }}
-                >
-                  <LogIn className="h-5 w-5" />
-                </button>
-              )}
-            </div>
-          </>
-        ) : (
-          <>
-            {/* PIN Entry */}
-            <div className="text-center mb-6">
-              <button aria-label="Back"
-                onClick={() => {
-                  setStep('username');
-                  setPin('');
-                  setError(null);
-                }}
-                className="absolute top-4 left-4 p-2 transition-all duration-200 hover:scale-110 active:scale-95"
-                style={{ color: 'var(--portal-muted)' }}
-              >
-                <ArrowLeft className="h-6 w-6" />
-              </button>
-              <h1
-                className="text-2xl font-bold"
-                style={{ color: 'var(--portal-text-heading)', fontFamily: 'Space Grotesk, sans-serif' }}
-              >
-                Hi {username}!
-              </h1>
-              <p className="mt-1" style={{ color: 'var(--portal-muted)', fontFamily: 'Inter, sans-serif' }}>
-                Enter your secret PIN
-              </p>
-            </div>
-
-            {/* PIN Display */}
-            <div className="flex justify-center gap-3 mb-6">
-              {[0, 1, 2, 3].map((i) => (
-                <div
-                  key={i}
-                  className="w-14 h-14 rounded-2xl flex items-center justify-center text-2xl font-bold transition-all duration-300"
-                  style={
-                    pin[i]
-                      ? {
-                          background: 'linear-gradient(135deg, #06b6d4, #14b8a6)',
-                          border: '3px solid #14b8a6',
-                          color: '#ffffff',
-                          transform: 'scale(1.05)',
-                        }
-                      : {
-                          background: 'var(--portal-background)',
-                          border: '3px solid var(--portal-border)',
-                        }
-                  }
-                >
-                  {pin[i] ? '●' : ''}
-                </div>
-              ))}
-            </div>
-
-            {/* Error */}
-            {error && (
-              <div
-                className="mb-4 p-3 rounded-xl text-center text-sm transition-all duration-300"
-                style={{
-                  background: 'color-mix(in srgb, var(--portal-surface) 90%, #ef4444)',
-                  color: '#ef4444',
-                  border: '1px solid color-mix(in srgb, var(--portal-border) 80%, #ef4444)',
-                  fontFamily: 'Inter, sans-serif',
-                }}
-              >
-                {error}
-              </div>
-            )}
-
-            {/* PIN Pad */}
-            <div className="grid grid-cols-3 gap-3">
-              {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((digit) => (
-                <button
-                  key={digit}
-                  onClick={() => handlePinDigit(digit.toString())}
-                  disabled={isLoading}
-                  className="p-4 text-2xl font-bold rounded-2xl transition-all duration-200 active:scale-95 disabled:opacity-50 hover:brightness-95"
-                  style={{
-                    background: 'var(--portal-background)',
-                    border: '1px solid var(--portal-border)',
-                    color: 'var(--portal-text)',
-                    fontFamily: 'Space Grotesk, sans-serif',
-                  }}
-                >
-                  {digit}
-                </button>
-              ))}
-              <button
-                onClick={handlePinClear}
-                disabled={isLoading}
-                className="p-4 text-sm font-semibold rounded-2xl transition-all duration-200 active:scale-95 disabled:opacity-50"
-                style={{
-                  background: 'color-mix(in srgb, var(--portal-surface) 85%, #ef4444)',
-                  color: '#ef4444',
-                  border: '1px solid var(--portal-border)',
-                  fontFamily: 'Inter, sans-serif',
-                }}
-              >
-                Clear
-              </button>
-              <button
-                onClick={() => handlePinDigit('0')}
-                disabled={isLoading}
-                className="p-4 text-2xl font-bold rounded-2xl transition-all duration-200 active:scale-95 disabled:opacity-50 hover:brightness-95"
-                style={{
-                  background: 'var(--portal-background)',
-                  border: '1px solid var(--portal-border)',
-                  color: 'var(--portal-text)',
-                  fontFamily: 'Space Grotesk, sans-serif',
-                }}
-              >
-                0
-              </button>
-              <button aria-label="Backspace"
-                onClick={handlePinBackspace}
-                disabled={isLoading}
-                className="p-4 rounded-2xl transition-all duration-200 active:scale-95 flex items-center justify-center disabled:opacity-50"
-                style={{
-                  background: 'color-mix(in srgb, var(--portal-surface) 85%, #f59e0b)',
-                  color: '#f59e0b',
-                  border: '1px solid var(--portal-border)',
-                }}
-              >
-                <Delete className="h-6 w-6" />
-              </button>
-            </div>
-
-            {/* Loading */}
-            {isLoading && (
-              <div className="mt-6 flex items-center justify-center gap-2" style={{ color: 'var(--portal-text-heading)' }}>
-                <Loader2 className="h-5 w-5 animate-spin" />
-                <span style={{ fontFamily: 'Inter, sans-serif' }}>Logging in...</span>
-              </div>
-            )}
-          </>
-        )}
-
-        {/* Footer */}
-        <div className="mt-8 text-center text-sm" style={{ color: 'var(--portal-muted)', fontFamily: 'Inter, sans-serif' }}>
-          Need help? Ask a grown-up!
+  if (step === 'pin') {
+    const who = selected?.child_name || typedName;
+    return shell(
+      <form onSubmit={signIn} className="mt-6 rounded-2xl bg-white p-6 shadow-sm">
+        <div className="text-center">
+          {selected?.avatar_id && (
+            <span aria-hidden="true" className="text-6xl">{AVATAR_EMOJI[selected.avatar_id] ?? '🙂'}</span>
+          )}
+          <h1 className="mt-2 text-2xl font-bold">Hi {who}!</h1>
+          <p className="mt-1 text-base text-cg-slate">Enter your secret PIN</p>
         </div>
-      </div>
+        <label htmlFor="kid-pin" className="sr-only">PIN, {MIN_PIN} to {MAX_PIN} numbers</label>
+        <input
+          ref={pinInput}
+          id="kid-pin"
+          type="password"
+          inputMode="numeric"
+          pattern="[0-9]*"
+          autoComplete="current-password"
+          value={pin}
+          onChange={(e) => { setError(null); setPin(e.target.value.replace(/\D/g, '').slice(0, MAX_PIN)); }}
+          className="mt-5 w-full rounded-xl border-2 border-cg-slate/40 px-4 py-4 text-center text-3xl tracking-[0.5em] focus:border-cg-sage focus:outline-none focus:ring-2 focus:ring-cg-sage"
+          aria-describedby={error ? 'pin-error' : undefined}
+          aria-invalid={!!error}
+        />
+        {error && <p id="pin-error" role="alert" className="mt-3 text-center text-base font-medium text-cg-error">{error}</p>}
+        <div className="mt-5 grid grid-cols-3 gap-3" role="group" aria-label="Number pad">
+          {['1', '2', '3', '4', '5', '6', '7', '8', '9'].map((d) => (
+            <button key={d} type="button" onClick={() => pressDigit(d)}
+                    className="rounded-xl bg-cg-sage-subtle py-4 text-2xl font-bold text-cg-ink active:scale-95">
+              {d}
+            </button>
+          ))}
+          <button type="button" onClick={() => setPin('')} className="rounded-xl py-4 text-base font-semibold text-cg-slate">
+            Clear
+          </button>
+          <button type="button" onClick={() => pressDigit('0')} className="rounded-xl bg-cg-sage-subtle py-4 text-2xl font-bold text-cg-ink active:scale-95">
+            0
+          </button>
+          <button type="button" onClick={() => setPin((p) => p.slice(0, -1))} className="rounded-xl py-4 text-base font-semibold text-cg-slate">
+            Delete
+          </button>
+        </div>
+        <button type="submit" disabled={busy || pin.length < MIN_PIN}
+                className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-cg-sage px-4 py-4 text-lg font-bold text-white disabled:opacity-50">
+          {busy && <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />} Go
+        </button>
+        <button type="button" onClick={() => { setPin(''); setError(null); setSelected(null); setStep(profiles.length ? 'pick' : familyFromLink ? 'name' : 'pair'); }}
+                className="mt-3 w-full px-4 py-3 text-base font-semibold text-cg-sage underline">
+          Not {who}?
+        </button>
+      </form>
+    );
+  }
 
-      {/* ARIA Helper */}
-      <ARIAHelper message="Welcome back! Enter your PIN to get started" mood="waving" position="bottom-right" />
-    </div>
+  // pick
+  return shell(
+    <section className="mt-6" aria-labelledby="pick-title">
+      <h1 id="pick-title" className="text-center text-3xl font-bold">Who&apos;s here?</h1>
+      <ul className="mt-6 grid grid-cols-2 gap-4">
+        {profiles.map((p) => (
+          <li key={`${p.family_file_id}:${p.username}`}>
+            <button type="button" onClick={() => { setSelected(p); setPin(''); setError(null); setStep('pin'); }}
+                    className="flex w-full flex-col items-center gap-2 rounded-2xl bg-white p-5 shadow-sm ring-cg-sage focus-visible:outline-none focus-visible:ring-4 active:scale-95">
+              <span aria-hidden="true" className="text-6xl">{AVATAR_EMOJI[p.avatar_id ?? ''] ?? '🙂'}</span>
+              <span className="text-xl font-bold">{p.child_name}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+      <button type="button" onClick={() => setStep('pair')}
+              className="mt-6 w-full rounded-xl border-2 border-dashed border-cg-slate/40 px-4 py-4 text-base font-semibold text-cg-slate">
+        Add a child to this device
+      </button>
+    </section>
   );
 }
 
 export default function ChildLoginPage() {
   return (
-    <Suspense
-      fallback={
-        <div className="min-h-screen flex items-center justify-center" style={{ background: 'var(--portal-background)' }}>
-          <Loader2 className="h-12 w-12 animate-spin" style={{ color: 'var(--portal-text-heading)' }} />
-        </div>
-      }
-    >
-      <ChildLoginContent />
+    <Suspense fallback={<div className="flex min-h-screen items-center justify-center"><Loader2 className="h-10 w-10 animate-spin text-cg-sage" aria-label="Loading" /></div>}>
+      <ChildSignIn />
     </Suspense>
   );
 }

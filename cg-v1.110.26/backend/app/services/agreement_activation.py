@@ -51,6 +51,10 @@ from app.utils.sentry_helpers import capture_error
 logger = logging.getLogger(__name__)
 
 
+class _SkipStep(Exception):
+    """Internal: skip an activation step without recording an error."""
+
+
 class AgreementActivationService:
     """
     Service for handling agreement activation side effects.
@@ -145,8 +149,34 @@ class AgreementActivationService:
                 f"{len(result.warnings)} warning(s): {result.warnings}"
             )
 
-        # Create custody exchanges from parenting schedule
-        if parenting_data and child_ids:
+        # Schedule engine v2 (per-family flag): one canonical ScheduleRules,
+        # timezone-correct dated exchanges with alternating direction, and
+        # custody intervals. Replaces the legacy exchange/event/holiday steps.
+        from app.services import feature_flags
+
+        use_schedule_v2 = await feature_flags.is_enabled(self.db, family_file.id, "schedule_v2")
+        from app.services.schedule_engine import sync as _schedule_sync
+
+        has_stored_rules = _schedule_sync.load_rules(agreement) is not None
+        if use_schedule_v2 and (parenting_data or has_stored_rules) and child_ids:
+            try:
+                created = await self._activate_schedule_v2(
+                    family_file=family_file,
+                    agreement=agreement,
+                    parenting_data=parenting_data,
+                    logistics_data=logistics_data,
+                    child_ids=child_ids,
+                    created_by=activated_by,
+                    result=result,
+                )
+                result.exchanges_created = created
+            except Exception as e:
+                logger.error(f"Schedule v2 failed for agreement {agreement.id}: {e}")
+                capture_error(e)
+                result.errors.append(f"Failed to generate schedule: {str(e)}")
+
+        # Create custody exchanges from parenting schedule (legacy)
+        if parenting_data and child_ids and not use_schedule_v2:
             try:
                 exchanges = await self._create_custody_exchanges(
                     family_file=family_file,
@@ -237,7 +267,8 @@ class AgreementActivationService:
                 result.errors.append(f"Failed to create recurring expense templates: {str(e)}")
 
         # Step 5: Create ScheduleEvents for calendar visibility of exchanges
-        if parenting_data and child_ids:
+        # (legacy only — v2 exchanges are instances the calendar already shows)
+        if parenting_data and child_ids and not use_schedule_v2:
             try:
                 events_count = await self._create_exchange_schedule_events(
                     family_file=family_file,
@@ -254,8 +285,11 @@ class AgreementActivationService:
                 capture_error(e)
                 result.errors.append(f"Failed to create exchange schedule events: {str(e)}")
 
-        # Step 6: Create holiday ScheduleEvents
+        # Step 6: Create holiday ScheduleEvents (legacy: guessed fixed dates;
+        # v2 computes holidays inside the schedule rules instead)
         try:
+            if use_schedule_v2:
+                raise _SkipStep()
             holiday_count = await self._create_holiday_events(
                 agreement=agreement,
                 family_file=family_file,
@@ -265,6 +299,8 @@ class AgreementActivationService:
             result.holiday_events_created = holiday_count
             if holiday_count > 0:
                 logger.info(f"Created {holiday_count} holiday events for agreement {agreement.id}")
+        except _SkipStep:
+            pass
         except Exception as e:
             logger.error(f"Failed to create holiday events for agreement {agreement.id}: {e}")
             capture_error(e)
@@ -303,6 +339,51 @@ class AgreementActivationService:
 
         await self.db.commit()
         return result
+
+    async def _activate_schedule_v2(
+        self,
+        family_file: FamilyFile,
+        agreement: Agreement,
+        parenting_data: ParentingTimeData,
+        logistics_data: Optional[LogisticsData],
+        child_ids: List[str],
+        created_by: str,
+        result: ActivationResult,
+    ) -> int:
+        """Generate the schedule from ScheduleRules and write 12 weeks of it."""
+        from datetime import date as _date, timedelta as _td
+
+        from app.services.schedule_engine import sync as schedule_sync
+
+        tz = await schedule_sync.resolve_family_timezone(self.db, family_file)
+        if not family_file.timezone:
+            family_file.timezone = tz
+        today = _date.today()
+        stored = schedule_sync.load_rules(agreement)  # e.g. adopted from a court order
+        if stored is not None:
+            mapping = schedule_sync.MappingResult(stored, [])
+        else:
+            mapping = schedule_sync.rules_from_parenting(parenting_data, tz, today)
+        result.warnings.extend(mapping.warnings)
+        if mapping.rules is None:
+            return 0
+
+        schedule_sync.store_rules(agreement, mapping.rules)
+        await schedule_sync.cancel_other_agreements(
+            self.db, family_file.id, keep_agreement_id=agreement.id, after=datetime.utcnow()
+        )
+        location = None
+        if logistics_data:
+            location = logistics_data.exchange_location_address or logistics_data.exchange_location
+        summary = await schedule_sync.materialize(
+            self.db, family_file, agreement, mapping.rules, child_ids, created_by,
+            start=today, end=today + _td(days=schedule_sync.HORIZON_DAYS), location=location,
+        )
+        if not family_file.parent_b_id:
+            result.warnings.append(
+                "The schedule was saved, but handoffs will be created once the other parent joins."
+            )
+        return summary.exchanges_created
 
     async def preview_activation(
         self,

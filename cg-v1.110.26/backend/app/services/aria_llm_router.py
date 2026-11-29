@@ -26,6 +26,7 @@ from app.services.aria_taxonomy_v2 import (
 from app.services.aria_session_memory import format_session_context_for_llm
 from app.services.aria_circuit_breaker import aria_breaker
 from app.utils.sentry_helpers import capture_error, ai_span
+from app.core.ai_clients import call_blocking
 
 logger = logging.getLogger(__name__)
 
@@ -170,7 +171,7 @@ Reminder: the background above is the sender's PAST behavior only. Assign a cate
 Respond in JSON format with categories, triggers, explanation, and suggestion."""
 
         with ai_span("aria_v2_deep_analysis", "gpt-4o-mini", "openai") as span:
-            response = client.chat.completions.create(
+            response = await call_blocking(client.chat.completions.create, timeout=10,
                 model="gpt-4o-mini",
                 messages=[
                     {"role": "system", "content": V2_SYSTEM_PROMPT},
@@ -254,7 +255,7 @@ This message's regex layer flagged severity 4-5 (high/severe). Analyze the curre
 Respond in JSON format with categories, triggers, explanation, and suggestion."""
 
         with ai_span("aria_v2_severity_analysis", "gpt-4o", "openai") as span:
-            response = client.chat.completions.create(
+            response = await call_blocking(client.chat.completions.create, timeout=10,
                 model="gpt-4o",
                 messages=[
                     {"role": "system", "content": V2_SYSTEM_PROMPT},

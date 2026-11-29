@@ -469,7 +469,9 @@ class AgreementUpload(Base, UUIDMixin, TimestampMixin):
 
     __tablename__ = "agreement_uploads"
 
-    case_id: Mapped[str] = mapped_column(String(36), ForeignKey("cases.id"), index=True)
+    case_id: Mapped[Optional[str]] = mapped_column(String(36), ForeignKey("cases.id"), index=True, nullable=True)
+    # Parent uploads are keyed to the family file (court uploads to the legacy case).
+    family_file_id: Mapped[Optional[str]] = mapped_column(String(36), ForeignKey("family_files.id"), index=True, nullable=True)
 
     # Upload metadata
     uploaded_by: Mapped[str] = mapped_column(String(36))  # Court professional or user ID

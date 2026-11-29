@@ -1040,20 +1040,15 @@ export const messagesAPI = {
     content: string,
     options: { caseId?: string; familyFileId?: string }
   ): Promise<ARIAAnalysisResponse> {
-    const params = new URLSearchParams();
-    params.append('content', content);
-    if (options.caseId) {
-      params.append('case_id', options.caseId);
-    }
-    if (options.familyFileId) {
-      params.append('family_file_id', options.familyFileId);
-    }
-    return fetchAPI<ARIAAnalysisResponse>(
-      `/messages/analyze?${params.toString()}`,
-      {
-        method: 'POST',
-      }
-    );
+    // Draft text goes in the body, never the URL (URLs end up in logs).
+    return fetchAPI<ARIAAnalysisResponse>('/messages/analyze', {
+      method: 'POST',
+      body: JSON.stringify({
+        content,
+        case_id: options.caseId ?? null,
+        family_file_id: options.familyFileId ?? null,
+      }),
+    });
   },
 
   /**
@@ -3153,6 +3148,8 @@ export interface ObligationPaymentRequest {
   amount: number;
   payment_source: 'wallet' | 'card';
   payment_method_id?: string;
+  /** One key per payment attempt: retries and double clicks don't charge twice. */
+  idempotency_key?: string;
 }
 
 export interface ObligationPaymentResponse {
@@ -6384,6 +6381,10 @@ export interface KidComsSettings {
     whiteboard: boolean;
   };
   max_session_duration_minutes: number;
+  /** Daily minutes of KidSpace videos and books per child (null = no limit). */
+  media_daily_minutes?: number | null;
+  /** Movie/book ids hidden from this family's children. */
+  blocked_media_ids?: string[];
   max_daily_sessions: number;
   max_participants_per_session: number;
   require_parent_in_call: boolean;
@@ -6493,12 +6494,24 @@ export interface KidComsMessageList {
   has_more: boolean;
 }
 
+export interface SupervisionInfo {
+  session_id: string;
+  status: 'active' | 'paused' | 'ended';
+  consent_text: string;
+  rules: string[];
+  max_duration_minutes: number;
+  audio_chunk_seconds: number;
+  assurance: string;
+}
+
 export interface JoinSessionResponse {
   session_id: string;
   room_url: string;
   token: string;
   participant_name: string;
   participant_type: string;
+  /** Present only for a parent whose visits are supervised. */
+  supervision?: SupervisionInfo | null;
 }
 
 export interface ChildSessionCreate {
@@ -7047,6 +7060,14 @@ export const myCircleAPI = {
    */
   async listChildUsers(familyFileId: string): Promise<ChildUserList> {
     return fetchAPI<ChildUserList>(`/my-circle/child-users/family/${familyFileId}`);
+  },
+
+  /**
+   * One-time code to set up a child's tablet (valid 24h). The child enters it
+   * once on KidSpace; afterwards they sign in by tapping their picture + PIN.
+   */
+  async createDeviceSetupCode(childUserId: string): Promise<{ setup_code: string; expires_at: string; child_name: string }> {
+    return fetchAPI(`/my-circle/child-users/${childUserId}/device-setup`, { method: 'POST' });
   },
 
   /**

@@ -191,7 +191,7 @@ export default function GenerateReportPage() {
               </div>
             ) : (
               <Select value={familyFileId} onValueChange={setFamilyFileId}>
-                <SelectTrigger className="border-slate-200 focus:border-cg-sage focus:ring-cg-sage/20">
+                <SelectTrigger className="border-slate-200 focus:border-cg-sage focus:ring-cg-sage">
                   <SelectValue placeholder="Select a case..." />
                 </SelectTrigger>
                 <SelectContent>
@@ -209,7 +209,7 @@ export default function GenerateReportPage() {
           <div className="space-y-2">
             <Label className="text-sm font-medium text-slate-700">Report Type</Label>
             <Select value={reportType} onValueChange={setReportType}>
-              <SelectTrigger className="border-slate-200 focus:border-cg-sage focus:ring-cg-sage/20">
+              <SelectTrigger aria-label="Report Type" className="border-slate-200 focus:border-cg-sage focus:ring-cg-sage">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -226,7 +226,7 @@ export default function GenerateReportPage() {
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-1.5">
                 <label className="text-xs text-slate-500">Start</label>
-                <Input
+                <Input aria-label="Start"
                   type="date"
                   value={dateRangeStart}
                   onChange={(e) => setDateRangeStart(e.target.value)}
@@ -235,7 +235,7 @@ export default function GenerateReportPage() {
               </div>
               <div className="space-y-1.5">
                 <label className="text-xs text-slate-500">End</label>
-                <Input
+                <Input aria-label="End"
                   type="date"
                   value={dateRangeEnd}
                   onChange={(e) => setDateRangeEnd(e.target.value)}
@@ -250,7 +250,7 @@ export default function GenerateReportPage() {
 
           {/* Error */}
           {error && (
-            <div className="flex items-center gap-2 p-3 bg-red-50 border border-red-200 rounded-xl text-sm text-red-700">
+            <div role="alert" className="flex items-center gap-2 p-3 bg-red-50 border border-red-200 rounded-xl text-sm text-red-700">
               <AlertCircle className="h-4 w-4 shrink-0" />
               {error}
             </div>

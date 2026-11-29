@@ -442,7 +442,7 @@ export default function ParentChatViewPage({ params }: PageParams) {
 
             {/* Error Banner */}
             {error && (
-              <div className="bg-cg-error-subtle dark:bg-cg-error-deep/20 border border-cg-error-subtle dark:border-cg-error-dark rounded-xl p-3 mb-2 flex items-center gap-2">
+              <div role="alert" className="bg-cg-error-subtle dark:bg-cg-error-deep/20 border border-cg-error-subtle dark:border-cg-error-dark rounded-xl p-3 mb-2 flex items-center gap-2">
                 <AlertTriangle className="h-4 w-4 text-cg-error flex-shrink-0" />
                 <p className="text-sm text-cg-error-dark dark:text-[#FCA5A5] flex-1">{error}</p>
                 <button onClick={() => setError(null)} className="text-cg-error hover:text-cg-error-dark text-xs font-medium">

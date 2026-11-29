@@ -22,6 +22,14 @@ export default function robots(): MetadataRoute.Robots {
           '/clearfund/',
           '/kidcoms/',
           '/family-files/',
+          // Children's pages and family money must never be indexed. The
+          // public /kidspace marketing page stays crawlable.
+          '/my-circle/',
+          '/kids/',
+          '/kidspace/',
+          '/wallet/',
+          '/payments/',
+          '/cases/',
         ],
       },
     ],

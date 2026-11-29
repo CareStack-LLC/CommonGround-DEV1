@@ -584,6 +584,19 @@ async def update_child_user(
     return child_user
 
 
+# A 4-digit PIN has 10,000 combinations; lock the account after a few misses.
+CHILD_PIN_MAX_ATTEMPTS = 5
+CHILD_PIN_LOCKOUT = timedelta(minutes=15)
+
+
+class ChildPinLocked(Exception):
+    """Raised when a child account is temporarily locked after failed PINs."""
+
+    def __init__(self, until: datetime):
+        super().__init__(f"locked until {until.isoformat()}")
+        self.until = until
+
+
 async def authenticate_child_user(
     db: AsyncSession,
     family_file_id: str,
@@ -609,11 +622,23 @@ async def authenticate_child_user(
     if not child_user.pin_hash:
         return None
 
+    now = datetime.utcnow()
+    if child_user.pin_locked_until and child_user.pin_locked_until > now:
+        raise ChildPinLocked(child_user.pin_locked_until)
+
     if not verify_pin(pin, child_user.pin_hash):
+        attempts = (child_user.failed_pin_attempts or 0) + 1
+        child_user.failed_pin_attempts = attempts
+        if attempts >= CHILD_PIN_MAX_ATTEMPTS:
+            child_user.pin_locked_until = now + CHILD_PIN_LOCKOUT
+            child_user.failed_pin_attempts = 0
+        await db.commit()  # persist the failure even though login fails
         return None
 
-    # Update last login
-    child_user.last_login = datetime.utcnow()
+    # Success: clear the counter and update last login
+    child_user.failed_pin_attempts = 0
+    child_user.pin_locked_until = None
+    child_user.last_login = now
     await db.flush()
 
     return child_user
@@ -906,7 +931,7 @@ async def get_child_contacts(
             contacts.append({
                 "contact_id": family.parent_a_id,
                 "contact_type": "parent_a",
-                "display_name": family.parent_a.first_name or "Mom",
+                "display_name": family.parent_a.first_name or "Parent",
                 "room_number": 1,
                 "can_video_call": True,
                 "can_voice_call": True,
@@ -919,7 +944,7 @@ async def get_child_contacts(
             contacts.append({
                 "contact_id": family.parent_b_id,
                 "contact_type": "parent_b",
-                "display_name": family.parent_b.first_name or "Dad",
+                "display_name": family.parent_b.first_name or "Parent",
                 "room_number": 2,
                 "can_video_call": True,
                 "can_voice_call": True,

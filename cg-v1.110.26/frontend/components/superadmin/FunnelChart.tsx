@@ -55,7 +55,7 @@ export function FunnelChart({ stages, title = 'Conversion Funnel', tooltip }: Fu
                   )}
                 </div>
               </div>
-              <div className="h-6 bg-foreground rounded-lg overflow-hidden relative">
+              <div className="h-6 bg-foreground rounded-lg overflow-hidden relative surface-dark">
                 <div
                   className={`h-full rounded-lg ${colorClass} transition-all duration-700 ease-out`}
                   style={{ width: `${Math.max(pct, 2)}%` }}

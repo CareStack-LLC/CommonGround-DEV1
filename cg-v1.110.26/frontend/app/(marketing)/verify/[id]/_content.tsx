@@ -119,7 +119,7 @@ export function VerifyResultContent() {
               </div>
               <h1
                 className="text-3xl font-serif text-foreground mb-3"
-                style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}
+                style={{ fontFamily: 'var(--font-serif)' }}
               >
                 Not Verified
               </h1>
@@ -140,7 +140,7 @@ export function VerifyResultContent() {
                 </div>
                 <h1
                   className="text-3xl font-serif text-foreground mb-2"
-                  style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}
+                  style={{ fontFamily: 'var(--font-serif)' }}
                 >
                   Verified
                 </h1>

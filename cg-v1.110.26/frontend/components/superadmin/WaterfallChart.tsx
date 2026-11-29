@@ -63,7 +63,7 @@ export function WaterfallChart({ items, title = 'MRR Movement', tooltip }: Water
               </div>
 
               {/* Tooltip */}
-              <div className="absolute -top-10 left-1/2 -translate-x-1/2 bg-foreground text-white text-[10px] px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-10 shadow-lg">
+              <div className="absolute -top-10 left-1/2 -translate-x-1/2 bg-foreground text-white text-[10px] px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-10 shadow-lg surface-dark">
                 {item.label}: {formatCurrency(item.value)}
               </div>
             </div>

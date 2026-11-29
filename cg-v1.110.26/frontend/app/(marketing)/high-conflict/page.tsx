@@ -5,170 +5,192 @@ import {
   Shield,
   FileText,
   MessageSquare,
-  Brain,
   Scale,
   Eye,
   Lock,
   ArrowRight,
   Check,
   Heart,
-  Clock,
-  BarChart3,
-  Download,
+  Calendar,
+  MapPin,
+  Video,
   Gavel,
+  Phone,
 } from 'lucide-react';
 import { FaqJsonLd } from '@/components/marketing';
 
 export const metadata: Metadata = {
-  title: 'When Communication Is Difficult | Co-Parenting Support | CommonGround',
-  description: 'Co-parenting tools designed for families who need extra structure. Document everything, communicate clearly, and keep your children protected with court-ready records.',
+  title: 'When co-parenting doesn’t feel safe | CommonGround',
+  description:
+    'Handoffs without a word, messages reviewed before they send, threats blocked, and a record no one can delete. Join early access, free.',
   keywords: 'co-parenting support, custody documentation app, parallel parenting app, structured co-parenting, custody records, co-parenting tools',
 };
 
 /**
- * Structured Co-Parenting Landing Page
+ * High-conflict / safety landing page
  *
- * For parents who need extra structure and documentation support.
- * Child-focused, calm tone per brand voice guidelines.
+ * Readers may be in high-conflict or domestic-violence situations.
+ * Calm, plain, no fear-mongering. Lead with less contact and the record.
  */
+
+const PRIMARY_CTA = { label: 'Get early access', href: '/early-access' };
+const RISK_REVERSAL = ['Free to join', 'No card', '30% off paid plans for 3 years'];
+
+const signsYouCouldBenefit = [
+  'Your stomach drops when your phone lights up',
+  'Handoffs are the hardest part of your week',
+  'Plans change at the last minute, and it lands on you',
+  'Your words get twisted or quoted out of context',
+  'You’ve been told to “keep records” but don’t know how',
+  'You’d rather not see or talk to the other parent at all',
+  'You want your kids kept out of the middle',
+  'You may need a clear record for court',
+];
+
+const story = [
+  { time: '11:47 PM', tone: 'before', text: 'A message arrives late. Three long paragraphs. By the third line, your hands are shaking.' },
+  { time: 'Until now', tone: 'before', text: 'You know the pattern: react, regret, then see your reply quoted later without the context.' },
+  { time: 'This time', tone: 'turn', text: 'You write your reply in CommonGround. ARIA suggests a calmer version that sticks to the one fact that matters: pickup time.' },
+  { time: 'The same night', tone: 'after', text: 'Two calm sentences, timestamped and saved. You put the phone down and sleep.' },
+  { time: 'If it ever goes to court', tone: 'after', kicker: true, text: 'The record is already there. You don’t have to retell it.' },
+];
 
 const protectionFeatures = [
   {
+    icon: MapPin,
+    title: 'Handoffs with zero contact',
+    description: 'Check in with one tap at the handoff spot. GPS check-in logs the time and place. A check-in without location is marked unverified.',
+  },
+  {
     icon: MessageSquare,
-    title: 'ARIA Communication Support',
-    description: 'ARIA reviews each message and rewrites the heat out before it sends, keeping the conversation about your children.',
+    title: 'Messages reviewed before they send',
+    description: 'ARIA suggests calmer wording before you send. Messages with threats can’t be sent.',
   },
   {
     icon: FileText,
-    title: 'Complete Documentation',
-    description: 'Every message, schedule change, exchange, and agreement is timestamped and securely stored — automatically.',
+    title: 'Nothing can be deleted',
+    description: 'Every message is timestamped and kept, with read receipts. Neither parent can quietly change or remove it.',
+  },
+  {
+    icon: Calendar,
+    title: 'A schedule that follows the order',
+    description: 'Import your court order as a PDF or photo. Handoffs, holidays and reminders follow, so there’s less to discuss.',
+  },
+  {
+    icon: Video,
+    title: 'Supervised calls when required',
+    description: 'When a court or both parents require it, KidSpace calls can be AI-supervised: a private warning, a pause, then the call ends, with a report.',
   },
   {
     icon: Scale,
     title: 'Court-ready exports',
-    description: 'Export a complete documentation package with SHA-256 verification that attorneys and courts can trust.',
-  },
-  {
-    icon: Eye,
-    title: 'Pattern Tracking',
-    description: 'Track scheduling patterns, response times, and agreement compliance to maintain clear, objective records.',
-  },
-  {
-    icon: BarChart3,
-    title: 'Compliance Metrics',
-    description: 'Objective data on schedule adherence and communication responsiveness. Clear facts, not assumptions.',
-  },
-  {
-    icon: Lock,
-    title: 'Tamper-Proof Records',
-    description: 'SHA-256 hash verification ensures records cannot be altered. Every entry is cryptographically sealed.',
+    description: 'Export your record as a court-ready file with a SHA-256 integrity check, ready to share with your attorney.',
   },
 ];
 
-const structuredParentingFeatures = [
+const parallelParentingPoints = [
   {
-    title: 'Clear Boundaries',
-    description: 'Set communication windows, topic guidelines, and response timeframes that work for your family.',
+    title: 'Less to negotiate',
+    description: 'The schedule comes from your order or agreement, so there are fewer things to talk about.',
   },
   {
-    title: 'Minimal Direct Contact',
-    description: 'ARIA handles the coordination and Silent Handoff runs zero-contact exchanges, so you focus on your children, not the interactions.',
+    title: 'No face-to-face handoffs',
+    description: 'A one-tap GPS check-in replaces the conversation at the curb.',
   },
   {
-    title: 'Automatic Record Keeping',
-    description: 'Everything is documented automatically. Focus on being present for your kids.',
-  },
-  {
-    title: 'Constructive Communication',
-    description: 'Your thoughtful communication efforts are tracked. Build a record of good faith cooperation.',
+    title: 'Kids kept out of the middle',
+    description: 'Your children call each parent in KidSpace, so they don’t have to carry messages between homes.',
   },
 ];
 
-const signsYouCouldBenefit = [
-  'Communication with your co-parent often feels stressful',
-  'You want clear records of all parenting decisions',
-  'Schedule changes sometimes cause confusion or frustration',
-  'You want to ensure your children have consistent routines',
-  'Important information about your children sometimes gets lost',
-  'You want structure and clarity in your co-parenting relationship',
-  'You need documentation for legal proceedings',
-  'You want to focus more on your children and less on coordination',
+const howItWorksSteps = [
+  {
+    title: 'Add your order or agreement',
+    description: 'Upload a PDF or photo of your court order, or build an agreement step by step.',
+  },
+  {
+    title: 'Start alone, or invite the other parent',
+    description: 'You can set up your schedule and records on your own, and invite the other parent later.',
+  },
+  {
+    title: 'Let the record build itself',
+    description: 'Messages, handoffs and payments are timestamped and kept as you go.',
+  },
 ];
 
 const courtExportFeatures = [
   {
-    title: 'Communication Logs',
-    description: 'Complete message history with timestamps, ARIA suggestions, and response times.',
+    title: 'Message history',
+    description: 'Every message with its timestamp and read receipt.',
   },
   {
-    title: 'Schedule Compliance',
-    description: 'Visual timeline of all exchanges, modifications, and adherence to agreements.',
+    title: 'Handoff log',
+    description: 'Each check-in with its time, and its location when GPS confirmed it. Unverified check-ins are labeled.',
   },
   {
-    title: 'Cooperation Metrics',
-    description: 'Objective measures of each parent\'s communication responsiveness and cooperation.',
+    title: 'Custody tracker',
+    description: 'Planned overnights next to actual ones, straight from your schedule.',
   },
   {
-    title: 'Pattern Analysis',
-    description: 'AI-identified patterns in communication and scheduling over time.',
+    title: 'Expenses and payments',
+    description: 'Shared costs, approvals, payments and receipts in one place.',
   },
   {
-    title: 'Documentation Package',
-    description: 'Court-formatted PDF with hash verification, ready for legal proceedings.',
+    title: 'Integrity check',
+    description: 'Each export carries a SHA-256 hash, so anyone can confirm the file hasn’t changed.',
   },
   {
-    title: 'Professional Access',
-    description: 'Share read-only access with attorneys, GALs, therapists, or custody evaluators.',
+    title: 'Attorney access',
+    description: 'Give your attorney or mediator access to your records, with consent.',
   },
 ];
 
-const testimonials = [
+const safetyPoints = [
   {
-    quote: "CommonGround gave me peace of mind. I have clear records of every interaction, and my attorney said the documentation was exactly what we needed.",
-    context: "Parent using CommonGround for 14 months",
+    icon: Lock,
+    title: 'Encrypted',
+    description: 'Your messages and records are encrypted in transit and at rest.',
   },
   {
-    quote: "ARIA helped me communicate more clearly. My kids noticed the difference — they said things feel calmer now.",
-    context: "Parent in California",
+    icon: Shield,
+    title: 'Never sold',
+    description: 'Your data is never sold to anyone, for any reason.',
   },
   {
-    quote: "The structure changed everything for our family. The kids know what to expect, and we spend less time coordinating and more time being parents.",
-    context: "Parent in Texas",
+    icon: Eye,
+    title: 'You choose who sees it',
+    description: 'Professionals such as an attorney or mediator see your records only with consent.',
   },
-];
-
-const story = [
-  { time: '11:47 PM', tone: 'before', text: 'The message arrives late. Three paragraphs, engineered to land. By the third line Renee’s hands are shaking.' },
-  { time: 'For two years', tone: 'before', text: 'She knew the pattern: react, regret, get baited into a reply that would show up in court out of context. She had lived it over and over.' },
-  { time: 'This time', tone: 'turn', text: 'ARIA caught it first — flagged the manipulation, narrowed her reply to the one logistical fact that mattered, and saved every word, timestamped.' },
-  { time: 'The same night', tone: 'after', text: 'The message built to provoke her got a calm, two-sentence answer about pickup time. Documented. Done. She put the phone down and actually slept.' },
-  { time: 'When it counted', tone: 'after', kicker: true, text: 'In court, the record spoke for itself. Renee didn’t have to.' },
 ];
 
 const faqs = [
   {
     question: 'How is this different from just texting?',
-    answer: 'Text messages can be deleted, screenshots can be questioned, and context is easily lost. CommonGround creates tamper-proof records with timestamps, read receipts, response times, and hash verification that courts can trust. Every message is permanently logged.',
+    answer: 'Texts can be deleted and screenshots questioned. Here, messages can’t be deleted, each one is timestamped with a read receipt, and exports carry a SHA-256 integrity check.',
   },
   {
-    question: 'What if my co-parent doesn\'t want to use the app?',
-    answer: 'You can still use CommonGround for one-sided documentation. Your messages are logged even if they respond via text. Many courts now recommend parenting apps for structured communication. Your attorney can request it be included in your parenting plan.',
+    question: 'What if the other parent won’t use it?',
+    answer: 'You can start alone. Add your order, set up the schedule and keep your own records, then invite the other parent when you’re ready.',
   },
   {
-    question: 'Can my co-parent see that ARIA suggested changes?',
-    answer: 'They only see the final message you send. They cannot see your original draft or that you used ARIA. Your constructive communication efforts are tracked in your cooperation metrics.',
+    question: 'Is it private?',
+    answer: 'Yes. Your data is encrypted in transit and at rest, and it is never sold. Professionals such as your attorney see your records only with consent.',
   },
   {
-    question: 'Will this help in court?',
-    answer: 'CommonGround documentation has been used successfully in custody proceedings. The objective nature of the data — timestamps, GPS verification, compliance metrics — provides the clear records courts need. Several family law attorneys now recommend it to clients.',
+    question: 'Can I use it in court?',
+    answer: 'You can export a court-ready file with a SHA-256 integrity check. What a court accepts is up to the court, so ask your attorney.',
   },
   {
-    question: 'What about emergency situations?',
-    answer: 'CommonGround is for regular co-parenting communication, not emergencies. For emergencies involving child safety, always call 911 first. However, all follow-up communication should still go through the app for documentation purposes.',
+    question: 'Does AI supervision replace a supervised-visit provider?',
+    answer: 'No. If a court orders supervision, follow that order. AI-supervised calls are an option when a court or both parents require it: a private warning, then a pause, then the call ends, with a report.',
+  },
+  {
+    question: 'What about emergencies?',
+    answer: 'CommonGround isn’t for emergencies. If you or your children are in danger, call 911. In the US, the National Domestic Violence Hotline is 1-800-799-7233, open 24 hours a day.',
   },
   {
     question: 'How long are records kept?',
-    answer: 'All records are kept indefinitely on paid plans. Free tier users have 90-day message history, but you can upgrade at any time to access complete archives. We recommend maintaining your account through the duration of any ongoing custody case.',
+    answer: 'Records are kept while your account is open. If you cancel, you keep read-only access for 90 days so you can export everything.',
   },
 ];
 
@@ -190,36 +212,35 @@ export default function HighConflictPage() {
               <div className="inline-flex items-center gap-2 px-4 py-2 bg-cg-amber/10 rounded-full mb-6">
                 <Shield className="w-4 h-4 text-cg-amber" />
                 <span className="text-sm font-medium text-cg-amber">
-                  Built for high-conflict situations
+                  When co-parenting doesn&apos;t feel safe
                 </span>
               </div>
               <h1 className="text-4xl sm:text-5xl lg:text-[3.4rem] font-serif text-foreground mb-6 leading-[1.1]">
-                When every exchange feels like a battle,{' '}
-                <span className="text-cg-sage">put the facts on your side.</span>
+                When every message puts you on edge,{' '}
+                <span className="text-cg-sage">you can step back.</span>
               </h1>
               <p className="text-lg text-muted-foreground mb-8 max-w-xl mx-auto lg:mx-0 leading-relaxed">
-                You shouldn&apos;t have to brace for every message and handoff. ARIA strips
-                the heat out of communication, Silent Handoff keeps contact at zero with
-                GPS-verified exchanges, and every message is timestamped and SHA-256 sealed
-                &mdash; so your kids stay protected and the record speaks for itself.
+                Handoffs can happen without a word, using a one-tap GPS check-in. Every
+                message is reviewed before it sends, threats are blocked, and nothing can
+                be deleted.
               </p>
               <div className="flex flex-col sm:flex-row gap-4 justify-center lg:justify-start">
                 <Link
-                  href="/early-access"
+                  href={PRIMARY_CTA.href}
                   className="inline-flex items-center justify-center gap-2 bg-cg-sage text-white font-medium px-8 py-4 rounded-full text-lg transition-all duration-300 hover:bg-cg-sage-light hover:shadow-xl hover:-translate-y-1"
                 >
-                  Get court-ready free
+                  {PRIMARY_CTA.label}
                   <ArrowRight className="w-5 h-5" />
                 </Link>
                 <Link
                   href="#how-it-works"
                   className="inline-flex items-center justify-center gap-2 border-2 border-cg-sage text-cg-sage font-medium px-8 py-4 rounded-full text-lg transition-all hover:bg-cg-sage hover:text-white"
                 >
-                  See how the documentation works
+                  See how it protects you
                 </Link>
               </div>
               <div className="mt-6 flex flex-wrap items-center justify-center lg:justify-start gap-x-5 gap-y-2 text-sm text-muted-foreground">
-                {['Court-ready records', 'Time-stamped & tamper-evident', 'Zero-contact handoffs', 'Free forever tier'].map((t) => (
+                {RISK_REVERSAL.map((t) => (
                   <span key={t} className="flex items-center gap-1.5">
                     <Check className="w-4 h-4 text-cg-sage" />
                     {t}
@@ -231,7 +252,7 @@ export default function HighConflictPage() {
             <div className="relative mx-auto w-full max-w-xl lg:max-w-none">
               <Image
                 src="/images/blog/blog_highconflict.jpg"
-                alt="A calm, strong parent holding their child close at home, feeling protected"
+                alt="A calm parent holding their child close at home"
                 width={1000}
                 height={667}
                 priority
@@ -242,15 +263,15 @@ export default function HighConflictPage() {
         </div>
       </section>
 
-      {/* Signs You Could Benefit */}
+      {/* Problem — does this sound familiar */}
       <section className="py-16 bg-cg-amber-subtle border-y border-cg-amber/20">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-10">
             <h2 className="text-2xl font-serif text-foreground mb-2">
-              Could your family benefit from more structure?
+              Does any of this sound familiar?
             </h2>
             <p className="text-muted-foreground">
-              Many families find that clear structure and documentation brings peace.
+              You&apos;re not overreacting. Each of these has a quieter way through.
             </p>
           </div>
           <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 max-w-5xl mx-auto">
@@ -265,20 +286,19 @@ export default function HighConflictPage() {
       </section>
 
       {/* ═══════════════════════════════════════════════════
-          STORY — A short narrative that captivates
+          STORY — the reader's own night, before and after
       ═══════════════════════════════════════════════════ */}
       <section className="relative overflow-hidden py-20 lg:py-28 bg-gradient-to-b from-background to-white">
         <div className="max-w-3xl mx-auto px-6">
           <div className="text-center mb-16">
             <p className="font-medium mb-3 tracking-wide uppercase text-sm" style={{ color: 'var(--cg-error)' }}>
-              A day in the life
+              What it can look like
             </p>
             <h2
               className="text-3xl sm:text-4xl lg:text-[2.75rem] text-foreground leading-[1.15]"
-              style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+              style={{ fontFamily: 'var(--font-serif)' }}
             >
-              The message that
-              <br className="hidden sm:block" /> didn’t ruin her week
+              The message that doesn&apos;t ruin your week
             </h2>
           </div>
           <div className="relative">
@@ -310,7 +330,7 @@ export default function HighConflictPage() {
                     {beat.kicker ? (
                       <p
                         className="text-xl sm:text-2xl text-foreground leading-relaxed"
-                        style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+                        style={{ fontFamily: 'var(--font-serif)' }}
                       >
                         {beat.text}
                       </p>
@@ -323,21 +343,21 @@ export default function HighConflictPage() {
             </div>
           </div>
           <p className="text-center text-gray-600 text-lg mt-16 max-w-2xl mx-auto">
-            High-conflict doesn’t end because you want it to. It loses its grip when
-            every message is calm, logged, and out of your head. Here’s what does that.
+            You can&apos;t control what the other parent sends. You can control how
+            much of it reaches you, and what&apos;s on the record.
           </p>
         </div>
       </section>
 
-      {/* Protection Features */}
-      <section id="how-it-works" className="py-20">
+      {/* Relief — what does the work */}
+      <section id="how-it-works" className="py-20 scroll-mt-20">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-16">
             <h2 className="text-3xl sm:text-4xl font-serif text-foreground mb-4">
-              Tools that protect your family
+              Less contact, calmer messages, a record that holds
             </h2>
             <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
-              Every feature designed to bring clarity, structure, and peace to your co-parenting.
+              Each tool takes one hard moment out of your week.
             </p>
           </div>
 
@@ -358,33 +378,39 @@ export default function HighConflictPage() {
               );
             })}
           </div>
+
+          {/* Mid-page CTA */}
+          <div className="mt-14 flex flex-col items-center gap-4 text-center">
+            <Link
+              href={PRIMARY_CTA.href}
+              className="inline-flex items-center justify-center gap-2 bg-cg-sage text-white font-medium px-8 py-4 rounded-full text-lg transition-all duration-300 hover:bg-cg-sage-light hover:shadow-xl hover:-translate-y-1"
+            >
+              {PRIMARY_CTA.label}
+              <ArrowRight className="w-5 h-5" />
+            </Link>
+            <p className="text-sm text-muted-foreground">{RISK_REVERSAL.join(' · ')}</p>
+          </div>
         </div>
       </section>
 
-      {/* Structured Parenting */}
+      {/* Parallel parenting + how it works in 3 steps */}
       <section className="py-20 bg-card">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid lg:grid-cols-2 gap-12 items-center">
             <div>
               <div className="inline-flex items-center gap-2 px-4 py-2 bg-cg-sage-subtle rounded-full mb-6">
-                <Brain className="w-4 h-4 text-cg-sage" />
-                <span className="text-sm font-medium text-cg-sage">Structured Co-Parenting</span>
+                <Shield className="w-4 h-4 text-cg-sage" />
+                <span className="text-sm font-medium text-cg-sage">Parallel parenting</span>
               </div>
               <h2 className="text-3xl sm:text-4xl font-serif text-foreground mb-6">
-                Clear boundaries, calmer families
+                You don&apos;t have to talk to co-parent
               </h2>
-              <p className="text-lg text-muted-foreground mb-6">
-                When direct communication is challenging, structured co-parenting
-                lets you focus on raising your children effectively while maintaining
-                healthy boundaries.
-              </p>
-              <p className="text-muted-foreground mb-8">
-                CommonGround provides the structure: clear boundaries,
-                automatic documentation, and communication support that keeps
-                the focus on your children.
+              <p className="text-lg text-muted-foreground mb-8">
+                Parallel parenting means each of you parents on your own time, with
+                little direct contact. CommonGround gives that a structure.
               </p>
               <div className="space-y-4">
-                {structuredParentingFeatures.map((feature) => (
+                {parallelParentingPoints.map((feature) => (
                   <div key={feature.title} className="flex items-start gap-3">
                     <div className="w-5 h-5 rounded-full bg-cg-sage-subtle flex items-center justify-center mt-0.5">
                       <Check className="w-3 h-3 text-cg-sage" />
@@ -398,52 +424,38 @@ export default function HighConflictPage() {
               </div>
             </div>
             <div className="bg-background rounded-2xl p-8 border border-border">
-              <h3 className="font-serif text-foreground mb-6 flex items-center gap-2">
-                <Clock className="w-5 h-5 text-muted-foreground" />
-                Response Time Tracking
-              </h3>
-              <div className="space-y-4">
-                <div className="p-4 bg-muted/30 rounded-lg">
-                  <div className="flex justify-between items-center mb-2">
-                    <span className="text-sm text-muted-foreground">Your average response</span>
-                    <span className="font-semibold text-cg-sage">2.3 hours</span>
-                  </div>
-                  <div className="h-2 bg-muted rounded-full">
-                    <div className="h-2 bg-cg-sage rounded-full" style={{ width: '85%' }} />
-                  </div>
-                </div>
-                <div className="p-4 bg-muted/30 rounded-lg">
-                  <div className="flex justify-between items-center mb-2">
-                    <span className="text-sm text-muted-foreground">Co-parent average response</span>
-                    <span className="font-semibold text-cg-amber">18.7 hours</span>
-                  </div>
-                  <div className="h-2 bg-muted rounded-full">
-                    <div className="h-2 bg-cg-amber rounded-full" style={{ width: '22%' }} />
-                  </div>
-                </div>
-                <p className="text-xs text-muted-foreground">
-                  Response times are tracked automatically and available in documentation exports.
-                </p>
-              </div>
+              <h3 className="font-serif text-foreground mb-6">How it works</h3>
+              <ol className="space-y-5">
+                {howItWorksSteps.map((step, i) => (
+                  <li key={step.title} className="flex items-start gap-4">
+                    <span className="flex-shrink-0 w-8 h-8 rounded-full bg-cg-sage-subtle text-cg-sage font-semibold flex items-center justify-center">
+                      {i + 1}
+                    </span>
+                    <div>
+                      <p className="font-medium text-foreground">{step.title}</p>
+                      <p className="text-sm text-muted-foreground">{step.description}</p>
+                    </div>
+                  </li>
+                ))}
+              </ol>
             </div>
           </div>
         </div>
       </section>
 
-      {/* Court Export Features */}
+      {/* Court export features */}
       <section className="py-20">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-16">
             <div className="inline-flex items-center gap-2 px-4 py-2 bg-cg-amber/10 rounded-full mb-6">
               <Gavel className="w-4 h-4 text-cg-amber" />
-              <span className="text-sm font-medium text-cg-amber">Court-Ready</span>
+              <span className="text-sm font-medium text-cg-amber">Court-ready</span>
             </div>
             <h2 className="text-3xl sm:text-4xl font-serif text-foreground mb-4">
-              Documentation you can trust
+              When you need to show what happened
             </h2>
             <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
-              When you need clear records, CommonGround exports provide
-              the documentation that courts and attorneys rely on.
+              The record builds as you go. When you need it, export it in one file.
             </p>
           </div>
 
@@ -458,39 +470,44 @@ export default function HighConflictPage() {
 
           <div className="mt-12 text-center">
             <Link
-              href="/features"
+              href="/pricing"
               className="inline-flex items-center gap-2 text-cg-sage font-medium hover:underline"
             >
-              <Download className="w-4 h-4" />
-              See a sample documentation export
+              See which plans include court-ready exports
+              <ArrowRight className="w-4 h-4" />
             </Link>
           </div>
         </div>
       </section>
 
-      {/* Testimonials */}
+      {/* Trust — safety and privacy */}
       <section className="py-20 bg-card">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-16">
             <h2 className="text-3xl sm:text-4xl font-serif text-foreground mb-4">
-              Families finding peace
+              Your information stays yours
             </h2>
             <p className="text-lg text-muted-foreground">
-              Structure and clarity changed their co-parenting experience.
+              What you share here is protected, and you decide who else sees it.
             </p>
           </div>
 
           <div className="grid md:grid-cols-3 gap-8">
-            {testimonials.map((testimonial, index) => (
-              <div
-                key={index}
-                className="bg-background rounded-xl p-6 border border-border/50"
-              >
-                <div className="text-cg-sage text-4xl font-serif mb-4">&ldquo;</div>
-                <p className="text-foreground mb-6">{testimonial.quote}</p>
-                <div className="text-sm text-muted-foreground">{testimonial.context}</div>
-              </div>
-            ))}
+            {safetyPoints.map((point) => {
+              const Icon = point.icon;
+              return (
+                <div
+                  key={point.title}
+                  className="bg-background rounded-xl p-6 border border-border/50"
+                >
+                  <div className="w-12 h-12 bg-cg-sage-subtle rounded-xl flex items-center justify-center mb-4">
+                    <Icon className="w-6 h-6 text-cg-sage" />
+                  </div>
+                  <h3 className="font-serif text-foreground mb-2">{point.title}</h3>
+                  <p className="text-sm text-muted-foreground">{point.description}</p>
+                </div>
+              );
+            })}
           </div>
         </div>
       </section>
@@ -500,7 +517,7 @@ export default function HighConflictPage() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-12">
             <h2 className="text-3xl font-serif text-foreground mb-4">
-              Common Questions
+              Questions you might have
             </h2>
           </div>
 
@@ -530,21 +547,25 @@ export default function HighConflictPage() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
           <Heart className="w-12 h-12 text-cg-sage mx-auto mb-6" />
           <h2 className="text-3xl sm:text-4xl font-serif text-foreground mb-6">
-            Your children deserve calm.
+            You can step back. <span className="text-cg-sage">The record stays.</span>
           </h2>
           <p className="text-lg text-muted-foreground mb-10 max-w-xl mx-auto">
-            Let ARIA calm the messages, Silent Handoff handle the exchanges, and every
-            record stay court-ready &mdash; so you can be present for your kids again.
+            Join early access for zero-contact handoffs, calmer messages and a record
+            no one can delete.
           </p>
           <Link
-            href="/early-access"
+            href={PRIMARY_CTA.href}
             className="inline-flex items-center justify-center gap-2 bg-cg-sage text-white font-medium px-8 py-4 rounded-full text-lg transition-all duration-300 hover:bg-cg-sage-light hover:shadow-xl hover:-translate-y-1"
           >
-            Get court-ready free
+            {PRIMARY_CTA.label}
             <ArrowRight className="w-5 h-5" />
           </Link>
           <p className="text-sm text-muted-foreground mt-4">
-            No credit card required. Start in minutes.
+            {RISK_REVERSAL.join(' · ')}
+          </p>
+          <p className="mt-8 inline-flex items-center justify-center gap-2 text-sm text-muted-foreground">
+            <Phone className="w-4 h-4 text-cg-sage flex-shrink-0" />
+            In danger right now? Call 911. National Domestic Violence Hotline: 1-800-799-7233.
           </p>
         </div>
       </section>

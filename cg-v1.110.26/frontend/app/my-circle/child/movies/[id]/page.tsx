@@ -6,6 +6,9 @@ import dynamic from 'next/dynamic';
 import { ArrowLeft, Play, Pause, Volume2, VolumeX, Maximize } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { OriginalsBadge } from '@/components/kidcoms/originals-badge';
+import { kidspaceFetch } from '@/lib/kidspace-fetch';
+import { useScreenTime } from '@/hooks/use-screen-time';
+import { TimesUp } from '@/components/kidcoms/times-up';
 
 // MuxPlayer ships its own media element (Web Components) — dynamic import
 // so it never runs at SSR time, and bundle stays off the critical path
@@ -13,7 +16,7 @@ import { OriginalsBadge } from '@/components/kidcoms/originals-badge';
 const MuxPlayer = dynamic(() => import('@mux/mux-player-react'), {
   ssr: false,
   loading: () => (
-    <div className="w-full h-full bg-black flex items-center justify-center text-white">
+    <div className="w-full h-full bg-black flex items-center justify-center text-white surface-dark">
       Loading player…
     </div>
   ),
@@ -50,6 +53,7 @@ export default function MoviePlayerPage() {
   const [userData, setUserData] = useState<ChildUserData | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isPlaying, setIsPlaying] = useState(false);
+  const screenTime = useScreenTime(isPlaying);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
   const [volume, setVolume] = useState(1);
@@ -72,7 +76,7 @@ export default function MoviePlayerPage() {
     // Fetch movie from API
     const fetchMovie = async () => {
       try {
-        const res = await fetch(`${API_BASE}/api/v1/kidspace/movies?limit=50`);
+        const res = await kidspaceFetch(`${API_BASE}/api/v1/kidspace/movies?limit=50`);
         if (res.ok) {
           const data = await res.json();
           const items = data.movies || data || [];
@@ -173,7 +177,7 @@ export default function MoviePlayerPage() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-black flex items-center justify-center">
+      <div className="min-h-screen bg-black flex items-center justify-center surface-dark">
         <div className="text-white text-lg">Loading...</div>
       </div>
     );
@@ -181,7 +185,7 @@ export default function MoviePlayerPage() {
 
   if (!video) {
     return (
-      <div className="min-h-screen bg-black flex items-center justify-center">
+      <div className="min-h-screen bg-black flex items-center justify-center surface-dark">
         <div className="text-center text-white">
           <h1 className="text-2xl font-bold mb-4">Video not found</h1>
           <button
@@ -196,7 +200,7 @@ export default function MoviePlayerPage() {
   }
 
   return (
-    <div className="min-h-screen bg-black">
+    <div className="min-h-screen bg-black surface-dark">
       {/* Header */}
       <div className="absolute top-0 left-0 right-0 z-20 bg-gradient-to-b from-black/80 to-transparent p-4">
         <div className="flex items-center gap-4">
@@ -209,17 +213,18 @@ export default function MoviePlayerPage() {
           </button>
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-2">
-              <h1 className="text-white text-lg font-bold truncate" style={{ fontFamily: 'Space Grotesk, sans-serif' }}>{video.title}</h1>
+              <h1 className="text-white text-lg font-bold truncate" style={{ fontFamily: 'var(--font-kid-heading)' }}>{video.title}</h1>
               <OriginalsBadge size="sm" />
             </div>
             {video.description && (
-              <p className="text-gray-300 text-xs truncate" style={{ fontFamily: 'Inter, sans-serif' }}>{video.description}</p>
+              <p className="text-gray-300 text-xs truncate" style={{ fontFamily: 'var(--font-kid-body)' }}>{video.description}</p>
             )}
           </div>
         </div>
       </div>
 
       {/* Video Player */}
+      {screenTime?.locked && <TimesUp />}
       <div className="relative h-screen flex items-center justify-center">
         {video.playbackProvider === 'mux' && video.muxPlaybackId ? (
           // Mux player handles HLS/adaptive bitrate, Safari iOS, analytics,
@@ -252,7 +257,10 @@ export default function MoviePlayerPage() {
               setCurrentTime(e.currentTarget.currentTime);
               setDuration(e.currentTarget.duration);
             }}
-            onPlay={() => setIsPlaying(true)}
+            onPlay={(e: any) => {
+              if (screenTime?.locked) { e?.target?.pause?.(); return; }
+              setIsPlaying(true);
+            }}
             onPause={() => setIsPlaying(false)}
             onEnded={() => setIsPlaying(false)}
           />

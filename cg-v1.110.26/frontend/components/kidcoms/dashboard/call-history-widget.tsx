@@ -41,7 +41,7 @@ export function CallHistoryWidget({ calls, onCallClick, className }: CallHistory
     <div className={cn('bg-card rounded-xl border border-border shadow-md overflow-hidden', className)}>
       {/* Header */}
       <div className="px-4 py-3 border-b border-border bg-muted">
-        <h3 className="font-bold text-foreground text-sm" style={{ fontFamily: 'Space Grotesk, sans-serif' }}>
+        <h3 className="font-bold text-foreground text-sm" style={{ fontFamily: 'var(--font-kid-heading)' }}>
           Recent Calls
         </h3>
       </div>
@@ -51,7 +51,7 @@ export function CallHistoryWidget({ calls, onCallClick, className }: CallHistory
         {calls.length === 0 ? (
           <div className="p-6 text-center">
             <Phone className="w-8 h-8 text-muted-foreground/40 mx-auto mb-2" />
-            <p className="text-sm text-muted-foreground" style={{ fontFamily: 'Inter, sans-serif' }}>
+            <p className="text-sm text-muted-foreground" style={{ fontFamily: 'var(--font-kid-body)' }}>
               No recent calls
             </p>
           </div>
@@ -77,12 +77,12 @@ export function CallHistoryWidget({ calls, onCallClick, className }: CallHistory
 
               {/* Info */}
               <div className="flex-1 min-w-0 text-left">
-                <div className="font-semibold text-foreground text-sm truncate" style={{ fontFamily: 'Space Grotesk, sans-serif' }}>
+                <div className="font-semibold text-foreground text-sm truncate" style={{ fontFamily: 'var(--font-kid-heading)' }}>
                   {call.contactName}
                 </div>
                 <div className="flex items-center gap-2 text-xs text-muted-foreground">
                   <Clock className="w-3 h-3" />
-                  <span style={{ fontFamily: 'Inter, sans-serif' }}>
+                  <span style={{ fontFamily: 'var(--font-kid-body)' }}>
                     {formatRelativeTime(call.timestamp)}
                   </span>
                 </div>
@@ -118,7 +118,7 @@ export function CallHistoryWidget({ calls, onCallClick, className }: CallHistory
           <button
             onClick={() => onCallClick?.('view_all')}
             className="text-sm font-medium text-teal-600 dark:text-teal-400 hover:text-teal-700 dark:hover:text-teal-300 transition-colors"
-            style={{ fontFamily: 'Inter, sans-serif' }}
+            style={{ fontFamily: 'var(--font-kid-body)' }}
           >
             View all calls ({calls.length})
           </button>

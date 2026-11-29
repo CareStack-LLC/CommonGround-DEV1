@@ -390,7 +390,7 @@ export default function CircleManagementPage() {
                       <label className="block text-sm font-medium text-foreground mb-1">
                         Name *
                       </label>
-                      <input
+                      <input aria-label="Name"
                         type="text"
                         value={formData.contact_name}
                         onChange={(e) =>
@@ -404,7 +404,7 @@ export default function CircleManagementPage() {
                       <label className="block text-sm font-medium text-foreground mb-1">
                         Relationship
                       </label>
-                      <select
+                      <select aria-label="Relationship"
                         value={formData.relationship_type}
                         onChange={(e) =>
                           setFormData((prev) => ({ ...prev, relationship_type: e.target.value }))
@@ -422,7 +422,7 @@ export default function CircleManagementPage() {
                       <label className="block text-sm font-medium text-foreground mb-1">
                         Email
                       </label>
-                      <input
+                      <input autoComplete="email" aria-label="Email"
                         type="email"
                         value={formData.contact_email}
                         onChange={(e) =>
@@ -435,7 +435,7 @@ export default function CircleManagementPage() {
                       <label className="block text-sm font-medium text-foreground mb-1">
                         Phone
                       </label>
-                      <input
+                      <input autoComplete="tel" aria-label="Phone"
                         type="tel"
                         value={formData.contact_phone}
                         onChange={(e) =>
@@ -449,7 +449,7 @@ export default function CircleManagementPage() {
                     <label className="block text-sm font-medium text-foreground mb-1">
                       Notes
                     </label>
-                    <textarea
+                    <textarea aria-label="Notes"
                       value={formData.notes}
                       onChange={(e) =>
                         setFormData((prev) => ({ ...prev, notes: e.target.value }))
@@ -799,7 +799,7 @@ function PermissionPanel({ contact, child, initialData, onSave, isSaving }: Perm
           <label className="block text-sm font-medium text-foreground mb-1">
             Start Time
           </label>
-          <input
+          <input aria-label="Start Time"
             type="time"
             value={formData.allowed_start_time}
             onChange={(e) => updateField('allowed_start_time', e.target.value)}
@@ -810,7 +810,7 @@ function PermissionPanel({ contact, child, initialData, onSave, isSaving }: Perm
           <label className="block text-sm font-medium text-foreground mb-1">
             End Time
           </label>
-          <input
+          <input aria-label="End Time"
             type="time"
             value={formData.allowed_end_time}
             onChange={(e) => updateField('allowed_end_time', e.target.value)}
@@ -821,7 +821,7 @@ function PermissionPanel({ contact, child, initialData, onSave, isSaving }: Perm
           <label className="block text-sm font-medium text-foreground mb-1">
             Max Duration (min)
           </label>
-          <input
+          <input aria-label="Max Duration (min)"
             type="number"
             min="5"
             max="180"

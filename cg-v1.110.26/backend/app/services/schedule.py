@@ -211,8 +211,10 @@ class ScheduleService:
                 detail="Event not found"
             )
 
-        # Verify access to case (event.case_id is always the effective case_id)
-        access = await check_case_or_family_file_access(self.db, event.case_id, user.id)
+        # Verify access via the family file when set (case_id is None for those)
+        access = await check_case_or_family_file_access(
+            self.db, event.family_file_id or event.case_id, user.id
+        )  # family-file events have case_id=None
         if not access.has_access:
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
@@ -271,7 +273,9 @@ class ScheduleService:
             )
 
         # Verify access to case
-        access = await check_case_or_family_file_access(self.db, event.case_id, user.id)
+        access = await check_case_or_family_file_access(
+            self.db, event.family_file_id or event.case_id, user.id
+        )  # family-file events have case_id=None
         if not access.has_access:
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
@@ -341,7 +345,9 @@ class ScheduleService:
             )
 
         # Verify access
-        access = await check_case_or_family_file_access(self.db, event.case_id, user.id)
+        access = await check_case_or_family_file_access(
+            self.db, event.family_file_id or event.case_id, user.id
+        )  # family-file events have case_id=None
         if not access.has_access:
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,

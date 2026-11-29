@@ -132,7 +132,7 @@ export function DrawingPad() {
           <div className="flex items-center justify-between flex-wrap gap-3">
             {/* Brush sizes */}
             <div className="flex items-center gap-2">
-              <span className="text-xs font-semibold" style={{ fontFamily: 'Inter, sans-serif', color: 'var(--portal-muted, #94A3B8)' }}>Brush:</span>
+              <span className="text-xs font-semibold" style={{ fontFamily: 'var(--font-kid-body)', color: 'var(--portal-muted, #94A3B8)' }}>Brush:</span>
               {BRUSH_SIZES.map((size) => (
                 <button
                   key={size.value}
@@ -202,7 +202,7 @@ export function DrawingPad() {
           {/* Current color indicator */}
           <div className="mt-3 flex items-center gap-2">
             <div className="w-5 h-5 rounded-full" style={{ backgroundColor: currentColor, border: '2px solid var(--portal-border, #475569)' }} />
-            <span className="text-xs" style={{ fontFamily: 'Inter, sans-serif', color: 'var(--portal-muted, #94A3B8)' }}>
+            <span className="text-xs" style={{ fontFamily: 'var(--font-kid-body)', color: 'var(--portal-muted, #94A3B8)' }}>
               Current color
             </span>
           </div>

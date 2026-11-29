@@ -20,9 +20,10 @@ import { PartnershipInquiryForm } from '@/components/marketing/partnership-inqui
 import { SectionTracker } from '@/components/marketing/analytics-tracker';
 
 export const metadata = {
-  title: 'Partner With Us | Bring CommonGround to Families You Serve',
+  title: 'Help families after they leave your program | CommonGround',
   description:
-    'Give the families you serve AI-powered co-parenting tools at zero cost. 25 free accounts, real-time outcomes dashboards, and grant-ready impact reports for your organization.',
+    "Give the parents you serve six months of CommonGround's Complete plan, free: 25 accounts, a co-branded page and an anonymized usage dashboard.",
+  alternates: { canonical: '/grant-partnership' },
 };
 
 export default function GrantPartnershipPage() {
@@ -47,17 +48,16 @@ export default function GrantPartnershipPage() {
 
           <h1
             className="text-4xl sm:text-5xl lg:text-[3.5rem] text-foreground mb-6 leading-[1.15]"
-            style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+            style={{ fontFamily: 'var(--font-serif)' }}
           >
-            The families you serve deserve{' '}
-            <span className="text-cg-sage">calmer co-parenting.</span>
+            The progress families make with you{' '}
+            <span className="text-cg-sage">shouldn&rsquo;t stop at your door.</span>
           </h1>
 
           <p className="text-lg md:text-xl text-gray-600 max-w-2xl mx-auto leading-relaxed mb-10">
-            You already do the hard work of supporting families through
-            separation, divorce, and custody. CommonGround gives them a tool
-            that keeps working long after they leave your office — at zero cost
-            to your organization.
+            Give the parents you serve a calmer way to message, keep the
+            schedule and split costs between sessions. It&rsquo;s free for
+            your organization.
           </p>
 
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
@@ -65,16 +65,19 @@ export default function GrantPartnershipPage() {
               href="#apply"
               className="inline-flex items-center justify-center gap-2 bg-cg-sage text-white font-medium px-8 py-4 rounded-full text-lg transition-all duration-200 hover:bg-cg-sage-dark hover:shadow-xl hover:-translate-y-0.5"
             >
-              Become a Partner
+              Become a partner
               <ArrowRight className="w-5 h-5" />
             </Link>
             <Link
               href="#how-it-works"
               className="inline-flex items-center justify-center gap-2 border-2 border-cg-sage text-cg-sage font-medium px-8 py-4 rounded-full text-lg transition-all duration-200 hover:bg-cg-sage hover:text-white"
             >
-              See How It Works
+              See how it works
             </Link>
           </div>
+          <p className="mt-5 text-sm text-gray-500">
+            Free for your organization &middot; 25 family accounts &middot; 6 months each
+          </p>
         </div>
       </section>
 
@@ -83,16 +86,16 @@ export default function GrantPartnershipPage() {
         <div className="max-w-5xl mx-auto">
           <div className="grid grid-cols-2 gap-6 rounded-2xl bg-white p-8 shadow-xl lg:grid-cols-4 border border-gray-100">
             {[
-              { value: '25', label: 'Free Accounts Per Partner' },
-              { value: '180', label: 'Days of Full Access' },
-              { value: '24/7', label: 'AI-Powered Support' },
-              { value: '$0', label: 'Cost to Your Organization' },
+              { value: '25', label: 'Free family accounts' },
+              { value: '180', label: 'Days of full access' },
+              { value: '24/7', label: 'Message coaching' },
+              { value: '$0', label: 'Cost to your organization' },
             ].map((stat) => (
               <div key={stat.label} className="text-center">
                 <div
                   className="mb-1 text-4xl font-bold text-cg-sage"
                   style={{
-                    fontFamily: "'DM Serif Display', Georgia, serif",
+                    fontFamily: 'var(--font-serif)',
                   }}
                 >
                   {stat.value}
@@ -112,16 +115,14 @@ export default function GrantPartnershipPage() {
           <div className="text-center mb-14">
             <h2
               className="text-3xl sm:text-4xl text-foreground mb-4"
-              style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+              style={{ fontFamily: 'var(--font-serif)' }}
             >
               You&rsquo;ve seen what happens{' '}
               <span className="text-cg-sage">after families leave</span>
             </h2>
             <p className="text-gray-600 max-w-2xl mx-auto text-lg leading-relaxed">
-              The families you work with make progress in your programs. But the
-              co-parenting conflict follows them home — hostile texts, missed
-              handoffs, children caught in the middle. CommonGround keeps the
-              progress going.
+              Families make progress in your program. Then the hostile texts,
+              missed handoffs and arguments about money start again at home.
             </p>
           </div>
 
@@ -129,17 +130,17 @@ export default function GrantPartnershipPage() {
             {[
               {
                 before: 'Families relapse into conflict after leaving your program',
-                after: 'ARIA coaches every message, keeping communication constructive 24/7',
+                after: 'ARIA reviews each message before it sends and suggests calmer wording, at any hour',
                 icon: BrainCircuit,
               },
               {
                 before: 'No way to measure long-term outcomes for grant reporting',
-                after: 'Real-time dashboard tracks engagement, communication quality, and retention',
+                after: 'An anonymized dashboard shows activations, active parents and ARIA activity',
                 icon: BarChart3,
               },
               {
                 before: 'Limited staff bandwidth to provide ongoing support',
-                after: 'AI handles the daily mediation — your team focuses on the families who need you most',
+                after: 'ARIA helps with everyday wording, so your team can focus on families who need you most',
                 icon: Users,
               },
             ].map((item) => {
@@ -171,14 +172,14 @@ export default function GrantPartnershipPage() {
           <div className="text-center mb-12">
             <h2
               className="text-3xl sm:text-4xl text-foreground mb-4"
-              style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+              style={{ fontFamily: 'var(--font-serif)' }}
             >
               Organizations already{' '}
               <span className="text-cg-sage">making it happen</span>
             </h2>
             <p className="text-gray-600 max-w-xl mx-auto">
-              Community partners across Southern California are bringing
-              CommonGround to the families they serve.
+              Our first community partner is already bringing CommonGround to
+              fathers in Los Angeles.
             </p>
           </div>
 
@@ -211,7 +212,7 @@ export default function GrantPartnershipPage() {
                   <h3
                     className="text-lg text-foreground mb-0.5"
                     style={{
-                      fontFamily: "'DM Serif Display', Georgia, serif",
+                      fontFamily: 'var(--font-serif)',
                     }}
                   >
                     {partner.name}
@@ -242,14 +243,13 @@ export default function GrantPartnershipPage() {
           <div className="text-center mb-14">
             <h2
               className="text-3xl sm:text-4xl text-foreground mb-4"
-              style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+              style={{ fontFamily: 'var(--font-serif)' }}
             >
               What your families{' '}
               <span className="text-cg-sage">get access to</span>
             </h2>
             <p className="text-gray-600 max-w-2xl mx-auto text-lg">
-              Every family receives our Complete tier — the same tools used by
-              attorneys, mediators, and court systems. Six months, fully funded.
+              Every family gets the Complete plan for six months, fully funded.
             </p>
           </div>
 
@@ -257,43 +257,43 @@ export default function GrantPartnershipPage() {
             {[
               {
                 icon: BrainCircuit,
-                title: 'ARIA AI Coaching',
-                desc: 'Every message gets real-time coaching to keep conversations constructive and child-focused',
+                title: 'ARIA message coaching',
+                desc: 'Reviews each message before it sends and suggests calmer, child-focused wording',
               },
               {
                 icon: Users,
-                title: 'Secure Messaging',
-                desc: 'Court-documented, threaded conversations that replace hostile texts',
+                title: 'Secure messaging',
+                desc: 'Timestamped messages that can\u2019t be deleted, in place of late-night texts',
               },
               {
                 icon: Calendar,
-                title: 'Custody Calendar',
-                desc: 'Shared schedules, exchange coordination, and GPS handoff verification',
+                title: 'Custody calendar',
+                desc: 'A shared schedule, handoff reminders and one-tap GPS check-in',
               },
               {
                 icon: DollarSign,
-                title: 'Expense Tracking',
-                desc: 'Split child-related costs with receipts, approvals, and zero-fee payments',
+                title: 'Shared expenses',
+                desc: 'Split child costs, approve new expenses, pay by card and keep receipts',
               },
               {
                 icon: FileText,
                 title: 'Agreement Builder',
-                desc: 'Digital parenting plans that both parents can build and approve together',
+                desc: 'A parenting plan both parents build and approve together',
               },
               {
                 icon: Shield,
-                title: 'Court-Ready Records',
-                desc: 'SHA-256 verified documentation accepted in all 50 states',
+                title: 'Court-ready records',
+                desc: 'Exports with a SHA-256 integrity check, if the family ever needs them',
               },
               {
                 icon: Heart,
                 title: 'KidSpace',
-                desc: 'Age-appropriate messaging that keeps children connected but out of adult conflict',
+                desc: 'Video calls, games, books and videos with each parent, with parent controls',
               },
               {
                 icon: BarChart3,
-                title: 'Analytics Dashboard',
-                desc: 'Track communication patterns, compliance, and conflict trends over time',
+                title: 'Custody tracker',
+                desc: 'Planned vs. actual overnights, recorded automatically',
               },
             ].map((item) => {
               const Icon = item.icon;
@@ -306,7 +306,7 @@ export default function GrantPartnershipPage() {
                     <h4
                       className="mb-1.5 text-lg font-semibold text-foreground"
                       style={{
-                        fontFamily: "'DM Serif Display', Georgia, serif",
+                        fontFamily: 'var(--font-serif)',
                       }}
                     >
                       {item.title}
@@ -323,11 +323,11 @@ export default function GrantPartnershipPage() {
           {/* Value callout */}
           <div className="mt-14 bg-gradient-to-r from-cg-amber to-cg-amber-dark rounded-2xl p-8 lg:p-10 text-center text-white shadow-lg">
             <p className="text-white/80 text-sm font-medium uppercase tracking-wider mb-2">
-              Total Partnership Value
+              Value to your families
             </p>
             <div
               className="text-5xl lg:text-6xl font-bold mb-3"
-              style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+              style={{ fontFamily: 'var(--font-serif)' }}
             >
               $5,249
             </div>
@@ -335,6 +335,13 @@ export default function GrantPartnershipPage() {
               Complete tier ($34.99/mo &times; 6 months) &times; 25 families —
               provided free to your organization.
             </p>
+            <Link
+              href="#apply"
+              className="mt-6 inline-flex items-center justify-center gap-2 bg-white text-foreground font-medium px-8 py-3 rounded-full transition-all duration-200 hover:shadow-lg hover:-translate-y-0.5"
+            >
+              Become a partner
+              <ArrowRight className="w-4 h-4" />
+            </Link>
           </div>
         </div>
       </section>
@@ -348,14 +355,14 @@ export default function GrantPartnershipPage() {
           <div className="text-center mb-14">
             <h2
               className="text-3xl sm:text-4xl text-foreground mb-4"
-              style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+              style={{ fontFamily: 'var(--font-serif)' }}
             >
               What your organization{' '}
               <span className="text-cg-sage">gets</span>
             </h2>
             <p className="text-gray-600 max-w-2xl mx-auto text-lg">
-              This isn&rsquo;t just a tool for families. It&rsquo;s
-              infrastructure for proving and scaling your impact.
+              Support for your families between sessions, and numbers you
+              can use in your reports.
             </p>
           </div>
 
@@ -363,33 +370,33 @@ export default function GrantPartnershipPage() {
             {[
               {
                 icon: Handshake,
-                title: 'Co-Branded Experience',
-                desc: 'Families access CommonGround through a custom landing page with your logo, colors, and mission. It feels like your program — because it is.',
+                title: 'Your own sign-up page',
+                desc: 'Families join through a landing page with your logo and mission, so it feels like part of your program.',
               },
               {
                 icon: BarChart3,
-                title: 'Grant-Ready Reports',
-                desc: 'One-click impact reports showing activation rates, communication improvement, retention, and satisfaction — the numbers funders want to see.',
+                title: 'Usage dashboard',
+                desc: 'Code activations, active parents, messages and ARIA suggestions, tracked for you.',
               },
               {
                 icon: TrendingUp,
-                title: 'Scalable Impact',
-                desc: 'Serve 10x more families without adding staff. Our AI handles the daily coaching while your team focuses on the work only humans can do.',
+                title: 'Free for your organization',
+                desc: 'The accounts are fully funded. Your organization pays nothing.',
               },
               {
                 icon: Star,
-                title: '24/7 Ongoing Support',
-                desc: 'Your families get help at 2am on a Sunday — when a hostile text comes in and there\u2019s nobody to call. ARIA is always there.',
+                title: 'Help at 2am',
+                desc: 'When a hostile text arrives late at night, ARIA helps your families reply calmly.',
               },
               {
                 icon: Shield,
-                title: 'Privacy Protected',
-                desc: 'All family data is anonymized before your organization sees it. We handle the security so you can focus on outcomes.',
+                title: 'Anonymized by design',
+                desc: 'You see totals and anonymous IDs, never family names or message content.',
               },
               {
                 icon: Users,
-                title: 'Training & Onboarding',
-                desc: 'We train your staff, provide orientation materials for families, and give you a dedicated point of contact throughout the partnership.',
+                title: 'Training and onboarding',
+                desc: 'We train your staff, give you orientation materials for families, and a named point of contact.',
               },
             ].map((item) => {
               const Icon = item.icon;
@@ -404,7 +411,7 @@ export default function GrantPartnershipPage() {
                   <h3
                     className="mb-3 text-xl text-foreground"
                     style={{
-                      fontFamily: "'DM Serif Display', Georgia, serif",
+                      fontFamily: 'var(--font-serif)',
                     }}
                   >
                     {item.title}
@@ -421,7 +428,7 @@ export default function GrantPartnershipPage() {
 
       {/* ── Measurable Outcomes ───────────────────────────────────── */}
       <section
-        className="py-20 lg:py-24 bg-gradient-to-br from-foreground to-cg-slate text-white relative overflow-hidden"
+        className="py-20 lg:py-24 bg-gradient-to-br from-foreground to-cg-slate text-white relative overflow-hidden surface-dark"
         data-section="outcomes"
       >
         <div className="absolute top-0 right-0 w-96 h-96 bg-white/5 rounded-full blur-3xl -translate-y-1/2 translate-x-1/2" />
@@ -431,51 +438,50 @@ export default function GrantPartnershipPage() {
           <div className="text-center mb-14">
             <h2
               className="text-3xl sm:text-4xl text-white mb-4"
-              style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+              style={{ fontFamily: 'var(--font-serif)' }}
             >
-              The numbers your funders want to see
+              Numbers for your next grant report
             </h2>
             <p className="text-white/70 max-w-2xl mx-auto text-lg">
-              Every metric is tracked automatically. No surveys. No manual
-              reporting. Just real data from real families.
+              Tracked automatically and anonymized. No surveys to run.
             </p>
           </div>
 
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {[
               {
-                title: 'Activation Rate',
-                desc: 'How many families activated their codes and started using the platform — proving engagement from day one.',
+                title: 'Activation rate',
+                desc: 'How many of your codes families have activated.',
               },
               {
-                title: 'Communication Quality',
-                desc: 'Percentage increase in constructive messaging over time — behavioral change you can point to.',
+                title: 'Active parents',
+                desc: 'How many parents are using CommonGround through your program.',
               },
               {
-                title: 'Sustained Engagement',
-                desc: '30-day and 90-day retention showing families continue benefiting long after your program ends.',
+                title: 'Messages sent',
+                desc: 'How much your families are coordinating through CommonGround instead of text.',
               },
               {
-                title: 'Legal Fee Savings',
-                desc: 'Estimated legal costs prevented through better communication and documentation.',
+                title: 'ARIA suggestions',
+                desc: 'How often ARIA offered calmer wording before a message was sent.',
               },
               {
-                title: 'Feature Utilization',
-                desc: 'Which tools families use most — schedules, expenses, agreements — showing comprehensive adoption.',
+                title: 'Schedules created',
+                desc: 'How many families have set up a shared schedule.',
               },
               {
-                title: 'Family Satisfaction',
-                desc: 'Net Promoter Scores and anonymized feedback demonstrating quality of life improvement.',
+                title: 'Messages with no flag',
+                desc: 'The share of messages ARIA didn\u2019t need to flag.',
               },
             ].map((item) => (
               <div
                 key={item.title}
-                className="rounded-2xl border border-white/10 bg-white/5 p-7 backdrop-blur-sm transition-all hover:bg-white/10"
+                className="rounded-2xl border border-white/10 bg-white/5 p-7 transition-all hover:bg-white/10"
               >
                 <h4
                   className="mb-2 text-xl text-cg-amber"
                   style={{
-                    fontFamily: "'DM Serif Display', Georgia, serif",
+                    fontFamily: 'var(--font-serif)',
                   }}
                 >
                   {item.title}
@@ -499,13 +505,13 @@ export default function GrantPartnershipPage() {
           <div className="text-center mb-14">
             <h2
               className="text-3xl sm:text-4xl text-foreground mb-4"
-              style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+              style={{ fontFamily: 'var(--font-serif)' }}
             >
               From inquiry to{' '}
               <span className="text-cg-sage">active partnership</span>
             </h2>
             <p className="text-gray-600 max-w-xl mx-auto text-lg">
-              Most partners are live within 3 weeks.
+              Five steps from first call to launch.
             </p>
           </div>
 
@@ -521,23 +527,23 @@ export default function GrantPartnershipPage() {
               },
               {
                 num: '2',
-                title: 'Discovery Call',
+                title: 'Discovery call',
                 desc: '30-minute conversation to ensure mutual fit and answer your questions.',
               },
               {
                 num: '3',
-                title: 'Custom Setup',
+                title: 'Setup',
                 desc: 'We build your co-branded landing page and generate your grant codes.',
               },
               {
                 num: '4',
-                title: 'Staff Training',
+                title: 'Staff training',
                 desc: '45-minute training session plus materials for orienting your families.',
               },
               {
                 num: '5',
                 title: 'Launch',
-                desc: 'Start distributing codes. Watch your dashboard light up with impact.',
+                desc: 'Start handing out codes. Your dashboard updates as families join.',
               },
             ].map((step) => (
               <div
@@ -547,7 +553,7 @@ export default function GrantPartnershipPage() {
                 <div
                   className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-full bg-gradient-to-br from-cg-sage to-[#2C5F5D] text-2xl font-bold text-white shadow-lg shadow-cg-sage/20"
                   style={{
-                    fontFamily: "'DM Serif Display', Georgia, serif",
+                    fontFamily: 'var(--font-serif)',
                   }}
                 >
                   {step.num}
@@ -555,7 +561,7 @@ export default function GrantPartnershipPage() {
                 <h4
                   className="mb-2 text-lg font-semibold text-cg-sage"
                   style={{
-                    fontFamily: "'DM Serif Display', Georgia, serif",
+                    fontFamily: 'var(--font-serif)',
                   }}
                 >
                   {step.title}
@@ -578,7 +584,7 @@ export default function GrantPartnershipPage() {
               <h3
                 className="mb-6 pb-4 border-b-2 border-cg-sage/20 text-2xl text-foreground"
                 style={{
-                  fontFamily: "'DM Serif Display', Georgia, serif",
+                  fontFamily: 'var(--font-serif)',
                 }}
               >
                 What we ask of you
@@ -607,19 +613,18 @@ export default function GrantPartnershipPage() {
               <h3
                 className="relative mb-6 pb-4 border-b-2 border-white/20 text-2xl"
                 style={{
-                  fontFamily: "'DM Serif Display', Georgia, serif",
+                  fontFamily: 'var(--font-serif)',
                 }}
               >
                 What you get
               </h3>
               <ul className="relative space-y-4">
                 {[
-                  '25 Complete tier accounts (6 months each)',
-                  'Co-branded landing page with your identity',
-                  'Real-time outcomes dashboard',
-                  'One-click grant-ready impact reports',
-                  'Staff training and ongoing support',
-                  'Priority customer support for your families',
+                  '25 Complete plan accounts (6 months each)',
+                  'A sign-up page with your logo and mission',
+                  'An anonymized usage dashboard',
+                  'Staff training and orientation materials',
+                  'A named point of contact',
                 ].map((item) => (
                   <li key={item} className="flex items-start gap-3">
                     <div className="mt-1 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-white/20 text-white">
@@ -651,7 +656,7 @@ export default function GrantPartnershipPage() {
               <h2
                 className="text-3xl sm:text-4xl text-foreground mb-5 leading-tight"
                 style={{
-                  fontFamily: "'DM Serif Display', Georgia, serif",
+                  fontFamily: 'var(--font-serif)',
                 }}
               >
                 Start the conversation.{' '}
@@ -671,7 +676,7 @@ export default function GrantPartnershipPage() {
                   </div>
                   <div>
                     <p className="font-semibold text-foreground">
-                      Zero cost, zero risk
+                      Free for your organization
                     </p>
                     <p className="text-sm text-gray-500">
                       The entire partnership is funded. Your organization pays
@@ -685,11 +690,11 @@ export default function GrantPartnershipPage() {
                   </div>
                   <div>
                     <p className="font-semibold text-foreground">
-                      Live in 3 weeks
+                      Anonymized by design
                     </p>
                     <p className="text-sm text-gray-500">
-                      From first call to families using the platform — most
-                      partners launch in under a month.
+                      You see totals and anonymous IDs, never family names or
+                      messages.
                     </p>
                   </div>
                 </div>
@@ -699,11 +704,11 @@ export default function GrantPartnershipPage() {
                   </div>
                   <div>
                     <p className="font-semibold text-foreground">
-                      Impact you can prove
+                      Numbers for your reports
                     </p>
                     <p className="text-sm text-gray-500">
-                      Grant-ready reports generated automatically. No surveys,
-                      no manual tracking.
+                      Activations, active parents and ARIA activity, tracked
+                      for you.
                     </p>
                   </div>
                 </div>
@@ -732,9 +737,8 @@ export default function GrantPartnershipPage() {
       <section className="py-16 border-t border-gray-200" data-section="final-cta">
         <div className="max-w-3xl mx-auto px-6 text-center">
           <p className="text-gray-500 text-lg leading-relaxed">
-            Every family your organization connects with CommonGround is a
-            family with calmer conversations, fewer court appearances, and
-            children who are no longer caught in the middle.
+            Every family you connect gets a calmer way to message, one schedule
+            both parents can see, and one place to split the kids&rsquo; costs.
           </p>
           <Link
             href="#apply"

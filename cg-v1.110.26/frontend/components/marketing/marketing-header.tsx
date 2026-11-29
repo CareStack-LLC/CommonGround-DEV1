@@ -20,11 +20,11 @@ interface NavItem {
 }
 
 const navItems: NavItem[] = [
-  { label: 'Home', href: '/' },
+  { label: 'How it works', href: '/how-it-works' },
   { label: 'Features', href: '/features' },
+  { label: 'For kids', href: '/kidspace' },
   { label: 'Pricing', href: '/pricing' },
-  { label: 'About', href: '/about' },
-  { label: 'Contact', href: '/help/contact' },
+  { label: 'For professionals', href: '/professionals' },
 ];
 
 function Logo() {
@@ -59,7 +59,7 @@ function Logo() {
         <circle cx="256" cy="330" r="38" fill="var(--cg-amber)" />
         <path d="M218 382 Q256 414 294 382" stroke="var(--cg-amber)" strokeWidth="12" strokeLinecap="round" fill="none" />
       </svg>
-      <span className="text-xl text-foreground" style={{ fontFamily: "var(--font-dm-serif-display), Georgia, serif" }}>
+      <span className="text-xl text-foreground" style={{ fontFamily: 'var(--font-serif)' }}>
         <span className="font-bold">Common</span><span className="font-normal text-cg-sage">Ground</span>
       </span>
     </Link>
@@ -113,7 +113,7 @@ export function MarketingHeader() {
   const [openDropdown, setOpenDropdown] = useState<string | null>(null);
 
   return (
-    <header className="fixed top-0 left-0 right-0 z-50 bg-background/80 backdrop-blur-lg border-b border-border/50">
+    <header className="fixed top-0 left-0 right-0 z-50 bg-background border-b border-border">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex justify-between items-center h-16">
           {/* Logo */}
@@ -146,7 +146,7 @@ export function MarketingHeader() {
             {!isLoading && isAuthenticated ? (
               <Link
                 href="/dashboard"
-                className="bg-cg-sage text-white font-medium px-5 py-2 rounded-full text-sm transition-all duration-200 hover:bg-cg-sage-light hover:shadow-lg"
+                className="bg-cg-sage text-white font-medium px-5 py-2 rounded-full text-sm transition-all duration-200 hover:bg-cg-sage-dark"
               >
                 Go to Dashboard
               </Link>
@@ -160,9 +160,9 @@ export function MarketingHeader() {
                 </Link>
                 <Link
                   href="/early-access"
-                  className="bg-cg-sage text-white font-medium px-5 py-2 rounded-full text-sm transition-all duration-200 hover:bg-cg-sage-light hover:shadow-lg"
+                  className="bg-cg-sage text-white font-medium px-5 py-2 rounded-full text-sm transition-all duration-200 hover:bg-cg-sage-dark"
                 >
-                  Get Started Free
+                  Get early access
                 </Link>
               </>
             )}
@@ -236,7 +236,7 @@ export function MarketingHeader() {
                     className="block w-full text-center bg-cg-sage text-white font-medium px-5 py-3 rounded-full"
                     onClick={() => setMobileMenuOpen(false)}
                   >
-                    Get Started Free
+                    Get early access
                   </Link>
                 </>
               )}

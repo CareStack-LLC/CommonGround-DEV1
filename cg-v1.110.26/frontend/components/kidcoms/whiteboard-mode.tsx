@@ -184,12 +184,12 @@ export function WhiteboardMode({
   if (!isActive) return null;
 
   return (
-    <div className="fixed inset-0 z-40 bg-gradient-to-b from-cg-ink via-foreground/95 to-cg-ink flex flex-col">
+    <div className="fixed inset-0 z-40 bg-gradient-to-b from-cg-ink via-foreground/95 to-cg-ink flex flex-col surface-dark">
       <div className="flex items-center justify-between px-4 py-2.5 bg-cg-ink/90 backdrop-blur-sm border-b border-cg-sage/10">
         <div className="flex items-center space-x-3">
           <span
             className="text-cg-sage text-sm font-semibold px-3 py-1 bg-cg-sage/10 rounded-lg border border-cg-sage/20"
-            style={{ fontFamily: "'Space Grotesk', sans-serif" }}
+            style={{ fontFamily: 'var(--font-kid-heading)' }}
           >
             Whiteboard
           </span>
@@ -203,7 +203,7 @@ export function WhiteboardMode({
         <button
           onClick={onExit}
           className="flex items-center space-x-2 px-3 py-1.5 bg-red-500 hover:bg-red-600 text-white rounded-lg transition-colors text-sm font-medium"
-          style={{ fontFamily: "'Inter', sans-serif" }}
+          style={{ fontFamily: 'var(--font-kid-body)' }}
         >
           <X className="h-4 w-4" />
           <span className="hidden sm:inline">Exit</span>

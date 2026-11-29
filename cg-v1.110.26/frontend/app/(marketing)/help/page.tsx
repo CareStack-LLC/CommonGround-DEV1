@@ -68,7 +68,7 @@ const featuredGuides = [
   {
     icon: MapPin,
     title: 'Custody Exchanges',
-    description: 'GPS-verified Silent Handoff and compliance tracking.',
+    description: 'Silent Handoff with GPS check-in and compliance tracking.',
     href: '/help/guides/custody-exchanges',
   },
   {
@@ -112,7 +112,7 @@ export default function HelpCenterPage() {
         <div className="max-w-4xl mx-auto px-6 text-center">
           <h1
             className="text-4xl sm:text-5xl lg:text-6xl text-foreground mb-5 leading-[1.1]"
-            style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+            style={{ fontFamily: 'var(--font-serif)' }}
           >
             How can we <span className="text-cg-sage">help?</span>
           </h1>
@@ -177,7 +177,7 @@ export default function HelpCenterPage() {
           <div className="flex items-center justify-between mb-8">
             <h2
               className="text-2xl sm:text-3xl text-foreground"
-              style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+              style={{ fontFamily: 'var(--font-serif)' }}
             >
               Popular <span className="text-cg-sage">guides</span>
             </h2>
@@ -210,7 +210,7 @@ export default function HelpCenterPage() {
                   <h3
                     className="text-lg text-foreground mb-1.5"
                     style={{
-                      fontFamily: "'DM Serif Display', Georgia, serif",
+                      fontFamily: 'var(--font-serif)',
                     }}
                   >
                     {guide.title}
@@ -248,7 +248,7 @@ export default function HelpCenterPage() {
           <div className="flex items-center justify-between mb-8">
             <h2
               className="text-2xl sm:text-3xl text-foreground"
-              style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+              style={{ fontFamily: 'var(--font-serif)' }}
             >
               Popular <span className="text-cg-amber">questions</span>
             </h2>
@@ -281,7 +281,7 @@ export default function HelpCenterPage() {
       {/* For Professionals */}
       <section className="py-12 lg:py-16 bg-white">
         <div className="max-w-4xl mx-auto px-6">
-          <div className="bg-gradient-to-br from-foreground to-cg-slate rounded-2xl p-8 lg:p-10 text-white relative overflow-hidden">
+          <div className="bg-gradient-to-br from-foreground to-cg-slate rounded-2xl p-8 lg:p-10 text-white relative overflow-hidden surface-dark">
             <div className="absolute top-0 right-0 w-48 h-48 bg-white/5 rounded-full -translate-y-1/2 translate-x-1/2" />
             <div className="relative grid md:grid-cols-2 gap-8 items-center">
               <div>
@@ -294,7 +294,7 @@ export default function HelpCenterPage() {
                 <h3
                   className="text-2xl sm:text-3xl mb-3"
                   style={{
-                    fontFamily: "'DM Serif Display', Georgia, serif",
+                    fontFamily: 'var(--font-serif)',
                   }}
                 >
                   Attorneys, mediators & evaluators
@@ -324,7 +324,7 @@ export default function HelpCenterPage() {
         <div className="max-w-3xl mx-auto px-6 text-center">
           <h2
             className="text-2xl sm:text-3xl text-foreground mb-4"
-            style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+            style={{ fontFamily: 'var(--font-serif)' }}
           >
             Still need help?
           </h2>

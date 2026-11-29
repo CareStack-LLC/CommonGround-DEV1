@@ -1,0 +1,832 @@
+"""Schedule engine API: preview a schedule before approval, read planned custody.
+
+- POST /schedule-v2/agreements/{agreement_id}/preview
+    12 weeks (default) of who-has-the-children and handoffs, in the family's
+    local time. Uses rules from the request body if given (so the review screen
+    can show "what if" edits), else the agreement's stored rules, else rules
+    mapped from its parenting-time section. Writes nothing.
+- GET /schedule-v2/family-files/{family_file_id}/intervals?start=&end=
+    The stored plan (custody intervals) for a date range.
+
+Both require the caller to be a parent in the family.
+"""
+
+from __future__ import annotations
+
+from datetime import date, datetime, timedelta
+from typing import List, Optional
+from zoneinfo import ZoneInfo
+
+from fastapi import APIRouter, Body, Depends, HTTPException, Query, status
+from pydantic import BaseModel
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.database import get_db
+from app.core.security import get_current_user
+from app.models.agreement import Agreement
+from app.models.custody_interval import CustodyInterval
+from app.models.family_file import FamilyFile
+from app.models.user import User
+from app.services.schedule_engine import ScheduleRules, generate
+from app.services.schedule_engine import sync as schedule_sync
+
+router = APIRouter()
+
+MAX_PREVIEW_DAYS = 400
+
+
+class PreviewBlock(BaseModel):
+    parent: str  # "A" | "B"
+    parent_id: Optional[str]
+    start_local: datetime
+    end_local: datetime
+    source: str
+
+
+class PreviewHandoff(BaseModel):
+    at_local: datetime
+    from_parent_id: Optional[str]
+    to_parent_id: Optional[str]
+    source: str
+
+
+class PreviewResponse(BaseModel):
+    timezone: str
+    rules: ScheduleRules
+    rules_origin: str  # request | stored | agreement_section
+    blocks: List[PreviewBlock]
+    handoffs: List[PreviewHandoff]
+    parent_a_days: float
+    parent_b_days: float
+    warnings: List[str]
+
+
+class IntervalOut(BaseModel):
+    custodial_parent_id: str
+    start_at: datetime  # UTC
+    end_at: datetime  # UTC
+    source: str
+
+
+async def _family_for_parent(db: AsyncSession, family_file_id: str, user: User) -> FamilyFile:
+    fam = (
+        await db.execute(select(FamilyFile).where(FamilyFile.id == family_file_id))
+    ).scalar_one_or_none()
+    if not fam or user.id not in (fam.parent_a_id, fam.parent_b_id):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Not found")
+    return fam
+
+
+def _local(dt_utc: datetime, tz: str) -> datetime:
+    return dt_utc.replace(tzinfo=ZoneInfo("UTC")).astimezone(ZoneInfo(tz)).replace(tzinfo=None)
+
+
+@router.post("/agreements/{agreement_id}/preview", response_model=PreviewResponse)
+async def preview_schedule(
+    agreement_id: str,
+    rules: Optional[ScheduleRules] = Body(None),
+    start: Optional[date] = Query(None),
+    days: int = Query(84, ge=1, le=MAX_PREVIEW_DAYS),
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> PreviewResponse:
+    agreement = (
+        await db.execute(select(Agreement).where(Agreement.id == agreement_id))
+    ).scalar_one_or_none()
+    if not agreement or not agreement.family_file_id:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Not found")
+    fam = await _family_for_parent(db, agreement.family_file_id, current_user)
+    tz = await schedule_sync.resolve_family_timezone(db, fam)
+
+    warnings: List[str] = []
+    origin = "request"
+    if rules is None:
+        rules = schedule_sync.load_rules(agreement)
+        origin = "stored"
+    if rules is None:
+        from app.services.agreement_activation import AgreementActivationService
+
+        parenting = await AgreementActivationService(db)._extract_parenting_time(agreement)
+        if parenting is None:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail="This agreement has no parenting-time schedule yet.",
+            )
+        mapping = schedule_sync.rules_from_parenting(parenting, tz, date.today())
+        warnings.extend(mapping.warnings)
+        if mapping.rules is None:
+            raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=" ".join(warnings))
+        rules, origin = mapping.rules, "agreement_section"
+
+    first = start or date.today()
+    sched = generate(rules, first, first + timedelta(days=days))
+    ids = {"A": fam.parent_a_id, "B": fam.parent_b_id}
+    totals = {"A": timedelta(), "B": timedelta()}
+    for iv in sched.intervals:
+        totals[iv.parent] += iv.end - iv.start
+
+    return PreviewResponse(
+        timezone=rules.timezone,
+        rules=rules,
+        rules_origin=origin,
+        blocks=[
+            PreviewBlock(
+                parent=iv.parent, parent_id=ids[iv.parent],
+                start_local=_local(iv.start, rules.timezone),
+                end_local=_local(iv.end, rules.timezone), source=iv.source,
+            )
+            for iv in sched.intervals
+        ],
+        handoffs=[
+            PreviewHandoff(
+                at_local=_local(ex.at, rules.timezone),
+                from_parent_id=ids[ex.from_parent], to_parent_id=ids[ex.to_parent],
+                source=ex.source,
+            )
+            for ex in sched.exchanges
+        ],
+        parent_a_days=round(totals["A"].total_seconds() / 86400, 1),
+        parent_b_days=round(totals["B"].total_seconds() / 86400, 1),
+        warnings=warnings,
+    )
+
+
+@router.get("/family-files/{family_file_id}/intervals", response_model=List[IntervalOut])
+async def list_intervals(
+    family_file_id: str,
+    start: date = Query(...),
+    end: date = Query(...),
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> List[IntervalOut]:
+    if end <= start or (end - start).days > MAX_PREVIEW_DAYS:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid date range")
+    await _family_for_parent(db, family_file_id, current_user)
+    lo, hi = datetime.combine(start, datetime.min.time()), datetime.combine(end, datetime.min.time())
+    rows = (
+        await db.execute(
+            select(CustodyInterval)
+            .where(
+                CustodyInterval.family_file_id == family_file_id,
+                CustodyInterval.status == "active",
+                CustodyInterval.end_at > lo,
+                CustodyInterval.start_at < hi,
+            )
+            .order_by(CustodyInterval.start_at)
+        )
+    ).scalars().all()
+    return [
+        IntervalOut(
+            custodial_parent_id=r.custodial_parent_id, start_at=r.start_at,
+            end_at=r.end_at, source=r.source,
+        )
+        for r in rows
+    ]
+
+
+# ---------------------------------------------------------------------------
+# Parent court-order intake: upload -> review -> adopt
+# ---------------------------------------------------------------------------
+
+from fastapi import BackgroundTasks, File, Form, UploadFile  # noqa: E402
+
+MAX_UPLOAD_BYTES = 20 * 1024 * 1024
+
+
+class CourtOrderUploadOut(BaseModel):
+    upload_id: str
+    status: str
+
+
+class CourtOrderReviewOut(BaseModel):
+    upload_id: str
+    status: str  # pending | processing | completed | failed
+    error: Optional[str] = None
+    confidence: Optional[float] = None
+    petitioner_is: str
+    extraction: Optional[dict] = None
+    proposed_rules: Optional[ScheduleRules] = None
+    warnings: List[str] = []
+    parent_a_days_12wk: Optional[float] = None
+    parent_b_days_12wk: Optional[float] = None
+
+
+class AdoptRequest(BaseModel):
+    petitioner_is: str = "A"
+    rules: Optional[ScheduleRules] = None  # edited on the review screen
+
+
+class AdoptOut(BaseModel):
+    agreement_id: str
+    status: str
+
+
+async def _require_schedule_v2(db: AsyncSession, family_file_id: str) -> None:
+    from app.services import feature_flags
+
+    if not await feature_flags.is_enabled(db, family_file_id, "schedule_v2"):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Court-order import isn't enabled for this family yet.",
+        )
+
+
+async def _upload_for_parent(db: AsyncSession, upload_id: str, user: User):
+    from app.models.custody_order import AgreementUpload
+
+    upload = (
+        await db.execute(select(AgreementUpload).where(AgreementUpload.id == upload_id))
+    ).scalar_one_or_none()
+    if not upload or not upload.family_file_id:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Not found")
+    fam = await _family_for_parent(db, upload.family_file_id, user)
+    return upload, fam
+
+
+def _sniff_mime(content: bytes, declared: Optional[str]) -> Optional[str]:
+    if content[:5] == b"%PDF-":
+        return "application/pdf"
+    if content[:3] == b"\xff\xd8\xff":
+        return "image/jpeg"
+    if content[:8] == b"\x89PNG\r\n\x1a\n":
+        return "image/png"
+    if content[:4] == b"RIFF" and content[8:12] == b"WEBP":
+        return "image/webp"
+    if content[:2] == b"PK" and declared and "wordprocessingml" in declared:
+        return declared
+    return None
+
+
+@router.post("/family-files/{family_file_id}/court-orders", response_model=CourtOrderUploadOut)
+async def upload_court_order(
+    family_file_id: str,
+    background_tasks: BackgroundTasks,
+    file: UploadFile = File(...),
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> CourtOrderUploadOut:
+    """Upload an existing custody order (PDF, scan/photo, or Word) for extraction."""
+    import uuid as _uuid
+
+    from app.models.custody_order import AgreementUpload
+    from app.services.custody_extraction import CustodyExtractionService, compute_file_hash
+
+    await _family_for_parent(db, family_file_id, current_user)
+    await _require_schedule_v2(db, family_file_id)
+
+    content = await file.read(MAX_UPLOAD_BYTES + 1)
+    if len(content) > MAX_UPLOAD_BYTES:
+        raise HTTPException(status_code=413, detail="File is larger than 20 MB.")
+    mime = _sniff_mime(content, file.content_type)
+    if mime is None:
+        raise HTTPException(
+            status_code=415, detail="Upload a PDF, a photo (JPG, PNG, WebP) or a Word document."
+        )
+
+    file_url = ""
+    try:
+        from app.services.storage import StorageBucket, build_document_path, storage_service
+
+        name = f"{_uuid.uuid4().hex[:8]}_{(file.filename or 'custody_order')[:120]}"
+        file_url = await storage_service.upload_file(
+            bucket=StorageBucket.DOCUMENTS,
+            path=build_document_path(family_file_id, "custody_orders", name),
+            file_content=content,
+            content_type=mime,
+        )
+    except Exception:  # storage is best-effort; extraction still runs on the bytes
+        file_url = ""
+
+    upload = AgreementUpload(
+        id=str(_uuid.uuid4()),
+        case_id=None,
+        family_file_id=family_file_id,
+        uploaded_by=current_user.id,
+        uploaded_by_type="parent",
+        original_filename=(file.filename or "custody_order")[:500],
+        file_url=file_url,
+        file_size_bytes=len(content),
+        file_hash=compute_file_hash(content),
+        mime_type=mime,
+        document_type="custody_order",
+        extraction_status="pending",
+    )
+    db.add(upload)
+    await db.commit()
+
+    async def _run() -> None:
+        from app.core.database import AsyncSessionLocal
+
+        async with AsyncSessionLocal() as session:
+            await CustodyExtractionService(session).extract_parent_upload(upload.id, content, mime)
+
+    background_tasks.add_task(_run)
+    return CourtOrderUploadOut(upload_id=upload.id, status="pending")
+
+
+@router.get("/court-orders/{upload_id}", response_model=CourtOrderReviewOut)
+async def review_court_order(
+    upload_id: str,
+    petitioner_is: str = Query("A", pattern="^[AB]$"),
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> CourtOrderReviewOut:
+    """Extraction status, the extracted terms, and the schedule they map to."""
+    from app.schemas.custody_order import CustodyOrderExtraction
+    from app.services.schedule_engine.from_court_order import rules_from_custody_order
+
+    upload, fam = await _upload_for_parent(db, upload_id, current_user)
+    out = CourtOrderReviewOut(
+        upload_id=upload.id, status=upload.extraction_status, error=upload.extraction_error,
+        confidence=float(upload.extraction_confidence) if upload.extraction_confidence is not None else None,
+        petitioner_is=petitioner_is,
+    )
+    if upload.extraction_status != "completed" or not upload.raw_extracted_json:
+        return out
+
+    out.extraction = upload.raw_extracted_json
+    tz = await schedule_sync.resolve_family_timezone(db, fam)
+    order = CustodyOrderExtraction(**upload.raw_extracted_json)
+    mapping = rules_from_custody_order(order, tz, date.today(), petitioner_is=petitioner_is)
+    out.proposed_rules, out.warnings = mapping.rules, mapping.warnings
+    if mapping.rules:
+        sched = generate(mapping.rules, date.today(), date.today() + timedelta(days=84))
+        tot = {"A": timedelta(), "B": timedelta()}
+        for iv in sched.intervals:
+            tot[iv.parent] += iv.end - iv.start
+        out.parent_a_days_12wk = round(tot["A"].total_seconds() / 86400, 1)
+        out.parent_b_days_12wk = round(tot["B"].total_seconds() / 86400, 1)
+    return out
+
+
+@router.post("/court-orders/{upload_id}/adopt", response_model=AdoptOut)
+async def adopt_court_order(
+    upload_id: str,
+    body: AdoptRequest,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> AdoptOut:
+    """Turn a reviewed court order into an agreement both parents approve.
+
+    The agreement is created as `pending_approval` with the confirmed schedule
+    rules attached; the normal two-parent approval then activates it and the
+    schedule engine generates the calendar from these rules.
+    """
+    import uuid as _uuid
+
+    from app.schemas.custody_order import CustodyOrderExtraction
+    from app.services.schedule_engine.from_court_order import rules_from_custody_order
+
+    if body.petitioner_is not in ("A", "B"):
+        raise HTTPException(status_code=400, detail="petitioner_is must be A or B")
+    upload, fam = await _upload_for_parent(db, upload_id, current_user)
+    await _require_schedule_v2(db, fam.id)
+    if upload.extraction_status != "completed" or not upload.raw_extracted_json:
+        raise HTTPException(status_code=409, detail="The order hasn't finished processing.")
+
+    order = CustodyOrderExtraction(**upload.raw_extracted_json)
+    rules = body.rules
+    if rules is None:
+        tz = await schedule_sync.resolve_family_timezone(db, fam)
+        rules = rules_from_custody_order(order, tz, date.today(), body.petitioner_is).rules
+    if rules is None:
+        raise HTTPException(
+            status_code=422,
+            detail="Choose a schedule on the review screen; this order couldn't be mapped automatically.",
+        )
+
+    agreement = Agreement(
+        id=str(_uuid.uuid4()),
+        family_file_id=fam.id,
+        title="Court-ordered parenting plan",
+        agreement_version="court_order",
+        status="pending_approval",
+        court_ordered=True,
+        court_order_number=(order.case_number or None),
+    )
+    schedule_sync.store_rules(agreement, rules)
+    db.add(agreement)
+    upload.reviewed_at = datetime.utcnow()
+    upload.reviewed_by = current_user.id
+    upload.review_notes = f"Adopted as agreement {agreement.id} (petitioner is parent {body.petitioner_is})"
+    await db.commit()
+    return AdoptOut(agreement_id=agreement.id, status=agreement.status)
+
+
+# ---------------------------------------------------------------------------
+# Custody tracker v2
+# ---------------------------------------------------------------------------
+
+class CustodyDayOut(BaseModel):
+    day: date
+    planned_parent_id: Optional[str]
+    actual_parent_id: Optional[str]
+    method: str
+    disputed: bool
+
+
+class CustodyDaysResponse(BaseModel):
+    timezone: str
+    parent_a_id: str
+    parent_b_id: Optional[str]
+    days: List[CustodyDayOut]
+    planned_overnights: dict
+    actual_overnights_to_date: dict
+    missed_days: int
+    disputed_days: int
+
+
+@router.get("/family-files/{family_file_id}/custody-days", response_model=CustodyDaysResponse)
+async def custody_days(
+    family_file_id: str,
+    start: date = Query(...),
+    end: date = Query(...),
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> CustodyDaysResponse:
+    """Who has the children each night: planned (schedule) and actual (handoffs)."""
+    from app.services.schedule_engine import tracker
+
+    if end <= start or (end - start).days > MAX_PREVIEW_DAYS:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid date range")
+    fam = await _family_for_parent(db, family_file_id, current_user)
+    views = await tracker.compute_days(db, fam, start, end)
+    summary = tracker.summarize(views, fam.parent_a_id, fam.parent_b_id, until=date.today())
+    return CustodyDaysResponse(
+        timezone=await schedule_sync.resolve_family_timezone(db, fam),
+        parent_a_id=fam.parent_a_id,
+        parent_b_id=fam.parent_b_id,
+        days=[CustodyDayOut(day=v.day, planned_parent_id=v.planned_parent_id,
+                            actual_parent_id=v.actual_parent_id, method=v.method,
+                            disputed=v.disputed) for v in views],
+        planned_overnights={k: v for k, v in summary["planned"].items() if k},
+        actual_overnights_to_date={k: v for k, v in summary["actual"].items() if k},
+        missed_days=summary["missed_days"],
+        disputed_days=summary["disputed_days"],
+    )
+
+
+# ---------------------------------------------------------------------------
+# Schedule change requests (swaps that actually change the schedule)
+# ---------------------------------------------------------------------------
+
+class ChangeRequestIn(BaseModel):
+    start_local: datetime
+    end_local: datetime
+    with_parent: str = "me"  # "me" | "other": who has the children in this window
+    reason: str
+    expires_in_hours: int = 72
+
+
+class ChangeResponseIn(BaseModel):
+    approve: bool
+    note: Optional[str] = None
+
+
+class ChangeRequestOut(BaseModel):
+    id: str
+    status: str
+    requested_by: str
+    custodial_parent_id: str
+    start_local: datetime
+    end_local: datetime
+    reason: str
+    expires_at: datetime
+    response_note: Optional[str] = None
+
+
+def _to_utc_naive(local: datetime, tz: str) -> datetime:
+    from datetime import timezone as _tz
+
+    return local.replace(tzinfo=ZoneInfo(tz)).astimezone(_tz.utc).replace(tzinfo=None)
+
+
+async def _change_out(db, req, fam) -> ChangeRequestOut:
+    tz = await schedule_sync.resolve_family_timezone(db, fam)
+    return ChangeRequestOut(
+        id=req.id, status=req.status, requested_by=req.requested_by,
+        custodial_parent_id=req.custodial_parent_id,
+        start_local=_local(req.start_at, tz), end_local=_local(req.end_at, tz),
+        reason=req.reason, expires_at=req.expires_at, response_note=req.response_note,
+    )
+
+
+async def _apply_family_schedule(db: AsyncSession, fam: FamilyFile) -> None:
+    """Regenerate the active agreement's plan (applies approved changes)."""
+    from app.models.child import Child
+    from app.services import feature_flags
+    from app.services.schedule_engine import tracker
+
+    agreement = (
+        await db.execute(
+            select(Agreement).where(Agreement.family_file_id == fam.id, Agreement.status == "active")
+        )
+    ).scalars().first()
+    rules = schedule_sync.load_rules(agreement) if agreement else None
+    if rules is None:
+        return
+    child_ids = [
+        str(c.id) for c in (
+            await db.execute(select(Child).where(Child.family_file_id == fam.id, Child.status == "active"))
+        ).scalars().all()
+    ]
+    today = date.today()
+    await schedule_sync.materialize(
+        db, fam, agreement, rules, child_ids, fam.parent_a_id,
+        start=today, end=today + timedelta(days=schedule_sync.HORIZON_DAYS),
+    )
+    if await feature_flags.is_enabled(db, fam.id, "custody_tracker_v2"):
+        await tracker.rebuild_day_records(
+            db, fam, child_ids, today - timedelta(days=1), today + timedelta(days=schedule_sync.HORIZON_DAYS)
+        )
+
+
+@router.post("/family-files/{family_file_id}/change-requests", response_model=ChangeRequestOut)
+async def create_change_request(
+    family_file_id: str,
+    body: ChangeRequestIn,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> ChangeRequestOut:
+    from app.models.schedule_change_request import ScheduleChangeRequest
+    from app.services.notification_service import NotificationService
+
+    fam = await _family_for_parent(db, family_file_id, current_user)
+    await _require_schedule_v2(db, fam.id)
+    if not fam.parent_b_id:
+        raise HTTPException(status_code=409, detail="The other parent hasn't joined yet.")
+    if body.with_parent not in ("me", "other"):
+        raise HTTPException(status_code=400, detail="with_parent must be 'me' or 'other'")
+    if not body.reason.strip() or len(body.reason) > 1000:
+        raise HTTPException(status_code=400, detail="Add a short reason (up to 1000 characters).")
+    tz = await schedule_sync.resolve_family_timezone(db, fam)
+    start_at, end_at = _to_utc_naive(body.start_local, tz), _to_utc_naive(body.end_local, tz)
+    if end_at <= start_at or (end_at - start_at) > timedelta(days=60):
+        raise HTTPException(status_code=400, detail="Choose an end after the start, up to 60 days.")
+    if end_at <= datetime.utcnow():
+        raise HTTPException(status_code=400, detail="That time has already passed.")
+
+    other_id = fam.parent_b_id if current_user.id == fam.parent_a_id else fam.parent_a_id
+    req = ScheduleChangeRequest(
+        family_file_id=fam.id,
+        requested_by=current_user.id,
+        custodial_parent_id=current_user.id if body.with_parent == "me" else other_id,
+        start_at=start_at, end_at=end_at, reason=body.reason.strip(),
+        expires_at=datetime.utcnow() + timedelta(hours=max(1, min(body.expires_in_hours, 24 * 14))),
+    )
+    db.add(req)
+    await db.commit()
+    try:
+        await NotificationService().create(
+            db, user_id=other_id, notification_type="agreement_change",
+            title="Schedule change request",
+            body=f"{current_user.first_name or 'Your co-parent'} asked to change the schedule "
+                 f"{_local(start_at, tz):%a %b %-d, %-I:%M %p} – {_local(end_at, tz):%a %b %-d, %-I:%M %p}.",
+            action_url=f"/schedule?change={req.id}", family_file_id=fam.id,
+        )
+    except Exception:
+        pass  # notification is best-effort; the request is saved
+    return await _change_out(db, req, fam)
+
+
+@router.post("/change-requests/{request_id}/respond", response_model=ChangeRequestOut)
+async def respond_change_request(
+    request_id: str,
+    body: ChangeResponseIn,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> ChangeRequestOut:
+    from app.models.schedule_change_request import ScheduleChangeRequest
+    from app.services.notification_service import NotificationService
+
+    req = (
+        await db.execute(select(ScheduleChangeRequest).where(ScheduleChangeRequest.id == request_id))
+    ).scalar_one_or_none()
+    if not req:
+        raise HTTPException(status_code=404, detail="Not found")
+    fam = await _family_for_parent(db, req.family_file_id, current_user)
+    if current_user.id == req.requested_by:
+        raise HTTPException(status_code=403, detail="The other parent responds to this request.")
+    if req.status != "pending":
+        raise HTTPException(status_code=409, detail=f"This request is already {req.status}.")
+    if req.expires_at <= datetime.utcnow():
+        req.status = "expired"
+        await db.commit()
+        raise HTTPException(status_code=409, detail="This request has expired.")
+
+    req.status = "approved" if body.approve else "declined"
+    req.responded_by, req.responded_at = current_user.id, datetime.utcnow()
+    req.response_note = (body.note or "").strip()[:1000] or None
+    if body.approve:
+        await _apply_family_schedule(db, fam)
+    await db.commit()
+    try:
+        await NotificationService().create(
+            db, user_id=req.requested_by, notification_type="agreement_change",
+            title=f"Schedule change {req.status}",
+            body=f"Your schedule change request was {req.status}.",
+            action_url=f"/schedule?change={req.id}", family_file_id=fam.id,
+        )
+    except Exception:
+        pass
+    return await _change_out(db, req, fam)
+
+
+@router.post("/change-requests/{request_id}/cancel", response_model=ChangeRequestOut)
+async def cancel_change_request(
+    request_id: str,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> ChangeRequestOut:
+    """The requester withdraws a pending or approved change (future windows only)."""
+    from app.models.schedule_change_request import ScheduleChangeRequest
+
+    req = (
+        await db.execute(select(ScheduleChangeRequest).where(ScheduleChangeRequest.id == request_id))
+    ).scalar_one_or_none()
+    if not req:
+        raise HTTPException(status_code=404, detail="Not found")
+    fam = await _family_for_parent(db, req.family_file_id, current_user)
+    if current_user.id != req.requested_by:
+        raise HTTPException(status_code=403, detail="Only the parent who asked can withdraw it.")
+    if req.status not in ("pending", "approved") or req.start_at <= datetime.utcnow():
+        raise HTTPException(status_code=409, detail="This request can't be withdrawn now.")
+    was_approved = req.status == "approved"
+    req.status = "cancelled"
+    if was_approved:
+        await _apply_family_schedule(db, fam)
+    await db.commit()
+    return await _change_out(db, req, fam)
+
+
+@router.get("/family-files/{family_file_id}/change-requests", response_model=List[ChangeRequestOut])
+async def list_change_requests(
+    family_file_id: str,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> List[ChangeRequestOut]:
+    from app.models.schedule_change_request import ScheduleChangeRequest
+
+    fam = await _family_for_parent(db, family_file_id, current_user)
+    rows = (
+        await db.execute(
+            select(ScheduleChangeRequest)
+            .where(ScheduleChangeRequest.family_file_id == fam.id)
+            .order_by(ScheduleChangeRequest.created_at.desc())
+            .limit(100)
+        )
+    ).scalars().all()
+    now = datetime.utcnow()
+    for r in rows:
+        if r.status == "pending" and r.expires_at <= now:
+            r.status = "expired"
+    await db.commit()
+    return [await _change_out(db, r, fam) for r in rows]
+
+
+# ---------------------------------------------------------------------------
+# Private calendar feed (Google / Apple / Outlook subscribe by URL)
+# ---------------------------------------------------------------------------
+
+from fastapi import Request  # noqa: E402
+from fastapi.responses import Response  # noqa: E402
+
+
+def _feed_sig(user_id: str, family_file_id: str) -> str:
+    import hashlib
+    import hmac
+
+    from app.core.config import settings
+
+    msg = f"ics-feed|{user_id}|{family_file_id}".encode()
+    return hmac.new(settings.SECRET_KEY.encode(), msg, hashlib.sha256).hexdigest()[:32]
+
+
+def make_feed_token(user_id: str, family_file_id: str) -> str:
+    import base64
+
+    ids = base64.urlsafe_b64encode(f"{user_id}:{family_file_id}".encode()).decode().rstrip("=")
+    return f"{ids}.{_feed_sig(user_id, family_file_id)}"
+
+
+def _parse_feed_token(token: str):
+    import base64
+    import hmac
+
+    try:
+        ids, sig = token.rsplit(".", 1)
+        user_id, family_file_id = base64.urlsafe_b64decode(ids + "=" * (-len(ids) % 4)).decode().split(":", 1)
+    except Exception:
+        return None
+    if not hmac.compare_digest(sig, _feed_sig(user_id, family_file_id)):
+        return None
+    return user_id, family_file_id
+
+
+def _ics_escape(text: str) -> str:
+    return (text or "").replace("\\", "\\\\").replace(";", "\;").replace(",", "\\,").replace("\n", "\\n")
+
+
+def _ics_dt(dt: datetime) -> str:
+    return dt.strftime("%Y%m%dT%H%M%SZ")
+
+
+class FeedOut(BaseModel):
+    url: str
+
+
+@router.get("/family-files/{family_file_id}/calendar-feed", response_model=FeedOut)
+async def calendar_feed_url(
+    family_file_id: str,
+    request: Request,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> FeedOut:
+    """Your private subscribe-by-URL link for this family's schedule."""
+    await _family_for_parent(db, family_file_id, current_user)
+    token = make_feed_token(current_user.id, family_file_id)
+    base = str(request.base_url).rstrip("/")
+    return FeedOut(url=f"{base}/api/v1/schedule-v2/ics/{token}.ics")
+
+
+@router.get("/ics/{token}.ics")
+async def calendar_feed(token: str, db: AsyncSession = Depends(get_db)) -> Response:
+    """iCalendar feed: handoffs and who has the children, -30 to +120 days.
+
+    No login (calendar apps can't send one); the signed token identifies the
+    parent and family, and membership is re-checked on every fetch so a parent
+    who leaves the family stops receiving it.
+    """
+    from app.models.custody_exchange import CustodyExchange, CustodyExchangeInstance
+
+    parsed = _parse_feed_token(token)
+    if not parsed:
+        raise HTTPException(status_code=404, detail="Not found")
+    user_id, family_file_id = parsed
+    fam = (await db.execute(select(FamilyFile).where(FamilyFile.id == family_file_id))).scalar_one_or_none()
+    if not fam or user_id not in (fam.parent_a_id, fam.parent_b_id):
+        raise HTTPException(status_code=404, detail="Not found")
+
+    names = {}
+    for uid in (fam.parent_a_id, fam.parent_b_id):
+        if uid:
+            u = (await db.execute(select(User).where(User.id == uid))).scalar_one_or_none()
+            names[uid] = "you" if uid == user_id else ((u.first_name if u else None) or "the other parent")
+
+    now = datetime.utcnow()
+    lo, hi = now - timedelta(days=30), now + timedelta(days=120)
+    lines = [
+        "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//CommonGround//Schedule//EN",
+        "CALSCALE:GREGORIAN", "METHOD:PUBLISH", "X-WR-CALNAME:CommonGround schedule",
+        "REFRESH-INTERVAL;VALUE=DURATION:PT6H", "X-PUBLISHED-TTL:PT6H",
+    ]
+    stamp = _ics_dt(now)
+
+    intervals = (
+        await db.execute(
+            select(CustodyInterval).where(
+                CustodyInterval.family_file_id == fam.id, CustodyInterval.status == "active",
+                CustodyInterval.end_at > lo, CustodyInterval.start_at < hi,
+            ).order_by(CustodyInterval.start_at)
+        )
+    ).scalars().all()
+    for iv in intervals:
+        who = names.get(iv.custodial_parent_id, "the other parent")
+        label = "Kids with you" if who == "you" else f"Kids with {who}"
+        if iv.source.startswith("holiday:"):
+            label += f" ({iv.source.split(':', 1)[1]})"
+        lines += ["BEGIN:VEVENT", f"UID:interval-{iv.id}@commonground", f"DTSTAMP:{stamp}",
+                  f"DTSTART:{_ics_dt(iv.start_at)}", f"DTEND:{_ics_dt(iv.end_at)}",
+                  f"SUMMARY:{_ics_escape(label)}", "TRANSP:TRANSPARENT", "END:VEVENT"]
+
+    rows = (
+        await db.execute(
+            select(CustodyExchangeInstance, CustodyExchange)
+            .join(CustodyExchange, CustodyExchange.id == CustodyExchangeInstance.exchange_id)
+            .where(
+                CustodyExchange.family_file_id == fam.id,
+                CustodyExchangeInstance.status != "cancelled",
+                CustodyExchangeInstance.scheduled_time >= lo,
+                CustodyExchangeInstance.scheduled_time < hi,
+            )
+        )
+    ).all()
+    for inst, series in rows:
+        frm = names.get(series.from_parent_id, "the other parent")
+        to = names.get(series.to_parent_id, "the other parent")
+        summary = f"Handoff: {frm} → {to}"
+        end = inst.scheduled_time + timedelta(minutes=series.duration_minutes or 30)
+        lines += ["BEGIN:VEVENT", f"UID:handoff-{inst.id}@commonground", f"DTSTAMP:{stamp}",
+                  f"DTSTART:{_ics_dt(inst.scheduled_time)}", f"DTEND:{_ics_dt(end)}",
+                  f"SUMMARY:{_ics_escape(summary)}"]
+        if series.location:
+            lines.append(f"LOCATION:{_ics_escape(series.location)}")
+        lines += ["BEGIN:VALARM", "TRIGGER:-PT1H", "ACTION:DISPLAY",
+                  f"DESCRIPTION:{_ics_escape(summary)}", "END:VALARM", "END:VEVENT"]
+
+    lines.append("END:VCALENDAR")
+    return Response(
+        "\r\n".join(lines) + "\r\n", media_type="text/calendar; charset=utf-8",
+        headers={"Cache-Control": "private, max-age=900"},
+    )

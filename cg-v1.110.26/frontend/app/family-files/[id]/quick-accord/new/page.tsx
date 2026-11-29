@@ -196,7 +196,7 @@ function NewQuickAccordContent() {
             <Zap className="w-6 h-6 text-cg-amber" />
           </div>
           <div>
-            <h1 className="text-xl font-semibold text-foreground" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
+            <h1 className="text-xl font-semibold text-foreground" style={{ fontFamily: 'var(--font-serif)' }}>
               New QuickAccord
             </h1>
             <p className="text-sm text-muted-foreground font-medium">
@@ -217,7 +217,7 @@ function NewQuickAccordContent() {
       {!conversationId && (
         <Card className="border-2 border-border rounded-2xl shadow-lg">
           <CardHeader className="pb-4">
-            <CardTitle className="text-lg font-bold" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
+            <CardTitle className="text-lg font-bold" style={{ fontFamily: 'var(--font-serif)' }}>
               What type of arrangement do you need?
             </CardTitle>
             <CardDescription className="font-medium">
@@ -293,7 +293,7 @@ function NewQuickAccordContent() {
               <Bot className="h-5 w-5 text-[var(--portal-primary)]" />
             </div>
             <div>
-              <CardTitle className="text-lg font-bold text-foreground" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
+              <CardTitle className="text-lg font-bold text-foreground" style={{ fontFamily: 'var(--font-serif)' }}>
                 Chat with ARIA
               </CardTitle>
               <CardDescription className="font-medium">
@@ -412,7 +412,7 @@ function NewQuickAccordContent() {
       {extractedData && Object.keys(extractedData).length > 0 && (
         <Card className="border-2 border-border rounded-2xl shadow-lg">
           <CardHeader className="pb-4">
-            <CardTitle className="text-lg font-bold flex items-center gap-3" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
+            <CardTitle className="text-lg font-bold flex items-center gap-3" style={{ fontFamily: 'var(--font-serif)' }}>
               <div className="p-2 bg-gradient-to-br from-cg-sage/10 to-cg-sage-dark/5 rounded-xl shadow-md">
                 <CheckCircle className="h-5 w-5 text-cg-sage-dark dark:text-cg-sage-light" />
               </div>

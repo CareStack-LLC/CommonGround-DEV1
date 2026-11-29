@@ -79,6 +79,8 @@ class KidComsSettingsUpdate(BaseModel):
 
     max_session_duration_minutes: Optional[int] = Field(default=None, ge=5, le=180)
     max_daily_sessions: Optional[int] = Field(default=None, ge=1, le=20)
+    media_daily_minutes: Optional[int] = Field(default=None, ge=0, le=600)
+    blocked_media_ids: Optional[List[str]] = None
     max_participants_per_session: Optional[int] = Field(default=None, ge=2, le=10)
 
     require_parent_in_call: Optional[bool] = None
@@ -104,6 +106,8 @@ class KidComsSettingsResponse(BaseModel):
 
     max_session_duration_minutes: int
     max_daily_sessions: int
+    media_daily_minutes: Optional[int] = None
+    blocked_media_ids: List[str] = Field(default_factory=list)
     max_participants_per_session: int
 
     require_parent_in_call: bool
@@ -272,6 +276,12 @@ class KidComsJoinResponse(BaseModel):
     token: str  # Daily.co participant token
     participant_name: str
     participant_type: str
+    # Present when this parent's visits are supervised: the client must relay
+    # the parent's own microphone to /supervision/sessions/{id}/audio.
+    supervision: Optional[dict] = None
+    # Activities the parents allow in this child's calls (theater, arcade,
+    # whiteboard, chat). Child clients hide what's switched off.
+    allowed_features: Optional[Dict[str, bool]] = None
 
 
 class IncomingCallResponse(BaseModel):
@@ -820,6 +830,7 @@ class DeviceSetupResponse(BaseModel):
     family_file_id: str
     username: str
     child_name: str
+    avatar_id: Optional[str] = None
 
 
 # ============================================================

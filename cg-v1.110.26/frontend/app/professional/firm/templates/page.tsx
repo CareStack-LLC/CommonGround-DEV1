@@ -668,7 +668,7 @@ export default function FirmTemplatesPage() {
                   value={formData.template_type}
                   onValueChange={(value) => setFormData({ ...formData, template_type: value })}
                 >
-                  <SelectTrigger>
+                  <SelectTrigger aria-label="Type">
                     <SelectValue placeholder="Select type" />
                   </SelectTrigger>
                   <SelectContent>

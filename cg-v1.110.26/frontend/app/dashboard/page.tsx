@@ -141,7 +141,7 @@ function ActionStreamItem({
         <Icon className={`w-6 h-6 ${iconColor}`} />
       </div>
       <div className="flex-1 min-w-0">
-        <p className="font-bold text-foreground" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>{title}</p>
+        <p className="font-bold text-foreground" style={{ fontFamily: 'var(--font-serif)' }}>{title}</p>
         <p className="text-sm text-muted-foreground truncate font-medium">{subtitle}</p>
       </div>
       {hasNotification && (
@@ -256,7 +256,7 @@ function UpcomingEventItem({ event }: { event: UpcomingEvent }) {
         <Icon className={`w-6 h-6 ${color}`} />
       </div>
       <div className="flex-1 min-w-0">
-        <p className="font-bold text-foreground truncate" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>{getDisplayTitle()}</p>
+        <p className="font-bold text-foreground truncate" style={{ fontFamily: 'var(--font-serif)' }}>{getDisplayTitle()}</p>
         <p className="text-sm text-muted-foreground truncate font-medium">
           {timeLabel}
           {subtitle && ` • ${subtitle}`}
@@ -286,7 +286,7 @@ function UpcomingEventsList({ events }: { events?: UpcomingEvent[] }) {
             <CheckCircle className="w-6 h-6 text-[var(--portal-primary)]" />
           </div>
           <div className="flex-1 min-w-0">
-            <p className="font-bold text-foreground" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>All caught up!</p>
+            <p className="font-bold text-foreground" style={{ fontFamily: 'var(--font-serif)' }}>All caught up!</p>
             <p className="text-sm text-muted-foreground font-medium">No upcoming events in the next 7 days</p>
           </div>
         </div>
@@ -599,10 +599,10 @@ function DashboardContent() {
         {/* Header with Greeting */}
         <div className="mb-8 relative overflow-hidden bg-gradient-to-br from-[var(--portal-primary)]/5 to-[var(--portal-primary)]/10 rounded-2xl p-6 border border-[var(--portal-primary)]/10">
           <div className="relative z-10">
-            <h1 className="text-2xl sm:text-3xl font-semibold text-foreground" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
+            <h1 className="text-2xl sm:text-3xl font-semibold text-foreground" style={{ fontFamily: 'var(--font-serif)' }}>
               {greeting},
             </h1>
-            <h2 className="text-2xl sm:text-3xl font-semibold text-[var(--portal-primary)]" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
+            <h2 className="text-2xl sm:text-3xl font-semibold text-[var(--portal-primary)]" style={{ fontFamily: 'var(--font-serif)' }}>
               {user?.first_name}
             </h2>
           </div>
@@ -631,7 +631,7 @@ function DashboardContent() {
                 <div className="w-20 h-20 bg-gradient-to-br from-[var(--portal-primary)]/10 to-[var(--portal-primary)]/5 rounded-3xl flex items-center justify-center mx-auto mb-6 shadow-lg">
                   <FolderOpen className="w-10 h-10 text-[var(--portal-primary)]" />
                 </div>
-                <h3 className="text-2xl font-bold text-foreground mb-3" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
+                <h3 className="text-2xl font-bold text-foreground mb-3" style={{ fontFamily: 'var(--font-serif)' }}>
                   Welcome to CommonGround
                 </h3>
                 <p className="text-muted-foreground font-medium mb-8 max-w-md mx-auto">
@@ -652,7 +652,7 @@ function DashboardContent() {
                   <div className="w-12 h-12 bg-gradient-to-br from-[var(--portal-primary)]/10 to-[var(--portal-primary)]/5 rounded-2xl flex items-center justify-center mb-4 shadow-md">
                     <MessageSquare className="w-6 h-6 text-[var(--portal-primary)]" />
                   </div>
-                  <h4 className="font-bold text-foreground" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>ARIA Messaging</h4>
+                  <h4 className="font-bold text-foreground" style={{ fontFamily: 'var(--font-serif)' }}>ARIA Messaging</h4>
                   <p className="text-sm text-muted-foreground mt-2 font-medium">
                     AI-powered communication that reduces conflict
                   </p>
@@ -661,7 +661,7 @@ function DashboardContent() {
                   <div className="w-12 h-12 bg-gradient-to-br from-[var(--portal-primary)]/10 to-[var(--portal-primary)]/5 rounded-2xl flex items-center justify-center mb-4 shadow-md">
                     <Calendar className="w-6 h-6 text-[var(--portal-primary)]" />
                   </div>
-                  <h4 className="font-bold text-foreground" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>Shared Calendar</h4>
+                  <h4 className="font-bold text-foreground" style={{ fontFamily: 'var(--font-serif)' }}>Shared Calendar</h4>
                   <p className="text-sm text-muted-foreground mt-2 font-medium">
                     Track custody schedules and exchanges
                   </p>
@@ -672,7 +672,7 @@ function DashboardContent() {
             <div className="space-y-6">
               {/* Quick Actions */}
               <section>
-                <h3 className="text-lg font-semibold text-foreground mb-4" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
+                <h3 className="text-lg font-semibold text-foreground mb-4" style={{ fontFamily: 'var(--font-serif)' }}>
                   Quick Actions
                 </h3>
                 <div className="grid grid-cols-3 sm:grid-cols-6 gap-3">
@@ -763,7 +763,7 @@ function DashboardContent() {
 
               {/* Action Stream */}
               <section>
-                <h3 className="text-lg font-semibold text-foreground mb-4" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
+                <h3 className="text-lg font-semibold text-foreground mb-4" style={{ fontFamily: 'var(--font-serif)' }}>
                   Action Stream
                 </h3>
                 <div className="space-y-3">
@@ -778,7 +778,7 @@ function DashboardContent() {
                           <CheckCircle className="w-7 h-7 text-[var(--portal-primary)]" />
                         </div>
                         <div>
-                          <p className="font-bold text-foreground" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>All caught up!</p>
+                          <p className="font-bold text-foreground" style={{ fontFamily: 'var(--font-serif)' }}>All caught up!</p>
                           <p className="text-sm text-muted-foreground font-medium">No pending items to review</p>
                         </div>
                       </div>
@@ -919,7 +919,7 @@ function DashboardContent() {
 
               {/* Upcoming Events */}
               <section>
-                <h3 className="text-lg font-semibold text-foreground mb-4" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
+                <h3 className="text-lg font-semibold text-foreground mb-4" style={{ fontFamily: 'var(--font-serif)' }}>
                   Coming Up
                 </h3>
                 <UpcomingEventsList events={dashboardSummary?.upcoming_events} />
@@ -929,7 +929,7 @@ function DashboardContent() {
               {familyFilesWithData.length > 0 && (
                 <section>
                   <div className="flex items-center justify-between mb-4">
-                    <h3 className="text-lg font-semibold text-foreground" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
+                    <h3 className="text-lg font-semibold text-foreground" style={{ fontFamily: 'var(--font-serif)' }}>
                       Family Files
                     </h3>
                     <button
@@ -968,7 +968,7 @@ function DashboardContent() {
                               <FolderOpen className="w-6 h-6 text-[var(--portal-primary)]" />
                             </div>
                             <div className="flex-1 min-w-0">
-                              <p className="font-bold text-foreground truncate" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
+                              <p className="font-bold text-foreground truncate" style={{ fontFamily: 'var(--font-serif)' }}>
                                 {familyFile.title}
                               </p>
                             </div>
@@ -1010,7 +1010,7 @@ function DashboardContent() {
               {/* Recent Activity */}
               <section>
                 <div className="flex items-center justify-between mb-4">
-                  <h3 className="text-lg font-bold text-foreground" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
+                  <h3 className="text-lg font-bold text-foreground" style={{ fontFamily: 'var(--font-serif)' }}>
                     Recent Activity
                   </h3>
                   <button

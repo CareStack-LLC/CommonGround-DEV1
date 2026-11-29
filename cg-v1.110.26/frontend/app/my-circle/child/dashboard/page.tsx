@@ -49,6 +49,7 @@ import {
 } from '@/lib/api';
 import type { WatchProgress } from '@/lib/watch-progress';
 import type { ReadingProgress } from '@/lib/reading-progress';
+import { kidspaceFetch } from '@/lib/kidspace-fetch';
 
 interface ChildUserData {
   userId: string;
@@ -125,6 +126,29 @@ function getEventColor(type: string): string {
   return map[type] || 'from-slate-500 to-slate-600';
 }
 
+// Child devices are often shared family tablets: sign the child out without
+// wiping a parent's or circle contact's saved session on the same browser.
+function clearChildSession() {
+  try {
+    ['child_token', 'child_user', 'child_contacts', 'child_call_session'].forEach((k) => localStorage.removeItem(k));
+  } catch {
+    // storage unavailable (private mode) — nothing to clear
+  }
+}
+
+// Parents' first names from the child's contact list (no assumed Mom/Dad).
+function parentName(kind: 'parent_a' | 'parent_b'): string {
+  try {
+    const raw = localStorage.getItem('child_contacts');
+    const contacts = raw ? (JSON.parse(raw) as Array<{ contact_type?: string; display_name?: string }>) : [];
+    const match = contacts.find((c) => c.contact_type === kind);
+    if (match?.display_name) return match.display_name;
+  } catch {
+    // fall through to the neutral label
+  }
+  return kind === 'parent_a' ? 'First parent' : 'Second parent';
+}
+
 export default function ChildDashboardPage() {
   const router = useRouter();
   const [userData, setUserData] = useState<ChildUserData | null>(null);
@@ -153,7 +177,7 @@ export default function ChildDashboardPage() {
   useEffect(() => {
     const fetchApiContent = async () => {
       try {
-        const res = await fetch(`${API_BASE}/api/v1/kidspace/movies?limit=20`);
+        const res = await kidspaceFetch(`${API_BASE}/api/v1/kidspace/movies?limit=20`);
         if (res.ok) {
           const data = await res.json();
           const items = data.movies || data || [];
@@ -179,7 +203,7 @@ export default function ChildDashboardPage() {
       }
       // Fetch featured author
       try {
-        const authRes = await fetch(`${API_BASE}/api/v1/kidspace/authors/featured`);
+        const authRes = await kidspaceFetch(`${API_BASE}/api/v1/kidspace/authors/featured`);
         if (authRes.ok) {
           const author = await authRes.json();
           if (author?.name) setFeaturedAuthor(author);
@@ -207,7 +231,7 @@ export default function ChildDashboardPage() {
   }, []);
 
   // Refresh the parent↔child unread count when the window regains focus
-  // (e.g. returning from /kidspace/messages after reading).
+  // (e.g. returning from /my-circle/child/messages after reading).
   useEffect(() => {
     function onFocus() {
       if (userData?.childId) {
@@ -234,7 +258,7 @@ export default function ChildDashboardPage() {
 
       const user = JSON.parse(userStr) as ChildUserData;
       if (!user.familyFileId) {
-        localStorage.clear();
+        clearChildSession();
         router.push('/my-circle/child');
         return;
       }
@@ -263,7 +287,7 @@ export default function ChildDashboardPage() {
       loadParentInbox(user.childId);
     } catch (error) {
       console.error('Failed to load user:', error);
-      if (typeof localStorage !== 'undefined') localStorage.clear();
+      if (typeof localStorage !== 'undefined') clearChildSession();
       router.push('/my-circle/child');
     }
   }
@@ -441,7 +465,7 @@ export default function ChildDashboardPage() {
                 <p
                   className="text-2xl font-semibold leading-tight"
                   style={{
-                    fontFamily: 'var(--portal-font-display, DM Serif Display), Georgia, serif',
+                    fontFamily: 'var(--portal-font-display, var(--font-serif))',
                     color: 'var(--portal-text-heading)',
                   }}
                 >
@@ -450,7 +474,7 @@ export default function ChildDashboardPage() {
                 <p
                   className="text-2xl font-semibold"
                   style={{
-                    fontFamily: 'var(--portal-font-display, DM Serif Display), Georgia, serif',
+                    fontFamily: 'var(--portal-font-display, var(--font-serif))',
                     color: 'var(--portal-primary, var(--cg-sage))',
                   }}
                 >
@@ -474,7 +498,7 @@ export default function ChildDashboardPage() {
         {/* Parent↔Child Messages Card — always visible, unread badge draws the eye */}
         <section className="px-4">
           <button
-            onClick={() => router.push('/kidspace/messages')}
+            onClick={() => router.push('/my-circle/child/messages')}
             className="w-full relative overflow-hidden rounded-2xl p-5 text-left transition-all hover:scale-[1.01] active:scale-[0.99]"
             style={{
               background:
@@ -508,7 +532,7 @@ export default function ChildDashboardPage() {
               <div className="flex-1 min-w-0">
                 <h2
                   className="text-xl font-black text-white leading-tight"
-                  style={{ fontFamily: 'var(--portal-font-display, DM Serif Display), Georgia, serif' }}
+                  style={{ fontFamily: 'var(--portal-font-display, var(--font-serif))' }}
                 >
                   {parentInboxLastSender
                     ? `Messages from ${parentInboxLastSender}`
@@ -530,10 +554,10 @@ export default function ChildDashboardPage() {
 
         {/* My Calendar — sibling tile to Messages. Kid sees events their
             grown-ups added and events they created themselves. Data source:
-            GET /events/child/upcoming (see app/kidspace/calendar/page.tsx). */}
+            GET /events/child/upcoming (see app/my-circle/child/calendar/page.tsx). */}
         <section className="px-4">
           <button
-            onClick={() => router.push('/kidspace/calendar')}
+            onClick={() => router.push('/my-circle/child/calendar')}
             className="w-full relative overflow-hidden rounded-2xl p-5 text-left transition-all hover:scale-[1.01] active:scale-[0.99]"
             style={{
               background: 'linear-gradient(135deg, var(--cg-slate-light) 0%, #3D8DB4 60%, var(--cg-slate) 100%)',
@@ -552,7 +576,7 @@ export default function ChildDashboardPage() {
               <div className="flex-1 min-w-0">
                 <h2
                   className="text-xl font-black text-white leading-tight"
-                  style={{ fontFamily: 'var(--portal-font-display, DM Serif Display), Georgia, serif' }}
+                  style={{ fontFamily: 'var(--portal-font-display, var(--font-serif))' }}
                 >
                   My Calendar
                 </h2>
@@ -727,7 +751,7 @@ export default function ChildDashboardPage() {
                         {call.status === 'missed' && <span className="text-red-400 ml-1">Missed</span>}
                       </p>
                     </div>
-                    <button aria-label="Toggle camera"
+                    <button aria-label={`Call ${call.contact_name}`}
                       onClick={() => router.push(`/my-circle/child/my-circle-page`)}
                       className="w-10 h-10 rounded-full flex items-center justify-center hover:text-cg-sage-light transition-all"
                       style={{ background: 'var(--portal-surface-hover, var(--portal-surface))', color: 'var(--portal-muted)' }}
@@ -1014,7 +1038,7 @@ export default function ChildDashboardPage() {
             ) : (
               <>
                 <div className="flex items-center gap-3 mb-6">
-                  <button aria-label="Next" onClick={() => setEventStep('type')} className="text-slate-400 hover:text-white transition-colors">
+                  <button aria-label="Back" onClick={() => setEventStep('type')} className="text-slate-400 hover:text-white transition-colors">
                     <ChevronRight className="w-5 h-5 rotate-180" />
                   </button>
                   <h3 className="text-xl font-bold" style={{ fontFamily: 'var(--portal-font-heading)', color: 'var(--portal-text-heading)' }}>
@@ -1025,7 +1049,7 @@ export default function ChildDashboardPage() {
                 <div className="space-y-4">
                   <div>
                     <label className="text-xs font-medium mb-1.5 block" style={{ fontFamily: 'var(--portal-font-body)', color: 'var(--portal-muted)' }}>Event Name</label>
-                    <input
+                    <input aria-label="Event Name"
                       type="text"
                       value={newEventTitle}
                       onChange={e => setNewEventTitle(e.target.value)}
@@ -1037,7 +1061,7 @@ export default function ChildDashboardPage() {
                   <div className="grid grid-cols-2 gap-3">
                     <div>
                       <label className="text-xs font-medium mb-1.5 block" style={{ fontFamily: 'var(--portal-font-body)', color: 'var(--portal-muted)' }}>Date</label>
-                      <input
+                      <input aria-label="Date"
                         type="date"
                         value={newEventDate}
                         onChange={e => setNewEventDate(e.target.value)}
@@ -1047,7 +1071,7 @@ export default function ChildDashboardPage() {
                     </div>
                     <div>
                       <label className="text-xs font-medium mb-1.5 block" style={{ fontFamily: 'var(--portal-font-body)', color: 'var(--portal-muted)' }}>Time</label>
-                      <input
+                      <input aria-label="Time"
                         type="time"
                         value={newEventTime}
                         onChange={e => setNewEventTime(e.target.value)}
@@ -1061,8 +1085,8 @@ export default function ChildDashboardPage() {
                     <div className="grid grid-cols-2 gap-2">
                       {[
                         { value: 'both' as const, label: 'Both Parents' },
-                        { value: 'parent_a' as const, label: 'Mom Only' },
-                        { value: 'parent_b' as const, label: 'Dad Only' },
+                        { value: 'parent_a' as const, label: `${parentName('parent_a')} only` },
+                        { value: 'parent_b' as const, label: `${parentName('parent_b')} only` },
                         { value: 'none' as const, label: 'Just Me' },
                       ].map(opt => (
                         <button

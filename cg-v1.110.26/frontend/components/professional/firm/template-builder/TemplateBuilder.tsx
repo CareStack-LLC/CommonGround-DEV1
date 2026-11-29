@@ -397,7 +397,7 @@ function SectionEditor({
                     {section.questions.length} Q{section.questions.length !== 1 ? "s" : ""}
                 </Badge>
 
-                <button aria-label="Next"
+                <button aria-label={collapsed ? 'Expand section' : 'Collapse section'} aria-expanded={!collapsed}
                     onClick={() => setCollapsed(!collapsed)}
                     className="text-slate-400 hover:text-slate-600 transition-colors"
                 >
@@ -615,7 +615,7 @@ export function TemplateBuilder({
                     {/* Template description */}
                     <div className="space-y-1">
                         <Label className="text-xs text-slate-500">Template Description (optional)</Label>
-                        <Input
+                        <Input aria-label="Template Description (optional)"
                             placeholder="Brief description shown to professionals selecting this template..."
                             value={template.description || ""}
                             onChange={(e) => updateMeta({ description: e.target.value })}

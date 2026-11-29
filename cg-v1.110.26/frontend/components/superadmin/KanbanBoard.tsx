@@ -65,7 +65,7 @@ export function KanbanBoard({ items, onStatusChange, loading }: KanbanBoardProps
             <div className="flex items-center gap-2 px-3 py-2.5 border-b border-cg-slate/15">
               <Icon className="w-3.5 h-3.5 text-muted-foreground" />
               <span className="text-xs font-semibold text-cg-slate-muted">{col.label}</span>
-              <span className="ml-auto text-[10px] text-cg-slate-strong bg-foreground px-1.5 py-0.5 rounded">
+              <span className="ml-auto text-[10px] text-cg-slate-strong bg-foreground px-1.5 py-0.5 rounded surface-dark">
                 {colItems.length}
               </span>
             </div>

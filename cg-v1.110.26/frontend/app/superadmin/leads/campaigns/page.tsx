@@ -244,7 +244,7 @@ export default function CampaignsPage() {
             </div>
             <div className="text-xl font-bold text-white">{card.value}</div>
             {/* Tooltip */}
-            <div className="absolute -top-8 left-1/2 -translate-x-1/2 bg-[#0D1F2B] border border-cg-slate/30 text-cg-slate-muted text-[10px] px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-10">
+            <div className="absolute -top-8 left-1/2 -translate-x-1/2 bg-[#0D1F2B] border border-cg-slate/30 text-cg-slate-muted text-[10px] px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-10 surface-dark">
               {card.tooltip}
             </div>
           </div>
@@ -253,7 +253,7 @@ export default function CampaignsPage() {
 
       {/* ── Alerts ── */}
       {error && (
-        <div className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 flex items-center gap-3">
+        <div role="alert" className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 flex items-center gap-3">
           <AlertTriangle className="w-5 h-5 text-red-400 flex-shrink-0" />
           <p className="text-sm text-red-300 flex-1">{error}</p>
           <button aria-label="Dismiss" onClick={() => setError(null)} className="text-red-400 hover:text-red-300"><X className="w-4 h-4" /></button>
@@ -279,15 +279,15 @@ export default function CampaignsPage() {
           <div className="space-y-4">
             <div>
               <label className="text-xs font-medium text-cg-slate-muted mb-1.5 block">Campaign Name</label>
-              <input value={createName} onChange={e => setCreateName(e.target.value)} placeholder="e.g. Early Adopter Welcome Series" className="w-full px-3 py-2.5 bg-cg-slate-deep border border-cg-slate/30 rounded-lg text-sm text-white placeholder:text-cg-slate-strong focus:outline-none focus:border-cg-sage/50 transition-colors" />
+              <input aria-label="Campaign Name" value={createName} onChange={e => setCreateName(e.target.value)} placeholder="e.g. Early Adopter Welcome Series" className="w-full px-3 py-2.5 bg-cg-slate-deep border border-cg-slate/30 rounded-lg text-sm text-white placeholder:text-cg-slate-strong focus:outline-none focus:border-cg-sage/50 transition-colors surface-dark" />
             </div>
             <div>
               <label className="text-xs font-medium text-cg-slate-muted mb-1.5 block">Email Subject Line</label>
-              <input value={createSubject} onChange={e => setCreateSubject(e.target.value)} placeholder="e.g. Welcome to CommonGround - Your co-parenting journey starts here" className="w-full px-3 py-2.5 bg-cg-slate-deep border border-cg-slate/30 rounded-lg text-sm text-white placeholder:text-cg-slate-strong focus:outline-none focus:border-cg-sage/50 transition-colors" />
+              <input aria-label="Email Subject Line" value={createSubject} onChange={e => setCreateSubject(e.target.value)} placeholder="e.g. Welcome to CommonGround - Your co-parenting journey starts here" className="w-full px-3 py-2.5 bg-cg-slate-deep border border-cg-slate/30 rounded-lg text-sm text-white placeholder:text-cg-slate-strong focus:outline-none focus:border-cg-sage/50 transition-colors surface-dark" />
             </div>
             <div>
               <label className="text-xs font-medium text-cg-slate-muted mb-1.5 block">Target Lead List</label>
-              <select value={createListId} onChange={e => setCreateListId(e.target.value)} className="w-full px-3 py-2.5 bg-cg-slate-deep border border-cg-slate/30 rounded-lg text-sm text-cg-slate-tint focus:outline-none focus:border-cg-sage/50 appearance-none cursor-pointer">
+              <select aria-label="Target Lead List" value={createListId} onChange={e => setCreateListId(e.target.value)} className="w-full px-3 py-2.5 bg-cg-slate-deep border border-cg-slate/30 rounded-lg text-sm text-cg-slate-tint focus:outline-none focus:border-cg-sage/50 appearance-none cursor-pointer surface-dark">
                 <option value="">Select a list...</option>
                 {lists.map(l => <option key={l.id} value={l.id}>{l.name} ({l.lead_count} leads)</option>)}
               </select>
@@ -316,7 +316,7 @@ export default function CampaignsPage() {
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div>
               <label className="text-xs font-medium text-cg-slate-muted mb-1.5 block">Target Audience</label>
-              <select value={aiAudience} onChange={e => setAiAudience(e.target.value)} className="w-full px-3 py-2.5 bg-cg-slate-deep border border-cg-slate/30 rounded-lg text-sm text-cg-slate-tint focus:outline-none focus:border-cg-sage/50 appearance-none cursor-pointer">
+              <select aria-label="Target Audience" value={aiAudience} onChange={e => setAiAudience(e.target.value)} className="w-full px-3 py-2.5 bg-cg-slate-deep border border-cg-slate/30 rounded-lg text-sm text-cg-slate-tint focus:outline-none focus:border-cg-sage/50 appearance-none cursor-pointer surface-dark">
                 <option value="co-parents">Co-Parents</option>
                 <option value="family-lawyers">Family Lawyers</option>
                 <option value="mediators">Mediators</option>
@@ -326,7 +326,7 @@ export default function CampaignsPage() {
             </div>
             <div>
               <label className="text-xs font-medium text-cg-slate-muted mb-1.5 block">Product Focus</label>
-              <select value={aiProductFocus} onChange={e => setAiProductFocus(e.target.value)} className="w-full px-3 py-2.5 bg-cg-slate-deep border border-cg-slate/30 rounded-lg text-sm text-cg-slate-tint focus:outline-none focus:border-cg-sage/50 appearance-none cursor-pointer">
+              <select aria-label="Product Focus" value={aiProductFocus} onChange={e => setAiProductFocus(e.target.value)} className="w-full px-3 py-2.5 bg-cg-slate-deep border border-cg-slate/30 rounded-lg text-sm text-cg-slate-tint focus:outline-none focus:border-cg-sage/50 appearance-none cursor-pointer surface-dark">
                 <option value="platform">Full Platform</option>
                 <option value="aria">ARIA AI Messaging</option>
                 <option value="kidcoms">KidComs</option>
@@ -336,7 +336,7 @@ export default function CampaignsPage() {
             </div>
             <div>
               <label className="text-xs font-medium text-cg-slate-muted mb-1.5 block">Tone</label>
-              <select value={aiTone} onChange={e => setAiTone(e.target.value)} className="w-full px-3 py-2.5 bg-cg-slate-deep border border-cg-slate/30 rounded-lg text-sm text-cg-slate-tint focus:outline-none focus:border-cg-sage/50 appearance-none cursor-pointer">
+              <select aria-label="Tone" value={aiTone} onChange={e => setAiTone(e.target.value)} className="w-full px-3 py-2.5 bg-cg-slate-deep border border-cg-slate/30 rounded-lg text-sm text-cg-slate-tint focus:outline-none focus:border-cg-sage/50 appearance-none cursor-pointer surface-dark">
                 <option value="professional">Professional</option>
                 <option value="friendly">Friendly & Warm</option>
                 <option value="empathetic">Empathetic</option>
@@ -485,14 +485,14 @@ export default function CampaignsPage() {
                   {/* Actions */}
                   <div className="flex items-center gap-1" onClick={e => e.stopPropagation()}>
                     {c.html_content && (
-                      <button aria-label="Show" onClick={() => { setPreviewHtml(c.html_content!); setPreviewCampaignId(c.id); }} className="p-2 rounded-lg hover:bg-cg-slate/20 text-muted-foreground hover:text-cg-slate-tint transition-colors" title="Preview email">
+                      <button aria-label="Preview email" onClick={() => { setPreviewHtml(c.html_content!); setPreviewCampaignId(c.id); }} className="p-2 rounded-lg hover:bg-cg-slate/20 text-muted-foreground hover:text-cg-slate-tint transition-colors" title="Preview email">
                         <Eye className="w-4 h-4" />
                       </button>
                     )}
-                    <button aria-label="Generate" onClick={() => setAiCampaignId(c.id)} className="p-2 rounded-lg hover:bg-cg-sage/10 text-muted-foreground hover:text-cg-sage transition-colors" title="Generate content">
+                    <button aria-label="Generate content" onClick={() => setAiCampaignId(c.id)} className="p-2 rounded-lg hover:bg-cg-sage/10 text-muted-foreground hover:text-cg-sage transition-colors" title="Generate content">
                       <Wand2 className="w-4 h-4" />
                     </button>
-                    <button aria-label="Copy" onClick={() => duplicateCampaign(c)} className="p-2 rounded-lg hover:bg-cg-slate/20 text-muted-foreground hover:text-cg-slate-muted transition-colors" title="Duplicate">
+                    <button aria-label="Duplicate campaign" onClick={() => duplicateCampaign(c)} className="p-2 rounded-lg hover:bg-cg-slate/20 text-muted-foreground hover:text-cg-slate-muted transition-colors" title="Duplicate">
                       <Copy className="w-4 h-4" />
                     </button>
                     {c.status === 'draft' && c.html_content && (

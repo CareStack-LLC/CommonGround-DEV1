@@ -261,7 +261,7 @@ export function ReportsTab({ familyFileId, token }: { familyFileId: string, toke
                                 value={reportForm.report_type}
                                 onValueChange={(v) => setReportForm({ ...reportForm, report_type: v })}
                             >
-                                <SelectTrigger>
+                                <SelectTrigger aria-label="Report Template">
                                     <SelectValue />
                                 </SelectTrigger>
                                 <SelectContent>

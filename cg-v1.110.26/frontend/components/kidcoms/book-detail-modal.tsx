@@ -77,7 +77,7 @@ export function BookDetailModal({
           {/* Completed badge */}
           {isCompleted && (
             <div className="absolute top-4 right-4 px-3 py-1 rounded-full bg-emerald-500/90 backdrop-blur-sm">
-              <span className="text-white text-xs font-bold" style={{ fontFamily: 'Inter, sans-serif' }}>
+              <span className="text-white text-xs font-bold" style={{ fontFamily: 'var(--font-kid-body)' }}>
                 ✓ Finished
               </span>
             </div>
@@ -87,7 +87,7 @@ export function BookDetailModal({
           <div className="absolute bottom-4 left-4 right-4">
             <DialogTitle
               className="text-2xl font-black text-white drop-shadow-lg"
-              style={{ fontFamily: 'Space Grotesk, sans-serif' }}
+              style={{ fontFamily: 'var(--font-kid-heading)' }}
             >
               {book.title}
             </DialogTitle>
@@ -106,10 +106,10 @@ export function BookDetailModal({
                 <User className="w-4 h-4 text-white" />
               </div>
               <div>
-                <p className="text-sm font-semibold" style={{ fontFamily: 'Inter, sans-serif', color: 'var(--portal-text-heading)' }}>
+                <p className="text-sm font-semibold" style={{ fontFamily: 'var(--font-kid-body)', color: 'var(--portal-text-heading)' }}>
                   {book.author}
                 </p>
-                <p className="text-xs" style={{ fontFamily: 'Inter, sans-serif', color: 'var(--portal-muted)' }}>
+                <p className="text-xs" style={{ fontFamily: 'var(--font-kid-body)', color: 'var(--portal-muted)' }}>
                   Author
                 </p>
               </div>
@@ -121,7 +121,7 @@ export function BookDetailModal({
             {/* Age Range */}
             {book.ageRange && (
               <div className="px-2.5 py-1 rounded-full" style={{ background: 'var(--portal-background)' }}>
-                <span className="text-xs font-semibold" style={{ fontFamily: 'Inter, sans-serif', color: 'var(--portal-text)' }}>
+                <span className="text-xs font-semibold" style={{ fontFamily: 'var(--font-kid-body)', color: 'var(--portal-text)' }}>
                   Ages {book.ageRange}
                 </span>
               </div>
@@ -149,7 +149,7 @@ export function BookDetailModal({
             {category && (
               <div className="flex items-center gap-1 px-2.5 py-1 rounded-full" style={{ background: 'var(--portal-background)' }}>
                 <Tag className="w-3.5 h-3.5" style={{ color: 'var(--portal-muted)' }} />
-                <span className="text-xs font-semibold" style={{ fontFamily: 'Inter, sans-serif', color: 'var(--portal-text)' }}>
+                <span className="text-xs font-semibold" style={{ fontFamily: 'var(--font-kid-body)', color: 'var(--portal-text)' }}>
                   {category.emoji} {category.name}
                 </span>
               </div>
@@ -159,7 +159,7 @@ export function BookDetailModal({
           {/* Description */}
           <DialogDescription
             className="text-sm leading-relaxed"
-            style={{ fontFamily: 'Inter, sans-serif' }}
+            style={{ fontFamily: 'var(--font-kid-body)' }}
           >
             {`Dive into "${book.title}" — a ${category?.name?.toLowerCase() || 'wonderful'} book${book.author ? ` by ${book.author}` : ''} perfect for ages ${book.ageRange || '5+'}.${pages > 0 ? ` ${pages} pages of adventure await!` : ''}`}
           </DialogDescription>
@@ -168,7 +168,7 @@ export function BookDetailModal({
           {isInProgress && (
             <div className="space-y-1.5">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold" style={{ fontFamily: 'Inter, sans-serif', color: 'var(--portal-muted)' }}>
+                <span className="text-xs font-semibold" style={{ fontFamily: 'var(--font-kid-body)', color: 'var(--portal-muted)' }}>
                   Reading progress
                 </span>
                 <span className="text-xs font-bold" style={{ fontFamily: 'var(--font-mono)', color: 'var(--portal-text-heading)' }}>
@@ -184,7 +184,7 @@ export function BookDetailModal({
                   }}
                 />
               </div>
-              <p className="text-xs" style={{ fontFamily: 'Inter, sans-serif', color: 'var(--portal-muted)' }}>
+              <p className="text-xs" style={{ fontFamily: 'var(--font-kid-body)', color: 'var(--portal-muted)' }}>
                 Page {progress!.currentPage} of {progress!.totalPages}
               </p>
             </div>
@@ -196,7 +196,7 @@ export function BookDetailModal({
               onClick={() => onStartReading(book)}
               className="w-full flex items-center justify-center gap-2 px-6 py-3 rounded-xl font-bold text-white transition-all duration-200 hover:shadow-lg active:scale-[0.98]"
               style={{
-                fontFamily: 'Space Grotesk, sans-serif',
+                fontFamily: 'var(--font-kid-heading)',
                 background: 'linear-gradient(135deg, #F59E0B, #D97706)',
                 boxShadow: '0 4px 14px rgba(245, 158, 11, 0.3)',
               }}
@@ -209,7 +209,7 @@ export function BookDetailModal({
                 onClick={() => onStartReadTogether(book)}
                 className="w-full flex items-center justify-center gap-2 px-6 py-2.5 rounded-xl font-semibold transition-all duration-200 hover:shadow active:scale-[0.98]"
                 style={{
-                  fontFamily: 'Space Grotesk, sans-serif',
+                  fontFamily: 'var(--font-kid-heading)',
                   background: 'var(--portal-background)',
                   color: 'var(--portal-text-heading)',
                   border: '2px solid var(--portal-border)',

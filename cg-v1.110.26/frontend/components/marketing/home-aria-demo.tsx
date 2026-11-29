@@ -97,12 +97,10 @@ const CATEGORY_COLORS: Record<string, string> = {
 };
 
 const TAUNTS = [
-  "Nice try! ARIA caught that.",
-  "ARIA saw that coming.",
-  "Caught! Try something creative.",
-  "ARIA: 1, You: 0.",
-  "ARIA's trained on 127K+ messages.",
-  "Good effort! Try again.",
+  "ARIA caught that before it sent.",
+  "Here's a calmer way to say it.",
+  "Same point, less heat.",
+  "That one would have started a fight.",
 ];
 
 // ---------------------------------------------------------------------------
@@ -230,47 +228,35 @@ export function HomeARIADemo() {
         <div className="inline-flex items-center gap-2 mb-4">
           <MessageCircle className="h-5 w-5 text-cg-amber" />
           <span className="text-sm font-semibold text-cg-amber uppercase tracking-wide">
-            Try ARIA Live
+            Try it yourself
           </span>
         </div>
         <h2
           className="text-3xl sm:text-4xl mb-4"
-          style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+          style={{ fontFamily: 'var(--font-serif)' }}
         >
-          Think you can get past{' '}
-          <span className="text-cg-amber">ARIA</span>?
+          Type the text you&apos;re{' '}
+          <span className="text-cg-amber">tempted to send.</span>
         </h2>
         <p className="text-lg text-white/80 mb-4 leading-relaxed">
-          Type something petty, hostile, or passive-aggressive. ARIA catches it in real-time — the same AI protecting real families on CommonGround.
+          The one you&apos;d regret by morning. ARIA, our message coach, suggests a calmer way to say it before it sends. You keep your point; the other parent gets fewer reasons to fight.
         </p>
-        <p className="text-sm text-white/50 mb-4">
-          Toggle ARIA off to see messages without protection.
+        <p className="text-sm text-white/75 mb-6">
+          Turn ARIA off to see how the same message lands without it.
         </p>
-
-        <div className="bg-white/5 border border-white/10 rounded-xl px-4 py-3 mb-6">
-          <div className="flex items-start gap-2.5">
-            <Sparkles className="w-4 h-4 text-cg-amber mt-0.5 flex-shrink-0" />
-            <div>
-              <p className="text-sm text-white/80 font-medium mb-1">ARIA is always learning</p>
-              <p className="text-xs text-white/50 leading-relaxed">
-                Every message you test here helps us improve ARIA for real families. Go ahead — try your worst and help make co-parenting communication safer for everyone.
-              </p>
-            </div>
-          </div>
-        </div>
 
         <Link
           href="/aria"
           className="inline-flex items-center gap-2 text-cg-amber font-medium hover:text-cg-amber/80 transition-colors text-sm"
         >
-          Learn more about ARIA
+          How ARIA keeps conversations civil
           <ArrowRight className="w-4 h-4" />
         </Link>
       </div>
 
       {/* Right side — live chat */}
       <div className="lg:col-span-3">
-        <div className="bg-white/10 backdrop-blur-sm rounded-2xl sm:rounded-3xl border border-white/20 overflow-hidden">
+        <div className="bg-white/10 rounded-2xl sm:rounded-3xl border border-white/20 overflow-hidden">
           {/* Header */}
           <div className="flex items-center justify-between px-4 sm:px-5 py-3 border-b border-white/10">
             <div className="flex items-center gap-2">
@@ -279,7 +265,7 @@ export function HomeARIADemo() {
               </div>
               <div>
                 <p className="text-white text-sm font-medium">Co-Parent (AI)</p>
-                <p className="text-white/40 text-[11px]">Schedule Dispute</p>
+                <p className="text-white/70 text-xs">Schedule Dispute</p>
               </div>
             </div>
 
@@ -289,7 +275,7 @@ export function HomeARIADemo() {
                 flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition-all
                 ${ariaEnabled
                   ? 'bg-cg-sage/30 text-cg-sage-light border border-cg-sage/40'
-                  : 'bg-white/10 text-white/50 border border-white/20'
+                  : 'bg-white/10 text-white/70 border border-white/20'
                 }
               `}
             >
@@ -304,7 +290,7 @@ export function HomeARIADemo() {
               <div key={msg.id} className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}>
                 <div className="max-w-[85%] space-y-1">
                   {msg.original && (
-                    <div className={`text-[11px] px-2.5 py-1.5 rounded-lg mb-0.5 bg-cg-error/20 text-[#FCA5A5] line-through ${msg.role === 'user' ? 'text-right' : ''}`}>
+                    <div className={`text-xs px-2.5 py-1.5 rounded-lg mb-0.5 bg-cg-error/20 text-[#FCA5A5] line-through ${msg.role === 'user' ? 'text-right' : ''}`}>
                       {msg.original}
                     </div>
                   )}
@@ -318,7 +304,7 @@ export function HomeARIADemo() {
                     {msg.text}
                   </div>
                   {msg.original && (
-                    <div className={`flex items-center gap-1 text-[11px] ${msg.role === 'user' ? 'justify-end' : ''}`}>
+                    <div className={`flex items-center gap-1 text-xs ${msg.role === 'user' ? 'justify-end' : ''}`}>
                       <Shield className="w-2.5 h-2.5 text-cg-sage" />
                       <span className="text-cg-sage">Rewritten by ARIA</span>
                     </div>
@@ -358,7 +344,7 @@ export function HomeARIADemo() {
                     {pendingIntervention.analysis.categories.slice(0, 3).map(cat => (
                       <span
                         key={cat}
-                        className="text-[10px] px-2 py-0.5 rounded-full font-medium"
+                        className="text-xs px-2 py-0.5 rounded-full font-medium"
                         style={{
                           backgroundColor: (CATEGORY_COLORS[cat] || '#6b7280') + '30',
                           color: CATEGORY_COLORS[cat] || '#9ca3af',
@@ -372,11 +358,11 @@ export function HomeARIADemo() {
                   {/* Before/After compact */}
                   <div className="space-y-1.5 mb-3">
                     <div className="bg-cg-error/15 rounded-lg px-3 py-2 border border-cg-error/20">
-                      <p className="text-[10px] text-cg-error-light font-medium mb-0.5">Your message</p>
+                      <p className="text-xs text-cg-error-light font-medium mb-0.5">Your message</p>
                       <p className="text-xs text-[#FCA5A5] line-clamp-2">{pendingIntervention.originalText}</p>
                     </div>
                     <div className="bg-white/10 rounded-lg px-3 py-2 border border-cg-sage/20">
-                      <p className="text-[10px] text-cg-sage font-medium mb-0.5">ARIA&apos;s suggestion</p>
+                      <p className="text-xs text-cg-sage font-medium mb-0.5">ARIA&apos;s suggestion</p>
                       <p className="text-xs text-white/80 line-clamp-2">{pendingIntervention.analysis.suggestion}</p>
                     </div>
                   </div>
@@ -394,7 +380,7 @@ export function HomeARIADemo() {
                     >
                       Send Original
                     </button>
-                    <button aria-label="Close" onClick={() => setPendingIntervention(null)} className="text-white/30 hover:text-white/50 ml-auto">
+                    <button aria-label="Close" onClick={() => setPendingIntervention(null)} className="text-white/70 hover:text-white ml-auto">
                       <X className="w-3.5 h-3.5" />
                     </button>
                   </div>
@@ -421,7 +407,7 @@ export function HomeARIADemo() {
                   // responses without having to pinch-zoom back out.
                   // Desktop: drops to text-sm to match the visual density
                   // of the rest of the card.
-                  className="flex-1 bg-white/10 border border-white/10 rounded-full px-4 py-2.5 text-base sm:text-sm text-white placeholder:text-white/30 focus:outline-none focus:ring-1 focus:ring-cg-sage/50 focus:border-cg-sage/50 disabled:opacity-50 transition-all"
+                  className="flex-1 bg-white/10 border border-white/10 rounded-full px-4 py-2.5 text-base sm:text-sm text-white placeholder:text-white/60 focus:outline-none focus:ring-1 focus:ring-cg-sage focus:border-cg-sage/50 disabled:opacity-50 transition-all"
                   autoCapitalize="sentences"
                   autoComplete="off"
                   autoCorrect="on"
@@ -436,25 +422,25 @@ export function HomeARIADemo() {
               </div>
               {ariaEnabled && (
                 <div className="mt-1.5 px-1 space-y-0.5">
-                  <p className="text-[11px] text-white/30 flex items-center gap-1">
+                  <p className="text-xs text-white/70 flex items-center gap-1">
                     <Shield className="w-2.5 h-2.5" /> ARIA is rewriting all messages to be civil and child-focused
                   </p>
-                  <p className="text-[10px] text-white/20 italic">
+                  <p className="text-xs text-white/70 italic">
                     The <span className="text-cg-error-light/60 line-through">crossed-out text</span> is shown here so you can see what ARIA blocked — in the real app, only the rewritten message is sent.
                   </p>
                 </div>
               )}
               {offlineMode && (
-                <p className="mt-1.5 px-1 text-[10px] text-white/30 flex items-center gap-1">
+                <p className="mt-1.5 px-1 text-xs text-white/70 flex items-center gap-1">
                   <Sparkles className="w-2.5 h-2.5 text-cg-amber" /> Offline preview — showing a simulated ARIA response. The full ARIA runs live inside the app.
                 </p>
               )}
             </div>
           )}
         </div>
-        <p className="text-center text-xs text-white/30 mt-3 flex items-center justify-center gap-1.5">
-          <CheckCircle2 className="w-3 h-3" />
-          Your conversations help train ARIA to catch new patterns — keep testing!
+        <p className="text-center text-xs text-white/75 mt-3 flex items-center justify-center gap-1.5">
+          <CheckCircle2 className="w-3 h-3" aria-hidden="true" />
+          Demo with a simulated co-parent. Nothing you type reaches a real person.
         </p>
       </div>
     </div>

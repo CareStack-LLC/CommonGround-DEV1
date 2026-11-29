@@ -20,7 +20,7 @@ import {
 export const metadata = {
   title: 'Custody Exchanges | CommonGround Help Center',
   description:
-    'Learn about Silent Handoff GPS-verified exchanges, QR code check-in, grace periods, and compliance tracking in CommonGround.',
+    'Learn about Silent Handoff GPS check-ins, QR code check-in, grace periods, and compliance tracking in CommonGround.',
 };
 
 const tocItems = [
@@ -49,12 +49,12 @@ export default function CustodyExchangesGuidePage() {
         </div>
         <h1
           className="text-4xl md:text-5xl font-bold text-foreground mb-4"
-          style={{ fontFamily: 'DM Serif Display, serif' }}
+          style={{ fontFamily: 'var(--font-serif)' }}
         >
           Custody Exchanges
         </h1>
         <p className="text-lg text-gray-600 max-w-2xl mx-auto">
-          Contactless, GPS-verified custody transfers that document everything automatically.
+          Contactless custody handoffs with GPS check-in, recorded automatically.
           No awkward interactions, no disputed handoffs, no he-said-she-said.
         </p>
       </div>
@@ -82,12 +82,12 @@ export default function CustodyExchangesGuidePage() {
             <div className="flex items-center justify-center w-10 h-10 rounded-xl bg-cg-sage/10">
               <Shield className="w-5 h-5 text-cg-sage" />
             </div>
-            <h2 className="text-2xl font-bold text-foreground" style={{ fontFamily: 'DM Serif Display, serif' }}>
+            <h2 className="text-2xl font-bold text-foreground" style={{ fontFamily: 'var(--font-serif)' }}>
               What is Silent Handoff?
             </h2>
           </div>
           <p className="text-gray-600 mb-4">
-            Silent Handoff is CommonGround&apos;s system for contactless, GPS-verified custody
+            Silent Handoff is CommonGround&apos;s system for contactless custody
             transfers. It eliminates the need for direct interaction between parents during
             pickups and drop-offs. The app handles all the verification, timing, and documentation
             so you can focus entirely on your child.
@@ -122,7 +122,7 @@ export default function CustodyExchangesGuidePage() {
             <div className="flex items-center justify-center w-10 h-10 rounded-xl bg-cg-sage/10">
               <MapPinned className="w-5 h-5 text-cg-sage" />
             </div>
-            <h2 className="text-2xl font-bold text-foreground" style={{ fontFamily: 'DM Serif Display, serif' }}>
+            <h2 className="text-2xl font-bold text-foreground" style={{ fontFamily: 'var(--font-serif)' }}>
               Setting up exchange locations
             </h2>
           </div>
@@ -165,7 +165,7 @@ export default function CustodyExchangesGuidePage() {
             <div className="flex items-center justify-center w-10 h-10 rounded-xl bg-cg-sage/10">
               <Navigation className="w-5 h-5 text-cg-sage" />
             </div>
-            <h2 className="text-2xl font-bold text-foreground" style={{ fontFamily: 'DM Serif Display, serif' }}>
+            <h2 className="text-2xl font-bold text-foreground" style={{ fontFamily: 'var(--font-serif)' }}>
               GPS verification explained
             </h2>
           </div>
@@ -202,7 +202,7 @@ export default function CustodyExchangesGuidePage() {
             <div className="flex items-center justify-center w-10 h-10 rounded-xl bg-cg-sage/10">
               <QrCode className="w-5 h-5 text-cg-sage" />
             </div>
-            <h2 className="text-2xl font-bold text-foreground" style={{ fontFamily: 'DM Serif Display, serif' }}>
+            <h2 className="text-2xl font-bold text-foreground" style={{ fontFamily: 'var(--font-serif)' }}>
               QR code check-in
             </h2>
           </div>
@@ -238,9 +238,9 @@ export default function CustodyExchangesGuidePage() {
         </section>
 
         {/* Video Placeholder */}
-        <div className="bg-gradient-to-br from-foreground to-cg-slate rounded-2xl p-8 text-center text-white">
+        <div className="bg-gradient-to-br from-foreground to-cg-slate rounded-2xl p-8 text-center text-white surface-dark">
           <Play className="w-12 h-12 mx-auto mb-4 opacity-80" />
-          <h3 className="text-xl font-semibold mb-2" style={{ fontFamily: 'DM Serif Display, serif' }}>
+          <h3 className="text-xl font-semibold mb-2" style={{ fontFamily: 'var(--font-serif)' }}>
             Silent Handoff Walkthrough
           </h3>
           <p className="text-white/70 text-sm">Video walkthrough coming soon</p>
@@ -252,7 +252,7 @@ export default function CustodyExchangesGuidePage() {
             <div className="flex items-center justify-center w-10 h-10 rounded-xl bg-cg-sage/10">
               <Clock className="w-5 h-5 text-cg-sage" />
             </div>
-            <h2 className="text-2xl font-bold text-foreground" style={{ fontFamily: 'DM Serif Display, serif' }}>
+            <h2 className="text-2xl font-bold text-foreground" style={{ fontFamily: 'var(--font-serif)' }}>
               Grace periods and late tracking
             </h2>
           </div>
@@ -289,7 +289,7 @@ export default function CustodyExchangesGuidePage() {
             <div className="flex items-center justify-center w-10 h-10 rounded-xl bg-cg-sage/10">
               <BarChart3 className="w-5 h-5 text-cg-sage" />
             </div>
-            <h2 className="text-2xl font-bold text-foreground" style={{ fontFamily: 'DM Serif Display, serif' }}>
+            <h2 className="text-2xl font-bold text-foreground" style={{ fontFamily: 'var(--font-serif)' }}>
               Exchange compliance metrics
             </h2>
           </div>
@@ -329,7 +329,7 @@ export default function CustodyExchangesGuidePage() {
 
         {/* Section 7: Tips */}
         <section id="exchange-tips">
-          <h2 className="text-2xl font-bold text-foreground mb-6" style={{ fontFamily: 'DM Serif Display, serif' }}>
+          <h2 className="text-2xl font-bold text-foreground mb-6" style={{ fontFamily: 'var(--font-serif)' }}>
             Tips for stress-free exchanges
           </h2>
           <p className="text-gray-600 mb-4">
@@ -387,7 +387,7 @@ export default function CustodyExchangesGuidePage() {
 
       {/* Related Guides */}
       <div className="mt-20 pt-12 border-t border-gray-200">
-        <h2 className="text-2xl font-bold text-foreground mb-8" style={{ fontFamily: 'DM Serif Display, serif' }}>
+        <h2 className="text-2xl font-bold text-foreground mb-8" style={{ fontFamily: 'var(--font-serif)' }}>
           Related guides
         </h2>
         <div className="grid md:grid-cols-3 gap-6">

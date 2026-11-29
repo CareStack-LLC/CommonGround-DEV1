@@ -103,7 +103,7 @@ export default function GrantCodeManagementPage() {
 
     if (loading) {
         return (
-            <div className="min-h-screen flex items-center justify-center bg-gray-950">
+            <div className="min-h-screen flex items-center justify-center bg-gray-950 surface-dark">
                 <Loader2 className="h-8 w-8 animate-spin text-cg-amber" />
             </div>
         );
@@ -111,7 +111,7 @@ export default function GrantCodeManagementPage() {
 
     if (error || !data) {
         return (
-            <div className="min-h-screen flex flex-col items-center justify-center bg-gray-950 p-6 text-center">
+            <div className="min-h-screen flex flex-col items-center justify-center bg-gray-950 p-6 text-center surface-dark">
                 <AlertCircle className="h-12 w-12 text-cg-error mb-4" />
                 <h1 className="text-xl font-semibold text-white mb-2">Access Restricted</h1>
                 <p className="text-gray-400 mb-6">{error || 'Partner admin authentication required.'}</p>
@@ -130,7 +130,7 @@ export default function GrantCodeManagementPage() {
     );
 
     return (
-        <div className="min-h-screen bg-gray-950 text-white font-sans">
+        <div className="min-h-screen bg-gray-950 text-white font-sans surface-dark">
             <div className="max-w-7xl mx-auto px-6 py-12">
                 {/* Navigation Header */}
                 <div className="flex items-center justify-between mb-12">
@@ -160,7 +160,7 @@ export default function GrantCodeManagementPage() {
                 <div className="grid lg:grid-cols-3 gap-8">
                     {/* Grant Codes Inventory */}
                     <div className="lg:col-span-2 space-y-6">
-                        <Card className="bg-gray-900 border-gray-800">
+                        <Card className="bg-gray-900 border-gray-800 surface-dark">
                             <CardHeader className="border-b border-gray-800/50 pb-6">
                                 <div className="flex items-center justify-between">
                                     <div>
@@ -247,7 +247,7 @@ export default function GrantCodeManagementPage() {
 
                     {/* Active User Feed */}
                     <div className="space-y-6">
-                        <Card className="bg-gray-900 border-gray-800">
+                        <Card className="bg-gray-900 border-gray-800 surface-dark">
                             <CardHeader>
                                 <CardTitle className="text-xl text-white">Anonymized Activity</CardTitle>
                                 <CardDescription className="text-gray-500">

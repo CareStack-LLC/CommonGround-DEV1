@@ -242,7 +242,7 @@ export default function FL340Wizard({
               {formData[asAttachedKey] && (
                 <div className="mt-2">
                   <Label className="text-sm">on form</Label>
-                  <Input
+                  <Input aria-label="on form"
                     value={(formData[attachmentFormKey] as string) || ''}
                     onChange={(e) => updateField(attachmentFormKey, e.target.value)}
                     placeholder={defaultAttachment}
@@ -309,7 +309,7 @@ export default function FL340Wizard({
             <div className="grid grid-cols-2 gap-4">
               <div>
                 <Label>Petitioner/Plaintiff</Label>
-                <Input
+                <Input aria-label="Petitioner/Plaintiff"
                   value={formData.petitioner_name || ''}
                   onChange={(e) => updateField('petitioner_name', e.target.value)}
                   className="mt-1"
@@ -317,7 +317,7 @@ export default function FL340Wizard({
               </div>
               <div>
                 <Label>Respondent/Defendant</Label>
-                <Input
+                <Input aria-label="Respondent/Defendant"
                   value={formData.respondent_name || ''}
                   onChange={(e) => updateField('respondent_name', e.target.value)}
                   className="mt-1"
@@ -328,7 +328,7 @@ export default function FL340Wizard({
             <div className="grid grid-cols-2 gap-4">
               <div>
                 <Label>Other Parent/Party (if applicable)</Label>
-                <Input
+                <Input aria-label="Other Parent/Party (if applicable)"
                   value={formData.other_parent_party_name || ''}
                   onChange={(e) => updateField('other_parent_party_name', e.target.value)}
                   className="mt-1"
@@ -336,7 +336,7 @@ export default function FL340Wizard({
               </div>
               <div>
                 <Label>Case Number</Label>
-                <Input
+                <Input aria-label="Case Number"
                   value={formData.case_number || ''}
                   onChange={(e) => updateField('case_number', e.target.value)}
                   className="mt-1"
@@ -346,7 +346,7 @@ export default function FL340Wizard({
 
             <div>
               <Label>County</Label>
-              <Input
+              <Input aria-label="County"
                 value={formData.court_county || ''}
                 onChange={(e) => updateField('court_county', e.target.value)}
                 placeholder="e.g., Los Angeles"
@@ -359,7 +359,7 @@ export default function FL340Wizard({
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <Label>Name</Label>
-                  <Input
+                  <Input aria-label="Name"
                     value={formData.party_name || ''}
                     onChange={(e) => updateField('party_name', e.target.value)}
                     className="mt-1"
@@ -367,7 +367,7 @@ export default function FL340Wizard({
                 </div>
                 <div>
                   <Label>State Bar Number</Label>
-                  <Input
+                  <Input aria-label="State Bar Number"
                     value={formData.state_bar_number || ''}
                     onChange={(e) => updateField('state_bar_number', e.target.value)}
                     className="mt-1"
@@ -390,7 +390,7 @@ export default function FL340Wizard({
             <div className="grid grid-cols-2 gap-4">
               <div>
                 <Label>Hearing Date *</Label>
-                <Input
+                <Input aria-label="Hearing Date"
                   type="date"
                   value={formData.hearing_date || ''}
                   onChange={(e) => updateField('hearing_date', e.target.value)}
@@ -399,7 +399,7 @@ export default function FL340Wizard({
               </div>
               <div>
                 <Label>Hearing Time</Label>
-                <Input
+                <Input aria-label="Hearing Time"
                   type="time"
                   value={formData.hearing_time || ''}
                   onChange={(e) => updateField('hearing_time', e.target.value)}
@@ -411,7 +411,7 @@ export default function FL340Wizard({
             <div className="grid grid-cols-2 gap-4">
               <div>
                 <Label>Department</Label>
-                <Input
+                <Input aria-label="Department"
                   value={formData.hearing_dept || ''}
                   onChange={(e) => updateField('hearing_dept', e.target.value)}
                   className="mt-1"
@@ -419,7 +419,7 @@ export default function FL340Wizard({
               </div>
               <div>
                 <Label>Room</Label>
-                <Input
+                <Input aria-label="Room"
                   value={formData.hearing_room || ''}
                   onChange={(e) => updateField('hearing_room', e.target.value)}
                   className="mt-1"
@@ -430,7 +430,7 @@ export default function FL340Wizard({
             <div className="grid grid-cols-2 gap-4">
               <div>
                 <Label>Judge Name</Label>
-                <Input
+                <Input aria-label="Judge Name"
                   value={formData.judge_name || ''}
                   onChange={(e) => updateField('judge_name', e.target.value)}
                   className="mt-1"
@@ -453,7 +453,7 @@ export default function FL340Wizard({
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <Label>Filed (date)</Label>
-                  <Input
+                  <Input aria-label="Filed (date)"
                     type="date"
                     value={formData.motion_filed_date || ''}
                     onChange={(e) => updateField('motion_filed_date', e.target.value)}
@@ -462,7 +462,7 @@ export default function FL340Wizard({
                 </div>
                 <div>
                   <Label>By (name)</Label>
-                  <Input
+                  <Input aria-label="By (name)"
                     value={formData.motion_filed_by || ''}
                     onChange={(e) => updateField('motion_filed_by', e.target.value)}
                     className="mt-1"
@@ -506,7 +506,7 @@ export default function FL340Wizard({
               {formData.petitioner_attorney_present && (
                 <div>
                   <Label className="text-sm">Attorney name</Label>
-                  <Input
+                  <Input aria-label="Attorney name"
                     value={formData.petitioner_attorney_name || ''}
                     onChange={(e) => updateField('petitioner_attorney_name', e.target.value)}
                     className="mt-1"
@@ -539,7 +539,7 @@ export default function FL340Wizard({
               {formData.respondent_attorney_present && (
                 <div>
                   <Label className="text-sm">Attorney name</Label>
-                  <Input
+                  <Input aria-label="Attorney name"
                     value={formData.respondent_attorney_name || ''}
                     onChange={(e) => updateField('respondent_attorney_name', e.target.value)}
                     className="mt-1"
@@ -572,7 +572,7 @@ export default function FL340Wizard({
               {formData.other_parent_attorney_present && (
                 <div>
                   <Label className="text-sm">Attorney name</Label>
-                  <Input
+                  <Input aria-label="Attorney name"
                     value={formData.other_parent_attorney_name || ''}
                     onChange={(e) => updateField('other_parent_attorney_name', e.target.value)}
                     className="mt-1"
@@ -737,7 +737,7 @@ export default function FL340Wizard({
                 <div className="grid grid-cols-3 gap-4">
                   <div>
                     <Label>Date</Label>
-                    <Input
+                    <Input aria-label="Date"
                       type="date"
                       value={formData.rescheduled_date || ''}
                       onChange={(e) => updateField('rescheduled_date', e.target.value)}
@@ -746,7 +746,7 @@ export default function FL340Wizard({
                   </div>
                   <div>
                     <Label>Time</Label>
-                    <Input
+                    <Input aria-label="Time"
                       type="time"
                       value={formData.rescheduled_time || ''}
                       onChange={(e) => updateField('rescheduled_time', e.target.value)}
@@ -755,7 +755,7 @@ export default function FL340Wizard({
                   </div>
                   <div>
                     <Label>Department</Label>
-                    <Input
+                    <Input aria-label="Department"
                       value={formData.rescheduled_dept || ''}
                       onChange={(e) => updateField('rescheduled_dept', e.target.value)}
                       className="mt-1"
@@ -765,7 +765,7 @@ export default function FL340Wizard({
 
                 <div>
                   <Label>On the following issues</Label>
-                  <Textarea
+                  <Textarea aria-label="On the following issues"
                     value={formData.rescheduled_issues || ''}
                     onChange={(e) => updateField('rescheduled_issues', e.target.value)}
                     placeholder="Specify the issues to be addressed at the rescheduled hearing..."
@@ -792,7 +792,7 @@ export default function FL340Wizard({
               <h4 className="font-medium">Judicial Officer</h4>
               <div>
                 <Label>Date</Label>
-                <Input
+                <Input aria-label="Date"
                   type="date"
                   value={formData.judicial_officer_date || ''}
                   onChange={(e) => updateField('judicial_officer_date', e.target.value)}
@@ -807,7 +807,7 @@ export default function FL340Wizard({
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <Label>Prepared by (name)</Label>
-                  <Input
+                  <Input aria-label="Prepared by (name)"
                     value={formData.order_prepared_by || ''}
                     onChange={(e) => updateField('order_prepared_by', e.target.value)}
                     className="mt-1"
@@ -833,7 +833,7 @@ export default function FL340Wizard({
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <Label>Attorney 1 - Date</Label>
-                  <Input
+                  <Input aria-label="Attorney 1 - Date"
                     type="date"
                     value={formData.attorney_signature_1_date || ''}
                     onChange={(e) => updateField('attorney_signature_1_date', e.target.value)}
@@ -842,7 +842,7 @@ export default function FL340Wizard({
                 </div>
                 <div>
                   <Label>Attorney for</Label>
-                  <select
+                  <select aria-label="Attorney for"
                     value={formData.attorney_signature_1_for || ''}
                     onChange={(e) => updateField('attorney_signature_1_for', e.target.value)}
                     className="mt-1 w-full h-10 rounded-md border border-input bg-background px-3 py-2 text-sm"
@@ -858,7 +858,7 @@ export default function FL340Wizard({
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <Label>Attorney 2 - Date</Label>
-                  <Input
+                  <Input aria-label="Attorney 2 - Date"
                     type="date"
                     value={formData.attorney_signature_2_date || ''}
                     onChange={(e) => updateField('attorney_signature_2_date', e.target.value)}
@@ -867,7 +867,7 @@ export default function FL340Wizard({
                 </div>
                 <div>
                   <Label>Attorney for</Label>
-                  <select
+                  <select aria-label="Attorney for"
                     value={formData.attorney_signature_2_for || ''}
                     onChange={(e) => updateField('attorney_signature_2_for', e.target.value)}
                     className="mt-1 w-full h-10 rounded-md border border-input bg-background px-3 py-2 text-sm"
@@ -982,7 +982,7 @@ export default function FL340Wizard({
               <ArrowRight className="h-4 w-4 ml-2" />
             </Button>
           ) : (
-            <Button aria-label="Send message" onClick={handleSubmit} disabled={isLoading} className="bg-cg-amber-dark hover:bg-cg-amber-dark">
+            <Button onClick={handleSubmit} disabled={isLoading} className="bg-cg-amber-dark hover:bg-cg-amber-dark">
               {isLoading ? (
                 <>
                   <div className="animate-spin rounded-full h-4 w-4 border-2 border-white border-t-transparent mr-2" />

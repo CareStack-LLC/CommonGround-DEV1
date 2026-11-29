@@ -65,7 +65,7 @@ export default function CircleContactSchedulePage() {
             <Calendar className="w-6 h-6 text-cg-slate" />
           </div>
           <div>
-            <h1 className="text-2xl font-bold text-slate-900" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
+            <h1 className="text-2xl font-bold text-slate-900" style={{ fontFamily: 'var(--font-serif)' }}>
               When can I call?
             </h1>
             <p className="text-sm text-slate-600 font-medium">
@@ -108,7 +108,7 @@ export default function CircleContactSchedulePage() {
                 className="bg-white rounded-2xl shadow-lg border-2 border-slate-200 overflow-hidden"
               >
                 <div className="bg-gradient-to-r from-cg-sage/10 to-cg-slate/5 px-5 py-4 border-b-2 border-slate-100">
-                  <h2 className="text-lg font-bold text-slate-900" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
+                  <h2 className="text-lg font-bold text-slate-900" style={{ fontFamily: 'var(--font-serif)' }}>
                     {c.child_name}
                   </h2>
                 </div>

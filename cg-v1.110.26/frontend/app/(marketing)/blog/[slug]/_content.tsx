@@ -220,8 +220,8 @@ export function BlogPostContent() {
             <style>{`
               .blog-content { color: #374151; font-size: 1.125rem; line-height: 1.8; }
               .blog-content > p:first-of-type { font-size: 1.25rem; line-height: 1.7; color: #4B5563; }
-              .blog-content h2 { font-family: var(--font-dm-serif-display), Georgia, serif; color: var(--foreground); font-size: 1.9rem; font-weight: 400; line-height: 1.25; margin-top: 2.75rem; margin-bottom: 1rem; padding-bottom: 0.5rem; border-bottom: 2px solid var(--cg-sage-subtle); }
-              .blog-content h3 { font-family: var(--font-dm-serif-display), Georgia, serif; color: var(--foreground); font-size: 1.45rem; font-weight: 400; line-height: 1.3; margin-top: 2rem; margin-bottom: 0.75rem; }
+              .blog-content h2 { font-family: var(--font-fraunces), Georgia, serif; color: var(--foreground); font-size: 1.9rem; font-weight: 400; line-height: 1.25; margin-top: 2.75rem; margin-bottom: 1rem; padding-bottom: 0.5rem; border-bottom: 2px solid var(--cg-sage-subtle); }
+              .blog-content h3 { font-family: var(--font-fraunces), Georgia, serif; color: var(--foreground); font-size: 1.45rem; font-weight: 400; line-height: 1.3; margin-top: 2rem; margin-bottom: 0.75rem; }
               .blog-content p { margin-bottom: 1.25rem; }
               .blog-content ul, .blog-content ol { margin: 1.25rem 0; padding-left: 1.5rem; }
               .blog-content ul { list-style-type: disc; }
@@ -271,12 +271,12 @@ export function BlogPostContent() {
         {/* CTA */}
         <section className="py-16">
           <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="relative overflow-hidden bg-gradient-to-br from-foreground to-cg-slate rounded-2xl p-10 text-center">
+            <div className="relative overflow-hidden bg-gradient-to-br from-foreground to-cg-slate rounded-2xl p-10 text-center surface-dark">
               <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-cg-sage via-[#D4AF37] to-cg-sage" />
-              <h2 className="text-xl font-semibold text-white mb-3">Ready to improve your co-parenting journey?</h2>
-              <p className="text-[#C8E6DC] mb-8 max-w-lg mx-auto">CommonGround gives you the tools to communicate better, track agreements, and co-parent more effectively.</p>
+              <h2 className="text-xl font-semibold text-white mb-3">Want fewer arguments about the details?</h2>
+              <p className="text-[#C8E6DC] mb-8 max-w-lg mx-auto">Calmer messages, a schedule from your court order, and fair expense splits. Join early access free, with no card.</p>
               <Link href="/early-access" className="inline-flex items-center justify-center gap-2 bg-cg-sage hover:bg-cg-sage-dark text-white font-semibold px-8 py-3.5 rounded-full transition-all duration-200 shadow-lg hover:shadow-xl">
-                Get Started Free <ArrowRight className="w-5 h-5" />
+                Get early access <ArrowRight className="w-5 h-5" />
               </Link>
             </div>
           </div>
@@ -328,7 +328,7 @@ export function BlogPostContent() {
               .legacy-prose { color: #374151; font-size: 1.125rem; line-height: 1.8; }
               .legacy-prose p { margin-bottom: 1.25rem; }
               .legacy-prose .lead { font-size: 1.25rem; line-height: 1.7; color: #4B5563; margin-bottom: 1.75rem; }
-              .legacy-prose h2 { font-family: var(--font-dm-serif-display), Georgia, serif; color: var(--foreground); font-size: 1.9rem; font-weight: 400; line-height: 1.25; margin-top: 2.75rem; margin-bottom: 1rem; padding-bottom: 0.5rem; border-bottom: 2px solid var(--cg-sage-subtle); }
+              .legacy-prose h2 { font-family: var(--font-fraunces), Georgia, serif; color: var(--foreground); font-size: 1.9rem; font-weight: 400; line-height: 1.25; margin-top: 2.75rem; margin-bottom: 1rem; padding-bottom: 0.5rem; border-bottom: 2px solid var(--cg-sage-subtle); }
               .legacy-prose h2:first-child { margin-top: 0; }
               .legacy-prose ul, .legacy-prose ol { margin: 1.25rem 0; padding-left: 1.5rem; }
               .legacy-prose ul { list-style-type: disc; }

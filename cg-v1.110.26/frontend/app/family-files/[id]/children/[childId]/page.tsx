@@ -101,7 +101,7 @@ function TabButton({
         }`}
     >
       <Icon className={`h-4 w-4 transition-transform duration-200 ${isActive ? '' : 'group-hover:scale-110'}`} />
-      <span className="hidden sm:inline" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>{tab.label}</span>
+      <span className="hidden sm:inline" style={{ fontFamily: 'var(--font-serif)' }}>{tab.label}</span>
     </button>
   );
 }
@@ -187,7 +187,7 @@ function SectionCard({
           <div className="w-9 h-9 rounded-xl bg-cg-sage/10 flex items-center justify-center">
             {icon}
           </div>
-          <h3 className="font-semibold text-foreground" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>{title}</h3>
+          <h3 className="font-semibold text-foreground" style={{ fontFamily: 'var(--font-serif)' }}>{title}</h3>
         </div>
 
         {editMode ? (
@@ -248,7 +248,7 @@ function FormInput({
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
-        className="w-full px-3.5 py-2.5 rounded-xl border border-input bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-cg-sage/50 focus:border-cg-sage transition-all"
+        className="w-full px-3.5 py-2.5 rounded-xl border border-input bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-cg-sage focus:border-cg-sage transition-all"
       />
     </div>
   );
@@ -279,7 +279,7 @@ function FormTextarea({
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
         rows={rows}
-        className="w-full px-3.5 py-2.5 rounded-xl border border-input bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-cg-sage/50 focus:border-cg-sage transition-all resize-none"
+        className="w-full px-3.5 py-2.5 rounded-xl border border-input bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-cg-sage focus:border-cg-sage transition-all resize-none"
       />
     </div>
   );
@@ -306,7 +306,7 @@ function FormSelect({
       <select
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="w-full px-3.5 py-2.5 rounded-xl border border-input bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-cg-sage/50 focus:border-cg-sage transition-all"
+        className="w-full px-3.5 py-2.5 rounded-xl border border-input bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-cg-sage focus:border-cg-sage transition-all"
       >
         {options.map((opt) => (
           <option key={opt.value} value={opt.value}>
@@ -652,7 +652,7 @@ function ChildProfileContent() {
               <AlertCircle className="h-6 w-6 text-cg-error" />
             </div>
             <div>
-              <p className="font-bold text-cg-error-dark" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>Error Loading Profile</p>
+              <p className="font-bold text-cg-error-dark" style={{ fontFamily: 'var(--font-serif)' }}>Error Loading Profile</p>
               <p className="text-sm text-cg-error mt-1 font-medium">{error}</p>
             </div>
           </div>
@@ -692,7 +692,7 @@ function ChildProfileContent() {
 
       {/* Error Message */}
       {error && (
-        <div className="p-4 bg-card border-2 border-cg-error-subtle rounded-2xl flex items-center gap-4 shadow-lg">
+        <div role="alert" className="p-4 bg-card border-2 border-cg-error-subtle rounded-2xl flex items-center gap-4 shadow-lg">
           <div className="w-10 h-10 bg-cg-error-subtle rounded-xl flex items-center justify-center flex-shrink-0">
             <AlertCircle className="h-5 w-5 text-cg-error" />
           </div>
@@ -708,7 +708,7 @@ function ChildProfileContent() {
               <Clock className="h-5 w-5 sm:h-6 sm:w-6 text-cg-amber-dark" />
             </div>
             <div className="flex-1 min-w-0">
-              <h3 className="font-semibold text-foreground" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>Pending Approval</h3>
+              <h3 className="font-semibold text-foreground" style={{ fontFamily: 'var(--font-serif)' }}>Pending Approval</h3>
               <p className="text-sm text-muted-foreground mt-1">
                 Both parents need to approve before this profile becomes active.
               </p>
@@ -820,7 +820,7 @@ function ChildProfileContent() {
             <div className="flex-1 pt-1 sm:pt-2">
               <div className="flex items-start justify-between gap-3 sm:gap-4">
                 <div className="min-w-0">
-                  <h1 className="text-xl sm:text-2xl font-bold text-foreground truncate" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
+                  <h1 className="text-xl sm:text-2xl font-bold text-foreground truncate" style={{ fontFamily: 'var(--font-serif)' }}>
                     {child.preferred_name || child.first_name} {child.last_name}
                   </h1>
                   <p className="text-sm sm:text-base text-muted-foreground mt-0.5 sm:mt-1">
@@ -1069,7 +1069,7 @@ function ChildProfileContent() {
               />
 
               <div className="pt-4 border-t border-border">
-                <h4 className="font-medium text-foreground mb-4 flex items-center gap-2" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
+                <h4 className="font-medium text-foreground mb-4 flex items-center gap-2" style={{ fontFamily: 'var(--font-serif)' }}>
                   <Stethoscope className="h-4 w-4 text-cg-sage" />
                   Healthcare Providers
                 </h4>
@@ -1098,7 +1098,7 @@ function ChildProfileContent() {
               </div>
 
               <div className="pt-4 border-t border-border">
-                <h4 className="font-medium text-foreground mb-4" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>Insurance</h4>
+                <h4 className="font-medium text-foreground mb-4" style={{ fontFamily: 'var(--font-serif)' }}>Insurance</h4>
                 <div className="grid grid-cols-2 gap-4">
                   <FormInput
                     label="Provider"
@@ -1123,7 +1123,7 @@ function ChildProfileContent() {
               <InfoField label="Medical Conditions" value={child.medical_conditions} emptyText="None reported" />
 
               <div className="pt-4 border-t border-border">
-                <h4 className="font-medium text-foreground mb-4 flex items-center gap-2" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
+                <h4 className="font-medium text-foreground mb-4 flex items-center gap-2" style={{ fontFamily: 'var(--font-serif)' }}>
                   <Stethoscope className="h-4 w-4 text-cg-sage" />
                   Healthcare Providers
                 </h4>
@@ -1144,7 +1144,7 @@ function ChildProfileContent() {
               </div>
 
               <div className="pt-4 border-t border-border">
-                <h4 className="font-medium text-foreground mb-4" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>Insurance</h4>
+                <h4 className="font-medium text-foreground mb-4" style={{ fontFamily: 'var(--font-serif)' }}>Insurance</h4>
                 <div className="grid grid-cols-2 gap-6">
                   <InfoField label="Provider" value={child.insurance_provider} />
                   <InfoField label="Policy Number" value={child.insurance_policy_number} />
@@ -1275,7 +1275,7 @@ function ChildProfileContent() {
           {editMode ? (
             <div className="space-y-6">
               <div>
-                <h4 className="font-medium text-foreground mb-4" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>Food</h4>
+                <h4 className="font-medium text-foreground mb-4" style={{ fontFamily: 'var(--font-serif)' }}>Food</h4>
                 <div className="grid grid-cols-2 gap-4">
                   <FormTextarea
                     label="Favorite Foods"
@@ -1293,7 +1293,7 @@ function ChildProfileContent() {
               </div>
 
               <div className="pt-4 border-t border-border">
-                <h4 className="font-medium text-foreground mb-4 flex items-center gap-2" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
+                <h4 className="font-medium text-foreground mb-4 flex items-center gap-2" style={{ fontFamily: 'var(--font-serif)' }}>
                   <Activity className="h-4 w-4 text-cg-sage" />
                   Activities & Comfort
                 </h4>
@@ -1318,7 +1318,7 @@ function ChildProfileContent() {
               </div>
 
               <div className="pt-4 border-t border-border">
-                <h4 className="font-medium text-foreground mb-4 flex items-center gap-2" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
+                <h4 className="font-medium text-foreground mb-4 flex items-center gap-2" style={{ fontFamily: 'var(--font-serif)' }}>
                   <Shirt className="h-4 w-4 text-cg-sage" />
                   Sizes
                 </h4>
@@ -1337,7 +1337,7 @@ function ChildProfileContent() {
               </div>
 
               <div className="pt-4 border-t border-border">
-                <h4 className="font-medium text-foreground mb-4 flex items-center gap-2" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
+                <h4 className="font-medium text-foreground mb-4 flex items-center gap-2" style={{ fontFamily: 'var(--font-serif)' }}>
                   <Moon className="h-4 w-4 text-cg-sage" />
                   Temperament & Emotional Needs
                 </h4>
@@ -1365,7 +1365,7 @@ function ChildProfileContent() {
           ) : (
             <div className="space-y-6">
               <div>
-                <h4 className="font-medium text-foreground mb-4" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>Food</h4>
+                <h4 className="font-medium text-foreground mb-4" style={{ fontFamily: 'var(--font-serif)' }}>Food</h4>
                 <div className="grid grid-cols-2 gap-6">
                   <InfoField label="Favorites" value={child.favorite_foods} />
                   <InfoField label="Dislikes" value={child.food_dislikes} />
@@ -1373,7 +1373,7 @@ function ChildProfileContent() {
               </div>
 
               <div className="pt-4 border-t border-border">
-                <h4 className="font-medium text-foreground mb-4 flex items-center gap-2" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
+                <h4 className="font-medium text-foreground mb-4 flex items-center gap-2" style={{ fontFamily: 'var(--font-serif)' }}>
                   <Activity className="h-4 w-4 text-cg-sage" />
                   Activities & Comfort
                 </h4>
@@ -1385,7 +1385,7 @@ function ChildProfileContent() {
               </div>
 
               <div className="pt-4 border-t border-border">
-                <h4 className="font-medium text-foreground mb-4 flex items-center gap-2" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
+                <h4 className="font-medium text-foreground mb-4 flex items-center gap-2" style={{ fontFamily: 'var(--font-serif)' }}>
                   <Shirt className="h-4 w-4 text-cg-sage" />
                   Sizes
                 </h4>
@@ -1396,7 +1396,7 @@ function ChildProfileContent() {
               </div>
 
               <div className="pt-4 border-t border-border">
-                <h4 className="font-medium text-foreground mb-4 flex items-center gap-2" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
+                <h4 className="font-medium text-foreground mb-4 flex items-center gap-2" style={{ fontFamily: 'var(--font-serif)' }}>
                   <Moon className="h-4 w-4 text-cg-sage" />
                   Temperament & Emotional Needs
                 </h4>

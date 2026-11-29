@@ -122,10 +122,10 @@ function CircleContactLoginContent() {
           </div>
 
           {/* Brand Name */}
-          <h1 className="text-2xl font-bold text-foreground mb-1" style={{ fontFamily: "'DM Serif Display', serif" }}>
+          <h1 className="text-2xl font-bold text-foreground mb-1" style={{ fontFamily: 'var(--font-serif)' }}>
             Common<span className="text-cg-sage">Ground</span>
           </h1>
-          <p className="text-lg font-semibold text-cg-slate dark:text-cg-slate-light" style={{ fontFamily: "'DM Serif Display', serif" }}>
+          <p className="text-lg font-semibold text-cg-slate dark:text-cg-slate-light" style={{ fontFamily: 'var(--font-serif)' }}>
             My Circle
           </p>
           <p className="text-muted-foreground mt-2 text-sm">
@@ -140,7 +140,7 @@ function CircleContactLoginContent() {
             <label className="block text-sm font-medium text-foreground mb-1">
               Email
             </label>
-            <input
+            <input autoComplete="email" aria-label="Email"
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
@@ -164,7 +164,7 @@ function CircleContactLoginContent() {
                 className="w-full px-4 py-3 bg-background border border-border rounded-xl focus:ring-2 focus:ring-cg-sage focus:border-cg-sage outline-none transition-colors text-foreground placeholder:text-muted-foreground"
                 required
               />
-              <button aria-label="Show"
+              <button aria-label={showPassword ? 'Hide password' : 'Show password'}
                 type="button"
                 onClick={() => setShowPassword(!showPassword)}
                 className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
@@ -176,7 +176,7 @@ function CircleContactLoginContent() {
 
           {/* Error */}
           {error && (
-            <div className="p-3 bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-800 rounded-xl text-red-600 dark:text-red-400 text-sm">
+            <div role="alert" className="p-3 bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-800 rounded-xl text-red-600 dark:text-red-400 text-sm">
               {error}
             </div>
           )}

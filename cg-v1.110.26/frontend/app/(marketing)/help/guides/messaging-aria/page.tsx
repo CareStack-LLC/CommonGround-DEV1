@@ -38,7 +38,7 @@ const tocItems = [
 const relatedGuides = [
   { icon: BookOpen, title: 'Getting Started', href: '/help/guides/getting-started', description: 'Create your account, invite your co-parent, and send your first message.' },
   { icon: Calendar, title: 'Calendar & Scheduling', href: '/help/guides/calendar-scheduling', description: 'Set up shared calendars, recurring schedules, and holiday rotations.' },
-  { icon: MapPin, title: 'Custody Exchanges', href: '/help/guides/custody-exchanges', description: 'GPS-verified handoffs, QR check-in, and compliance tracking.' },
+  { icon: MapPin, title: 'Custody Exchanges', href: '/help/guides/custody-exchanges', description: 'GPS check-in at handoffs, QR check-in, and compliance tracking.' },
 ];
 
 export default function MessagingAriaGuidePage() {
@@ -51,7 +51,7 @@ export default function MessagingAriaGuidePage() {
         </div>
         <h1
           className="text-4xl md:text-5xl font-bold text-foreground mb-4"
-          style={{ fontFamily: 'DM Serif Display, serif' }}
+          style={{ fontFamily: 'var(--font-serif)' }}
         >
           Messaging & ARIA
         </h1>
@@ -84,7 +84,7 @@ export default function MessagingAriaGuidePage() {
             <div className="flex items-center justify-center w-10 h-10 rounded-xl bg-cg-sage/10">
               <Brain className="w-5 h-5 text-cg-sage" />
             </div>
-            <h2 className="text-2xl font-bold text-foreground" style={{ fontFamily: 'DM Serif Display, serif' }}>
+            <h2 className="text-2xl font-bold text-foreground" style={{ fontFamily: 'var(--font-serif)' }}>
               How ARIA works
             </h2>
           </div>
@@ -121,7 +121,7 @@ export default function MessagingAriaGuidePage() {
             <div className="flex items-center justify-center w-10 h-10 rounded-xl bg-cg-sage/10">
               <Send className="w-5 h-5 text-cg-sage" />
             </div>
-            <h2 className="text-2xl font-bold text-foreground" style={{ fontFamily: 'DM Serif Display, serif' }}>
+            <h2 className="text-2xl font-bold text-foreground" style={{ fontFamily: 'var(--font-serif)' }}>
               Sending your first message
             </h2>
           </div>
@@ -155,7 +155,7 @@ export default function MessagingAriaGuidePage() {
             <div className="flex items-center justify-center w-10 h-10 rounded-xl bg-cg-sage/10">
               <MessageCircle className="w-5 h-5 text-cg-sage" />
             </div>
-            <h2 className="text-2xl font-bold text-foreground" style={{ fontFamily: 'DM Serif Display, serif' }}>
+            <h2 className="text-2xl font-bold text-foreground" style={{ fontFamily: 'var(--font-serif)' }}>
               Understanding suggestions
             </h2>
           </div>
@@ -205,7 +205,7 @@ export default function MessagingAriaGuidePage() {
             <div className="flex items-center justify-center w-10 h-10 rounded-xl bg-cg-sage/10">
               <Shield className="w-5 h-5 text-cg-sage" />
             </div>
-            <h2 className="text-2xl font-bold text-foreground" style={{ fontFamily: 'DM Serif Display, serif' }}>
+            <h2 className="text-2xl font-bold text-foreground" style={{ fontFamily: 'var(--font-serif)' }}>
               Incoming message shielding
             </h2>
           </div>
@@ -237,7 +237,7 @@ export default function MessagingAriaGuidePage() {
             <div className="flex items-center justify-center w-10 h-10 rounded-xl bg-cg-sage/10">
               <Search className="w-5 h-5 text-cg-sage" />
             </div>
-            <h2 className="text-2xl font-bold text-foreground" style={{ fontFamily: 'DM Serif Display, serif' }}>
+            <h2 className="text-2xl font-bold text-foreground" style={{ fontFamily: 'var(--font-serif)' }}>
               Message search and history
             </h2>
           </div>
@@ -253,9 +253,9 @@ export default function MessagingAriaGuidePage() {
         </section>
 
         {/* Video Placeholder */}
-        <div className="bg-gradient-to-br from-foreground to-cg-slate rounded-2xl p-8 text-center text-white">
+        <div className="bg-gradient-to-br from-foreground to-cg-slate rounded-2xl p-8 text-center text-white surface-dark">
           <Play className="w-12 h-12 mx-auto mb-4 opacity-80" />
-          <h3 className="text-xl font-semibold mb-2" style={{ fontFamily: 'DM Serif Display, serif' }}>
+          <h3 className="text-xl font-semibold mb-2" style={{ fontFamily: 'var(--font-serif)' }}>
             ARIA Messaging Walkthrough
           </h3>
           <p className="text-white/70 text-sm">Video walkthrough coming soon</p>
@@ -267,7 +267,7 @@ export default function MessagingAriaGuidePage() {
             <div className="flex items-center justify-center w-10 h-10 rounded-xl bg-cg-sage/10">
               <Settings className="w-5 h-5 text-cg-sage" />
             </div>
-            <h2 className="text-2xl font-bold text-foreground" style={{ fontFamily: 'DM Serif Display, serif' }}>
+            <h2 className="text-2xl font-bold text-foreground" style={{ fontFamily: 'var(--font-serif)' }}>
               Turning ARIA on or off
             </h2>
           </div>
@@ -295,7 +295,7 @@ export default function MessagingAriaGuidePage() {
 
         {/* Section 7: Communication Tips */}
         <section id="communication-tips">
-          <h2 className="text-2xl font-bold text-foreground mb-6" style={{ fontFamily: 'DM Serif Display, serif' }}>
+          <h2 className="text-2xl font-bold text-foreground mb-6" style={{ fontFamily: 'var(--font-serif)' }}>
             Tips for productive communication
           </h2>
           <p className="text-gray-600 mb-4">
@@ -348,7 +348,7 @@ export default function MessagingAriaGuidePage() {
             <div className="flex items-center justify-center w-10 h-10 rounded-xl bg-cg-sage/10">
               <EyeOff className="w-5 h-5 text-cg-sage" />
             </div>
-            <h2 className="text-2xl font-bold text-foreground" style={{ fontFamily: 'DM Serif Display, serif' }}>
+            <h2 className="text-2xl font-bold text-foreground" style={{ fontFamily: 'var(--font-serif)' }}>
               What your co-parent sees vs. does not
             </h2>
           </div>
@@ -388,7 +388,7 @@ export default function MessagingAriaGuidePage() {
 
       {/* Related Guides */}
       <div className="mt-20 pt-12 border-t border-gray-200">
-        <h2 className="text-2xl font-bold text-foreground mb-8" style={{ fontFamily: 'DM Serif Display, serif' }}>
+        <h2 className="text-2xl font-bold text-foreground mb-8" style={{ fontFamily: 'var(--font-serif)' }}>
           Related guides
         </h2>
         <div className="grid md:grid-cols-3 gap-6">

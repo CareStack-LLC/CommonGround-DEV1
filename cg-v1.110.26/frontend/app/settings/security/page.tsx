@@ -295,7 +295,7 @@ export default function SecuritySettingsPage() {
           <Shield className="w-6 h-6 text-cg-error" />
         </div>
         <div>
-          <h2 className="text-xl font-semibold text-foreground" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
+          <h2 className="text-xl font-semibold text-foreground" style={{ fontFamily: 'var(--font-serif)' }}>
             Security Settings
           </h2>
           <p className="text-sm text-muted-foreground font-medium">
@@ -325,7 +325,7 @@ export default function SecuritySettingsPage() {
       {/* Change Password */}
       <Card className="border-2 border-border rounded-2xl shadow-lg">
         <CardHeader className="pb-4">
-          <CardTitle className="flex items-center gap-3 text-lg font-bold" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
+          <CardTitle className="flex items-center gap-3 text-lg font-bold" style={{ fontFamily: 'var(--font-serif)' }}>
             <div className="p-2 bg-gradient-to-br from-[var(--portal-primary)]/10 to-[var(--portal-primary)]/5 rounded-xl shadow-md">
               <Lock className="h-5 w-5 text-[var(--portal-primary)]" />
             </div>
@@ -348,7 +348,7 @@ export default function SecuritySettingsPage() {
                   onChange={handlePasswordChange}
                   placeholder="Enter your current password"
                 />
-                <button aria-label="Show"
+                <button aria-label={showCurrentPassword ? 'Hide current password' : 'Show current password'}
                   type="button"
                   onClick={() => setShowCurrentPassword(!showCurrentPassword)}
                   className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
@@ -373,7 +373,7 @@ export default function SecuritySettingsPage() {
                   onChange={handlePasswordChange}
                   placeholder="Enter your new password"
                 />
-                <button aria-label="Show"
+                <button aria-label={showNewPassword ? 'Hide new password' : 'Show new password'}
                   type="button"
                   onClick={() => setShowNewPassword(!showNewPassword)}
                   className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
@@ -392,7 +392,7 @@ export default function SecuritySettingsPage() {
 
             <div className="space-y-2">
               <Label htmlFor="confirmPassword">Confirm New Password</Label>
-              <Input
+              <Input autoComplete="new-password"
                 id="confirmPassword"
                 name="confirmPassword"
                 type="password"
@@ -419,7 +419,7 @@ export default function SecuritySettingsPage() {
       {/* Two-Factor Authentication */}
       <Card className="border-2 border-border rounded-2xl shadow-lg">
         <CardHeader className="pb-4">
-          <CardTitle className="flex items-center gap-3 text-lg font-bold" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
+          <CardTitle className="flex items-center gap-3 text-lg font-bold" style={{ fontFamily: 'var(--font-serif)' }}>
             <div className="p-2 bg-gradient-to-br from-cg-error/10 to-cg-error/5 rounded-xl shadow-md">
               <Shield className="h-5 w-5 text-cg-error" />
             </div>
@@ -468,6 +468,7 @@ export default function SecuritySettingsPage() {
               <div className="space-y-2">
                 <Label htmlFor="mfaCode">Enter verification code</Label>
                 <Input
+                  autoComplete="one-time-code"
                   id="mfaCode"
                   type="text"
                   inputMode="numeric"
@@ -549,7 +550,7 @@ export default function SecuritySettingsPage() {
       {/* Active Sessions */}
       <Card className="border-2 border-border rounded-2xl shadow-lg">
         <CardHeader className="pb-4">
-          <CardTitle className="flex items-center gap-3 text-lg font-bold" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
+          <CardTitle className="flex items-center gap-3 text-lg font-bold" style={{ fontFamily: 'var(--font-serif)' }}>
             <div className="p-2 bg-gradient-to-br from-cg-slate/10 to-cg-slate/5 rounded-xl shadow-md">
               <Monitor className="h-5 w-5 text-cg-slate" />
             </div>
@@ -613,7 +614,7 @@ export default function SecuritySettingsPage() {
       {/* Account Email */}
       <Card className="border-2 border-border rounded-2xl shadow-lg">
         <CardHeader className="pb-4">
-          <CardTitle className="flex items-center gap-3 text-lg font-bold" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
+          <CardTitle className="flex items-center gap-3 text-lg font-bold" style={{ fontFamily: 'var(--font-serif)' }}>
             <div className="p-2 bg-gradient-to-br from-cg-slate/10 to-cg-slate/5 rounded-xl shadow-md">
               <Mail className="h-5 w-5 text-cg-slate" />
             </div>

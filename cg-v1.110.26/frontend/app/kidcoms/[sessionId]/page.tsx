@@ -25,6 +25,9 @@ import { useRealtimeKidcoms } from '@/hooks/use-realtime-kidcoms';
 import { TheaterMode } from '@/components/kidcoms/theater-mode';
 import { ArcadeMode } from '@/components/kidcoms/arcade-mode';
 import { WhiteboardMode } from '@/components/kidcoms/whiteboard-mode';
+import { useSupervisedVisit } from '@/hooks/use-supervised-visit';
+import { SupervisionBanner } from '@/components/kidcoms/supervision-banner';
+import type { SupervisionInfo } from '@/lib/api';
 
 interface VideoParticipant {
   odId: string;
@@ -53,6 +56,13 @@ function SessionContent() {
   // Daily.co call object
   const callRef = useRef<DailyCall | null>(null);
   const [isCallJoined, setIsCallJoined] = useState(false);
+  // Supervised visits: present only when this parent's visits are supervised.
+  const [supervision, setSupervision] = useState<SupervisionInfo | null>(null);
+  const sv = useSupervisedVisit({
+    supervision,
+    call: isCallJoined ? callRef.current : null,
+    joined: isCallJoined,
+  });
   const [isJoiningCall, setIsJoiningCall] = useState(false);
 
   // Video/audio state
@@ -242,6 +252,7 @@ function SessionContent() {
         const joinData = await kidcomsAPI.joinSession(sessionId);
         setToken(joinData.token);
         setRoomUrl(joinData.room_url);
+        setSupervision(joinData.supervision ?? null);
       }
 
       const messagesData = await kidcomsAPI.getMessages(sessionId);
@@ -268,6 +279,12 @@ function SessionContent() {
       console.error('Error ending call:', err);
     }
   }
+
+  useEffect(() => {
+    if (sv.state === 'ended' && callRef.current) {
+      void callRef.current.leave();
+    }
+  }, [sv.state]);
 
   const toggleVideo = useCallback(async () => {
     if (callRef.current) {
@@ -302,7 +319,7 @@ function SessionContent() {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center min-h-screen bg-gray-900">
+      <div className="flex items-center justify-center min-h-screen bg-gray-900 surface-dark">
         <div className="text-center">
           <Loader2 className="h-12 w-12 animate-spin text-cg-sage mx-auto mb-4" />
           <p className="text-white">Connecting to call...</p>
@@ -313,7 +330,7 @@ function SessionContent() {
 
   if (error || !session) {
     return (
-      <div className="flex items-center justify-center min-h-screen bg-gray-900">
+      <div className="flex items-center justify-center min-h-screen bg-gray-900 surface-dark">
         <div className="text-center">
           <AlertCircle className="h-12 w-12 text-red-500 mx-auto mb-4" />
           <p className="text-white mb-4">{error || 'Session not found'}</p>
@@ -333,13 +350,23 @@ function SessionContent() {
   const remoteParticipants = participantList.filter(p => !p.isLocal);
 
   return (
-    <div className="flex h-screen bg-gray-900">
+    <div className="flex h-screen bg-gray-900 surface-dark">
       {/* Main Video Area */}
       <div className="flex-1 flex flex-col">
+        <SupervisionBanner
+          isSupervised={sv.isSupervised}
+          state={sv.state}
+          consentText={sv.consentText}
+          rules={sv.rules}
+          warning={sv.warning}
+          onDismissWarning={sv.dismissWarning}
+          pauseReason={sv.pauseReason}
+          onAcknowledge={sv.acknowledge}
+        />
         {/* Header - hidden on mobile during call */}
         <header className="bg-gray-800/50 px-4 py-2 flex items-center justify-between md:flex hidden">
           <div className="flex items-center space-x-3">
-            <button aria-label="Previous"
+            <button aria-label="Back"
               onClick={() => router.push(familyFileId ? `/family-files/${familyFileId}/kidcoms` : '/kidcoms')}
               className="p-1.5 text-gray-400 hover:text-white hover:bg-gray-700 rounded-lg"
             >
@@ -391,7 +418,7 @@ function SessionContent() {
 
                 {/* Mobile header overlay */}
                 <div className="absolute top-4 left-4 z-10">
-                  <button aria-label="Previous"
+                  <button aria-label="Back"
                     onClick={() => router.push(familyFileId ? `/family-files/${familyFileId}/kidcoms` : '/kidcoms')}
                     className="p-2 bg-black/40 backdrop-blur-sm text-white rounded-full"
                   >
@@ -703,7 +730,7 @@ function VideoTile({ participant, isFullScreen, isCompact }: VideoTileProps) {
   // Full screen mode for remote participant on mobile
   if (isFullScreen) {
     return (
-      <div className="relative h-full w-full bg-gray-900">
+      <div className="relative h-full w-full bg-gray-900 surface-dark">
         {participant.videoOn && participant.videoTrack ? (
           <video
             ref={videoRef}
@@ -781,7 +808,7 @@ function VideoTile({ participant, isFullScreen, isCompact }: VideoTileProps) {
 export default function SessionPage() {
   return (
     <Suspense fallback={
-      <div className="flex items-center justify-center min-h-screen bg-gray-900">
+      <div className="flex items-center justify-center min-h-screen bg-gray-900 surface-dark">
         <Loader2 className="h-12 w-12 animate-spin text-cg-sage" />
       </div>
     }>

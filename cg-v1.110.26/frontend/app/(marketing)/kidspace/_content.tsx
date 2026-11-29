@@ -8,17 +8,13 @@ import {
     Film,
     BookOpen,
     CalendarDays,
-    Check,
+    CheckCircle,
     ArrowRight,
     Lock,
     Eye,
-    Gift,
+    Users,
     Flag,
     PhoneCall,
-    Sparkles,
-    PencilRuler,
-    Cake,
-    Wallet,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { BrandIcon, type BrandIconName } from '@/components/brand/brand-icon';
@@ -32,11 +28,20 @@ import {
 /**
  * KidSpace Landing Page
  *
- * Fun, collaborative, and safe — the page should make a parent (or
- * grandparent) want to recommend it. KidSpace is more than a call: kids
- * play games, watch shows, read, text and call their parents, and keep a
- * calendar — all protected by ARIA call monitoring and full parent control.
+ * Reader: a parent who misses their kids on the other parent's days, or
+ * worries the kids feel stuck in the middle. Lead with that, then show how
+ * KidSpace (calls, play-together games, curated books and videos, parent
+ * controls) gives the kids a calm way to stay close to both homes.
  */
+
+const RISK_REVERSAL = 'Free to join · No card · 30% off paid plans for 3 years';
+
+/* What the reader is living with */
+const PROBLEMS = [
+    'Goodnight calls depend on whose phone is free and whether anyone picks up.',
+    'Your kids feel caught in the middle when they just want to talk to you.',
+    'Free video apps weren’t made for kids, and you can’t see who else is on them.',
+];
 
 /* Zig-zag "things you can do together" rows */
 const DO_TOGETHER: {
@@ -50,51 +55,103 @@ const DO_TOGETHER: {
     accent: 'sage' | 'amber';
 }[] = [
     {
-        eyebrow: 'Play',
-        icon: Gamepad2,
-        title: 'Play games together — really together',
-        body: "Cooperative games, two-player Tic-Tac-Toe, and a shared whiteboard where moves and doodles sync live. Beat Grandma at a game from two homes away. It's connection that feels like fun, not a scheduled “call.”",
-        image: '/images/marketing/cg_kidspace_play.jpg',
-        alt: 'Two siblings laughing while playing a game together in KidSpace',
+        eyebrow: 'Call',
+        brandIcon: 'kidspace',
+        title: 'Goodnight is one tap away',
+        body: 'Your kids video call you, the other parent and the family you approve. No borrowed phone, no asking permission each time.',
+        image: '/images/marketing/cg_kidspace_call.jpg',
+        alt: 'A child happily video-calling a parent from KidSpace',
         accent: 'sage',
     },
     {
-        eyebrow: 'Watch',
-        icon: Film,
-        title: 'Family movie night, from anywhere',
-        body: 'Start an age-appropriate movie or show with one tap and watch it together in sync. No scheduling fights, no “whose night is it” — just press play and share the moment across both homes.',
-        image: '/images/marketing/cg_kidspace_movie.jpg',
-        alt: 'A child cozy under a blanket watching a family movie in KidSpace',
+        eyebrow: 'Play',
+        icon: Gamepad2,
+        title: 'Something to do besides “how was school?”',
+        body: 'Play together during the call: connect four, checkers, memory match, dots and boxes or tic-tac-toe. Easier than small talk.',
+        image: '/images/marketing/cg_kidspace_play.jpg',
+        alt: 'Two siblings laughing while playing a game together in KidSpace',
         accent: 'amber',
     },
     {
-        eyebrow: 'Connect',
-        brandIcon: 'kidspace',
-        title: 'Call, text, and stay close every day',
-        body: 'Kids get their own safe space to video call, voice call, and text the parents and family members you approve — so a quick “goodnight” is always one tap away, even on the other parent’s week.',
-        image: '/images/marketing/cg_kidspace_call.jpg',
-        alt: 'A child happily video-calling a parent from KidSpace',
-        accent: 'sage' as const,
+        eyebrow: 'Watch and read',
+        icon: Film,
+        title: 'Share a show or a story from two homes',
+        body: 'Pick from curated, age-filtered books and videos and enjoy them together on a call. No open YouTube.',
+        image: '/images/marketing/cg_kidspace_movie.jpg',
+        alt: 'A child cozy under a blanket watching a show in KidSpace',
+        accent: 'sage',
     },
 ];
 
-/* Smaller "more to love" feature cards */
+/* Built for kids, set by you */
 const MORE_FEATURES = [
-    { icon: BookOpen, title: 'Read together', body: 'Bedtime stories across two homes — kids pick the book, both parents can co-read.', color: 'bg-cg-amber-subtle text-cg-amber' },
-    { icon: PencilRuler, title: 'Shared whiteboard', body: 'Draw in real time — homework help or silly doodles on the same canvas.', color: 'bg-cg-slate-subtle text-cg-slate' },
-    { icon: CalendarDays, title: "Their own calendar", body: 'Kids see their week, school events, and which parent they’re with — less anxiety, more confidence.', color: 'bg-cg-slate-subtle text-cg-slate' },
-    { icon: Cake, title: 'Birthdays built in', body: 'Family birthdays show up automatically so no one ever misses the big day.', color: 'bg-cg-amber-subtle text-cg-amber' },
-    { icon: Wallet, title: 'Chores & rewards', body: 'Assign chores with an optional allowance; kids earn a wallet balance for a reward you curate.', color: 'bg-cg-sage-subtle text-cg-sage-dark' },
-    { icon: Gift, title: 'Rewards store', body: 'Kids spend earned balance on rewards you set — an ice-cream trip, a new book, your call.', color: 'bg-cg-amber-subtle text-cg-amber' },
+    { icon: Lock, title: 'Sign-in a 4-year-old can manage', body: 'Kids tap their picture and enter a PIN on a tablet you set up.', color: 'bg-cg-sage-subtle text-cg-sage-dark' },
+    { icon: BookOpen, title: 'Books and videos for their age', body: 'A curated library filtered by age. You can hide any title.', color: 'bg-cg-amber-subtle text-cg-amber' },
+    { icon: CalendarDays, title: 'Screen time you decide', body: 'Set daily limits. When time is up, KidSpace tells them kindly.', color: 'bg-cg-slate-subtle text-cg-slate' },
+    { icon: Shield, title: 'An SOS button', body: 'If your child needs help, there is one big button to tap.', color: 'bg-cg-amber-subtle text-cg-amber' },
 ];
 
-/* ARIA safety guarantees */
+/* Safety and parent controls */
 const SAFETY = [
-    { icon: Eye, title: 'ARIA monitors every call & message', body: 'Calls and chats are watched in real time for unwanted or unsafe behavior — so you don’t have to hover.' },
-    { icon: PhoneCall, title: 'End any call instantly', body: 'You can drop into or end a video call at any moment, right from your phone.' },
-    { icon: Flag, title: 'One-tap flag & block', body: 'Flag a contact for any concern. Severe reports auto-block immediately.' },
-    { icon: Lock, title: 'Everything is recorded', body: 'Every call and message is logged and timestamped — a private, court-grade record.' },
+    { icon: Users, title: 'You approve every contact', body: 'Only you, the other parent and up to 5 approved contacts can call. Remove anyone at any time.' },
+    { icon: PhoneCall, title: 'Calls have limits', body: 'Set calling hours. No call runs longer than 2 hours.' },
+    { icon: Eye, title: 'You can see each call', body: 'The activity log shows who called and when.' },
+    { icon: Flag, title: 'Supervised visits when required', body: 'If a court or both parents require it, ARIA can supervise calls and write a report.' },
 ];
+
+const FAQS = [
+    {
+        value: 'other-parent',
+        q: 'What if the other parent won’t join?',
+        a: 'You can set up KidSpace on your own. Your kids can play, read, watch and call the family you approve. If the other parent joins later, they can call too.',
+    },
+    {
+        value: 'middle',
+        q: 'Will this put my kids in the middle?',
+        a: 'KidSpace is the kids’ space, not a place for parent business. Parent-to-parent messages, schedules and money stay in the parent app. Here it is just calls, games, books and videos.',
+    },
+    {
+        value: 'who',
+        q: 'Who can my child talk to?',
+        a: 'Only you, the other parent and up to 5 approved contacts, such as grandparents. You can remove anyone at any time.',
+    },
+    {
+        value: 'supervised',
+        q: 'How do supervised calls work?',
+        a: 'When a court or both parents require it, ARIA watches the call. It sends the parent a private warning, then pauses, then ends the call if needed, and writes a report. It doesn’t replace court-ordered supervision.',
+    },
+    {
+        value: 'age',
+        q: 'What age range is KidSpace for?',
+        a: 'Children ages 3–12. Younger kids tap pictures to get around, and books and videos are filtered by age.',
+    },
+    {
+        value: 'private',
+        q: 'Is it private?',
+        a: 'Your family’s data is encrypted in transit and at rest, and we never sell it.',
+    },
+    {
+        value: 'cost',
+        q: 'What does it cost?',
+        a: 'KidSpace is part of the Complete plan ($34.99/mo), which comes with a 14-day free trial. Early-access members get 30% off paid plans for 3 years.',
+    },
+];
+
+function PrimaryCta({ size = 'lg' }: { size?: 'lg' | 'xl' }) {
+    return (
+        <Link
+            href="/early-access"
+            className={
+                size === 'xl'
+                    ? 'inline-flex items-center justify-center px-10 py-5 bg-cg-sage text-white font-bold text-lg rounded-full hover:bg-[#2D8A6A] transition-all shadow-xl hover:-translate-y-1 group'
+                    : 'inline-flex items-center justify-center px-8 py-4 bg-cg-sage text-white font-semibold rounded-full hover:bg-[#2D8A6A] transition-all shadow-lg hover:shadow-xl hover:-translate-y-0.5 group text-lg'
+            }
+        >
+            Get early access
+            <ArrowRight className="ml-2 h-5 w-5 group-hover:translate-x-1 transition-transform" />
+        </Link>
+    );
+}
 
 export function KidSpaceContent() {
     return (
@@ -105,47 +162,42 @@ export function KidSpaceContent() {
                 <div className="max-w-6xl mx-auto px-6 grid items-center gap-10 lg:gap-14 lg:grid-cols-2">
                     <div className="text-center lg:text-left">
                         <div className="flex flex-wrap justify-center lg:justify-start gap-2.5 mb-6">
-                            <span className="inline-flex items-center gap-1.5 bg-cg-sage-subtle text-cg-sage-dark px-3 py-1 text-sm font-medium rounded-full">
-                                <Shield className="w-3.5 h-3.5" /> COPPA compliant
-                            </span>
-                            <span className="inline-flex items-center gap-1.5 bg-cg-amber-subtle text-[#B26A00] px-3 py-1 text-sm font-medium rounded-full">
+                            <span className="inline-flex items-center gap-1.5 bg-cg-amber-subtle text-cg-amber px-3 py-1 text-sm font-medium rounded-full">
                                 Ages 3–12
                             </span>
+                            <span className="inline-flex items-center gap-1.5 bg-cg-sage-subtle text-cg-sage-dark px-3 py-1 text-sm font-medium rounded-full">
+                                <Users className="w-3.5 h-3.5" /> Contacts you approve
+                            </span>
                             <span className="inline-flex items-center gap-1.5 bg-cg-slate-subtle text-cg-slate px-3 py-1 text-sm font-medium rounded-full">
-                                <Eye className="w-3.5 h-3.5" /> Parent-controlled
+                                <Eye className="w-3.5 h-3.5" /> Parent controls
                             </span>
                         </div>
 
                         <h1
                             className="text-4xl md:text-5xl lg:text-6xl text-foreground mb-6 leading-[1.08]"
-                            style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+                            style={{ fontFamily: 'var(--font-serif)' }}
                         >
-                            Way more than a video call.{' '}
-                            <span className="text-cg-sage">It&apos;s their happy place.</span>
+                            Miss them on the other parent&apos;s days?{' '}
+                            <span className="text-cg-sage">You can still be there.</span>
                         </h1>
 
                         <p className="text-lg md:text-xl text-gray-600 mb-8 max-w-xl mx-auto lg:mx-0 leading-relaxed">
-                            Stay close to your kids on the other parent&apos;s week. In KidSpace they play games, watch movies, and read <em>together</em> with you &mdash; plus call, text, and keep their own calendar. Every call and message is protected by ARIA, so you stay close without hovering.
+                            A goodnight call, a game of checkers, a story before bed. KidSpace gives your kids a safe place to stay close to both homes, with contacts and screen time you approve.
                         </p>
 
                         <div className="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-4">
-                            <Link
-                                href="/early-access"
-                                className="inline-flex items-center justify-center px-8 py-4 bg-cg-sage text-white font-semibold rounded-full hover:bg-[#2D8A6A] transition-all shadow-lg hover:shadow-xl hover:-translate-y-0.5 group text-lg"
-                            >
-                                Try KidSpace
-                                <ArrowRight className="ml-2 h-5 w-5 group-hover:translate-x-1 transition-transform" />
-                            </Link>
+                            <PrimaryCta />
                             <Link
                                 href="/pricing"
-                                className="inline-flex items-center justify-center px-8 py-4 bg-white text-foreground font-semibold rounded-full border-2 border-gray-200 hover:border-cg-sage/40 transition-all text-lg"
+                                className="inline-flex items-center justify-center px-6 py-3 text-foreground font-semibold underline-offset-4 hover:underline hover:text-cg-sage transition-colors"
                             >
                                 See plans &amp; pricing
                             </Link>
                         </div>
 
-                        <p className="mt-4 text-sm text-gray-500">
-                            Part of the Complete plan ($34.99/mo). 14-day free trial — no card.
+                        <p className="mt-4 text-sm text-gray-500">{RISK_REVERSAL}</p>
+                        <p className="mt-1 text-sm text-gray-500">
+                            KidSpace is part of the Complete plan ($34.99/mo).
                         </p>
                     </div>
 
@@ -162,20 +214,39 @@ export function KidSpaceContent() {
                 </div>
             </section>
 
+            {/* PROBLEM */}
+            <section className="py-14 md:py-16 bg-white">
+                <div className="max-w-3xl mx-auto px-6">
+                    <h2
+                        className="text-3xl md:text-4xl text-foreground mb-8 text-center"
+                        style={{ fontFamily: 'var(--font-serif)' }}
+                    >
+                        Two homes can feel like a long way apart
+                    </h2>
+                    <ul className="space-y-4">
+                        {PROBLEMS.map((p) => (
+                            <li key={p} className="bg-cg-sand rounded-2xl p-5 text-lg text-gray-700">
+                                {p}
+                            </li>
+                        ))}
+                    </ul>
+                </div>
+            </section>
+
             {/* THINGS YOU CAN DO TOGETHER — zig-zag */}
-            <section className="py-14 md:py-20 bg-white">
+            <section className="pt-4 pb-14 md:pb-20 bg-white">
                 <div className="max-w-5xl mx-auto px-6 text-center mb-12 md:mb-16">
                     <p className="text-xs font-bold uppercase tracking-[0.18em] text-cg-sage mb-3">
-                        Built for bonding
+                        What changes
                     </p>
                     <h2
                         className="text-3xl md:text-4xl text-foreground mb-4"
-                        style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+                        style={{ fontFamily: 'var(--font-serif)' }}
                     >
-                        Do real things together, <span className="text-cg-sage">across two homes</span>
+                        Real time together, <span className="text-cg-sage">from either home</span>
                     </h2>
                     <p className="text-lg text-gray-600 max-w-2xl mx-auto">
-                        Bedtime stories from Dad&apos;s house. Movie night at Grandma&apos;s. A game between weeks. KidSpace keeps the relationship alive — not just the logistics.
+                        Your kids get their own space to see you, play and share a story. Nobody has to hand over a phone.
                     </p>
                 </div>
 
@@ -208,7 +279,7 @@ export function KidSpaceContent() {
                                     </p>
                                     <h3
                                         className="text-2xl md:text-3xl text-foreground leading-tight mb-4"
-                                        style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+                                        style={{ fontFamily: 'var(--font-serif)' }}
                                     >
                                         {row.title}
                                     </h3>
@@ -220,19 +291,19 @@ export function KidSpaceContent() {
                 </div>
             </section>
 
-            {/* MORE TO LOVE — colorful grid */}
+            {/* BUILT FOR KIDS */}
             <section className="py-16 md:py-20 bg-cg-sand">
                 <div className="max-w-5xl mx-auto px-6">
                     <h2
                         className="text-3xl md:text-4xl text-foreground mb-3 text-center"
-                        style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+                        style={{ fontFamily: 'var(--font-serif)' }}
                     >
-                        And there&apos;s <span className="text-cg-sage">so much more</span>
+                        Made for kids. <span className="text-cg-sage">Set up by you.</span>
                     </h2>
                     <p className="text-lg text-gray-600 max-w-2xl mx-auto text-center mb-12">
-                        Little touches that make a kid&apos;s world feel steady — and make staying close effortless.
+                        Simple enough for a preschooler, with the limits you choose.
                     </p>
-                    <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                    <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
                         {MORE_FEATURES.map((f) => {
                             const Icon = f.icon;
                             return (
@@ -240,7 +311,7 @@ export function KidSpaceContent() {
                                     <div className={`w-14 h-14 rounded-2xl flex items-center justify-center mb-5 ${f.color}`}>
                                         <Icon className="w-7 h-7" />
                                     </div>
-                                    <h3 className="text-lg font-bold text-foreground mb-2" style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}>
+                                    <h3 className="text-lg font-bold text-foreground mb-2" style={{ fontFamily: 'var(--font-serif)' }}>
                                         {f.title}
                                     </h3>
                                     <p className="text-gray-600 leading-relaxed">{f.body}</p>
@@ -251,22 +322,22 @@ export function KidSpaceContent() {
                 </div>
             </section>
 
-            {/* SAFETY — protected by ARIA */}
+            {/* SAFETY — parent controls */}
             <section className="py-16 md:py-24 bg-white">
                 <div className="max-w-5xl mx-auto px-6">
                     <div className="text-center max-w-2xl mx-auto mb-12">
                         <div className="inline-flex items-center gap-2 px-3 py-1.5 bg-cg-sage/10 rounded-full mb-5">
-                            <Sparkles className="w-4 h-4 text-cg-sage" />
-                            <span className="text-sm font-semibold text-cg-sage">Protected by ARIA</span>
+                            <Lock className="w-4 h-4 text-cg-sage" />
+                            <span className="text-sm font-semibold text-cg-sage">You decide who, when and how long</span>
                         </div>
                         <h2
                             className="text-3xl md:text-4xl text-foreground mb-4"
-                            style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+                            style={{ fontFamily: 'var(--font-serif)' }}
                         >
-                            Stay close without hovering over every word
+                            Safe enough to say yes to the call
                         </h2>
                         <p className="text-lg text-gray-600">
-                            KidSpace isn&apos;t unsupervised screen time. ARIA quietly watches every video call and message for unwanted behavior, you can step in or end a call anytime, and everything is recorded — so you get peace of mind and your kids get room to just be kids.
+                            KidSpace isn&apos;t open internet time. You choose who can call and when, so your kids get room to just be kids.
                         </p>
                     </div>
                     <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
@@ -283,71 +354,37 @@ export function KidSpaceContent() {
                             );
                         })}
                     </div>
-                </div>
-            </section>
 
-            {/* PARENTS CONTROL EVERYTHING */}
-            <section className="py-16 md:py-20 bg-gradient-to-br from-foreground to-cg-slate text-white">
-                <div className="max-w-5xl mx-auto px-6">
-                    <div className="grid lg:grid-cols-2 gap-12 items-center">
-                        <div>
-                            <div className="inline-flex items-center gap-2 px-3 py-1.5 bg-white/15 rounded-full mb-6">
-                                <Lock className="w-4 h-4" />
-                                <span className="text-sm font-medium">Full parental control</span>
-                            </div>
-                            <h2
-                                className="text-3xl md:text-4xl mb-6"
-                                style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
-                            >
-                                You decide who, when, and how long
-                            </h2>
-                            <p className="text-lg text-white/80 mb-8">
-                                Think of it like a supervised visit: you approve up to 5 trusted contacts through My Circle, set calling hours, and every call is capped at 2 hours. You control screen time, see every activity log, and can add or remove anyone anytime. Kids get freedom to bond — inside boundaries you set.
-                            </p>
-                        </div>
-                        <div className="grid grid-cols-2 gap-4">
-                            {[
-                                'Approve up to 5 contacts',
-                                'You control My Circle',
-                                'Set calling hours',
-                                '2-hour call limit',
-                                'Control screen time',
-                                'ARIA monitors calls',
-                                'End calls anytime',
-                                'View activity logs',
-                            ].map((feature) => (
-                                <div key={feature} className="bg-white/10 backdrop-blur-sm rounded-xl p-4 border border-white/10">
-                                    <Check className="w-5 h-5 text-cg-sage mb-2" />
-                                    <div className="text-sm font-medium text-white/90">{feature}</div>
-                                </div>
-                            ))}
-                        </div>
+                    {/* Mid-page CTA */}
+                    <div className="mt-12 text-center">
+                        <PrimaryCta />
+                        <p className="mt-4 text-sm text-gray-500">{RISK_REVERSAL}</p>
                     </div>
                 </div>
             </section>
 
             {/* GRANDPARENTS / EXTENDED FAMILY */}
-            <section className="py-16 md:py-20 bg-white">
+            <section className="pb-16 md:pb-20 bg-white">
                 <div className="max-w-4xl mx-auto px-6">
                     <div className="bg-cg-amber-subtle rounded-3xl p-8 md:p-12 flex flex-col md:flex-row items-center gap-8">
                         <div className="w-20 h-20 bg-amber-100 rounded-2xl flex items-center justify-center flex-shrink-0">
-                            <Gift className="w-10 h-10 text-amber-600" />
+                            <Users className="w-10 h-10 text-amber-600" />
                         </div>
                         <div>
-                            <h3
+                            <h2
                                 className="text-2xl md:text-3xl text-foreground mb-3"
-                                style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+                                style={{ fontFamily: 'var(--font-serif)' }}
                             >
-                                The gift the whole family will love
-                            </h3>
+                                Grandparents can be part of it too
+                            </h2>
                             <p className="text-gray-600 text-lg mb-4">
-                                A grandparent might pay for KidSpace just for weekly movie nights with their grandchild. An aunt across the country might gift it for bedtime stories. KidSpace keeps families close when life pulls them apart — and it&apos;s the kind of thing parents recommend to other parents.
+                                Add grandparents, aunts or uncles to your child&apos;s Circle. They call and play together inside KidSpace, within the limits you set.
                             </p>
                             <Link
-                                href="/early-access"
+                                href="/grandparents"
                                 className="inline-flex items-center text-cg-amber font-semibold hover:text-[#D4910F] transition-colors group"
                             >
-                                Gift KidSpace
+                                See how it works for grandparents
                                 <ArrowRight className="ml-2 h-5 w-5 group-hover:translate-x-1 transition-transform" />
                             </Link>
                         </div>
@@ -360,56 +397,22 @@ export function KidSpaceContent() {
                 <div className="max-w-3xl mx-auto px-6">
                     <h2
                         className="text-3xl text-foreground mb-10 text-center"
-                        style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+                        style={{ fontFamily: 'var(--font-serif)' }}
                     >
                         Common questions
                     </h2>
 
                     <Accordion type="single" collapsible className="w-full space-y-4">
-                        <AccordionItem value="age" className="bg-white rounded-2xl px-6 border-none shadow-sm data-[state=open]:pb-4">
-                            <AccordionTrigger className="text-lg font-medium text-foreground hover:no-underline py-6">
-                                What age range is KidSpace for?
-                            </AccordionTrigger>
-                            <AccordionContent className="text-gray-600 leading-relaxed">
-                                KidSpace is designed for children ages 3–12. Stories and games are visual and simple for younger kids, while older kids enjoy more interactive games, shows, texting, and their own calendar.
-                            </AccordionContent>
-                        </AccordionItem>
-
-                        <AccordionItem value="safety" className="bg-white rounded-2xl px-6 border-none shadow-sm data-[state=open]:pb-4">
-                            <AccordionTrigger className="text-lg font-medium text-foreground hover:no-underline py-6">
-                                How does ARIA keep video calls safe?
-                            </AccordionTrigger>
-                            <AccordionContent className="text-gray-600 leading-relaxed">
-                                ARIA monitors calls and messages in real time for unwanted or unsafe behavior. You can drop in or end any call instantly, flag or block a contact in one tap, and every interaction is recorded and timestamped. You approve every contact, and KidSpace is fully COPPA compliant.
-                            </AccordionContent>
-                        </AccordionItem>
-
-                        <AccordionItem value="both" className="bg-white rounded-2xl px-6 border-none shadow-sm data-[state=open]:pb-4">
-                            <AccordionTrigger className="text-lg font-medium text-foreground hover:no-underline py-6">
-                                Do both parents need an account?
-                            </AccordionTrigger>
-                            <AccordionContent className="text-gray-600 leading-relaxed">
-                                For the full experience, yes. But one parent can still use KidSpace solo with their child for stories, movies, games, and calls.
-                            </AccordionContent>
-                        </AccordionItem>
-
-                        <AccordionItem value="family" className="bg-white rounded-2xl px-6 border-none shadow-sm data-[state=open]:pb-4">
-                            <AccordionTrigger className="text-lg font-medium text-foreground hover:no-underline py-6">
-                                Can grandparents or extended family use it?
-                            </AccordionTrigger>
-                            <AccordionContent className="text-gray-600 leading-relaxed">
-                                Absolutely. Parents add approved contacts through My Circle. Grandparents, aunts, uncles — anyone you approve can enjoy story time, movie nights, games, and calls with your child.
-                            </AccordionContent>
-                        </AccordionItem>
-
-                        <AccordionItem value="cost" className="bg-white rounded-2xl px-6 border-none shadow-sm data-[state=open]:pb-4">
-                            <AccordionTrigger className="text-lg font-medium text-foreground hover:no-underline py-6">
-                                What does it cost?
-                            </AccordionTrigger>
-                            <AccordionContent className="text-gray-600 leading-relaxed">
-                                KidSpace is part of the Complete plan ($34.99/mo), which comes with a 14-day free trial. You can add up to 5 approved contacts in My Circle and calls run up to 2 hours. No contracts — cancel anytime.
-                            </AccordionContent>
-                        </AccordionItem>
+                        {FAQS.map((f) => (
+                            <AccordionItem key={f.value} value={f.value} className="bg-white rounded-2xl px-6 border-none shadow-sm data-[state=open]:pb-4">
+                                <AccordionTrigger className="text-lg font-medium text-foreground hover:no-underline py-6">
+                                    {f.q}
+                                </AccordionTrigger>
+                                <AccordionContent className="text-gray-600 leading-relaxed">
+                                    {f.a}
+                                </AccordionContent>
+                            </AccordionItem>
+                        ))}
                     </Accordion>
                 </div>
             </section>
@@ -419,22 +422,17 @@ export function KidSpaceContent() {
                 <div className="max-w-3xl mx-auto px-6 text-center">
                     <h2
                         className="text-3xl md:text-4xl text-foreground mb-6"
-                        style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+                        style={{ fontFamily: 'var(--font-serif)' }}
                     >
-                        Your child doesn&apos;t need to feel the distance
+                        Be there for goodnight, whichever home they&apos;re in
                     </h2>
                     <p className="text-lg text-gray-600 mb-10 max-w-xl mx-auto">
-                        KidSpace turns tough transitions into bonding moments — fun for the kids, safe for you. Start your free trial and see what a calmer, closer week looks like.
+                        Join early access and be among the first families to set up KidSpace.
                     </p>
-                    <Link
-                        href="/early-access"
-                        className="inline-flex items-center justify-center px-10 py-5 bg-cg-sage text-white font-bold text-lg rounded-full hover:bg-[#2D8A6A] transition-all shadow-xl hover:-translate-y-1 group"
-                    >
-                        Start free trial
-                        <ArrowRight className="ml-2 h-6 w-6 group-hover:translate-x-2 transition-transform" />
-                    </Link>
-                    <p className="mt-4 text-sm text-gray-500">
-                        14 days free. No credit card required. Cancel anytime.
+                    <PrimaryCta size="xl" />
+                    <p className="mt-4 text-sm text-gray-500 flex items-center justify-center gap-1.5">
+                        <CheckCircle className="w-4 h-4 text-cg-sage" />
+                        {RISK_REVERSAL}
                     </p>
                 </div>
             </section>

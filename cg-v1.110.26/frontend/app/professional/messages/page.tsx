@@ -265,7 +265,7 @@ export default function MessagesPage() {
                 placeholder="Search messages..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="pl-10 border-slate-200 focus:border-cg-sage focus:ring-cg-sage/20"
+                className="pl-10 border-slate-200 focus:border-cg-sage focus:ring-cg-sage"
               />
             </div>
             <Select value={readFilter} onValueChange={setReadFilter}>
@@ -483,7 +483,7 @@ function ComposeDialog({
           <div className="space-y-2">
             <Label className="text-sm font-medium text-slate-700">Case</Label>
             <Select value={selectedCaseId} onValueChange={setSelectedCaseId}>
-              <SelectTrigger className="border-slate-200 focus:border-cg-sage">
+              <SelectTrigger aria-label="Case" className="border-slate-200 focus:border-cg-sage">
                 <SelectValue placeholder="Select a case..." />
               </SelectTrigger>
               <SelectContent>
@@ -506,17 +506,17 @@ function ComposeDialog({
               value={subject}
               onChange={(e) => setSubject(e.target.value)}
               placeholder="Message subject..."
-              className="border-slate-200 focus:border-cg-sage focus:ring-cg-sage/20"
+              className="border-slate-200 focus:border-cg-sage focus:ring-cg-sage"
             />
           </div>
 
           <div className="space-y-2">
             <Label className="text-sm font-medium text-slate-700">Message</Label>
-            <Textarea
+            <Textarea aria-label="Message"
               value={content}
               onChange={(e) => setContent(e.target.value)}
               placeholder="Type your message..."
-              className="min-h-[140px] border-slate-200 focus:border-cg-sage focus:ring-cg-sage/20 text-sm leading-relaxed resize-y"
+              className="min-h-[140px] border-slate-200 focus:border-cg-sage focus:ring-cg-sage text-sm leading-relaxed resize-y"
             />
           </div>
         </div>
@@ -525,7 +525,7 @@ function ComposeDialog({
           <Button variant="outline" onClick={onClose} className="rounded-xl border-slate-200">
             Cancel
           </Button>
-          <Button aria-label="Send message"
+          <Button
             onClick={handleSend}
             disabled={!content.trim() || !selectedCaseId || isSending}
             className="bg-cg-sage hover:bg-cg-sage-dark text-white rounded-xl shadow-sm font-semibold"

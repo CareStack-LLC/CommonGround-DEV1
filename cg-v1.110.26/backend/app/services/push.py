@@ -4,6 +4,7 @@ Web Push notification service.
 Uses pywebpush to send push notifications to subscribed browsers.
 """
 
+import asyncio
 import json
 import logging
 from typing import List, Optional, Tuple
@@ -115,11 +116,15 @@ class PushNotificationService:
 
         for subscription in subscriptions:
             try:
-                webpush(
+                # pywebpush is synchronous (HTTP to the push service); run it
+                # in a thread so a slow push endpoint can't stall the API.
+                await asyncio.to_thread(
+                    webpush,
                     subscription_info=subscription.to_dict(),
                     data=payload_json,
                     vapid_private_key=self.vapid_private_key,
-                    vapid_claims={"sub": self.vapid_subject}
+                    vapid_claims={"sub": self.vapid_subject},
+                    timeout=10,
                 )
                 success_count += 1
                 logger.debug(f"Push sent to subscription {subscription.id}")

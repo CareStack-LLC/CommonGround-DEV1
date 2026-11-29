@@ -8,7 +8,7 @@ pydantic-settings>=2.1.0
 email-validator>=2.1.0
 
 # Database
-sqlalchemy>=2.0.25
+sqlalchemy[asyncio]>=2.0.25  # [asyncio] pulls greenlet, required by AsyncEngine
 alembic>=1.13.0
 psycopg2-binary>=2.9.9  # PostgreSQL driver
 asyncpg>=0.29.0  # Async PostgreSQL

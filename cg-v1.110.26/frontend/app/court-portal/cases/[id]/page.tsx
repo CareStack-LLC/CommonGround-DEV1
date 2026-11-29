@@ -427,7 +427,7 @@ export default function CaseDetailPage() {
     <div className="space-y-6">
       {/* Error Display */}
       {error && (
-        <div className="bg-cg-error-subtle border border-cg-error/20 rounded-lg p-4 flex items-center gap-3">
+        <div role="alert" className="bg-cg-error-subtle border border-cg-error/20 rounded-lg p-4 flex items-center gap-3">
           <AlertTriangle className="h-5 w-5 text-cg-error" />
           <p className="text-sm text-cg-error">{error}</p>
         </div>

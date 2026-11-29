@@ -527,7 +527,7 @@ export default function UsersContent() {
                             : <UserCog className="w-3.5 h-3.5" />}
                         </button>
                       )}
-                      <button aria-label="Show"
+                      <button aria-label="Open user details"
                         onClick={() => router.push(`/superadmin/users/${user.id}`)}
                         title="Open detail"
                         className="p-1.5 rounded text-cg-slate-strong hover:bg-cg-slate/30 hover:text-cg-slate-tint transition-colors"
@@ -568,7 +568,7 @@ export default function UsersContent() {
           onClick={closeBulkModal}
         >
           <div
-            className="bg-cg-ink border border-cg-slate/30 rounded-xl p-6 w-full max-w-md shadow-2xl"
+            className="bg-cg-ink border border-cg-slate/30 rounded-xl p-6 w-full max-w-md shadow-2xl surface-dark"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-start justify-between mb-4">
@@ -597,7 +597,7 @@ export default function UsersContent() {
             {bulkAction === 'tier' && (
               <div className="mb-4">
                 <label className="block text-xs font-medium text-cg-slate-muted mb-2">New Tier</label>
-                <select
+                <select aria-label="New Tier"
                   value={bulkTierChoice}
                   onChange={(e) => setBulkTierChoice(e.target.value)}
                   className="w-full bg-cg-slate-deep/80 border border-cg-slate/30 rounded px-3 py-2 text-sm text-white focus:outline-none focus:border-cg-sage"

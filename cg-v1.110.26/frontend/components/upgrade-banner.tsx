@@ -168,7 +168,7 @@ export function UpgradeBanner({
           <div className="flex-1 min-w-0">
             <h3
               className="text-lg font-bold text-slate-900 mb-1"
-              style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}
+              style={{ fontFamily: 'var(--font-serif)' }}
             >
               Upgrade to {targetTier}
             </h3>

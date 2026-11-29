@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { Sun, Moon, Monitor } from "lucide-react";
+import { DARK_MODE_ENABLED } from '@/lib/theme';
 
 type ThemePreference = "light" | "dark" | "system";
 
@@ -20,6 +21,10 @@ export function ThemeToggle() {
 
   function applyTheme(pref: ThemePreference) {
     const root = document.documentElement;
+    if (!DARK_MODE_ENABLED) {
+      root.classList.remove("dark");
+      return;
+    }
     if (pref === "dark") {
       root.classList.add("dark");
     } else if (pref === "light") {
@@ -46,6 +51,9 @@ export function ThemeToggle() {
     { value: "dark", icon: Moon, label: "Dark" },
     { value: "system", icon: Monitor, label: "System" },
   ];
+
+  // Dark mode is disabled for now (lib/theme.ts); hide the switch.
+  if (!DARK_MODE_ENABLED) return null;
 
   return (
     <div className="flex items-center gap-1 p-1 bg-muted rounded-lg">

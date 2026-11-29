@@ -35,7 +35,7 @@ const tocItems = [
 const relatedGuides = [
   { icon: Brain, title: 'Messaging & ARIA', href: '/help/guides/messaging-aria', description: 'Learn how ARIA coaches your messages and shields you from hostility.' },
   { icon: Calendar, title: 'Calendar & Scheduling', href: '/help/guides/calendar-scheduling', description: 'Set up shared calendars, recurring schedules, and holiday rotations.' },
-  { icon: MapPin, title: 'Custody Exchanges', href: '/help/guides/custody-exchanges', description: 'GPS-verified handoffs, QR check-in, and compliance tracking.' },
+  { icon: MapPin, title: 'Custody Exchanges', href: '/help/guides/custody-exchanges', description: 'GPS check-in at handoffs, QR check-in, and compliance tracking.' },
 ];
 
 export default function GettingStartedGuidePage() {
@@ -48,7 +48,7 @@ export default function GettingStartedGuidePage() {
         </div>
         <h1
           className="text-4xl md:text-5xl font-bold text-foreground mb-4"
-          style={{ fontFamily: 'DM Serif Display, serif' }}
+          style={{ fontFamily: 'var(--font-serif)' }}
         >
           Getting Started
         </h1>
@@ -81,7 +81,7 @@ export default function GettingStartedGuidePage() {
             <div className="flex items-center justify-center w-10 h-10 rounded-xl bg-cg-sage/10">
               <UserPlus className="w-5 h-5 text-cg-sage" />
             </div>
-            <h2 className="text-2xl font-bold text-foreground" style={{ fontFamily: 'DM Serif Display, serif' }}>
+            <h2 className="text-2xl font-bold text-foreground" style={{ fontFamily: 'var(--font-serif)' }}>
               Creating your account
             </h2>
           </div>
@@ -124,7 +124,7 @@ export default function GettingStartedGuidePage() {
             <div className="flex items-center justify-center w-10 h-10 rounded-xl bg-cg-sage/10">
               <Camera className="w-5 h-5 text-cg-sage" />
             </div>
-            <h2 className="text-2xl font-bold text-foreground" style={{ fontFamily: 'DM Serif Display, serif' }}>
+            <h2 className="text-2xl font-bold text-foreground" style={{ fontFamily: 'var(--font-serif)' }}>
               Setting up your profile
             </h2>
           </div>
@@ -158,7 +158,7 @@ export default function GettingStartedGuidePage() {
             <div className="flex items-center justify-center w-10 h-10 rounded-xl bg-cg-sage/10">
               <LinkIcon className="w-5 h-5 text-cg-sage" />
             </div>
-            <h2 className="text-2xl font-bold text-foreground" style={{ fontFamily: 'DM Serif Display, serif' }}>
+            <h2 className="text-2xl font-bold text-foreground" style={{ fontFamily: 'var(--font-serif)' }}>
               Inviting your co-parent
             </h2>
           </div>
@@ -193,7 +193,7 @@ export default function GettingStartedGuidePage() {
 
         {/* Section 4: Co-parent won't join */}
         <section id="coparent-wont-join">
-          <h2 className="text-2xl font-bold text-foreground mb-4" style={{ fontFamily: 'DM Serif Display, serif' }}>
+          <h2 className="text-2xl font-bold text-foreground mb-4" style={{ fontFamily: 'var(--font-serif)' }}>
             What if your co-parent will not join?
           </h2>
           <p className="text-gray-600 mb-4">
@@ -226,7 +226,7 @@ export default function GettingStartedGuidePage() {
             <div className="flex items-center justify-center w-10 h-10 rounded-xl bg-cg-sage/10">
               <Send className="w-5 h-5 text-cg-sage" />
             </div>
-            <h2 className="text-2xl font-bold text-foreground" style={{ fontFamily: 'DM Serif Display, serif' }}>
+            <h2 className="text-2xl font-bold text-foreground" style={{ fontFamily: 'var(--font-serif)' }}>
               Sending your first message with ARIA
             </h2>
           </div>
@@ -258,7 +258,7 @@ export default function GettingStartedGuidePage() {
             <div className="flex items-center justify-center w-10 h-10 rounded-xl bg-cg-sage/10">
               <CalendarPlus className="w-5 h-5 text-cg-sage" />
             </div>
-            <h2 className="text-2xl font-bold text-foreground" style={{ fontFamily: 'DM Serif Display, serif' }}>
+            <h2 className="text-2xl font-bold text-foreground" style={{ fontFamily: 'var(--font-serif)' }}>
               Setting up your custody calendar
             </h2>
           </div>
@@ -275,9 +275,9 @@ export default function GettingStartedGuidePage() {
         </section>
 
         {/* Video Placeholder */}
-        <div className="bg-gradient-to-br from-foreground to-cg-slate rounded-2xl p-8 text-center text-white">
+        <div className="bg-gradient-to-br from-foreground to-cg-slate rounded-2xl p-8 text-center text-white surface-dark">
           <Play className="w-12 h-12 mx-auto mb-4 opacity-80" />
-          <h3 className="text-xl font-semibold mb-2" style={{ fontFamily: 'DM Serif Display, serif' }}>
+          <h3 className="text-xl font-semibold mb-2" style={{ fontFamily: 'var(--font-serif)' }}>
             Getting Started Walkthrough
           </h3>
           <p className="text-white/70 text-sm">Video walkthrough coming soon</p>
@@ -285,7 +285,7 @@ export default function GettingStartedGuidePage() {
 
         {/* Section 7: Quick Checklist */}
         <section id="quick-checklist">
-          <h2 className="text-2xl font-bold text-foreground mb-6" style={{ fontFamily: 'DM Serif Display, serif' }}>
+          <h2 className="text-2xl font-bold text-foreground mb-6" style={{ fontFamily: 'var(--font-serif)' }}>
             Quick setup checklist
           </h2>
           <p className="text-gray-600 mb-6">
@@ -314,7 +314,7 @@ export default function GettingStartedGuidePage() {
 
       {/* Related Guides */}
       <div className="mt-20 pt-12 border-t border-gray-200">
-        <h2 className="text-2xl font-bold text-foreground mb-8" style={{ fontFamily: 'DM Serif Display, serif' }}>
+        <h2 className="text-2xl font-bold text-foreground mb-8" style={{ fontFamily: 'var(--font-serif)' }}>
           Related guides
         </h2>
         <div className="grid md:grid-cols-3 gap-6">

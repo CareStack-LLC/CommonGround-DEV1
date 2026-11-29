@@ -47,7 +47,7 @@ export default function GamePlayPage() {
   if (!gameMeta) {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center gap-4" style={{ background: 'var(--portal-background)' }}>
-        <p className="text-lg" style={{ fontFamily: 'Inter, sans-serif', color: 'var(--portal-muted)' }}>Game not found</p>
+        <p className="text-lg" style={{ fontFamily: 'var(--font-kid-body)', color: 'var(--portal-muted)' }}>Game not found</p>
         <button
           onClick={() => router.push('/my-circle/child/arcade')}
           className="px-6 py-2 rounded-full bg-cg-slate-light text-white font-bold text-sm"
@@ -73,10 +73,10 @@ export default function GamePlayPage() {
             <ArrowLeft className="w-5 h-5" />
           </button>
           <div className="flex-1">
-            <h1 className="font-bold text-lg" style={{ fontFamily: 'Space Grotesk, sans-serif', color: 'var(--portal-text-heading)' }}>
+            <h1 className="font-bold text-lg" style={{ fontFamily: 'var(--font-kid-heading)', color: 'var(--portal-text-heading)' }}>
               {gameMeta.title}
             </h1>
-            <p className="text-xs" style={{ fontFamily: 'Inter, sans-serif', color: 'var(--portal-muted)' }}>
+            <p className="text-xs" style={{ fontFamily: 'var(--font-kid-body)', color: 'var(--portal-muted)' }}>
               Arcade
             </p>
           </div>

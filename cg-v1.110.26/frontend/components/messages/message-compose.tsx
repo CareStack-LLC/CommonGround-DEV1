@@ -206,7 +206,12 @@ export function MessageCompose({
     }
   };
 
-  const handleSendDirect = async (content: string, interventionAction?: InterventionAction, ariaAcceptedRewrite?: boolean) => {
+  const handleSendDirect = async (
+    content: string,
+    interventionAction?: InterventionAction,
+    ariaAcceptedRewrite?: boolean,
+    ariaRewriteToken?: string | null,
+  ) => {
     try {
       setIsSending(true);
       setError(null);
@@ -230,6 +235,7 @@ export function MessageCompose({
         message_type: 'text',
         intervention_action: interventionAction,
         aria_accepted_rewrite: ariaAcceptedRewrite ?? false,
+        ...(ariaRewriteToken ? { aria_rewrite_token: ariaRewriteToken } : {}),
       } as any);
 
       // ARIA v2: backend may return 202 with a rewrite suggestion instead of saving
@@ -350,8 +356,14 @@ export function MessageCompose({
 
   // ARIA v2: User chose to use ARIA's contextual rewrite
   const handleUseARIARewrite = async (rewrittenContent: string) => {
+    // The token only vouches for ARIA's exact wording; an edited rewrite is
+    // re-analysed by the server instead.
+    const token =
+      ariaRewritePayload?.suggested_rewrite?.trim() === rewrittenContent.trim()
+        ? ariaRewritePayload?.rewrite_token
+        : null;
     setAriaRewritePayload(null);
-    await handleSendDirect(rewrittenContent, undefined, true);
+    await handleSendDirect(rewrittenContent, undefined, true, token);
   };
 
   // ARIA v2: Standard mode only — send original despite flagging
@@ -393,7 +405,7 @@ export function MessageCompose({
     <div className="space-y-4">
       {/* Error Alert */}
       {error && (
-        <div className="flex items-center gap-3 p-4 bg-cg-error-subtle border border-cg-error/20 rounded-xl">
+        <div role="alert" className="flex items-center gap-3 p-4 bg-cg-error-subtle border border-cg-error/20 rounded-xl">
           <AlertCircle className="h-5 w-5 text-cg-error flex-shrink-0" />
           <p className="text-sm text-cg-error">{error}</p>
         </div>
@@ -509,7 +521,7 @@ export function MessageCompose({
                   <div className="w-10 h-10 bg-gradient-to-br from-cg-sage/10 to-cg-sage/5 rounded-xl flex items-center justify-center shadow-sm mb-2">
                     <Shield className="h-5 w-5 text-cg-sage animate-pulse" />
                   </div>
-                  <h4 className="text-lg font-bold text-foreground" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
+                  <h4 className="text-lg font-bold text-foreground" style={{ fontFamily: 'var(--font-serif)' }}>
                     ARIA Checking...
                   </h4>
                   <div className="flex gap-1 mt-1">

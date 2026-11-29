@@ -174,13 +174,9 @@ export default function ProfessionalDocumentsPage() {
 
     return (
         <div className="space-y-6">
-            <link
-                href="https://fonts.googleapis.com/css2?family=Crimson+Pro:wght@400;600;700&family=Outfit:wght@400;500;600;700&display=swap"
-                rel="stylesheet"
-            />
 
             {/* Header */}
-            <div className="relative overflow-hidden rounded-sm bg-gradient-to-br from-foreground via-cg-slate to-cg-sage px-8 py-8 shadow-2xl border-2 border-foreground/40">
+            <div className="relative overflow-hidden rounded-sm bg-gradient-to-br from-foreground via-cg-slate to-cg-sage px-8 py-8 shadow-2xl border-2 border-foreground/40 surface-dark">
                 <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-cg-slate via-[#D4AF37] to-cg-slate" />
                 <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                     <div className="flex items-start gap-5">
@@ -266,7 +262,7 @@ export default function ProfessionalDocumentsPage() {
                         <p className="sans text-slate-600 mb-2">
                             {searchQuery ? "No documents match your search." : "No documents yet."}
                         </p>
-                        <Button onClick={() => setShowUpload(true)} className="bg-foreground hover:bg-cg-slate text-white border-2 border-foreground/40 sans font-semibold">
+                        <Button onClick={() => setShowUpload(true)} className="bg-foreground hover:bg-cg-slate text-white border-2 border-foreground/40 sans font-semibold surface-dark">
                             <Upload className="h-4 w-4 mr-2" />
                             Upload your first document
                         </Button>
@@ -274,7 +270,7 @@ export default function ProfessionalDocumentsPage() {
                 </Card>
             ) : (
                 <Card className="border-2 border-foreground/30 overflow-hidden bg-gradient-to-br from-white via-background/20 to-white shadow-lg relative">
-                    <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-foreground via-cg-sage to-foreground"></div>
+                    <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-foreground via-cg-sage to-foreground surface-dark"></div>
                     <table className="w-full text-sm">
                         <thead className="bg-gradient-to-r from-background to-white border-b-2 border-foreground/10">
                             <tr>
@@ -399,7 +395,7 @@ export default function ProfessionalDocumentsPage() {
                                 value={uploadMeta.document_type}
                                 onValueChange={(v) => setUploadMeta((p) => ({ ...p, document_type: v }))}
                             >
-                                <SelectTrigger>
+                                <SelectTrigger aria-label="Document Type">
                                     <SelectValue />
                                 </SelectTrigger>
                                 <SelectContent>
@@ -411,7 +407,7 @@ export default function ProfessionalDocumentsPage() {
                         </div>
                         <div className="space-y-1.5">
                             <Label>Title (optional)</Label>
-                            <Input
+                            <Input aria-label="Title (optional)"
                                 placeholder="Document title..."
                                 value={uploadMeta.title}
                                 onChange={(e) => setUploadMeta((p) => ({ ...p, title: e.target.value }))}
@@ -465,10 +461,10 @@ export default function ProfessionalDocumentsPage() {
 
             <style>{`
                 .serif {
-                    font-family: "Crimson Pro", serif;
+                    font-family: var(--font-serif);
                 }
                 .sans {
-                    font-family: "Outfit", sans-serif;
+                    font-family: var(--font-sans);
                 }
             `}</style>
         </div>

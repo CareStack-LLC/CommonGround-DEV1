@@ -195,14 +195,14 @@ export default function TeamManagementPage() {
             <div className="space-y-4 py-2">
               <div className="space-y-1.5">
                 <Label className="text-xs text-slate-500">Email Address</Label>
-                <Input type="email" placeholder="colleague@example.com" value={inviteData.email}
+                <Input autoComplete="email" aria-label="Email Address" type="email" placeholder="colleague@example.com" value={inviteData.email}
                   onChange={(e) => setInviteData({ ...inviteData, email: e.target.value })}
                   className="border-slate-200 focus:border-cg-sage" />
               </div>
               <div className="space-y-1.5">
                 <Label className="text-xs text-slate-500">Role</Label>
                 <Select value={inviteData.role} onValueChange={(v) => setInviteData({ ...inviteData, role: v })}>
-                  <SelectTrigger className="border-slate-200"><SelectValue /></SelectTrigger>
+                  <SelectTrigger aria-label="Role" className="border-slate-200"><SelectValue /></SelectTrigger>
                   <SelectContent>
                     {FIRM_ROLES.filter((r) => r.value !== "owner").map((role) => (
                       <SelectItem key={role.value} value={role.value}>

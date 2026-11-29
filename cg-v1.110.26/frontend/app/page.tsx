@@ -3,7 +3,7 @@ import Image from 'next/image';
 import dynamic from 'next/dynamic';
 import type { Metadata } from 'next';
 import { MarketingHeader } from '@/components/marketing';
-import { BrandIcon } from '@/components/brand/brand-icon';
+import { BrandIcon, type BrandIconName } from '@/components/brand/brand-icon';
 import { JsonLd } from '@/components/marketing/json-ld';
 import {
   CtaBand,
@@ -11,77 +11,78 @@ import {
 } from '@/components/marketing';
 import {
   ArrowRight,
-  Calendar,
-  DollarSign,
-  Video,
-  MessageCircle,
   Check,
-  Shield,
-  Users,
-  MapPin,
-  UserPlus,
-  Settings,
-  Smile,
   Heart,
-  Quote,
-  Phone,
   Lock,
+  MessageCircle,
+  Quote,
   Scale,
+  Users,
 } from 'lucide-react';
 
 /* ── Per-page metadata (home = canonical "/") ────────────────────── */
+const META_TITLE = 'CommonGround — Co-parent with fewer fights';
+const META_DESC =
+  'Fewer fights over texts, pickups and money. Calmer messages, a schedule from your court order, fair expense splits and a record that holds up in court.';
+
 export const metadata: Metadata = {
-  title: 'CommonGround — The calm way to co-parent',
-  description:
-    'Keep handoffs smooth, messages steady, and kids centered. ARIA messaging, automated schedules, KidSpace, and court-ready records in one place.',
+  title: META_TITLE,
+  description: META_DESC,
   alternates: { canonical: '/' },
   openGraph: {
     type: 'website',
-    title: 'CommonGround — The calm way to co-parent',
-    description:
-      'Keep handoffs smooth, messages steady, and kids centered. ARIA messaging, automated schedules, and court-ready records in one place.',
+    title: META_TITLE,
+    description: META_DESC,
     url: 'https://www.find-commonground.com/',
     siteName: 'CommonGround',
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'CommonGround — The calm way to co-parent',
-    description:
-      'Keep handoffs smooth, messages steady, and kids centered. ARIA, automated schedules, and court-ready records.',
+    title: META_TITLE,
+    description: META_DESC,
   },
 };
+
+/* The one parent funnel while CommonGround is pre-launch. */
+const PRIMARY_CTA = { label: 'Get early access', href: '/early-access' };
+const RISK_REVERSAL = ['Free to join', 'No card', '30% off paid plans for 3 years'];
 
 /* ── Home FAQ items — shared by visual FAQ and FAQPage JSON-LD ──── */
 const HOME_FAQ_ITEMS = [
   {
-    question: "What if my co-parent won't sign up?",
+    question: "What if the other parent won't sign up?",
     answer:
-      'You can still use the calendar, expense tracking, and court documentation on your own. When they join, everything syncs automatically.',
-  },
-  {
-    question: 'Is this really free?',
-    answer:
-      "The Web Starter plan is free forever — no credit card, no trial that expires. Paid plans add automation and advanced features when you're ready.",
+      "You can start on your own. Your calendar, expenses and records work without them, and when they join, they see the same schedule and history you've built.",
   },
   {
     question: 'Will this hold up in court?',
     answer:
-      'Every message, schedule change, and payment is timestamped and securely stored. Our exports are designed for family law proceedings.',
+      "Messages can't be deleted or edited after they're sent, and every message, handoff and payment is timestamped. Exports include a SHA-256 fingerprint so a court or attorney can check nothing was changed.",
+  },
+  {
+    question: 'Does ARIA read or change my messages without asking?',
+    answer:
+      'ARIA checks a message before it sends and suggests calmer wording. You decide whether to use the suggestion. It only stops a message outright if it contains a threat.',
   },
   {
     question: 'What about my kids?',
     answer:
-      'KidSpace lets children video call, read stories, and play games with both parents — a safe space designed around them, not the conflict.',
+      'KidSpace gives children their own space on a tablet you set up: video calls with each parent and approved family, games you play together during a call, and books and videos picked for their age. You control screen time and who they can call.',
   },
   {
-    question: 'How is CommonGround different from other co-parenting apps?',
+    question: 'Is my information private?',
     answer:
-      'CommonGround includes ARIA messaging free (most competitors charge for AI features), plus unique features like KidSpace for direct parent-child video calls and Silent Handoff for GPS-verified contactless exchanges. No other co-parenting app offers these.',
+      'Your data is encrypted in transit and at rest and is never sold. Only you, the other parent, and any professional you both invite can see your family file.',
   },
   {
-    question: 'Can my attorney access my records?',
+    question: 'Can my attorney or mediator see my records?',
     answer:
-      'Yes. You can invite your attorney, mediator, or other family law professional to view your CommonGround data. They get read-only access to verified records at no cost to them.',
+      "Yes. You can invite your attorney, mediator or another family-law professional. They get read-only access to your records, and there's no cost to them.",
+  },
+  {
+    question: 'What does early access mean?',
+    answer:
+      "CommonGround is opening to families in stages. Joining the list is free and needs no card. Early families get first access and 30% off any paid plan, locked in for 3 years.",
   },
 ];
 
@@ -110,7 +111,7 @@ const PRICING_TEASER_TIERS = [
     name: 'Web Starter',
     price: '$0',
     period: 'forever',
-    tagline: 'Start calm today',
+    tagline: 'For calmer messages and one shared calendar',
     features: [
       'ARIA-assisted messaging',
       'Shared custody calendar',
@@ -122,7 +123,7 @@ const PRICING_TEASER_TIERS = [
     name: 'Plus',
     price: '$17.99',
     period: '/month',
-    tagline: 'Automate the hard parts',
+    tagline: 'When you want the schedule handled for you',
     features: [
       'Everything in Web Starter',
       'Automated recurring schedules',
@@ -134,13 +135,58 @@ const PRICING_TEASER_TIERS = [
     name: 'Complete',
     price: '$34.99',
     period: '/month',
-    tagline: 'Peace of mind, documented',
+    tagline: 'For tense handoffs and time with your kids',
     features: [
       'Everything in Plus',
-      'Silent Handoff GPS exchanges',
+      'Silent Handoff GPS check-ins',
       'KidSpace video calls',
     ],
     highlight: false,
+  },
+];
+
+const PROBLEMS: { icon: BrandIconName; problem: string; relief: string; how: string }[] = [
+  {
+    icon: 'aria',
+    problem: 'You reread every text three times before you send it.',
+    relief:
+      'Your message is checked before it sends, with calmer wording suggested, so a quick question about pickup doesn’t turn into a two-day argument.',
+    how: 'ARIA message coaching',
+  },
+  {
+    icon: 'schedule',
+    problem: '“Wait — is this your weekend or mine?”',
+    relief:
+      'Upload your court order or agreement once. The calendar, holidays, swaps and handoff reminders fill in from it, for both of you.',
+    how: 'Shared schedule',
+  },
+  {
+    icon: 'clearfund',
+    problem: 'You paid for soccer again, and you’re still waiting.',
+    relief:
+      'Add the cost, and the split follows your agreement. The other parent approves it and can pay by card. Receipts stay attached.',
+    how: 'ClearFund expenses',
+  },
+  {
+    icon: 'exchange',
+    problem: 'Handoffs are tense, or someone is always “running late”.',
+    relief:
+      'Check in with one tap when you arrive. Times and places are logged, so lateness is a fact, not an argument. No talking required.',
+    how: 'GPS check-in',
+  },
+  {
+    icon: 'kidspace',
+    problem: 'Your kids end up carrying messages between homes.',
+    relief:
+      'Kids get their own space to video call you, play games and read together, on a tablet you set up and control.',
+    how: 'KidSpace',
+  },
+  {
+    icon: 'court',
+    problem: 'It’s your word against theirs.',
+    relief:
+      'Messages can’t be deleted, and every handoff and payment is timestamped. Export a report your attorney can verify.',
+    how: 'Court-ready records',
   },
 ];
 
@@ -176,66 +222,64 @@ export default function HomePage() {
             },
           ],
           description:
-            'AI-powered co-parenting app with automated schedules, expense tracking, video calls, and court-ready documentation.',
+            'Co-parenting app that keeps messages calm, runs the custody schedule from your court order, splits shared expenses, and keeps court-ready records.',
         }}
       />
 
       {/* FAQPage structured data — paired with visual FAQSection below */}
       <FaqJsonLd items={HOME_FAQ_ITEMS} />
 
-      <div className="marketing-light min-h-screen bg-gradient-to-b from-background via-white to-cg-slate-subtle">
+      <div className="marketing-light min-h-screen bg-background">
         <MarketingHeader />
 
         {/* ═══════════════════════════════════════════════════════════════
-            HERO SECTION — Server-rendered LCP content
+            HERO — the reader's problem first, then the relief
         ═══════════════════════════════════════════════════════════════ */}
         <section className="relative overflow-hidden pt-24 pb-16 sm:pt-32 sm:pb-24">
-          <div className="absolute inset-0 opacity-[0.03]">
-            <div className="absolute top-32 left-0 w-full h-px bg-cg-amber" />
-            <div className="absolute top-64 right-0 w-3/4 h-px bg-[var(--portal-primary)]" />
-          </div>
-
           <div className="max-w-6xl mx-auto px-6 relative">
             <div className="grid items-center gap-10 lg:gap-14 lg:grid-cols-2">
-              {/* Copy column */}
               <div className="text-center lg:text-left">
+                <p className="mb-4 text-sm font-semibold uppercase tracking-[0.14em] text-cg-sage">
+                  The calm way to co-parent
+                </p>
                 <h1 className="font-serif text-foreground text-4xl sm:text-5xl md:text-6xl leading-[1.08] tracking-tight mb-6">
-                  The calm way to{' '}
-                  <span className="text-cg-sage">co-parent</span>
+                  Fewer fights over texts, pickups and{' '}
+                  <span className="text-cg-sage">money.</span>
                 </h1>
 
                 <p className="text-lg sm:text-xl text-gray-600 mb-8 leading-relaxed max-w-xl mx-auto lg:mx-0">
-                  Put your energy into your kids, not the conflict. ARIA keeps messages calm, TimeBridge runs the schedule, and your kids can reach you directly &mdash; with every word quietly documented and{' '}
-                  <span className="font-medium text-[var(--portal-primary)]">court-ready the day you ever need it.</span>
+                  Raising kids across two homes is hard enough. CommonGround keeps your messages civil, the schedule straight and shared costs fair, and keeps a record you can trust if it ever goes to court.
                 </p>
 
-                <div className="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-4 mb-8">
+                <div className="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-4 mb-6">
                   <Link
-                    href="/early-access"
-                    className="inline-flex items-center justify-center px-8 py-4 bg-[var(--portal-primary)] text-white font-semibold rounded-full hover:bg-cg-sage-dark transition-all shadow-lg hover:shadow-xl hover:-translate-y-0.5 group"
+                    href={PRIMARY_CTA.href}
+                    className="inline-flex items-center justify-center px-8 py-4 bg-[var(--portal-primary)] text-white font-semibold rounded-full hover:bg-cg-sage-dark transition-colors shadow-sm group"
                   >
-                    Start free &mdash; no card needed
-                    <ArrowRight className="ml-2 h-5 w-5 group-hover:translate-x-1 transition-transform" />
+                    {PRIMARY_CTA.label}
+                    <ArrowRight className="ml-2 h-5 w-5 group-hover:translate-x-1 transition-transform" aria-hidden="true" />
                   </Link>
                   <Link
-                    href="/professionals"
-                    className="inline-flex items-center justify-center px-7 py-4 bg-white text-[var(--portal-primary)] font-semibold rounded-full hover:bg-gray-50 transition-all border-2 border-[var(--portal-primary)]"
+                    href="/how-it-works"
+                    className="inline-flex items-center justify-center px-7 py-4 text-[var(--portal-primary)] font-semibold rounded-full hover:bg-cg-sage-subtle transition-colors"
                   >
-                    For professionals
+                    See how it works
                   </Link>
                 </div>
 
-                <div className="flex flex-wrap items-center justify-center lg:justify-start gap-x-5 gap-y-2 text-sm text-gray-600">
-                  {['Forever-free tier', 'No credit card', 'Court-ready records', 'Built with family-law pros'].map((p) => (
+                <p className="flex flex-wrap items-center justify-center lg:justify-start gap-x-5 gap-y-2 text-sm text-gray-600">
+                  {RISK_REVERSAL.map((p) => (
                     <span key={p} className="flex items-center gap-1.5">
-                      <Check className="h-4 w-4 text-[var(--portal-primary)]" />
+                      <Check className="h-4 w-4 text-[var(--portal-primary)]" aria-hidden="true" />
                       {p}
                     </span>
                   ))}
-                </div>
+                </p>
+                <p className="mt-3 text-sm text-gray-600">
+                  You can start without the other parent.
+                </p>
               </div>
 
-              {/* Hero image */}
               <div className="relative mx-auto w-full max-w-xl lg:max-w-none">
                 <Image
                   src="/images/marketing/cg_home_hero.jpg"
@@ -243,7 +287,7 @@ export default function HomePage() {
                   width={1200}
                   height={800}
                   priority
-                  className="w-full h-auto rounded-3xl shadow-xl object-cover"
+                  className="w-full h-auto rounded-3xl object-cover"
                 />
               </div>
             </div>
@@ -251,441 +295,222 @@ export default function HomePage() {
         </section>
 
         {/* ═══════════════════════════════════════════════════════════════
-            TRUST BAR — colorful credibility strip directly under the hero
+            TRUST STRIP — mechanisms we can stand behind
         ═══════════════════════════════════════════════════════════════ */}
-        <section className="bg-gradient-to-r from-background via-white to-cg-sage-subtle border-y border-cg-sage/15">
-          <div className="max-w-6xl mx-auto px-6 py-7 sm:py-8">
-            <div className="flex flex-wrap items-center justify-center gap-3 sm:gap-5">
-              {[
-                { Icon: Heart, color: '#E07A5F', label: 'Built by co-parents' },
-                { Icon: Lock, color: 'var(--cg-sage)', label: 'Encrypted & private' },
-                { Icon: Scale, color: 'var(--cg-slate)', label: 'Attorney-reviewed workflows' },
-              ].map(({ Icon, color, label }) => (
-                <div
-                  key={label}
-                  className="flex items-center gap-3 rounded-full bg-white px-5 py-3 shadow-sm ring-1 ring-black/5"
-                >
-                  <span
-                    className="grid h-9 w-9 shrink-0 place-items-center rounded-full"
-                    style={{ backgroundColor: `${color}1a` }}
-                  >
-                    <Icon className="h-5 w-5" style={{ color }} strokeWidth={2.25} />
-                  </span>
-                  <span className="font-serif text-base sm:text-lg font-semibold tracking-tight text-foreground">
-                    {label}
-                  </span>
-                </div>
-              ))}
-            </div>
-          </div>
+        <section className="bg-cg-sage-subtle border-y border-cg-sage/15">
+          <ul className="max-w-6xl mx-auto px-6 py-6 flex flex-wrap items-center justify-center gap-x-10 gap-y-3">
+            {[
+              { Icon: MessageCircle, label: 'Messages can’t be deleted or edited' },
+              { Icon: Lock, label: 'Encrypted, and never sold' },
+              { Icon: Scale, label: 'Exports a court can verify' },
+            ].map(({ Icon, label }) => (
+              <li key={label} className="flex items-center gap-2.5 text-[15px] font-medium text-foreground">
+                <Icon className="h-5 w-5 text-cg-sage" aria-hidden="true" />
+                {label}
+              </li>
+            ))}
+          </ul>
         </section>
 
         {/* ═══════════════════════════════════════════════════════════════
-            WHAT WE FIX — quick, captivating problem → solution explainer
+            SOUND FAMILIAR — the reader's week, then what changes
         ═══════════════════════════════════════════════════════════════ */}
         <section className="py-16 sm:py-24 bg-white">
           <div className="max-w-6xl mx-auto px-6">
             <div className="text-center mb-12 sm:mb-14">
-              <h2
-                className="text-3xl sm:text-5xl font-serif text-foreground mb-4"
-                style={{ fontFamily: 'var(--font-dm-serif-display), Georgia, serif' }}
-              >
-                Co-parenting is hard. <span className="text-cg-sage">CommonGround makes it calm.</span>
+              <h2 className="text-3xl sm:text-5xl font-serif text-foreground mb-4">
+                Does any of this sound like your week?
               </h2>
               <p className="text-lg text-gray-600 max-w-2xl mx-auto">
-                The same four fights happen in almost every household. Here&rsquo;s how we quietly end each one.
+                These are the arguments co-parents get stuck in. Here’s what changes when the details are handled for you.
               </p>
             </div>
 
-            <div className="grid sm:grid-cols-2 gap-5 sm:gap-6 max-w-4xl mx-auto">
-              {[
-                {
-                  icon: 'aria' as const,
-                  tint: 'var(--cg-sage-subtle)',
-                  problem: 'Every message turns into a fight.',
-                  solution:
-                    'ARIA rewrites the heat out of a text before it sends — so the conversation stays about your kids, not the past.',
-                },
-                {
-                  icon: 'timebridge' as const,
-                  tint: 'var(--cg-sage-subtle)',
-                  problem: '“Wait — who has them Friday?”',
-                  solution:
-                    'TimeBridge runs the schedule and custody exchanges on autopilot. One shared calendar, no more guessing.',
-                },
-                {
-                  icon: 'clearfund' as const,
-                  tint: 'var(--cg-slate-subtle)',
-                  problem: 'Money becomes a standoff.',
-                  solution:
-                    'ClearFund splits shared costs by your agreement and tracks every receipt — no chasing, no arguing.',
-                },
-                {
-                  icon: 'kidspace' as const,
-                  tint: 'var(--cg-amber-subtle)',
-                  problem: 'Kids get stuck passing messages.',
-                  solution:
-                    'KidSpace lets your kids call and text you directly — safe, supervised, and entirely theirs.',
-                },
-              ].map(({ icon, tint, problem, solution }) => (
-                <div
-                  key={problem}
-                  className="flex gap-4 rounded-2xl border border-gray-100 bg-white p-5 sm:p-6 shadow-sm"
-                >
-                  <span
-                    className="grid h-11 w-11 shrink-0 place-items-center rounded-xl"
-                    style={{ backgroundColor: tint }}
-                  >
-                    <BrandIcon name={icon} size={24} />
-                  </span>
-                  <div>
-                    <p className="font-serif text-lg text-foreground leading-snug">{problem}</p>
-                    <p className="mt-1.5 text-[15px] text-gray-600 leading-relaxed">{solution}</p>
-                  </div>
+            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6">
+              {PROBLEMS.map(({ icon, problem, relief, how }) => (
+                <div key={problem} className="flex flex-col rounded-2xl border border-gray-200 bg-white p-6">
+                  <BrandIcon name={icon} size={28} />
+                  <p className="mt-4 font-serif text-xl text-foreground leading-snug">{problem}</p>
+                  <p className="mt-3 text-[15px] text-gray-600 leading-relaxed flex-1">{relief}</p>
+                  <p className="mt-4 text-sm font-semibold text-cg-sage">{how}</p>
                 </div>
               ))}
             </div>
-
-            <p className="mt-10 text-center text-base sm:text-lg text-gray-700 max-w-2xl mx-auto">
-              And every message, handoff, and payment is logged automatically —{' '}
-              <span className="font-semibold text-foreground">court-ready the day you ever need it.</span>
-            </p>
           </div>
         </section>
 
         {/* ═══════════════════════════════════════════════════════════════
-            HOW IT WORKS — 3 simple steps
+            HOW IT WORKS — 3 steps, ends in the CTA
         ═══════════════════════════════════════════════════════════════ */}
-        <section className="py-16 sm:py-24 bg-white">
+        <section className="py-16 sm:py-24 bg-cg-sand">
           <div className="max-w-6xl mx-auto px-6">
-            <div className="text-center mb-16">
-              <h2
-                className="text-3xl sm:text-5xl font-serif text-foreground mb-4"
-                style={{ fontFamily: 'var(--font-dm-serif-display), Georgia, serif' }}
-              >
-                How it <span className="text-cg-sage">works</span>
+            <div className="text-center mb-14">
+              <h2 className="text-3xl sm:text-5xl font-serif text-foreground mb-4">
+                Set it up once. Stop renegotiating it.
               </h2>
               <p className="text-lg text-gray-600 max-w-2xl mx-auto">
-                From signup to peace of mind in three steps.
+                You don’t need the other parent’s permission to start.
               </p>
             </div>
 
-            <div className="grid md:grid-cols-3 gap-8">
+            <ol className="grid md:grid-cols-3 gap-8">
               {[
                 {
-                  step: '01',
-                  icon: UserPlus,
-                  title: 'Sign up free',
+                  step: '1',
+                  title: 'Start on your own',
                   description:
-                    'Create your account in 2 minutes. Invite your co-parent when you\'re ready — or start on your own.',
-                  image: { alt: 'Parent signing up on their phone at home', src: '/images/marketing/home1.jpg' },
+                    'Create your account in a few minutes. Your calendar, expenses and records work before the other parent joins.',
+                  image: { alt: 'Parent setting up an account on their phone at home', src: '/images/marketing/home1.jpg' },
                 },
                 {
-                  step: '02',
-                  icon: Settings,
-                  title: 'Set it and forget it',
+                  step: '2',
+                  title: 'Add your schedule once',
                   description:
-                    'ARIA handles messaging tone. TimeBridge automates your schedule. ClearFund tracks expenses. Everything runs itself.',
-                  image: { alt: 'Relaxed parent at home with coordination handled', src: '/images/marketing/home2.jpg' },
+                    'Upload your court order or build your agreement. Handoffs, holidays and reminders follow from it.',
+                  image: { alt: 'Relaxed parent at home with the week planned', src: '/images/marketing/home2.jpg' },
                 },
                 {
-                  step: '03',
-                  icon: Smile,
-                  title: 'Live your life',
+                  step: '3',
+                  title: 'Invite the other parent',
                   description:
-                    'Spend your energy on your kids, not on coordination. Everything is documented and court-ready if you ever need it.',
+                    'When you’re ready, they see the same calendar, costs and history. Fewer details left to argue about.',
                   image: { alt: 'Parent and child laughing together outdoors', src: '/images/marketing/home3.jpg' },
                 },
-              ].map((item) => {
-                const Icon = item.icon;
-                return (
-                  <div key={item.step} className="text-center">
-                    <div className="relative mb-6 mx-auto max-w-[280px]">
-                      <Image
-                        src={item.image.src}
-                        alt={item.image.alt}
-                        width={560}
-                        height={420}
-                        className="rounded-2xl object-cover w-full"
-                      />
-                      <div className="absolute -top-3 -left-3 w-10 h-10 rounded-full bg-foreground flex items-center justify-center text-white font-bold text-sm">
-                        {item.step}
-                      </div>
-                    </div>
-                    <div className="h-12 w-12 rounded-xl bg-[var(--portal-primary)]/10 flex items-center justify-center mx-auto mb-4">
-                      <Icon className="h-6 w-6 text-[var(--portal-primary)]" />
-                    </div>
-                    <h3 className="text-xl font-semibold text-foreground mb-2">{item.title}</h3>
-                    <p className="text-gray-600 leading-relaxed">{item.description}</p>
+              ].map((item) => (
+                <li key={item.step} className="text-center">
+                  <div className="relative mb-6 mx-auto max-w-[300px]">
+                    <Image
+                      src={item.image.src}
+                      alt={item.image.alt}
+                      width={560}
+                      height={420}
+                      className="rounded-2xl object-cover w-full"
+                    />
+                    <span className="absolute -top-3 -left-3 w-10 h-10 rounded-full bg-foreground flex items-center justify-center text-white font-bold surface-dark" aria-hidden="true">
+                      {item.step}
+                    </span>
                   </div>
-                );
-              })}
+                  <h3 className="text-xl font-semibold text-foreground mb-2">
+                    <span className="sr-only">Step {item.step}: </span>
+                    {item.title}
+                  </h3>
+                  <p className="text-gray-600 leading-relaxed max-w-xs mx-auto">{item.description}</p>
+                </li>
+              ))}
+            </ol>
+
+            <div className="mt-12 text-center">
+              <Link
+                href={PRIMARY_CTA.href}
+                className="inline-flex items-center justify-center px-8 py-4 bg-[var(--portal-primary)] text-white font-semibold rounded-full hover:bg-cg-sage-dark transition-colors"
+              >
+                {PRIMARY_CTA.label}
+                <ArrowRight className="ml-2 h-5 w-5" aria-hidden="true" />
+              </Link>
+              <p className="mt-3 text-sm text-gray-600">{RISK_REVERSAL.join(' · ')}</p>
             </div>
           </div>
         </section>
 
         {/* ═══════════════════════════════════════════════════════════════
-            ARIA LIVE DEMO — interactive hook above the benefits
+            ARIA LIVE DEMO — let the reader feel it
         ═══════════════════════════════════════════════════════════════ */}
-        <section className="py-16 sm:py-24 bg-gradient-to-br from-foreground to-cg-slate text-white">
+        <section className="py-16 sm:py-24 bg-foreground text-white surface-dark">
           <div className="max-w-6xl mx-auto px-6">
             <HomeARIADemo />
           </div>
         </section>
 
         {/* ═══════════════════════════════════════════════════════════════
-            CORE BENEFITS — outcome-first headline
+            SITUATIONS — find yourself
         ═══════════════════════════════════════════════════════════════ */}
-        <section className="py-16 sm:py-24 bg-gradient-to-br from-background to-white">
+        <section className="py-16 sm:py-24 bg-white">
           <div className="max-w-6xl mx-auto px-6">
-            <div className="text-center mb-16">
-              <h2
-                className="text-3xl sm:text-5xl font-serif text-foreground mb-4"
-                style={{ fontFamily: 'var(--font-dm-serif-display), Georgia, serif' }}
-              >
-                Fewer fights. Better handoffs. <span className="text-cg-sage">Happier kids.</span>
+            <div className="text-center mb-14">
+              <h2 className="text-3xl sm:text-5xl font-serif text-foreground mb-4">
+                Wherever you are in this
               </h2>
               <p className="text-lg text-gray-600 max-w-2xl mx-auto">
-                Tools that bring peace and structure to co-parenting &mdash; including features no other app offers.
+                A new separation and years of conflict need different things. Start with yours.
               </p>
             </div>
 
-            <div className="grid md:grid-cols-2 gap-8">
-              {/* Benefit 1: Schedules */}
-              <div className="bg-white rounded-3xl p-8 border-2 border-[var(--portal-primary)]/10 hover:border-[var(--portal-primary)]/30 transition-all hover:shadow-lg group">
-                <div className="h-16 w-16 rounded-2xl bg-[var(--portal-primary)]/10 flex items-center justify-center mb-6 group-hover:scale-110 transition-transform">
-                  <BrandIcon name="timebridge" size={34} />
-                </div>
-                <h3 className="text-2xl font-semibold text-foreground mb-3">Schedules that run themselves</h3>
-                <p className="text-gray-600 leading-relaxed mb-4">
-                  Set your custody schedule once. TimeBridge automates recurring pickups, dropoffs, holidays, and reminders. No more &ldquo;did you forget?&rdquo; texts.
-                </p>
-                <p className="text-sm font-medium text-[var(--portal-primary)]">TimeBridge &mdash; Automated scheduling</p>
-              </div>
-
-              {/* Benefit 2: Finances */}
-              <div className="bg-white rounded-3xl p-8 border-2 border-cg-amber/10 hover:border-cg-amber/30 transition-all hover:shadow-lg group">
-                <div className="h-16 w-16 rounded-2xl bg-cg-amber/10 flex items-center justify-center mb-6 group-hover:scale-110 transition-transform">
-                  <BrandIcon name="clearfund" size={34} />
-                </div>
-                <h3 className="text-2xl font-semibold text-foreground mb-3">Money tracked, not argued</h3>
-                <p className="text-gray-600 leading-relaxed mb-4">
-                  Upload receipts, auto-split costs, and track every payment. ClearFund keeps finances transparent so money never becomes a weapon.
-                </p>
-                <p className="text-sm font-medium text-cg-amber">ClearFund &mdash; Expense tracking</p>
-              </div>
-
-              {/* Benefit 3: KidSpace — UNIQUE */}
-              <div className="relative bg-white rounded-3xl p-8 border-2 border-[var(--portal-primary)]/10 hover:border-[var(--portal-primary)]/30 transition-all hover:shadow-lg group">
-                <div className="absolute top-4 right-4">
-                  <span className="inline-flex items-center gap-1 px-3 py-1 bg-cg-amber/10 text-cg-amber text-xs font-bold rounded-full uppercase tracking-wide">
-                    Only on CommonGround
-                  </span>
-                </div>
-                <div className="h-16 w-16 rounded-2xl bg-[var(--portal-primary)]/10 flex items-center justify-center mb-6 group-hover:scale-110 transition-transform">
-                  <BrandIcon name="kidspace" size={34} />
-                </div>
-                <h3 className="text-2xl font-semibold text-foreground mb-3">Call your kids directly</h3>
-                <p className="text-gray-600 leading-relaxed mb-4">
-                  KidSpace gives your children their own space to video call, watch movies together, and stay connected with both parents &mdash; no coordinator needed.
-                </p>
-                <p className="text-sm font-medium text-[var(--portal-primary)]">KidSpace &mdash; Child-focused connection</p>
-              </div>
-
-              {/* Benefit 4: Silent Handoff — UNIQUE */}
-              <div className="relative bg-white rounded-3xl p-8 border-2 border-[var(--portal-primary)]/10 hover:border-[var(--portal-primary)]/30 transition-all hover:shadow-lg group">
-                <div className="absolute top-4 right-4">
-                  <span className="inline-flex items-center gap-1 px-3 py-1 bg-cg-amber/10 text-cg-amber text-xs font-bold rounded-full uppercase tracking-wide">
-                    Only on CommonGround
-                  </span>
-                </div>
-                <div className="h-16 w-16 rounded-2xl bg-[var(--portal-primary)]/10 flex items-center justify-center mb-6 group-hover:scale-110 transition-transform">
-                  <BrandIcon name="exchange" size={34} />
-                </div>
-                <h3 className="text-2xl font-semibold text-foreground mb-3">Exchanges without conflict</h3>
-                <p className="text-gray-600 leading-relaxed mb-4">
-                  Silent Handoff uses GPS verification and QR code check-ins for contactless custody exchanges. Zero interaction required. Everything documented.
-                </p>
-                <p className="text-sm font-medium text-[var(--portal-primary)]">Silent Handoff &mdash; GPS-verified exchanges</p>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* ═══════════════════════════════════════════════════════════════
-            PRICING TEASER — 3-tier condensed cards
-        ═══════════════════════════════════════════════════════════════ */}
-        <section className="py-16 sm:py-20 bg-white">
-          <div className="max-w-6xl mx-auto px-6">
-            <div className="text-center mb-12">
-              <h2
-                className="text-3xl sm:text-4xl md:text-5xl font-serif text-foreground mb-4"
-                style={{ fontFamily: 'var(--font-dm-serif-display), Georgia, serif' }}
-              >
-                Start free. <span className="text-cg-sage">Upgrade when ready.</span>
-              </h2>
-              <p className="text-base sm:text-lg text-gray-600 max-w-2xl mx-auto">
-                Three tiers. No hidden fees. Parents pick what fits the week they&apos;re having.
-              </p>
-            </div>
-            <div className="grid md:grid-cols-3 gap-6 lg:gap-8">
-              {PRICING_TEASER_TIERS.map((tier) => (
-                <div
-                  key={tier.name}
-                  className={`relative flex h-full flex-col rounded-2xl border p-6 lg:p-7 transition-all ${
-                    tier.highlight
-                      ? 'border-cg-amber shadow-md ring-1 ring-cg-amber/30 bg-gradient-to-br from-cg-amber-subtle to-white'
-                      : 'border-gray-100 bg-white shadow-sm hover:border-cg-sage/30 hover:shadow-md'
-                  }`}
-                >
-                  {tier.highlight && (
-                    <span className="absolute -top-3 left-1/2 -translate-x-1/2 bg-cg-amber text-white text-xs font-semibold px-3 py-1 rounded-full">
-                      Most popular
-                    </span>
-                  )}
-                  <h3 className="font-serif text-xl text-foreground">{tier.name}</h3>
-                  <p className="mt-1 text-sm text-gray-500">{tier.tagline}</p>
-                  <div className="mt-4 flex items-baseline gap-1">
-                    <span className="font-serif text-3xl sm:text-4xl text-foreground">{tier.price}</span>
-                    <span className="text-sm text-gray-500">{tier.period}</span>
-                  </div>
-                  <ul className="mt-5 space-y-2 flex-1">
-                    {tier.features.map((f) => (
-                      <li key={f} className="flex items-start gap-2 text-sm text-gray-700">
-                        <Check className="h-4 w-4 text-cg-sage mt-0.5 flex-shrink-0" />
-                        <span>{f}</span>
+            <div className="grid md:grid-cols-3 gap-6">
+              {[
+                {
+                  title: 'You just separated',
+                  description: 'Everything is new, and every conversation feels loaded.',
+                  href: '/fresh-start',
+                  link: 'Starting out',
+                  points: [
+                    'Set a calm tone in messages from day one',
+                    'One calendar you both can see',
+                    'Split costs without the awkward conversation',
+                  ],
+                },
+                {
+                  title: 'It’s been years of conflict',
+                  description: 'You need boundaries, and proof of what really happened.',
+                  href: '/high-conflict',
+                  link: 'High-conflict co-parenting',
+                  points: [
+                    'Handoffs without talking to each other',
+                    'A record that can’t be edited or deleted',
+                    'Threats stopped before they’re sent',
+                  ],
+                },
+                {
+                  title: 'You live far from your kids',
+                  description: 'You want to be part of their days, not just your weekends.',
+                  href: '/kidspace',
+                  link: 'Staying close with KidSpace',
+                  points: [
+                    'Video calls your kids can start themselves',
+                    'Games and stories you share during calls',
+                    'Schedules that handle time zones',
+                  ],
+                },
+              ].map((s) => (
+                <div key={s.title} className="flex flex-col rounded-2xl border border-gray-200 bg-cg-sand p-7">
+                  <h3 className="text-xl font-semibold text-foreground mb-2">{s.title}</h3>
+                  <p className="text-gray-600 mb-5">{s.description}</p>
+                  <ul className="space-y-2.5 flex-1">
+                    {s.points.map((point) => (
+                      <li key={point} className="flex items-start gap-2 text-[15px] text-gray-700">
+                        <Check className="h-4 w-4 text-[var(--portal-primary)] mt-1 flex-shrink-0" aria-hidden="true" />
+                        {point}
                       </li>
                     ))}
                   </ul>
-                  <Link
-                    href="/pricing"
-                    className={`mt-6 inline-flex items-center justify-center rounded-full px-5 py-2.5 text-sm font-semibold transition-colors ${
-                      tier.highlight
-                        ? 'bg-foreground text-white hover:bg-[#13252F]'
-                        : 'border-2 border-foreground/15 text-foreground hover:border-cg-sage hover:text-cg-sage'
-                    }`}
-                  >
-                    See {tier.name} details
+                  <Link href={s.href} className="mt-6 inline-flex items-center gap-1.5 font-semibold text-[var(--portal-primary)] hover:underline">
+                    {s.link}
+                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
                   </Link>
                 </div>
               ))}
             </div>
-            <div className="text-center mt-8">
-              <Link
-                href="/pricing"
-                className="inline-flex items-center gap-2 text-[var(--portal-primary)] font-medium hover:underline"
-              >
-                Compare every feature across plans
-                <ArrowRight className="h-4 w-4" />
-              </Link>
-            </div>
           </div>
         </section>
 
         {/* ═══════════════════════════════════════════════════════════════
-            USE CASES — Who CommonGround is for
+            STORIES — 4Ever Forward grant program (unchanged facts)
         ═══════════════════════════════════════════════════════════════ */}
-        <section className="py-16 sm:py-24 bg-white">
-          <div className="max-w-6xl mx-auto px-6">
-            <div className="text-center mb-16">
-              <h2
-                className="text-3xl sm:text-5xl font-serif text-foreground mb-4"
-                style={{ fontFamily: 'var(--font-dm-serif-display), Georgia, serif' }}
-              >
-                Built for every <span className="text-cg-sage">situation</span>
-              </h2>
-              <p className="text-lg text-gray-600 max-w-2xl mx-auto">
-                Parents navigating a new separation or years of conflict both find stability here.
-              </p>
-            </div>
-
-            <div className="grid md:grid-cols-3 gap-8">
-              {[
-                {
-                  title: 'Just separated',
-                  description: 'You need structure and calm from day one.',
-                  icon: UserPlus,
-                  color: 'var(--portal-primary)',
-                  features: [
-                    'ARIA messaging to set the right tone early',
-                    'Shared calendar for custody schedules',
-                    'ClearFund to split costs without awkward conversations',
-                  ],
-                },
-                {
-                  title: 'High-conflict',
-                  description: 'You need documentation and boundaries.',
-                  icon: Shield,
-                  color: 'var(--cg-amber)',
-                  features: [
-                    'Silent Handoff for zero-contact exchanges',
-                    'Court-ready evidence exports with SHA-256 verification',
-                    'ARIA to de-escalate heated conversations',
-                  ],
-                },
-                {
-                  title: 'Long-distance',
-                  description: 'You need to stay connected with your kids.',
-                  icon: Phone,
-                  color: 'var(--portal-primary)',
-                  features: [
-                    'KidSpace video calls — talk to your kids directly',
-                    'TimeBridge for managing schedules across time zones',
-                    'Shared activity logs so you never miss a moment',
-                  ],
-                },
-              ].map((useCase) => {
-                const Icon = useCase.icon;
-                return (
-                  <div
-                    key={useCase.title}
-                    className="bg-gradient-to-br from-background to-white rounded-3xl p-8 border-2 border-gray-100 hover:border-[var(--portal-primary)]/20 transition-all hover:shadow-lg"
-                  >
-                    <div
-                      className="h-14 w-14 rounded-2xl flex items-center justify-center mb-6"
-                      style={{ backgroundColor: `color-mix(in srgb, ${useCase.color} 10%, transparent)` }}
-                    >
-                      <Icon className="h-7 w-7" style={{ color: useCase.color }} />
-                    </div>
-                    <h3 className="text-xl font-semibold text-foreground mb-2">{useCase.title}</h3>
-                    <p className="text-gray-600 mb-4">{useCase.description}</p>
-                    <ul className="space-y-2">
-                      {useCase.features.map((feature) => (
-                        <li key={feature} className="flex items-start gap-2 text-sm text-gray-600">
-                          <Check className="h-4 w-4 text-[var(--portal-primary)] mt-0.5 flex-shrink-0" />
-                          {feature}
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        </section>
-
-        {/* ═══════════════════════════════════════════════════════════════
-            SOCIAL PROOF — Real stories from 4Ever Forward grant
-        ═══════════════════════════════════════════════════════════════ */}
-        <section className="py-16 sm:py-24 bg-white">
+        <section className="py-16 sm:py-24 bg-cg-sand">
           <div className="max-w-6xl mx-auto px-6">
             <div className="text-center mb-12">
-              <div className="inline-flex items-center gap-2 px-4 py-2 bg-[var(--portal-primary)]/10 rounded-full mb-6">
-                <Heart className="h-4 w-4 text-[var(--portal-primary)]" />
-                <span className="text-sm font-medium text-[var(--portal-primary)]">4Ever Forward Foundation Grant Program</span>
-              </div>
-              <h2
-                className="text-3xl sm:text-5xl font-serif text-foreground mb-4"
-                style={{ fontFamily: 'var(--font-dm-serif-display), Georgia, serif' }}
-              >
-                Real families. <span className="text-cg-sage">Real impact.</span>
+              <p className="inline-flex items-center gap-2 px-4 py-2 bg-white rounded-full mb-6 text-sm font-medium text-[var(--portal-primary)]">
+                <Heart className="h-4 w-4" aria-hidden="true" />
+                4Ever Forward Foundation Grant Program
+              </p>
+              <h2 className="text-3xl sm:text-5xl font-serif text-foreground mb-4">
+                Families who were where you are
               </h2>
               <p className="text-lg text-gray-600 max-w-2xl mx-auto">
                 Through a partnership with the 4Ever Forward Foundation, CommonGround helped families in high-conflict situations find peace.
               </p>
             </div>
 
-            <div className="grid md:grid-cols-3 gap-8 mb-10">
+            <div className="grid md:grid-cols-3 gap-6">
               {[
                 {
                   name: 'Marcus',
@@ -705,99 +530,108 @@ export default function HomePage() {
                   quote: 'Their mediator called it a breakthrough after two years of conflict.',
                   icon: Users,
                 },
-              ].map((testimonial) => {
-                const Icon = testimonial.icon;
+              ].map((story) => {
+                const Icon = story.icon;
                 return (
-                  <div
-                    key={testimonial.name}
-                    className="bg-gradient-to-br from-cg-amber-subtle to-white rounded-3xl p-8 border-2 border-cg-amber/10"
-                  >
+                  <figure key={story.name} className="bg-white rounded-2xl p-7 border border-gray-200">
                     <div className="flex items-center gap-3 mb-4">
-                      <div className="h-10 w-10 rounded-full bg-[var(--portal-primary)]/10 flex items-center justify-center">
-                        <Icon className="h-5 w-5 text-[var(--portal-primary)]" />
-                      </div>
-                      <div>
-                        <p className="font-semibold text-gray-900">{testimonial.name}</p>
-                        <p className="text-sm text-cg-amber">{testimonial.tagline}</p>
-                      </div>
+                      <span className="h-10 w-10 rounded-full bg-cg-sage-subtle flex items-center justify-center">
+                        <Icon className="h-5 w-5 text-[var(--portal-primary)]" aria-hidden="true" />
+                      </span>
+                      <figcaption>
+                        <p className="font-semibold text-gray-900">{story.name}</p>
+                        <p className="text-sm text-cg-amber">{story.tagline}</p>
+                      </figcaption>
                     </div>
-                    <Quote className="h-6 w-6 text-cg-amber/30 mb-2" />
-                    <p className="text-gray-600 leading-relaxed italic">
-                      {testimonial.quote}
-                    </p>
-                  </div>
+                    <Quote className="h-6 w-6 text-cg-amber/40 mb-2" aria-hidden="true" />
+                    <blockquote className="text-gray-700 leading-relaxed">{story.quote}</blockquote>
+                  </figure>
                 );
               })}
             </div>
-
           </div>
         </section>
 
         {/* ═══════════════════════════════════════════════════════════════
-            TRUST & SECURITY
+            PRICING TEASER — framed by situation, early-access offer on top
         ═══════════════════════════════════════════════════════════════ */}
-        <section className="py-16 bg-gradient-to-br from-cg-slate-subtle to-white">
+        <section className="py-16 sm:py-20 bg-white">
           <div className="max-w-6xl mx-auto px-6">
             <div className="text-center mb-12">
-              <h2
-                className="text-3xl sm:text-4xl font-serif text-foreground mb-4"
-                style={{ fontFamily: 'var(--font-dm-serif-display), Georgia, serif' }}
-              >
-                Built to protect what matters most
+              <h2 className="text-3xl sm:text-4xl md:text-5xl font-serif text-foreground mb-4">
+                Free to start. Pay only for what helps.
               </h2>
-              <p className="text-lg text-gray-600 max-w-2xl mx-auto">
-                Every feature is designed to keep your children&apos;s world stable.
+              <p className="text-base sm:text-lg text-gray-600 max-w-2xl mx-auto">
+                Join early access and get 30% off any paid plan, locked in for 3 years.
               </p>
             </div>
-
-            <div className="grid sm:grid-cols-3 gap-6 max-w-4xl mx-auto">
-              <div className="bg-white rounded-2xl p-6 border-2 border-gray-100 text-center">
-                <div className="h-14 w-14 rounded-xl bg-[var(--portal-primary)]/10 flex items-center justify-center mx-auto mb-4">
-                  <Shield className="h-7 w-7 text-[var(--portal-primary)]" />
+            <div className="grid md:grid-cols-3 gap-6 lg:gap-8">
+              {PRICING_TEASER_TIERS.map((tier) => (
+                <div
+                  key={tier.name}
+                  className={`relative flex h-full flex-col rounded-2xl border p-6 lg:p-7 ${
+                    tier.highlight
+                      ? 'border-cg-amber ring-1 ring-cg-amber/30 bg-cg-amber-subtle'
+                      : 'border-gray-200 bg-white'
+                  }`}
+                >
+                  {tier.highlight && (
+                    <span className="absolute -top-3 left-1/2 -translate-x-1/2 bg-cg-amber text-white text-xs font-semibold px-3 py-1 rounded-full">
+                      Recommended
+                    </span>
+                  )}
+                  <h3 className="font-serif text-xl text-foreground">{tier.name}</h3>
+                  <p className="mt-1 text-sm text-gray-600">{tier.tagline}</p>
+                  <div className="mt-4 flex items-baseline gap-1">
+                    <span className="font-serif text-3xl sm:text-4xl text-foreground">{tier.price}</span>
+                    <span className="text-sm text-gray-600">{tier.period}</span>
+                  </div>
+                  <ul className="mt-5 space-y-2 flex-1">
+                    {tier.features.map((f) => (
+                      <li key={f} className="flex items-start gap-2 text-sm text-gray-700">
+                        <Check className="h-4 w-4 text-cg-sage mt-0.5 flex-shrink-0" aria-hidden="true" />
+                        <span>{f}</span>
+                      </li>
+                    ))}
+                  </ul>
                 </div>
-                <h3 className="font-semibold text-gray-900 mb-2">Encrypted &amp; Private</h3>
-                <p className="text-sm text-gray-600">Bank-level encryption on every message and file &mdash; never sold, never shared</p>
-              </div>
-
-              <div className="bg-white rounded-2xl p-6 border-2 border-gray-100 text-center">
-                <div className="h-14 w-14 rounded-xl bg-cg-amber/10 flex items-center justify-center mx-auto mb-4">
-                  <svg className="h-7 w-7 text-cg-amber" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
-                  </svg>
-                </div>
-                <h3 className="font-semibold text-gray-900 mb-2">Court-Ready</h3>
-                <p className="text-sm text-gray-600">SHA-256 verified exports when you need them</p>
-              </div>
-
-              <div className="bg-white rounded-2xl p-6 border-2 border-gray-100 text-center">
-                <div className="h-14 w-14 rounded-xl bg-[var(--portal-primary)]/10 flex items-center justify-center mx-auto mb-4">
-                  <svg className="h-7 w-7 text-[var(--portal-primary)]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-                  </svg>
-                </div>
-                <h3 className="font-semibold text-gray-900 mb-2">Always Available</h3>
-                <p className="text-sm text-gray-600">Access from phone, tablet, or desktop</p>
-              </div>
+              ))}
+            </div>
+            <div className="mt-10 flex flex-col sm:flex-row items-center justify-center gap-4">
+              <Link
+                href={PRIMARY_CTA.href}
+                className="inline-flex items-center justify-center px-8 py-4 bg-[var(--portal-primary)] text-white font-semibold rounded-full hover:bg-cg-sage-dark transition-colors"
+              >
+                {PRIMARY_CTA.label}
+                <ArrowRight className="ml-2 h-5 w-5" aria-hidden="true" />
+              </Link>
+              <Link
+                href="/pricing"
+                className="inline-flex items-center gap-2 text-[var(--portal-primary)] font-semibold hover:underline"
+              >
+                Compare every plan
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </Link>
             </div>
           </div>
         </section>
 
-        {/* FAQ */}
-        <FAQSection />
+        {/* FAQ — the last objections before the close */}
+        <FAQSection items={HOME_FAQ_ITEMS} />
 
         {/* ═══════════════════════════════════════════════════════════════
-            SPLIT-FUNNEL CTA — Parents vs Firms
+            CLOSE — parents vs professionals
         ═══════════════════════════════════════════════════════════════ */}
         <section className="grid md:grid-cols-2">
           <CtaBand
-            headline="Parents — start free today"
-            subheadline="Two minutes to set up. No credit card, forever-free tier, and your data stays yours."
-            primaryCta={{ label: 'Start free', href: '/parents' }}
+            headline="Your kids deserve a calmer week. So do you."
+            subheadline="Join early access. It's free, needs no card, and you can start without the other parent."
+            primaryCta={PRIMARY_CTA}
             background="teal"
           />
           <CtaBand
-            headline="Firms & mediators — book a demo"
-            subheadline="See how CommonGround fits your cases in 15 minutes."
+            headline="Attorneys and mediators"
+            subheadline="Stop sorting screenshots. See your clients' records in one place in a 15-minute demo."
             primaryCta={{ label: 'Book a demo', href: '/demo' }}
             background="gold"
           />

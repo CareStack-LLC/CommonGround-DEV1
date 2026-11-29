@@ -2,6 +2,7 @@
 
 import { useEffect, useCallback, useState, useRef } from 'react';
 import DailyIframe, { DailyCall, DailyParticipant } from '@daily-co/daily-js';
+import { getAccessToken } from '@/lib/api';
 import {
   Mic,
   MicOff,
@@ -164,6 +165,21 @@ export default function VideoCall({
       ? `${apiBase}/api/v1/circle-calls/${sessionId}/video-frame`
       : `${apiBase}/api/v1/parent-calls/${sessionId}/video-frame`;
 
+    // Parents use the in-memory session token; children and circle contacts
+    // sign in through their own device flows and keep their token locally.
+    const monitoringToken = (): string | null => {
+      if (callType !== 'circle') return getAccessToken();
+      try {
+        return (
+          localStorage.getItem('child_token') ||
+          localStorage.getItem('circle_token') ||
+          getAccessToken()
+        );
+      } catch {
+        return getAccessToken();
+      }
+    };
+
     const captureAndSendFrames = async () => {
       const videoElements = document.querySelectorAll<HTMLVideoElement>('video');
 
@@ -196,7 +212,10 @@ export default function VideoCall({
 
           const response = await fetch(endpoint, {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: `Bearer ${monitoringToken()}`,
+            },
             body: JSON.stringify({
               frame_b64: base64Data,
               participant_id: participantId,
@@ -268,21 +287,21 @@ export default function VideoCall({
 
   if (error) {
     return (
-      <div className="h-full flex items-center justify-center bg-cg-ink rounded-2xl border border-foreground/50">
+      <div className="h-full flex items-center justify-center bg-cg-ink rounded-2xl border border-foreground/50 surface-dark">
         <div className="text-center p-8">
           <div className="w-20 h-20 rounded-full bg-red-500/10 flex items-center justify-center mx-auto mb-4">
             <VideoOff className="h-10 w-10 text-red-400" />
           </div>
-          <p className="text-white font-semibold mb-2" style={{ fontFamily: "'Space Grotesk', sans-serif" }}>
+          <p className="text-white font-semibold mb-2" style={{ fontFamily: 'var(--font-kid-heading)' }}>
             Connection Error
           </p>
-          <p className="text-cg-mist/60 mb-6 text-sm" style={{ fontFamily: "'Inter', sans-serif" }}>
+          <p className="text-cg-mist/60 mb-6 text-sm" style={{ fontFamily: 'var(--font-kid-body)' }}>
             {error}
           </p>
           <button
             onClick={onLeave}
-            className="px-6 py-2.5 bg-foreground hover:bg-foreground/80 text-white rounded-xl font-medium transition-colors border border-cg-sage/20"
-            style={{ fontFamily: "'Inter', sans-serif" }}
+            className="px-6 py-2.5 bg-foreground hover:bg-foreground/80 text-white rounded-xl font-medium transition-colors border border-cg-sage/20 surface-dark"
+            style={{ fontFamily: 'var(--font-kid-body)' }}
           >
             Go Back
           </button>
@@ -293,16 +312,16 @@ export default function VideoCall({
 
   if (isJoining) {
     return (
-      <div className="h-full flex items-center justify-center bg-cg-ink rounded-2xl border border-foreground/50">
+      <div className="h-full flex items-center justify-center bg-cg-ink rounded-2xl border border-foreground/50 surface-dark">
         <div className="text-center">
           <div className="relative">
             <div className="absolute inset-0 bg-cg-sage rounded-full blur-xl opacity-20 animate-pulse" />
             <Loader2 className="relative h-12 w-12 animate-spin text-cg-sage mx-auto mb-4" />
           </div>
-          <p className="text-white font-semibold" style={{ fontFamily: "'Space Grotesk', sans-serif" }}>
+          <p className="text-white font-semibold" style={{ fontFamily: 'var(--font-kid-heading)' }}>
             Connecting to call...
           </p>
-          <p className="text-cg-mist/50 text-sm mt-1" style={{ fontFamily: "'Inter', sans-serif" }}>
+          <p className="text-cg-mist/50 text-sm mt-1" style={{ fontFamily: 'var(--font-kid-body)' }}>
             Setting up secure connection
           </p>
         </div>
@@ -313,7 +332,7 @@ export default function VideoCall({
   const participantList = Array.from(participants.values());
 
   return (
-    <div className="h-full flex flex-col bg-cg-ink rounded-2xl overflow-hidden border border-foreground/50">
+    <div className="h-full flex flex-col bg-cg-ink rounded-2xl overflow-hidden border border-foreground/50 surface-dark">
       {/* Video Grid */}
       <div className="flex-1 p-3">
         {participantList.length === 0 ? (
@@ -322,7 +341,7 @@ export default function VideoCall({
               <div className="w-16 h-16 rounded-full bg-cg-sage/10 flex items-center justify-center mx-auto mb-4">
                 <Video className="h-8 w-8 text-cg-sage" />
               </div>
-              <p className="text-cg-mist/60" style={{ fontFamily: "'Inter', sans-serif" }}>
+              <p className="text-cg-mist/60" style={{ fontFamily: 'var(--font-kid-body)' }}>
                 Waiting for others to join...
               </p>
             </div>
@@ -422,8 +441,8 @@ function VideoTile({ participant, isLarge = false }: VideoTileProps) {
           className="w-full h-full object-cover"
         />
       ) : (
-        <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-foreground to-cg-ink">
-          <div className="w-20 h-20 rounded-full bg-gradient-to-br from-cg-sage to-cg-slate flex items-center justify-center text-white text-2xl font-bold shadow-lg shadow-cg-sage/20" style={{ fontFamily: "'Space Grotesk', sans-serif" }}>
+        <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-foreground to-cg-ink surface-dark">
+          <div className="w-20 h-20 rounded-full bg-gradient-to-br from-cg-sage to-cg-slate flex items-center justify-center text-white text-2xl font-bold shadow-lg shadow-cg-sage/20" style={{ fontFamily: 'var(--font-kid-heading)' }}>
             {participant.userName[0]?.toUpperCase() || '?'}
           </div>
         </div>
@@ -432,7 +451,7 @@ function VideoTile({ participant, isLarge = false }: VideoTileProps) {
       {/* Participant Name */}
       <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent p-3">
         <div className="flex items-center justify-between">
-          <span className="text-white text-sm font-medium drop-shadow-lg" style={{ fontFamily: "'Inter', sans-serif" }}>
+          <span className="text-white text-sm font-medium drop-shadow-lg" style={{ fontFamily: 'var(--font-kid-body)' }}>
             {participant.userName}
             {participant.isLocal && (
               <span className="text-cg-sage ml-1">(You)</span>

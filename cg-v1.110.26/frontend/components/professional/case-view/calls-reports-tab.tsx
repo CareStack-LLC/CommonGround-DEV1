@@ -251,7 +251,7 @@ export function CallsReportsTab({ familyFileId, token }: { familyFileId: string,
 
             {isLiveMode ? (
                 <div className="animate-in zoom-in-95 duration-300">
-                    <div className="flex items-center justify-between mb-4 bg-slate-900 text-white p-3 rounded-xl">
+                    <div className="flex items-center justify-between mb-4 bg-slate-900 text-white p-3 rounded-xl surface-dark">
                         <div className="flex items-center gap-3">
                             <Badge className="bg-cg-error animate-pulse border-none">LIVE SESSION</Badge>
                             <span className="text-sm font-medium opacity-80">ARIA Safety Shield Active</span>
@@ -443,7 +443,7 @@ export function CallsReportsTab({ familyFileId, token }: { familyFileId: string,
                                 value={callForm.call_type}
                                 onValueChange={(v) => setCallForm({ ...callForm, call_type: v })}
                             >
-                                <SelectTrigger className="col-span-3">
+                                <SelectTrigger aria-label="Type" className="col-span-3">
                                     <SelectValue />
                                 </SelectTrigger>
                                 <SelectContent>
@@ -519,7 +519,7 @@ export function CallsReportsTab({ familyFileId, token }: { familyFileId: string,
                                 value={reportForm.report_type}
                                 onValueChange={(v) => setReportForm({ ...reportForm, report_type: v })}
                             >
-                                <SelectTrigger>
+                                <SelectTrigger aria-label="Report Template">
                                     <SelectValue />
                                 </SelectTrigger>
                                 <SelectContent>

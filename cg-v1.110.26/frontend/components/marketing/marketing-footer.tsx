@@ -58,7 +58,7 @@ const footerLinks = {
 function Logo() {
   return (
     <Link href="/" className="flex items-center">
-      <span className="text-xl text-foreground" style={{ fontFamily: "var(--font-dm-serif-display), Georgia, serif" }}>
+      <span className="text-xl text-foreground" style={{ fontFamily: 'var(--font-serif)' }}>
         <span className="font-bold">Common</span><span className="font-normal text-cg-sage">Ground</span>
       </span>
     </Link>
@@ -77,7 +77,7 @@ export function MarketingFooter() {
           <div className="col-span-2 md:col-span-3 lg:col-span-1">
             <Logo />
             <p className="mt-4 text-sm text-muted-foreground max-w-xs">
-              Child-centered co-parenting tools trusted by families and attorneys. Secure, safe, and court-ready.
+              Calmer messages, a schedule that follows your court order, and a record you can trust. Built around your kids.
             </p>
           </div>
 
@@ -107,7 +107,7 @@ export function MarketingFooter() {
             <div>
               <h3 className="font-semibold text-foreground">Stay updated</h3>
               <p className="text-sm text-muted-foreground mt-1">
-                Get co-parenting tips and product updates delivered to your inbox.
+                Short, practical co-parenting tips and launch news. No spam.
               </p>
             </div>
             <div className="w-full md:w-auto">

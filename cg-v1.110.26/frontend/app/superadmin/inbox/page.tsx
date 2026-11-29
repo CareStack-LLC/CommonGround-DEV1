@@ -787,7 +787,7 @@ export default function InboxPage() {
 
       {/* ── Alerts ──────────────────────────────────────────────────────── */}
       {error && (
-        <div className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 flex items-center gap-3">
+        <div role="alert" className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 flex items-center gap-3">
           <AlertTriangle className="w-4 h-4 text-red-400 flex-shrink-0" />
           <p className="text-sm text-red-300 flex-1">{error}</p>
           <button aria-label="Dismiss" onClick={() => setError(null)} className="text-red-400 hover:text-red-300"><X className="w-4 h-4" /></button>
@@ -903,7 +903,7 @@ export default function InboxPage() {
                 value={searchQuery}
                 onChange={e => setSearchQuery(e.target.value)}
                 placeholder="Search threads..."
-                className="w-full pl-8 pr-3 py-1.5 bg-cg-slate-deep border border-cg-slate/15 rounded-lg text-xs text-white placeholder:text-cg-slate-strong focus:outline-none focus:border-cg-sage/30"
+                className="w-full pl-8 pr-3 py-1.5 bg-cg-slate-deep border border-cg-slate/15 rounded-lg text-xs text-white placeholder:text-cg-slate-strong focus:outline-none focus:border-cg-sage/30 surface-dark"
               />
             </div>
           </div>
@@ -1079,14 +1079,14 @@ export default function InboxPage() {
                       value={replyInstructions}
                       onChange={e => setReplyInstructions(e.target.value)}
                       placeholder="AI instructions: e.g., be empathetic, mention refund policy..."
-                      className="w-full px-3 py-1.5 bg-cg-slate-deep border border-cg-slate/15 rounded-lg text-xs text-cg-slate-tint placeholder:text-cg-slate-strong focus:outline-none focus:border-cg-sage/30"
+                      className="w-full px-3 py-1.5 bg-cg-slate-deep border border-cg-slate/15 rounded-lg text-xs text-cg-slate-tint placeholder:text-cg-slate-strong focus:outline-none focus:border-cg-sage/30 surface-dark"
                     />
                     <textarea
                       value={customReply}
                       onChange={e => setCustomReply(e.target.value)}
                       placeholder="Type your reply or generate with AI..."
                       rows={4}
-                      className="w-full px-3 py-2.5 bg-cg-slate-deep border border-cg-slate/15 rounded-lg text-sm text-white placeholder:text-cg-slate-strong focus:outline-none focus:border-cg-sage/40 resize-none"
+                      className="w-full px-3 py-2.5 bg-cg-slate-deep border border-cg-slate/15 rounded-lg text-sm text-white placeholder:text-cg-slate-strong focus:outline-none focus:border-cg-sage/40 resize-none surface-dark"
                     />
                     <div className="flex items-center justify-between">
                       <span className="text-[10px] text-cg-slate-strong">CommonGround signature auto-attached</span>

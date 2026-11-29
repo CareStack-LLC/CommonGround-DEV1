@@ -72,7 +72,7 @@ export function RecentMediaCard({
       {/* Info Section */}
       <div className="p-3">
         {/* Title */}
-        <h3 className="font-semibold text-slate-800 text-sm line-clamp-1 mb-2" style={{ fontFamily: 'Space Grotesk, sans-serif' }}>
+        <h3 className="font-semibold text-slate-800 text-sm line-clamp-1 mb-2" style={{ fontFamily: 'var(--font-kid-heading)' }}>
           {title}
         </h3>
 
@@ -81,14 +81,14 @@ export function RecentMediaCard({
           {isAlone ? (
             <>
               <User className="w-3.5 h-3.5 text-slate-400" />
-              <span className="text-xs text-slate-500" style={{ fontFamily: 'Inter, sans-serif' }}>
+              <span className="text-xs text-slate-500" style={{ fontFamily: 'var(--font-kid-body)' }}>
                 Watched alone
               </span>
             </>
           ) : (
             <>
               <Users className="w-3.5 h-3.5 text-teal-500" />
-              <span className="text-xs text-slate-700" style={{ fontFamily: 'Inter, sans-serif' }}>
+              <span className="text-xs text-slate-700" style={{ fontFamily: 'var(--font-kid-body)' }}>
                 with {watchedWith}
               </span>
             </>
@@ -106,7 +106,7 @@ export function RecentMediaCard({
               ? 'bg-red-50 text-red-700 hover:bg-red-100 focus-visible:ring-red-500'
               : 'bg-amber-50 text-amber-700 hover:bg-amber-100 focus-visible:ring-amber-500'
           )}
-          style={{ fontFamily: 'Inter, sans-serif' }}
+          style={{ fontFamily: 'var(--font-kid-body)' }}
         >
           Resume ({Math.round(progress)}%)
         </button>

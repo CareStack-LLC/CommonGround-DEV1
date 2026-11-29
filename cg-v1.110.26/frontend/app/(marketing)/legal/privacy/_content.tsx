@@ -66,7 +66,7 @@ export function PrivacyPolicyContent() {
           </div>
           <h1
             className="text-4xl sm:text-5xl lg:text-6xl font-serif text-foreground mb-4 leading-[1.1]"
-            style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}
+            style={{ fontFamily: 'var(--font-serif)' }}
           >
             Privacy <span className="text-cg-amber">Policy</span>
           </h1>
@@ -83,18 +83,18 @@ export function PrivacyPolicyContent() {
           <div className="bg-gradient-to-br from-cg-sage to-cg-slate rounded-3xl p-8 text-white">
             <h2
               className="text-2xl font-serif mb-4"
-              style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}
+              style={{ fontFamily: 'var(--font-serif)' }}
             >
               Our Commitment to You
             </h2>
             <p className="text-white/80 mb-6">
               CommonGround was built by parents who understand the sensitivity of family information.
-              We collect only what's necessary, protect it with bank-level security, and give you
+              We collect only what's necessary, encrypt it in transit and at rest, and give you
               complete control over your data.
             </p>
             <div className="grid sm:grid-cols-3 gap-4">
               {[
-                { icon: Lock, text: 'Bank-level encryption' },
+                { icon: Lock, text: 'strong encryption' },
                 { icon: Eye, text: 'You control access' },
                 { icon: Server, text: 'Never sold or shared' },
               ].map((item) => {
@@ -118,7 +118,7 @@ export function PrivacyPolicyContent() {
         <div className="max-w-6xl mx-auto px-6">
           <h2
             className="text-3xl font-serif text-foreground mb-4 text-center"
-            style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}
+            style={{ fontFamily: 'var(--font-serif)' }}
           >
             Information We <span className="text-cg-amber">Collect</span>
           </h2>
@@ -134,7 +134,7 @@ export function PrivacyPolicyContent() {
               >
                 <h3
                   className="font-semibold text-foreground mb-3"
-                  style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}
+                  style={{ fontFamily: 'var(--font-serif)' }}
                 >
                   {category.title}
                 </h3>
@@ -157,7 +157,7 @@ export function PrivacyPolicyContent() {
         <div className="max-w-4xl mx-auto px-6">
           <h2
             className="text-3xl font-serif text-foreground mb-8 text-center"
-            style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}
+            style={{ fontFamily: 'var(--font-serif)' }}
           >
             How We <span className="text-cg-amber">Use</span> Your Information
           </h2>
@@ -188,7 +188,7 @@ export function PrivacyPolicyContent() {
         <div className="max-w-4xl mx-auto px-6">
           <h2
             className="text-3xl font-serif text-foreground mb-8 text-center"
-            style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}
+            style={{ fontFamily: 'var(--font-serif)' }}
           >
             What We <span className="text-cg-amber">Never</span> Do
           </h2>
@@ -213,7 +213,7 @@ export function PrivacyPolicyContent() {
         <div className="max-w-4xl mx-auto px-6">
           <h2
             className="text-3xl font-serif text-foreground mb-8 text-center"
-            style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}
+            style={{ fontFamily: 'var(--font-serif)' }}
           >
             Who Can <span className="text-cg-amber">Access</span> Your Data
           </h2>
@@ -265,7 +265,7 @@ export function PrivacyPolicyContent() {
         <div className="max-w-4xl mx-auto px-6">
           <h2
             className="text-3xl font-serif text-foreground mb-8 text-center"
-            style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}
+            style={{ fontFamily: 'var(--font-serif)' }}
           >
             How We <span className="text-cg-amber">Protect</span> Your Data
           </h2>
@@ -288,7 +288,7 @@ export function PrivacyPolicyContent() {
         <div className="max-w-4xl mx-auto px-6">
           <h2
             className="text-3xl font-serif text-foreground mb-8 text-center"
-            style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}
+            style={{ fontFamily: 'var(--font-serif)' }}
           >
             Your <span className="text-cg-amber">Rights</span>
           </h2>
@@ -329,7 +329,7 @@ export function PrivacyPolicyContent() {
         <div className="max-w-4xl mx-auto px-6">
           <h2
             className="text-3xl font-serif text-foreground mb-8 text-center"
-            style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}
+            style={{ fontFamily: 'var(--font-serif)' }}
           >
             Data <span className="text-cg-amber">Retention</span>
           </h2>
@@ -371,7 +371,7 @@ export function PrivacyPolicyContent() {
         <div className="max-w-4xl mx-auto px-6">
           <h2
             className="text-3xl font-serif text-foreground mb-8 text-center"
-            style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}
+            style={{ fontFamily: 'var(--font-serif)' }}
           >
             Special <span className="text-cg-amber">Provisions</span>
           </h2>
@@ -467,7 +467,7 @@ export function PrivacyPolicyContent() {
         <div className="max-w-4xl mx-auto px-6 text-center">
           <h2
             className="text-3xl sm:text-4xl font-serif mb-4"
-            style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}
+            style={{ fontFamily: 'var(--font-serif)' }}
           >
             Questions about privacy?
           </h2>

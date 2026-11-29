@@ -450,7 +450,7 @@ function FamilyFileDetailContent() {
               <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[var(--portal-primary)]/10 to-[var(--portal-primary)]/5 flex items-center justify-center shadow-md">
                 <FolderHeart className="h-5 w-5 text-[var(--portal-primary)]" />
               </div>
-              <h1 className="text-2xl font-bold text-foreground" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>{familyFile.title}</h1>
+              <h1 className="text-2xl font-bold text-foreground" style={{ fontFamily: 'var(--font-serif)' }}>{familyFile.title}</h1>
               {familyFile.has_court_case && (
                 <CGBadge variant="slate">
                   <Scale className="h-3 w-3 mr-1" />
@@ -470,7 +470,7 @@ function FamilyFileDetailContent() {
           </SheetTrigger>
           <SheetContent className="w-full sm:max-w-md overflow-y-auto">
             <SheetHeader>
-              <SheetTitle className="flex items-center gap-3" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
+              <SheetTitle className="flex items-center gap-3" style={{ fontFamily: 'var(--font-serif)' }}>
                 <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[var(--portal-primary)]/10 to-[var(--portal-primary)]/5 flex items-center justify-center shadow-md">
                   <Settings className="h-5 w-5 text-[var(--portal-primary)]" />
                 </div>
@@ -753,7 +753,7 @@ function FamilyFileDetailContent() {
           {/* Quick Actions */}
           <div className="bg-card border-2 border-border rounded-2xl shadow-lg p-6 hover:shadow-xl transition-all duration-300">
             <div className="mb-6">
-              <h2 className="text-xl font-bold text-foreground" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>Quick Actions</h2>
+              <h2 className="text-xl font-bold text-foreground" style={{ fontFamily: 'var(--font-serif)' }}>Quick Actions</h2>
             </div>
             <div className="space-y-4">
               <div className="grid gap-3 sm:grid-cols-2">
@@ -911,7 +911,7 @@ function FamilyFileDetailContent() {
                       <div className="space-y-4 py-4">
                         <div className="space-y-2">
                           <Label htmlFor="email">Email Address</Label>
-                          <Input
+                          <Input autoComplete="email"
                             id="email"
                             placeholder="name@example.com"
                             type="email"
@@ -967,7 +967,7 @@ function FamilyFileDetailContent() {
                     <Zap className="h-5 w-5 text-cg-amber" />
                   </div>
                   <div>
-                    <h2 className="text-xl font-bold text-foreground" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>QuickAccords</h2>
+                    <h2 className="text-xl font-bold text-foreground" style={{ fontFamily: 'var(--font-serif)' }}>QuickAccords</h2>
                     <p className="text-sm text-muted-foreground font-medium">Situational agreements</p>
                   </div>
                 </div>
@@ -1043,7 +1043,7 @@ function FamilyFileDetailContent() {
                     <FileText className="h-5 w-5 text-muted-foreground" />
                   </div>
                   <div>
-                    <h2 className="text-xl font-bold text-foreground" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>SharedCare Agreements</h2>
+                    <h2 className="text-xl font-bold text-foreground" style={{ fontFamily: 'var(--font-serif)' }}>SharedCare Agreements</h2>
                     <p className="text-sm text-muted-foreground font-medium">Comprehensive co-parenting agreements</p>
                   </div>
                 </div>
@@ -1115,7 +1115,7 @@ function FamilyFileDetailContent() {
               <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[var(--portal-primary)]/10 to-[var(--portal-primary)]/5 flex items-center justify-center shadow-md">
                 <Users className="h-5 w-5 text-[var(--portal-primary)]" />
               </div>
-              <h2 className="text-xl font-bold text-foreground" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>Parents</h2>
+              <h2 className="text-xl font-bold text-foreground" style={{ fontFamily: 'var(--font-serif)' }}>Parents</h2>
             </div>
             <div className="space-y-4">
               {/* Parent A */}
@@ -1163,9 +1163,9 @@ function FamilyFileDetailContent() {
                 <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[var(--portal-primary)]/10 to-[var(--portal-primary)]/5 flex items-center justify-center shadow-md">
                   <Baby className="h-5 w-5 text-[var(--portal-primary)]" />
                 </div>
-                <h2 className="text-xl font-bold text-foreground" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>Children</h2>
+                <h2 className="text-xl font-bold text-foreground" style={{ fontFamily: 'var(--font-serif)' }}>Children</h2>
               </div>
-              <button aria-label="Add" className="w-8 h-8 rounded-lg hover:bg-muted flex items-center justify-center transition-colors">
+              <button aria-label="Add child" className="w-8 h-8 rounded-lg hover:bg-muted flex items-center justify-center transition-colors">
                 <Plus className="h-4 w-4 text-muted-foreground" />
               </button>
             </div>
@@ -1245,7 +1245,7 @@ function FamilyFileDetailContent() {
 
           {/* Info */}
           <div className="bg-card border-2 border-border rounded-2xl shadow-lg p-6 hover:shadow-xl transition-all duration-300">
-            <h2 className="text-xl font-bold text-foreground mb-6" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>Details</h2>
+            <h2 className="text-xl font-bold text-foreground mb-6" style={{ fontFamily: 'var(--font-serif)' }}>Details</h2>
 
             {/* Quick Facts from Active Agreement */}
             {activeAgreementSummary && activeAgreementSummary.key_points && activeAgreementSummary.key_points.length > 0 && (
@@ -1304,11 +1304,11 @@ function FamilyFileDetailContent() {
                 <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-cg-sage/10 to-cg-sage-dark/5 flex items-center justify-center shadow-md">
                   <Briefcase className="h-5 w-5 text-cg-sage-dark" />
                 </div>
-                <h2 className="text-xl font-bold text-foreground" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>Legal Team</h2>
+                <h2 className="text-xl font-bold text-foreground" style={{ fontFamily: 'var(--font-serif)' }}>Legal Team</h2>
               </div>
               <Dialog open={isInviteProfOpen} onOpenChange={setIsInviteProfOpen}>
                 <DialogTrigger asChild>
-                  <button aria-label="Add" className="w-8 h-8 rounded-lg hover:bg-muted flex items-center justify-center transition-colors">
+                  <button aria-label="Invite professional" className="w-8 h-8 rounded-lg hover:bg-muted flex items-center justify-center transition-colors">
                     <Plus className="h-4 w-4 text-muted-foreground" />
                   </button>
                 </DialogTrigger>
@@ -1325,7 +1325,7 @@ function FamilyFileDetailContent() {
                   <div className="space-y-4 py-4">
                     <div className="space-y-2">
                       <Label htmlFor="prof-email">Professional's Email</Label>
-                      <Input
+                      <Input autoComplete="email"
                         id="prof-email"
                         placeholder="attorney@lawfirm.com"
                         type="email"
@@ -1419,7 +1419,7 @@ function FamilyFileDetailContent() {
                         >
                           <CheckCircle2 className="h-4 w-4" />
                         </button>
-                        <button aria-label="Close"
+                        <button aria-label="Decline request"
                           className="h-7 w-7 p-0 text-cg-error hover:bg-cg-error-subtle rounded transition-colors disabled:opacity-50"
                           onClick={() => handleDeclineRequest(request.id)}
                           disabled={isProcessingRequest === request.id}
@@ -1461,7 +1461,7 @@ function FamilyFileDetailContent() {
                           </div>
                         </div>
                       </div>
-                      <button aria-label="Close"
+                      <button aria-label="Revoke access"
                         className="h-7 w-7 p-0 text-muted-foreground hover:text-cg-error opacity-0 group-hover:opacity-100 transition-all rounded disabled:opacity-50"
                         onClick={() => handleRevokeProfessionalAccess(prof.assignment_id)}
                         disabled={isRevokingAccess === prof.assignment_id}

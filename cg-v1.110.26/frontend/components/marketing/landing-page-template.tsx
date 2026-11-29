@@ -60,7 +60,8 @@ export interface LandingPageTemplateProps {
     accent: string;
   }>;
 
-  testimonial: {
+  /** Only real, attributable quotes. Omit until there is one. */
+  testimonial?: {
     quote: string;
     name: string;
     title: string;
@@ -127,7 +128,7 @@ export function LandingPageTemplate({
               </p>
               <h1
                 className="text-4xl sm:text-5xl lg:text-[3.4rem] text-foreground mb-6 leading-[1.1] tracking-tight"
-                style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+                style={{ fontFamily: 'var(--font-serif)' }}
               >
                 {renderHeadline(headline, headlineAccent)}
               </h1>
@@ -170,7 +171,7 @@ export function LandingPageTemplate({
           <div className="text-center mb-14">
             <h2
               className="text-3xl sm:text-4xl text-foreground mb-4"
-              style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+              style={{ fontFamily: 'var(--font-serif)' }}
             >
               {painPointsHeading}
             </h2>
@@ -225,7 +226,7 @@ export function LandingPageTemplate({
             </p>
             <h2
               className="text-3xl sm:text-4xl text-foreground mb-4"
-              style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+              style={{ fontFamily: 'var(--font-serif)' }}
             >
               {featuresHeading}
             </h2>
@@ -256,7 +257,7 @@ export function LandingPageTemplate({
                   </span>
                   <h3
                     className="text-xl text-foreground mb-3"
-                    style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+                    style={{ fontFamily: 'var(--font-serif)' }}
                   >
                     {feature.tagline}
                   </h3>
@@ -271,33 +272,35 @@ export function LandingPageTemplate({
       </section>
 
       {/* SOCIAL PROOF */}
-      <section className="py-20 lg:py-24 bg-cg-sand" data-section="testimonial">
-        <div className="max-w-4xl mx-auto px-6">
-          <div className="relative bg-white rounded-3xl p-8 sm:p-12 shadow-sm border border-gray-100">
-            <Quote className="w-10 h-10 text-cg-sage/20 mb-6" />
-            <blockquote
-              className="text-xl sm:text-2xl text-foreground leading-relaxed mb-8"
-              style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
-            >
-              {testimonial.quote}
-            </blockquote>
-            <div className="flex items-center gap-4">
-              <div className="w-12 h-12 rounded-full bg-cg-slate/10 flex items-center justify-center">
-                <span className="text-cg-slate font-semibold text-lg">
-                  {testimonial.initial}
-                </span>
+      {testimonial && (
+        <section className="py-20 lg:py-24 bg-cg-sand" data-section="testimonial">
+          <div className="max-w-4xl mx-auto px-6">
+            <div className="relative bg-white rounded-3xl p-8 sm:p-12 shadow-sm border border-gray-100">
+              <Quote className="w-10 h-10 text-cg-sage/20 mb-6" />
+              <blockquote
+                className="text-xl sm:text-2xl text-foreground leading-relaxed mb-8"
+                style={{ fontFamily: 'var(--font-serif)' }}
+              >
+                {testimonial.quote}
+              </blockquote>
+              <div className="flex items-center gap-4">
+                <div className="w-12 h-12 rounded-full bg-cg-slate/10 flex items-center justify-center">
+                  <span className="text-cg-slate font-semibold text-lg">
+                    {testimonial.initial}
+                  </span>
+                </div>
+                <div>
+                  <p className="font-semibold text-foreground">{testimonial.name}</p>
+                  <p className="text-sm text-gray-600">{testimonial.title}</p>
+                </div>
               </div>
-              <div>
-                <p className="font-semibold text-foreground">{testimonial.name}</p>
-                <p className="text-sm text-gray-600">{testimonial.title}</p>
+              <div className="absolute top-0 right-0 w-32 h-32 overflow-hidden rounded-tr-3xl">
+                <div className="absolute -top-16 -right-16 w-32 h-32 rounded-full border-2 border-cg-amber/10" />
               </div>
-            </div>
-            <div className="absolute top-0 right-0 w-32 h-32 overflow-hidden rounded-tr-3xl">
-              <div className="absolute -top-16 -right-16 w-32 h-32 rounded-full border-2 border-cg-amber/10" />
             </div>
           </div>
-        </div>
-      </section>
+        </section>
+      )}
 
       {/* EARLY ADOPTER CTA */}
       <section id="early-adopter" className="py-20 lg:py-28 bg-white scroll-mt-20" data-section="cta">
@@ -308,7 +311,7 @@ export function LandingPageTemplate({
             </p>
             <h2
               className="text-3xl sm:text-4xl text-foreground mb-4"
-              style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+              style={{ fontFamily: 'var(--font-serif)' }}
             >
               {earlyAdopterHeading}
             </h2>
@@ -323,7 +326,7 @@ export function LandingPageTemplate({
         <div className="max-w-3xl mx-auto px-6">
           <h2
             className="text-3xl sm:text-4xl text-foreground mb-12 text-center"
-            style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+            style={{ fontFamily: 'var(--font-serif)' }}
           >
             {faqHeading}
           </h2>

@@ -434,7 +434,7 @@ export default function BlogPage() {
 
       {/* Messages */}
       {error && (
-        <div className="bg-red-500/10 border border-red-500/20 rounded-xl px-4 py-3 flex items-center gap-2">
+        <div role="alert" className="bg-red-500/10 border border-red-500/20 rounded-xl px-4 py-3 flex items-center gap-2">
           <AlertTriangle className="w-4 h-4 text-red-400 flex-shrink-0" />
           <span className="text-sm text-red-300">{error}</span>
         </div>
@@ -497,7 +497,7 @@ export default function BlogPage() {
             <div className="space-y-4">
               <div>
                 <label className="text-xs text-muted-foreground uppercase tracking-wider font-medium block mb-1.5">Title</label>
-                <input
+                <input aria-label="Title"
                   type="text"
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
@@ -508,7 +508,7 @@ export default function BlogPage() {
 
               <div>
                 <label className="text-xs text-muted-foreground uppercase tracking-wider font-medium block mb-1.5">Content</label>
-                <textarea
+                <textarea aria-label="Content"
                   value={content}
                   onChange={(e) => setContent(e.target.value)}
                   placeholder="Write your blog post content..."
@@ -519,7 +519,7 @@ export default function BlogPage() {
 
               <div>
                 <label className="text-xs text-muted-foreground uppercase tracking-wider font-medium block mb-1.5">Excerpt</label>
-                <textarea
+                <textarea aria-label="Excerpt"
                   value={excerpt}
                   onChange={(e) => setExcerpt(e.target.value)}
                   placeholder="Short excerpt or summary..."
@@ -530,7 +530,7 @@ export default function BlogPage() {
 
               <div>
                 <label className="text-xs text-muted-foreground uppercase tracking-wider font-medium block mb-1.5">Category</label>
-                <select
+                <select aria-label="Category"
                   value={category}
                   onChange={(e) => setCategory(e.target.value)}
                   className="w-full px-3 py-2 bg-cg-slate/20 border border-zinc-700/60 rounded-lg text-sm text-white focus:outline-none focus:border-violet-500/50"
@@ -544,7 +544,7 @@ export default function BlogPage() {
               <div className="grid sm:grid-cols-2 gap-4">
                 <div>
                   <label className="text-xs text-muted-foreground uppercase tracking-wider font-medium block mb-1.5">SEO Title</label>
-                  <input
+                  <input aria-label="SEO Title"
                     type="text"
                     value={seoTitle}
                     onChange={(e) => setSeoTitle(e.target.value)}
@@ -554,7 +554,7 @@ export default function BlogPage() {
                 </div>
                 <div>
                   <label className="text-xs text-muted-foreground uppercase tracking-wider font-medium block mb-1.5">SEO Description</label>
-                  <input
+                  <input aria-label="SEO Description"
                     type="text"
                     value={seoDescription}
                     onChange={(e) => setSeoDescription(e.target.value)}
@@ -707,7 +707,7 @@ export default function BlogPage() {
 
                     {/* Actions */}
                     <div className="flex items-center gap-1 flex-shrink-0" onClick={(e) => e.stopPropagation()}>
-                      <button aria-label="Show"
+                      <button aria-label={post.status === 'published' ? 'Unpublish post' : 'Publish post'}
                         onClick={() => handleTogglePublish(post)}
                         disabled={toggling === post.id}
                         className="p-1.5 rounded-lg hover:bg-cg-slate/20 text-muted-foreground hover:text-cg-slate-tint transition-colors disabled:opacity-50"

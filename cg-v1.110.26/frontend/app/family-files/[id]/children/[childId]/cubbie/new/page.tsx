@@ -162,7 +162,7 @@ function NewCubbieItemPageContent() {
 
         <div className="bg-white rounded-2xl border-2 border-slate-200 shadow-lg overflow-hidden">
           <div className="px-6 py-6 border-b border-slate-100 bg-muted/30">
-            <h1 className="text-2xl font-bold text-foreground mb-1" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>Add Item to {child?.first_name}'s Cubbie</h1>
+            <h1 className="text-2xl font-bold text-foreground mb-1" style={{ fontFamily: 'var(--font-serif)' }}>Add Item to {child?.first_name}'s Cubbie</h1>
             <p className="text-muted-foreground">
               Register a high-value item that travels with {child?.first_name}
             </p>
@@ -339,7 +339,7 @@ function NewCubbieItemPageContent() {
               </div>
 
               {error && (
-                <div className="p-4 bg-destructive/5 border border-destructive/20 rounded-xl text-destructive text-sm font-medium">
+                <div role="alert" className="p-4 bg-destructive/5 border border-destructive/20 rounded-xl text-destructive text-sm font-medium">
                   {error}
                 </div>
               )}

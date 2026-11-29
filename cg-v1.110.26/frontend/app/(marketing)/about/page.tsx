@@ -1,259 +1,161 @@
 import { Metadata } from 'next';
 import Link from 'next/link';
-import { ArrowRight, Heart, Shield, Users, CheckCircle, MessageSquare, Calendar } from 'lucide-react';
+import { ArrowRight, Heart, Shield, Users, CheckCircle, MessageSquare, Calendar, DollarSign } from 'lucide-react';
 import { DecorativeRules } from '@/components/marketing';
 
 export const metadata: Metadata = {
-  title: 'About Us | CommonGround',
-  description: 'CommonGround helps families find peace and stability through structured co-parenting tools. Technology built to put children first.',
+  title: 'About CommonGround | Built by a co-parent',
+  description:
+    "CommonGround was built by a co-parent who couldn't find a tool that helped: calmer messages, a shared schedule and one place for the kids' costs.",
+  alternates: { canonical: '/about' },
 };
 
 export default function AboutPage() {
   return (
     <div className="min-h-screen bg-gradient-to-b from-cg-sand via-white to-cg-mist">
-      {/* Hero - Mission Statement */}
+      {/* Hero */}
       <section className="relative overflow-hidden">
         <DecorativeRules variant="section" />
 
         <div className="max-w-5xl mx-auto px-6 py-16 sm:py-24 relative">
           <div className="max-w-3xl">
-            {/* Label */}
             <div className="inline-flex items-center gap-2 mb-6">
               <div className="h-px w-12 bg-cg-amber" />
               <span className="text-sm font-medium text-cg-amber tracking-wide uppercase">
-                Our Mission
+                About CommonGround
               </span>
             </div>
 
-            {/* Headline */}
-            <h1 className="text-4xl sm:text-5xl lg:text-6xl font-serif text-foreground mb-6 leading-[1.1]" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
-              Every child deserves
-              <br />
-              <span className="text-cg-sage">a peaceful family</span>
+            <h1 className="text-4xl sm:text-5xl lg:text-6xl font-serif text-foreground mb-6 leading-[1.1]" style={{ fontFamily: 'var(--font-serif)' }}>
+              Built by a parent who couldn&apos;t find{' '}
+              <span className="text-cg-sage">a tool that actually helped</span>
             </h1>
 
             <p className="text-lg sm:text-xl text-gray-600 leading-relaxed mb-8">
-              CommonGround gives separated parents the structure to co-parent calmly — and keeps kids out of the conflict.
-              Clear schedules, steadier messages, and records you can trust when it matters.
+              CommonGround gives separated parents calmer messages, a schedule both sides can see,
+              and one place for the kids&apos; costs, so your children stay out of the middle.
             </p>
 
-            {/* Mission statement box */}
-            <div className="border-l-4 border-cg-sage pl-6 py-3 bg-gradient-to-r from-cg-mist to-transparent">
-              <p className="text-gray-700 font-medium text-lg">
-                Protecting children through better co-parent communication — supported by parents, attorneys, and family law professionals working together.
-              </p>
+            <div className="flex flex-col sm:flex-row sm:items-center gap-4">
+              <Link
+                href="/early-access"
+                className="inline-flex items-center justify-center px-8 py-4 bg-cg-sage text-white font-semibold rounded-full hover:bg-cg-sage-dark transition-colors shadow-lg hover:shadow-xl group"
+              >
+                Get early access
+                <ArrowRight className="ml-2 h-5 w-5 group-hover:translate-x-1 transition-transform" />
+              </Link>
+              <p className="text-sm text-gray-500">Free to join &middot; No card &middot; 30% off paid plans for 3 years</p>
             </div>
           </div>
         </div>
       </section>
 
-      {/* The Problem - Reality Check */}
+      {/* The Problem */}
       <section className="max-w-5xl mx-auto px-6 py-12 sm:py-16">
         <div className="grid md:grid-cols-2 gap-12 items-center">
           <div>
             <div className="inline-flex items-center gap-2 mb-4">
               <Heart className="h-5 w-5 text-cg-amber" />
               <span className="text-sm font-semibold text-cg-amber uppercase tracking-wide">
-                Why We Exist
+                Why we exist
               </span>
             </div>
-            <h2 className="text-3xl sm:text-4xl font-serif text-foreground mb-4" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
-              Co-parenting takes <span className="text-cg-amber">the right tools</span>
+            <h2 className="text-3xl sm:text-4xl font-serif text-foreground mb-4" style={{ fontFamily: 'var(--font-serif)' }}>
+              Most co-parenting tools assume <span className="text-cg-amber">you already get along</span>
             </h2>
             <div className="space-y-4 text-gray-600 leading-relaxed">
               <p>
-                Most co-parenting tools assume parents are already communicating well.
-                But many families need more structure — clear boundaries, automatic scheduling,
-                and support to keep conversations focused on the children.
-              </p>
-              <p>
-                <strong className="text-gray-700">Millions of children</strong> are caught in the middle
-                when co-parenting communication breaks down. They feel the stress.
-                They deserve better.
+                Many families need more than a shared calendar. They need clear boundaries, a schedule
+                that follows the agreement, and help keeping messages about the kids.
               </p>
               <p className="text-gray-700 font-medium">
-                These families need tools that create calm and structure. That's why we built CommonGround.
+                When the adults can&apos;t talk, the children feel it. That&apos;s why we built CommonGround.
               </p>
             </div>
           </div>
 
-          <div className="relative">
-            {/* Statistics cards */}
-            <div className="space-y-4">
-              <div className="bg-white rounded-2xl p-6 border-2 border-cg-sage/10 shadow-sm">
-                <div className="text-4xl font-bold text-cg-sage mb-2" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
-                  40%
-                </div>
-                <p className="text-sm text-gray-600 font-medium">
-                  of marriages end in divorce, impacting millions of children each year
-                </p>
-              </div>
-              <div className="bg-white rounded-2xl p-6 border-2 border-cg-amber/10 shadow-sm">
-                <div className="text-4xl font-bold text-cg-amber mb-2" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
-                  Millions
-                </div>
-                <p className="text-sm text-gray-600 font-medium">
-                  of children are caught in ongoing co-parent conflict each year
-                </p>
-              </div>
-              <div className="bg-white rounded-2xl p-6 border-2 border-cg-sage/10 shadow-sm">
-                <div className="text-4xl font-bold text-cg-sage mb-2" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
-                  Every day
-                </div>
-                <p className="text-sm text-gray-600 font-medium">
-                  custody conflict drains the time, money, and energy families need for their kids
-                </p>
-              </div>
+          <div className="space-y-4">
+            <div className="bg-white rounded-2xl p-6 border-2 border-cg-sage/10 shadow-sm">
+              <MessageSquare className="h-6 w-6 text-cg-sage mb-3" />
+              <p className="text-lg font-semibold text-foreground" style={{ fontFamily: 'var(--font-serif)' }}>
+                Every text turns into an argument
+              </p>
+            </div>
+            <div className="bg-white rounded-2xl p-6 border-2 border-cg-amber/10 shadow-sm">
+              <Calendar className="h-6 w-6 text-cg-amber mb-3" />
+              <p className="text-lg font-semibold text-foreground" style={{ fontFamily: 'var(--font-serif)' }}>
+                You never know if pickup is at 5 or 6
+              </p>
+            </div>
+            <div className="bg-white rounded-2xl p-6 border-2 border-cg-sage/10 shadow-sm">
+              <DollarSign className="h-6 w-6 text-cg-sage mb-3" />
+              <p className="text-lg font-semibold text-foreground" style={{ fontFamily: 'var(--font-serif)' }}>
+                You paid for soccer again, and you&apos;re still waiting
+              </p>
             </div>
           </div>
         </div>
       </section>
 
-      {/* The Solution - How We're Different */}
-      <section className="bg-gradient-to-br from-foreground to-cg-slate text-white py-16 sm:py-20 my-12">
+      {/* The Relief */}
+      <section className="bg-gradient-to-br from-foreground to-cg-slate text-white py-16 sm:py-20 my-12 surface-dark">
         <div className="max-w-5xl mx-auto px-6">
           <div className="max-w-3xl mx-auto text-center mb-12">
             <div className="inline-flex items-center gap-2 mb-4">
               <Shield className="h-5 w-5 text-cg-amber" />
               <span className="text-sm font-semibold text-cg-amber uppercase tracking-wide">
-                Our Approach
+                Our approach
               </span>
             </div>
-            <h2 className="text-3xl sm:text-4xl font-serif mb-4" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
-              Technology that creates calm, <span className="text-cg-amber">not just manages it</span>
+            <h2 className="text-3xl sm:text-4xl font-serif mb-4" style={{ fontFamily: 'var(--font-serif)' }}>
+              Less to argue about, <span className="text-cg-amber">more time for your kids</span>
             </h2>
             <p className="text-lg text-white/80">
-              CommonGround takes the friction out of co-parenting: ARIA steadies messages, TimeBridge runs the schedule, and every exchange is documented.
-              So parents spend less energy coordinating and more on their kids.
+              Set things up once. CommonGround keeps the messages calm, the schedule straight and the
+              costs clear, and keeps a record of all of it.
             </p>
           </div>
 
-          {/* Feature grid */}
           <div className="grid sm:grid-cols-3 gap-6">
-            <div className="bg-white/10 backdrop-blur-sm rounded-2xl p-6 border border-white/20">
+            <div className="bg-white/10 rounded-2xl p-6 border border-white/20">
               <MessageSquare className="h-10 w-10 text-cg-amber mb-4" />
-              <h3 className="text-xl font-semibold mb-2">Clear Communication</h3>
+              <h3 className="text-xl font-semibold mb-2">Calmer messages</h3>
               <p className="text-white/70 text-sm">
-                ARIA AI helps keep messages constructive and child-focused,
-                so conversations stay calm and productive
+                ARIA reviews each message before it sends and suggests calmer wording. You decide what
+                to send.
               </p>
             </div>
-            <div className="bg-white/10 backdrop-blur-sm rounded-2xl p-6 border border-white/20">
+            <div className="bg-white/10 rounded-2xl p-6 border border-white/20">
               <Calendar className="h-10 w-10 text-cg-amber mb-4" />
-              <h3 className="text-xl font-semibold mb-2">Effortless Coordination</h3>
+              <h3 className="text-xl font-semibold mb-2">A schedule that follows the agreement</h3>
               <p className="text-white/70 text-sm">
-                Set schedules once, get automatic reminders. Smooth handoffs with GPS
-                verification give children consistency
+                Import your court order or build an agreement. Handoffs, holidays and reminders follow,
+                with one-tap GPS check-in.
               </p>
             </div>
-            <div className="bg-white/10 backdrop-blur-sm rounded-2xl p-6 border border-white/20">
+            <div className="bg-white/10 rounded-2xl p-6 border border-white/20">
               <CheckCircle className="h-10 w-10 text-cg-amber mb-4" />
-              <h3 className="text-xl font-semibold mb-2">Trusted Documentation</h3>
+              <h3 className="text-xl font-semibold mb-2">A record you can trust</h3>
               <p className="text-white/70 text-sm">
-                Court-ready records of every interaction, payment, and exchange.
-                Clear facts that everyone can rely on
+                Messages can&apos;t be deleted. Messages, handoffs and payments export as a court-ready
+                PDF.
               </p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Our Principles */}
-      <section className="max-w-5xl mx-auto px-6 py-12 sm:py-16">
-        <div className="text-center mb-12">
-          <div className="inline-flex items-center gap-2 mb-4">
-            <Users className="h-5 w-5 text-cg-sage" />
-            <span className="text-sm font-semibold text-cg-sage uppercase tracking-wide">
-              What We Believe
-            </span>
-          </div>
-          <h2 className="text-3xl sm:text-4xl font-serif text-foreground mb-4" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
-            Principles that <span className="text-cg-sage">guide everything we build</span>
-          </h2>
-        </div>
-
-        <div className="grid md:grid-cols-2 gap-8">
-          <div className="bg-gradient-to-br from-cg-mist to-white rounded-2xl p-8 border-2 border-cg-sage/10">
-            <div className="flex items-start gap-4">
-              <div className="h-10 w-10 rounded-full bg-cg-sage flex items-center justify-center flex-shrink-0">
-                <Heart className="h-5 w-5 text-white" />
-              </div>
-              <div>
-                <h3 className="text-xl font-bold text-gray-900 mb-2" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
-                  Children First, Always
-                </h3>
-                <p className="text-gray-600 leading-relaxed">
-                  Every feature we build asks: "Will this help children feel safer and more secure?"
-                  If it doesn't serve the children, we don't build it.
-                </p>
-              </div>
-            </div>
-          </div>
-
-          <div className="bg-gradient-to-br from-cg-amber-subtle to-white rounded-2xl p-8 border-2 border-cg-amber/10">
-            <div className="flex items-start gap-4">
-              <div className="h-10 w-10 rounded-full bg-cg-amber flex items-center justify-center flex-shrink-0">
-                <Shield className="h-5 w-5 text-white" />
-              </div>
-              <div>
-                <h3 className="text-xl font-bold text-gray-900 mb-2" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
-                  Peace Through Structure
-                </h3>
-                <p className="text-gray-600 leading-relaxed">
-                  Clear boundaries and consistent routines give families the stability they need.
-                  We create structured space that protects everyone involved.
-                </p>
-              </div>
-            </div>
-          </div>
-
-          <div className="bg-gradient-to-br from-cg-mist to-white rounded-2xl p-8 border-2 border-cg-sage/10">
-            <div className="flex items-start gap-4">
-              <div className="h-10 w-10 rounded-full bg-cg-sage flex items-center justify-center flex-shrink-0">
-                <CheckCircle className="h-5 w-5 text-white" />
-              </div>
-              <div>
-                <h3 className="text-xl font-bold text-gray-900 mb-2" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
-                  Clarity Over Confusion
-                </h3>
-                <p className="text-gray-600 leading-relaxed">
-                  Objective records bring clarity. GPS verification. Timestamped messages.
-                  Payment receipts. Clear facts everyone can rely on.
-                </p>
-              </div>
-            </div>
-          </div>
-
-          <div className="bg-gradient-to-br from-cg-amber-subtle to-white rounded-2xl p-8 border-2 border-cg-amber/10">
-            <div className="flex items-start gap-4">
-              <div className="h-10 w-10 rounded-full bg-cg-amber flex items-center justify-center flex-shrink-0">
-                <Users className="h-5 w-5 text-white" />
-              </div>
-              <div>
-                <h3 className="text-xl font-bold text-gray-900 mb-2" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
-                  No Judgment, Just Support
-                </h3>
-                <p className="text-gray-600 leading-relaxed">
-                  We don't take sides. We don't judge. Every family's situation is unique,
-                  and we're here to help regardless of how you got here.
-                </p>
-              </div>
             </div>
           </div>
         </div>
       </section>
 
       {/* Founder Story */}
-      <section className="bg-gradient-to-br from-foreground to-cg-slate text-white py-16 sm:py-20 my-12">
+      <section className="bg-gradient-to-br from-foreground to-cg-slate text-white py-16 sm:py-20 my-12 surface-dark">
         <div className="max-w-5xl mx-auto px-6">
           <div className="max-w-3xl mx-auto text-center mb-12">
             <div className="inline-flex items-center gap-2 mb-4">
               <Heart className="h-5 w-5 text-cg-amber" />
               <span className="text-sm font-semibold text-cg-amber uppercase tracking-wide">
-                Our Story
+                Our story
               </span>
             </div>
-            <h2 className="text-3xl sm:text-4xl font-serif mb-4" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
+            <h2 className="text-3xl sm:text-4xl font-serif mb-4" style={{ fontFamily: 'var(--font-serif)' }}>
               Why CommonGround <span className="text-cg-amber">exists</span>
             </h2>
           </div>
@@ -298,96 +200,119 @@ export default function AboutPage() {
         </div>
       </section>
 
-      {/* The Impact */}
-      <section className="bg-gradient-to-br from-cg-amber-subtle to-cg-amber/10 py-16 sm:py-20">
-        <div className="max-w-5xl mx-auto px-6">
-          <div className="text-center mb-12">
-            <div className="inline-flex items-center gap-2 mb-4">
-              <Heart className="h-5 w-5 text-cg-amber" />
-              <span className="text-sm font-semibold text-cg-amber uppercase tracking-wide">
-                Making a Difference
-              </span>
-            </div>
-            <h2 className="text-3xl sm:text-4xl font-serif text-foreground mb-4" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
-              Real families finding <span className="text-cg-amber">real peace</span>
-            </h2>
-            <p className="text-lg text-gray-600 max-w-2xl mx-auto">
-              Families use CommonGround to bring calm and structure
-              to their co-parenting, giving their children the stability they deserve.
-            </p>
+      {/* Our Principles */}
+      <section className="max-w-5xl mx-auto px-6 py-12 sm:py-16">
+        <div className="text-center mb-12">
+          <div className="inline-flex items-center gap-2 mb-4">
+            <Users className="h-5 w-5 text-cg-sage" />
+            <span className="text-sm font-semibold text-cg-sage uppercase tracking-wide">
+              What we believe
+            </span>
           </div>
+          <h2 className="text-3xl sm:text-4xl font-serif text-foreground mb-4" style={{ fontFamily: 'var(--font-serif)' }}>
+            What we <span className="text-cg-sage">won&apos;t compromise on</span>
+          </h2>
+        </div>
 
-          {/* Impact metrics */}
-          <div className="grid sm:grid-cols-3 gap-8 mb-12">
-            <div className="text-center">
-              <div className="text-5xl font-bold text-cg-sage mb-2" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
-                Growing
+        <div className="grid md:grid-cols-2 gap-8">
+          <div className="bg-gradient-to-br from-cg-mist to-white rounded-2xl p-8 border-2 border-cg-sage/10">
+            <div className="flex items-start gap-4">
+              <div className="h-10 w-10 rounded-full bg-cg-sage flex items-center justify-center flex-shrink-0">
+                <Heart className="h-5 w-5 text-white" />
               </div>
-              <p className="text-gray-700 font-medium">Families finding their way</p>
-            </div>
-            <div className="text-center">
-              <div className="text-5xl font-bold text-cg-amber mb-2" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
-                Calmer
+              <div>
+                <h3 className="text-xl font-bold text-gray-900 mb-2" style={{ fontFamily: 'var(--font-serif)' }}>
+                  Children first, always
+                </h3>
+                <p className="text-gray-600 leading-relaxed">
+                  Every feature starts with one question: will this help children feel safer?
+                  If it doesn&apos;t serve the children, we don&apos;t build it.
+                </p>
               </div>
-              <p className="text-gray-700 font-medium">Parents report calmer days</p>
-            </div>
-            <div className="text-center">
-              <div className="text-5xl font-bold text-cg-sage mb-2" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
-                Every
-              </div>
-              <p className="text-gray-700 font-medium">Message guided by ARIA</p>
             </div>
           </div>
 
-          {/* Testimonial highlights */}
-          <div className="grid md:grid-cols-2 gap-6">
-            <div className="bg-white rounded-2xl p-6 shadow-sm border border-cg-sage/10">
-              <p className="text-gray-700 italic mb-4">
-                "For the first time in years, I feel calm about co-parenting.
-                ARIA keeps our messages focused on the kids, and the structure makes everything predictable."
-              </p>
-              <p className="text-sm text-gray-500">— Parent in California</p>
+          <div className="bg-gradient-to-br from-cg-amber-subtle to-white rounded-2xl p-8 border-2 border-cg-amber/10">
+            <div className="flex items-start gap-4">
+              <div className="h-10 w-10 rounded-full bg-cg-amber flex items-center justify-center flex-shrink-0">
+                <Shield className="h-5 w-5 text-white" />
+              </div>
+              <div>
+                <h3 className="text-xl font-bold text-gray-900 mb-2" style={{ fontFamily: 'var(--font-serif)' }}>
+                  Peace through structure
+                </h3>
+                <p className="text-gray-600 leading-relaxed">
+                  Clear boundaries and steady routines give families stability.
+                  Structure protects everyone, especially the kids.
+                </p>
+              </div>
             </div>
-            <div className="bg-white rounded-2xl p-6 shadow-sm border border-cg-amber/10">
-              <p className="text-gray-700 italic mb-4">
-                "The automated scheduling changed everything. Our children know exactly what to expect,
-                and we spend less time coordinating and more time being present."
-              </p>
-              <p className="text-sm text-gray-500">— Parent in Texas</p>
+          </div>
+
+          <div className="bg-gradient-to-br from-cg-mist to-white rounded-2xl p-8 border-2 border-cg-sage/10">
+            <div className="flex items-start gap-4">
+              <div className="h-10 w-10 rounded-full bg-cg-sage flex items-center justify-center flex-shrink-0">
+                <CheckCircle className="h-5 w-5 text-white" />
+              </div>
+              <div>
+                <h3 className="text-xl font-bold text-gray-900 mb-2" style={{ fontFamily: 'var(--font-serif)' }}>
+                  Clarity over confusion
+                </h3>
+                <p className="text-gray-600 leading-relaxed">
+                  Timestamped messages, GPS check-ins at handoffs, payment receipts.
+                  Facts both parents can rely on.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div className="bg-gradient-to-br from-cg-amber-subtle to-white rounded-2xl p-8 border-2 border-cg-amber/10">
+            <div className="flex items-start gap-4">
+              <div className="h-10 w-10 rounded-full bg-cg-amber flex items-center justify-center flex-shrink-0">
+                <Users className="h-5 w-5 text-white" />
+              </div>
+              <div>
+                <h3 className="text-xl font-bold text-gray-900 mb-2" style={{ fontFamily: 'var(--font-serif)' }}>
+                  No judgment, just support
+                </h3>
+                <p className="text-gray-600 leading-relaxed">
+                  We don&apos;t take sides. Every family&apos;s situation is different,
+                  and you&apos;re welcome here however you got here.
+                </p>
+              </div>
             </div>
           </div>
         </div>
       </section>
 
-      {/* CTA - Join the Mission */}
+      {/* CTA */}
       <section className="max-w-4xl mx-auto px-6 py-16 sm:py-20 text-center">
         <div className="max-w-2xl mx-auto">
-          <h2 className="text-3xl sm:text-4xl font-serif text-foreground mb-4" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
-            Every family deserves peace.
-            <br />
-            <span className="text-cg-amber">Yours can start today.</span>
+          <h2 className="text-3xl sm:text-4xl font-serif text-foreground mb-4" style={{ fontFamily: 'var(--font-serif)' }}>
+            Your kids deserve calmer days.{' '}
+            <span className="text-cg-amber">You can start on your own.</span>
           </h2>
           <p className="text-lg text-gray-600 mb-8 leading-relaxed">
-            Set up in about two minutes and start co-parenting calmer today —
-            structure, clarity, and steadier days for your children.
+            Join early access for free. When your account opens, you can set things up alone and
+            invite the other parent when you&apos;re ready.
           </p>
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
             <Link
               href="/early-access"
               className="inline-flex items-center justify-center px-8 py-4 bg-cg-sage text-white font-semibold rounded-full hover:bg-cg-sage-dark transition-colors shadow-lg hover:shadow-xl group"
             >
-              Start free — no card needed
+              Get early access
               <ArrowRight className="ml-2 h-5 w-5 group-hover:translate-x-1 transition-transform" />
             </Link>
             <Link
-              href="/features"
+              href="/how-it-works"
               className="inline-flex items-center justify-center px-8 py-4 bg-white text-cg-sage font-semibold rounded-full hover:bg-gray-50 transition-colors border-2 border-cg-sage"
             >
               See how it works
             </Link>
           </div>
           <p className="text-sm text-gray-500 mt-6">
-            No credit card required. Free tier forever. 14-day trial on paid plans.
+            Free to join &middot; No card &middot; 30% off paid plans for 3 years
           </p>
           <p className="text-sm text-gray-400 mt-3">
             Family law professional?{' '}

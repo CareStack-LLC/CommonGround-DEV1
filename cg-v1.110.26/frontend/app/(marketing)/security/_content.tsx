@@ -5,9 +5,9 @@ import {
   Shield,
   Lock,
   Eye,
-  Server,
+  KeyRound,
   FileCheck,
-  Users,
+  Ban,
   ArrowRight,
   Check,
 } from 'lucide-react';
@@ -15,47 +15,70 @@ import {
 /**
  * Security Page
  *
- * Matches homepage design: DM Serif Display serif, warm colors, compelling copy
+ * Reader: a parent worried about who can see their messages and records.
+ * Concrete mechanisms only — no "bank-level" / "military-grade" adjectives,
+ * no uptime or backup promises we can't point to.
  */
 
 const securityFeatures = [
   {
     icon: Lock,
-    title: 'AES-256 Encryption',
-    description: 'Same encryption banks use — in transit and at rest. Your data is never sold or shared, ever.',
+    title: 'Encrypted in transit and at rest',
+    description:
+      'Every connection uses HTTPS (TLS). Stored data is encrypted at rest with AES-256.',
   },
   {
     icon: Eye,
-    title: 'You Control Access',
-    description: 'Decide who sees what. Grant time-limited access to attorneys when needed.',
+    title: 'You choose who sees your case',
+    description:
+      'An attorney, mediator or GAL sees your case only after you invite them or approve their request.',
   },
   {
-    icon: Server,
-    title: '99.9% Uptime',
-    description: 'Enterprise cloud. Daily backups. Your data is always there when you need it.',
+    icon: KeyRound,
+    title: 'Two-step sign-in',
+    description:
+      'Add an authenticator app so a password alone can’t open your account.',
   },
   {
     icon: FileCheck,
-    title: 'Complete Audit Trail',
-    description: 'Every action timestamped. Perfect for court if things get ugly.',
-  },
-  {
-    icon: Users,
-    title: 'Professional Access',
-    description: 'Attorneys and GALs get verified, time-limited access. Revoke anytime.',
+    title: 'Messages can’t be deleted',
+    description:
+      'Nothing either parent sends can be deleted later. Every message is timestamped.',
   },
   {
     icon: Shield,
-    title: 'Court-Ready Exports',
-    description: 'SHA-256 verified documents. Tamper-proof evidence that holds up.',
+    title: 'Court-ready exports',
+    description:
+      'PDF exports carry a SHA-256 integrity check, so anyone can confirm the file hasn’t changed.',
+  },
+  {
+    icon: Ban,
+    title: 'Never sold, never used for ads',
+    description:
+      'We don’t sell your data, and we don’t use it to target advertising.',
   },
 ];
 
 const commitments = [
   'We never sell your data',
-  'We never share with third parties',
-  'You can export everything anytime',
-  'You can delete everything anytime',
+  'We never use it for advertising',
+  'You can download your account data anytime',
+  'You can delete your account anytime',
+];
+
+const questions = [
+  {
+    q: 'Can the other parent delete or change messages?',
+    a: 'No. Neither parent can delete a message after it’s sent, and every message is timestamped.',
+  },
+  {
+    q: 'Can I use the record in court?',
+    a: 'You can export messages, handoffs and payments as a PDF with a SHA-256 integrity check. The court decides what it admits.',
+  },
+  {
+    q: 'What if the other parent won’t join?',
+    a: 'You can start alone, set up your schedule and records, and invite the other parent later.',
+  },
 ];
 
 export function SecurityContent() {
@@ -69,16 +92,27 @@ export function SecurityContent() {
           </div>
           <h1
             className="text-5xl sm:text-6xl lg:text-7xl font-serif text-foreground mb-6 leading-[1.05]"
-            style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}
+            style={{ fontFamily: 'var(--font-serif)' }}
           >
-            Your family's data
-            <br />
-            <span className="text-cg-amber">is sacred</span>
+            Worried who could see{' '}
+            <span className="text-cg-amber">your family&apos;s messages?</span>
           </h1>
-          <p className="text-xl sm:text-2xl text-gray-600 mb-8 max-w-2xl mx-auto">
-            Your messages, schedules, and records stay encrypted and yours alone &mdash; never sold, never shared.
-            <span className="font-medium text-cg-sage"> That trust is everything to us.</span>
+          <p className="text-xl sm:text-2xl text-gray-600 mb-10 max-w-2xl mx-auto">
+            Your messages, schedule and records are encrypted and never sold. You decide which
+            professionals can see your case.
           </p>
+          <div className="flex flex-col items-center gap-3">
+            <Link
+              href="/early-access"
+              className="inline-flex items-center justify-center px-10 py-5 bg-cg-sage text-white font-bold text-lg rounded-full hover:bg-cg-sage-dark transition-all shadow-lg group"
+            >
+              Get early access
+              <ArrowRight className="ml-2 h-6 w-6 group-hover:translate-x-1 transition-transform" />
+            </Link>
+            <p className="text-sm text-gray-500">
+              Free to join &middot; No card &middot; 30% off paid plans for 3 years
+            </p>
+          </div>
         </div>
       </section>
 
@@ -88,12 +122,12 @@ export function SecurityContent() {
           <div className="text-center mb-16">
             <h2
               className="text-3xl sm:text-4xl font-serif text-foreground mb-4"
-              style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}
+              style={{ fontFamily: 'var(--font-serif)' }}
             >
-              Enterprise-grade protection
+              What protects your family&apos;s information
             </h2>
             <p className="text-lg text-gray-600 max-w-2xl mx-auto">
-              The same security standards used by banks and hospitals.
+              Specific safeguards you can check, not slogans.
             </p>
           </div>
 
@@ -110,7 +144,7 @@ export function SecurityContent() {
                   </div>
                   <h3
                     className="text-xl font-semibold text-foreground mb-3"
-                    style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}
+                    style={{ fontFamily: 'var(--font-serif)' }}
                   >
                     {feature.title}
                   </h3>
@@ -129,13 +163,13 @@ export function SecurityContent() {
             <div>
               <h2
                 className="text-3xl sm:text-4xl font-serif text-foreground mb-6"
-                style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}
+                style={{ fontFamily: 'var(--font-serif)' }}
               >
-                Your data. <span className="text-cg-amber">Your control.</span>
+                Your information <span className="text-cg-amber">isn&apos;t for sale</span>
               </h2>
               <p className="text-lg text-gray-600 mb-8">
-                We don't monetize your information. We don't analyze it for ads.
-                We don't share it with anyone unless you explicitly ask us to.
+                We share data only with the services that run CommonGround, such as payments and
+                video calls, as described in our Privacy Policy.
               </p>
               <ul className="space-y-4">
                 {commitments.map((item) => (
@@ -147,6 +181,10 @@ export function SecurityContent() {
                   </li>
                 ))}
               </ul>
+              <p className="mt-6 text-sm text-gray-500">
+                Deleting your account clears your personal details. Messages you already sent stay in
+                the shared record, so the other parent&apos;s history stays complete.
+              </p>
             </div>
 
             <div className="bg-gradient-to-br from-cg-sage to-cg-slate rounded-3xl p-8 text-white">
@@ -154,30 +192,50 @@ export function SecurityContent() {
                 <Lock className="w-8 h-8" />
                 <span
                   className="text-2xl font-semibold"
-                  style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}
+                  style={{ fontFamily: 'var(--font-serif)' }}
                 >
-                  Security Specs
+                  The specifics
                 </span>
               </div>
               <div className="space-y-4">
-                <div className="flex items-center justify-between border-b border-white/20 pb-3">
-                  <span className="text-white/70">Encryption at Rest</span>
-                  <span className="font-semibold">AES-256</span>
+                <div className="flex items-center justify-between gap-4 border-b border-white/20 pb-3">
+                  <span className="text-white/70">Encryption in transit</span>
+                  <span className="font-semibold text-right">TLS (HTTPS)</span>
                 </div>
-                <div className="flex items-center justify-between border-b border-white/20 pb-3">
-                  <span className="text-white/70">Encryption in Transit</span>
-                  <span className="font-semibold">TLS 1.3</span>
+                <div className="flex items-center justify-between gap-4 border-b border-white/20 pb-3">
+                  <span className="text-white/70">Encryption at rest</span>
+                  <span className="font-semibold text-right">AES-256</span>
                 </div>
-                <div className="flex items-center justify-between border-b border-white/20 pb-3">
-                  <span className="text-white/70">Data Backups</span>
-                  <span className="font-semibold">Daily</span>
+                <div className="flex items-center justify-between gap-4 border-b border-white/20 pb-3">
+                  <span className="text-white/70">Export integrity</span>
+                  <span className="font-semibold text-right">SHA-256 check</span>
                 </div>
-                <div className="flex items-center justify-between">
-                  <span className="text-white/70">Uptime SLA</span>
-                  <span className="font-semibold">99.9%</span>
+                <div className="flex items-center justify-between gap-4">
+                  <span className="text-white/70">Sign-in</span>
+                  <span className="font-semibold text-right">Optional two-step</span>
                 </div>
               </div>
             </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Questions near the CTA */}
+      <section className="py-16 sm:py-20 bg-white">
+        <div className="max-w-3xl mx-auto px-6">
+          <h2
+            className="text-3xl sm:text-4xl font-serif text-foreground mb-10 text-center"
+            style={{ fontFamily: 'var(--font-serif)' }}
+          >
+            Questions parents ask
+          </h2>
+          <div className="space-y-6">
+            {questions.map((item) => (
+              <div key={item.q} className="border-b border-gray-100 pb-6 last:border-0">
+                <h3 className="text-lg font-semibold text-foreground mb-2">{item.q}</h3>
+                <p className="text-gray-600">{item.a}</p>
+              </div>
+            ))}
           </div>
         </div>
       </section>
@@ -187,27 +245,26 @@ export function SecurityContent() {
         <div className="max-w-4xl mx-auto px-6 text-center">
           <h2
             className="text-4xl sm:text-5xl font-serif mb-6"
-            style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}
+            style={{ fontFamily: 'var(--font-serif)' }}
           >
-            Your data protected from day one
+            Keep your family&apos;s record safe from day one
           </h2>
           <p className="text-xl text-white/80 mb-10 max-w-2xl mx-auto">
-            Start free with the same encryption, tamper-proof records, and zero-data-sharing policy above.
-            No credit card, and you can export or delete everything anytime.
+            Join early access for free. No card needed, and 30% off any paid plan for 3 years.
           </p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
             <Link
               href="/early-access"
               className="inline-flex items-center justify-center px-10 py-5 bg-cg-amber text-white font-bold text-lg rounded-full hover:bg-[#c26647] transition-all shadow-2xl hover:-translate-y-1 group"
             >
-              Start Free Today
+              Get early access
               <ArrowRight className="ml-2 h-6 w-6 group-hover:translate-x-2 transition-transform" />
             </Link>
             <Link
               href="/legal/privacy"
               className="inline-flex items-center justify-center px-10 py-5 bg-white/10 text-white font-bold text-lg rounded-full hover:bg-white/20 transition-all border-2 border-white/30"
             >
-              Privacy Policy
+              Read the privacy policy
             </Link>
           </div>
         </div>

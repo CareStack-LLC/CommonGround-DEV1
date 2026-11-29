@@ -52,7 +52,7 @@ function NavLink({ item, isActive }: { item: NavItem; isActive: boolean }) {
         )}
         style={{
           fontSize: '11px',
-          fontFamily: 'Inter, DM Sans, sans-serif',
+          fontFamily: 'var(--font-kid-body)',
           color: isActive ? 'var(--portal-text-heading)' : 'var(--portal-muted)',
         }}
       >

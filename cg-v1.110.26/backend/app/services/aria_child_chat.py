@@ -38,6 +38,7 @@ from app.services.aria_sanitize import (
     sanitize_context_messages,
     add_injection_guard,
 )
+from app.core.ai_clients import call_blocking
 from app.services.aria_patterns import (
     HATE_SPEECH_PATTERNS,
     SEXUAL_HARASSMENT_PATTERNS,
@@ -553,7 +554,7 @@ Return ONLY valid JSON. No extra text."""
             if not settings.ANTHROPIC_API_KEY:
                 return None
             client = get_anthropic()
-            response = client.messages.create(
+            response = await call_blocking(client.messages.create, timeout=10,
                 model="claude-sonnet-4-5",
                 max_tokens=500,
                 temperature=0.1,
@@ -571,7 +572,7 @@ Return ONLY valid JSON. No extra text."""
             if not settings.OPENAI_API_KEY:
                 return None
             client = get_openai()
-            response = client.chat.completions.create(
+            response = await call_blocking(client.chat.completions.create, timeout=10,
                 model="gpt-4o-mini",
                 messages=[
                     {"role": "system", "content": system_prompt},

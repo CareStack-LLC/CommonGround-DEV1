@@ -116,7 +116,7 @@ function AddTaskModal({ open, onClose, onCreated, token }: AddTaskModalProps) {
                 </DialogHeader>
                 <div className="space-y-4 py-2">
                     {error && (
-                        <div className="flex items-center gap-2 text-cg-error text-sm bg-cg-error-subtle p-3 rounded-lg">
+                        <div role="alert" className="flex items-center gap-2 text-cg-error text-sm bg-cg-error-subtle p-3 rounded-lg">
                             <AlertCircle className="h-4 w-4 shrink-0" />
                             {error}
                         </div>
@@ -136,7 +136,7 @@ function AddTaskModal({ open, onClose, onCreated, token }: AddTaskModalProps) {
                         <div className="space-y-1.5">
                             <Label>Priority</Label>
                             <Select value={priority} onValueChange={setPriority}>
-                                <SelectTrigger>
+                                <SelectTrigger aria-label="Priority">
                                     <SelectValue />
                                 </SelectTrigger>
                                 <SelectContent>

@@ -119,7 +119,7 @@ export default function ImpersonationAuditPage() {
               type="checkbox"
               checked={openOnly}
               onChange={(e) => { setOpenOnly(e.target.checked); setPage(1); }}
-              className="rounded border-cg-slate/40 bg-zinc-900/80 text-cg-sage focus:ring-cg-sage/30"
+              className="rounded border-cg-slate/40 bg-zinc-900/80 text-cg-sage focus:ring-cg-sage"
             />
             <span className="text-sm text-cg-slate-tint">Only show open sessions</span>
           </label>

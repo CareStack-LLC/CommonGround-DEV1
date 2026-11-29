@@ -104,7 +104,16 @@ from sqlalchemy.orm import selectinload
 from app.utils.sentry_helpers import capture_error
 logger = logging.getLogger(__name__)
 
-router = APIRouter()
+from app.api.v1.endpoints.court_guard import (
+    CourtPrincipal,
+    get_court_principal,
+    require_court_access,
+)
+
+# Every court route is authorized centrally (see court_guard.py): token required,
+# professional_id/grant_id must be the caller's, and every touched case must be
+# one the caller can access.
+router = APIRouter(dependencies=[Depends(require_court_access)])
 
 
 # =============================================================================
@@ -248,6 +257,7 @@ async def get_current_professional(
 )
 async def list_professional_cases(
     db: AsyncSession = Depends(get_db),
+    principal: CourtPrincipal = Depends(get_court_principal),
 ):
     """
     List all cases for a court professional.
@@ -258,10 +268,14 @@ async def list_professional_cases(
     from sqlalchemy import select, or_
     from app.models.case import Case
 
-    # Include both active and pending cases for court staff
+    # Only cases this professional holds an active grant for (this used to
+    # return every case on the platform, unauthenticated).
+    if principal.kind != "court" or not principal.grant_case_ids:
+        return []
     result = await db.execute(
         select(Case).where(
-            or_(Case.status == "active", Case.status == "pending")
+            Case.id.in_(principal.grant_case_ids),
+            or_(Case.status == "active", Case.status == "pending"),
         ).order_by(Case.created_at.desc())
     )
     cases = result.scalars().all()

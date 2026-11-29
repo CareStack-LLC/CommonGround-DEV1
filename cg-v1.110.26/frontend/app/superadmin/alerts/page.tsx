@@ -260,7 +260,7 @@ function RulesTab() {
                   <td className="px-4 py-3 hidden md:table-cell text-muted-foreground text-xs">{formatTime(r.last_evaluated_at)}</td>
                   <td className="px-4 py-3 text-right">
                     <div className="inline-flex items-center gap-1">
-                      <button aria-label="Play"
+                      <button aria-label="Force evaluation now"
                         onClick={() => handleForceEvaluate(r.id)}
                         disabled={forcingId === r.id}
                         title="Force evaluation now"
@@ -365,7 +365,7 @@ function RuleModal({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4" onClick={onClose}>
       <div
-        className="bg-cg-ink border border-cg-slate/30 rounded-xl p-6 w-full max-w-lg shadow-2xl max-h-[90vh] overflow-y-auto"
+        className="bg-cg-ink border border-cg-slate/30 rounded-xl p-6 w-full max-w-lg shadow-2xl max-h-[90vh] overflow-y-auto surface-dark"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start justify-between mb-4">
@@ -380,7 +380,7 @@ function RuleModal({
         <div className="space-y-4">
           <div>
             <label className="block text-xs font-medium text-cg-slate-muted mb-1">Name</label>
-            <input
+            <input aria-label="Name"
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="e.g. Error rate spike"
@@ -390,7 +390,7 @@ function RuleModal({
 
           <div>
             <label className="block text-xs font-medium text-cg-slate-muted mb-1">Description (optional)</label>
-            <textarea
+            <textarea aria-label="Description (optional)"
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               rows={2}
@@ -423,7 +423,7 @@ function RuleModal({
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="block text-xs font-medium text-cg-slate-muted mb-1">Comparison</label>
-              <select
+              <select aria-label="Comparison"
                 value={comparison}
                 onChange={(e) => setComparison(e.target.value)}
                 className="w-full bg-cg-slate-deep/80 border border-cg-slate/30 rounded px-3 py-2 text-sm text-white focus:outline-none focus:border-cg-sage"
@@ -435,7 +435,7 @@ function RuleModal({
             </div>
             <div>
               <label className="block text-xs font-medium text-cg-slate-muted mb-1">Threshold</label>
-              <input
+              <input aria-label="Threshold"
                 type="number"
                 step="any"
                 value={thresholdValue}
@@ -447,7 +447,7 @@ function RuleModal({
 
           <div>
             <label className="block text-xs font-medium text-cg-slate-muted mb-1">Notify emails (comma-separated)</label>
-            <input
+            <input aria-label="Notify emails (comma-separated)"
               value={emailsText}
               onChange={(e) => setEmailsText(e.target.value)}
               placeholder="oncall@commonground.family, tj@..."
@@ -461,7 +461,7 @@ function RuleModal({
                 type="checkbox"
                 checked={notifyPush}
                 onChange={(e) => setNotifyPush(e.target.checked)}
-                className="rounded border-cg-slate/40 bg-zinc-900/80 text-cg-sage focus:ring-cg-sage/30"
+                className="rounded border-cg-slate/40 bg-zinc-900/80 text-cg-sage focus:ring-cg-sage"
               />
               <span className="text-sm text-cg-slate-tint">Push admin devices</span>
             </label>
@@ -470,14 +470,14 @@ function RuleModal({
                 type="checkbox"
                 checked={enabled}
                 onChange={(e) => setEnabled(e.target.checked)}
-                className="rounded border-cg-slate/40 bg-zinc-900/80 text-cg-sage focus:ring-cg-sage/30"
+                className="rounded border-cg-slate/40 bg-zinc-900/80 text-cg-sage focus:ring-cg-sage"
               />
               <span className="text-sm text-cg-slate-tint">Enabled</span>
             </label>
           </div>
 
           {err && (
-            <div className="px-3 py-2 rounded text-xs bg-red-500/10 border border-red-500/30 text-red-300">
+            <div role="alert" className="px-3 py-2 rounded text-xs bg-red-500/10 border border-red-500/30 text-red-300">
               {err}
             </div>
           )}
@@ -542,7 +542,7 @@ function HistoryTab() {
             type="checkbox"
             checked={openOnly}
             onChange={(e) => { setOpenOnly(e.target.checked); setPage(1); }}
-            className="rounded border-cg-slate/40 bg-zinc-900/80 text-cg-sage focus:ring-cg-sage/30"
+            className="rounded border-cg-slate/40 bg-zinc-900/80 text-cg-sage focus:ring-cg-sage"
           />
           <span className="text-sm text-cg-slate-tint">Only unresolved</span>
         </label>

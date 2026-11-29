@@ -144,7 +144,7 @@ export default function ArcadePage() {
           <div className="w-16 h-16 rounded-full bg-gradient-to-br from-cg-slate-light to-cg-sage flex items-center justify-center mx-auto animate-pulse">
             <Gamepad2 className="w-8 h-8 text-white" strokeWidth={1.5} />
           </div>
-          <p className="text-sm" style={{ fontFamily: 'Inter, sans-serif', color: 'var(--portal-muted)' }}>Loading arcade...</p>
+          <p className="text-sm" style={{ fontFamily: 'var(--font-kid-body)', color: 'var(--portal-muted)' }}>Loading arcade...</p>
         </div>
       </div>
     );
@@ -176,8 +176,8 @@ export default function ArcadePage() {
                 <Trophy className="w-5 h-5 text-white" />
               </div>
               <div>
-                <h3 className="font-bold text-sm" style={{ fontFamily: 'Space Grotesk, sans-serif', color: 'var(--portal-text-heading)' }}>Your Scores</h3>
-                <p className="text-xs" style={{ fontFamily: 'Inter, sans-serif', color: 'var(--portal-muted)' }}>
+                <h3 className="font-bold text-sm" style={{ fontFamily: 'var(--font-kid-heading)', color: 'var(--portal-text-heading)' }}>Your Scores</h3>
+                <p className="text-xs" style={{ fontFamily: 'var(--font-kid-body)', color: 'var(--portal-muted)' }}>
                   {hasScores ? `${totalGamesPlayed} games played` : 'Play games to see your scores here!'}
                 </p>
               </div>
@@ -198,13 +198,13 @@ export default function ArcadePage() {
                         <span className="text-sm">❌</span>
                       </div>
                       <div>
-                        <div className="text-xs font-semibold" style={{ fontFamily: 'Space Grotesk, sans-serif', color: 'var(--portal-text-heading)' }}>Tic-Tac-Toe</div>
-                        <div className="text-[10px]" style={{ fontFamily: 'Inter, sans-serif', color: 'var(--portal-muted)' }}>
+                        <div className="text-xs font-semibold" style={{ fontFamily: 'var(--font-kid-heading)', color: 'var(--portal-text-heading)' }}>Tic-Tac-Toe</div>
+                        <div className="text-[10px]" style={{ fontFamily: 'var(--font-kid-body)', color: 'var(--portal-muted)' }}>
                           {scores.tictactoe.gamesPlayed} games
                         </div>
                       </div>
                     </div>
-                    <div className="flex items-center gap-3 text-xs font-bold" style={{ fontFamily: 'Space Grotesk, sans-serif' }}>
+                    <div className="flex items-center gap-3 text-xs font-bold" style={{ fontFamily: 'var(--font-kid-heading)' }}>
                       <span style={{ color: '#4ade80' }}>{scores.tictactoe.wins}W</span>
                       <span style={{ color: '#f87171' }}>{scores.tictactoe.losses}L</span>
                       <span style={{ color: 'var(--portal-muted)' }}>{scores.tictactoe.draws}D</span>
@@ -225,17 +225,17 @@ export default function ArcadePage() {
                         <span className="text-sm">🧠</span>
                       </div>
                       <div>
-                        <div className="text-xs font-semibold" style={{ fontFamily: 'Space Grotesk, sans-serif', color: 'var(--portal-text-heading)' }}>Memory Match</div>
-                        <div className="text-[10px]" style={{ fontFamily: 'Inter, sans-serif', color: 'var(--portal-muted)' }}>
+                        <div className="text-xs font-semibold" style={{ fontFamily: 'var(--font-kid-heading)', color: 'var(--portal-text-heading)' }}>Memory Match</div>
+                        <div className="text-[10px]" style={{ fontFamily: 'var(--font-kid-body)', color: 'var(--portal-muted)' }}>
                           {scores.memory.gamesCompleted} completed
                         </div>
                       </div>
                     </div>
                     <div className="text-right">
-                      <div className="text-xs font-bold" style={{ fontFamily: 'Space Grotesk, sans-serif', color: GAME_GRADIENTS.memory.accent }}>
+                      <div className="text-xs font-bold" style={{ fontFamily: 'var(--font-kid-heading)', color: GAME_GRADIENTS.memory.accent }}>
                         {scores.memory.bestMoves} moves
                       </div>
-                      <div className="text-[10px]" style={{ fontFamily: 'Inter, sans-serif', color: 'var(--portal-muted)' }}>best score</div>
+                      <div className="text-[10px]" style={{ fontFamily: 'var(--font-kid-body)', color: 'var(--portal-muted)' }}>best score</div>
                     </div>
                   </div>
                 )}
@@ -253,15 +253,15 @@ export default function ArcadePage() {
                         <span className="text-sm">🎨</span>
                       </div>
                       <div>
-                        <div className="text-xs font-semibold" style={{ fontFamily: 'Space Grotesk, sans-serif', color: 'var(--portal-text-heading)' }}>Drawing Pad</div>
-                        <div className="text-[10px]" style={{ fontFamily: 'Inter, sans-serif', color: 'var(--portal-muted)' }}>creative mode</div>
+                        <div className="text-xs font-semibold" style={{ fontFamily: 'var(--font-kid-heading)', color: 'var(--portal-text-heading)' }}>Drawing Pad</div>
+                        <div className="text-[10px]" style={{ fontFamily: 'var(--font-kid-body)', color: 'var(--portal-muted)' }}>creative mode</div>
                       </div>
                     </div>
                     <div className="text-right">
-                      <div className="text-xs font-bold" style={{ fontFamily: 'Space Grotesk, sans-serif', color: GAME_GRADIENTS.drawing.accent }}>
+                      <div className="text-xs font-bold" style={{ fontFamily: 'var(--font-kid-heading)', color: GAME_GRADIENTS.drawing.accent }}>
                         {scores.drawing.drawingsCreated}
                       </div>
-                      <div className="text-[10px]" style={{ fontFamily: 'Inter, sans-serif', color: 'var(--portal-muted)' }}>drawings</div>
+                      <div className="text-[10px]" style={{ fontFamily: 'var(--font-kid-body)', color: 'var(--portal-muted)' }}>drawings</div>
                     </div>
                   </div>
                 )}
@@ -272,7 +272,7 @@ export default function ArcadePage() {
                 style={{ background: 'var(--portal-input-bg)', border: '1px dashed var(--portal-input-border)' }}
               >
                 <Gamepad2 className="w-8 h-8 mx-auto mb-2" style={{ color: 'var(--portal-muted)' }} />
-                <p className="text-xs" style={{ fontFamily: 'Inter, sans-serif', color: 'var(--portal-muted)' }}>
+                <p className="text-xs" style={{ fontFamily: 'var(--font-kid-body)', color: 'var(--portal-muted)' }}>
                   No scores yet. Start playing to track your progress!
                 </p>
               </div>
@@ -284,7 +284,7 @@ export default function ArcadePage() {
         <section>
           <h2
             className="text-xl font-bold mb-4 flex items-center gap-2"
-            style={{ fontFamily: 'Space Grotesk, sans-serif', color: 'var(--portal-text-heading)' }}
+            style={{ fontFamily: 'var(--font-kid-heading)', color: 'var(--portal-text-heading)' }}
           >
             <Star className="w-5 h-5" style={{ color: GAME_GRADIENTS[featuredGame.id].accent }} />
             Featured Game
@@ -343,12 +343,12 @@ export default function ArcadePage() {
 
                 {/* Bottom info */}
                 <div className="absolute bottom-0 left-0 right-0 p-4">
-                  <h3 className="font-black text-white text-2xl" style={{ fontFamily: 'Space Grotesk, sans-serif' }}>
+                  <h3 className="font-black text-white text-2xl" style={{ fontFamily: 'var(--font-kid-heading)' }}>
                     {featuredGame.title}
                   </h3>
                   <div className="flex items-center gap-3 mt-1.5">
                     <DifficultyBadge difficulty={featuredGame.difficulty} />
-                    <span className="text-slate-300 text-xs" style={{ fontFamily: 'Inter, sans-serif' }}>
+                    <span className="text-slate-300 text-xs" style={{ fontFamily: 'var(--font-kid-body)' }}>
                       {featuredGame.description}
                     </span>
                   </div>
@@ -362,7 +362,7 @@ export default function ArcadePage() {
         <section>
           <h2
             className="text-xl font-bold mb-4 flex items-center gap-2"
-            style={{ fontFamily: 'Space Grotesk, sans-serif', color: 'var(--portal-text-heading)' }}
+            style={{ fontFamily: 'var(--font-kid-heading)', color: 'var(--portal-text-heading)' }}
           >
             <Zap className="w-5 h-5" style={{ color: 'var(--cg-sage-light)' }} />
             All Games
@@ -429,7 +429,7 @@ export default function ArcadePage() {
 
                       {/* Bottom info */}
                       <div className="absolute bottom-0 left-0 right-0 p-3">
-                        <h3 className="font-bold text-white text-sm leading-tight" style={{ fontFamily: 'Space Grotesk, sans-serif' }}>
+                        <h3 className="font-bold text-white text-sm leading-tight" style={{ fontFamily: 'var(--font-kid-heading)' }}>
                           {game.title}
                         </h3>
                         <div className="flex items-center gap-2 mt-1">
@@ -458,7 +458,7 @@ function DifficultyBadge({ difficulty, compact }: { difficulty: string; compact?
   return (
     <span
       className={`inline-flex items-center gap-1 ${compact ? 'text-[10px]' : 'text-xs'} font-semibold`}
-      style={{ fontFamily: 'Inter, sans-serif', color: config.color }}
+      style={{ fontFamily: 'var(--font-kid-body)', color: config.color }}
     >
       <span className="flex items-center gap-0.5">
         {Array.from({ length: 3 }).map((_, i) => (

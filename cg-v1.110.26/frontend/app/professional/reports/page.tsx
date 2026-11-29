@@ -197,10 +197,6 @@ export default function ReportsPage() {
 
   return (
     <div className="space-y-8">
-      <link
-        href="https://fonts.googleapis.com/css2?family=Crimson+Pro:wght@400;600;700&family=Outfit:wght@400;500;600;700&display=swap"
-        rel="stylesheet"
-      />
 
       {/* Header */}
       <div className="pb-2">
@@ -386,10 +382,10 @@ export default function ReportsPage() {
 
       <style>{`
         .serif {
-          font-family: "Crimson Pro", serif;
+          font-family: var(--font-serif);
         }
         .sans {
-          font-family: "Outfit", sans-serif;
+          font-family: var(--font-sans);
         }
       `}</style>
     </div>

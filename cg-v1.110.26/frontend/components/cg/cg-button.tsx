@@ -37,11 +37,11 @@ const CGButton = React.forwardRef<HTMLButtonElement, CGButtonProps>(
 
     const variantClasses = {
       primary:
-        'bg-cg-sage text-white hover:bg-cg-sage-light focus:ring-cg-sage/50 shadow-sm hover:shadow-md',
+        'bg-cg-sage text-white hover:bg-cg-sage-light focus:ring-cg-sage shadow-sm hover:shadow-md',
       secondary:
-        'bg-transparent border-2 border-cg-sage text-cg-sage hover:bg-cg-sage hover:text-white focus:ring-cg-sage/50',
+        'bg-transparent border-2 border-cg-sage text-cg-sage hover:bg-cg-sage hover:text-white focus:ring-cg-sage',
       ghost:
-        'bg-transparent text-cg-sage hover:bg-cg-sage-subtle focus:ring-cg-sage/50',
+        'bg-transparent text-cg-sage hover:bg-cg-sage-subtle focus:ring-cg-sage',
       danger:
         'bg-cg-error text-white hover:bg-cg-error/90 focus:ring-cg-error/50',
       slate:

@@ -56,29 +56,28 @@ export function EarlyAdopterForm({ source, className = '' }: EarlyAdopterFormPro
 
   if (isSubmitted) {
     return (
-      <div className={`text-center py-8 px-6 rounded-2xl bg-gradient-to-b from-cg-amber/10 to-transparent border border-cg-amber/30 ${className}`}>
-        <div className="text-4xl mb-3">🎉</div>
+      <div className={`text-center py-8 px-6 rounded-2xl bg-cg-amber-subtle border border-cg-amber/30 ${className}`}>
         <h3 className="text-xl font-semibold text-foreground font-serif mb-2">
           You&apos;re on the list!
         </h3>
         <p className="text-muted-foreground">
-          We&apos;ll reach out soon with your exclusive early adopter offer.
+          We&apos;ll email you when your access is ready. Your 30% discount is saved to this email.
         </p>
       </div>
     );
   }
 
   return (
-    <div className={`rounded-2xl border-2 border-cg-amber/40 bg-gradient-to-b from-cg-amber/5 to-transparent p-6 sm:p-8 ${className}`}>
+    <div className={`rounded-2xl border-2 border-cg-amber/40 bg-cg-amber-subtle p-6 sm:p-8 ${className}`}>
       <div className="text-center mb-6">
         <span className="inline-block px-3 py-1 text-xs font-semibold tracking-wider uppercase bg-cg-amber/15 text-cg-amber-dark rounded-full mb-3">
-          Limited Spots
+          Early access
         </span>
         <h3 className="text-xl sm:text-2xl font-semibold text-foreground font-serif mb-2">
-          Be One of the First 50
+          Get in early, pay less later
         </h3>
         <p className="text-muted-foreground text-sm sm:text-base">
-          Early adopters get <span className="font-semibold text-cg-amber-dark">30% off for life</span> — locked in for 36 months on any paid plan.
+          Free to join, no card. Early families get <span className="font-semibold text-cg-amber-dark">30% off any paid plan</span>, locked in for 3 years.
         </p>
       </div>
 
@@ -88,27 +87,27 @@ export function EarlyAdopterForm({ source, className = '' }: EarlyAdopterFormPro
           value={firstName}
           onChange={(e) => setFirstName(e.target.value)}
           placeholder="First name (optional)"
-          className="w-full px-4 py-3 rounded-lg border border-cg-sage/20 bg-white text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-cg-sage/40 focus:border-transparent"
+          className="w-full px-4 py-3 rounded-lg border border-cg-sage/20 bg-white text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-cg-sage focus:border-transparent"
         />
-        <input aria-label="Email address"
+        <input autoComplete="email" aria-label="Email address"
           type="email"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           placeholder="Your email address"
           required
-          className="w-full px-4 py-3 rounded-lg border border-cg-sage/20 bg-white text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-cg-sage/40 focus:border-transparent"
+          className="w-full px-4 py-3 rounded-lg border border-cg-sage/20 bg-white text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-cg-sage focus:border-transparent"
         />
         <button
           type="submit"
           disabled={isSubmitting}
-          className="w-full bg-cg-sage text-white font-semibold px-6 py-3.5 rounded-lg transition-all duration-200 hover:bg-cg-sage-light hover:shadow-lg disabled:opacity-50 text-base"
+          className="w-full bg-cg-sage text-white font-semibold px-6 py-3.5 rounded-lg transition-all duration-200 hover:bg-cg-sage-dark disabled:opacity-50 text-base"
         >
-          {isSubmitting ? 'Securing your spot...' : 'Claim My Early Adopter Spot'}
+          {isSubmitting ? 'Joining…' : 'Get early access'}
         </button>
       </form>
 
       {error && (
-        <p className="text-sm text-cg-error mt-3 text-center">{error}</p>
+        <p role="alert" className="text-sm text-cg-error mt-3 text-center">{error}</p>
       )}
 
       <div className="flex items-center justify-center gap-4 mt-4 text-xs text-muted-foreground">

@@ -67,7 +67,7 @@ export default function ForeverForwardLanding({ partnerSlug }: ForeverForwardLan
     };
 
     return (
-        <div className="min-h-screen bg-gray-900 text-white font-sans selection:bg-cg-amber/30">
+        <div className="min-h-screen bg-gray-900 text-white font-sans selection:bg-cg-amber/30 surface-dark">
             {/* Split Hero Section */}
             <div className="grid lg:grid-cols-2 min-h-[90vh]">
                 {/* Left: Content */}
@@ -77,7 +77,7 @@ export default function ForeverForwardLanding({ partnerSlug }: ForeverForwardLan
                     {/* Logos */}
                     <div className="flex items-center gap-6 mb-12">
                         <div className="flex items-center gap-3">
-                            <div className="h-10 w-10 bg-cg-amber rounded-lg flex items-center justify-center font-bold text-gray-900">FF</div>
+                            <div className="h-10 w-10 bg-cg-amber-bright rounded-lg flex items-center justify-center font-bold text-gray-900">FF</div>
                             <span className="font-bold tracking-tight">FOREVER FORWARD</span>
                         </div>
                         <div className="h-8 w-px bg-gray-700" />
@@ -102,7 +102,7 @@ export default function ForeverForwardLanding({ partnerSlug }: ForeverForwardLan
                     <div className="flex flex-col sm:flex-row gap-4 mb-8">
                         <Button
                             onClick={scrollToGrant}
-                            className="bg-cg-amber hover:bg-cg-amber-dark text-gray-900 font-bold h-14 px-8 text-lg"
+                            className="bg-cg-amber-bright hover:brightness-95 text-gray-900 font-bold h-14 px-8 text-lg"
                         >
                             Get a Grant Code
                         </Button>
@@ -127,12 +127,12 @@ export default function ForeverForwardLanding({ partnerSlug }: ForeverForwardLan
                         alt="Father and son bonding"
                         className="absolute inset-0 w-full h-full object-cover object-center transition-transform duration-1000 group-hover:scale-105"
                     />
-                    <div className="absolute inset-0 bg-gradient-to-t from-gray-900 via-transparent to-transparent lg:bg-gradient-to-l lg:from-transparent lg:via-transparent lg:to-gray-900" />
+                    <div className="absolute inset-0 bg-gradient-to-t from-gray-900 via-transparent to-transparent lg:bg-gradient-to-l lg:from-transparent lg:via-transparent lg:to-gray-900 surface-dark" />
                 </div>
             </div>
 
             {/* Why This Partnership Exists */}
-            <section className="py-24 px-6 bg-gray-900 border-t border-gray-800 relative overflow-hidden">
+            <section className="py-24 px-6 bg-gray-900 border-t border-gray-800 relative overflow-hidden surface-dark">
                 <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-cg-amber/5 rounded-full blur-[120px] translate-x-1/2 -translate-y-1/2 pointer-events-none" />
 
                 <div className="max-w-4xl mx-auto text-center mb-16">
@@ -155,7 +155,7 @@ export default function ForeverForwardLanding({ partnerSlug }: ForeverForwardLan
             </section>
 
             {/* What Dads Get (Features) */}
-            <section className="py-24 px-6 bg-gray-900 relative">
+            <section className="py-24 px-6 bg-gray-900 relative surface-dark">
                 <div className="max-w-6xl mx-auto">
                     <div className="text-center mb-16">
                         <h2 className="text-3xl md:text-4xl font-bold text-white mb-4">
@@ -238,7 +238,7 @@ export default function ForeverForwardLanding({ partnerSlug }: ForeverForwardLan
                             ))}
                         </ul>
 
-                        <div className="bg-gray-900 rounded-xl p-6 border border-gray-700">
+                        <div className="bg-gray-900 rounded-xl p-6 border border-gray-700 surface-dark">
                             <h4 className="text-white font-bold mb-4 flex items-center gap-2">
                                 <ArrowRight className="h-4 w-4 text-cg-amber" />
                                 How it works
@@ -254,7 +254,7 @@ export default function ForeverForwardLanding({ partnerSlug }: ForeverForwardLan
                     </div>
 
                     {/* Logic Box */}
-                    <div className="bg-gray-900 border border-gray-700 rounded-3xl p-8 shadow-2xl relative overflow-hidden">
+                    <div className="bg-gray-900 border border-gray-700 rounded-3xl p-8 shadow-2xl relative overflow-hidden surface-dark">
                         <div className="absolute top-0 right-0 w-64 h-64 bg-cg-amber/10 rounded-full blur-[80px] -translate-y-1/2 translate-x-1/2" />
 
                         <h3 className="text-xl font-bold text-white mb-6 relative z-10">Have a code? Activate it now.</h3>
@@ -276,10 +276,10 @@ export default function ForeverForwardLanding({ partnerSlug }: ForeverForwardLan
                                     className="bg-gray-800 border-gray-600 text-white placeholder:text-gray-600 h-12 text-lg font-mono focus:border-cg-amber transition-colors"
                                     disabled={validating || codeValid}
                                 />
-                                <Button aria-label="Next"
+                                <Button aria-label="Validate code"
                                     onClick={handleValidateCode}
                                     disabled={validating || codeValid}
-                                    className="bg-cg-amber hover:bg-cg-amber-dark text-gray-900 font-bold h-12 px-6"
+                                    className="bg-cg-amber-bright hover:brightness-95 text-gray-900 font-bold h-12 px-6"
                                 >
                                     {validating ? <Loader2 className="animate-spin" /> : <ArrowRight />}
                                 </Button>
@@ -307,7 +307,7 @@ export default function ForeverForwardLanding({ partnerSlug }: ForeverForwardLan
             </section>
 
             {/* Impact & Hero Image */}
-            <section className="py-24 px-6 bg-gray-900 relative">
+            <section className="py-24 px-6 bg-gray-900 relative surface-dark">
                 <div className="max-w-5xl mx-auto">
                     <div className="grid md:grid-cols-2 gap-12 items-center mb-24">
                         <div className="order-2 md:order-1 relative rounded-3xl overflow-hidden aspect-square border border-gray-700/50 group">
@@ -316,7 +316,7 @@ export default function ForeverForwardLanding({ partnerSlug }: ForeverForwardLan
                                 alt="Father and son connection"
                                 className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
                             />
-                            <div className="absolute inset-0 bg-gradient-to-t from-gray-900 via-transparent to-transparent opacity-60" />
+                            <div className="absolute inset-0 bg-gradient-to-t from-gray-900 via-transparent to-transparent opacity-60 surface-dark" />
                             <div className="absolute bottom-8 left-8 right-8">
                                 <h3 className="text-2xl font-bold text-white mb-2">Real outcomes we can track together</h3>
                                 <p className="text-gray-300 text-sm">
@@ -363,7 +363,7 @@ export default function ForeverForwardLanding({ partnerSlug }: ForeverForwardLan
             </section>
 
             {/* Bottom CTA */}
-            <section className="py-24 px-6 bg-gradient-to-b from-gray-900 to-black border-t border-gray-800 text-center">
+            <section className="py-24 px-6 bg-gradient-to-b from-gray-900 to-black border-t border-gray-800 text-center surface-dark">
                 <div className="max-w-2xl mx-auto">
                     <h2 className="text-4xl font-black text-white mb-6">Ready to get support?</h2>
                     <p className="text-xl text-gray-400 mb-10">
@@ -371,7 +371,7 @@ export default function ForeverForwardLanding({ partnerSlug }: ForeverForwardLan
                     </p>
                     <div className="flex flex-col sm:flex-row justify-center gap-4 mb-12">
                         <Button
-                            className="bg-cg-amber hover:bg-cg-amber-dark text-gray-900 font-bold h-14 px-8 text-lg rounded-xl"
+                            className="bg-cg-amber-bright hover:brightness-95 text-gray-900 font-bold h-14 px-8 text-lg rounded-xl"
                             onClick={() => window.open('https://4everforward.net', '_blank')}
                         >
                             Apply for a Grant Code

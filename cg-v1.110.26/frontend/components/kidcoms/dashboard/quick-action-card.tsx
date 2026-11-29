@@ -53,7 +53,7 @@ export function QuickActionCard({ title, icon, color, onClick, className }: Quic
       </div>
 
       {/* Title */}
-      <div className="text-white text-sm font-bold" style={{ fontFamily: 'Space Grotesk, sans-serif' }}>
+      <div className="text-white text-sm font-bold" style={{ fontFamily: 'var(--font-kid-heading)' }}>
         {title}
       </div>
     </button>

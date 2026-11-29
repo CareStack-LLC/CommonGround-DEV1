@@ -10,7 +10,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: 'You Shouldn\'t Have to Chase Him to Be a Good Parent — CommonGround',
     description:
-      'AI-powered co-parenting that keeps messages focused, automates schedules he can\'t ignore, and tracks every payment. Be one of the first 50 early adopters.',
+      'AI-powered co-parenting that keeps messages focused, automates schedules he can\'t ignore, and tracks every payment. Join early access free.',
     type: 'website',
     url: 'https://www.find-commonground.com/for-moms',
   },

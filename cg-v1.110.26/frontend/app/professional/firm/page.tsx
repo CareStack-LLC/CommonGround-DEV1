@@ -254,7 +254,7 @@ export default function FirmSettingsPage() {
                 value={formData.firm_type}
                 onValueChange={(value) => setFormData({ ...formData, firm_type: value })}
               >
-                <SelectTrigger>
+                <SelectTrigger aria-label="Firm Type">
                   <SelectValue placeholder="Select type" />
                 </SelectTrigger>
                 <SelectContent>
@@ -274,7 +274,7 @@ export default function FirmSettingsPage() {
                 <Mail className="h-4 w-4 inline mr-1" />
                 Email
               </Label>
-              <Input
+              <Input autoComplete="email"
                 id="email"
                 type="email"
                 value={formData.email}

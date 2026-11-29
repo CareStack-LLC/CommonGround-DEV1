@@ -100,7 +100,7 @@ function Logo({ className = '', onClick }: { className?: string; onClick?: () =>
         <circle cx="256" cy="330" r="38" fill="var(--cg-amber)" />
         <path d="M218 382 Q256 414 294 382" stroke="var(--cg-amber)" strokeWidth="12" strokeLinecap="round" fill="none" />
       </svg>
-      <span className="text-lg text-white" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
+      <span className="text-lg text-white" style={{ fontFamily: 'var(--font-serif)' }}>
         <span className="font-bold">Common</span><span className="font-normal opacity-90">Ground</span>
       </span>
     </div>
@@ -233,7 +233,7 @@ export function Navigation() {
                       <div className="absolute right-0 mt-2 w-72 bg-card rounded-2xl border-2 border-border shadow-xl py-2 z-50 animate-in fade-in zoom-in-95 duration-200">
                         {/* User Info */}
                         <div className="px-5 py-4 border-b border-border">
-                          <p className="font-bold text-foreground text-lg" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
+                          <p className="font-bold text-foreground text-lg" style={{ fontFamily: 'var(--font-serif)' }}>
                             {user?.first_name} {user?.last_name}
                           </p>
                           <p className="text-sm text-muted-foreground font-medium truncate">{user?.email}</p>

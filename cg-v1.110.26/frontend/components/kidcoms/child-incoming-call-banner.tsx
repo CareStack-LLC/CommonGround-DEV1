@@ -120,6 +120,8 @@ export function ChildIncomingCallBanner({
           sessionId: joinData.session_id,
           roomUrl: joinData.room_url,
           token: joinData.token,
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          allowedFeatures: (joinData as any).allowed_features ?? null,
           participantName: joinData.participant_name,
           contactName: incomingCall.caller_name,
           callType: incomingCall.session_type === 'voice_call' ? 'voice' : 'video',

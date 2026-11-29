@@ -719,7 +719,7 @@ function ParentCallContent() {
                   <Phone className="w-6 h-6 text-cg-error" />
                 </div>
                 <div>
-                  <h1 className="text-xl font-semibold text-foreground" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
+                  <h1 className="text-xl font-semibold text-foreground" style={{ fontFamily: 'var(--font-serif)' }}>
                     Call Failed
                   </h1>
                   <p className="text-sm text-muted-foreground font-medium">Unable to connect</p>
@@ -732,7 +732,7 @@ function ParentCallContent() {
                 <div className="w-20 h-20 rounded-2xl bg-gradient-to-br from-cg-error/10 to-cg-error/5 flex items-center justify-center mx-auto mb-6 shadow-md">
                   <AlertTriangle className="h-10 w-10 text-cg-error" />
                 </div>
-                <h2 className="text-2xl font-bold text-foreground mb-3" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
+                <h2 className="text-2xl font-bold text-foreground mb-3" style={{ fontFamily: 'var(--font-serif)' }}>
                   Something Went Wrong
                 </h2>
                 <p className="text-muted-foreground mb-8 max-w-sm mx-auto">{error}</p>
@@ -770,7 +770,7 @@ function ParentCallContent() {
                   <PhoneOff className="w-6 h-6 text-cg-amber" />
                 </div>
                 <div>
-                  <h1 className="text-xl font-semibold text-foreground" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
+                  <h1 className="text-xl font-semibold text-foreground" style={{ fontFamily: 'var(--font-serif)' }}>
                     Call Declined
                   </h1>
                   <p className="text-sm text-muted-foreground font-medium">Not available right now</p>
@@ -783,7 +783,7 @@ function ParentCallContent() {
                 <div className="w-20 h-20 rounded-2xl bg-gradient-to-br from-cg-amber/10 to-cg-amber-dark/5 flex items-center justify-center mx-auto mb-6 shadow-md">
                   <PhoneOff className="h-10 w-10 text-cg-amber" />
                 </div>
-                <h2 className="text-2xl font-bold text-foreground mb-3" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
+                <h2 className="text-2xl font-bold text-foreground mb-3" style={{ fontFamily: 'var(--font-serif)' }}>
                   Call Not Accepted
                 </h2>
                 <p className="text-muted-foreground mb-8 max-w-sm mx-auto">
@@ -831,7 +831,7 @@ function ParentCallContent() {
                   <Clock className="w-6 h-6 text-muted-foreground" />
                 </div>
                 <div>
-                  <h1 className="text-xl font-semibold text-foreground" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
+                  <h1 className="text-xl font-semibold text-foreground" style={{ fontFamily: 'var(--font-serif)' }}>
                     No Answer
                   </h1>
                   <p className="text-sm text-muted-foreground font-medium">Call timed out</p>
@@ -844,7 +844,7 @@ function ParentCallContent() {
                 <div className="w-20 h-20 rounded-2xl bg-gradient-to-br from-slate-500/10 to-slate-600/5 flex items-center justify-center mx-auto mb-6 shadow-md">
                   <Clock className="h-10 w-10 text-muted-foreground" />
                 </div>
-                <h2 className="text-2xl font-bold text-foreground mb-3" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
+                <h2 className="text-2xl font-bold text-foreground mb-3" style={{ fontFamily: 'var(--font-serif)' }}>
                   No Answer
                 </h2>
                 <p className="text-muted-foreground mb-8 max-w-sm mx-auto">
@@ -895,7 +895,7 @@ function ParentCallContent() {
                   )}
                 </div>
                 <div>
-                  <h1 className="text-xl font-semibold text-foreground" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
+                  <h1 className="text-xl font-semibold text-foreground" style={{ fontFamily: 'var(--font-serif)' }}>
                     {callType === 'video' ? 'Video Call' : 'Audio Call'}
                   </h1>
                   <p className="text-sm text-muted-foreground font-medium">Connecting...</p>
@@ -906,7 +906,7 @@ function ParentCallContent() {
             <Card className="border-2 border-border rounded-2xl shadow-lg">
               <CardContent className="pt-12 pb-12 text-center">
                 <div className="w-20 h-20 border-4 border-cg-sage/20 border-t-cg-sage rounded-full animate-spin mx-auto mb-8"></div>
-                <h2 className="text-2xl font-bold text-foreground mb-3" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
+                <h2 className="text-2xl font-bold text-foreground mb-3" style={{ fontFamily: 'var(--font-serif)' }}>
                   {callType === 'audio' ? 'Starting Audio Call...' : 'Starting Video Call...'}
                 </h2>
                 <p className="text-muted-foreground font-medium">Connecting you securely</p>
@@ -931,7 +931,7 @@ function ParentCallContent() {
                 <Shield className="w-6 h-6 text-cg-sage" />
               </div>
               <div>
-                <h1 className="text-xl font-semibold text-foreground" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
+                <h1 className="text-xl font-semibold text-foreground" style={{ fontFamily: 'var(--font-serif)' }}>
                   ARIA Guardian
                 </h1>
                 <p className="text-sm text-muted-foreground font-medium">Initializing protection</p>
@@ -960,7 +960,7 @@ function ParentCallContent() {
                   </div>
                 </div>
 
-                <h2 className="text-xl font-bold text-foreground mb-2" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
+                <h2 className="text-xl font-bold text-foreground mb-2" style={{ fontFamily: 'var(--font-serif)' }}>
                   ARIA Guardian Activating
                 </h2>
                 <p className="text-muted-foreground text-sm mb-6 max-w-xs mx-auto">
@@ -1019,7 +1019,7 @@ function ParentCallContent() {
                 <div className="w-32 h-32 rounded-full bg-gradient-to-br from-cg-sage to-cg-sage/70 flex items-center justify-center mb-4 shadow-2xl">
                   <User className="h-16 w-16 text-white" />
                 </div>
-                <p className="text-white text-xl font-medium" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
+                <p className="text-white text-xl font-medium" style={{ fontFamily: 'var(--font-serif)' }}>
                   {remoteParticipant?.user_name || 'Waiting for other parent...'}
                 </p>
                 {!remoteParticipant && (
@@ -1034,7 +1034,7 @@ function ParentCallContent() {
             <div className="w-36 h-36 rounded-full bg-gradient-to-br from-cg-sage to-cg-sage/70 flex items-center justify-center mb-6 shadow-2xl">
               <Phone className="h-16 w-16 text-white" />
             </div>
-            <h2 className="text-2xl font-semibold text-white mb-2" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
+            <h2 className="text-2xl font-semibold text-white mb-2" style={{ fontFamily: 'var(--font-serif)' }}>
               {remoteParticipant?.user_name || 'Audio Call'}
             </h2>
             <p className="text-muted-foreground">
@@ -1092,7 +1092,7 @@ function ParentCallContent() {
                 )}
               </div>
               <div className="flex-1">
-                <h3 className="font-bold text-lg mb-1" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
+                <h3 className="font-bold text-lg mb-1" style={{ fontFamily: 'var(--font-serif)' }}>
                   {ariaWarning.should_terminate ? 'Severe Violation' :
                    ariaWarning.should_mute ? 'Microphone Muted' : 'ARIA Warning'}
                 </h3>
@@ -1124,7 +1124,7 @@ function ParentCallContent() {
       )}
 
       {/* Call Controls - Bottom Bar */}
-      <div className="bg-gradient-to-t from-slate-900 via-slate-900/98 to-transparent p-4 pb-8 md:p-6">
+      <div className="bg-gradient-to-t from-slate-900 via-slate-900/98 to-transparent p-4 pb-8 md:p-6 surface-dark">
         <div className="max-w-xl mx-auto">
           {/* Call Info */}
           <div className="text-center mb-5">
@@ -1206,7 +1206,7 @@ export default function ParentCallPage() {
         <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-800 via-slate-900 to-slate-950">
           <div className="text-center">
             <div className="w-20 h-20 border-4 border-cg-sage/30 border-t-cg-sage rounded-full animate-spin mx-auto mb-6"></div>
-            <h2 className="text-white text-xl font-semibold mb-2" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>Preparing Call...</h2>
+            <h2 className="text-white text-xl font-semibold mb-2" style={{ fontFamily: 'var(--font-serif)' }}>Preparing Call...</h2>
             <p className="text-muted-foreground text-sm">Setting up secure connection</p>
           </div>
         </div>

@@ -55,7 +55,7 @@ export default function PrivacySecurityGuidePage() {
           </div>
           <h1
             className="text-3xl sm:text-4xl text-foreground mb-4"
-            style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+            style={{ fontFamily: 'var(--font-serif)' }}
           >
             Privacy & Security
           </h1>
@@ -93,7 +93,7 @@ export default function PrivacySecurityGuidePage() {
             <Eye className="w-6 h-6 text-cg-sage flex-shrink-0" />
             <h2
               className="text-2xl text-foreground"
-              style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+              style={{ fontFamily: 'var(--font-serif)' }}
             >
               What your co-parent can see
             </h2>
@@ -132,7 +132,7 @@ export default function PrivacySecurityGuidePage() {
             <EyeOff className="w-6 h-6 text-cg-sage flex-shrink-0" />
             <h2
               className="text-2xl text-foreground"
-              style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+              style={{ fontFamily: 'var(--font-serif)' }}
             >
               What your co-parent cannot see
             </h2>
@@ -143,23 +143,23 @@ export default function PrivacySecurityGuidePage() {
           </p>
           <ul className="space-y-2.5 text-gray-700">
             <li className="flex items-start gap-2.5">
-              <span className="w-1.5 h-1.5 rounded-full bg-foreground mt-2 flex-shrink-0" />
+              <span className="w-1.5 h-1.5 rounded-full bg-foreground mt-2 flex-shrink-0 surface-dark" />
               <span><strong>Your drafts</strong> &mdash; unsent message drafts stay completely private</span>
             </li>
             <li className="flex items-start gap-2.5">
-              <span className="w-1.5 h-1.5 rounded-full bg-foreground mt-2 flex-shrink-0" />
+              <span className="w-1.5 h-1.5 rounded-full bg-foreground mt-2 flex-shrink-0 surface-dark" />
               <span><strong>ARIA suggestions</strong> &mdash; the rewrites ARIA offers you are never shared</span>
             </li>
             <li className="flex items-start gap-2.5">
-              <span className="w-1.5 h-1.5 rounded-full bg-foreground mt-2 flex-shrink-0" />
+              <span className="w-1.5 h-1.5 rounded-full bg-foreground mt-2 flex-shrink-0 surface-dark" />
               <span><strong>Your original message before rewrite</strong> &mdash; only the final, sent version is visible</span>
             </li>
             <li className="flex items-start gap-2.5">
-              <span className="w-1.5 h-1.5 rounded-full bg-foreground mt-2 flex-shrink-0" />
+              <span className="w-1.5 h-1.5 rounded-full bg-foreground mt-2 flex-shrink-0 surface-dark" />
               <span><strong>Private notes</strong> &mdash; personal notes you keep within the app</span>
             </li>
             <li className="flex items-start gap-2.5">
-              <span className="w-1.5 h-1.5 rounded-full bg-foreground mt-2 flex-shrink-0" />
+              <span className="w-1.5 h-1.5 rounded-full bg-foreground mt-2 flex-shrink-0 surface-dark" />
               <span><strong>Your login activity</strong> &mdash; when and where you log in is never disclosed</span>
             </li>
           </ul>
@@ -185,14 +185,13 @@ export default function PrivacySecurityGuidePage() {
             <Lock className="w-6 h-6 text-cg-sage flex-shrink-0" />
             <h2
               className="text-2xl text-foreground"
-              style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+              style={{ fontFamily: 'var(--font-serif)' }}
             >
               How your data is encrypted
             </h2>
           </div>
           <p className="text-gray-600 mb-6 leading-relaxed">
-            CommonGround uses the same encryption standards trusted by major financial
-            institutions to keep your information safe.
+            CommonGround encrypts your information in transit and at rest, and never sells it.
           </p>
           <div className="grid sm:grid-cols-2 gap-4">
             <div className="bg-white rounded-xl border border-gray-100 p-5">
@@ -219,7 +218,7 @@ export default function PrivacySecurityGuidePage() {
             <Brain className="w-6 h-6 text-cg-sage flex-shrink-0" />
             <h2
               className="text-2xl text-foreground"
-              style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+              style={{ fontFamily: 'var(--font-serif)' }}
             >
               ARIA privacy
             </h2>
@@ -263,11 +262,11 @@ export default function PrivacySecurityGuidePage() {
         </section>
 
         {/* Video placeholder */}
-        <div className="bg-gradient-to-br from-foreground to-cg-slate rounded-2xl p-8 text-center text-white mb-14">
+        <div className="bg-gradient-to-br from-foreground to-cg-slate rounded-2xl p-8 text-center text-white mb-14 surface-dark">
           <Play className="w-12 h-12 mx-auto mb-4 opacity-80" />
           <h3
             className="text-xl mb-2"
-            style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+            style={{ fontFamily: 'var(--font-serif)' }}
           >
             Privacy & Security Overview
           </h3>
@@ -280,7 +279,7 @@ export default function PrivacySecurityGuidePage() {
             <Users className="w-6 h-6 text-cg-sage flex-shrink-0" />
             <h2
               className="text-2xl text-foreground"
-              style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+              style={{ fontFamily: 'var(--font-serif)' }}
             >
               Professional access controls
             </h2>
@@ -319,7 +318,7 @@ export default function PrivacySecurityGuidePage() {
             <Download className="w-6 h-6 text-cg-sage flex-shrink-0" />
             <h2
               className="text-2xl text-foreground"
-              style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+              style={{ fontFamily: 'var(--font-serif)' }}
             >
               Data export
             </h2>
@@ -353,7 +352,7 @@ export default function PrivacySecurityGuidePage() {
             <Trash2 className="w-6 h-6 text-cg-sage flex-shrink-0" />
             <h2
               className="text-2xl text-foreground"
-              style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+              style={{ fontFamily: 'var(--font-serif)' }}
             >
               Account deletion
             </h2>
@@ -396,7 +395,7 @@ export default function PrivacySecurityGuidePage() {
             <HeartHandshake className="w-6 h-6 text-cg-sage flex-shrink-0" />
             <h2
               className="text-2xl text-foreground"
-              style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+              style={{ fontFamily: 'var(--font-serif)' }}
             >
               We never sell your data
             </h2>
@@ -415,7 +414,7 @@ export default function PrivacySecurityGuidePage() {
         <section className="border-t border-gray-200 pt-12 mb-14">
           <h2
             className="text-xl text-foreground mb-6"
-            style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+            style={{ fontFamily: 'var(--font-serif)' }}
           >
             Related guides
           </h2>
@@ -445,7 +444,7 @@ export default function PrivacySecurityGuidePage() {
         <section className="bg-white rounded-2xl border border-gray-100 shadow-sm p-8 text-center">
           <h2
             className="text-xl text-foreground mb-2"
-            style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+            style={{ fontFamily: 'var(--font-serif)' }}
           >
             Still need help?
           </h2>

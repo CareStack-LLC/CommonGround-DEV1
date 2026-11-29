@@ -84,7 +84,7 @@ export function ProfessionalInterestForm({
         </div>
         <h3
           className="text-xl font-semibold text-foreground mb-2"
-          style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}
+          style={{ fontFamily: 'var(--font-serif)' }}
         >
           We&apos;ll be in touch!
         </h3>
@@ -102,7 +102,7 @@ export function ProfessionalInterestForm({
       <div className="text-center mb-6">
         <h3
           className="text-xl sm:text-2xl font-semibold text-foreground mb-2"
-          style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}
+          style={{ fontFamily: 'var(--font-serif)' }}
         >
           Request a Demo
         </h3>
@@ -147,25 +147,25 @@ export function ProfessionalInterestForm({
             value={formState.first_name}
             onChange={(e) => setFormState({ ...formState, first_name: e.target.value })}
             placeholder="First name"
-            className="w-full px-4 py-3 rounded-lg border border-gray-200 bg-white text-foreground placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-cg-sage/50 focus:border-transparent"
+            className="w-full px-4 py-3 rounded-lg border border-gray-200 bg-white text-foreground placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-cg-sage focus:border-transparent"
           />
           <input aria-label="Last name"
             type="text"
             value={formState.last_name}
             onChange={(e) => setFormState({ ...formState, last_name: e.target.value })}
             placeholder="Last name"
-            className="w-full px-4 py-3 rounded-lg border border-gray-200 bg-white text-foreground placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-cg-sage/50 focus:border-transparent"
+            className="w-full px-4 py-3 rounded-lg border border-gray-200 bg-white text-foreground placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-cg-sage focus:border-transparent"
           />
         </div>
 
         {/* Email */}
-        <input aria-label="Work email"
+        <input autoComplete="email" aria-label="Work email"
           type="email"
           value={formState.email}
           onChange={(e) => setFormState({ ...formState, email: e.target.value })}
           placeholder="Work email"
           required
-          className="w-full px-4 py-3 rounded-lg border border-gray-200 bg-white text-foreground placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-cg-sage/50 focus:border-transparent"
+          className="w-full px-4 py-3 rounded-lg border border-gray-200 bg-white text-foreground placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-cg-sage focus:border-transparent"
         />
 
         {/* Firm */}
@@ -174,7 +174,7 @@ export function ProfessionalInterestForm({
           value={formState.firm_name}
           onChange={(e) => setFormState({ ...formState, firm_name: e.target.value })}
           placeholder="Firm / Organization (optional)"
-          className="w-full px-4 py-3 rounded-lg border border-gray-200 bg-white text-foreground placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-cg-sage/50 focus:border-transparent"
+          className="w-full px-4 py-3 rounded-lg border border-gray-200 bg-white text-foreground placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-cg-sage focus:border-transparent"
         />
 
         {/* Submit */}

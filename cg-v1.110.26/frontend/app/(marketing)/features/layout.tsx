@@ -11,7 +11,7 @@ export const metadata: Metadata = {
     type: 'website',
     title: 'Features | CommonGround AI co-parenting platform',
     description:
-      'AI messaging, automated schedules, child video calls, GPS-verified exchanges, and court-ready evidence.',
+      'AI messaging, automated schedules, child video calls, GPS check-in at handoffs, and court-ready evidence.',
     url: 'https://www.find-commonground.com/features',
     siteName: 'CommonGround',
   },

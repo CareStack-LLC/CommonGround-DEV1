@@ -50,7 +50,7 @@ function WelcomeDisclaimer({ onAccept }: { onAccept: () => void }) {
           <div className="w-16 h-16 bg-white/20 rounded-2xl flex items-center justify-center mx-auto mb-4">
             <Shield className="w-8 h-8 text-white" />
           </div>
-          <h2 className="text-2xl font-bold text-white" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
+          <h2 className="text-2xl font-bold text-white" style={{ fontFamily: 'var(--font-serif)' }}>
             Before You Begin
           </h2>
           <p className="text-white/80 mt-1 text-sm font-medium">
@@ -312,7 +312,7 @@ function EmptyChatState({ onCompose }: { onCompose: () => void }) {
       <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-gradient-to-br from-[var(--portal-primary)]/10 to-[var(--portal-primary)]/5 flex items-center justify-center mb-4 sm:mb-6 shadow-lg">
         <Shield className="h-8 w-8 sm:h-10 sm:w-10 text-[var(--portal-primary)]" />
       </div>
-      <h3 className="text-lg sm:text-xl font-bold text-foreground mb-2" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
+      <h3 className="text-lg sm:text-xl font-bold text-foreground mb-2" style={{ fontFamily: 'var(--font-serif)' }}>
         Messages
       </h3>
       <p className="text-sm sm:text-base text-muted-foreground font-medium max-w-sm mb-4 sm:mb-6">
@@ -376,7 +376,7 @@ function ChatHeader({
             </div>
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2">
-                <h2 className="text-base sm:text-lg font-bold text-foreground truncate" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>{familyFileName}</h2>
+                <h2 className="text-base sm:text-lg font-bold text-foreground truncate" style={{ fontFamily: 'var(--font-serif)' }}>{familyFileName}</h2>
                 {isCoParentOnline && (
                   <span className="text-xs text-cg-sage-dark font-medium hidden sm:inline">Online</span>
                 )}
@@ -472,7 +472,7 @@ function ConversationSelector({
         <div className="w-16 h-16 rounded-full bg-[var(--portal-primary)]/10 flex items-center justify-center mx-auto mb-4">
           <Users className="h-8 w-8 text-[var(--portal-primary)]" />
         </div>
-        <h3 className="font-semibold text-foreground mb-2" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>No Family Files</h3>
+        <h3 className="font-semibold text-foreground mb-2" style={{ fontFamily: 'var(--font-serif)' }}>No Family Files</h3>
         <p className="text-sm text-muted-foreground mb-4">
           Create a family file to start messaging
         </p>
@@ -995,7 +995,7 @@ function MessagesContent() {
                     <MessageSquare className="h-5 w-5 text-[var(--portal-primary)]" />
                   </div>
                   <div>
-                    <h1 className="text-xl font-bold text-foreground" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
+                    <h1 className="text-xl font-bold text-foreground" style={{ fontFamily: 'var(--font-serif)' }}>
                       Comms
                     </h1>
                     <p className="text-xs text-muted-foreground font-medium">Messages</p>
@@ -1030,7 +1030,7 @@ function MessagesContent() {
                 <div className="w-24 h-24 rounded-full bg-[var(--portal-primary)]/10 flex items-center justify-center mb-6">
                   <Shield className="h-12 w-12 text-[var(--portal-primary)]" />
                 </div>
-                <h2 className="text-2xl font-semibold text-foreground mb-3" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
+                <h2 className="text-2xl font-semibold text-foreground mb-3" style={{ fontFamily: 'var(--font-serif)' }}>
                   Welcome to Messages
                 </h2>
                 <p className="text-muted-foreground max-w-md mb-2">

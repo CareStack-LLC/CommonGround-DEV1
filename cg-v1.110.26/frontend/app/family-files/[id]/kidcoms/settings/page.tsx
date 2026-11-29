@@ -31,6 +31,7 @@ import {
   CGButton,
 } from '@/components/cg';
 import { Sparkles } from 'lucide-react';
+import { KidSpaceMediaControls } from '@/components/kidcoms/kidspace-media-controls';
 
 export default function KidComsSettingsPage() {
   const params = useParams();
@@ -149,14 +150,14 @@ export default function KidComsSettingsPage() {
         <PageContainer background="transparent">
           {/* Page Header */}
           <div className="flex items-start gap-4 mb-8">
-            <button aria-label="Previous"
+            <button aria-label="Back"
               onClick={() => router.push(`/family-files/${familyFileId}/kidcoms`)}
               className="w-10 h-10 rounded-lg hover:bg-muted flex items-center justify-center transition-colors mt-1"
             >
               <ChevronLeft className="h-5 w-5 text-muted-foreground" />
             </button>
             <div className="flex-1">
-              <h1 className="text-3xl font-bold text-foreground flex items-center gap-3" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
+              <h1 className="text-3xl font-bold text-foreground flex items-center gap-3" style={{ fontFamily: 'var(--font-serif)' }}>
                 <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-cg-sage/10 to-cg-slate/5 flex items-center justify-center shadow-md">
                   <Settings className="h-6 w-6 text-cg-sage" />
                 </div>
@@ -184,7 +185,7 @@ export default function KidComsSettingsPage() {
           </div>
 
           {error && (
-            <div className="mb-6 bg-cg-error-subtle dark:bg-cg-error-deep/30 border-2 border-cg-error-subtle dark:border-cg-error-dark/50 rounded-2xl p-4">
+            <div role="alert" className="mb-6 bg-cg-error-subtle dark:bg-cg-error-deep/30 border-2 border-cg-error-subtle dark:border-cg-error-dark/50 rounded-2xl p-4">
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 rounded-lg bg-cg-error-subtle dark:bg-cg-error-deep/50 flex items-center justify-center flex-shrink-0">
                   <XCircle className="h-5 w-5 text-cg-error dark:text-cg-error-light" />
@@ -209,7 +210,7 @@ export default function KidComsSettingsPage() {
 
           {/* Circle Approval */}
           <div className="bg-card border-2 border-border rounded-2xl shadow-lg p-6">
-            <h2 className="text-lg font-bold text-foreground mb-2 flex items-center gap-2" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
+            <h2 className="text-lg font-bold text-foreground mb-2 flex items-center gap-2" style={{ fontFamily: 'var(--font-serif)' }}>
               <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-cg-slate/10 to-cg-slate/5 flex items-center justify-center">
                 <Users className="h-4 w-4 text-cg-slate" />
               </div>
@@ -252,7 +253,7 @@ export default function KidComsSettingsPage() {
 
           {/* Features */}
           <div className="bg-card border-2 border-border rounded-2xl shadow-lg p-6">
-            <h2 className="text-lg font-bold text-foreground mb-2 flex items-center gap-2" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
+            <h2 className="text-lg font-bold text-foreground mb-2 flex items-center gap-2" style={{ fontFamily: 'var(--font-serif)' }}>
               <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-cg-sage/10 to-cg-slate/5 flex items-center justify-center">
                 <Video className="h-4 w-4 text-cg-sage" />
               </div>
@@ -294,7 +295,7 @@ export default function KidComsSettingsPage() {
 
           {/* Session Limits */}
           <div className="bg-card border-2 border-border rounded-2xl shadow-lg p-6">
-            <h2 className="text-lg font-bold text-foreground mb-2 flex items-center gap-2" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
+            <h2 className="text-lg font-bold text-foreground mb-2 flex items-center gap-2" style={{ fontFamily: 'var(--font-serif)' }}>
               <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-cg-amber/10 to-cg-amber-dark/5 flex items-center justify-center">
                 <Clock className="h-4 w-4 text-cg-amber-dark" />
               </div>
@@ -307,7 +308,7 @@ export default function KidComsSettingsPage() {
                   <label className="block text-sm font-medium text-foreground mb-2">
                     Max Duration (minutes)
                   </label>
-                  <input
+                  <input aria-label="Max Duration (minutes)"
                     type="number"
                     value={settings.max_session_duration_minutes}
                     onChange={(e) => setSettings({ ...settings, max_session_duration_minutes: parseInt(e.target.value) || 60 })}
@@ -321,7 +322,7 @@ export default function KidComsSettingsPage() {
                   <label className="block text-sm font-medium text-foreground mb-2">
                     Max Daily Sessions
                   </label>
-                  <input
+                  <input aria-label="Max Daily Sessions"
                     type="number"
                     value={settings.max_daily_sessions}
                     onChange={(e) => setSettings({ ...settings, max_daily_sessions: parseInt(e.target.value) || 5 })}
@@ -335,7 +336,7 @@ export default function KidComsSettingsPage() {
                   <label className="block text-sm font-medium text-foreground mb-2">
                     Max Participants
                   </label>
-                  <input
+                  <input aria-label="Max Participants"
                     type="number"
                     value={settings.max_participants_per_session}
                     onChange={(e) => setSettings({ ...settings, max_participants_per_session: parseInt(e.target.value) || 4 })}
@@ -351,7 +352,7 @@ export default function KidComsSettingsPage() {
 
           {/* Parental Controls */}
           <div className="bg-card border-2 border-border rounded-2xl shadow-lg p-6">
-            <h2 className="text-lg font-bold text-foreground mb-2 flex items-center gap-2" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
+            <h2 className="text-lg font-bold text-foreground mb-2 flex items-center gap-2" style={{ fontFamily: 'var(--font-serif)' }}>
               <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-cg-sage/10 to-cg-sage-dark/5 flex items-center justify-center">
                 <Shield className="h-4 w-4 text-cg-sage-dark" />
               </div>
@@ -401,7 +402,7 @@ export default function KidComsSettingsPage() {
 
           {/* Notifications */}
           <div className="bg-card border-2 border-border rounded-2xl shadow-lg p-6">
-            <h2 className="text-lg font-bold text-foreground mb-2 flex items-center gap-2" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
+            <h2 className="text-lg font-bold text-foreground mb-2 flex items-center gap-2" style={{ fontFamily: 'var(--font-serif)' }}>
               <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-teal-500/10 to-teal-600/5 flex items-center justify-center">
                 <Bell className="h-4 w-4 text-teal-600" />
               </div>
@@ -449,6 +450,11 @@ export default function KidComsSettingsPage() {
             </div>
           </div>
           </div>
+          {familyFileId && (
+            <div className="mt-8">
+              <KidSpaceMediaControls familyFileId={familyFileId} />
+            </div>
+          )}
         </PageContainer>
       </div>
     </ProtectedRoute>

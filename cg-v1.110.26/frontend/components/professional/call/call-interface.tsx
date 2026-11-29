@@ -139,7 +139,7 @@ export function CallInterface({ familyFileId, token, onEndCall }: CallInterfaceP
 
                 {/* Video Grid Simulation */}
                 <div className="flex-1 grid grid-cols-2 gap-4">
-                    <div className="bg-slate-900 rounded-2xl relative overflow-hidden flex items-center justify-center border-2 border-slate-800">
+                    <div className="bg-slate-900 rounded-2xl relative overflow-hidden flex items-center justify-center border-2 border-slate-800 surface-dark">
                         <div className="absolute top-4 left-4 flex items-center gap-2">
                             <Badge className="bg-black/40 backdrop-blur-md border-none text-white font-medium">Parent A (Petitioner)</Badge>
                             <div className="h-2 w-2 rounded-full bg-cg-sage" />
@@ -149,7 +149,7 @@ export function CallInterface({ familyFileId, token, onEndCall }: CallInterfaceP
                             <Button aria-label="Toggle microphone" size="icon" variant="ghost" className="h-8 w-8 bg-black/40 text-white hover:bg-black/60 rounded-full"><Mic className="h-4 w-4" /></Button>
                         </div>
                     </div>
-                    <div className="bg-slate-900 rounded-2xl relative overflow-hidden flex items-center justify-center border-2 border-slate-800">
+                    <div className="bg-slate-900 rounded-2xl relative overflow-hidden flex items-center justify-center border-2 border-slate-800 surface-dark">
                         <div className="absolute top-4 left-4 flex items-center gap-2">
                             <Badge className="bg-black/40 backdrop-blur-md border-none text-white font-medium">Parent B (Respondent)</Badge>
                             <div className="h-2 w-2 rounded-full bg-cg-sage" />
@@ -230,7 +230,7 @@ export function CallInterface({ familyFileId, token, onEndCall }: CallInterfaceP
                             </Button>
                         </div>
 
-                        <div className="p-3 rounded-xl bg-slate-900 text-white space-y-2">
+                        <div className="p-3 rounded-xl bg-slate-900 text-white space-y-2 surface-dark">
                             <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Active Insight</p>
                             <p className="text-xs italic leading-tight">
                                 "Conflict detected regarding exchange location. Referring to Agreement 004-A-1."

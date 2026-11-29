@@ -187,7 +187,7 @@ export default function ParentChoresPage() {
             <div className="flex-1">
               <h1
                 className="text-3xl font-bold text-foreground flex items-center gap-3"
-                style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}
+                style={{ fontFamily: 'var(--font-serif)' }}
               >
                 <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-cg-sage/10 to-cg-slate/5 flex items-center justify-center shadow-md">
                   <ClipboardList className="h-6 w-6 text-cg-sage" />
@@ -216,7 +216,7 @@ export default function ParentChoresPage() {
           </div>
 
           {error && (
-            <div className="mb-6 bg-cg-error-subtle border-2 border-cg-error-subtle rounded-2xl p-4">
+            <div role="alert" className="mb-6 bg-cg-error-subtle border-2 border-cg-error-subtle rounded-2xl p-4">
               <div className="flex items-center gap-3">
                 <XCircle className="h-5 w-5 text-cg-error" />
                 <p className="text-cg-error-dark font-medium">{error}</p>
@@ -250,7 +250,7 @@ export default function ParentChoresPage() {
               <section className="bg-card border-2 border-border rounded-2xl shadow-lg p-6">
                 <h2
                   className="text-lg font-bold text-foreground mb-4 flex items-center gap-2"
-                  style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}
+                  style={{ fontFamily: 'var(--font-serif)' }}
                 >
                   <CheckCircle2 className="h-5 w-5 text-cg-amber-dark" />
                   Needs your review
@@ -309,7 +309,7 @@ export default function ParentChoresPage() {
                                       title: chore.title,
                                     })
                                   }
-                                  className="relative group rounded-lg overflow-hidden border-2 border-cg-amber-subtle flex-shrink-0 focus:outline-none focus:ring-2 focus:ring-cg-sage/40"
+                                  className="relative group rounded-lg overflow-hidden border-2 border-cg-amber-subtle flex-shrink-0 focus:outline-none focus:ring-2 focus:ring-cg-sage"
                                   aria-label="View full photo"
                                 >
                                   {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -338,7 +338,7 @@ export default function ParentChoresPage() {
                                 onChange={(e) => setRejectReason(e.target.value)}
                                 rows={2}
                                 placeholder="What still needs doing? (optional)"
-                                className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-cg-sage/40"
+                                className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-cg-sage"
                               />
                               <div className="flex gap-2">
                                 <button
@@ -397,7 +397,7 @@ export default function ParentChoresPage() {
               <section className="bg-card border-2 border-border rounded-2xl shadow-lg p-6">
                 <h2
                   className="text-lg font-bold text-foreground mb-4 flex items-center gap-2"
-                  style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}
+                  style={{ fontFamily: 'var(--font-serif)' }}
                 >
                   <Clock className="h-5 w-5 text-muted-foreground" />
                   Active chores
@@ -434,7 +434,7 @@ export default function ParentChoresPage() {
               <section className="bg-card border-2 border-border rounded-2xl shadow-lg p-6 lg:col-span-2">
                 <h2
                   className="text-lg font-bold text-foreground mb-4"
-                  style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}
+                  style={{ fontFamily: 'var(--font-serif)' }}
                 >
                   History
                 </h2>
@@ -593,14 +593,14 @@ function ChoreRow({
         <input
           value={title}
           onChange={(e) => setTitle(e.target.value)}
-          className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-cg-sage/40"
+          className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-cg-sage"
         />
         <textarea
           value={description}
           onChange={(e) => setDescription(e.target.value)}
           rows={2}
           placeholder="Description (optional)"
-          className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-cg-sage/40"
+          className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-cg-sage"
         />
         <input
           type="number"
@@ -609,7 +609,7 @@ function ChoreRow({
           value={reward}
           onChange={(e) => setReward(e.target.value)}
           placeholder="Reward (optional)"
-          className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-cg-sage/40"
+          className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-cg-sage"
         />
         {err && <p className="text-xs text-cg-error">{err}</p>}
         <div className="flex gap-2">
@@ -752,7 +752,7 @@ function CreateChoreModal({
         <div className="flex items-center justify-between p-5 border-b border-border">
           <h2
             className="text-xl font-bold text-foreground"
-            style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}
+            style={{ fontFamily: 'var(--font-serif)' }}
           >
             New chore
           </h2>
@@ -770,10 +770,10 @@ function CreateChoreModal({
             <label className="text-sm font-semibold text-foreground block mb-1">
               Child
             </label>
-            <select
+            <select aria-label="Child"
               value={childId}
               onChange={(e) => setChildId(e.target.value)}
-              className="w-full rounded-lg border border-border bg-background px-3 py-2 focus:outline-none focus:ring-2 focus:ring-cg-sage/40"
+              className="w-full rounded-lg border border-border bg-background px-3 py-2 focus:outline-none focus:ring-2 focus:ring-cg-sage"
             >
               {children.map((c) => (
                 <option key={c.id} value={c.id}>
@@ -787,11 +787,11 @@ function CreateChoreModal({
             <label className="text-sm font-semibold text-foreground block mb-1">
               Title
             </label>
-            <input
+            <input aria-label="Title"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="e.g. Take out the trash"
-              className="w-full rounded-lg border border-border bg-background px-3 py-2 focus:outline-none focus:ring-2 focus:ring-cg-sage/40"
+              className="w-full rounded-lg border border-border bg-background px-3 py-2 focus:outline-none focus:ring-2 focus:ring-cg-sage"
             />
           </div>
 
@@ -799,12 +799,12 @@ function CreateChoreModal({
             <label className="text-sm font-semibold text-foreground block mb-1">
               Description (optional)
             </label>
-            <textarea
+            <textarea aria-label="Description (optional)"
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               rows={3}
               placeholder="Any details or instructions"
-              className="w-full rounded-lg border border-border bg-background px-3 py-2 focus:outline-none focus:ring-2 focus:ring-cg-sage/40"
+              className="w-full rounded-lg border border-border bg-background px-3 py-2 focus:outline-none focus:ring-2 focus:ring-cg-sage"
             />
           </div>
 
@@ -813,31 +813,31 @@ function CreateChoreModal({
               <label className="text-sm font-semibold text-foreground block mb-1">
                 Reward (optional)
               </label>
-              <input
+              <input aria-label="Reward (optional)"
                 type="number"
                 step="0.01"
                 min="0"
                 value={reward}
                 onChange={(e) => setReward(e.target.value)}
                 placeholder="0.00"
-                className="w-full rounded-lg border border-border bg-background px-3 py-2 focus:outline-none focus:ring-2 focus:ring-cg-sage/40"
+                className="w-full rounded-lg border border-border bg-background px-3 py-2 focus:outline-none focus:ring-2 focus:ring-cg-sage"
               />
             </div>
             <div>
               <label className="text-sm font-semibold text-foreground block mb-1">
                 Due (optional)
               </label>
-              <input
+              <input aria-label="Due (optional)"
                 type="datetime-local"
                 value={dueAt}
                 onChange={(e) => setDueAt(e.target.value)}
-                className="w-full rounded-lg border border-border bg-background px-3 py-2 focus:outline-none focus:ring-2 focus:ring-cg-sage/40"
+                className="w-full rounded-lg border border-border bg-background px-3 py-2 focus:outline-none focus:ring-2 focus:ring-cg-sage"
               />
             </div>
           </div>
 
           {err && (
-            <div className="bg-cg-error-subtle border border-cg-error-subtle text-cg-error-dark rounded-lg px-3 py-2 text-sm">
+            <div role="alert" className="bg-cg-error-subtle border border-cg-error-subtle text-cg-error-dark rounded-lg px-3 py-2 text-sm">
               {err}
             </div>
           )}

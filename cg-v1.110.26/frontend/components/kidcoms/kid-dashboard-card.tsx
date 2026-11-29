@@ -152,13 +152,13 @@ export function KidDashboardCard({
       </div>
 
       {/* Title - using Space Grotesk font */}
-      <h3 className="text-base md:text-lg font-bold text-foreground text-center leading-tight mb-1 tracking-tight" style={{ fontFamily: 'Space Grotesk, DM Sans, sans-serif' }}>
+      <h3 className="text-base md:text-lg font-bold text-foreground text-center leading-tight mb-1 tracking-tight" style={{ fontFamily: 'var(--font-kid-heading)' }}>
         {title}
       </h3>
 
       {/* Subtitle - using Inter font */}
       {subtitle && (
-        <p className="text-sm text-muted-foreground font-medium text-center" style={{ fontFamily: 'Inter, DM Sans, sans-serif' }}>
+        <p className="text-sm text-muted-foreground font-medium text-center" style={{ fontFamily: 'var(--font-kid-body)' }}>
           {subtitle}
         </p>
       )}

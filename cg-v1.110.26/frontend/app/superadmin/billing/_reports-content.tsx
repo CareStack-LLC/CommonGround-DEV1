@@ -364,7 +364,7 @@ export default function ReportsContent() {
                 </div>
                 <div className="flex-1">
                   <label className="text-xs text-muted-foreground uppercase tracking-wider font-medium block mb-2">Notes (optional)</label>
-                  <input
+                  <input aria-label="Notes (optional)"
                     type="text"
                     value={notes}
                     onChange={(e) => setNotes(e.target.value)}

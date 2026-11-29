@@ -858,7 +858,7 @@ function ReportGenerationSection({
               Export Format
             </label>
             <Select value={exportFormat} onValueChange={setExportFormat}>
-              <SelectTrigger className="w-[140px] bg-white">
+              <SelectTrigger aria-label="Export Format" className="w-[140px] bg-white">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>

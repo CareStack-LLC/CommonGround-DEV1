@@ -38,7 +38,7 @@ const BG_STYLES: Record<
       'border-2 border-white/40 text-white hover:border-white hover:bg-white/10',
   },
   gold: {
-    section: 'bg-cg-amber',
+    section: 'bg-cg-amber-bright', // bright gold behind DARK text (5.9:1)
     headline: 'text-foreground',
     subheadline: 'text-foreground/80',
     primary:
@@ -51,7 +51,7 @@ const BG_STYLES: Record<
     headline: 'text-white',
     subheadline: 'text-white/85',
     primary:
-      'bg-cg-amber text-foreground hover:bg-cg-amber-dark',
+      'bg-cg-amber-bright text-foreground hover:brightness-95',
     secondary:
       'border-2 border-white/40 text-white hover:border-white hover:bg-white/10',
   },

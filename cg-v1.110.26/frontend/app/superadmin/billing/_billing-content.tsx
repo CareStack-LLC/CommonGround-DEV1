@@ -301,7 +301,7 @@ export default function BillingContent() {
                             <span className="text-sm font-bold text-white tabular-nums w-20 text-right">{fmtExact(info.mrr)}</span>
                           </div>
                         </div>
-                        <div className="h-2.5 bg-[#0D1F2D] rounded-full overflow-hidden">
+                        <div className="h-2.5 bg-[#0D1F2D] rounded-full overflow-hidden surface-dark">
                           <div
                             className="h-full rounded-full transition-all duration-700 ease-out"
                             style={{ width: `${Math.max(pct, 3)}%`, backgroundColor: TIER_COLORS[tier] || 'var(--cg-sage)', opacity: 0.85 }}

@@ -334,7 +334,7 @@ export default function BugHuntDetailPage() {
         </div>
       )}
       {error && (
-        <div className="bg-red-500/10 border border-red-500/20 rounded-lg p-3 text-red-400 text-sm">
+        <div role="alert" className="bg-red-500/10 border border-red-500/20 rounded-lg p-3 text-red-400 text-sm">
           {error}
           <button onClick={() => setError(null)} className="ml-2 underline">dismiss</button>
         </div>
@@ -651,9 +651,9 @@ export default function BugHuntDetailPage() {
                         ) : assigningFamily === f.id ? (
                           <div className="space-y-1">
                             <input type="text" placeholder="Name" value={assignForm.tester_name} onChange={e => setAssignForm({...assignForm, tester_name: e.target.value})}
-                              className="w-full px-2 py-1 bg-cg-slate-deep border border-cg-slate/30 rounded text-xs text-white placeholder-cg-slate-strong" />
-                            <input type="email" placeholder="Email" value={assignForm.tester_email} onChange={e => setAssignForm({...assignForm, tester_email: e.target.value})}
-                              className="w-full px-2 py-1 bg-cg-slate-deep border border-cg-slate/30 rounded text-xs text-white placeholder-cg-slate-strong" />
+                              className="w-full px-2 py-1 bg-cg-slate-deep border border-cg-slate/30 rounded text-xs text-white placeholder-cg-slate-strong surface-dark" />
+                            <input autoComplete="email" type="email" placeholder="Email" value={assignForm.tester_email} onChange={e => setAssignForm({...assignForm, tester_email: e.target.value})}
+                              className="w-full px-2 py-1 bg-cg-slate-deep border border-cg-slate/30 rounded text-xs text-white placeholder-cg-slate-strong surface-dark" />
                             <div className="flex gap-1">
                               <button onClick={() => handleAssignTester(f.id)} className="px-2 py-0.5 bg-cg-sage text-white rounded text-[10px]">Assign</button>
                               <button onClick={() => { setAssigningFamily(null); setAssignForm({ tester_name: '', tester_email: '' }); }} className="px-2 py-0.5 text-muted-foreground text-[10px]">Cancel</button>
@@ -802,7 +802,7 @@ export default function BugHuntDetailPage() {
               onChange={e => setNewCheckItem(e.target.value)}
               onKeyDown={e => e.key === 'Enter' && handleAddCheckItem()}
               placeholder="Add checklist item..."
-              className="flex-1 px-3 py-2 bg-foreground border border-cg-slate/30 rounded-lg text-white placeholder-cg-slate-strong focus:outline-none focus:border-cg-sage/50 text-sm"
+              className="flex-1 px-3 py-2 bg-foreground border border-cg-slate/30 rounded-lg text-white placeholder-cg-slate-strong focus:outline-none focus:border-cg-sage/50 text-sm surface-dark"
             />
             <button aria-label="Add"
               onClick={handleAddCheckItem}
@@ -836,20 +836,20 @@ export default function BugHuntDetailPage() {
                 value={bugForm.title}
                 onChange={e => setBugForm({ ...bugForm, title: e.target.value })}
                 placeholder="Bug title"
-                className="w-full px-3 py-2 bg-cg-slate-deep border border-cg-slate/30 rounded-lg text-white placeholder-cg-slate-strong focus:outline-none focus:border-cg-sage/50 text-sm"
+                className="w-full px-3 py-2 bg-cg-slate-deep border border-cg-slate/30 rounded-lg text-white placeholder-cg-slate-strong focus:outline-none focus:border-cg-sage/50 text-sm surface-dark"
               />
               <textarea
                 value={bugForm.description}
                 onChange={e => setBugForm({ ...bugForm, description: e.target.value })}
                 placeholder="Description"
                 rows={3}
-                className="w-full px-3 py-2 bg-cg-slate-deep border border-cg-slate/30 rounded-lg text-white placeholder-cg-slate-strong focus:outline-none focus:border-cg-sage/50 text-sm resize-none"
+                className="w-full px-3 py-2 bg-cg-slate-deep border border-cg-slate/30 rounded-lg text-white placeholder-cg-slate-strong focus:outline-none focus:border-cg-sage/50 text-sm resize-none surface-dark"
               />
               <div className="flex gap-3">
                 <select
                   value={bugForm.severity}
                   onChange={e => setBugForm({ ...bugForm, severity: e.target.value })}
-                  className="px-3 py-2 bg-cg-slate-deep border border-cg-slate/30 rounded-lg text-white text-sm"
+                  className="px-3 py-2 bg-cg-slate-deep border border-cg-slate/30 rounded-lg text-white text-sm surface-dark"
                 >
                   <option value="critical">Critical</option>
                   <option value="high">High</option>
@@ -860,7 +860,7 @@ export default function BugHuntDetailPage() {
                   <select
                     value={bugForm.family_id}
                     onChange={e => setBugForm({ ...bugForm, family_id: e.target.value })}
-                    className="px-3 py-2 bg-cg-slate-deep border border-cg-slate/30 rounded-lg text-white text-sm"
+                    className="px-3 py-2 bg-cg-slate-deep border border-cg-slate/30 rounded-lg text-white text-sm surface-dark"
                   >
                     <option value="">No family</option>
                     {families.map(f => (
@@ -874,7 +874,7 @@ export default function BugHuntDetailPage() {
                 onChange={e => setBugForm({ ...bugForm, steps_to_reproduce: e.target.value })}
                 placeholder="Steps to reproduce (optional)"
                 rows={2}
-                className="w-full px-3 py-2 bg-cg-slate-deep border border-cg-slate/30 rounded-lg text-white placeholder-cg-slate-strong focus:outline-none focus:border-cg-sage/50 text-sm resize-none font-mono"
+                className="w-full px-3 py-2 bg-cg-slate-deep border border-cg-slate/30 rounded-lg text-white placeholder-cg-slate-strong focus:outline-none focus:border-cg-sage/50 text-sm resize-none font-mono surface-dark"
               />
               <div className="flex gap-2">
                 <button onClick={handleSubmitBug} className="px-4 py-2 bg-cg-sage text-white rounded-lg hover:bg-cg-sage/80 text-sm font-medium">Submit Bug</button>
@@ -940,7 +940,7 @@ export default function BugHuntDetailPage() {
                                 <img
                                   src={url}
                                   alt={`Screenshot ${idx + 1} for ${bug.title}`}
-                                  className="w-40 h-28 object-cover bg-[#0D1F2D]"
+                                  className="w-40 h-28 object-cover bg-[#0D1F2D] surface-dark"
                                   loading="lazy"
                                 />
                               </a>
@@ -987,7 +987,7 @@ export default function BugHuntDetailPage() {
                 <select
                   value={feedbackForm.category}
                   onChange={e => setFeedbackForm({ ...feedbackForm, category: e.target.value })}
-                  className="px-3 py-2 bg-cg-slate-deep border border-cg-slate/30 rounded-lg text-white text-sm"
+                  className="px-3 py-2 bg-cg-slate-deep border border-cg-slate/30 rounded-lg text-white text-sm surface-dark"
                 >
                   <option value="ux">UX</option>
                   <option value="performance">Performance</option>
@@ -1012,7 +1012,7 @@ export default function BugHuntDetailPage() {
                 onChange={e => setFeedbackForm({ ...feedbackForm, content: e.target.value })}
                 placeholder="Feedback details..."
                 rows={3}
-                className="w-full px-3 py-2 bg-cg-slate-deep border border-cg-slate/30 rounded-lg text-white placeholder-cg-slate-strong focus:outline-none focus:border-cg-sage/50 text-sm resize-none"
+                className="w-full px-3 py-2 bg-cg-slate-deep border border-cg-slate/30 rounded-lg text-white placeholder-cg-slate-strong focus:outline-none focus:border-cg-sage/50 text-sm resize-none surface-dark"
               />
               <div className="flex gap-2">
                 <button onClick={handleSubmitFeedback} className="px-4 py-2 bg-cg-sage text-white rounded-lg hover:bg-cg-sage/80 text-sm font-medium">Submit</button>
@@ -1065,7 +1065,7 @@ export default function BugHuntDetailPage() {
                 <select
                   value={noteForm.note_type}
                   onChange={e => setNoteForm({ ...noteForm, note_type: e.target.value })}
-                  className="px-3 py-2 bg-cg-slate-deep border border-cg-slate/30 rounded-lg text-white text-sm"
+                  className="px-3 py-2 bg-cg-slate-deep border border-cg-slate/30 rounded-lg text-white text-sm surface-dark"
                 >
                   <option value="observation">Observation</option>
                   <option value="blocker">Blocker</option>
@@ -1076,7 +1076,7 @@ export default function BugHuntDetailPage() {
                   <select
                     value={noteForm.family_id}
                     onChange={e => setNoteForm({ ...noteForm, family_id: e.target.value })}
-                    className="px-3 py-2 bg-cg-slate-deep border border-cg-slate/30 rounded-lg text-white text-sm"
+                    className="px-3 py-2 bg-cg-slate-deep border border-cg-slate/30 rounded-lg text-white text-sm surface-dark"
                   >
                     <option value="">Cohort-level</option>
                     {families.map(f => (
@@ -1090,7 +1090,7 @@ export default function BugHuntDetailPage() {
                 onChange={e => setNoteForm({ ...noteForm, content: e.target.value })}
                 placeholder="Your observation or note..."
                 rows={3}
-                className="w-full px-3 py-2 bg-cg-slate-deep border border-cg-slate/30 rounded-lg text-white placeholder-cg-slate-strong focus:outline-none focus:border-cg-sage/50 text-sm resize-none"
+                className="w-full px-3 py-2 bg-cg-slate-deep border border-cg-slate/30 rounded-lg text-white placeholder-cg-slate-strong focus:outline-none focus:border-cg-sage/50 text-sm resize-none surface-dark"
               />
               <div className="flex gap-2">
                 <button onClick={handleSubmitNote} className="px-4 py-2 bg-cg-sage text-white rounded-lg hover:bg-cg-sage/80 text-sm font-medium">Add Note</button>

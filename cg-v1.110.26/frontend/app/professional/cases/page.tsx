@@ -239,17 +239,16 @@ export default function CasesListPage() {
   };
 
   return (
-    <div className="min-h-screen" style={{ fontFamily: 'system-ui, -apple-system, sans-serif' }}>
+    <div className="min-h-screen" style={{ fontFamily: 'var(--font-sans)' }}>
       <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Crimson+Pro:wght@400;600;700&family=Outfit:wght@300;400;500;600;700&display=swap');
 
         .cases-wrapper {
           background: linear-gradient(135deg, var(--background) 0%, var(--cg-sage-subtle) 100%);
           min-height: 100vh;
         }
 
-        .serif { font-family: 'Crimson Pro', Georgia, serif; }
-        .sans { font-family: 'Outfit', system-ui, sans-serif; }
+        .serif { font-family: var(--font-serif); }
+        .sans { font-family: var(--font-sans); }
       `}</style>
 
       <div className="cases-wrapper">
@@ -296,7 +295,7 @@ export default function CasesListPage() {
                     placeholder="Search by file number, name, or firm..."
                     value={searchQuery}
                     onChange={(e) => { setSearchQuery(e.target.value); setPage(1); }}
-                    className="pl-10 border-slate-200 focus:border-cg-sage focus:ring-cg-sage/20"
+                    className="pl-10 border-slate-200 focus:border-cg-sage focus:ring-cg-sage"
                   />
                 </div>
                 <Select value={statusFilter} onValueChange={(v) => { setStatusFilter(v); setPage(1); }}>
@@ -530,7 +529,7 @@ function CaseRow({
       )}
 
       <Link href={`/professional/cases/${caseItem.family_file_id}`} className="flex-1 min-w-0 flex items-center gap-4">
-        <div className="p-3 bg-gradient-to-br from-foreground to-cg-slate text-background rounded-sm shadow-md border border-foreground/40 shrink-0">
+        <div className="p-3 bg-gradient-to-br from-foreground to-cg-slate text-background rounded-sm shadow-md border border-foreground/40 shrink-0 surface-dark">
           <Scale className="h-5 w-5" strokeWidth={1.5} />
         </div>
         <div className="flex-1 min-w-0">

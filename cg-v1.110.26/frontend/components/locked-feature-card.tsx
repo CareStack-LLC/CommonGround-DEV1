@@ -106,7 +106,7 @@ export function LockedFeatureCard({
             </div>
             <h3
               className="text-lg font-bold text-slate-500"
-              style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}
+              style={{ fontFamily: 'var(--font-serif)' }}
             >
               {displayTitle}
             </h3>

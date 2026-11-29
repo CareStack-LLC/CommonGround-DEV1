@@ -2,22 +2,22 @@ import type { Metadata } from 'next';
 import { HowItWorksContent } from './_content';
 
 export const metadata: Metadata = {
-  title: 'How CommonGround works | CommonGround',
+  title: 'Set it up once. Stop renegotiating. | CommonGround',
   description:
-    'A walkthrough of the CommonGround co-parenting platform — ARIA coaching, shared custody calendar, expense tracking, and court-ready exports.',
+    'Add your court order once, invite the other parent when you’re ready, and let the schedule, reminders and expense splits follow. Free to join.',
   alternates: { canonical: '/how-it-works' },
   openGraph: {
     type: 'website',
-    title: 'How CommonGround works',
+    title: 'Set it up once. Stop renegotiating.',
     description:
-      'ARIA coaching, shared custody calendar, expense tracking, and court-ready exports — explained.',
+      'Add your court order once. The schedule, reminders and expense splits follow from it.',
     url: 'https://www.find-commonground.com/how-it-works',
     siteName: 'CommonGround',
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'How CommonGround works',
-    description: 'An end-to-end tour of the CommonGround platform.',
+    title: 'Set it up once. Stop renegotiating.',
+    description: 'Add your court order once. The schedule, reminders and expense splits follow.',
   },
 };
 

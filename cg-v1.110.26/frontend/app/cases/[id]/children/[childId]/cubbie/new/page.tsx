@@ -306,7 +306,7 @@ export default function NewCubbieItemPage() {
             </div>
 
             {error && (
-              <div className="p-3 bg-cg-error-subtle border border-cg-error-subtle rounded-md text-cg-error text-sm">
+              <div role="alert" className="p-3 bg-cg-error-subtle border border-cg-error-subtle rounded-md text-cg-error text-sm">
                 {error}
               </div>
             )}

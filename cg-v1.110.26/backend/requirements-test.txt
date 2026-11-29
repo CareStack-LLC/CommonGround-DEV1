@@ -1,0 +1,3 @@
+# Test-only deps installed by CI on top of requirements.lock (which mirrors
+# the prod Docker image and deliberately excludes these).
+aiosqlite==0.22.1  # in-memory SQLite for tests/unit professional-access suites

@@ -27,6 +27,72 @@ from app.utils.timezone import strip_tz
 from app.services.access_control import check_case_or_family_file_access
 
 
+class CheckInNotAllowed(Exception):
+    """Raised when a check-in is outside its window (checkin_enforcement flag)."""
+
+
+async def _enforce_check_in_window(db: AsyncSession, exchange, instance, now: datetime) -> bool:
+    """With the checkin_enforcement flag, refuse check-ins outside the window.
+
+    Returns True when enforcement is on for this family (callers then also
+    label off-site GPS check-ins as unverified).
+    """
+    from app.services import feature_flags
+
+    if not exchange.family_file_id or not await feature_flags.is_enabled(
+        db, exchange.family_file_id, "checkin_enforcement"
+    ):
+        return False
+    if not instance.window_start or not instance.window_end:
+        instance.window_start, instance.window_end = CustodyExchangeService.calculate_exchange_window(
+            instance.scheduled_time,
+            exchange.check_in_window_before_minutes or 30,
+            exchange.check_in_window_after_minutes or 30,
+        )
+    if now < instance.window_start:
+        mins = int((instance.window_start - now).total_seconds() // 60) + 1
+        raise CheckInNotAllowed(f"Check-in opens in {mins} minute{'s' if mins != 1 else ''}.")
+    if now > instance.window_end or instance.status in ("completed", "missed", "cancelled"):
+        raise CheckInNotAllowed("This handoff's check-in window has closed.")
+    return True
+
+
+async def _is_exchange_parent(db: AsyncSession, exchange, user_id: str) -> bool:
+    """True if the user is a parent in the exchange's family (case or family file).
+
+    Every write to an exchange instance (check-in, GPS check-in, cancel) must
+    pass this: check-ins are court evidence, so an outside account must never
+    be able to fill a parent's slot.
+    """
+    if exchange.case_id:
+        participant = await db.execute(
+            select(CaseParticipant).where(
+                and_(
+                    CaseParticipant.case_id == exchange.case_id,
+                    CaseParticipant.user_id == user_id,
+                    CaseParticipant.is_active == True,  # noqa: E712
+                )
+            )
+        )
+        if participant.scalar_one_or_none():
+            return True
+
+    if exchange.family_file_id:
+        family_file_result = await db.execute(
+            select(FamilyFile).where(
+                FamilyFile.id == exchange.family_file_id,
+                or_(
+                    FamilyFile.parent_a_id == user_id,
+                    FamilyFile.parent_b_id == user_id,
+                ),
+            )
+        )
+        if family_file_result.scalar_one_or_none():
+            return True
+
+    return False
+
+
 async def _check_case_or_family_file_access(
     db: AsyncSession,
     case_id: str,
@@ -743,10 +809,12 @@ class CustodyExchangeService:
     ) -> Optional[CustodyExchangeInstance]:
         """Record a parent check-in for an exchange instance."""
 
+        # Row lock: both parents can check in at the same moment.
         result = await db.execute(
             select(CustodyExchangeInstance)
             .options(selectinload(CustodyExchangeInstance.exchange))
             .where(CustodyExchangeInstance.id == instance_id)
+            .with_for_update()
         )
         instance = result.scalar_one_or_none()
 
@@ -754,6 +822,10 @@ class CustodyExchangeService:
             return None
 
         exchange = instance.exchange
+        if not await _is_exchange_parent(db, exchange, user_id):
+            return None
+
+        await _enforce_check_in_window(db, exchange, instance, datetime.utcnow())
 
         # Determine which parent is checking in. Every check-in records its
         # evidence source so the court export can reconstruct the chain.
@@ -785,6 +857,10 @@ class CustodyExchangeService:
         if instance.from_parent_checked_in and instance.to_parent_checked_in:
             CustodyExchangeService._guard_completion(instance, exchange)
             instance.status = "completed"
+            if "gps_unverified" in (
+                instance.from_parent_check_in_source, instance.to_parent_check_in_source
+            ):
+                instance.handoff_outcome = "completed_unverified"
             instance.completed_at = datetime.utcnow()
 
             # Update custody day record when exchange completes
@@ -825,6 +901,8 @@ class CustodyExchangeService:
         instance.updated_at = datetime.utcnow()
         await db.commit()
         await db.refresh(instance)
+        from app.services.schedule_engine.tracker import refresh_after_exchange
+        await refresh_after_exchange(db, exchange, instance)
 
         # WS5: Broadcast check-in via WebSocket
         broadcast_id = exchange.family_file_id or exchange.case_id
@@ -872,37 +950,7 @@ class CustodyExchangeService:
             return None
 
         exchange = instance.exchange
-        has_access = False
-
-        # Verify user has access via CaseParticipant
-        if exchange.case_id:
-            participant = await db.execute(
-                select(CaseParticipant).where(
-                    and_(
-                        CaseParticipant.case_id == exchange.case_id,
-                        CaseParticipant.user_id == user_id,
-                        CaseParticipant.is_active == True
-                    )
-                )
-            )
-            if participant.scalar_one_or_none():
-                has_access = True
-
-        # Check Family File access
-        if not has_access and exchange.family_file_id:
-            family_file_result = await db.execute(
-                select(FamilyFile).where(
-                    FamilyFile.id == exchange.family_file_id,
-                    or_(
-                        FamilyFile.parent_a_id == user_id,
-                        FamilyFile.parent_b_id == user_id
-                    )
-                )
-            )
-            if family_file_result.scalar_one_or_none():
-                has_access = True
-
-        if not has_access:
+        if not await _is_exchange_parent(db, exchange, user_id):
             return None
 
         instance.status = "cancelled"
@@ -1273,6 +1321,7 @@ class CustodyExchangeService:
             select(CustodyExchangeInstance)
             .options(selectinload(CustodyExchangeInstance.exchange))
             .where(CustodyExchangeInstance.id == instance_id)
+            .with_for_update()
         )
         instance = result.scalar_one_or_none()
 
@@ -1280,7 +1329,10 @@ class CustodyExchangeService:
             return None
 
         exchange = instance.exchange
+        if not await _is_exchange_parent(db, exchange, user_id):
+            return None
         now = datetime.utcnow()
+        enforcing = await _enforce_check_in_window(db, exchange, instance, now)
 
         # Calculate exchange window if not set
         if not instance.window_start or not instance.window_end:
@@ -1311,6 +1363,9 @@ class CustodyExchangeService:
         # (a passive, zero-tap handoff); otherwise plain 'gps' (manual tap
         # with location enabled but fence missed or unset).
         gps_source = "silent_geofence" if in_geofence is True else "gps"
+        if enforcing and in_geofence is False:
+            # Recorded as evidence, but not a verified on-site handoff.
+            gps_source = "gps_unverified"
         if user_id == exchange.from_parent_id:
             instance.from_parent_checked_in = True
             instance.from_parent_check_in_time = now
@@ -1374,6 +1429,10 @@ class CustodyExchangeService:
             instance.to_parent_checked_in):
             CustodyExchangeService._guard_completion(instance, exchange)
             instance.status = "completed"
+            if "gps_unverified" in (
+                instance.from_parent_check_in_source, instance.to_parent_check_in_source
+            ):
+                instance.handoff_outcome = "completed_unverified"
             instance.completed_at = now
 
             # Update custody day record when exchange completes
@@ -1383,6 +1442,8 @@ class CustodyExchangeService:
         instance.updated_at = now
         await db.commit()
         await db.refresh(instance)
+        from app.services.schedule_engine.tracker import refresh_after_exchange
+        await refresh_after_exchange(db, exchange, instance)
 
         # WS5: Broadcast GPS check-in via WebSocket
         broadcast_id = exchange.family_file_id or exchange.case_id
@@ -1680,6 +1741,9 @@ class CustodyExchangeService:
 
             # Release the row lock before any notification I/O.
             await db.commit()
+
+            from app.services.schedule_engine.tracker import refresh_after_exchange
+            await refresh_after_exchange(db, exchange, instance)
 
             # Notify attorneys on missed exchanges
             if instance.handoff_outcome in ("missed", "one_party_present"):

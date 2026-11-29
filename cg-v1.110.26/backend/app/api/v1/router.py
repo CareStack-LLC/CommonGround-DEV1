@@ -8,6 +8,9 @@ from app.core.security import require_parent_user
 from app.api.v1.endpoints import (
     admin,
     admin_cleanup,
+    admin_family_flags,
+    schedule_v2,
+    supervision,
     admin_leads,
     admin_inbox,
     admin_sales,
@@ -340,3 +343,17 @@ api_router.include_router(
     prefix="/admin/cleanup",
     tags=["Admin Maintenance"],
 )
+
+# Per-family feature flags (staged rollout of schedule/handoff/supervision changes)
+api_router.include_router(
+    admin_family_flags.router,
+    prefix="/admin/family-flags",
+    tags=["Admin Feature Flags"],
+)
+
+
+# Schedule engine v2: preview before approval, planned custody intervals
+api_router.include_router(schedule_v2.router, prefix="/schedule-v2", tags=["Schedule Engine"])
+
+# AI-supervised parent-child visits (client-relay fallback mode)
+api_router.include_router(supervision.router, prefix="/supervision", tags=["Supervised Visits"])

@@ -290,7 +290,7 @@ function RegisterContent() {
             <circle cx="256" cy="330" r="38" fill="var(--cg-amber)" />
             <path d="M218 382 Q256 414 294 382" stroke="var(--cg-amber)" strokeWidth="12" strokeLinecap="round" fill="none" />
           </svg>
-          <span style={{ fontFamily: "'DM Serif Display', Georgia, serif" }} className="text-xl">
+          <span style={{ fontFamily: 'var(--font-serif)' }} className="text-xl">
             <span className="font-bold text-foreground">Common</span><span className="font-normal text-cg-sage">Ground</span>
           </span>
         </Link>
@@ -336,7 +336,7 @@ function RegisterContent() {
 
                 {/* Error Message */}
                 {error && (
-                  <div className="mb-6 p-4 bg-cg-error-subtle border border-cg-error/20 rounded-xl">
+                  <div role="alert" className="mb-6 p-4 bg-cg-error-subtle border border-cg-error/20 rounded-xl">
                     <p className="text-sm text-cg-error font-medium">{error}</p>
                   </div>
                 )}
@@ -392,7 +392,7 @@ function RegisterContent() {
                       <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
                         <Mail className="h-5 w-5 text-muted-foreground" />
                       </div>
-                      <input
+                      <input autoComplete="email"
                         id="email"
                         name="email"
                         type="email"
@@ -421,7 +421,7 @@ function RegisterContent() {
                       <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
                         <Lock className="h-5 w-5 text-muted-foreground" />
                       </div>
-                      <input
+                      <input autoComplete="new-password"
                         id="password"
                         name="password"
                         type="password"
@@ -444,7 +444,7 @@ function RegisterContent() {
                       <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
                         <Lock className="h-5 w-5 text-muted-foreground" />
                       </div>
-                      <input
+                      <input autoComplete="new-password"
                         id="confirmPassword"
                         name="confirmPassword"
                         type="password"
@@ -531,8 +531,12 @@ function RegisterContent() {
                 <div className="flex justify-center items-center gap-4 mb-10">
                   <span className={`text-sm font-medium ${billingInterval === 'month' ? 'text-foreground' : 'text-muted-foreground'}`}>Monthly</span>
                   <button
+                    type="button"
+                    role="switch"
+                    aria-checked={billingInterval === 'year'}
+                    aria-label="Bill yearly (save 15%)"
                     onClick={() => setBillingInterval(prev => prev === 'month' ? 'year' : 'month')}
-                    className="relative w-12 h-6 rounded-full bg-cg-sage/20 transition-colors focus:outline-none"
+                    className="relative w-12 h-6 rounded-full bg-cg-sage/20 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-cg-sage focus-visible:ring-offset-2 focus-visible:ring-offset-background"
                   >
                     <div className={`absolute top-1 left-1 w-4 h-4 rounded-full bg-cg-sage transition-transform ${billingInterval === 'year' ? 'translate-x-6' : ''}`} />
                   </button>
@@ -543,45 +547,64 @@ function RegisterContent() {
 
                 {/* Error Message */}
                 {error && (
-                  <div className="mb-6 p-4 bg-cg-error-subtle border border-cg-error/20 rounded-xl">
+                  <div role="alert" className="mb-6 p-4 bg-cg-error-subtle border border-cg-error/20 rounded-xl">
                     <p className="text-sm text-cg-error font-medium">{error}</p>
                   </div>
                 )}
 
-                {/* Plans Grid */}
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-10">
-                  {plans.map((plan) => (
-                    <div
-                      key={plan.id}
-                      onClick={() => setSelectedPlan(plan.id)}
-                      className={`relative cursor-pointer group rounded-3xl border-2 p-6 transition-all duration-300 hover:shadow-xl ${selectedPlan === plan.id
-                        ? 'border-cg-sage bg-cg-sage-subtle ring-1 ring-cg-sage'
-                        : 'border-border bg-background hover:border-cg-sage/50'
-                        }`}
-                    >
-                      {selectedPlan === plan.id && (
-                        <div className="absolute top-4 right-4 h-6 w-6 rounded-full bg-cg-sage flex items-center justify-center">
-                          <CheckCircle className="h-4 w-4 text-white" />
-                        </div>
-                      )}
+                {/* Plans Grid — native radio group so it works with keyboard and screen readers */}
+                <fieldset className="mb-10">
+                  <legend className="sr-only">Subscription plan</legend>
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    {plans.map((plan) => {
+                      const isSelected = selectedPlan === plan.id;
+                      const nameId = `plan-${plan.id}-name`;
+                      const priceId = `plan-${plan.id}-price`;
+                      const featuresId = `plan-${plan.id}-features`;
+                      return (
+                        <label
+                          key={plan.id}
+                          className={`relative block cursor-pointer group rounded-3xl border-2 p-6 transition-all duration-300 hover:shadow-xl has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-cg-sage has-[:focus-visible]:ring-offset-2 has-[:focus-visible]:ring-offset-background ${isSelected
+                            ? 'border-cg-sage bg-cg-sage-subtle ring-1 ring-cg-sage'
+                            : 'border-border bg-background hover:border-cg-sage/50'
+                            }`}
+                        >
+                          <input
+                            type="radio"
+                            name="subscription-plan"
+                            value={plan.id}
+                            checked={isSelected}
+                            onChange={() => setSelectedPlan(plan.id)}
+                            aria-labelledby={`${nameId} ${priceId}`}
+                            aria-describedby={featuresId}
+                            className="sr-only"
+                          />
+                          {isSelected && (
+                            <div aria-hidden="true" className="absolute top-4 right-4 h-6 w-6 rounded-full bg-cg-sage flex items-center justify-center">
+                              <CheckCircle className="h-4 w-4 text-white" />
+                            </div>
+                          )}
 
-                      <h3 className="font-serif text-xl font-bold mb-2 group-hover:text-cg-sage transition-colors">{plan.name}</h3>
-                      <div className="mb-4">
-                        <span className="text-3xl font-bold">${billingInterval === 'month' ? plan.price.month : plan.price.year}</span>
-                        <span className="text-muted-foreground text-sm ml-1">/{billingInterval === 'month' ? 'mo' : 'yr'}</span>
-                      </div>
+                          <span id={nameId} className="block font-serif text-xl font-bold mb-2 group-hover:text-cg-sage transition-colors">{plan.name}</span>
+                          <span id={priceId} className="block mb-4">
+                            <span className="text-3xl font-bold">${billingInterval === 'month' ? plan.price.month : plan.price.year}</span>
+                            <span aria-hidden="true" className="text-muted-foreground text-sm ml-1">/{billingInterval === 'month' ? 'mo' : 'yr'}</span>
+                            <span className="sr-only">{billingInterval === 'month' ? ' per month' : ' per year'}</span>
+                          </span>
 
-                      <ul className="space-y-3 mb-6">
-                        {plan.features.map((feature, i) => (
-                          <li key={i} className="flex items-start gap-2 text-sm text-muted-foreground">
-                            <CheckCircle className="h-4 w-4 text-cg-sage flex-shrink-0 mt-0.5" />
-                            <span>{feature}</span>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  ))}
-                </div>
+                          <ul id={featuresId} className="space-y-3 mb-6">
+                            {plan.features.map((feature, i) => (
+                              <li key={i} className="flex items-start gap-2 text-sm text-muted-foreground">
+                                <CheckCircle aria-hidden="true" className="h-4 w-4 text-cg-sage flex-shrink-0 mt-0.5" />
+                                <span>{feature}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        </label>
+                      );
+                    })}
+                  </div>
+                </fieldset>
 
                 {/* Actions */}
                 <div className="flex flex-col sm:flex-row gap-4">
@@ -591,7 +614,8 @@ function RegisterContent() {
                   >
                     Back to Personal Info
                   </button>
-                  <button aria-label="Next"
+                  <button
+                    type="button"
                     onClick={handleSubmit}
                     disabled={isLoading || !selectedPlan}
                     className="flex-[2] py-3.5 px-6 rounded-xl bg-cg-sage hover:bg-cg-sage-dark text-white font-medium transition-all disabled:opacity-50 flex items-center justify-center gap-2 shadow-sm hover:shadow-md"

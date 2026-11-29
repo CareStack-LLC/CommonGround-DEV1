@@ -15,8 +15,8 @@ import {
 import { FaqJsonLd } from '@/components/marketing';
 
 export const metadata: Metadata = {
-  title: 'Professional Pricing | CommonGround',
-  description: 'Free professional access for attorneys, GALs, mediators, and evaluators. Optional practice plans add AI intake, court-order OCR, included reports, and featured directory placement.',
+  title: 'Pricing for Family Law Professionals | CommonGround',
+  description: 'Stop rebuilding cases from screenshots. Review invited co-parenting cases free; practice plans add AI intake, court-order OCR and reports.',
 };
 
 /**
@@ -33,7 +33,7 @@ const professionalPlans = [
     price: 'Free',
     period: 'forever',
     tagline: 'Up to 3 active cases',
-    description: 'Review client cases at no cost — ever. Get invited by a parent or listed in our directory.',
+    description: 'For when a parent invites you onto their case and you need to see the record.',
     features: [
       'Read access to invited cases',
       'Case timeline & communications view',
@@ -42,7 +42,7 @@ const professionalPlans = [
       'Directory listing',
       'Court-ready reports, pay per report',
     ],
-    cta: 'Create Free Account',
+    cta: 'Create free account',
     ctaLink: '/register?redirect=/professional/onboarding',
   },
   {
@@ -50,7 +50,7 @@ const professionalPlans = [
     price: '$49',
     period: '/month',
     tagline: 'Up to 15 active cases',
-    description: 'The full toolkit for independent attorneys, mediators, and GALs.',
+    description: 'For independent attorneys, mediators and GALs who want intake and reports in one place.',
     features: [
       'Everything in Starter',
       'ARIA-assisted client intake',
@@ -67,9 +67,9 @@ const professionalPlans = [
     price: '$249',
     period: '/month',
     tagline: '50 cases · 5 team members',
-    description: 'Run the practice and grow it — team workflow plus featured placement where parents search.',
+    description: 'For teams sharing a caseload who want parents to find them where they search.',
     highlighted: true,
-    badge: 'Most Popular',
+    badge: 'Best for teams',
     features: [
       'Everything in Solo',
       'Firm management & case queue',
@@ -86,7 +86,7 @@ const professionalPlans = [
     price: 'Custom',
     period: '',
     tagline: 'Unlimited cases & seats',
-    description: 'For large firms, court programs, and organizations with high volume needs.',
+    description: 'For large firms, court programs and organizations with high case volume.',
     features: [
       'Everything in Firm',
       'Unlimited cases & team members',
@@ -95,61 +95,61 @@ const professionalPlans = [
       'White-label options',
       'Dedicated account manager',
     ],
-    cta: 'Contact Sales',
+    cta: 'Contact sales',
     ctaLink: '/help/contact?type=enterprise',
   },
 ];
 
 const reportProducts = [
-  { name: 'Court Investigation Package', price: '$149', description: 'Comprehensive analysis of communication, schedule, and custody exchanges.' },
-  { name: 'Custody Compliance Report', price: '$99', description: 'Agreement adherence, schedule compliance rates, and exchange history.' },
+  { name: 'Court Investigation Package', price: '$149', description: 'Messages, schedule and handoffs, reviewed together in one package.' },
+  { name: 'Custody Compliance Report', price: '$99', description: 'Agreement adherence, schedule compliance and handoff history.' },
   { name: 'Communication Analysis Report', price: '$79', description: 'Message patterns, tone trends, and ARIA intervention history.' },
-  { name: 'Financial Compliance Report', price: '$79', description: 'Expense reimbursements and obligation payments, fully audited.' },
+  { name: 'Financial Compliance Report', price: '$79', description: 'Expense reimbursements and obligation payments, with the full record behind them.' },
 ];
 
 const roles = [
   {
     icon: Scale,
     title: 'Attorneys',
-    description: 'Open every case to a verified, timestamped record — communications, exchanges, and finances — instead of a box of screenshots.',
+    description: 'See messages, handoffs and payments in one timestamped record, not a box of screenshots.',
   },
   {
     icon: Users,
     title: 'Guardians ad Litem',
-    description: 'GALs get read-only access to case communications, schedules, and compliance metrics to better advocate for children.',
+    description: 'Read-only access to messages, schedules and compliance, so you can focus on the children.',
   },
   {
     icon: Building2,
     title: 'Mediators',
-    description: 'Access shared agreement drafts and communication history to facilitate more productive mediation sessions.',
+    description: 'Walk into a session with the agreement drafts and message history already in front of you.',
   },
   {
     icon: FileText,
     title: 'Custody Evaluators',
-    description: 'Review verified communication records and compliance data for more informed custody recommendations.',
+    description: 'Review the message record and compliance data behind your recommendation.',
   },
 ];
 
 const benefits = [
   {
     icon: Clock,
-    title: 'Save Time',
-    description: 'Clients arrive with organized documentation instead of boxes of printed emails.',
+    title: 'Less time sorting',
+    description: 'Clients arrive with an organized record instead of printed emails and screenshots.',
   },
   {
     icon: Shield,
-    title: 'Verified Records',
-    description: 'SHA-256 hashed exports provide court-admissible evidence with chain of custody.',
+    title: 'Records anyone can check',
+    description: 'Every export carries a SHA-256 integrity check, so anyone can confirm the file hasn\'t changed.',
   },
   {
     icon: Zap,
-    title: 'Win New Clients',
-    description: 'Parents searching for help find you in our professional directory and can request your firm in one click.',
+    title: 'Get found by parents',
+    description: 'Parents looking for help find you in the directory and can request your firm in one click.',
   },
   {
     icon: HeadphonesIcon,
-    title: 'Dedicated Support',
-    description: 'Priority support for professionals with complex questions or integration needs.',
+    title: 'Priority support',
+    description: 'On Firm and above, complex questions and integration needs go to the front of the line.',
   },
 ];
 
@@ -160,11 +160,11 @@ const faqs = [
   },
   {
     question: 'What access do I get to client cases?',
-    answer: 'You get read-only access to cases where parents have granted you access, with scoped permissions and a complete audit trail. This includes communication history, agreement drafts, schedules, financial records, and compliance metrics. You cannot modify anything — only view, message, and export.',
+    answer: 'Read-only access to cases where parents granted it, scoped to what they allow and fully audit-logged. That covers messages, agreement drafts, schedules, finances and compliance. You can view, message and export, but never change the record.',
   },
   {
     question: 'How do court-ready reports work?',
-    answer: 'Every report is timestamped, SHA-256 hashed, and cryptographically signed, with a public verification number anyone — including opposing counsel or the court — can check. On the free Starter plan you purchase reports individually ($79–$149). Solo and above include compliance reports in the subscription.',
+    answer: 'Every report is timestamped, SHA-256 hashed and signed, with a public verification number anyone, including opposing counsel or the court, can check. On Starter you buy reports one at a time ($79–$149). Solo and above include compliance reports.',
   },
   {
     question: 'How does the directory bring me clients?',
@@ -179,12 +179,12 @@ const faqs = [
     answer: 'Paid plans are billed monthly or annually (annual gets 2 months free) and include a 14-day free trial. Cancel anytime — your free Starter access and directory listing remain.',
   },
   {
-    question: 'Do you offer bar association discounts?',
-    answer: 'Yes, we partner with several state bar associations to offer member discounts. Contact us to check if your bar association is a partner.',
+    question: 'Do you offer bar association or nonprofit discounts?',
+    answer: 'Ask us. Contact our team and we\'ll tell you what\'s available for your bar association or organization.',
   },
   {
     question: 'Can I white-label CommonGround for my firm?',
-    answer: 'Enterprise plans include white-label options. You can customize colors, add your firm\'s logo, and use a custom domain for client-facing pages.',
+    answer: 'White-label options are part of the Enterprise plan. Contact sales to talk through what your firm needs.',
   },
 ];
 
@@ -204,18 +204,28 @@ export default function ProfessionalPricingPage() {
           <div className="max-w-3xl mx-auto text-center">
             <div className="inline-flex items-center gap-2 px-4 py-2 bg-cg-sage-subtle rounded-full mb-6">
               <Users className="w-4 h-4 text-cg-sage" />
-              <span className="text-sm font-medium text-cg-sage">For Professionals</span>
+              <span className="text-sm font-medium text-cg-sage">For family law professionals</span>
             </div>
             <h1 className="text-4xl sm:text-5xl lg:text-6xl font-semibold text-foreground mb-6">
-              Free to practice. <span className="text-cg-sage">Pay to grow.</span>
+              Stop rebuilding your client&apos;s case <span className="text-cg-sage">from screenshots.</span>
             </h1>
-            <p className="text-xl text-muted-foreground mb-4">
-              Reviewing a client&apos;s case is always free. Upgrade when you want the intake, reporting, and lead-generation tools that grow your practice.
+            <p className="text-xl text-muted-foreground mb-8">
+              When a parent invites you, you see their messages, handoffs and payments in one timestamped record, free. Upgrade when you want intake, reports and directory placement.
             </p>
-            <p className="text-sm text-muted-foreground">
+            <Link
+              href="/register?redirect=/professional/onboarding"
+              className="inline-flex items-center justify-center gap-2 bg-cg-sage text-white font-medium px-8 py-4 rounded-full text-lg transition-all duration-300 hover:bg-cg-sage-light hover:shadow-xl hover:-translate-y-1"
+            >
+              Create free account
+              <ArrowRight className="w-5 h-5" />
+            </Link>
+            <p className="mt-3 text-sm text-muted-foreground">
+              Free for up to 3 active cases &middot; No card &middot; Cancel paid plans anytime
+            </p>
+            <p className="mt-6 text-sm text-muted-foreground">
               Looking for parent pricing?{' '}
               <Link href="/pricing" className="text-cg-sage hover:underline">
-                See individual plans
+                See plans for parents
               </Link>
             </p>
           </div>
@@ -248,10 +258,10 @@ export default function ProfessionalPricingPage() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-12">
             <h2 className="text-3xl font-semibold text-foreground mb-4">
-              Professional Plans
+              Plans for your practice
             </h2>
             <p className="text-muted-foreground">
-              Start free. Upgrade when your caseload — or your client pipeline — asks for it.
+              Start free. Upgrade when your caseload, or your client pipeline, needs more.
             </p>
           </div>
 
@@ -332,9 +342,8 @@ export default function ProfessionalPricingPage() {
               Court-ready reports, on demand
             </h2>
             <p className="text-muted-foreground max-w-2xl mx-auto">
-              Every report is timestamped, SHA-256 verified, and cryptographically signed — with a public
-              verification number the court can check. Buy them one at a time on the free plan, or get
-              compliance reports included with Solo and above.
+              Every report is timestamped, SHA-256 hashed and signed, with a public verification number
+              the court can check. Buy them one at a time on Starter, or get compliance reports with Solo and above.
             </p>
           </div>
 
@@ -360,7 +369,7 @@ export default function ProfessionalPricingPage() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-12">
             <h2 className="text-3xl font-semibold text-foreground mb-4">
-              Why Professionals Choose CommonGround
+              What changes for your practice
             </h2>
           </div>
 
@@ -387,7 +396,7 @@ export default function ProfessionalPricingPage() {
           <div className="max-w-3xl mx-auto">
             <div className="text-center mb-12">
               <h2 className="text-3xl font-semibold text-foreground mb-4">
-                How It Works
+                How it works
               </h2>
             </div>
 
@@ -397,7 +406,7 @@ export default function ProfessionalPricingPage() {
                   1
                 </div>
                 <div>
-                  <h3 className="font-semibold text-foreground mb-1">Create Your Free Account</h3>
+                  <h3 className="font-semibold text-foreground mb-1">Create your free account</h3>
                   <p className="text-muted-foreground">
                     Sign up in minutes and get listed in the professional directory. No credit card, no install.
                   </p>
@@ -409,7 +418,7 @@ export default function ProfessionalPricingPage() {
                   2
                 </div>
                 <div>
-                  <h3 className="font-semibold text-foreground mb-1">Get Connected to Cases</h3>
+                  <h3 className="font-semibold text-foreground mb-1">Get connected to cases</h3>
                   <p className="text-muted-foreground">
                     A client invites you by email, or a parent finds your firm in the directory and requests you in one click.
                   </p>
@@ -421,7 +430,7 @@ export default function ProfessionalPricingPage() {
                   3
                 </div>
                 <div>
-                  <h3 className="font-semibold text-foreground mb-1">Review With Consent</h3>
+                  <h3 className="font-semibold text-foreground mb-1">Review with consent</h3>
                   <p className="text-muted-foreground">
                     Parents approve your access with scoped permissions. Every view is logged in an audit trail.
                   </p>
@@ -433,9 +442,9 @@ export default function ProfessionalPricingPage() {
                   4
                 </div>
                 <div>
-                  <h3 className="font-semibold text-foreground mb-1">Export Court-Ready Documentation</h3>
+                  <h3 className="font-semibold text-foreground mb-1">Export court-ready records</h3>
                   <p className="text-muted-foreground">
-                    Generate verified, tamper-evident reports — per report on the free plan, included with Solo and above.
+                    Generate reports with a SHA-256 integrity check, per report on Starter or included with Solo and above.
                   </p>
                 </div>
               </div>
@@ -449,7 +458,7 @@ export default function ProfessionalPricingPage() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-12">
             <h2 className="text-3xl font-semibold text-foreground mb-4">
-              Frequently Asked Questions
+              Questions professionals ask
             </h2>
           </div>
 
@@ -461,7 +470,7 @@ export default function ProfessionalPricingPage() {
               >
                 <summary className="flex items-center justify-between p-6 cursor-pointer list-none">
                   <span className="font-medium text-foreground">{faq.question}</span>
-                  <span className="text-muted-foreground group-open:rotate-180 transition-transform">
+                  <span aria-hidden="true" className="text-muted-foreground group-open:rotate-180 transition-transform">
                     ▼
                   </span>
                 </summary>
@@ -478,24 +487,24 @@ export default function ProfessionalPricingPage() {
       <section className="py-20 bg-gradient-to-br from-cg-sage-subtle to-cg-slate-subtle">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
           <h2 className="text-3xl sm:text-4xl font-semibold text-foreground mb-6">
-            Ready to open a clean case file?
+            Open your next case to a clean record
           </h2>
           <p className="text-lg text-muted-foreground mb-10 max-w-xl mx-auto">
-            Create your free professional account today. No credit card required.
+            Create your free professional account. Free for up to 3 active cases, no card needed.
           </p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
             <Link
               href="/register?redirect=/professional/onboarding"
               className="inline-flex items-center justify-center gap-2 bg-cg-sage text-white font-medium px-8 py-4 rounded-full text-lg transition-all duration-300 hover:bg-cg-sage-light hover:shadow-xl hover:-translate-y-1"
             >
-              Create Free Account
+              Create free account
               <ArrowRight className="w-5 h-5" />
             </Link>
             <Link
               href="/help/contact?type=professional"
               className="inline-flex items-center justify-center gap-2 border-2 border-cg-sage text-cg-sage font-medium px-8 py-4 rounded-full text-lg transition-all duration-300 hover:bg-cg-sage hover:text-white"
             >
-              Talk to Sales
+              Talk to our team
             </Link>
           </div>
         </div>

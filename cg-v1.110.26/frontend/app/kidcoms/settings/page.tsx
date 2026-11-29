@@ -19,6 +19,7 @@ import {
   AlertCircle,
 } from 'lucide-react';
 import { kidcomsAPI, KidComsSettings, KidComsSettingsUpdate } from '@/lib/api';
+import { KidSpaceMediaControls } from '@/components/kidcoms/kidspace-media-controls';
 
 const DAYS_OF_WEEK = [
   { key: 'monday', label: 'Mon' },
@@ -203,7 +204,7 @@ function SettingsContent() {
         <div className="max-w-3xl mx-auto px-4 py-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center space-x-4">
-              <button aria-label="Previous"
+              <button aria-label="Back"
                 onClick={() => router.push(`/kidcoms?case=${familyFileId}`)}
                 className="p-2 text-muted-foreground hover:text-foreground hover:bg-muted rounded-lg"
               >
@@ -232,7 +233,7 @@ function SettingsContent() {
 
       <main className="max-w-3xl mx-auto px-4 py-6 space-y-6">
         {error && (
-          <div className="p-4 bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-800 rounded-lg text-red-700 dark:text-red-400 flex items-center space-x-2">
+          <div role="alert" className="p-4 bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-800 rounded-lg text-red-700 dark:text-red-400 flex items-center space-x-2">
             <AlertCircle className="h-5 w-5" />
             <span>{error}</span>
           </div>
@@ -346,7 +347,7 @@ function SettingsContent() {
               <label className="block text-sm font-medium text-foreground mb-1">
                 Max Duration (minutes)
               </label>
-              <input
+              <input aria-label="Max Duration (minutes)"
                 type="number"
                 min={15}
                 max={180}
@@ -364,7 +365,7 @@ function SettingsContent() {
               <label className="block text-sm font-medium text-foreground mb-1">
                 Max Daily Sessions
               </label>
-              <input
+              <input aria-label="Max Daily Sessions"
                 type="number"
                 min={1}
                 max={20}
@@ -382,7 +383,7 @@ function SettingsContent() {
               <label className="block text-sm font-medium text-foreground mb-1">
                 Max Participants
               </label>
-              <input
+              <input aria-label="Max Participants"
                 type="number"
                 min={2}
                 max={10}
@@ -602,6 +603,11 @@ function SettingsContent() {
             </label>
           </div>
         </section>
+        {familyFileId && (
+          <div className="max-w-3xl mx-auto px-4 pb-8">
+            <KidSpaceMediaControls familyFileId={familyFileId} />
+          </div>
+        )}
       </main>
     </div>
   );

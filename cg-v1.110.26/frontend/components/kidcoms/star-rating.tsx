@@ -104,7 +104,7 @@ export function StarRating({
       {showCount && count !== undefined && count > 0 && (
         <span
           className={cn(TEXT_SIZES[size], 'text-slate-500')}
-          style={{ fontFamily: 'Inter, sans-serif' }}
+          style={{ fontFamily: 'var(--font-kid-body)' }}
         >
           ({formatCount(count)})
         </span>

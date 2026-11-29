@@ -315,7 +315,7 @@ function CreateCaseContent() {
 
               <div>
                 <Label htmlFor="otherParentEmail">Other Parent's Email *</Label>
-                <Input
+                <Input autoComplete="email"
                   id="otherParentEmail"
                   type="email"
                   placeholder="parent@example.com"

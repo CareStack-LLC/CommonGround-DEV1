@@ -265,12 +265,12 @@ export function SprintsKanbanContent() {
         <div className="bg-cg-slate-deep/60 border border-cg-slate/20 rounded-xl p-4 flex gap-3 items-end">
           <div className="flex-1">
             <label className="text-xs text-muted-foreground mb-1 block">Sprint Name</label>
-            <input
+            <input aria-label="Sprint Name"
               value={newSprintName}
               onChange={(e) => setNewSprintName(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && handleCreateSprint()}
               placeholder="e.g., Sprint 12 - Auth Fixes"
-              className="w-full bg-foreground border border-cg-slate/20 rounded-lg px-3 py-2 text-sm text-cg-slate-tint placeholder-cg-slate-strong outline-none focus:border-cg-sage/40"
+              className="w-full bg-foreground border border-cg-slate/20 rounded-lg px-3 py-2 text-sm text-cg-slate-tint placeholder-cg-slate-strong outline-none focus:border-cg-sage/40 surface-dark"
             />
           </div>
           <button onClick={handleCreateSprint} disabled={creating} className="px-4 py-2 bg-cg-sage rounded-lg text-sm text-white disabled:opacity-50">

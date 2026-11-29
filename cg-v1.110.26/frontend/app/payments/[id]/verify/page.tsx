@@ -358,7 +358,7 @@ function VerifyReceiptContent() {
                     value={amount}
                     onChange={(e) => handleAmountChange(e.target.value)}
                     placeholder="0.00"
-                    className="w-full pl-10 pr-4 py-3 text-lg font-mono bg-card border border-border rounded-xl focus:outline-none focus:ring-2 focus:ring-cg-sage/20 focus:border-cg-sage"
+                    className="w-full pl-10 pr-4 py-3 text-lg font-mono bg-card border border-border rounded-xl focus:outline-none focus:ring-2 focus:ring-cg-sage focus:border-cg-sage"
                     required
                   />
                 </div>
@@ -379,7 +379,7 @@ function VerifyReceiptContent() {
                     value={vendorName}
                     onChange={(e) => setVendorName(e.target.value)}
                     placeholder="e.g., Target, Amazon, CVS"
-                    className="w-full pl-10 pr-4 py-3 bg-card border border-border rounded-xl focus:outline-none focus:ring-2 focus:ring-cg-sage/20 focus:border-cg-sage"
+                    className="w-full pl-10 pr-4 py-3 bg-card border border-border rounded-xl focus:outline-none focus:ring-2 focus:ring-cg-sage focus:border-cg-sage"
                   />
                 </div>
               </div>
@@ -388,7 +388,7 @@ function VerifyReceiptContent() {
 
           {/* Error Message */}
           {error && (
-            <div className="flex items-center gap-3 p-4 bg-cg-error-subtle border border-cg-error/20 rounded-xl">
+            <div role="alert" className="flex items-center gap-3 p-4 bg-cg-error-subtle border border-cg-error/20 rounded-xl">
               <AlertCircle className="h-5 w-5 text-cg-error flex-shrink-0" />
               <p className="text-sm text-cg-error">{error}</p>
             </div>
@@ -404,7 +404,7 @@ function VerifyReceiptContent() {
             >
               Cancel
             </button>
-            <button aria-label="Upload"
+            <button
               type="submit"
               className="cg-btn-primary flex-1 inline-flex items-center justify-center gap-2"
               disabled={isSubmitting || !receiptFile}

@@ -61,7 +61,7 @@ export function CohortHeatmap({ cohorts, title = 'Cohort Retention' }: CohortHea
                           <div className={`w-10 h-6 rounded flex items-center justify-center text-[10px] font-medium text-white/90 ${getColor(val)}`}>
                             {val}%
                           </div>
-                          <div className="absolute -top-7 left-1/2 -translate-x-1/2 bg-foreground text-white text-[10px] px-2 py-0.5 rounded opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-10 shadow-lg">
+                          <div className="absolute -top-7 left-1/2 -translate-x-1/2 bg-foreground text-white text-[10px] px-2 py-0.5 rounded opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-10 shadow-lg surface-dark">
                             {cohort.month} → Month {i}: {val}%
                           </div>
                         </div>

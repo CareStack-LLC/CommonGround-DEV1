@@ -5,11 +5,11 @@ KidComs enables children to have video calls, chat, watch movies together,
 play games, and use collaborative whiteboards with their approved circle.
 """
 
-from datetime import datetime
+from datetime import date, datetime
 from typing import Optional, List
 from enum import Enum
 
-from sqlalchemy import Boolean, DateTime, ForeignKey, String, Text, Integer, Index, JSON
+from sqlalchemy import Boolean, Date, DateTime, UniqueConstraint, ForeignKey, String, Text, Integer, Index, JSON
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.models.base import Base, TimestampMixin, UUIDMixin
@@ -103,6 +103,11 @@ class KidComsSettings(Base, UUIDMixin, TimestampMixin):
     #   "standard" -> 3-strike escalation (warn -> mute -> end) for non-severe
     #                 categories.
     aria_call_strictness: Mapped[str] = mapped_column(String(20), default="strict")
+
+    # KidSpace media controls (parents): daily minutes of videos/books per
+    # child (None = no limit) and titles hidden from this family's children.
+    media_daily_minutes: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    blocked_media_ids: Mapped[list] = mapped_column(JSON, default=list)
 
     # Relationships
     family_file = relationship("FamilyFile", back_populates="kidcoms_settings")
@@ -505,6 +510,9 @@ class ChildUser(Base, UUIDMixin, TimestampMixin):
     # Login credentials
     username: Mapped[str] = mapped_column(String(50))  # Kid-friendly like "SuperMax"
     pin_hash: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
+    # Brute-force lockout (DB-backed so it holds when Redis is unavailable)
+    failed_pin_attempts: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    pin_locked_until: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
 
     # Profile
     avatar_id: Mapped[Optional[str]] = mapped_column(String(50), nullable=True)
@@ -724,3 +732,15 @@ class KidComsCommunicationLog(Base, UUIDMixin):
         self.ended_at = datetime.utcnow()
         if self.started_at:
             self.duration_seconds = int((self.ended_at - self.started_at).total_seconds())
+
+
+class KidSpaceUsage(Base, UUIDMixin):
+    """Minutes of KidSpace videos/books a child used on a (UTC) day."""
+
+    __tablename__ = "kidspace_usage"
+    __table_args__ = (UniqueConstraint("child_id", "usage_date", name="uq_kidspace_usage_child_day"),)
+
+    child_id: Mapped[str] = mapped_column(String(36), index=True)
+    usage_date: Mapped[date] = mapped_column(Date)
+    minutes: Mapped[int] = mapped_column(Integer, default=0)
+    last_heartbeat_at: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)

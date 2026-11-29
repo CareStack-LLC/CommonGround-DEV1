@@ -2,23 +2,23 @@ import type { Metadata } from 'next';
 import { PartnersDirectoryContent } from './_content';
 
 export const metadata: Metadata = {
-  title: 'Partners & integrations | CommonGround',
+  title: 'Community partners | CommonGround',
   description:
-    'Law firms, mediators, nonprofits, and family courts partnering with CommonGround to support families through separation and custody transitions.',
+    'Nonprofits giving the families they serve free access to CommonGround. Run a program for separated parents? Apply for a grant partnership.',
   alternates: { canonical: '/partners' },
   openGraph: {
     type: 'website',
-    title: 'Partners & integrations | CommonGround',
+    title: 'Community partners | CommonGround',
     description:
-      'Law firms, mediators, and nonprofits partnering with CommonGround to support families.',
+      'Nonprofits giving the families they serve free access to CommonGround.',
     url: 'https://www.find-commonground.com/partners',
     siteName: 'CommonGround',
   },
   twitter: {
     card: 'summary',
-    title: 'Partners | CommonGround',
+    title: 'Community partners | CommonGround',
     description:
-      'Law firms, mediators, and nonprofits partnering with CommonGround.',
+      'Nonprofits giving the families they serve free access to CommonGround.',
   },
 };
 

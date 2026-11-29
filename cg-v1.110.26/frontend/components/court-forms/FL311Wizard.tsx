@@ -645,7 +645,7 @@ function ChildrenSection({
               <div className="grid gap-4 md:grid-cols-3">
                 <div className="md:col-span-1">
                   <Label>Child's Full Name</Label>
-                  <Input
+                  <Input aria-label="Child's Full Name"
                     value={child.name}
                     onChange={(e) => updateChild(index, 'name', e.target.value)}
                     placeholder="Full legal name"
@@ -653,7 +653,7 @@ function ChildrenSection({
                 </div>
                 <div>
                   <Label>Birthdate</Label>
-                  <Input
+                  <Input aria-label="Birthdate"
                     type="date"
                     value={child.birthdate}
                     onChange={(e) => updateChild(index, 'birthdate', e.target.value)}
@@ -661,7 +661,7 @@ function ChildrenSection({
                 </div>
                 <div>
                   <Label>Age</Label>
-                  <Input value={child.age?.toString() || ''} disabled placeholder="Auto-calculated" />
+                  <Input aria-label="Age" value={child.age?.toString() || ''} disabled placeholder="Auto-calculated" />
                 </div>
               </div>
             </CardContent>
@@ -854,7 +854,7 @@ function VisitationTypeSection({
         <div className="grid gap-4 md:grid-cols-2 pl-8">
           <div>
             <Label>Number of pages in attached document</Label>
-            <Input
+            <Input aria-label="Number of pages in attached document"
               type="number"
               min="1"
               value={formData.visitation_attached_pages || ''}
@@ -863,7 +863,7 @@ function VisitationTypeSection({
           </div>
           <div>
             <Label>Date of attached document</Label>
-            <Input
+            <Input aria-label="Date of attached document"
               type="date"
               value={formData.visitation_attached_date || ''}
               onChange={(e) => updateField('visitation_attached_date', e.target.value)}
@@ -1104,7 +1104,7 @@ function ScheduleSection({
               {formData.specific_weekends_enabled && (
                 <div className="flex items-center gap-2">
                   <Label className="text-sm">Starting date:</Label>
-                  <Input
+                  <Input aria-label="Starting date"
                     type="date"
                     value={formData.specific_weekends_start_date || ''}
                     onChange={(e) => updateField('specific_weekends_start_date', e.target.value)}
@@ -1243,7 +1243,7 @@ function ScheduleSection({
               {formData.alternate_weekends_enabled && (
                 <div className="flex items-center gap-2">
                   <Label className="text-sm">Starting date:</Label>
-                  <Input
+                  <Input aria-label="Starting date"
                     type="date"
                     value={formData.alternate_weekends_start_date || ''}
                     onChange={(e) => updateField('alternate_weekends_start_date', e.target.value)}
@@ -1257,7 +1257,7 @@ function ScheduleSection({
               <div className="mt-4 pl-6 grid md:grid-cols-2 gap-6">
                 <div className="space-y-3">
                   <Label className="font-medium">From:</Label>
-                  <select
+                  <select aria-label="From"
                     value={formData.alternate_weekends_from_day || ''}
                     onChange={(e) => updateField('alternate_weekends_from_day', e.target.value)}
                     className="h-9 w-full rounded-md border px-3"
@@ -1274,7 +1274,7 @@ function ScheduleSection({
                 </div>
                 <div className="space-y-3">
                   <Label className="font-medium">To:</Label>
-                  <select
+                  <select aria-label="To"
                     value={formData.alternate_weekends_to_day || ''}
                     onChange={(e) => updateField('alternate_weekends_to_day', e.target.value)}
                     className="h-9 w-full rounded-md border px-3"
@@ -1308,7 +1308,7 @@ function ScheduleSection({
               {formData.weekdays_enabled && (
                 <div className="flex items-center gap-2">
                   <Label className="text-sm">Starting date:</Label>
-                  <Input
+                  <Input aria-label="Starting date"
                     type="date"
                     value={formData.weekdays_start_date || ''}
                     onChange={(e) => updateField('weekdays_start_date', e.target.value)}
@@ -1411,7 +1411,7 @@ function ScheduleSection({
               {!formData.virtual_visitation_in_attachment && (
                 <div>
                   <Label>Virtual visitation schedule:</Label>
-                  <Textarea
+                  <Textarea aria-label="Virtual visitation schedule"
                     value={formData.virtual_visitation_description || ''}
                     onChange={(e) => updateField('virtual_visitation_description', e.target.value)}
                     placeholder="e.g., Daily video calls at 7:00 PM for 30 minutes when child is with other parent"
@@ -1431,7 +1431,7 @@ function ScheduleSection({
         </CardHeader>
         <CardContent>
           <Label>Other visitation arrangements not covered above:</Label>
-          <Textarea
+          <Textarea aria-label="Other visitation arrangements not covered above"
             value={formData.other_ways_description || ''}
             onChange={(e) => updateField('other_ways_description', e.target.value)}
             placeholder="Describe any other visitation arrangements..."
@@ -1576,7 +1576,7 @@ function AbuseSection({
           {formData.custody_despite_allegations && (
             <div className="pl-6">
               <Label>Explain why custody should be granted despite allegations:</Label>
-              <Textarea
+              <Textarea aria-label="Explain why custody should be granted despite allegations"
                 value={formData.custody_despite_allegations_reasons || ''}
                 onChange={(e) => updateField('custody_despite_allegations_reasons', e.target.value)}
                 placeholder="Write the reasons why you think it would be in the best interests of the child..."
@@ -1614,7 +1614,7 @@ function AbuseSection({
           {formData.request_unsupervised_despite_allegations && (
             <div className="pl-6">
               <Label>Explain why unsupervised visitation should be granted:</Label>
-              <Textarea
+              <Textarea aria-label="Explain why unsupervised visitation should be granted"
                 value={formData.unsupervised_reasons || ''}
                 onChange={(e) => updateField('unsupervised_reasons', e.target.value)}
                 placeholder="Write the reasons why you think unsupervised visitation would be in the best interests of the child..."
@@ -1698,7 +1698,7 @@ function SupervisedSection({
           <div className="grid gap-4 md:grid-cols-2">
             <div>
               <Label>Monitor name (if known)</Label>
-              <Input
+              <Input aria-label="Monitor name (if known)"
                 value={formData.supervisor_name || ''}
                 onChange={(e) => updateField('supervisor_name', e.target.value)}
                 placeholder="Name of supervisor"
@@ -1706,7 +1706,7 @@ function SupervisedSection({
             </div>
             <div>
               <Label>Phone number</Label>
-              <Input
+              <Input aria-label="Phone number"
                 value={formData.supervisor_phone || ''}
                 onChange={(e) => updateField('supervisor_phone', e.target.value)}
                 placeholder="(XXX) XXX-XXXX"
@@ -1867,7 +1867,7 @@ function SupervisedSection({
           formData.supervised_frequency === 'twice_week') && (
           <div className="mt-2">
             <Label>Hours per visit</Label>
-            <Input
+            <Input aria-label="Hours per visit"
               type="number"
               min="1"
               value={formData.supervised_hours_per_visit || ''}
@@ -2046,7 +2046,7 @@ function TravelSection({
 
               <div>
                 <Label>8c. Other places (specify):</Label>
-                <Input
+                <Input aria-label="8c. Other places (specify)"
                   value={formData.other_travel_restrictions || ''}
                   onChange={(e) => updateField('other_travel_restrictions', e.target.value)}
                   placeholder="Other travel restrictions"
@@ -2125,7 +2125,7 @@ function MediationSection({
             <div className="pl-6 grid gap-4 md:grid-cols-3">
               <div>
                 <Label>Date (if known)</Label>
-                <Input
+                <Input aria-label="Date (if known)"
                   type="date"
                   value={formData.mediation_date || ''}
                   onChange={(e) => updateField('mediation_date', e.target.value)}
@@ -2133,7 +2133,7 @@ function MediationSection({
               </div>
               <div>
                 <Label>Time (if known)</Label>
-                <Input
+                <Input aria-label="Time (if known)"
                   type="time"
                   value={formData.mediation_time || ''}
                   onChange={(e) => updateField('mediation_time', e.target.value)}
@@ -2141,7 +2141,7 @@ function MediationSection({
               </div>
               <div>
                 <Label>Location (if known)</Label>
-                <Input
+                <Input aria-label="Location (if known)"
                   value={formData.mediation_location || ''}
                   onChange={(e) => updateField('mediation_location', e.target.value)}
                   placeholder="Mediation location"
@@ -2228,7 +2228,7 @@ function AdditionalSection({
               {formData.holiday_schedule_in_form && (
                 <div>
                   <Label>Holiday Schedule Details</Label>
-                  <Textarea
+                  <Textarea aria-label="Holiday Schedule Details"
                     value={formData.holiday_details || ''}
                     onChange={(e) => updateField('holiday_details', e.target.value)}
                     placeholder="Describe the holiday schedule (e.g., Thanksgiving alternating years, Christmas Eve with Mother, Christmas Day with Father, etc.)"
@@ -2260,7 +2260,7 @@ function AdditionalSection({
           {formData.additional_provisions_enabled && (
             <div className="pl-6">
               <Label>Additional Provisions</Label>
-              <Textarea
+              <Textarea aria-label="Additional Provisions"
                 value={(formData.additional_provisions || []).join('\n')}
                 onChange={(e) => updateField('additional_provisions', e.target.value.split('\n').filter(Boolean))}
                 placeholder="Enter each provision on a new line, for example:
@@ -2284,7 +2284,7 @@ function AdditionalSection({
         </CardHeader>
         <CardContent>
           <Label>Any other requests or specifications:</Label>
-          <Textarea
+          <Textarea aria-label="Any other requests or specifications"
             value={formData.other_requests || ''}
             onChange={(e) => updateField('other_requests', e.target.value)}
             placeholder="Enter any other requests or information..."

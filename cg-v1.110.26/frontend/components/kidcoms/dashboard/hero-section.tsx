@@ -33,13 +33,13 @@ export function HeroSection({ childName, avatarUrl, className }: HeroSectionProp
       {/* Content */}
       <div className="relative flex items-center justify-between">
         <div className="flex-1">
-          <div className="text-white/80 text-sm font-medium mb-1" style={{ fontFamily: 'Inter, sans-serif' }}>
+          <div className="text-white/80 text-sm font-medium mb-1" style={{ fontFamily: 'var(--font-kid-body)' }}>
             {greeting}
           </div>
-          <h1 className="text-white text-3xl font-bold mb-2" style={{ fontFamily: 'Space Grotesk, sans-serif' }}>
+          <h1 className="text-white text-3xl font-bold mb-2" style={{ fontFamily: 'var(--font-kid-heading)' }}>
             Hey, {childName}
           </h1>
-          <p className="text-white/90 text-base" style={{ fontFamily: 'Inter, sans-serif' }}>
+          <p className="text-white/90 text-base" style={{ fontFamily: 'var(--font-kid-body)' }}>
             Welcome Back
           </p>
         </div>

@@ -8,6 +8,8 @@ This test verifies:
 """
 
 import asyncio
+
+import pytest
 import os
 import sys
 from datetime import datetime, timezone
@@ -42,6 +44,9 @@ async def create_test_user(db, email: str, name: str):
     return user
 
 
+# Creates real Daily.co rooms (needs DAILY_API_KEY) and fixed FF-TEST-* rows.
+@pytest.mark.e2e
+@pytest.mark.asyncio
 async def test_parent_call_approval():
     """Main test function."""
     print("\n" + "="*80)

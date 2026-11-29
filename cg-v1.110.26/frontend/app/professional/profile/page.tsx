@@ -159,7 +159,7 @@ function ListEditor({
           value={inputValue}
           onChange={(e) => setInputValue(e.target.value)}
           placeholder={placeholder}
-          className="h-9 text-sm border-slate-200 focus:border-cg-sage focus:ring-cg-sage/20"
+          className="h-9 text-sm border-slate-200 focus:border-cg-sage focus:ring-cg-sage"
           onKeyDown={(e) => {
             if (e.key === "Enter") {
               e.preventDefault();
@@ -254,7 +254,7 @@ function ComplexListEditor<T extends Record<string, any>>({
         <div className="flex items-end">
           <Button
             size="sm"
-            className="w-full h-8 bg-foreground hover:bg-cg-slate text-white text-xs"
+            className="w-full h-8 bg-foreground hover:bg-cg-slate text-white text-xs surface-dark"
             onClick={() => {
               if (Object.values(newValues).some((v) => v)) {
                 onAdd(newValues);
@@ -294,7 +294,7 @@ function SocialLinksEditor({
             value={links[sn.id] || ""}
             onChange={(e) => onChange({ ...links, [sn.id]: e.target.value })}
             placeholder={`${sn.label} URL`}
-            className="pl-10 h-10 border-slate-200 focus:border-cg-sage focus:ring-cg-sage/20 text-sm"
+            className="pl-10 h-10 border-slate-200 focus:border-cg-sage focus:ring-cg-sage text-sm"
           />
         </div>
       ))}
@@ -342,7 +342,7 @@ function DirectoryCardPreview({
               </div>
             ) : (
               <div className="w-20 h-20 rounded-full bg-slate-200 flex items-center justify-center shadow-inner">
-                <span className="text-4xl font-bold text-slate-400" style={{ fontFamily: "DM Serif Display, serif" }}>
+                <span className="text-4xl font-bold text-slate-400" style={{ fontFamily: 'var(--font-serif)' }}>
                   {firmName.charAt(0) || "F"}
                 </span>
               </div>
@@ -366,7 +366,7 @@ function DirectoryCardPreview({
         <div>
           <h3
             className="font-bold text-lg leading-tight text-slate-900"
-            style={{ fontFamily: "DM Serif Display, Georgia, serif" }}
+            style={{ fontFamily: 'var(--font-serif)' }}
           >
             {firmName || "Your Firm Name"}
           </h3>
@@ -468,7 +468,7 @@ function FormSection({
     <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
       <div className="px-6 py-4 border-b border-slate-100 bg-gradient-to-r from-background/60 to-white">
         <div className="flex items-center gap-3">
-          <div className="w-8 h-8 rounded-lg bg-foreground flex items-center justify-center">
+          <div className="w-8 h-8 rounded-lg bg-foreground flex items-center justify-center surface-dark">
             <Icon className="h-4 w-4 text-white" />
           </div>
           <div>
@@ -747,11 +747,11 @@ export default function ProfilePage() {
                   <div className="space-y-5">
                     <div className="space-y-2">
                       <Label className="text-sm font-medium text-slate-700">Professional Headline</Label>
-                      <Input
+                      <Input aria-label="Professional Headline"
                         value={formData.headline}
                         onChange={(e) => setFormData((prev) => ({ ...prev, headline: e.target.value }))}
                         placeholder="e.g. Board Certified Family Law Specialist"
-                        className="border-slate-200 focus:border-cg-sage focus:ring-cg-sage/20"
+                        className="border-slate-200 focus:border-cg-sage focus:ring-cg-sage"
                         maxLength={150}
                       />
                       <p className="text-[11px] text-slate-400">Appears below your name on the team page</p>
@@ -759,7 +759,7 @@ export default function ProfilePage() {
                     <div className="grid grid-cols-2 gap-4">
                       <div className="space-y-2">
                         <Label className="text-sm font-medium text-slate-700">Years Experience</Label>
-                        <Input
+                        <Input aria-label="Years Experience"
                           type="number"
                           value={formData.years_experience}
                           onChange={(e) => setFormData((prev) => ({ ...prev, years_experience: e.target.value }))}
@@ -769,7 +769,7 @@ export default function ProfilePage() {
                       </div>
                       <div className="space-y-2">
                         <Label className="text-sm font-medium text-slate-700">Location</Label>
-                        <Input
+                        <Input aria-label="Location"
                           value={formData.service_location}
                           onChange={(e) => setFormData((prev) => ({ ...prev, service_location: e.target.value }))}
                           placeholder="e.g. Los Angeles, CA"
@@ -787,7 +787,7 @@ export default function ProfilePage() {
                   value={formData.bio}
                   onChange={(e) => setFormData((prev) => ({ ...prev, bio: e.target.value }))}
                   placeholder="Tell parents about your approach to family law, your experience with high-conflict cases, and what makes your practice different..."
-                  className="min-h-[140px] border-slate-200 focus:border-cg-sage focus:ring-cg-sage/20 text-sm leading-relaxed resize-y"
+                  className="min-h-[140px] border-slate-200 focus:border-cg-sage focus:ring-cg-sage text-sm leading-relaxed resize-y"
                 />
               </FormSection>
 
@@ -910,17 +910,17 @@ export default function ProfilePage() {
                       <div className="space-y-5">
                         <div className="space-y-2">
                           <Label className="text-sm font-medium text-slate-700">Firm Headline</Label>
-                          <Input
+                          <Input aria-label="Firm Headline"
                             value={firmFormData.headline}
                             onChange={(e) => setFirmFormData((p) => ({ ...p, headline: e.target.value }))}
                             placeholder="e.g. Leading Family Law Firm in California"
-                            className="border-slate-200 focus:border-cg-sage focus:ring-cg-sage/20"
+                            className="border-slate-200 focus:border-cg-sage focus:ring-cg-sage"
                           />
                           <p className="text-[11px] text-slate-400">Appears below your firm name on the directory card</p>
                         </div>
                         <div className="space-y-2">
                           <Label className="text-sm font-medium text-slate-700">Service Location</Label>
-                          <Input
+                          <Input aria-label="Service Location"
                             value={firmFormData.service_location}
                             onChange={(e) => setFirmFormData((p) => ({ ...p, service_location: e.target.value }))}
                             placeholder="e.g. Greater Los Angeles Area"
@@ -937,7 +937,7 @@ export default function ProfilePage() {
                       value={firmFormData.description}
                       onChange={(e) => setFirmFormData((p) => ({ ...p, description: e.target.value }))}
                       placeholder="Describe your firm's approach to family law, specializations, and what sets you apart..."
-                      className="min-h-[120px] border-slate-200 focus:border-cg-sage focus:ring-cg-sage/20 text-sm leading-relaxed resize-y"
+                      className="min-h-[120px] border-slate-200 focus:border-cg-sage focus:ring-cg-sage text-sm leading-relaxed resize-y"
                     />
                   </FormSection>
 
@@ -989,7 +989,7 @@ export default function ProfilePage() {
                             onChange={(e) =>
                               setFirmFormData((p) => ({ ...p, [item.key]: e.target.checked }))
                             }
-                            className="h-5 w-5 rounded border-slate-300 text-cg-sage focus:ring-cg-sage/20"
+                            className="h-5 w-5 rounded border-slate-300 text-cg-sage focus:ring-cg-sage"
                           />
                         </label>
                       ))}

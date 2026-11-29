@@ -347,7 +347,7 @@ export default function ReportsSettingsPage() {
             <FileText className="w-6 h-6 text-muted-foreground" />
           </div>
           <div>
-            <h2 className="text-xl font-semibold text-muted-foreground" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
+            <h2 className="text-xl font-semibold text-muted-foreground" style={{ fontFamily: 'var(--font-serif)' }}>
               Reports & Documentation
             </h2>
             <p className="text-sm text-muted-foreground">Download PDF reports and documentation</p>
@@ -372,7 +372,7 @@ export default function ReportsSettingsPage() {
           <FileText className="w-6 h-6 text-[var(--portal-primary)]" />
         </div>
         <div>
-          <h2 className="text-xl font-semibold text-foreground" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
+          <h2 className="text-xl font-semibold text-foreground" style={{ fontFamily: 'var(--font-serif)' }}>
             Reports & Documentation
           </h2>
           <p className="text-sm text-muted-foreground font-medium">
@@ -393,7 +393,7 @@ export default function ReportsSettingsPage() {
       {familyFiles.length > 0 && (
         <Card className="border-2 border-border rounded-2xl shadow-lg">
           <CardHeader className="pb-4">
-            <CardTitle className="flex items-center gap-3 text-lg font-bold" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
+            <CardTitle className="flex items-center gap-3 text-lg font-bold" style={{ fontFamily: 'var(--font-serif)' }}>
               <div className="p-2 bg-gradient-to-br from-[var(--portal-primary)]/10 to-[var(--portal-primary)]/5 rounded-xl shadow-md">
                 <FileCheck className="h-5 w-5 text-[var(--portal-primary)]" />
               </div>
@@ -430,7 +430,7 @@ export default function ReportsSettingsPage() {
           <div className="p-2 bg-gradient-to-br from-cg-sage/10 to-cg-sage-dark/5 rounded-xl shadow-md">
             <Download className="h-5 w-5 text-cg-sage-dark" />
           </div>
-          <h3 className="text-xl font-bold text-foreground" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
+          <h3 className="text-xl font-bold text-foreground" style={{ fontFamily: 'var(--font-serif)' }}>
             Self-Service Reports
           </h3>
           <span className="text-xs bg-cg-sage/10 text-cg-sage-dark font-bold px-3 py-1 rounded-full shadow-sm">
@@ -458,7 +458,7 @@ export default function ReportsSettingsPage() {
                   </div>
                 )}
                 <CardHeader className="pb-4">
-                  <CardTitle className="text-lg flex items-center gap-3 font-bold" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
+                  <CardTitle className="text-lg flex items-center gap-3 font-bold" style={{ fontFamily: 'var(--font-serif)' }}>
                     <div className="p-2 bg-gradient-to-br from-cg-slate/10 to-cg-slate/5 rounded-xl shadow-md">
                       <Icon className="h-5 w-5 text-cg-slate" />
                     </div>
@@ -471,7 +471,7 @@ export default function ReportsSettingsPage() {
                   </p>
                 </CardContent>
                 <CardFooter>
-                  <Button aria-label="Download"
+                  <Button
                     variant="outline"
                     size="sm"
                     onClick={() => handleGenerateReport(report.id, report.reportType)}
@@ -506,7 +506,7 @@ export default function ReportsSettingsPage() {
           <div className="p-2 bg-gradient-to-br from-cg-amber/10 to-cg-amber-dark/5 rounded-xl shadow-md">
             <Scale className="h-5 w-5 text-cg-amber-dark" />
           </div>
-          <h3 className="text-xl font-bold text-foreground" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
+          <h3 className="text-xl font-bold text-foreground" style={{ fontFamily: 'var(--font-serif)' }}>
             Professional Investigation Reports
           </h3>
         </div>
@@ -541,7 +541,7 @@ export default function ReportsSettingsPage() {
                         <Icon className="h-6 w-6 text-cg-amber-dark" />
                       </div>
                       <div>
-                        <CardTitle className="text-lg font-bold" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
+                        <CardTitle className="text-lg font-bold" style={{ fontFamily: 'var(--font-serif)' }}>
                           {report.title}
                         </CardTitle>
                         <CardDescription className="mt-1 font-medium">
@@ -652,7 +652,7 @@ export default function ReportsSettingsPage() {
                         >
                           Cancel
                         </Button>
-                        <Button aria-label="Open link"
+                        <Button
                           onClick={() => {
                             const extraCharge =
                               requestFormData.urgency === 'rush'
@@ -704,7 +704,7 @@ export default function ReportsSettingsPage() {
       {/* Help Section */}
       <Card className="bg-muted border-2 border-border rounded-2xl shadow-lg">
         <CardHeader className="pb-4">
-          <CardTitle className="text-lg flex items-center gap-3 font-bold" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
+          <CardTitle className="text-lg flex items-center gap-3 font-bold" style={{ fontFamily: 'var(--font-serif)' }}>
             <div className="p-2 bg-gradient-to-br from-[var(--portal-primary)]/10 to-[var(--portal-primary)]/5 rounded-xl shadow-md">
               <Shield className="h-5 w-5 text-[var(--portal-primary)]" />
             </div>

@@ -32,121 +32,121 @@ type IconCard = {
 
 const whoItsFor: (IconCard & { role: string; description: string; benefit: string })[] = [
   {
-    role: 'Family Law Attorneys',
+    role: 'Family law attorneys',
     brandIcon: 'court',
-    description: 'Access verified evidence for custody and support cases',
-    benefit: 'Court-ready exports in one click',
+    description: 'Stop rebuilding the timeline from screenshots before every hearing.',
+    benefit: 'Court-ready PDF exports',
   },
   {
     role: 'Mediators',
     icon: Building2,
-    description: 'Review communication patterns before and during sessions',
-    benefit: 'ARIA tone analysis for context',
+    description: 'See how the week went before parents walk into the session.',
+    benefit: 'Message history with ARIA flags',
   },
   {
-    role: 'Guardians ad Litem',
+    role: 'Guardians ad litem',
     icon: Shield,
-    description: 'See the full picture of family dynamics and compliance',
-    benefit: 'Compliance metrics dashboard',
+    description: 'Check what actually happened, not what each parent remembers.',
+    benefit: 'Compliance view for each case',
   },
   {
-    role: 'Custody Evaluators',
+    role: 'Custody evaluators',
     icon: FileText,
-    description: 'Analyze behavioral data and co-parenting patterns',
-    benefit: 'Custody analytics & time tracking',
+    description: 'Compare the planned schedule with the overnights that happened.',
+    benefit: 'Custody tracker: planned vs. actual',
   },
   {
-    role: 'Parenting Coordinators',
+    role: 'Parenting coordinators',
     icon: Users,
-    description: 'Monitor compliance and track agreement adherence',
-    benefit: 'Real-time agreement tracking',
+    description: 'Know whether handoffs and payments follow the agreement.',
+    benefit: 'Handoff and expense records',
   },
 ];
 
 const dataAccess: (IconCard & { title: string; description: string })[] = [
   {
     brandIcon: 'messages',
-    title: 'Communications',
+    title: 'Messages',
     description:
-      'Verified, timestamped messages between co-parents with tone and sentiment context from ARIA.',
+      'Every message between the parents, timestamped, with read receipts. Messages can\'t be deleted after sending.',
   },
   {
     brandIcon: 'exchange',
-    title: 'Custody Exchanges',
+    title: 'Handoffs',
     description:
-      'Check-in/check-out logs, schedule adherence, and any documented disruptions or modifications.',
+      'Check-in times for each handoff. GPS check-ins show location; check-ins without location are marked unverified.',
   },
   {
     icon: BarChart3,
-    title: 'Compliance Data',
+    title: 'Schedule and compliance',
     description:
-      'Agreement adherence tracking, schedule compliance rates, and behavioral pattern analysis.',
+      'The agreed schedule next to what happened: on-time, late and missed handoffs, and planned vs. actual overnights.',
   },
   {
     brandIcon: 'clearfund',
-    title: 'Financial Records',
+    title: 'Expenses',
     description:
-      'Shared expense submissions, payment history, and verified financial documentation.',
+      'Shared expenses, who approved them, what was paid by card, and the receipts attached.',
   },
   {
     brandIcon: 'aria',
-    title: 'ARIA Analysis',
+    title: 'ARIA flags',
     description:
-      'AI-powered insights on communication quality, co-parenting dynamics, and areas of concern.',
+      'When ARIA flagged a message before it was sent, and whether the sender rewrote it.',
   },
   {
     brandIcon: 'export',
-    title: 'Court-Ready Exports',
+    title: 'Court-ready exports',
     description:
-      'Professional PDF reports with SHA-256 verification, neutral formatting, and complete audit trails.',
+      'Neutral PDF reports with a SHA-256 integrity check, so anyone can confirm the file hasn\'t changed.',
   },
 ];
 
 const steps = [
   {
     step: '01',
-    title: 'Get invited or self-enroll',
+    title: 'A parent invites you',
     description:
-      "A parent adds you to their case, or you join through our professional portal.",
+      'Your client adds you to their case, or you request access through the professional portal and the parent approves.',
   },
   {
     step: '02',
-    title: 'Access the family file',
+    title: 'Review the record',
     description:
-      "Review the family's CommonGround activity — communications, exchanges, finances, and compliance.",
+      'Messages, handoffs, schedule and expenses, in one timeline, as they were logged.',
   },
   {
     step: '03',
-    title: 'Review and analyze',
+    title: 'Export for court or mediation',
     description:
-      'Use verified data and ARIA insights to inform your recommendations and decisions.',
-  },
-  {
-    step: '04',
-    title: 'Export court-ready documentation',
-    description:
-      'Generate professional, tamper-proof reports ready for court filings or mediation sessions.',
+      'Generate a PDF with a SHA-256 integrity check, ready to file or share.',
   },
 ];
 
 const objections = [
   {
-    question: 'I already use another co-parenting app with my clients.',
+    question: 'Will these records hold up in court?',
     answer:
-      'CommonGround offers features no other platform provides — KidSpace for direct parent-child video calls, Silent Handoff for GPS-verified contactless exchanges, and ARIA messaging included free for clients. Your clients get a better experience at no extra cost to you.',
-    icon: HelpCircle,
+      'Every message and handoff is timestamped, and messages can\'t be deleted. Exports carry a SHA-256 integrity check so anyone can confirm the file is unchanged. Whether a record is admitted is up to the court.',
+    icon: Shield,
   },
   {
     question: "My clients won't adopt another app.",
     answer:
-      "CommonGround's free tier means zero cost barrier for clients. They can sign up in 2 minutes with just an email. No credit card, no trial expiration. When both parents can start for free, adoption is easy.",
+      'Families can join for free with just an email, no card. One parent can start alone and invite the other parent later.',
     icon: Users,
   },
   {
-    question: 'I need records that hold up in court.',
+    question: 'My clients already use another co-parenting app.',
     answer:
-      'Every record in CommonGround is timestamped, encrypted, and verified with SHA-256 hashing. Exports are formatted for family law proceedings with complete audit trails. Tamper-proof by design.',
-    icon: Shield,
+      'CommonGround adds things families ask for: ARIA coaching before a message sends, one-tap GPS check-in at handoffs, and KidSpace video calls for the children.',
+    icon: HelpCircle,
+  },
+  {
+    question: 'Who decides what I can see?',
+    answer:
+      'The parent does. You see a case only after a parent invites you or approves your request.',
+    icon: Eye,
   },
   {
     question: 'How much does it cost for professionals?',
@@ -157,11 +157,11 @@ const objections = [
 ];
 
 const story = [
-  { time: 'Intake day', tone: 'before', text: 'David’s new case folder was the usual: a shoebox of screenshots, contradictory calendars, and two clients who remembered every event differently.' },
-  { time: 'Week after week', tone: 'before', text: 'Half his billable hours went to reconstructing a timeline nobody could agree on — before he could even start advocating for his client.' },
-  { time: 'This case', tone: 'turn', text: 'His client’s family was on CommonGround. One export: every message, exchange, and payment — timestamped and tamper-evident.' },
-  { time: 'Now', tone: 'after', text: 'He opens a case to a clean record. ARIA had already kept the communication civil. The facts weren’t in dispute, so he could focus on the outcome.' },
-  { time: 'At the hearing', tone: 'after', kicker: true, text: 'It took half as long. The judge had everything she needed on page one.' },
+  { time: 'At intake', tone: 'before', text: 'Your client hands you a folder of screenshots and a calendar that doesn\'t match the other parent\'s.' },
+  { time: 'Before every hearing', tone: 'before', text: 'Hours go into rebuilding a timeline that both sides dispute — before you can work on the case itself.' },
+  { time: 'With CommonGround', tone: 'turn', text: 'The family\'s messages, handoffs and payments are already logged, with timestamps, in one place.' },
+  { time: 'When you need it', tone: 'after', text: 'One export gives you a neutral PDF with a SHA-256 integrity check.' },
+  { time: 'The result', tone: 'after', kicker: true, text: 'You spend your hours on the case, not on reconstructing it.' },
 ];
 
 // Real, attributed professional testimonials only. The testimonials section
@@ -184,7 +184,7 @@ export default function ProfessionalsPage() {
           '@type': 'ProfessionalService',
           name: 'CommonGround Professional Portal',
           description:
-            'Verified co-parenting data access for family law professionals. Communications, exchanges, compliance, financials, and court-ready exports.',
+            'Timestamped co-parenting records for family law professionals: messages, handoffs, schedule compliance, expenses, and court-ready exports with a SHA-256 integrity check.',
           serviceType: 'Family Law Technology',
         }}
       />
@@ -196,40 +196,39 @@ export default function ProfessionalsPage() {
             <div>
               <div className="inline-flex items-center gap-2 px-4 py-2 bg-foreground/10 rounded-full mb-6">
                 <Eye className="w-4 h-4 text-foreground" />
-                <span className="text-sm font-medium text-foreground">For Family Law Professionals</span>
+                <span className="text-sm font-medium text-foreground">For attorneys, mediators and GALs</span>
               </div>
               <h1
                 className="text-4xl sm:text-5xl lg:text-6xl text-foreground mb-6 leading-[1.1]"
-                style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}
+                style={{ fontFamily: 'var(--font-serif)' }}
               >
-                Open a clean case file,
-                <br />
-                <span className="text-cg-sage">not a box of screenshots</span>
+                Stop rebuilding he-said-she-said{' '}
+                <span className="text-cg-sage">from screenshots</span>
               </h1>
               <p className="text-lg sm:text-xl text-gray-600 mb-6 leading-relaxed">
-                CommonGround hands you verified, timestamped co-parenting activity — messages,
-                exchanges, finances, and compliance — with one-click SHA-256 exports built for the courtroom.
+                When your client&apos;s family uses CommonGround, you see every message, handoff and
+                payment as it was logged. Export it as a court-ready PDF with a SHA-256 integrity check.
               </p>
               <p className="text-base text-[var(--portal-primary)] font-medium mb-8">
                 Free for professionals. Your clients pay for their own plans.
               </p>
-              <div className="flex flex-col sm:flex-row gap-4">
+              <div className="flex flex-col sm:flex-row flex-wrap gap-4">
                 <a
                   href="#demo"
-                  className="inline-flex items-center justify-center px-8 py-4 bg-foreground text-white font-semibold rounded-full hover:bg-cg-slate transition-all shadow-lg hover:shadow-xl hover:-translate-y-0.5 group"
+                  className="inline-flex items-center justify-center whitespace-nowrap px-8 py-4 bg-foreground text-white font-semibold rounded-full hover:bg-cg-slate transition-all shadow-lg hover:shadow-xl hover:-translate-y-0.5 group surface-dark"
                 >
-                  Request a Demo
-                  <ArrowRight className="ml-2 h-5 w-5 group-hover:translate-x-1 transition-transform" />
+                  Request a demo
+                  <ArrowRight className="ml-2 h-5 w-5 group-hover:translate-x-1 transition-transform" aria-hidden="true" />
                 </a>
                 <Link
                   href="/features"
-                  className="inline-flex items-center justify-center px-8 py-4 bg-white text-foreground font-semibold rounded-full border-2 border-foreground/20 hover:border-foreground/40 hover:bg-foreground/5 transition-all"
+                  className="inline-flex items-center justify-center whitespace-nowrap px-7 py-4 bg-white text-foreground font-semibold rounded-full border-2 border-foreground/20 hover:border-foreground/40 hover:bg-foreground/5 transition-all"
                 >
                   See what your clients get
                 </Link>
               </div>
               <p className="mt-5 text-sm text-gray-500">
-                Free for professionals &middot; No install &middot; 15-minute setup
+                Free for professionals &middot; No install &middot; Parents grant access
               </p>
             </div>
 
@@ -246,18 +245,79 @@ export default function ProfessionalsPage() {
         </div>
       </section>
 
-      {/* TrustBar — firm-grade credibility under the hero */}
+      {/* TrustBar — concrete mechanisms under the hero */}
       <section className="bg-white border-y border-gray-100" data-section="trust-bar">
         <div className="max-w-5xl mx-auto px-6">
           <TrustBar
             variant="stats"
             items={[
               { value: 'Free', label: 'for professionals' },
-              { value: 'SHA-256', label: 'verified exports' },
-              { value: '15 min', label: 'setup, zero install' },
-              { value: 'Firm-ready', label: 'audit trails' },
+              { value: 'SHA-256', label: 'integrity-checked exports' },
+              { value: 'No install', label: 'works in your browser' },
+              { value: 'Consent', label: 'parents grant access' },
             ]}
           />
+        </div>
+      </section>
+
+      {/* Problem → relief */}
+      <section className="relative overflow-hidden py-20 lg:py-28 bg-gradient-to-b from-background to-white" data-section="problem">
+        <div className="max-w-3xl mx-auto px-6">
+          <div className="text-center mb-16">
+            <p className="font-medium mb-3 tracking-wide uppercase text-sm" style={{ color: 'var(--cg-slate)' }}>
+              Sound familiar?
+            </p>
+            <h2
+              className="text-3xl sm:text-4xl lg:text-[2.75rem] text-foreground leading-[1.15]"
+              style={{ fontFamily: 'var(--font-serif)' }}
+            >
+              Two parents, two versions, and you&apos;re billing to sort it out
+            </h2>
+          </div>
+          <div className="relative">
+            <div className="absolute left-[19px] top-3 bottom-3 w-px bg-gradient-to-b from-[#E85D75]/40 via-cg-amber/40 to-cg-sage/50" />
+            <div className="space-y-10">
+              {story.map((beat, i) => {
+                const dot =
+                  beat.tone === 'before'
+                    ? '#E85D75'
+                    : beat.tone === 'turn'
+                    ? 'var(--cg-amber)'
+                    : 'var(--cg-sage)';
+                return (
+                  <div key={i} className="relative pl-14">
+                    <div className="absolute left-0 top-0.5">
+                      <div
+                        className="w-10 h-10 rounded-full bg-white border-2 flex items-center justify-center shadow-sm"
+                        style={{ borderColor: dot }}
+                      >
+                        <div className="w-3 h-3 rounded-full" style={{ backgroundColor: dot }} />
+                      </div>
+                    </div>
+                    <span
+                      className="block text-xs font-semibold uppercase tracking-wider mb-2"
+                      style={{ color: dot }}
+                    >
+                      {beat.time}
+                    </span>
+                    {beat.kicker ? (
+                      <p
+                        className="text-xl sm:text-2xl text-foreground leading-relaxed"
+                        style={{ fontFamily: 'var(--font-serif)' }}
+                      >
+                        {beat.text}
+                      </p>
+                    ) : (
+                      <p className="text-gray-600 leading-relaxed text-[17px]">{beat.text}</p>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+          <p className="text-center text-gray-600 text-lg mt-16 max-w-2xl mx-auto">
+            CommonGround doesn&apos;t replace your judgment. It gives you the record to apply it to.
+          </p>
         </div>
       </section>
 
@@ -267,13 +327,12 @@ export default function ProfessionalsPage() {
           <div className="text-center mb-12">
             <h2
               className="text-3xl sm:text-4xl text-foreground mb-4"
-              style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}
+              style={{ fontFamily: 'var(--font-serif)' }}
             >
-              Built for every family law <span className="text-cg-sage">professional</span>
+              Less time on the facts, <span className="text-cg-sage">more on the case</span>
             </h2>
             <p className="text-lg text-gray-600 max-w-2xl mx-auto">
-              Whether you represent a parent, evaluate a family, or mediate a dispute — CommonGround
-              gives you the verified data you need to do your best work.
+              Whether you represent a parent, evaluate a family or mediate, you start from the same record.
             </p>
           </div>
 
@@ -311,131 +370,23 @@ export default function ProfessionalsPage() {
         </div>
       </section>
 
-      {/* Professional Interest Form — Demo CTA */}
-      <section className="py-16 sm:py-24 bg-gradient-to-b from-background to-white" id="demo" data-section="demo-form">
-        <div className="max-w-4xl mx-auto px-6">
-          <div className="grid lg:grid-cols-2 gap-10 items-start">
-            <div>
-              <h2
-                className="text-3xl sm:text-4xl text-foreground mb-4"
-                style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}
-              >
-                Better data makes for <span className="text-cg-sage">better outcomes</span>
-              </h2>
-              <p className="text-lg text-gray-600 mb-6">
-                See how CommonGround gives family law professionals the verified, organized data
-                they need — without adding another tool to manage.
-              </p>
-              <ul className="space-y-3 mb-8">
-                {[
-                  'Free for all professionals — always',
-                  'Your clients choose their own plans',
-                  'Set up in under 5 minutes',
-                  'No software to install',
-                ].map((item) => (
-                  <li key={item} className="flex items-center gap-3 text-gray-700">
-                    <div className="w-5 h-5 rounded-full bg-cg-sage flex items-center justify-center flex-shrink-0">
-                      <Check className="w-3 h-3 text-white" />
-                    </div>
-                    {item}
-                  </li>
-                ))}
-              </ul>
-              <Link
-                href="/early-access"
-                className="inline-flex items-center gap-2 text-cg-sage font-medium hover:underline"
-              >
-                Or recommend CommonGround to a client
-                <ArrowRight className="w-4 h-4" />
-              </Link>
-            </div>
-            <ProfessionalInterestForm source="professionals_page" />
-          </div>
-        </div>
-      </section>
-
-      {/* ═══════════════════════════════════════════════════
-          STORY — A short narrative that captivates
-      ═══════════════════════════════════════════════════ */}
-      <section className="relative overflow-hidden py-20 lg:py-28 bg-gradient-to-b from-background to-white">
-        <div className="max-w-3xl mx-auto px-6">
-          <div className="text-center mb-16">
-            <p className="font-medium mb-3 tracking-wide uppercase text-sm" style={{ color: 'var(--cg-slate)' }}>
-              From the case file
-            </p>
-            <h2
-              className="text-3xl sm:text-4xl lg:text-[2.75rem] text-foreground leading-[1.15]"
-              style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
-            >
-              The custody case that
-              <br className="hidden sm:block" /> finally made sense
-            </h2>
-          </div>
-          <div className="relative">
-            <div className="absolute left-[19px] top-3 bottom-3 w-px bg-gradient-to-b from-[#E85D75]/40 via-cg-amber/40 to-cg-sage/50" />
-            <div className="space-y-10">
-              {story.map((beat, i) => {
-                const dot =
-                  beat.tone === 'before'
-                    ? '#E85D75'
-                    : beat.tone === 'turn'
-                    ? 'var(--cg-amber)'
-                    : 'var(--cg-sage)';
-                return (
-                  <div key={i} className="relative pl-14">
-                    <div className="absolute left-0 top-0.5">
-                      <div
-                        className="w-10 h-10 rounded-full bg-white border-2 flex items-center justify-center shadow-sm"
-                        style={{ borderColor: dot }}
-                      >
-                        <div className="w-3 h-3 rounded-full" style={{ backgroundColor: dot }} />
-                      </div>
-                    </div>
-                    <span
-                      className="block text-xs font-semibold uppercase tracking-wider mb-2"
-                      style={{ color: dot }}
-                    >
-                      {beat.time}
-                    </span>
-                    {beat.kicker ? (
-                      <p
-                        className="text-xl sm:text-2xl text-foreground leading-relaxed"
-                        style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
-                      >
-                        {beat.text}
-                      </p>
-                    ) : (
-                      <p className="text-gray-600 leading-relaxed text-[17px]">{beat.text}</p>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-          <p className="text-center text-gray-600 text-lg mt-16 max-w-2xl mx-auto">
-            CommonGround doesn’t replace your judgment. It hands you the clean record
-            your case has always needed. Here’s what it puts in front of you.
-          </p>
-        </div>
-      </section>
-
       {/* Data Access */}
       <section className="py-16 sm:py-24 bg-white" data-section="data-access">
         <div className="max-w-6xl mx-auto px-6">
           <div className="text-center mb-12">
             <div className="inline-flex items-center gap-2 px-4 py-2 bg-cg-sage/10 rounded-full mb-6">
               <ClipboardCheck className="w-4 h-4 text-cg-sage" />
-              <span className="text-sm font-medium text-cg-sage">What You&apos;ll See</span>
+              <span className="text-sm font-medium text-cg-sage">What you&apos;ll see</span>
             </div>
             <h2
               className="text-3xl sm:text-4xl text-foreground mb-4"
-              style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}
+              style={{ fontFamily: 'var(--font-serif)' }}
             >
-              A complete window into <span className="text-cg-sage">family activity</span>
+              What happened, <span className="text-cg-sage">as it was logged</span>
             </h2>
             <p className="text-lg text-gray-600 max-w-2xl mx-auto">
-              When a parent invites you to their case, you get read access to verified, timestamped
-              records — the kind of data that changes how you approach family law.
+              When a parent invites you, you get read access to their case records. Nothing is
+              summarised away or rewritten.
             </p>
           </div>
 
@@ -456,7 +407,7 @@ export default function ProfessionalsPage() {
                   </div>
                   <h3
                     className="text-lg font-semibold text-foreground mb-2"
-                    style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}
+                    style={{ fontFamily: 'var(--font-serif)' }}
                   >
                     {item.title}
                   </h3>
@@ -485,31 +436,41 @@ export default function ProfessionalsPage() {
         </div>
       </section>
 
+      {/* Mid-page CTA */}
+      <section data-section="book-demo">
+        <CtaBand
+          headline="See a real case view in 15 minutes"
+          subheadline="We'll walk you through what a case looks like before you recommend CommonGround to a client."
+          primaryCta={{ label: 'Request a demo', href: '#demo' }}
+          background="gold"
+        />
+      </section>
+
       {/* How It Works */}
       <section className="py-16 sm:py-24 bg-background" data-section="how-it-works">
         <div className="max-w-4xl mx-auto px-6">
           <div className="text-center mb-16">
             <h2
               className="text-3xl sm:text-4xl text-foreground mb-4"
-              style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}
+              style={{ fontFamily: 'var(--font-serif)' }}
             >
-              Simple to <span className="text-cg-sage">get started</span>
+              How it <span className="text-cg-sage">works</span>
             </h2>
             <p className="text-lg text-gray-600 max-w-xl mx-auto">
-              No complex onboarding. No software to install. Access verified family data in minutes.
+              No software to install. You see a case only when a parent says so.
             </p>
           </div>
 
           <div className="space-y-8">
             {steps.map((item) => (
               <div key={item.step} className="flex gap-6 items-start">
-                <div className="flex-shrink-0 w-14 h-14 rounded-2xl bg-foreground flex items-center justify-center">
+                <div className="flex-shrink-0 w-14 h-14 rounded-2xl bg-foreground flex items-center justify-center surface-dark">
                   <span className="text-lg font-bold text-white">{item.step}</span>
                 </div>
                 <div className="flex-1 pt-1">
                   <h3
                     className="text-xl font-semibold text-foreground mb-2"
-                    style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}
+                    style={{ fontFamily: 'var(--font-serif)' }}
                   >
                     {item.title}
                   </h3>
@@ -524,35 +485,36 @@ export default function ProfessionalsPage() {
       {/* Security & Trust */}
       <section className="py-16 sm:py-24 bg-white" data-section="security">
         <div className="max-w-6xl mx-auto px-6">
-          <div className="bg-gradient-to-br from-foreground to-cg-slate rounded-3xl p-8 sm:p-12 text-white">
+          <div className="bg-gradient-to-br from-foreground to-cg-slate rounded-3xl p-8 sm:p-12 text-white surface-dark">
             <div className="grid lg:grid-cols-2 gap-10 items-center">
               <div>
                 <div className="inline-flex items-center gap-2 px-3 py-1.5 bg-white/15 rounded-full mb-6">
                   <Shield className="w-4 h-4" />
-                  <span className="text-sm font-medium">Security & Compliance</span>
+                  <span className="text-sm font-medium">Security and integrity</span>
                 </div>
                 <h2
                   className="text-3xl sm:text-4xl mb-4"
-                  style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}
+                  style={{ fontFamily: 'var(--font-serif)' }}
                 >
-                  Built for the standards your profession demands
+                  A record you can stand behind
                 </h2>
                 <p className="text-lg text-white/80">
-                  Every record is encrypted, timestamped, and tamper-proof. Court-ready by design.
+                  Messages can&apos;t be deleted, every event is timestamped, and each export carries a
+                  SHA-256 integrity check.
                 </p>
               </div>
               <div className="grid grid-cols-2 gap-4">
                 {[
-                  'Encrypted in transit & at rest',
-                  'SHA-256 verification',
-                  'Uneditable audit trails',
+                  'Encrypted in transit and at rest',
+                  'SHA-256 integrity check on exports',
+                  'Messages can\'t be deleted',
                   'Role-based access',
-                  'Tamper-proof records',
-                  'Secure data exports',
+                  'Access only with parent consent',
+                  'Data never sold',
                 ].map((feature) => (
                   <div
                     key={feature}
-                    className="bg-white/10 backdrop-blur-sm rounded-xl p-4 border border-white/10"
+                    className="bg-white/10 rounded-xl p-4 border border-white/10"
                   >
                     <Check className="w-5 h-5 text-cg-sage mb-2" />
                     <div className="text-sm font-medium text-white/90">{feature}</div>
@@ -571,13 +533,10 @@ export default function ProfessionalsPage() {
             <div className="text-center mb-10">
               <h2
                 className="text-3xl sm:text-4xl text-foreground mb-4"
-                style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}
+                style={{ fontFamily: 'var(--font-serif)' }}
               >
                 What professionals <span className="text-cg-sage">are saying</span>
               </h2>
-              <p className="text-base sm:text-lg text-gray-600 max-w-2xl mx-auto">
-                Attorneys, mediators, and GALs reach for CommonGround when a case needs clean evidence fast.
-              </p>
             </div>
             <div className="grid md:grid-cols-3 gap-6">
               {professionalTestimonials.map((t) => (
@@ -598,34 +557,58 @@ export default function ProfessionalsPage() {
           <div className="max-w-4xl mx-auto px-6 text-center">
             <h2
               className="text-3xl sm:text-4xl text-foreground mb-4"
-              style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}
+              style={{ fontFamily: 'var(--font-serif)' }}
             >
-              Built <span className="text-cg-sage">with</span> family-law professionals
+              Help shape the tool <span className="text-cg-sage">your practice will use</span>
             </h2>
-            <p className="text-base sm:text-lg text-gray-600 max-w-2xl mx-auto mb-8">
-              CommonGround is currently in pilot with attorneys, mediators, and guardians ad
-              litem. We&apos;ll publish reviews when our first cohort has taken real cases
-              through the platform — not before. Want to shape the tool your practice will
-              use? Join the pilot.
+            <p className="text-base sm:text-lg text-gray-600 max-w-2xl mx-auto">
+              CommonGround is in pilot with family law professionals. We&apos;ll publish reviews once
+              our first cohort has taken real cases through it — not before.
             </p>
-            <a
-              href="#demo"
-              className="inline-flex items-center justify-center gap-2 bg-cg-sage text-white font-medium px-8 py-3 rounded-full transition-all duration-300 hover:bg-cg-sage-light hover:shadow-lg"
-            >
-              Join the professional pilot
-            </a>
           </div>
         </section>
       )}
 
-      {/* Book-a-demo CTA band */}
-      <section data-section="book-demo">
-        <CtaBand
-          headline="Book a 15-minute demo"
-          subheadline="See how your cases look inside CommonGround before you recommend it to a client."
-          primaryCta={{ label: 'Book demo', href: '/demo' }}
-          background="gold"
-        />
+      {/* Professional Interest Form — Demo CTA */}
+      <section className="py-16 sm:py-24 bg-gradient-to-b from-background to-white" id="demo" data-section="demo-form">
+        <div className="max-w-4xl mx-auto px-6">
+          <div className="grid lg:grid-cols-2 gap-10 items-start">
+            <div>
+              <h2
+                className="text-3xl sm:text-4xl text-foreground mb-4"
+                style={{ fontFamily: 'var(--font-serif)' }}
+              >
+                See your next case <span className="text-cg-sage">the clean way</span>
+              </h2>
+              <p className="text-lg text-gray-600 mb-6">
+                Tell us about your practice. We&apos;ll show you a case view and answer your questions.
+              </p>
+              <ul className="space-y-3 mb-8">
+                {[
+                  'Free for professionals',
+                  'Your clients choose and pay for their own plans',
+                  'No software to install',
+                  'You see a case only with a parent’s consent',
+                ].map((item) => (
+                  <li key={item} className="flex items-center gap-3 text-gray-700">
+                    <div className="w-5 h-5 rounded-full bg-cg-sage flex items-center justify-center flex-shrink-0">
+                      <Check className="w-3 h-3 text-white" />
+                    </div>
+                    {item}
+                  </li>
+                ))}
+              </ul>
+              <Link
+                href="/early-access"
+                className="inline-flex items-center gap-2 text-cg-sage font-medium hover:underline"
+              >
+                Or send a client to early access
+                <ArrowRight className="w-4 h-4" />
+              </Link>
+            </div>
+            <ProfessionalInterestForm source="professionals_page" />
+          </div>
+        </div>
       </section>
 
       {/* FAQ — Questions Professionals Ask */}
@@ -637,9 +620,9 @@ export default function ProfessionalsPage() {
           <div className="text-center mb-12">
             <h2
               className="text-3xl sm:text-4xl text-foreground mb-4"
-              style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}
+              style={{ fontFamily: 'var(--font-serif)' }}
             >
-              Common <span className="text-cg-sage">questions</span>
+              Questions professionals <span className="text-cg-sage">ask</span>
             </h2>
           </div>
 
@@ -669,11 +652,14 @@ export default function ProfessionalsPage() {
           <div className="text-center mt-12">
             <a
               href="#demo"
-              className="inline-flex items-center justify-center px-8 py-4 bg-foreground text-white font-semibold rounded-full hover:bg-cg-slate transition-all shadow-lg hover:shadow-xl hover:-translate-y-0.5 group"
+              className="inline-flex items-center justify-center px-8 py-4 bg-foreground text-white font-semibold rounded-full hover:bg-cg-slate transition-all shadow-lg hover:shadow-xl hover:-translate-y-0.5 group surface-dark"
             >
-              Request a Demo
+              Request a demo
               <ArrowRight className="ml-2 h-5 w-5 group-hover:translate-x-1 transition-transform" />
             </a>
+            <p className="mt-4 text-sm text-gray-500">
+              Free for professionals &middot; No install &middot; Parents grant access
+            </p>
           </div>
         </div>
       </section>

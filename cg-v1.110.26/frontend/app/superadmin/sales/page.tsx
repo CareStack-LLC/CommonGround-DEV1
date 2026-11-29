@@ -636,7 +636,7 @@ function WinLossTab() {
                           {r.count} ({r.pct_of_losses?.toFixed(1) ?? 0}%)
                         </span>
                       </div>
-                      <div className="h-1.5 bg-foreground rounded-full overflow-hidden">
+                      <div className="h-1.5 bg-foreground rounded-full overflow-hidden surface-dark">
                         <div
                           className="h-full rounded-full bg-gradient-to-r from-red-500/60 to-amber-500/60 transition-all duration-500"
                           style={{ width: `${Math.max(r.pct_of_losses ?? 0, 2)}%` }}
@@ -865,7 +865,7 @@ function UnitEconomicsTab() {
                             <span className="text-xs font-medium text-white">{formatCurrency(info.revenue)}</span>
                           </div>
                         </div>
-                        <div className="h-1.5 bg-foreground rounded-full overflow-hidden">
+                        <div className="h-1.5 bg-foreground rounded-full overflow-hidden surface-dark">
                           <div
                             className="h-full rounded-full bg-gradient-to-r from-cg-sage to-cg-sage-light transition-all duration-500"
                             style={{ width: `${Math.max(pct, 2)}%` }}
@@ -925,7 +925,7 @@ function AIAdvisorTab() {
         <p className="text-xs text-muted-foreground mb-4 max-w-md mx-auto">
           Analyze your sales data to generate actionable insights, identify opportunities, and surface risks.
         </p>
-        <button aria-label="Refresh"
+        <button
           onClick={generateInsights}
           disabled={loading}
           className="inline-flex items-center gap-2 px-6 py-2.5 rounded-lg bg-cg-sage hover:bg-cg-sage-light text-white text-sm font-medium transition-colors disabled:opacity-50"
@@ -965,7 +965,7 @@ function AIAdvisorTab() {
 
       {/* Error */}
       {error && (
-        <div className="flex flex-col items-center justify-center py-10">
+        <div role="alert" className="flex flex-col items-center justify-center py-10">
           <AlertTriangle className="w-8 h-8 text-amber-500 mb-3" />
           <p className="text-cg-slate-muted mb-3 text-sm">{error}</p>
           <button

@@ -166,3 +166,26 @@ def get_async_anthropic() -> "anthropic.AsyncAnthropic":
         )
         _instrument_anthropic_async(_anthropic_async)
     return _anthropic_async
+
+
+# ---------------------------------------------------------------------------
+# Running sync SDK calls from async code
+# ---------------------------------------------------------------------------
+
+async def call_blocking(fn, /, *args, timeout: float, **kwargs):
+    """Run a sync OpenAI/Anthropic SDK call without blocking the event loop.
+
+    Calling the sync clients directly inside ``async def`` froze the whole
+    worker for the duration of the request (up to DEFAULT_TIMEOUT=120s with a
+    retry), and ``asyncio.wait_for`` around such a call cannot interrupt it.
+    This runs the call in a thread and bounds it twice: the SDK's own request
+    ``timeout`` (so the thread finishes) and an outer wait.
+
+    Usage::
+
+        resp = await call_blocking(client.chat.completions.create, timeout=10, model=..., messages=...)
+    """
+    import asyncio
+
+    kwargs.setdefault("timeout", timeout)
+    return await asyncio.wait_for(asyncio.to_thread(fn, *args, **kwargs), timeout + 5)

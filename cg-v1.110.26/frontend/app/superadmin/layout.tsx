@@ -84,7 +84,7 @@ export default function SuperAdminLayout({ children }: { children: React.ReactNo
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-cg-slate-deep flex items-center justify-center">
+      <div className="min-h-screen bg-cg-slate-deep flex items-center justify-center surface-dark">
         <div className="flex flex-col items-center gap-4">
           <div className="w-10 h-10 border-2 border-cg-sage/30 border-t-cg-sage rounded-full animate-spin" />
           <p className="text-muted-foreground text-sm">Loading admin portal...</p>
@@ -102,9 +102,9 @@ export default function SuperAdminLayout({ children }: { children: React.ReactNo
     health?.status === 'degraded' ? 'bg-cg-amber' : health?.status === 'critical' ? 'bg-red-500' : 'bg-cg-slate-strong';
 
   return (
-    <div className="min-h-screen bg-cg-slate-deep text-cg-slate-tint">
+    <div className="min-h-screen bg-cg-slate-deep text-cg-slate-tint surface-dark">
       <header className="sticky top-0 z-50 h-14 border-b border-cg-slate/20 bg-cg-slate-deep/95 backdrop-blur-md flex items-center px-4 lg:px-6">
-        <button aria-label="Open menu"
+        <button aria-label={sidebarOpen ? 'Close menu' : 'Open menu'} aria-expanded={sidebarOpen}
           onClick={() => setSidebarOpen(!sidebarOpen)}
           className="lg:hidden mr-3 p-1.5 rounded-lg hover:bg-cg-slate/20 transition-colors"
         >
@@ -114,7 +114,7 @@ export default function SuperAdminLayout({ children }: { children: React.ReactNo
         <div className="flex items-center gap-3">
           <div className="flex items-center gap-2">
             <AdminLogo size={28} />
-            <span className="hidden sm:block text-sm" style={{ fontFamily: "var(--font-dm-serif-display), Georgia, serif" }}>
+            <span className="hidden sm:block text-sm" style={{ fontFamily: 'var(--font-serif)' }}>
               <span className="font-bold text-white">Common</span><span className="font-normal text-cg-sage">Ground</span>
             </span>
           </div>
@@ -209,7 +209,7 @@ export default function SuperAdminLayout({ children }: { children: React.ReactNo
                           {item.label}
                         </span>
                         {collapsed && (
-                          <span className="hidden lg:block absolute left-full top-1/2 -translate-y-1/2 ml-2 whitespace-nowrap bg-cg-ink border border-cg-slate/30 text-xs text-white px-2 py-1 rounded opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity z-50">
+                          <span className="hidden lg:block absolute left-full top-1/2 -translate-y-1/2 ml-2 whitespace-nowrap bg-cg-ink border border-cg-slate/30 text-xs text-white px-2 py-1 rounded opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity z-50 surface-dark">
                             {item.label}
                           </span>
                         )}

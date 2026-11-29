@@ -10,7 +10,8 @@ This service manages:
 6. Child wallet management and guest contributions
 """
 
-from datetime import datetime
+import logging
+from datetime import datetime, timedelta
 from decimal import Decimal
 from typing import Optional, Dict, Any, List, Tuple
 from uuid import uuid4
@@ -40,6 +41,9 @@ from app.models.child import Child
 from app.models.circle import CircleContact
 from app.services.stripe_service import stripe_service
 
+
+
+logger = logging.getLogger(__name__)
 
 class WalletService:
     """
@@ -563,8 +567,41 @@ class WalletService:
         if not obligation:
             raise ValueError(f"Obligation not found: {obligation_id}")
 
-        if obligation.status in ["completed", "cancelled", "expired"]:
+        if obligation.status in ["completed", "cancelled", "expired", "declined"]:
             raise ValueError(f"Obligation is {obligation.status}")
+        if obligation.status == "pending_approval":
+            raise ValueError("This expense hasn't been approved by the other parent yet.")
+
+        # Same "Pay" attempt again (double click, network retry): return the
+        # first funding instead of charging twice.
+        client_key = (idempotency_key or "").strip()[:80] or None
+        if client_key:
+            prior = (
+                await db.execute(
+                    select(WalletFunding).where(
+                        WalletFunding.payer_id == payer_id,
+                        WalletFunding.idempotency_key == client_key,
+                    )
+                )
+            ).scalar_one_or_none()
+            if prior is not None:
+                return prior
+        else:
+            # Old clients send no key: refuse an identical payment that is
+            # still in flight rather than risk a duplicate charge.
+            recent = (
+                await db.execute(
+                    select(WalletFunding).where(
+                        WalletFunding.payer_id == payer_id,
+                        WalletFunding.obligation_id == obligation_id,
+                        WalletFunding.amount == amount,
+                        WalletFunding.status.in_(["pending", "processing", "completed"]),
+                        WalletFunding.created_at >= datetime.utcnow() - timedelta(minutes=2),
+                    )
+                )
+            ).scalars().first()
+            if recent is not None:
+                raise ValueError("This payment was just made. Refresh to see it before paying again.")
 
         # Validate amount
         remaining = obligation.total_amount - obligation.amount_funded
@@ -580,11 +617,14 @@ class WalletService:
             amount=amount,
             payment_source=payment_source,
             status="pending",
+            idempotency_key=client_key,
         )
         db.add(funding)
 
-        if not idempotency_key:
-            idempotency_key = f"obligation_{funding.id}"
+        # Stripe-side key: stable across retries of the same attempt.
+        idempotency_key = (
+            f"obligation_{payer_id}_{client_key}" if client_key else f"obligation_{funding.id}"
+        )
 
         try:
             if payment_source == "wallet":
@@ -756,13 +796,18 @@ class WalletService:
             await db.flush()
             return None
 
-        # Create payout
-        return await self.create_payout(
-            db=db,
-            obligation=obligation,
-            recipient_wallet=recipient_wallet,
-            auto_approve=True,  # Auto-approve since we're processing immediately
-        )
+        # Create and send the payout. A payout problem must never undo the
+        # payer's (already charged) funding: record it and retry later.
+        try:
+            return await self.create_payout(
+                db=db,
+                obligation=obligation,
+                recipient_wallet=recipient_wallet,
+                auto_approve=True,  # Auto-approve since we're processing immediately
+            )
+        except Exception as exc:
+            logger.error("Payout for obligation %s failed; will retry: %s", obligation.id, exc)
+            return None
 
     # =========================================================================
     # Payouts
@@ -865,19 +910,47 @@ class WalletService:
         payout.processing_at = datetime.utcnow()
 
         try:
-            # Create Stripe Transfer to Connect account
-            transfer_result = await stripe_service.create_transfer(
-                amount=payout.net_amount,
-                destination_account_id=recipient_wallet.stripe_account_id,
-                obligation_id=payout.obligation_id,
-                metadata={
-                    "payout_id": payout.id,
-                    "recipient_user_id": payout.recipient_user_id,
-                },
-                idempotency_key=f"payout_{payout.id}",
-            )
+            # One transfer per funding charge, each tied to its charge with
+            # source_transaction (works while card funds are still pending).
+            # Wallet-funded parts transfer from the platform balance.
+            fundings = (
+                await db.execute(
+                    select(WalletFunding).where(
+                        WalletFunding.obligation_id == payout.obligation_id,
+                        WalletFunding.status == "completed",
+                    )
+                )
+            ).scalars().all()
+            parts = [(f.id, f.amount, f.stripe_charge_id) for f in fundings if f.amount and f.amount > 0]
+            funded_total = sum((amt for _, amt, _ in parts), Decimal(0))
+            if funded_total < payout.net_amount:
+                parts.append(("balance", payout.net_amount - funded_total, None))
+            elif funded_total > payout.net_amount:
+                parts = [("total", payout.net_amount, None)]  # never over-pay
 
-            payout.stripe_transfer_id = transfer_result["transfer_id"]
+            transfer_ids = list((payout.extra_data or {}).get("transfer_ids", []))
+            done_parts = set((payout.extra_data or {}).get("done_parts", []))
+            for part_id, part_amount, charge_id in parts:
+                if part_id in done_parts:
+                    continue  # retry: skip parts already transferred
+                transfer_result = await stripe_service.create_transfer(
+                    amount=part_amount,
+                    destination_account_id=recipient_wallet.stripe_account_id,
+                    obligation_id=payout.obligation_id,
+                    metadata={
+                        "payout_id": payout.id,
+                        "recipient_user_id": payout.recipient_user_id,
+                        "funding_id": part_id,
+                    },
+                    idempotency_key=f"payout_{payout.id}_{part_id}",
+                    source_transaction=charge_id,
+                )
+                transfer_ids.append(transfer_result["transfer_id"])
+                done_parts.add(part_id)
+                payout.extra_data = {**(payout.extra_data or {}),
+                                     "transfer_ids": transfer_ids, "done_parts": sorted(done_parts)}
+
+            payout.stripe_transfer_id = transfer_ids[0] if transfer_ids else None
             payout.status = "in_transit"
 
             # Create transaction record in recipient wallet
@@ -911,6 +984,41 @@ class WalletService:
             payout.mark_failed(str(e))
             await db.flush()
             raise
+
+    async def retry_pending_payouts(self, db: AsyncSession, wallet: Optional[Wallet] = None) -> int:
+        """Send payouts that couldn't go out earlier (wallet not ready, transfer error).
+
+        Called when a recipient's Stripe account becomes ready
+        (account.updated) and daily by the scheduler. Safe to repeat: each
+        transfer part has its own idempotency key and finished parts are skipped.
+        """
+        sent = 0
+        q = select(Obligation).where(Obligation.status.in_(["funded", "partially_funded"]))
+        if wallet is not None:
+            q = q.where(Obligation.created_by == wallet.owner_id)
+        for obligation in (await db.execute(q)).scalars().all():
+            if not obligation.is_fully_funded:
+                continue
+            payout = (
+                await db.execute(select(Payout).where(Payout.obligation_id == obligation.id))
+            ).scalar_one_or_none()
+            try:
+                if payout is None:
+                    created = await self._check_and_process_full_funding(db, obligation)
+                    sent += int(created is not None and created.status == "in_transit")
+                elif payout.status == "failed":
+                    recipient = (
+                        await db.execute(select(Wallet).where(Wallet.id == payout.recipient_wallet_id))
+                    ).scalar_one_or_none()
+                    if recipient and recipient.is_ready_for_payouts:
+                        payout.status = "processing"
+                        await self.process_payout(db, payout, recipient)
+                        sent += 1
+                await db.commit()
+            except Exception as exc:
+                logger.warning("Payout retry for obligation %s failed: %s", obligation.id, exc)
+                await db.commit()  # keep the failure recorded
+        return sent
 
     async def complete_payout(
         self,

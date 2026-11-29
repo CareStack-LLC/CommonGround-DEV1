@@ -69,7 +69,7 @@ export default function ForgotPasswordPage() {
             <circle cx="256" cy="330" r="38" fill="var(--cg-amber)" />
             <path d="M218 382 Q256 414 294 382" stroke="var(--cg-amber)" strokeWidth="12" strokeLinecap="round" fill="none" />
           </svg>
-          <span className="text-xl text-foreground" style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}>
+          <span className="text-xl text-foreground" style={{ fontFamily: 'var(--font-serif)' }}>
             <span className="font-bold">Common</span><span className="font-normal text-cg-sage">Ground</span>
           </span>
         </Link>
@@ -119,7 +119,7 @@ export default function ForgotPasswordPage() {
 
                 {/* Error Message */}
                 {error && (
-                  <div className="mb-6 p-4 bg-cg-error-subtle border border-cg-error/20 rounded-xl">
+                  <div role="alert" className="mb-6 p-4 bg-cg-error-subtle border border-cg-error/20 rounded-xl">
                     <p className="text-sm text-cg-error font-medium">{error}</p>
                   </div>
                 )}
@@ -135,7 +135,7 @@ export default function ForgotPasswordPage() {
                       <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
                         <Mail className="h-5 w-5 text-muted-foreground" />
                       </div>
-                      <input
+                      <input autoComplete="email"
                         id="email"
                         type="email"
                         value={email}

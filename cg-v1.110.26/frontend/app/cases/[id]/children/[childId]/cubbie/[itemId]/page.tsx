@@ -239,7 +239,7 @@ export default function CubbieItemDetailPage() {
         </div>
       )}
       {error && (
-        <div className="mb-4 p-3 bg-cg-error-subtle border border-cg-error-subtle rounded-md text-cg-error text-sm">
+        <div role="alert" className="mb-4 p-3 bg-cg-error-subtle border border-cg-error-subtle rounded-md text-cg-error text-sm">
           {error}
         </div>
       )}

@@ -9,15 +9,13 @@ import {
   Users,
   ArrowRight,
   Check,
-  Zap,
   Shield,
-  Clock,
 } from 'lucide-react';
 
 /**
  * How It Works Page
  *
- * Matches homepage design: DM Serif Display serif, warm colors, compelling copy
+ * Problem → steps → objections → close. Copy follows docs/brand/COPY_PLAYBOOK.md.
  */
 
 const steps: {
@@ -32,50 +30,73 @@ const steps: {
   {
     number: '01',
     icon: UserPlus,
-    title: 'Sign up in 2 minutes',
-    description: 'Create your account with just an email. No credit card. No commitments.',
+    title: 'Join and add your kids',
+    description: 'Sign up with your email. You can set everything up before the other parent joins.',
     color: 'from-[var(--portal-primary)]/10 to-[var(--portal-primary)]/5',
     iconColor: 'text-[var(--portal-primary)]',
   },
   {
     number: '02',
-    icon: Users,
-    title: 'Invite your co-parent',
-    description: 'They get a secure link. You both have equal access from day one.',
+    brandIcon: 'agreement',
+    title: 'Add your court order or agreement',
+    description: 'Upload your order as a PDF or photo, or build an agreement step by step with ARIA’s help.',
     color: 'from-cg-amber/10 to-cg-amber/5',
     iconColor: 'text-cg-amber',
   },
   {
     number: '03',
-    brandIcon: 'agreement',
-    title: 'Build your agreement',
-    description: 'Our guided wizard covers everything—custody, holidays, expenses, communication.',
+    icon: Users,
+    title: 'Invite the other parent',
+    description: 'They get a secure link and see the same schedule you do. Invite them now or later.',
     color: 'from-[var(--portal-primary)]/10 to-[var(--portal-primary)]/5',
     iconColor: 'text-[var(--portal-primary)]',
   },
   {
     number: '04',
     brandIcon: 'aria',
-    title: 'Communicate through ARIA',
-    description: 'AI supports clarity and calm in every message. Communicate with confidence.',
+    title: 'Message with a second look',
+    description: 'ARIA, the message coach, reviews each message before it sends and suggests calmer wording. You decide what goes.',
     color: 'from-cg-amber/10 to-cg-amber/5',
     iconColor: 'text-cg-amber',
   },
   {
     number: '05',
     brandIcon: 'timebridge',
-    title: 'Let automation do the rest',
-    description: 'Schedules, reminders, expenses—all tracked. No more "who owes what" confusion.',
+    title: 'The details follow your agreement',
+    description: 'Handoffs, holidays and reminders fill in from it. Shared expenses split the way you agreed.',
     color: 'from-[var(--portal-primary)]/10 to-[var(--portal-primary)]/5',
     iconColor: 'text-[var(--portal-primary)]',
   },
 ];
 
-const benefits = [
-  { icon: Zap, text: 'Setup takes 5 minutes' },
-  { icon: Shield, text: 'Bank-level security' },
-  { icon: Clock, text: 'Court-ready documentation' },
+const problems = [
+  'You reread a text five times before you answer it.',
+  'You’re not sure if Friday’s pickup is at 5 or 6.',
+  'You paid for soccer, and you’re still waiting to be paid back.',
 ];
+
+const benefits = [
+  { icon: Check, text: 'Free to join' },
+  { icon: Users, text: 'Start without the other parent' },
+  { icon: Shield, text: 'Encrypted in transit and at rest' },
+];
+
+const objections = [
+  {
+    question: 'What if the other parent won’t join?',
+    answer: 'Start on your own. Your schedule and expenses are ready when they accept the invite.',
+  },
+  {
+    question: 'Is it private?',
+    answer: 'Your information is encrypted in transit and at rest, and your data is never sold.',
+  },
+  {
+    question: 'Can I use it in court?',
+    answer: 'You can export your records as a PDF with a SHA-256 integrity check. Whether it’s accepted is up to the court.',
+  },
+];
+
+const RISK_REVERSAL = 'Free to join · No card · 30% off paid plans for 3 years';
 
 export function HowItWorksContent() {
   return (
@@ -88,26 +109,26 @@ export function HowItWorksContent() {
             <div className="text-center lg:text-left">
               <h1
                 className="text-5xl sm:text-6xl lg:text-7xl font-serif text-foreground mb-6 leading-[1.05]"
-                style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}
+                style={{ fontFamily: 'var(--font-serif)' }}
               >
-                From setup to
-                <br />
-                <span className="text-cg-amber">peace in 5 steps</span>
+                Set it up once.{' '}
+                <span className="text-cg-amber">Stop renegotiating.</span>
               </h1>
               <p className="text-xl sm:text-2xl text-gray-600 mb-8 max-w-2xl mx-auto lg:mx-0">
-                Sign up, invite your co-parent, and let CommonGround
-                <span className="font-medium text-[var(--portal-primary)]"> handle the coordination so you can focus on your children.</span>
+                Add your court order or agreement, and the schedule, reminders and expense splits follow from it.
+                <span className="font-medium text-[var(--portal-primary)]"> You can start on your own and invite the other parent later.</span>
               </p>
 
-              <div className="mb-8 flex justify-center lg:justify-start">
+              <div className="mb-3 flex justify-center lg:justify-start">
                 <Link
                   href="/early-access"
                   className="group inline-flex items-center justify-center px-8 py-4 bg-[var(--portal-primary)] text-white font-semibold rounded-full hover:bg-cg-slate transition-all shadow-lg hover:shadow-xl hover:-translate-y-0.5"
                 >
-                  Start free &mdash; no card needed
+                  Get early access
                   <ArrowRight className="ml-2 h-5 w-5 group-hover:translate-x-1 transition-transform" />
                 </Link>
               </div>
+              <p className="text-sm text-gray-500 mb-8">{RISK_REVERSAL}</p>
 
               <div className="flex flex-wrap items-center justify-center lg:justify-start gap-6 text-sm text-gray-500">
                 {benefits.map((benefit) => {
@@ -137,9 +158,40 @@ export function HowItWorksContent() {
         </div>
       </section>
 
+      {/* Problem */}
+      <section className="pb-8 sm:pb-12">
+        <div className="max-w-4xl mx-auto px-6">
+          <h2
+            className="text-3xl sm:text-4xl font-serif text-foreground mb-8 text-center"
+            style={{ fontFamily: 'var(--font-serif)' }}
+          >
+            Sound familiar?
+          </h2>
+          <ul className="grid gap-4 sm:grid-cols-3">
+            {problems.map((problem) => (
+              <li
+                key={problem}
+                className="bg-white rounded-3xl p-6 border-2 border-gray-100 shadow-lg text-lg text-gray-700"
+              >
+                {problem}
+              </li>
+            ))}
+          </ul>
+          <p className="mt-8 text-center text-lg text-gray-600 max-w-2xl mx-auto">
+            Most of these fights are about things your agreement already settles. Here&apos;s how CommonGround keeps everyone to it.
+          </p>
+        </div>
+      </section>
+
       {/* Steps */}
       <section className="py-16 sm:py-24">
         <div className="max-w-4xl mx-auto px-6">
+          <h2
+            className="text-3xl sm:text-4xl font-serif text-foreground mb-10 text-center"
+            style={{ fontFamily: 'var(--font-serif)' }}
+          >
+            How it works, step by step
+          </h2>
           <div className="space-y-8">
             {steps.map((step, index) => {
               const Icon = step.icon;
@@ -153,7 +205,8 @@ export function HowItWorksContent() {
                     <div className="flex items-center gap-4">
                       <span
                         className="text-6xl font-serif text-gray-100 group-hover:text-[var(--portal-primary)]/20 transition-colors"
-                        style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}
+                        style={{ fontFamily: 'var(--font-serif)' }}
+                        aria-hidden="true"
                       >
                         {step.number}
                       </span>
@@ -170,7 +223,7 @@ export function HowItWorksContent() {
                     <div className="flex-1">
                       <h3
                         className="text-2xl font-semibold text-foreground mb-2"
-                        style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}
+                        style={{ fontFamily: 'var(--font-serif)' }}
                       >
                         {step.title}
                       </h3>
@@ -188,6 +241,49 @@ export function HowItWorksContent() {
               );
             })}
           </div>
+
+          {/* Mid-page CTA */}
+          <div className="mt-12 text-center">
+            <Link
+              href="/early-access"
+              className="group inline-flex items-center justify-center px-8 py-4 bg-[var(--portal-primary)] text-white font-semibold rounded-full hover:bg-cg-slate transition-all shadow-lg hover:shadow-xl hover:-translate-y-0.5"
+            >
+              Get early access
+              <ArrowRight className="ml-2 h-5 w-5 group-hover:translate-x-1 transition-transform" />
+            </Link>
+            <p className="mt-3 text-sm text-gray-500">{RISK_REVERSAL}</p>
+            <p className="mt-3 text-sm text-gray-600">
+              Want to see it first?{' '}
+              <Link href="/aria" className="text-[var(--portal-primary)] font-medium hover:underline">
+                Try the ARIA demo
+              </Link>
+            </p>
+          </div>
+        </div>
+      </section>
+
+      {/* Objections */}
+      <section className="pb-16 sm:pb-24">
+        <div className="max-w-5xl mx-auto px-6">
+          <h2
+            className="text-3xl sm:text-4xl font-serif text-foreground mb-10 text-center"
+            style={{ fontFamily: 'var(--font-serif)' }}
+          >
+            Before you ask
+          </h2>
+          <div className="grid gap-6 md:grid-cols-3">
+            {objections.map((item) => (
+              <div key={item.question} className="bg-white rounded-3xl p-6 border-2 border-gray-100 shadow-lg">
+                <h3
+                  className="text-xl font-semibold text-foreground mb-2"
+                  style={{ fontFamily: 'var(--font-serif)' }}
+                >
+                  {item.question}
+                </h3>
+                <p className="text-gray-600">{item.answer}</p>
+              </div>
+            ))}
+          </div>
         </div>
       </section>
 
@@ -195,23 +291,23 @@ export function HowItWorksContent() {
       <section className="py-20 sm:py-28 bg-gradient-to-br from-[var(--portal-primary)] to-cg-slate text-white">
         <div className="max-w-4xl mx-auto px-6 text-center">
           <h2
-            className="text-4xl sm:text-5xl font-serif mb-6"
-            style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}
+            className="text-4xl sm:text-5xl font-serif mb-6 text-balance"
+            style={{ fontFamily: 'var(--font-serif)' }}
           >
-            Ready to find common ground?
+            Get the schedule out of your text thread
           </h2>
           <p className="text-xl text-white/80 mb-10 max-w-2xl mx-auto">
-            Take the first step now. Create your account, invite your co-parent when you&apos;re ready, and let the coordination run itself.
+            Join early access for free. Set things up on your own, and invite the other parent when you&apos;re ready.
           </p>
           <Link
             href="/early-access"
             className="inline-flex items-center justify-center px-10 py-5 bg-cg-amber text-white font-bold text-lg rounded-full hover:bg-[#E0951A] transition-all shadow-2xl hover:-translate-y-1 group"
           >
-            Start free &mdash; no card needed
+            Get early access
             <ArrowRight className="ml-2 h-6 w-6 group-hover:translate-x-2 transition-transform" />
           </Link>
-          <p className="text-sm text-white/60 mt-6">
-            Free forever &middot; No credit card &middot; 2-minute setup &middot; Cancel anytime
+          <p className="text-sm text-white/80 mt-6">
+            {RISK_REVERSAL}
           </p>
         </div>
       </section>

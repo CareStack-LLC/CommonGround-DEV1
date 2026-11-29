@@ -64,7 +64,7 @@ export default function AgreementsGuidePage() {
           </div>
           <h1
             className="text-3xl sm:text-4xl text-foreground mb-3"
-            style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+            style={{ fontFamily: 'var(--font-serif)' }}
           >
             Agreement <span className="text-cg-sage">Builder</span>
           </h1>
@@ -95,7 +95,7 @@ export default function AgreementsGuidePage() {
             <Layers className="w-5 h-5 text-cg-sage" />
             <h2
               className="text-2xl text-foreground"
-              style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+              style={{ fontFamily: 'var(--font-serif)' }}
             >
               What is the Agreement Builder?
             </h2>
@@ -114,7 +114,7 @@ export default function AgreementsGuidePage() {
             <ListChecks className="w-5 h-5 text-cg-sage" />
             <h2
               className="text-2xl text-foreground"
-              style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+              style={{ fontFamily: 'var(--font-serif)' }}
             >
               Starting a new agreement
             </h2>
@@ -154,7 +154,7 @@ export default function AgreementsGuidePage() {
             <FileText className="w-5 h-5 text-cg-sage" />
             <h2
               className="text-2xl text-foreground"
-              style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+              style={{ fontFamily: 'var(--font-serif)' }}
             >
               The 18 sections explained
             </h2>
@@ -165,7 +165,7 @@ export default function AgreementsGuidePage() {
           <div className="space-y-3">
             {agreementSections.map((section) => (
               <div key={section.num} className="flex gap-3 items-start">
-                <span className="flex-shrink-0 w-7 h-7 rounded-lg bg-foreground text-white text-xs font-semibold flex items-center justify-center">
+                <span className="flex-shrink-0 w-7 h-7 rounded-lg bg-foreground text-white text-xs font-semibold flex items-center justify-center surface-dark">
                   {section.num}
                 </span>
                 <div>
@@ -183,7 +183,7 @@ export default function AgreementsGuidePage() {
             <Brain className="w-5 h-5 text-cg-sage" />
             <h2
               className="text-2xl text-foreground"
-              style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+              style={{ fontFamily: 'var(--font-serif)' }}
             >
               Using ARIA guidance
             </h2>
@@ -221,7 +221,7 @@ export default function AgreementsGuidePage() {
             <Handshake className="w-5 h-5 text-cg-sage" />
             <h2
               className="text-2xl text-foreground"
-              style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+              style={{ fontFamily: 'var(--font-serif)' }}
             >
               Quick Accords
             </h2>
@@ -253,7 +253,7 @@ export default function AgreementsGuidePage() {
             <Users className="w-5 h-5 text-cg-sage" />
             <h2
               className="text-2xl text-foreground"
-              style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+              style={{ fontFamily: 'var(--font-serif)' }}
             >
               Dual-parent approval
             </h2>
@@ -272,7 +272,7 @@ export default function AgreementsGuidePage() {
             <Download className="w-5 h-5 text-cg-sage" />
             <h2
               className="text-2xl text-foreground"
-              style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+              style={{ fontFamily: 'var(--font-serif)' }}
             >
               Exporting as PDF
             </h2>
@@ -296,7 +296,7 @@ export default function AgreementsGuidePage() {
             <History className="w-5 h-5 text-cg-sage" />
             <h2
               className="text-2xl text-foreground"
-              style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+              style={{ fontFamily: 'var(--font-serif)' }}
             >
               Version history
             </h2>
@@ -320,13 +320,13 @@ export default function AgreementsGuidePage() {
         </section>
 
         {/* Video Placeholder */}
-        <div className="bg-gradient-to-br from-foreground to-cg-slate rounded-2xl p-8 text-center text-white mb-12">
+        <div className="bg-gradient-to-br from-foreground to-cg-slate rounded-2xl p-8 text-center text-white mb-12 surface-dark">
           <div className="w-14 h-14 rounded-full bg-white/10 flex items-center justify-center mx-auto mb-4">
             <Play className="w-7 h-7 text-white" />
           </div>
           <h3
             className="text-xl mb-2"
-            style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+            style={{ fontFamily: 'var(--font-serif)' }}
           >
             Agreement Builder walkthrough
           </h3>
@@ -337,7 +337,7 @@ export default function AgreementsGuidePage() {
         <section className="mb-12">
           <h2
             className="text-xl text-foreground mb-5"
-            style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+            style={{ fontFamily: 'var(--font-serif)' }}
           >
             Related guides
           </h2>
@@ -366,7 +366,7 @@ export default function AgreementsGuidePage() {
         <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-8 text-center">
           <h2
             className="text-xl text-foreground mb-2"
-            style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+            style={{ fontFamily: 'var(--font-serif)' }}
           >
             Still need help?
           </h2>

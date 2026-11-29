@@ -102,6 +102,8 @@ class Settings(BaseSettings):
 
     # ARIA V2 Sentinel Shield
     ARIA_V2_ENABLED: bool = True  # Feature flag for V2 analysis pipeline
+    # Generate reply suggestions after each message (LLM call). Off until a UI shows them.
+    ARIA_REPLY_SUGGESTIONS_ENABLED: bool = False
     ARIA_V3_BETA_ENABLED: bool = False  # Feature flag for V3 beta features
     ARIA_V2_LLM_MODEL: str = "gpt-4o-mini"  # Default LLM for V2 analysis
     ARIA_V2_SEVERITY_MODEL: str = "gpt-4o"  # Model for severity 4-5 analysis
