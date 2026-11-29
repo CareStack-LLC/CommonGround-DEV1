@@ -37,7 +37,7 @@ const tocItems = [
 const relatedGuides = [
   { icon: BookOpen, title: 'Getting Started', href: '/help/guides/getting-started', description: 'Create your account, invite your co-parent, and send your first message.' },
   { icon: Brain, title: 'Messaging & ARIA', href: '/help/guides/messaging-aria', description: 'How ARIA coaches your messages and shields you from hostility.' },
-  { icon: MapPin, title: 'Custody Exchanges', href: '/help/guides/custody-exchanges', description: 'GPS-verified handoffs, QR check-in, and compliance tracking.' },
+  { icon: MapPin, title: 'Custody Exchanges', href: '/help/guides/custody-exchanges', description: 'GPS check-in at handoffs, QR check-in, and compliance tracking.' },
 ];
 
 export default function CalendarSchedulingGuidePage() {

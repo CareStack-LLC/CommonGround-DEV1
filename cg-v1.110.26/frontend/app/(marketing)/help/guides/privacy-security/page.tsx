@@ -191,8 +191,7 @@ export default function PrivacySecurityGuidePage() {
             </h2>
           </div>
           <p className="text-gray-600 mb-6 leading-relaxed">
-            CommonGround uses the same encryption standards trusted by major financial
-            institutions to keep your information safe.
+            CommonGround encrypts your information in transit and at rest, and never sells it.
           </p>
           <div className="grid sm:grid-cols-2 gap-4">
             <div className="bg-white rounded-xl border border-gray-100 p-5">

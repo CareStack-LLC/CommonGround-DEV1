@@ -291,9 +291,9 @@ export function BlogContent() {
       <section className="py-16 bg-white border-t border-gray-200">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
           <h2 className="text-2xl sm:text-3xl font-serif text-foreground mb-4">Ready to put these tips into practice?</h2>
-          <p className="text-gray-600 mb-8 max-w-xl mx-auto">CommonGround steadies your messages, runs the schedule, and keeps every record court-ready. Start free — no credit card, and your data stays yours.</p>
+          <p className="text-gray-600 mb-8 max-w-xl mx-auto">Calmer messages, a schedule that follows your court order, and records that hold up. Joining early access is free, with no card.</p>
           <Link href="/early-access" className="inline-flex items-center justify-center gap-2 bg-cg-sage text-white font-medium px-8 py-3 rounded-full transition-all duration-200 hover:bg-cg-sage-dark hover:shadow-lg">
-            Start free — no card needed <ArrowRight className="w-5 h-5" />
+            Get early access <ArrowRight className="w-5 h-5" />
           </Link>
         </div>
       </section>

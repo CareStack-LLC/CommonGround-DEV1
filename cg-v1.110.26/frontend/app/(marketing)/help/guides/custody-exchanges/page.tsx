@@ -20,7 +20,7 @@ import {
 export const metadata = {
   title: 'Custody Exchanges | CommonGround Help Center',
   description:
-    'Learn about Silent Handoff GPS-verified exchanges, QR code check-in, grace periods, and compliance tracking in CommonGround.',
+    'Learn about Silent Handoff GPS check-ins, QR code check-in, grace periods, and compliance tracking in CommonGround.',
 };
 
 const tocItems = [
@@ -54,7 +54,7 @@ export default function CustodyExchangesGuidePage() {
           Custody Exchanges
         </h1>
         <p className="text-lg text-gray-600 max-w-2xl mx-auto">
-          Contactless, GPS-verified custody transfers that document everything automatically.
+          Contactless custody handoffs with GPS check-in, recorded automatically.
           No awkward interactions, no disputed handoffs, no he-said-she-said.
         </p>
       </div>
@@ -87,7 +87,7 @@ export default function CustodyExchangesGuidePage() {
             </h2>
           </div>
           <p className="text-gray-600 mb-4">
-            Silent Handoff is CommonGround&apos;s system for contactless, GPS-verified custody
+            Silent Handoff is CommonGround&apos;s system for contactless custody
             transfers. It eliminates the need for direct interaction between parents during
             pickups and drop-offs. The app handles all the verification, timing, and documentation
             so you can focus entirely on your child.

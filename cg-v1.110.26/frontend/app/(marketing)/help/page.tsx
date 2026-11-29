@@ -68,7 +68,7 @@ const featuredGuides = [
   {
     icon: MapPin,
     title: 'Custody Exchanges',
-    description: 'GPS-verified Silent Handoff and compliance tracking.',
+    description: 'Silent Handoff with GPS check-in and compliance tracking.',
     href: '/help/guides/custody-exchanges',
   },
   {

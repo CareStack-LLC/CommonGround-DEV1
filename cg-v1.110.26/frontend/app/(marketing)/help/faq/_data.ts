@@ -143,7 +143,7 @@ export const faqCategories: FaqCategory[] = [
       {
         question: 'What is Silent Handoff?',
         answer:
-          'Silent Handoff is GPS-verified custody exchange. When you arrive at the exchange location, the app confirms your arrival via geofence. You scan a QR code to confirm the transfer. Zero in-person interaction needed — the app handles all documentation.',
+          'Silent Handoff is a custody handoff with GPS check-in. When you arrive at the exchange location, the app confirms your arrival via geofence. You scan a QR code to confirm the transfer. Zero in-person interaction needed — the app handles all documentation.',
       },
       {
         question: 'How is compliance tracked?',
@@ -298,7 +298,7 @@ export const faqCategories: FaqCategory[] = [
       {
         question: 'Is my data secure?',
         answer:
-          'Yes. We use bank-level encryption (AES-256 at rest, TLS 1.3 in transit), role-based access controls, and comprehensive audit logging. Your data is stored on encrypted servers with redundant backups.',
+          'Yes. We encrypt your data (AES-256 at rest, TLS 1.3 in transit), role-based access controls, and comprehensive audit logging. Your data is stored on encrypted servers with redundant backups.',
       },
       {
         question: 'What can my co-parent see?',

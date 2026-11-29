@@ -20,11 +20,11 @@ interface NavItem {
 }
 
 const navItems: NavItem[] = [
-  { label: 'Home', href: '/' },
+  { label: 'How it works', href: '/how-it-works' },
   { label: 'Features', href: '/features' },
+  { label: 'For kids', href: '/kidspace' },
   { label: 'Pricing', href: '/pricing' },
-  { label: 'About', href: '/about' },
-  { label: 'Contact', href: '/help/contact' },
+  { label: 'For professionals', href: '/professionals' },
 ];
 
 function Logo() {
@@ -146,7 +146,7 @@ export function MarketingHeader() {
             {!isLoading && isAuthenticated ? (
               <Link
                 href="/dashboard"
-                className="bg-cg-sage text-white font-medium px-5 py-2 rounded-full text-sm transition-all duration-200 hover:bg-cg-sage-light hover:shadow-lg"
+                className="bg-cg-sage text-white font-medium px-5 py-2 rounded-full text-sm transition-all duration-200 hover:bg-cg-sage-dark"
               >
                 Go to Dashboard
               </Link>
@@ -160,9 +160,9 @@ export function MarketingHeader() {
                 </Link>
                 <Link
                   href="/early-access"
-                  className="bg-cg-sage text-white font-medium px-5 py-2 rounded-full text-sm transition-all duration-200 hover:bg-cg-sage-light hover:shadow-lg"
+                  className="bg-cg-sage text-white font-medium px-5 py-2 rounded-full text-sm transition-all duration-200 hover:bg-cg-sage-dark"
                 >
-                  Get Started Free
+                  Get early access
                 </Link>
               </>
             )}
@@ -236,7 +236,7 @@ export function MarketingHeader() {
                     className="block w-full text-center bg-cg-sage text-white font-medium px-5 py-3 rounded-full"
                     onClick={() => setMobileMenuOpen(false)}
                   >
-                    Get Started Free
+                    Get early access
                   </Link>
                 </>
               )}

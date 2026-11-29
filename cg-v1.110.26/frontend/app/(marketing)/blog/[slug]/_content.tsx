@@ -273,10 +273,10 @@ export function BlogPostContent() {
           <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="relative overflow-hidden bg-gradient-to-br from-foreground to-cg-slate rounded-2xl p-10 text-center surface-dark">
               <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-cg-sage via-[#D4AF37] to-cg-sage" />
-              <h2 className="text-xl font-semibold text-white mb-3">Ready to improve your co-parenting journey?</h2>
-              <p className="text-[#C8E6DC] mb-8 max-w-lg mx-auto">CommonGround gives you the tools to communicate better, track agreements, and co-parent more effectively.</p>
+              <h2 className="text-xl font-semibold text-white mb-3">Want fewer arguments about the details?</h2>
+              <p className="text-[#C8E6DC] mb-8 max-w-lg mx-auto">Calmer messages, a schedule from your court order, and fair expense splits. Join early access free, with no card.</p>
               <Link href="/early-access" className="inline-flex items-center justify-center gap-2 bg-cg-sage hover:bg-cg-sage-dark text-white font-semibold px-8 py-3.5 rounded-full transition-all duration-200 shadow-lg hover:shadow-xl">
-                Get Started Free <ArrowRight className="w-5 h-5" />
+                Get early access <ArrowRight className="w-5 h-5" />
               </Link>
             </div>
           </div>

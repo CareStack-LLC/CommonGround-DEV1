@@ -94,7 +94,7 @@ export function PrivacyPolicyContent() {
             </p>
             <div className="grid sm:grid-cols-3 gap-4">
               {[
-                { icon: Lock, text: 'Bank-level encryption' },
+                { icon: Lock, text: 'strong encryption' },
                 { icon: Eye, text: 'You control access' },
                 { icon: Server, text: 'Never sold or shared' },
               ].map((item) => {

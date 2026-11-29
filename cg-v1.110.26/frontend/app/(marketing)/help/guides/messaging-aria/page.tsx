@@ -38,7 +38,7 @@ const tocItems = [
 const relatedGuides = [
   { icon: BookOpen, title: 'Getting Started', href: '/help/guides/getting-started', description: 'Create your account, invite your co-parent, and send your first message.' },
   { icon: Calendar, title: 'Calendar & Scheduling', href: '/help/guides/calendar-scheduling', description: 'Set up shared calendars, recurring schedules, and holiday rotations.' },
-  { icon: MapPin, title: 'Custody Exchanges', href: '/help/guides/custody-exchanges', description: 'GPS-verified handoffs, QR check-in, and compliance tracking.' },
+  { icon: MapPin, title: 'Custody Exchanges', href: '/help/guides/custody-exchanges', description: 'GPS check-in at handoffs, QR check-in, and compliance tracking.' },
 ];
 
 export default function MessagingAriaGuidePage() {
