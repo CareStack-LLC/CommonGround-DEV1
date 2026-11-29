@@ -74,7 +74,7 @@ export function ComplianceLogCard({ agreementId }: ComplianceLogCardProps) {
                                     <p className="text-sm font-medium leading-none">
                                         {log.description}
                                         {log.is_verified && (
-                                            <Badge variant="outline" className="ml-2 text-[10px] h-4 px-1 text-cg-sage-dark border-cg-sage-subtle">
+                                            <Badge variant="outline" className="ml-2 text-xs h-5 px-1 text-cg-sage-dark border-cg-sage-subtle">
                                                 Verified
                                             </Badge>
                                         )}

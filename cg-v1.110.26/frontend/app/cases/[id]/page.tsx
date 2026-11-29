@@ -3,17 +3,23 @@
 import { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { useAuth } from '@/lib/auth-context';
 import { casesAPI, agreementsAPI, courtAccessAPI, Case, Agreement, AgreementQuickSummary, CourtAccessGrant, CourtRole } from '@/lib/api';
-import { Button } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { Alert, AlertDescription } from '@/components/ui/alert';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import { ProtectedRoute } from '@/components/protected-route';
 import { Navigation } from '@/components/navigation';
-import { PageContainer, EmptyState } from '@/components/layout';
+import { PageContainer } from '@/components/layout';
 import {
   ArrowLeft,
   MapPin,
@@ -35,8 +41,11 @@ import {
   XCircle,
 } from 'lucide-react';
 
+function errorText(err: unknown, fallback: string): string {
+  return err instanceof Error && err.message ? err.message : fallback;
+}
+
 function CaseDetailsContent() {
-  const { user } = useAuth();
   const params = useParams();
   const router = useRouter();
   const caseId = params.id as string;
@@ -68,12 +77,6 @@ function CaseDetailsContent() {
   const [inviteError, setInviteError] = useState<string | null>(null);
   const [inviteSuccess, setInviteSuccess] = useState(false);
 
-  useEffect(() => {
-    loadCase();
-    loadAgreement();
-    loadCourtGrants();
-  }, [caseId]);
-
   const loadCourtGrants = async () => {
     try {
       setIsLoadingGrants(true);
@@ -93,7 +96,7 @@ function CaseDetailsContent() {
     setInviteSuccess(false);
 
     if (!inviteEmail.trim() || !inviteName.trim()) {
-      setInviteError('Please fill in all required fields');
+      setInviteError("Enter the professional's name and email to send the invitation.");
       return;
     }
 
@@ -111,23 +114,23 @@ function CaseDetailsContent() {
       setInviteName('');
       setShowInviteForm(false);
       await loadCourtGrants();
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Failed to invite professional:', err);
-      setInviteError(err.message || 'Failed to send invitation');
+      setInviteError(errorText(err, "We couldn't send the invitation. Check the email address and try again."));
     } finally {
       setIsInviting(false);
     }
   };
 
   const handleRevokeGrant = async (grantId: string) => {
-    if (!confirm('Are you sure you want to revoke this access?')) return;
+    if (!confirm('Remove this professional\'s access to the case? They will no longer be able to view it.')) return;
 
     try {
       await courtAccessAPI.revokeGrant(grantId, 'Revoked by parent');
       await loadCourtGrants();
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Failed to revoke grant:', err);
-      setError(err.message || 'Failed to revoke access');
+      setError(errorText(err, "We couldn't remove this access. Try again in a moment."));
     }
   };
 
@@ -137,7 +140,7 @@ function CaseDetailsContent() {
       attorney_petitioner: 'Attorney (Petitioner)',
       attorney_respondent: 'Attorney (Respondent)',
       mediator: 'Mediator',
-      court_clerk: 'Court Clerk',
+      court_clerk: 'Court clerk',
       judge: 'Judge',
     };
     return labels[role] || role;
@@ -164,9 +167,9 @@ function CaseDetailsContent() {
       setError(null);
       const data = await casesAPI.get(caseId);
       setCaseData(data);
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Failed to load case:', err);
-      setError(err.message || 'Failed to load case');
+      setError("We couldn't load this case. Check your connection and try again.");
     } finally {
       setIsLoading(false);
     }
@@ -186,13 +189,20 @@ function CaseDetailsContent() {
           // Summary may fail if AI is unavailable
         }
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Failed to load agreement:', err);
       // Silently fail - it's ok if no agreement exists
     } finally {
       setIsLoadingAgreement(false);
     }
   };
+
+  useEffect(() => {
+    const run = async () => {
+      await Promise.all([loadCase(), loadAgreement(), loadCourtGrants()]);
+    };
+    void run();
+  }, [caseId]);
 
   const handleAgreementAction = async () => {
     if (agreement) {
@@ -220,9 +230,9 @@ function CaseDetailsContent() {
       } else {
         router.push(`/agreements/${newAgreement.id}/builder-v2`);
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Failed to create agreement:', err);
-      setError(err.message || 'Failed to create agreement');
+      setError(errorText(err, "We couldn't start your agreement. Try again in a moment."));
       setIsCreatingAgreement(false);
     }
   };
@@ -232,7 +242,7 @@ function CaseDetailsContent() {
     setAcceptError(null);
 
     if (!invitationToken.trim()) {
-      setAcceptError('Please enter the invitation token');
+      setAcceptError('Enter the invitation code from your email.');
       return;
     }
 
@@ -243,9 +253,9 @@ function CaseDetailsContent() {
       // Reload case data to show updated status
       await loadCase();
       setInvitationToken('');
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Failed to accept invitation:', err);
-      setAcceptError(err.message || 'Invalid invitation token');
+      setAcceptError(errorText(err, "That code didn't work. Check it against your email and try again."));
     } finally {
       setIsAccepting(false);
     }
@@ -288,31 +298,29 @@ function CaseDetailsContent() {
       <PageContainer>
         {/* Back Button */}
         <div className="mb-6">
-          <Link href="/cases">
-            <Button variant="ghost" size="sm">
-              <ArrowLeft className="h-4 w-4 mr-2" />
-              Back to Cases
-            </Button>
+          <Link href="/cases" className={buttonVariants({ variant: 'ghost', size: 'sm', className: 'min-h-11' })}>
+            <ArrowLeft className="h-4 w-4 mr-2" aria-hidden="true" />
+            Back to cases
           </Link>
         </div>
 
         {/* Loading State */}
         {isLoading && (
-          <div className="text-center py-12">
-            <div className="animate-spin rounded-full h-10 w-10 border-2 border-primary border-t-transparent mx-auto" />
-            <p className="mt-4 text-muted-foreground">Loading case details...</p>
+          <div className="text-center py-12" role="status">
+            <div className="animate-spin rounded-full h-10 w-10 border-2 border-primary border-t-transparent mx-auto" aria-hidden="true" />
+            <p className="mt-4 text-muted-foreground">Loading case details…</p>
           </div>
         )}
 
         {/* Error State */}
         {error && (
           <Alert variant="destructive" className="mb-6">
-            <AlertCircle className="h-4 w-4" />
+            <AlertCircle className="h-4 w-4" aria-hidden="true" />
             <AlertDescription>
-              <div className="flex items-center justify-between">
+              <div className="flex items-center justify-between gap-3">
                 <span>{error}</span>
                 <Button variant="outline" size="sm" onClick={loadCase}>
-                  Try Again
+                  Try again
                 </Button>
               </div>
             </AlertDescription>
@@ -335,7 +343,7 @@ function CaseDetailsContent() {
                     </div>
                     {caseData.case_number && (
                       <p className="text-sm text-muted-foreground">
-                        Case Number: {caseData.case_number}
+                        Case number: {caseData.case_number}
                       </p>
                     )}
                   </div>
@@ -345,23 +353,23 @@ function CaseDetailsContent() {
                   >
                     {isCreatingAgreement ? (
                       <>
-                        <div className="animate-spin rounded-full h-4 w-4 border-2 border-white border-t-transparent mr-2" />
-                        Creating...
+                        <div className="animate-spin rounded-full h-4 w-4 border-2 border-white border-t-transparent mr-2" aria-hidden="true" />
+                        Creating agreement…
                       </>
                     ) : isLoadingAgreement ? (
                       <>
-                        <div className="animate-spin rounded-full h-4 w-4 border-2 border-white border-t-transparent mr-2" />
-                        Loading...
+                        <div className="animate-spin rounded-full h-4 w-4 border-2 border-white border-t-transparent mr-2" aria-hidden="true" />
+                        Loading agreement…
                       </>
                     ) : agreement ? (
                       <>
-                        <FileText className="h-4 w-4 mr-2" />
-                        View Agreement
+                        <FileText className="h-4 w-4 mr-2" aria-hidden="true" />
+                        View agreement
                       </>
                     ) : (
                       <>
-                        <FileText className="h-4 w-4 mr-2" />
-                        Build Agreement
+                        <FileText className="h-4 w-4 mr-2" aria-hidden="true" />
+                        Build agreement
                       </>
                     )}
                   </Button>
@@ -370,16 +378,16 @@ function CaseDetailsContent() {
               <CardContent>
                 <div className="flex flex-wrap gap-6 text-sm text-muted-foreground">
                   <div className="flex items-center gap-2">
-                    <MapPin className="h-4 w-4" />
+                    <MapPin className="h-4 w-4" aria-hidden="true" />
                     <span>State: {caseData.state}</span>
                   </div>
                   <div className="flex items-center gap-2">
-                    <Calendar className="h-4 w-4" />
+                    <Calendar className="h-4 w-4" aria-hidden="true" />
                     <span>Created: {new Date(caseData.created_at).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })}</span>
                   </div>
                   {caseData.updated_at !== caseData.created_at && (
                     <div className="flex items-center gap-2">
-                      <RefreshCw className="h-4 w-4" />
+                      <RefreshCw className="h-4 w-4" aria-hidden="true" />
                       <span>Updated: {new Date(caseData.updated_at).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })}</span>
                     </div>
                   )}
@@ -388,11 +396,11 @@ function CaseDetailsContent() {
                 {/* Status Message */}
                 <Alert className="mt-4" variant={caseData.status === 'active' ? 'default' : caseData.status === 'pending' ? 'default' : 'destructive'}>
                   {caseData.status === 'active' ? (
-                    <CheckCircle className="h-4 w-4 text-cg-success" />
+                    <CheckCircle className="h-4 w-4 text-cg-sage" aria-hidden="true" />
                   ) : caseData.status === 'pending' ? (
-                    <Clock className="h-4 w-4 text-cg-warning" />
+                    <Clock className="h-4 w-4 text-cg-amber" aria-hidden="true" />
                   ) : (
-                    <AlertCircle className="h-4 w-4" />
+                    <AlertCircle className="h-4 w-4" aria-hidden="true" />
                   )}
                   <AlertDescription>{getStatusMessage(caseData.status)}</AlertDescription>
                 </Alert>
@@ -405,7 +413,7 @@ function CaseDetailsContent() {
                 <CardHeader>
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
-                      <FileText className="h-5 w-5 text-cg-primary" />
+                      <FileText className="h-5 w-5 text-cg-sage" aria-hidden="true" />
                       <CardTitle className="text-lg">{agreement.title}</CardTitle>
                     </div>
                     <Badge
@@ -423,7 +431,7 @@ function CaseDetailsContent() {
                   <CardDescription>
                     {agreement.status === 'draft' && 'Continue building your custody agreement'}
                     {agreement.status === 'pending_approval' && 'Waiting for both parents to approve'}
-                    {agreement.status === 'approved' && 'Agreement is active and court-ready'}
+                    {agreement.status === 'approved' && 'Agreement is approved and court-ready'}
                   </CardDescription>
                 </CardHeader>
                 <CardContent>
@@ -438,7 +446,7 @@ function CaseDetailsContent() {
                         </div>
                         <div className="h-2 bg-secondary rounded-full overflow-hidden">
                           <div
-                            className="h-full bg-cg-primary rounded-full transition-all duration-500"
+                            className="h-full bg-cg-sage rounded-full transition-all duration-500"
                             style={{ width: `${agreementSummary.completion_percentage}%` }}
                           />
                         </div>
@@ -452,11 +460,11 @@ function CaseDetailsContent() {
                       {/* Key Points */}
                       {agreementSummary.key_points.length > 0 && (
                         <div className="pt-2">
-                          <p className="text-sm font-medium mb-2">Key Points:</p>
+                          <p className="text-sm font-medium mb-2">Key points</p>
                           <ul className="space-y-1.5">
                             {agreementSummary.key_points.map((point, idx) => (
                               <li key={idx} className="flex items-start gap-2 text-sm">
-                                <CheckCircle className="h-4 w-4 text-cg-success mt-0.5 flex-shrink-0" />
+                                <CheckCircle className="h-4 w-4 text-cg-sage mt-0.5 flex-shrink-0" aria-hidden="true" />
                                 <span className="text-muted-foreground">{point}</span>
                               </li>
                             ))}
@@ -465,25 +473,23 @@ function CaseDetailsContent() {
                       )}
 
                       {/* View Button */}
-                      <Button
-                        variant="outline"
-                        className="w-full mt-2"
-                        onClick={() => router.push(`/agreements/${agreement.id}`)}
+                      <Link
+                        href={`/agreements/${agreement.id}`}
+                        className={buttonVariants({ variant: 'outline', className: 'w-full mt-2' })}
                       >
-                        View Full Agreement
-                      </Button>
+                        View full agreement
+                      </Link>
                     </div>
                   )}
 
                   {/* Fallback if no summary */}
                   {!agreementSummary && (
-                    <Button
-                      variant="outline"
-                      className="w-full"
-                      onClick={() => router.push(`/agreements/${agreement.id}`)}
+                    <Link
+                      href={`/agreements/${agreement.id}`}
+                      className={buttonVariants({ variant: 'outline', className: 'w-full' })}
                     >
-                      {agreement.status === 'draft' ? 'Continue Building' : 'View Agreement'}
-                    </Button>
+                      {agreement.status === 'draft' ? 'Continue building' : 'View agreement'}
+                    </Link>
                   )}
                 </CardContent>
               </Card>
@@ -491,21 +497,21 @@ function CaseDetailsContent() {
 
             {/* Invitation Acceptance (only for pending cases) */}
             {caseData.status === 'pending' && (
-              <Card className="border-cg-warning/30 bg-cg-warning-subtle">
+              <Card className="border-cg-amber/30 bg-cg-amber-subtle">
                 <CardHeader>
-                  <CardTitle>Accept Case Invitation</CardTitle>
+                  <CardTitle>Accept case invitation</CardTitle>
                   <CardDescription>
-                    Enter the invitation token you received via email to join this case
+                    Enter the invitation code from your email to join this case
                   </CardDescription>
                 </CardHeader>
                 <CardContent>
                   <form onSubmit={handleAcceptInvitation} className="space-y-4">
                     <div>
-                      <Label htmlFor="invitationToken">Invitation Token</Label>
+                      <Label htmlFor="invitationToken">Invitation code</Label>
                       <Input
                         id="invitationToken"
                         type="text"
-                        placeholder="Enter token from email"
+                        placeholder="Code from your email"
                         value={invitationToken}
                         onChange={(e) => setInvitationToken(e.target.value)}
                         className="mt-1"
@@ -514,8 +520,8 @@ function CaseDetailsContent() {
                     </div>
 
                     {acceptError && (
-                      <div className="flex items-center gap-2 text-cg-error text-sm">
-                        <AlertCircle className="h-4 w-4" />
+                      <div role="alert" className="flex items-center gap-2 text-cg-error-dark text-sm">
+                        <AlertCircle className="h-4 w-4" aria-hidden="true" />
                         {acceptError}
                       </div>
                     )}
@@ -523,11 +529,11 @@ function CaseDetailsContent() {
                     <Button type="submit" disabled={isAccepting}>
                       {isAccepting ? (
                         <>
-                          <div className="animate-spin rounded-full h-4 w-4 border-2 border-white border-t-transparent mr-2" />
-                          Accepting...
+                          <div className="animate-spin rounded-full h-4 w-4 border-2 border-white border-t-transparent mr-2" aria-hidden="true" />
+                          Accepting…
                         </>
                       ) : (
-                        'Accept Invitation'
+                        'Accept invitation'
                       )}
                     </Button>
                   </form>
@@ -539,62 +545,57 @@ function CaseDetailsContent() {
             {caseData.status === 'active' && (
               <Card>
                 <CardHeader>
-                  <CardTitle>Quick Actions</CardTitle>
+                  <CardTitle>Quick actions</CardTitle>
                   <CardDescription>
                     Manage your case and communicate with the other parent
                   </CardDescription>
                 </CardHeader>
                 <CardContent>
                   <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-                    <Button
-                      variant="outline"
-                      className="h-auto py-6 flex flex-col items-center gap-2"
-                      onClick={() => router.push(`/messages?case=${caseId}`)}
+                    <Link
+                      href={`/messages?case=${caseId}`}
+                      className={buttonVariants({ variant: 'outline', className: 'h-auto py-6 flex flex-col items-center gap-2' })}
                     >
-                      <MessageSquare className="h-8 w-8 text-cg-primary" />
-                      <span className="font-medium">Send Message</span>
-                      <span className="text-xs text-muted-foreground">ARIA-powered communication</span>
-                    </Button>
+                      <MessageSquare className="h-8 w-8 text-cg-sage" aria-hidden="true" />
+                      <span className="font-medium">Send message</span>
+                      <span className="text-sm text-muted-foreground">ARIA helps keep it calm</span>
+                    </Link>
 
-                    <Button
-                      variant="outline"
-                      className="h-auto py-6 flex flex-col items-center gap-2"
-                      onClick={() => router.push(`/schedule?case=${caseId}`)}
+                    <Link
+                      href={`/schedule?case=${caseId}`}
+                      className={buttonVariants({ variant: 'outline', className: 'h-auto py-6 flex flex-col items-center gap-2' })}
                     >
-                      <CalendarDays className="h-8 w-8 text-cg-slate" />
-                      <span className="font-medium">View Schedule</span>
-                      <span className="text-xs text-muted-foreground">Parenting time calendar</span>
-                    </Button>
+                      <CalendarDays className="h-8 w-8 text-cg-slate" aria-hidden="true" />
+                      <span className="font-medium">View schedule</span>
+                      <span className="text-sm text-muted-foreground">Parenting time calendar</span>
+                    </Link>
 
-                    <Button
-                      variant="outline"
-                      className="h-auto py-6 flex flex-col items-center gap-2"
-                      onClick={() => router.push(`/cases/${caseId}/children`)}
+                    <Link
+                      href={`/cases/${caseId}/children`}
+                      className={buttonVariants({ variant: 'outline', className: 'h-auto py-6 flex flex-col items-center gap-2' })}
                     >
-                      <Users className="h-8 w-8 text-cg-sage-dark" />
-                      <span className="font-medium">Children & Cubbies</span>
-                      <span className="text-xs text-muted-foreground">Profiles, info & item tracking</span>
-                    </Button>
+                      <Users className="h-8 w-8 text-cg-sage-dark" aria-hidden="true" />
+                      <span className="font-medium">Children and cubbies</span>
+                      <span className="text-sm text-muted-foreground">Profiles and item tracking</span>
+                    </Link>
 
-                    <Button
-                      variant="outline"
-                      className="h-auto py-6 flex flex-col items-center gap-2"
-                      onClick={() => router.push(`/cases/${caseId}/court-forms`)}
+                    <Link
+                      href={`/cases/${caseId}/court-forms`}
+                      className={buttonVariants({ variant: 'outline', className: 'h-auto py-6 flex flex-col items-center gap-2' })}
                     >
-                      <Scale className="h-8 w-8 text-cg-slate" />
-                      <span className="font-medium">Court Forms</span>
-                      <span className="text-xs text-muted-foreground">FL-300, FL-311, FL-320</span>
-                    </Button>
+                      <Scale className="h-8 w-8 text-cg-slate" aria-hidden="true" />
+                      <span className="font-medium">Court forms</span>
+                      <span className="text-sm text-muted-foreground">FL-300, FL-311, FL-320</span>
+                    </Link>
 
-                    <Button
-                      variant="outline"
-                      className="h-auto py-6 flex flex-col items-center gap-2"
-                      onClick={() => router.push(`/cases/${caseId}/exports`)}
+                    <Link
+                      href={`/cases/${caseId}/exports`}
+                      className={buttonVariants({ variant: 'outline', className: 'h-auto py-6 flex flex-col items-center gap-2' })}
                     >
-                      <Download className="h-8 w-8 text-cg-success" />
-                      <span className="font-medium">Export Case</span>
-                      <span className="text-xs text-muted-foreground">Court-ready documentation</span>
-                    </Button>
+                      <Download className="h-8 w-8 text-cg-sage" aria-hidden="true" />
+                      <span className="font-medium">Export case</span>
+                      <span className="text-sm text-muted-foreground">Court-ready exports</span>
+                    </Link>
                   </div>
                 </CardContent>
               </Card>
@@ -606,15 +607,17 @@ function CaseDetailsContent() {
                 <CardHeader>
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
-                      <Scale className="h-5 w-5 text-cg-slate" />
-                      <CardTitle>Court & Legal Access</CardTitle>
+                      <Scale className="h-5 w-5 text-cg-slate" aria-hidden="true" />
+                      <CardTitle>Court and legal access</CardTitle>
                     </div>
                     <Button
                       size="sm"
                       onClick={() => setShowInviteForm(!showInviteForm)}
+                      aria-expanded={showInviteForm}
+                      className="min-h-11"
                     >
-                      <UserPlus className="h-4 w-4 mr-2" />
-                      Invite Professional
+                      <UserPlus className="h-4 w-4 mr-2" aria-hidden="true" />
+                      Invite professional
                     </Button>
                   </div>
                   <CardDescription>
@@ -624,10 +627,10 @@ function CaseDetailsContent() {
                 <CardContent className="space-y-4">
                   {/* Success message */}
                   {inviteSuccess && (
-                    <Alert className="bg-cg-success/10 border-cg-success/20">
-                      <CheckCircle className="h-4 w-4 text-cg-success" />
-                      <AlertDescription className="text-cg-success">
-                        Invitation sent successfully! The professional will receive access once verified.
+                    <Alert className="bg-cg-sage-subtle border-cg-sage/20" role="status">
+                      <CheckCircle className="h-4 w-4 text-cg-sage" aria-hidden="true" />
+                      <AlertDescription className="text-cg-sage-dark">
+                        Invitation sent. The professional gets access once they&apos;re verified.
                       </AlertDescription>
                     </Alert>
                   )}
@@ -639,7 +642,7 @@ function CaseDetailsContent() {
                         <form onSubmit={handleInviteProfessional} className="space-y-4">
                           <div className="grid gap-4 sm:grid-cols-2">
                             <div>
-                              <Label htmlFor="inviteName">Professional Name *</Label>
+                              <Label htmlFor="inviteName">Professional&apos;s name *</Label>
                               <Input
                                 id="inviteName"
                                 type="text"
@@ -650,8 +653,8 @@ function CaseDetailsContent() {
                               />
                             </div>
                             <div>
-                              <Label htmlFor="inviteEmail">Email Address *</Label>
-                              <Input autoComplete="email"
+                              <Label htmlFor="inviteEmail">Email address *</Label>
+                              <Input autoComplete="off"
                                 id="inviteEmail"
                                 type="email"
                                 placeholder="attorney@lawfirm.com"
@@ -668,20 +671,20 @@ function CaseDetailsContent() {
                               id="inviteRole"
                               value={inviteRole}
                               onChange={(e) => setInviteRole(e.target.value as CourtRole)}
-                              className="mt-1 w-full h-10 rounded-md border border-input bg-background px-3 py-2 text-sm"
+                              className="mt-1 w-full h-11 rounded-md border border-input bg-background px-3 py-2 text-base"
                             >
                               <option value="gal">Guardian ad Litem (GAL)</option>
                               <option value="attorney_petitioner">Attorney (Petitioner)</option>
                               <option value="attorney_respondent">Attorney (Respondent)</option>
                               <option value="mediator">Mediator</option>
-                              <option value="court_clerk">Court Clerk</option>
+                              <option value="court_clerk">Court clerk</option>
                               <option value="judge">Judge</option>
                             </select>
                           </div>
 
                           {inviteError && (
-                            <div className="flex items-center gap-2 text-cg-error text-sm">
-                              <AlertCircle className="h-4 w-4" />
+                            <div role="alert" className="flex items-center gap-2 text-cg-error-dark text-sm">
+                              <AlertCircle className="h-4 w-4" aria-hidden="true" />
                               {inviteError}
                             </div>
                           )}
@@ -697,11 +700,11 @@ function CaseDetailsContent() {
                             <Button type="submit" disabled={isInviting}>
                               {isInviting ? (
                                 <>
-                                  <div className="animate-spin rounded-full h-4 w-4 border-2 border-white border-t-transparent mr-2" />
-                                  Sending...
+                                  <div className="animate-spin rounded-full h-4 w-4 border-2 border-white border-t-transparent mr-2" aria-hidden="true" />
+                                  Sending invitation…
                                 </>
                               ) : (
-                                'Send Invitation'
+                                'Send invitation'
                               )}
                             </Button>
                           </div>
@@ -712,13 +715,13 @@ function CaseDetailsContent() {
 
                   {/* Existing Grants */}
                   {isLoadingGrants ? (
-                    <div className="text-center py-4">
-                      <div className="animate-spin rounded-full h-6 w-6 border-2 border-cg-slate border-t-transparent mx-auto" />
-                      <p className="text-sm text-muted-foreground mt-2">Loading access grants...</p>
+                    <div className="text-center py-4" role="status">
+                      <div className="animate-spin rounded-full h-6 w-6 border-2 border-cg-slate border-t-transparent mx-auto" aria-hidden="true" />
+                      <p className="text-sm text-muted-foreground mt-2">Loading who has access…</p>
                     </div>
                   ) : courtGrants.length > 0 ? (
                     <div className="space-y-3">
-                      <h4 className="text-sm font-medium text-muted-foreground">Current Access Grants</h4>
+                      <h4 className="text-sm font-medium text-muted-foreground">Who has access</h4>
                       {courtGrants.map((grant) => (
                         <div
                           key={grant.id}
@@ -726,13 +729,13 @@ function CaseDetailsContent() {
                         >
                           <div className="flex items-center gap-3">
                             <div className="h-10 w-10 rounded-full bg-cg-slate-subtle flex items-center justify-center">
-                              <Shield className="h-5 w-5 text-cg-slate" />
+                              <Shield className="h-5 w-5 text-cg-slate" aria-hidden="true" />
                             </div>
                             <div>
                               <p className="font-medium text-foreground">
                                 {getRoleLabel(grant.role)}
                               </p>
-                              <p className="text-xs text-muted-foreground">
+                              <p className="text-sm text-muted-foreground">
                                 {grant.is_active
                                   ? `${grant.days_remaining} days remaining`
                                   : grant.status.replace(/_/g, ' ')}
@@ -744,13 +747,13 @@ function CaseDetailsContent() {
                               {grant.status.replace(/_/g, ' ')}
                             </Badge>
                             {grant.status === 'active' && (
-                              <Button aria-label="Revoke access"
+                              <Button aria-label={`Remove access for ${getRoleLabel(grant.role)}`}
                                 variant="ghost"
-                                size="sm"
+                                size="icon"
                                 onClick={() => handleRevokeGrant(grant.id)}
-                                className="text-cg-error hover:text-cg-error hover:bg-cg-error/10"
+                                className="text-cg-error-dark hover:text-cg-error-dark hover:bg-cg-error/10"
                               >
-                                <XCircle className="h-4 w-4" />
+                                <XCircle className="h-4 w-4" aria-hidden="true" />
                               </Button>
                             )}
                           </div>
@@ -759,9 +762,9 @@ function CaseDetailsContent() {
                     </div>
                   ) : (
                     <div className="text-center py-6 text-muted-foreground">
-                      <Scale className="h-8 w-8 mx-auto mb-2 opacity-50" />
-                      <p className="text-sm">No court professionals have been granted access yet.</p>
-                      <p className="text-xs mt-1">
+                      <Scale className="h-8 w-8 mx-auto mb-2 opacity-50" aria-hidden="true" />
+                      <p className="text-sm">No court professionals have access yet.</p>
+                      <p className="text-sm mt-1">
                         Invite a GAL, attorney, or mediator to give them secure read-only access.
                       </p>
                     </div>
@@ -769,10 +772,10 @@ function CaseDetailsContent() {
 
                   {/* Info about court portal */}
                   <div className="pt-4 border-t border-border">
-                    <p className="text-xs text-muted-foreground">
+                    <p className="text-sm text-muted-foreground">
                       Court professionals can access the case through the{' '}
                       <Link href="/court-portal" className="text-cg-slate hover:underline">
-                        Court Portal
+                        court portal
                       </Link>
                       . All access is time-limited, logged, and audited.
                     </p>
@@ -786,7 +789,7 @@ function CaseDetailsContent() {
               <Card>
                 <CardHeader>
                   <div className="flex items-center gap-2">
-                    <Users className="h-5 w-5 text-cg-primary" />
+                    <Users className="h-5 w-5 text-cg-sage" aria-hidden="true" />
                     <CardTitle>Children</CardTitle>
                   </div>
                 </CardHeader>
@@ -797,8 +800,8 @@ function CaseDetailsContent() {
                       const initials = `${child.first_name.charAt(0)}${child.last_name.charAt(0)}`.toUpperCase();
                       return (
                         <div key={child.id} className="flex items-center gap-4 p-4 bg-secondary/50 rounded-lg">
-                          <div className="h-12 w-12 rounded-full bg-cg-primary-subtle flex items-center justify-center">
-                            <span className="text-base font-semibold text-cg-primary">{initials}</span>
+                          <div className="h-12 w-12 rounded-full bg-cg-sage-subtle flex items-center justify-center">
+                            <span className="text-base font-semibold text-cg-sage">{initials}</span>
                           </div>
                           <div>
                             <p className="font-medium text-foreground">
@@ -817,7 +820,7 @@ function CaseDetailsContent() {
             {/* Case Information */}
             <Card>
               <CardHeader>
-                <CardTitle>Case Information</CardTitle>
+                <CardTitle>Case information</CardTitle>
               </CardHeader>
               <CardContent>
                 <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -828,7 +831,7 @@ function CaseDetailsContent() {
 
                   {caseData.case_number && (
                     <div>
-                      <dt className="text-sm font-medium text-muted-foreground">Court Case Number</dt>
+                      <dt className="text-sm font-medium text-muted-foreground">Court case number</dt>
                       <dd className="mt-1 text-sm text-foreground">{caseData.case_number}</dd>
                     </div>
                   )}
@@ -849,13 +852,13 @@ function CaseDetailsContent() {
                 </dl>
 
                 {caseData.invitation_token && caseData.status === 'pending' && (
-                  <div className="mt-6 p-4 bg-cg-primary-subtle border border-cg-primary/20 rounded-lg">
-                    <p className="text-sm font-medium text-foreground mb-2">Invitation Token:</p>
+                  <div className="mt-6 p-4 bg-cg-sage-subtle border border-cg-sage/20 rounded-lg">
+                    <p className="text-sm font-medium text-foreground mb-2">Invitation code</p>
                     <code className="block p-2 bg-card border border-border rounded text-sm font-mono text-foreground break-all">
                       {caseData.invitation_token}
                     </code>
-                    <p className="text-xs text-muted-foreground mt-2">
-                      Share this token with the other parent to allow them to join the case
+                    <p className="text-sm text-muted-foreground mt-2">
+                      Share this code with the other parent so they can join the case
                     </p>
                   </div>
                 )}
@@ -864,26 +867,31 @@ function CaseDetailsContent() {
           </div>
         )}
 
-        {/* Builder Choice Modal */}
-        {showBuilderChoice && (
-          <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-            <Card className="max-w-2xl w-full">
-              <CardHeader>
-                <CardTitle>Choose How to Build Your Agreement</CardTitle>
-                <CardDescription>
-                  Pick the method that works best for you
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-4">
+        {/* Builder choice dialog */}
+        <Dialog
+          open={showBuilderChoice}
+          onOpenChange={(open) => {
+            if (!isCreatingAgreement) setShowBuilderChoice(open);
+          }}
+        >
+          <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+            <DialogHeader>
+              <DialogTitle>Choose how to build your agreement</DialogTitle>
+              <DialogDescription>
+                Pick the way that works best for you.
+              </DialogDescription>
+            </DialogHeader>
+              <div className="space-y-4">
                 {/* ARIA Option */}
                 <button
+                  type="button"
                   onClick={() => createAgreementWithBuilder(true)}
                   disabled={isCreatingAgreement}
-                  className="w-full p-6 border-2 border-cg-slate-subtle rounded-lg hover:border-cg-slate-light hover:bg-cg-slate-subtle transition-all text-left group"
+                  className="w-full p-6 border-2 border-cg-slate-subtle rounded-lg hover:border-cg-slate-light hover:bg-cg-slate-subtle transition-colors text-left group"
                 >
                   <div className="flex items-start gap-4">
                     <div className="w-12 h-12 bg-cg-slate rounded-full flex items-center justify-center text-white flex-shrink-0">
-                      <Sparkles className="h-6 w-6" />
+                      <Sparkles className="h-6 w-6" aria-hidden="true" />
                     </div>
                     <div className="flex-1">
                       <h3 className="text-lg font-semibold text-foreground mb-2 flex items-center gap-2">
@@ -907,23 +915,24 @@ function CaseDetailsContent() {
 
                 {/* Wizard Option */}
                 <button
+                  type="button"
                   onClick={() => createAgreementWithBuilder(false)}
                   disabled={isCreatingAgreement}
-                  className="w-full p-6 border-2 border-cg-primary/20 rounded-lg hover:border-cg-primary/50 hover:bg-cg-primary-subtle transition-all text-left group"
+                  className="w-full p-6 border-2 border-cg-sage/20 rounded-lg hover:border-cg-sage/50 hover:bg-cg-sage-subtle transition-colors text-left group"
                 >
                   <div className="flex items-start gap-4">
-                    <div className="w-12 h-12 bg-cg-primary rounded-full flex items-center justify-center flex-shrink-0">
-                      <ClipboardList className="h-6 w-6 text-white" />
+                    <div className="w-12 h-12 bg-cg-sage rounded-full flex items-center justify-center flex-shrink-0">
+                      <ClipboardList className="h-6 w-6 text-white" aria-hidden="true" />
                     </div>
                     <div className="flex-1">
                       <h3 className="text-lg font-semibold text-foreground mb-2">
-                        Step-by-Step Wizard
+                        Step-by-step wizard
                       </h3>
                       <p className="text-muted-foreground text-sm mb-3">
                         Fill out structured forms with clear sections. Good for straightforward arrangements.
                       </p>
                       <div className="text-sm text-muted-foreground">
-                        <p className="font-medium text-cg-primary mb-1">Best for:</p>
+                        <p className="font-medium text-cg-sage mb-1">Best for:</p>
                         <ul className="list-disc list-inside space-y-1">
                           <li>People who prefer forms and structure</li>
                           <li>Standard custody arrangements</li>
@@ -944,10 +953,9 @@ function CaseDetailsContent() {
                     Cancel
                   </Button>
                 </div>
-              </CardContent>
-            </Card>
-          </div>
-        )}
+              </div>
+          </DialogContent>
+        </Dialog>
       </PageContainer>
     </div>
   );

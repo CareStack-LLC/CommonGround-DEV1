@@ -1,20 +1,17 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { useParams, useRouter } from 'next/navigation';
+import { useParams } from 'next/navigation';
 import {
   Users,
   Plus,
   Check,
   Loader2,
-  ChevronLeft,
   Mail,
   Phone,
   Edit,
   Trash2,
-  Send,
   Link2,
-  Copy,
   CheckCircle,
   Clock,
   AlertCircle,
@@ -47,11 +44,14 @@ import {
   CGCardTitle,
   CGCardContent,
   CGButton,
-  CGBadge,
   CGAvatar,
   CGEmptyState,
 } from '@/components/cg';
 import { Sparkles } from 'lucide-react';
+
+function errorText(err: unknown): string {
+  return err instanceof Error ? err.message : '';
+}
 
 const DAYS_OF_WEEK = [
   { value: 0, label: 'Sun' },
@@ -89,7 +89,6 @@ const DEFAULT_PERMISSION: PermissionFormData = {
 
 export default function CircleManagementPage() {
   const params = useParams();
-  const router = useRouter();
   const familyFileId = params.id as string;
 
   const [isLoading, setIsLoading] = useState(true);
@@ -115,35 +114,32 @@ export default function CircleManagementPage() {
     notes: '',
   });
 
-  useEffect(() => {
-    loadData();
-  }, [familyFileId]);
-
-  async function loadData() {
-    try {
-      setIsLoading(true);
-      setError(null);
-
-      const [contactsData, familyData, choices, childrenData, permissionsData] = await Promise.all([
-        circleAPI.list(familyFileId, { includeInactive: true }),
-        familyFilesAPI.get(familyFileId),
-        circleAPI.getRelationshipChoices(),
-        familyFilesAPI.getChildren(familyFileId),
-        myCircleAPI.listPermissions(familyFileId),
-      ]);
-
-      setContacts(contactsData.items);
-      setFamilyTitle(familyData.title);
-      setRelationshipChoices(choices);
-      setChildren(childrenData.items);
-      setPermissions(permissionsData.items);
-    } catch (err) {
-      console.error('Error loading circle data:', err);
-      setError('Failed to load circle contacts');
-    } finally {
-      setIsLoading(false);
-    }
+  // State is only set in promise callbacks, so this can run from an effect.
+  function loadData() {
+    return Promise.all([
+      circleAPI.list(familyFileId, { includeInactive: true }),
+      familyFilesAPI.get(familyFileId),
+      circleAPI.getRelationshipChoices(),
+      familyFilesAPI.getChildren(familyFileId),
+      myCircleAPI.listPermissions(familyFileId),
+    ])
+      .then(([contactsData, familyData, choices, childrenData, permissionsData]) => {
+        setContacts(contactsData.items);
+        setFamilyTitle(familyData.title);
+        setRelationshipChoices(choices);
+        setChildren(childrenData.items);
+        setPermissions(permissionsData.items);
+      })
+      .catch((err: unknown) => {
+        console.error('Error loading circle data:', err);
+        setError("We couldn't load your Circle contacts. Check your connection and refresh the page.");
+      })
+      .finally(() => setIsLoading(false));
   }
+
+  useEffect(() => {
+    void loadData();
+  }, [familyFileId]);
 
   function getPermissionForContactAndChild(contactId: string, childId: string): CirclePermission | undefined {
     return permissions.find(
@@ -197,7 +193,7 @@ export default function CircleManagementPage() {
       }
     } catch (err) {
       console.error('Error saving permission:', err);
-      setError('Failed to save permission');
+      setError("We couldn't save these permissions. Try again in a moment.");
     } finally {
       setSavingPermission(null);
     }
@@ -232,7 +228,7 @@ export default function CircleManagementPage() {
       resetForm();
     } catch (err) {
       console.error('Error saving contact:', err);
-      setError('Failed to save contact');
+      setError("We couldn't save this contact. Check the details and try again.");
     } finally {
       setIsSubmitting(false);
     }
@@ -246,16 +242,16 @@ export default function CircleManagementPage() {
       setContacts((prev) =>
         prev.map((c) => (c.id === updated.id ? updated : c))
       );
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Error updating approval:', err);
-      setError(err.message || 'Failed to update approval. Please try again.');
+      setError(errorText(err) || "We couldn't update the approval. Try again in a moment.");
     } finally {
       setApprovingContactId(null);
     }
   }
 
   async function handleDelete(contactId: string) {
-    if (!confirm('Are you sure you want to remove this contact?')) return;
+    if (!confirm('Remove this contact from your Circle? They will no longer be able to reach your children.')) return;
 
     try {
       await circleAPI.delete(contactId);
@@ -273,17 +269,17 @@ export default function CircleManagementPage() {
       // Copy the invite URL to clipboard
       if (result.invite_url) {
         await navigator.clipboard.writeText(result.invite_url);
-        alert(`Invite link copied to clipboard!\n\n${result.invite_url}`);
+        alert(`Invite link copied. Send it to your contact:\n\n${result.invite_url}`);
       } else {
-        alert('Invite created but no URL returned');
+        alert("The invite was created, but we couldn't get its link. Refresh the page and try again.");
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Error sending invite:', err);
       // If invite already exists, try to show a helpful message
-      if (err?.message?.includes('already')) {
-        alert('An invite has already been sent to this contact. Check their email or ask them to check their spam folder.');
+      if (errorText(err).includes('already')) {
+        alert('This contact already has an invite. Ask them to check their email, including the spam folder.');
       } else {
-        alert(err?.message || 'Failed to create invite');
+        alert(errorText(err) || "We couldn't create the invite. Try again in a moment.");
       }
     }
   }
@@ -316,12 +312,12 @@ export default function CircleManagementPage() {
 
   function getApprovalStatus(contact: CircleContact) {
     if (contact.is_fully_approved) {
-      return { icon: CheckCircle, color: 'text-cg-success', text: 'Fully Approved' };
+      return { icon: CheckCircle, color: 'text-cg-sage-dark', text: 'Approved' };
     }
     if (contact.is_partially_approved) {
-      return { icon: Clock, color: 'text-cg-amber', text: 'Pending Approval' };
+      return { icon: Clock, color: 'text-cg-amber', text: 'Waiting for approval' };
     }
-    return { icon: AlertCircle, color: 'text-muted-foreground', text: 'Not Approved' };
+    return { icon: AlertCircle, color: 'text-muted-foreground', text: 'Not approved' };
   }
 
   if (isLoading) {
@@ -329,11 +325,9 @@ export default function CircleManagementPage() {
       <ProtectedRoute>
         <div className="min-h-screen bg-cg-background">
           <Navigation />
-          <div className="flex flex-col items-center justify-center pt-32">
-            <div className="w-16 h-16 rounded-full bg-cg-sage-subtle flex items-center justify-center">
-              <Sparkles className="h-8 w-8 text-cg-sage animate-pulse" />
-            </div>
-            <p className="mt-4 text-muted-foreground font-medium">Loading Circle...</p>
+          <div className="flex flex-col items-center justify-center pt-32" role="status">
+            <Sparkles className="h-8 w-8 text-cg-sage animate-pulse" aria-hidden="true" />
+            <p className="mt-4 text-muted-foreground font-medium">Loading your Circle…</p>
           </div>
         </div>
       </ProtectedRoute>
@@ -349,11 +343,9 @@ export default function CircleManagementPage() {
           {/* Page Header */}
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-cg-sage-subtle flex items-center justify-center">
-                <Users className="h-5 w-5 text-cg-sage" />
-              </div>
+              <Users className="h-6 w-6 text-cg-sage" aria-hidden="true" />
               <div>
-                <h1 className="text-xl font-semibold text-foreground">My Circle</h1>
+                <h1 className="text-xl font-semibold text-foreground">Circle</h1>
                 <p className="text-sm text-muted-foreground">{familyTitle}</p>
               </div>
             </div>
@@ -362,15 +354,15 @@ export default function CircleManagementPage() {
               size="sm"
               onClick={() => setShowAddForm(true)}
             >
-              <Plus className="h-4 w-4 mr-2" />
-              Add Contact
+              <Plus className="h-4 w-4 mr-2" aria-hidden="true" />
+              Add contact
             </CGButton>
           </div>
 
           {error && (
             <CGCard variant="default" className="mb-6 border-cg-error/30 bg-cg-error-subtle">
               <CGCardContent className="py-4">
-                <p className="text-cg-error font-medium">{error}</p>
+                <p role="alert" className="text-cg-error-dark font-medium">{error}</p>
               </CGCardContent>
             </CGCard>
           )}
@@ -380,36 +372,36 @@ export default function CircleManagementPage() {
             <CGCard variant="elevated" className="mb-6">
               <CGCardHeader>
                 <CGCardTitle>
-                  {editingContact ? 'Edit Contact' : 'Add New Contact'}
+                  {editingContact ? 'Edit contact' : 'Add a contact'}
                 </CGCardTitle>
               </CGCardHeader>
               <CGCardContent>
                 <form onSubmit={handleSubmit} className="space-y-4">
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
-                      <label className="block text-sm font-medium text-foreground mb-1">
+                      <label htmlFor="circle-contact-name" className="block text-sm font-medium text-foreground mb-1">
                         Name *
                       </label>
-                      <input aria-label="Name"
+                      <input id="circle-contact-name"
                         type="text"
                         value={formData.contact_name}
                         onChange={(e) =>
                           setFormData((prev) => ({ ...prev, contact_name: e.target.value }))
                         }
-                        className="w-full px-3 py-2 bg-background border border-border rounded-lg focus:ring-2 focus:ring-cg-sage focus:border-transparent"
+                        className="w-full min-h-11 px-3 py-2 bg-background border border-border rounded-lg focus:ring-2 focus:ring-cg-sage focus:border-transparent"
                         required
                       />
                     </div>
                     <div>
-                      <label className="block text-sm font-medium text-foreground mb-1">
+                      <label htmlFor="circle-contact-relationship" className="block text-sm font-medium text-foreground mb-1">
                         Relationship
                       </label>
-                      <select aria-label="Relationship"
+                      <select id="circle-contact-relationship"
                         value={formData.relationship_type}
                         onChange={(e) =>
                           setFormData((prev) => ({ ...prev, relationship_type: e.target.value }))
                         }
-                        className="w-full px-3 py-2 bg-background border border-border rounded-lg focus:ring-2 focus:ring-cg-sage focus:border-transparent"
+                        className="w-full min-h-11 px-3 py-2 bg-background border border-border rounded-lg focus:ring-2 focus:ring-cg-sage focus:border-transparent"
                       >
                         {relationshipChoices.map((choice) => (
                           <option key={choice.value} value={choice.value}>
@@ -419,43 +411,43 @@ export default function CircleManagementPage() {
                       </select>
                     </div>
                     <div>
-                      <label className="block text-sm font-medium text-foreground mb-1">
+                      <label htmlFor="circle-contact-email" className="block text-sm font-medium text-foreground mb-1">
                         Email
                       </label>
-                      <input autoComplete="email" aria-label="Email"
+                      <input id="circle-contact-email" autoComplete="email"
                         type="email"
                         value={formData.contact_email}
                         onChange={(e) =>
                           setFormData((prev) => ({ ...prev, contact_email: e.target.value }))
                         }
-                        className="w-full px-3 py-2 bg-background border border-border rounded-lg focus:ring-2 focus:ring-cg-sage focus:border-transparent"
+                        className="w-full min-h-11 px-3 py-2 bg-background border border-border rounded-lg focus:ring-2 focus:ring-cg-sage focus:border-transparent"
                       />
                     </div>
                     <div>
-                      <label className="block text-sm font-medium text-foreground mb-1">
+                      <label htmlFor="circle-contact-phone" className="block text-sm font-medium text-foreground mb-1">
                         Phone
                       </label>
-                      <input autoComplete="tel" aria-label="Phone"
+                      <input id="circle-contact-phone" autoComplete="tel"
                         type="tel"
                         value={formData.contact_phone}
                         onChange={(e) =>
                           setFormData((prev) => ({ ...prev, contact_phone: e.target.value }))
                         }
-                        className="w-full px-3 py-2 bg-background border border-border rounded-lg focus:ring-2 focus:ring-cg-sage focus:border-transparent"
+                        className="w-full min-h-11 px-3 py-2 bg-background border border-border rounded-lg focus:ring-2 focus:ring-cg-sage focus:border-transparent"
                       />
                     </div>
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-foreground mb-1">
+                    <label htmlFor="circle-contact-notes" className="block text-sm font-medium text-foreground mb-1">
                       Notes
                     </label>
-                    <textarea aria-label="Notes"
+                    <textarea id="circle-contact-notes"
                       value={formData.notes}
                       onChange={(e) =>
                         setFormData((prev) => ({ ...prev, notes: e.target.value }))
                       }
                       rows={2}
-                      className="w-full px-3 py-2 bg-background border border-border rounded-lg focus:ring-2 focus:ring-cg-sage focus:border-transparent"
+                      className="w-full min-h-11 px-3 py-2 bg-background border border-border rounded-lg focus:ring-2 focus:ring-cg-sage focus:border-transparent"
                     />
                   </div>
                   <div className="flex justify-end gap-3">
@@ -472,11 +464,14 @@ export default function CircleManagementPage() {
                       disabled={isSubmitting}
                     >
                       {isSubmitting ? (
-                        <Loader2 className="h-5 w-5 animate-spin" />
+                        <>
+                          <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
+                          <span className="sr-only">Saving contact</span>
+                        </>
                       ) : editingContact ? (
-                        'Save Changes'
+                        'Save changes'
                       ) : (
-                        'Add Contact'
+                        'Add contact'
                       )}
                     </CGButton>
                   </div>
@@ -489,11 +484,11 @@ export default function CircleManagementPage() {
           {contacts.length === 0 ? (
             <CGCard variant="elevated" className="p-8">
               <CGEmptyState
-                icon={<Users className="h-8 w-8" />}
-                title="No contacts yet"
-                description="Add trusted contacts like grandparents, aunts, uncles, or family friends"
+                icon={<Users className="h-8 w-8" aria-hidden="true" />}
+                title="No Circle contacts yet"
+                description="Grandparents, aunts, uncles and family friends you approve show up here."
                 action={{
-                  label: "Add Your First Contact",
+                  label: "Add your first contact",
                   onClick: () => setShowAddForm(true),
                 }}
               />
@@ -522,7 +517,7 @@ export default function CircleManagementPage() {
                                 {contact.contact_name}
                               </h3>
                               <span className={`flex items-center gap-1 text-sm ${status.color}`}>
-                                <StatusIcon className="h-4 w-4" />
+                                <StatusIcon className="h-4 w-4" aria-hidden="true" />
                                 <span>{status.text}</span>
                               </span>
                             </div>
@@ -532,13 +527,13 @@ export default function CircleManagementPage() {
                             <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-4 mt-2 text-sm text-muted-foreground">
                               {contact.contact_email && (
                                 <span className="flex items-center gap-1 min-w-0">
-                                  <Mail className="h-4 w-4 flex-shrink-0" />
+                                  <Mail className="h-4 w-4 flex-shrink-0" aria-hidden="true" />
                                   <span className="truncate">{contact.contact_email}</span>
                                 </span>
                               )}
                               {contact.contact_phone && (
                                 <span className="flex items-center gap-1 min-w-0">
-                                  <Phone className="h-4 w-4 flex-shrink-0" />
+                                  <Phone className="h-4 w-4 flex-shrink-0" aria-hidden="true" />
                                   <span className="truncate">{contact.contact_phone}</span>
                                 </span>
                               )}
@@ -552,43 +547,51 @@ export default function CircleManagementPage() {
                         <div className="flex items-center gap-1 sm:gap-2 flex-shrink-0">
                           {!contact.is_fully_approved && (
                             <button
+                              type="button"
                               onClick={() => handleApprove(contact.id, true)}
                               disabled={approvingContactId === contact.id}
-                              className="p-2 text-cg-success hover:bg-cg-success-subtle rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                              className="w-11 h-11 flex items-center justify-center text-cg-sage-dark hover:bg-cg-sage-subtle rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                               title="Approve"
+                              aria-label={`Approve ${contact.contact_name}`}
                             >
                               {approvingContactId === contact.id ? (
-                                <Loader2 className="h-5 w-5 animate-spin" />
+                                <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
                               ) : (
-                                <Check className="h-5 w-5" />
+                                <Check className="h-5 w-5" aria-hidden="true" />
                               )}
                             </button>
                           )}
 
                           {contact.contact_email && (
                             <button
+                              type="button"
                               onClick={() => handleSendInvite(contact.id)}
-                              className="p-2 text-cg-sage hover:bg-cg-sage-subtle rounded-lg transition-colors"
+                              className="w-11 h-11 flex items-center justify-center text-cg-sage hover:bg-cg-sage-subtle rounded-lg transition-colors"
                               title="Copy invite link"
+                              aria-label={`Copy invite link for ${contact.contact_name}`}
                             >
-                              <Link2 className="h-5 w-5" />
+                              <Link2 className="h-5 w-5" aria-hidden="true" />
                             </button>
                           )}
 
-                          <button aria-label="Edit"
+                          <button
+                            type="button"
+                            aria-label={`Edit ${contact.contact_name}`}
                             onClick={() => startEdit(contact)}
-                            className="p-2 text-muted-foreground hover:bg-muted rounded-lg transition-colors"
+                            className="w-11 h-11 flex items-center justify-center text-muted-foreground hover:bg-muted rounded-lg transition-colors"
                             title="Edit"
                           >
-                            <Edit className="h-5 w-5" />
+                            <Edit className="h-5 w-5" aria-hidden="true" />
                           </button>
 
-                          <button aria-label="Delete"
+                          <button
+                            type="button"
+                            aria-label={`Remove ${contact.contact_name} from Circle`}
                             onClick={() => handleDelete(contact.id)}
-                            className="p-2 text-cg-error hover:bg-cg-error-subtle rounded-lg transition-colors"
+                            className="w-11 h-11 flex items-center justify-center text-cg-error hover:bg-cg-error-subtle rounded-lg transition-colors"
                             title="Remove"
                           >
-                            <Trash2 className="h-5 w-5" />
+                            <Trash2 className="h-5 w-5" aria-hidden="true" />
                           </button>
                         </div>
                       </div>
@@ -597,20 +600,22 @@ export default function CircleManagementPage() {
                     {/* Permissions Toggle */}
                     {contact.is_fully_approved && children.length > 0 && (
                       <button
+                        type="button"
                         onClick={() => setExpandedContactId(isExpanded ? null : contact.id)}
-                        className="w-full px-4 py-3 bg-muted/50 border-t border-border flex items-center justify-between hover:bg-muted transition-colors"
+                        aria-expanded={isExpanded}
+                        className="w-full min-h-11 px-4 py-3 bg-muted/50 border-t border-border flex items-center justify-between hover:bg-muted transition-colors"
                       >
                         <div className="flex items-center gap-2 text-foreground">
-                          <Settings className="h-4 w-4" />
-                          <span className="text-sm font-medium">Communication Permissions</span>
-                          <span className="text-xs text-muted-foreground">
+                          <Settings className="h-4 w-4" aria-hidden="true" />
+                          <span className="text-sm font-medium">Communication permissions</span>
+                          <span className="text-sm text-muted-foreground">
                             ({children.length} {children.length === 1 ? 'child' : 'children'})
                           </span>
                         </div>
                         {isExpanded ? (
-                          <ChevronUp className="h-4 w-4 text-muted-foreground" />
+                          <ChevronUp className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
                         ) : (
-                          <ChevronDown className="h-4 w-4 text-muted-foreground" />
+                          <ChevronDown className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
                         )}
                       </button>
                     )}
@@ -653,6 +658,7 @@ interface PermissionPanelProps {
 }
 
 function PermissionPanel({ contact, child, initialData, onSave, isSaving }: PermissionPanelProps) {
+  const idPrefix = `perm-${contact.id}-${child.id}`;
   const [formData, setFormData] = useState<PermissionFormData>(initialData);
   const [hasChanges, setHasChanges] = useState(false);
 
@@ -681,14 +687,14 @@ function PermissionPanel({ contact, child, initialData, onSave, isSaving }: Perm
       {/* Child Header */}
       <div className="flex items-center justify-between mb-4">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-full bg-cg-sage-subtle flex items-center justify-center">
+          <div aria-hidden="true" className="w-10 h-10 rounded-full bg-cg-sage-subtle flex items-center justify-center">
             <span className="text-cg-sage font-semibold">
               {child.first_name[0]}
             </span>
           </div>
           <div>
             <h4 className="font-medium text-foreground">{child.first_name}</h4>
-            <p className="text-xs text-muted-foreground">
+            <p className="text-sm text-muted-foreground">
               Permissions for {contact.contact_name}
             </p>
           </div>
@@ -701,11 +707,14 @@ function PermissionPanel({ contact, child, initialData, onSave, isSaving }: Perm
             size="sm"
           >
             {isSaving ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
+              <>
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                <span className="sr-only">Saving permissions</span>
+              </>
             ) : (
               <>
-                <Check className="h-4 w-4 mr-1" />
-                <span>Save</span>
+                <Check className="h-4 w-4 mr-1" aria-hidden="true" />
+                <span>Save permissions</span>
               </>
             )}
           </CGButton>
@@ -714,56 +723,60 @@ function PermissionPanel({ contact, child, initialData, onSave, isSaving }: Perm
 
       {/* Communication Methods */}
       <div className="mb-4">
-        <label className="block text-sm font-medium text-foreground mb-2">
-          Allowed Communication
-        </label>
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
+        <p id={`${idPrefix}-methods`} className="block text-sm font-medium text-foreground mb-2">
+          Allowed communication
+        </p>
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-2" role="group" aria-labelledby={`${idPrefix}-methods`}>
           <button
             type="button"
             onClick={() => updateField('can_video_call', !formData.can_video_call)}
-            className={`flex items-center justify-center gap-2 p-2 rounded-lg border transition-colors ${
+            aria-pressed={formData.can_video_call}
+            className={`flex min-h-11 items-center justify-center gap-2 p-2 rounded-lg border transition-colors ${
               formData.can_video_call
-                ? 'bg-cg-success-subtle border-cg-success/30 text-cg-success'
+                ? 'bg-cg-sage-subtle border-cg-sage/30 text-cg-sage-dark'
                 : 'bg-muted border-border text-muted-foreground'
             }`}
           >
-            <Video className="h-4 w-4" />
+            <Video className="h-4 w-4" aria-hidden="true" />
             <span className="text-sm">Video</span>
           </button>
           <button
             type="button"
             onClick={() => updateField('can_voice_call', !formData.can_voice_call)}
-            className={`flex items-center justify-center gap-2 p-2 rounded-lg border transition-colors ${
+            aria-pressed={formData.can_voice_call}
+            className={`flex min-h-11 items-center justify-center gap-2 p-2 rounded-lg border transition-colors ${
               formData.can_voice_call
-                ? 'bg-cg-success-subtle border-cg-success/30 text-cg-success'
+                ? 'bg-cg-sage-subtle border-cg-sage/30 text-cg-sage-dark'
                 : 'bg-muted border-border text-muted-foreground'
             }`}
           >
-            <PhoneCall className="h-4 w-4" />
+            <PhoneCall className="h-4 w-4" aria-hidden="true" />
             <span className="text-sm">Voice</span>
           </button>
           <button
             type="button"
             onClick={() => updateField('can_chat', !formData.can_chat)}
-            className={`flex items-center justify-center gap-2 p-2 rounded-lg border transition-colors ${
+            aria-pressed={formData.can_chat}
+            className={`flex min-h-11 items-center justify-center gap-2 p-2 rounded-lg border transition-colors ${
               formData.can_chat
-                ? 'bg-cg-success-subtle border-cg-success/30 text-cg-success'
+                ? 'bg-cg-sage-subtle border-cg-sage/30 text-cg-sage-dark'
                 : 'bg-muted border-border text-muted-foreground'
             }`}
           >
-            <MessageCircle className="h-4 w-4" />
+            <MessageCircle className="h-4 w-4" aria-hidden="true" />
             <span className="text-sm">Chat</span>
           </button>
           <button
             type="button"
             onClick={() => updateField('can_theater', !formData.can_theater)}
-            className={`flex items-center justify-center gap-2 p-2 rounded-lg border transition-colors ${
+            aria-pressed={formData.can_theater}
+            className={`flex min-h-11 items-center justify-center gap-2 p-2 rounded-lg border transition-colors ${
               formData.can_theater
-                ? 'bg-cg-success-subtle border-cg-success/30 text-cg-success'
+                ? 'bg-cg-sage-subtle border-cg-sage/30 text-cg-sage-dark'
                 : 'bg-muted border-border text-muted-foreground'
             }`}
           >
-            <Film className="h-4 w-4" />
+            <Film className="h-4 w-4" aria-hidden="true" />
             <span className="text-sm">Theater</span>
           </button>
         </div>
@@ -771,19 +784,20 @@ function PermissionPanel({ contact, child, initialData, onSave, isSaving }: Perm
 
       {/* Allowed Days */}
       <div className="mb-4">
-        <label className="block text-sm font-medium text-foreground mb-2">
-          <Calendar className="h-4 w-4 inline mr-1" />
-          Allowed Days
-        </label>
-        <div className="flex flex-wrap gap-1">
+        <p id={`${idPrefix}-days`} className="block text-sm font-medium text-foreground mb-2">
+          <Calendar className="h-4 w-4 inline mr-1" aria-hidden="true" />
+          Allowed days
+        </p>
+        <div className="flex flex-wrap gap-1" role="group" aria-labelledby={`${idPrefix}-days`}>
           {DAYS_OF_WEEK.map((day) => (
             <button
               key={day.value}
               type="button"
               onClick={() => toggleDay(day.value)}
-              className={`px-3 py-1.5 text-sm rounded-lg border transition-colors ${
+              aria-pressed={formData.allowed_days.includes(day.value)}
+              className={`min-h-11 min-w-11 px-3 py-1.5 text-sm rounded-lg border transition-colors ${
                 formData.allowed_days.includes(day.value)
-                  ? 'bg-cg-sage-subtle border-cg-sage/30 text-cg-sage'
+                  ? 'bg-cg-sage-subtle border-cg-sage/30 text-cg-sage-dark'
                   : 'bg-muted border-border text-muted-foreground'
               }`}
             >
@@ -796,39 +810,42 @@ function PermissionPanel({ contact, child, initialData, onSave, isSaving }: Perm
       {/* Time Restrictions */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
         <div>
-          <label className="block text-sm font-medium text-foreground mb-1">
-            Start Time
+          <label htmlFor={`${idPrefix}-start`} className="block text-sm font-medium text-foreground mb-1">
+            Start time
           </label>
-          <input aria-label="Start Time"
+          <input
+            id={`${idPrefix}-start`}
             type="time"
             value={formData.allowed_start_time}
             onChange={(e) => updateField('allowed_start_time', e.target.value)}
-            className="w-full px-3 py-2 bg-background border border-border rounded-lg focus:ring-2 focus:ring-cg-sage focus:border-transparent text-sm"
+            className="w-full min-h-11 px-3 py-2 bg-background border border-border rounded-lg focus:ring-2 focus:ring-cg-sage focus:border-transparent text-sm"
           />
         </div>
         <div>
-          <label className="block text-sm font-medium text-foreground mb-1">
-            End Time
+          <label htmlFor={`${idPrefix}-end`} className="block text-sm font-medium text-foreground mb-1">
+            End time
           </label>
-          <input aria-label="End Time"
+          <input
+            id={`${idPrefix}-end`}
             type="time"
             value={formData.allowed_end_time}
             onChange={(e) => updateField('allowed_end_time', e.target.value)}
-            className="w-full px-3 py-2 bg-background border border-border rounded-lg focus:ring-2 focus:ring-cg-sage focus:border-transparent text-sm"
+            className="w-full min-h-11 px-3 py-2 bg-background border border-border rounded-lg focus:ring-2 focus:ring-cg-sage focus:border-transparent text-sm"
           />
         </div>
         <div>
-          <label className="block text-sm font-medium text-foreground mb-1">
-            Max Duration (min)
+          <label htmlFor={`${idPrefix}-duration`} className="block text-sm font-medium text-foreground mb-1">
+            Longest call (minutes)
           </label>
-          <input aria-label="Max Duration (min)"
+          <input
+            id={`${idPrefix}-duration`}
             type="number"
             min="5"
             max="180"
             step="5"
             value={formData.max_call_duration_minutes}
             onChange={(e) => updateField('max_call_duration_minutes', parseInt(e.target.value) || 60)}
-            className="w-full px-3 py-2 bg-background border border-border rounded-lg focus:ring-2 focus:ring-cg-sage focus:border-transparent text-sm"
+            className="w-full min-h-11 px-3 py-2 bg-background border border-border rounded-lg focus:ring-2 focus:ring-cg-sage focus:border-transparent text-sm"
           />
         </div>
       </div>
@@ -836,18 +853,22 @@ function PermissionPanel({ contact, child, initialData, onSave, isSaving }: Perm
       {/* Supervision Option */}
       <div className="flex items-center justify-between p-3 bg-cg-amber-subtle rounded-lg border border-cg-amber/30">
         <div className="flex items-center gap-2">
-          <Shield className="h-5 w-5 text-cg-amber" />
+          <Shield className="h-5 w-5 text-cg-amber" aria-hidden="true" />
           <div>
-            <p className="text-sm font-medium text-foreground">Require Parent Present</p>
-            <p className="text-xs text-muted-foreground">
+            <p id={`${idPrefix}-parent`} className="text-sm font-medium text-foreground">Require a parent on the call</p>
+            <p id={`${idPrefix}-parent-hint`} className="text-sm text-muted-foreground">
               A parent must be on the call with the child
             </p>
           </div>
         </div>
         <button
           type="button"
+          role="switch"
+          aria-checked={formData.require_parent_present}
+          aria-labelledby={`${idPrefix}-parent`}
+          aria-describedby={`${idPrefix}-parent-hint`}
           onClick={() => updateField('require_parent_present', !formData.require_parent_present)}
-          className={`relative w-12 h-6 rounded-full transition-colors ${
+          className={`relative flex-shrink-0 w-12 h-6 rounded-full transition-colors before:absolute before:-inset-2.5 before:content-[''] ${
             formData.require_parent_present ? 'bg-cg-amber' : 'bg-muted-foreground/30'
           }`}
         >

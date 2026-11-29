@@ -42,8 +42,12 @@ export default function NewChildPage() {
       });
 
       router.push(`/cases/${caseId}/children/${response.id}`);
-    } catch (err: any) {
-      setError(err.message || 'Failed to create child profile');
+    } catch (err: unknown) {
+      setError(
+        err instanceof Error && err.message
+          ? err.message
+          : "We couldn't create this child profile. Check your connection and try again."
+      );
       setSubmitting(false);
     }
   };
@@ -52,7 +56,7 @@ export default function NewChildPage() {
     <div className="container mx-auto py-8 max-w-2xl">
       <Card>
         <CardHeader>
-          <CardTitle>Add a Child</CardTitle>
+          <CardTitle>Add a child</CardTitle>
           <CardDescription>
             Create a new child profile for this case. The other parent will need to approve
             the profile before it becomes active.
@@ -62,11 +66,11 @@ export default function NewChildPage() {
           <form onSubmit={handleSubmit} className="space-y-6">
             {/* Name Section */}
             <div className="space-y-4">
-              <h3 className="font-semibold text-lg">Basic Information</h3>
+              <h3 className="font-semibold text-lg">Basic information</h3>
 
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <Label htmlFor="first_name">First Name *</Label>
+                  <Label htmlFor="first_name">First name *</Label>
                   <Input
                     id="first_name"
                     value={formData.first_name}
@@ -76,7 +80,7 @@ export default function NewChildPage() {
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="middle_name">Middle Name</Label>
+                  <Label htmlFor="middle_name">Middle name</Label>
                   <Input
                     id="middle_name"
                     value={formData.middle_name}
@@ -87,7 +91,7 @@ export default function NewChildPage() {
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="last_name">Last Name *</Label>
+                <Label htmlFor="last_name">Last name *</Label>
                 <Input
                   id="last_name"
                   value={formData.last_name}
@@ -98,22 +102,22 @@ export default function NewChildPage() {
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="preferred_name">Preferred Name / Nickname</Label>
+                <Label htmlFor="preferred_name">Preferred name or nickname</Label>
                 <Input
                   id="preferred_name"
                   value={formData.preferred_name}
                   onChange={(e) => setFormData({ ...formData, preferred_name: e.target.value })}
                   placeholder="Emmy"
                 />
-                <p className="text-xs text-gray-500">
+                <p className="text-sm text-muted-foreground">
                   What does your child like to be called?
                 </p>
               </div>
             </div>
 
-            {/* Date of Birth */}
+            {/* Date of birth */}
             <div className="space-y-2">
-              <Label htmlFor="date_of_birth">Date of Birth *</Label>
+              <Label htmlFor="date_of_birth">Date of birth *</Label>
               <Input
                 id="date_of_birth"
                 type="date"
@@ -130,7 +134,7 @@ export default function NewChildPage() {
                 id="gender"
                 value={formData.gender}
                 onChange={(e) => setFormData({ ...formData, gender: e.target.value })}
-                className="w-full p-2 border rounded-md"
+                className="w-full h-11 px-3 border border-border rounded-md bg-card"
               >
                 <option value="">Prefer not to say</option>
                 <option value="male">Male</option>
@@ -144,7 +148,7 @@ export default function NewChildPage() {
             <div className="bg-cg-slate-subtle border border-cg-slate-subtle rounded-md p-4">
               <h4 className="font-medium text-foreground mb-2">What happens next?</h4>
               <ol className="text-sm text-cg-slate-dark space-y-1 list-decimal list-inside">
-                <li>This child profile will be created with "Pending Approval" status</li>
+                <li>The profile starts as &quot;Pending approval&quot;</li>
                 <li>The other parent will be notified and can review the information</li>
                 <li>Once both parents approve, the profile becomes active</li>
                 <li>Both parents can then add medical, school, and other details</li>
@@ -152,7 +156,7 @@ export default function NewChildPage() {
             </div>
 
             {error && (
-              <div role="alert" className="p-3 bg-cg-error-subtle border border-cg-error-subtle rounded-md text-cg-error text-sm">
+              <div role="alert" className="p-3 bg-cg-error-subtle border border-cg-error-subtle rounded-md text-cg-error-dark text-sm">
                 {error}
               </div>
             )}
@@ -167,7 +171,7 @@ export default function NewChildPage() {
                 Cancel
               </Button>
               <Button type="submit" disabled={submitting}>
-                {submitting ? 'Creating...' : 'Create Child Profile'}
+                {submitting ? 'Creating profile…' : 'Create child profile'}
               </Button>
             </div>
           </form>

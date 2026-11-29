@@ -1,7 +1,9 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import type { LucideIcon } from 'lucide-react';
 import { useRouter, useParams } from 'next/navigation';
+import Link from 'next/link';
 import { useAuth } from '@/lib/auth-context';
 import {
   familyFilesAPI,
@@ -15,22 +17,16 @@ import {
   ProfessionalAccess,
   ProfessionalAccessRequest,
 } from '@/lib/api';
+import { errorMessage } from '@/components/schedule-v2/format';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Button } from '@/components/ui/button';
 import { ProtectedRoute } from '@/components/protected-route';
 import { Navigation } from '@/components/navigation';
 import { PageContainer } from '@/components/layout';
 import {
-  CGCard,
-  CGCardHeader,
-  CGCardTitle,
-  CGCardDescription,
-  CGCardContent,
-  CGButton,
   CGBadge,
-  CGPageHeader,
-  CGActionItem,
   CGAvatar,
   CGEmptyState,
 } from '@/components/cg';
@@ -53,12 +49,25 @@ import {
   CalendarPlus,
   Send,
   Video,
-  Heart,
-  Sparkles,
   ChevronRight,
-  Wallet,
   ListChecks,
   Gift,
+  Lock,
+  Trash2,
+  UserMinus,
+  Pencil,
+  Gavel,
+  Briefcase,
+  Building2,
+  XCircle,
+  CheckCircle2,
+  ExternalLink,
+  BookOpen,
+  Plane,
+  CalendarSync,
+  PartyPopper,
+  Moon,
+  ClipboardList,
 } from 'lucide-react';
 import {
   Dialog,
@@ -68,7 +77,7 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-} from "@/components/ui/dialog";
+} from '@/components/ui/dialog';
 import {
   Sheet,
   SheetContent,
@@ -76,22 +85,104 @@ import {
   SheetHeader,
   SheetTitle,
   SheetTrigger,
-  SheetFooter,
-} from "@/components/ui/sheet";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { IncomingCallBanner } from "@/components/kidcoms/incoming-call-banner";
-import { cn } from '@/lib/utils';
+} from '@/components/ui/sheet';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { IncomingCallBanner } from '@/components/kidcoms/incoming-call-banner';
 import { useFeatureGate } from '@/hooks/use-feature-gate';
 import { TierBadge } from '@/components/tier-badge';
-import { Lock } from 'lucide-react';
-import { Trash2, UserMinus, Pencil, Gavel, Briefcase, Building2, XCircle, CheckCircle2, ExternalLink, BookOpen } from 'lucide-react';
 import { trackInviteCoParent } from '@/lib/analytics';
 
 /* =============================================================================
    Family File Detail Page - "The Sanctuary of Truth"
    Clean, organized view of family file with quick actions
    ============================================================================= */
+
+const CATEGORY_ICONS: Record<string, LucideIcon> = {
+  travel: Plane,
+  schedule_swap: CalendarSync,
+  special_event: PartyPopper,
+  overnight: Moon,
+  expense: DollarSign,
+};
+
+const isAuthError = (err: unknown) => {
+  const msg = err instanceof Error ? err.message : '';
+  return msg.includes('401') || msg.includes('Unauthorized');
+};
+
+/** Everything the page needs on load. Pure: no state, so it can run inside an effect. */
+async function fetchFamilyFileData(id: string) {
+  const [fileData, accordsData, agreementsData] = await Promise.all([
+    familyFilesAPI.get(id),
+    quickAccordsAPI.list(id),
+    agreementsAPI.listForFamilyFile(id),
+  ]);
+
+  // Find active shared care agreement and fetch its summary
+  // Prioritize 'active', then 'approved', then sorted by date (newest first)
+  const sortedAgreements = (agreementsData.items || []).sort((a, b) =>
+    new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
+  );
+  const active = sortedAgreements.find(a => a.status === 'active') ||
+    sortedAgreements.find(a => a.status === 'approved') ||
+    null;
+
+  let summary: AgreementQuickSummary | null = null;
+  if (active) {
+    try {
+      summary = await agreementsAPI.getQuickSummary(active.id);
+    } catch (err) {
+      // Don't fail the whole page load if summary fails
+      console.error('Failed to load agreement summary:', err);
+    }
+  }
+
+  return {
+    fileData,
+    accords: accordsData.items,
+    agreements: agreementsData.items || [],
+    active,
+    summary,
+  };
+}
+
+const quickActionClass =
+  'flex items-start gap-4 p-4 rounded-xl border-2 border-border bg-card hover:bg-muted hover:border-cg-sage/30 transition-colors text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cg-sage';
+
+function QuickActionLink({
+  href,
+  icon: Icon,
+  iconClass,
+  title,
+  description,
+  badge,
+}: {
+  href: string;
+  icon: LucideIcon;
+  iconClass: string;
+  title: string;
+  description: string;
+  badge?: React.ReactNode;
+}) {
+  return (
+    <Link href={href} className={quickActionClass}>
+      <Icon className={`h-5 w-5 mt-0.5 flex-shrink-0 ${iconClass}`} />
+      <div>
+        <div className="font-bold text-foreground flex items-center gap-1.5">
+          {title}
+          {badge}
+        </div>
+        <div className="text-sm text-muted-foreground font-medium">{description}</div>
+      </div>
+    </Link>
+  );
+}
+
+const rowLinkClass =
+  'w-full flex items-center justify-between gap-3 p-4 rounded-xl border-2 border-border bg-card hover:bg-muted hover:border-cg-sage/30 transition-colors text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cg-sage';
+
+const confirmRowClass = 'w-full flex items-center gap-3 p-3 min-h-11 rounded-xl border-2 transition-colors text-left';
 
 function FamilyFileDetailContent() {
   const { user } = useAuth();
@@ -105,6 +196,7 @@ function FamilyFileDetailContent() {
 
   const [familyFile, setFamilyFile] = useState<FamilyFileDetail | null>(null);
   const [quickAccords, setQuickAccords] = useState<QuickAccord[]>([]);
+  const [showAllAccords, setShowAllAccords] = useState(false);
   const [agreements, setAgreements] = useState<Agreement[]>([]);
   const [activeAgreement, setActiveAgreement] = useState<Agreement | null>(null);
   const [activeAgreementSummary, setActiveAgreementSummary] = useState<AgreementQuickSummary | null>(null);
@@ -121,6 +213,7 @@ function FamilyFileDetailContent() {
   const [profInviteSuccess, setProfInviteSuccess] = useState<string | null>(null);
   const [isRevokingAccess, setIsRevokingAccess] = useState<string | null>(null);
   const [isProcessingRequest, setIsProcessingRequest] = useState<string | null>(null);
+  const [profActionError, setProfActionError] = useState<string | null>(null);
 
   // Invitation State
   const [isInviteOpen, setIsInviteOpen] = useState(false);
@@ -128,6 +221,14 @@ function FamilyFileDetailContent() {
   const [isInviting, setIsInviting] = useState(false);
   const [inviteError, setInviteError] = useState<string | null>(null);
   const [inviteSuccess, setInviteSuccess] = useState<string | null>(null);
+
+  // Add child state
+  const [isAddChildOpen, setIsAddChildOpen] = useState(false);
+  const [childFirst, setChildFirst] = useState('');
+  const [childLast, setChildLast] = useState('');
+  const [childDob, setChildDob] = useState('');
+  const [isAddingChild, setIsAddingChild] = useState(false);
+  const [addChildError, setAddChildError] = useState<string | null>(null);
 
   // Settings State
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
@@ -141,65 +242,62 @@ function FamilyFileDetailContent() {
   const [showRemoveProfConfirm, setShowRemoveProfConfirm] = useState(false);
   const [settingsError, setSettingsError] = useState<string | null>(null);
 
+  const applyData = (data: Awaited<ReturnType<typeof fetchFamilyFileData>>) => {
+    setFamilyFile(data.fileData);
+    setQuickAccords(data.accords);
+    setAgreements(data.agreements);
+    setActiveAgreement(data.active);
+    setActiveAgreementSummary(data.summary);
+  };
+
+  const applyProfessionalAccess = (data: Awaited<ReturnType<typeof familyFilesAPI.getProfessionalAccess>>) => {
+    setProfessionals(data.professionals || []);
+    setPendingRequests(data.pending_requests || []);
+  };
+
+  const handleLoadError = (err: unknown) => {
+    console.error('Failed to load family file:', err);
+    if (isAuthError(err)) {
+      router.push('/login');
+      return;
+    }
+    setError(errorMessage(err, "We couldn't load this Family File. Check your connection and refresh the page."));
+  };
+
   useEffect(() => {
-    loadData();
+    let alive = true;
+    fetchFamilyFileData(id)
+      .then((data) => {
+        if (!alive) return;
+        applyData(data);
+        // Professional access is optional and loads after the main data.
+        familyFilesAPI
+          .getProfessionalAccess(id)
+          .then((p) => alive && applyProfessionalAccess(p))
+          .catch((err) => console.error('Failed to load professional access:', err));
+      })
+      .catch((err) => alive && handleLoadError(err))
+      .finally(() => alive && setIsLoading(false));
+    return () => {
+      alive = false;
+    };
+    // Handlers only call state setters and router; re-run only when the id changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
 
+  /** Reload after a change (called from event handlers). */
   const loadData = async () => {
     try {
-      setIsLoading(true);
-      setError(null);
-      const [fileData, accordsData, agreementsData] = await Promise.all([
-        familyFilesAPI.get(id),
-        quickAccordsAPI.list(id),
-        agreementsAPI.listForFamilyFile(id),
-      ]);
-      setFamilyFile(fileData);
-      setQuickAccords(accordsData.items);
-      setAgreements(agreementsData.items || []);
-
-      // Find active shared care agreement and fetch its summary
-      // Prioritize 'active', then 'approved', then sorted by date (newest first)
-      const sortedAgreements = (agreementsData.items || []).sort((a, b) =>
-        new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
-      );
-
-      const active = sortedAgreements.find(a => a.status === 'active') ||
-        sortedAgreements.find(a => a.status === 'approved');
-
-      if (active) {
-        setActiveAgreement(active);
-        try {
-          const summary = await agreementsAPI.getQuickSummary(active.id);
-          setActiveAgreementSummary(summary);
-        } catch (err) {
-          console.error('Failed to load agreement summary:', err);
-          // Don't fail the whole page load if summary fails
-        }
-      } else {
-        setActiveAgreement(null);
-        setActiveAgreementSummary(null);
-      }
-
-      // Load professional access data (non-blocking)
+      applyData(await fetchFamilyFileData(id));
       loadProfessionalAccess();
-    } catch (err: any) {
-      console.error('Failed to load family file:', err);
-      if (err.message?.includes('401') || err.message?.includes('Unauthorized')) {
-        router.push('/login');
-        return;
-      }
-      setError(err.message || 'Failed to load family file');
-    } finally {
-      setIsLoading(false);
+    } catch (err: unknown) {
+      handleLoadError(err);
     }
   };
 
   const loadProfessionalAccess = async () => {
     try {
-      const data = await familyFilesAPI.getProfessionalAccess(id);
-      setProfessionals(data.professionals || []);
-      setPendingRequests(data.pending_requests || []);
+      applyProfessionalAccess(await familyFilesAPI.getProfessionalAccess(id));
     } catch (err) {
       // Silently fail - professional access is optional
       console.error('Failed to load professional access:', err);
@@ -208,7 +306,7 @@ function FamilyFileDetailContent() {
 
   const handleInvite = async () => {
     if (!inviteEmail) {
-      setInviteError('Please enter an email address');
+      setInviteError("Enter the other parent's email address.");
       return;
     }
 
@@ -218,18 +316,44 @@ function FamilyFileDetailContent() {
       setInviteSuccess(null);
       await familyFilesAPI.inviteParentB(id, inviteEmail);
       trackInviteCoParent();
-      setInviteSuccess(`Invitation sent to ${inviteEmail}`);
+      setInviteSuccess(`Invitation sent to ${inviteEmail}.`);
       setInviteEmail('');
       await loadData();
       setTimeout(() => {
         setIsInviteOpen(false);
         setInviteSuccess(null);
       }, 2000);
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Failed to invite parent:', err);
-      setInviteError(err.message || 'Failed to send invitation');
+      setInviteError(errorMessage(err, "We couldn't send the invitation. Check the email address and try again."));
     } finally {
       setIsInviting(false);
+    }
+  };
+
+  const handleAddChild = async () => {
+    if (!childFirst.trim() || !childLast.trim() || !childDob) {
+      setAddChildError("Enter the child's first name, last name and date of birth.");
+      return;
+    }
+    try {
+      setIsAddingChild(true);
+      setAddChildError(null);
+      await familyFilesAPI.addChild(id, {
+        first_name: childFirst.trim(),
+        last_name: childLast.trim(),
+        date_of_birth: childDob,
+      });
+      setIsAddChildOpen(false);
+      setChildFirst('');
+      setChildLast('');
+      setChildDob('');
+      await loadData();
+    } catch (err: unknown) {
+      console.error('Failed to add child:', err);
+      setAddChildError(errorMessage(err, "We couldn't add this child. Try again in a moment."));
+    } finally {
+      setIsAddingChild(false);
     }
   };
 
@@ -242,9 +366,9 @@ function FamilyFileDetailContent() {
       await familyFilesAPI.update(id, { title: newTitle.trim() });
       await loadData();
       setIsEditingTitle(false);
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Failed to update title:', err);
-      setSettingsError(err.message || 'Failed to update title');
+      setSettingsError(errorMessage(err, "We couldn't save the new name. Try again in a moment."));
     } finally {
       setIsSavingTitle(false);
     }
@@ -257,9 +381,9 @@ function FamilyFileDetailContent() {
       await familyFilesAPI.removeParentB(id);
       await loadData();
       setShowRemoveConfirm(false);
-    } catch (err: any) {
-      console.error('Failed to remove co-parent:', err);
-      setSettingsError(err.message || 'Failed to remove co-parent');
+    } catch (err: unknown) {
+      console.error('Failed to remove other parent:', err);
+      setSettingsError(errorMessage(err, "We couldn't remove the other parent. Try again in a moment."));
     } finally {
       setIsRemovingParent(false);
     }
@@ -271,9 +395,9 @@ function FamilyFileDetailContent() {
       setSettingsError(null);
       await familyFilesAPI.delete(id);
       router.push('/family-files');
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Failed to delete family file:', err);
-      setSettingsError(err.message || 'Failed to delete family file');
+      setSettingsError(errorMessage(err, "We couldn't delete this Family File. Try again in a moment."));
       setIsDeleting(false);
     }
   };
@@ -290,7 +414,7 @@ function FamilyFileDetailContent() {
   // Professional Access Handlers
   const handleInviteProfessional = async () => {
     if (!profEmail) {
-      setProfInviteError('Please enter an email address');
+      setProfInviteError("Enter the professional's email address.");
       return;
     }
 
@@ -299,16 +423,16 @@ function FamilyFileDetailContent() {
       setProfInviteError(null);
       setProfInviteSuccess(null);
       await familyFilesAPI.inviteProfessional(id, { email: profEmail });
-      setProfInviteSuccess(`Invitation sent to ${profEmail}`);
+      setProfInviteSuccess(`Invitation sent to ${profEmail}.`);
       setProfEmail('');
       loadProfessionalAccess();
       setTimeout(() => {
         setIsInviteProfOpen(false);
         setProfInviteSuccess(null);
       }, 2000);
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Failed to invite professional:', err);
-      setProfInviteError(err.message || 'Failed to send invitation');
+      setProfInviteError(errorMessage(err, "We couldn't send the invitation. Check the email address and try again."));
     } finally {
       setIsInvitingProf(false);
     }
@@ -317,10 +441,12 @@ function FamilyFileDetailContent() {
   const handleApproveRequest = async (requestId: string) => {
     try {
       setIsProcessingRequest(requestId);
+      setProfActionError(null);
       await familyFilesAPI.approveProfessionalRequest(id, requestId);
       loadProfessionalAccess();
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Failed to approve request:', err);
+      setProfActionError(errorMessage(err, "We couldn't approve this request. Try again in a moment."));
     } finally {
       setIsProcessingRequest(null);
     }
@@ -329,10 +455,12 @@ function FamilyFileDetailContent() {
   const handleDeclineRequest = async (requestId: string) => {
     try {
       setIsProcessingRequest(requestId);
+      setProfActionError(null);
       await familyFilesAPI.declineProfessionalRequest(id, requestId);
       loadProfessionalAccess();
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Failed to decline request:', err);
+      setProfActionError(errorMessage(err, "We couldn't decline this request. Try again in a moment."));
     } finally {
       setIsProcessingRequest(null);
     }
@@ -341,10 +469,12 @@ function FamilyFileDetailContent() {
   const handleRevokeProfessionalAccess = async (assignmentId: string) => {
     try {
       setIsRevokingAccess(assignmentId);
+      setProfActionError(null);
       await familyFilesAPI.revokeProfessionalAccess(id, assignmentId);
       loadProfessionalAccess();
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Failed to revoke access:', err);
+      setProfActionError(errorMessage(err, "We couldn't remove this professional's access. Try again in a moment."));
     } finally {
       setIsRevokingAccess(null);
     }
@@ -355,9 +485,9 @@ function FamilyFileDetailContent() {
       attorney: 'Attorney',
       paralegal: 'Paralegal',
       mediator: 'Mediator',
-      parenting_coordinator: 'Parenting Coordinator',
-      intake_coordinator: 'Intake Coordinator',
-      practice_admin: 'Practice Admin',
+      parenting_coordinator: 'Parenting coordinator',
+      intake_coordinator: 'Intake coordinator',
+      practice_admin: 'Practice admin',
     };
     return labels[type] || type;
   };
@@ -384,28 +514,17 @@ function FamilyFileDetailContent() {
       case 'draft':
         return <CGBadge variant="default">Draft</CGBadge>;
       case 'revoked':
-        return <CGBadge variant="error">Revoked</CGBadge>;
+        return <CGBadge variant="amber">Revoked</CGBadge>;
       default:
         return <CGBadge variant="default">{status}</CGBadge>;
     }
   };
 
-  const getCategoryIcon = (category: string) => {
-    switch (category) {
-      case 'travel': return '✈️';
-      case 'schedule_swap': return '🔄';
-      case 'special_event': return '🎉';
-      case 'overnight': return '🌙';
-      case 'expense': return '💰';
-      default: return '📋';
-    }
-  };
-
   if (isLoading) {
     return (
-      <div className="flex flex-col items-center justify-center py-20">
-        <div className="w-14 h-14 border-3 border-[var(--portal-primary)]/20 border-t-[var(--portal-primary)] rounded-full animate-spin" />
-        <p className="mt-4 text-muted-foreground font-medium">Loading family file...</p>
+      <div className="flex flex-col items-center justify-center py-20" role="status">
+        <div className="w-14 h-14 border-3 border-cg-sage/20 border-t-cg-sage rounded-full animate-spin" aria-hidden="true" />
+        <p className="mt-4 text-muted-foreground font-medium">Loading your Family File…</p>
       </div>
     );
   }
@@ -413,19 +532,19 @@ function FamilyFileDetailContent() {
   if (error || !familyFile) {
     return (
       <div className="space-y-4">
-        <button
-          onClick={() => router.back()}
-          className="flex items-center gap-2 text-muted-foreground hover:text-foreground font-medium transition-colors"
+        <Link
+          href="/family-files"
+          className="inline-flex items-center gap-2 min-h-11 text-muted-foreground hover:text-foreground font-medium transition-colors"
         >
           <ArrowLeft className="h-4 w-4" />
-          Back
-        </button>
-        <div className="bg-card border-2 border-cg-error-subtle rounded-2xl shadow-lg p-6">
+          Back to Family Files
+        </Link>
+        <div role="alert" className="bg-card border-2 border-cg-error-subtle rounded-2xl p-6">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-cg-error/10 to-cg-error/5 flex items-center justify-center shadow-md">
-              <AlertCircle className="h-5 w-5 text-cg-error" />
-            </div>
-            <p className="text-cg-error font-bold">{error || 'Family File not found'}</p>
+            <AlertCircle className="h-5 w-5 text-cg-error flex-shrink-0" />
+            <p className="text-cg-error font-bold">
+              {error || "We couldn't find this Family File. Go back to your Family Files to see the ones you can open."}
+            </p>
           </div>
         </div>
       </div>
@@ -433,6 +552,7 @@ function FamilyFileDetailContent() {
   }
 
   const isParentA = familyFile.parent_a_id === user?.id;
+  const visibleAccords = showAllAccords ? quickAccords : quickAccords.slice(0, 3);
 
   return (
     <div className="space-y-6">
@@ -441,50 +561,48 @@ function FamilyFileDetailContent() {
 
       {/* Header */}
       <div className="flex items-start justify-between gap-4">
-        <div className="flex items-start gap-4">
-          <CGButton variant="ghost" size="sm" onClick={() => router.push('/family-files')}>
-            <ArrowLeft className="h-5 w-5" />
-          </CGButton>
-          <div>
+        <div className="flex items-start gap-4 min-w-0">
+          <Button asChild variant="ghost" size="icon" className="flex-shrink-0">
+            <Link href="/family-files" aria-label="Back to Family Files">
+              <ArrowLeft className="h-5 w-5" />
+            </Link>
+          </Button>
+          <div className="min-w-0">
             <div className="flex items-center gap-3 flex-wrap">
-              <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[var(--portal-primary)]/10 to-[var(--portal-primary)]/5 flex items-center justify-center shadow-md">
-                <FolderHeart className="h-5 w-5 text-[var(--portal-primary)]" />
-              </div>
+              <FolderHeart className="h-5 w-5 text-cg-sage" />
               <h1 className="text-2xl font-bold text-foreground" style={{ fontFamily: 'var(--font-serif)' }}>{familyFile.title}</h1>
               {familyFile.has_court_case && (
                 <CGBadge variant="slate">
                   <Scale className="h-3 w-3 mr-1" />
-                  Court Linked
+                  Court linked
                 </CGBadge>
               )}
             </div>
-            <p className="text-muted-foreground mt-1 ml-14">{familyFile.family_file_number}</p>
+            <p className="text-muted-foreground mt-1 ml-8">{familyFile.family_file_number}</p>
           </div>
         </div>
         <Sheet open={isSettingsOpen} onOpenChange={setIsSettingsOpen}>
           <SheetTrigger asChild>
-            <CGButton variant="ghost" size="sm" onClick={handleOpenSettings}>
-              <Settings className="h-4 w-4 mr-2" />
+            <Button variant="ghost" onClick={handleOpenSettings} className="flex-shrink-0">
+              <Settings className="h-4 w-4" />
               Settings
-            </CGButton>
+            </Button>
           </SheetTrigger>
           <SheetContent className="w-full sm:max-w-md overflow-y-auto">
             <SheetHeader>
               <SheetTitle className="flex items-center gap-3" style={{ fontFamily: 'var(--font-serif)' }}>
-                <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[var(--portal-primary)]/10 to-[var(--portal-primary)]/5 flex items-center justify-center shadow-md">
-                  <Settings className="h-5 w-5 text-[var(--portal-primary)]" />
-                </div>
-                Family File Settings
+                <Settings className="h-5 w-5 text-cg-sage" />
+                Family File settings
               </SheetTitle>
               <SheetDescription className="text-muted-foreground font-medium">
-                Manage your family file settings and preferences
+                Rename this Family File, send it to court, or manage who has access
               </SheetDescription>
             </SheetHeader>
 
             <div className="py-6 space-y-6">
               {/* Error Display */}
               {settingsError && (
-                <Alert variant="destructive">
+                <Alert variant="destructive" role="alert">
                   <AlertCircle className="h-4 w-4" />
                   <AlertDescription>{settingsError}</AlertDescription>
                 </Alert>
@@ -492,43 +610,48 @@ function FamilyFileDetailContent() {
 
               {/* Edit Title Section */}
               <div className="space-y-3">
-                <Label className="text-sm font-medium text-foreground">Family File Name</Label>
+                <Label htmlFor="family-file-name" className="text-sm font-medium text-foreground">Family File name</Label>
                 {isEditingTitle ? (
                   <div className="space-y-3">
                     <Input
+                      id="family-file-name"
                       value={newTitle}
                       onChange={(e) => setNewTitle(e.target.value)}
-                      placeholder="Enter family file name"
-                      className="focus-visible:ring-[var(--portal-primary)] border-2"
+                      placeholder="Enter a name"
+                      className="focus-visible:ring-cg-sage border-2"
                     />
                     <div className="flex gap-2">
-                      <button
+                      <Button
+                        type="button"
                         onClick={handleSaveTitle}
                         disabled={isSavingTitle || !newTitle.trim()}
-                        className="cg-btn-primary disabled:opacity-50 disabled:cursor-not-allowed"
                       >
-                        {isSavingTitle ? 'Saving...' : 'Save'}
-                      </button>
-                      <button
+                        {isSavingTitle ? 'Saving name…' : 'Save name'}
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="outline"
                         onClick={() => {
                           setIsEditingTitle(false);
                           setNewTitle(familyFile?.title || '');
                         }}
-                        className="cg-btn-secondary"
                       >
                         Cancel
-                      </button>
+                      </Button>
                     </div>
                   </div>
                 ) : (
                   <div className="flex items-center justify-between p-3 rounded-xl bg-muted border-2 border-border">
-                    <span className="text-foreground font-medium">{familyFile?.title}</span>
-                    <button aria-label="Edit"
+                    <span id="family-file-name" className="text-foreground font-medium">{familyFile?.title}</span>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      aria-label="Rename Family File"
                       onClick={() => setIsEditingTitle(true)}
-                      className="w-8 h-8 rounded-lg hover:bg-muted flex items-center justify-center transition-colors"
                     >
                       <Pencil className="h-4 w-4 text-muted-foreground" />
-                    </button>
+                    </Button>
                   </div>
                 )}
               </div>
@@ -538,31 +661,29 @@ function FamilyFileDetailContent() {
 
               {/* Send to Court Section */}
               <div className="space-y-3">
-                <Label className="text-sm font-medium text-foreground">Court Filing</Label>
+                <h3 className="text-sm font-medium text-foreground">Court filing</h3>
                 <p className="text-sm text-muted-foreground font-medium">
-                  Start the FL-300/FL-311 process to submit your family file to the court.
+                  Start the FL-300/FL-311 process to submit your Family File to the court.
                 </p>
-                <button
-                  onClick={() => router.push(`/family-files/${id}/court-filing`)}
-                  className="w-full flex items-center gap-3 p-3 rounded-xl border-2 border-cg-slate-subtle bg-cg-slate-subtle hover:bg-cg-slate-subtle hover:border-cg-slate-light transition-all text-left"
+                <Link
+                  href={`/family-files/${id}/court-filing`}
+                  className={`${confirmRowClass} border-cg-slate-subtle bg-cg-slate-subtle hover:border-cg-slate-light`}
                 >
-                  <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-cg-slate/10 to-cg-slate/5 flex items-center justify-center shadow-md">
-                    <Gavel className="h-5 w-5 text-cg-slate" />
-                  </div>
-                  <span className="font-bold text-foreground">Send Family File to Court</span>
-                </button>
+                  <Gavel className="h-5 w-5 text-cg-slate flex-shrink-0" />
+                  <span className="font-bold text-foreground">Send Family File to court</span>
+                </Link>
               </div>
 
-              {/* Danger Zone - Only for Parent A */}
+              {/* Remove or delete - Only for Parent A */}
               {isParentA && (
                 <>
                   <div className="border-t border-border" />
 
                   <div className="space-y-4">
                     <div>
-                      <Label className="text-sm font-medium text-cg-error">Danger Zone</Label>
+                      <h3 className="text-sm font-medium text-cg-error">Remove or delete</h3>
                       <p className="text-sm text-muted-foreground font-medium mt-1">
-                        These actions cannot be undone.
+                        These actions can&apos;t be undone.
                       </p>
                     </div>
 
@@ -571,41 +692,38 @@ function FamilyFileDetailContent() {
                       <div className="space-y-2">
                         {!showRemoveConfirm ? (
                           <button
+                            type="button"
                             onClick={() => setShowRemoveConfirm(true)}
-                            className="w-full flex items-center gap-3 p-3 rounded-xl border-2 border-cg-amber-subtle bg-cg-amber-subtle hover:bg-cg-amber-subtle hover:border-cg-amber transition-all text-left"
+                            className={`${confirmRowClass} border-cg-amber-subtle bg-cg-amber-subtle hover:border-cg-amber`}
                           >
-                            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-cg-amber/10 to-cg-amber-dark/5 flex items-center justify-center shadow-md">
-                              <UserMinus className="h-5 w-5 text-cg-amber-dark" />
-                            </div>
+                            <UserMinus className="h-5 w-5 text-cg-amber-dark flex-shrink-0" />
                             <div>
-                              <div className="font-bold text-foreground">Remove Co-Parent</div>
+                              <div className="font-bold text-foreground">Remove the other parent</div>
                               <div className="text-sm text-muted-foreground font-medium">
-                                Revoke their access to this family file
+                                End their access to this Family File
                               </div>
                             </div>
                           </button>
                         ) : (
                           <div className="p-4 rounded-xl border-2 border-cg-amber bg-cg-amber-subtle space-y-3">
                             <p className="text-sm text-foreground font-bold">
-                              Are you sure you want to remove the co-parent?
+                              Remove the other parent from this Family File?
                             </p>
                             <p className="text-sm text-muted-foreground font-medium">
-                              They will lose access to this family file and all shared data.
+                              They will lose access to this Family File and all shared data.
                             </p>
-                            <div className="flex gap-2">
-                              <button
+                            <div className="flex flex-wrap gap-2">
+                              <Button
+                                type="button"
+                                variant="warning"
                                 onClick={handleRemoveParentB}
                                 disabled={isRemovingParent}
-                                className="px-4 py-2 rounded-lg bg-cg-amber-dark text-white font-medium hover:bg-cg-amber-dark disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                               >
-                                {isRemovingParent ? 'Removing...' : 'Yes, Remove'}
-                              </button>
-                              <button
-                                onClick={() => setShowRemoveConfirm(false)}
-                                className="px-4 py-2 rounded-lg bg-muted text-foreground font-medium hover:bg-muted transition-colors"
-                              >
-                                Cancel
-                              </button>
+                                {isRemovingParent ? 'Removing…' : 'Remove the other parent'}
+                              </Button>
+                              <Button type="button" variant="outline" onClick={() => setShowRemoveConfirm(false)}>
+                                Keep access
+                              </Button>
                             </div>
                           </div>
                         )}
@@ -617,16 +735,15 @@ function FamilyFileDetailContent() {
                       <div className="space-y-2">
                         {!showRemoveProfConfirm ? (
                           <button
+                            type="button"
                             onClick={() => setShowRemoveProfConfirm(true)}
-                            className="w-full flex items-center gap-3 p-3 rounded-xl border-2 border-cg-amber-subtle bg-cg-amber-subtle hover:bg-cg-amber-subtle hover:border-cg-amber transition-all text-left"
+                            className={`${confirmRowClass} border-cg-amber-subtle bg-cg-amber-subtle hover:border-cg-amber`}
                           >
-                            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-cg-amber/10 to-cg-amber-dark/5 flex items-center justify-center shadow-md">
-                              <Briefcase className="h-5 w-5 text-cg-amber-dark" />
-                            </div>
+                            <Briefcase className="h-5 w-5 text-cg-amber-dark flex-shrink-0" />
                             <div>
-                              <div className="font-bold text-foreground">Remove Legal Professional</div>
+                              <div className="font-bold text-foreground">Remove legal professional</div>
                               <div className="text-sm text-muted-foreground font-medium">
-                                Revoke access for {professionals[0]?.firm_name || professionals[0]?.professional_name || 'your legal professional'}
+                                End access for {professionals[0]?.firm_name || professionals[0]?.professional_name || 'your legal professional'}
                               </div>
                             </div>
                           </button>
@@ -636,11 +753,13 @@ function FamilyFileDetailContent() {
                               Remove legal professional access?
                             </p>
                             <p className="text-sm text-muted-foreground font-medium">
-                              {professionals[0]?.firm_name || professionals[0]?.professional_name} will lose access to this family file.
-                              You can invite a new firm from the Professional Directory afterwards.
+                              {professionals[0]?.firm_name || professionals[0]?.professional_name} will lose access to this Family File.
+                              You can invite a new firm from the professional directory afterwards.
                             </p>
-                            <div className="flex gap-2">
-                              <button
+                            <div className="flex flex-wrap gap-2">
+                              <Button
+                                type="button"
+                                variant="warning"
                                 onClick={() => {
                                   if (professionals[0]?.assignment_id) {
                                     handleRevokeProfessionalAccess(professionals[0].assignment_id);
@@ -648,16 +767,12 @@ function FamilyFileDetailContent() {
                                   setShowRemoveProfConfirm(false);
                                 }}
                                 disabled={isRevokingAccess !== null}
-                                className="px-4 py-2 rounded-lg bg-cg-amber-dark text-white font-medium hover:bg-cg-amber-dark disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                               >
-                                {isRevokingAccess ? 'Removing...' : 'Yes, Remove'}
-                              </button>
-                              <button
-                                onClick={() => setShowRemoveProfConfirm(false)}
-                                className="px-4 py-2 rounded-lg bg-muted text-foreground font-medium hover:bg-muted transition-colors"
-                              >
-                                Cancel
-                              </button>
+                                {isRevokingAccess ? 'Removing…' : 'Remove professional'}
+                              </Button>
+                              <Button type="button" variant="outline" onClick={() => setShowRemoveProfConfirm(false)}>
+                                Keep access
+                              </Button>
                             </div>
                           </div>
                         )}
@@ -669,41 +784,38 @@ function FamilyFileDetailContent() {
                       <div className="space-y-2">
                         {!showDeleteConfirm ? (
                           <button
+                            type="button"
                             onClick={() => setShowDeleteConfirm(true)}
-                            className="w-full flex items-center gap-3 p-3 rounded-xl border-2 border-cg-error-subtle bg-cg-error-subtle hover:bg-cg-error-subtle hover:border-[#FCA5A5] transition-all text-left"
+                            className={`${confirmRowClass} border-cg-error-subtle bg-cg-error-subtle hover:border-cg-error/40`}
                           >
-                            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-cg-error/10 to-cg-error/5 flex items-center justify-center shadow-md">
-                              <Trash2 className="h-5 w-5 text-cg-error" />
-                            </div>
+                            <Trash2 className="h-5 w-5 text-cg-error flex-shrink-0" />
                             <div>
                               <div className="font-bold text-cg-error">Delete Family File</div>
                               <div className="text-sm text-muted-foreground font-medium">
-                                Permanently delete this family file and all data
+                                Permanently delete this Family File and all its data
                               </div>
                             </div>
                           </button>
                         ) : (
-                          <div className="p-4 rounded-xl border-2 border-[#FCA5A5] bg-cg-error-subtle space-y-3">
+                          <div className="p-4 rounded-xl border-2 border-cg-error/40 bg-cg-error-subtle space-y-3">
                             <p className="text-sm text-foreground font-bold">
-                              Are you absolutely sure?
+                              Delete this Family File?
                             </p>
                             <p className="text-sm text-muted-foreground font-medium">
-                              This will permanently delete the family file, all agreements, messages, and related data. This action cannot be undone.
+                              This permanently deletes the Family File, all agreements, messages, and related data. You can&apos;t undo this.
                             </p>
-                            <div className="flex gap-2">
-                              <button
+                            <div className="flex flex-wrap gap-2">
+                              <Button
+                                type="button"
+                                variant="destructive"
                                 onClick={handleDelete}
                                 disabled={isDeleting}
-                                className="px-4 py-2 rounded-lg bg-cg-error text-white font-medium hover:bg-cg-error-dark disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                               >
-                                {isDeleting ? 'Deleting...' : 'Yes, Delete Everything'}
-                              </button>
-                              <button
-                                onClick={() => setShowDeleteConfirm(false)}
-                                className="px-4 py-2 rounded-lg bg-muted text-foreground font-medium hover:bg-muted transition-colors"
-                              >
-                                Cancel
-                              </button>
+                                {isDeleting ? 'Deleting…' : 'Delete Family File and all data'}
+                              </Button>
+                              <Button type="button" variant="outline" onClick={() => setShowDeleteConfirm(false)}>
+                                Keep Family File
+                              </Button>
                             </div>
                           </div>
                         )}
@@ -713,11 +825,9 @@ function FamilyFileDetailContent() {
                     {/* Court Case Warning */}
                     {familyFile?.has_court_case && (
                       <div className="p-4 rounded-xl bg-muted border-2 border-border flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-cg-slate/10 to-cg-slate/5 flex items-center justify-center shadow-md flex-shrink-0">
-                          <Scale className="h-5 w-5 text-cg-slate" />
-                        </div>
+                        <Scale className="h-5 w-5 text-cg-slate flex-shrink-0" />
                         <p className="text-sm text-muted-foreground font-medium">
-                          Removal and deletion are disabled because this family file is linked to a court case.
+                          Removal and deletion are turned off because this Family File is linked to a court case.
                         </p>
                       </div>
                     )}
@@ -731,16 +841,14 @@ function FamilyFileDetailContent() {
 
       {/* Status Alert */}
       {!familyFile.is_complete && (
-        <div className="bg-card border-2 border-cg-amber/30 rounded-2xl shadow-lg p-6">
+        <div className="bg-card border-2 border-cg-amber/30 rounded-2xl p-6">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-cg-amber/10 to-cg-amber/5 flex items-center justify-center shadow-md">
-              <Clock className="h-5 w-5 text-cg-amber" />
-            </div>
+            <Clock className="h-5 w-5 text-cg-amber flex-shrink-0" />
             <p className="text-foreground font-medium">
               {familyFile.parent_b_email ? (
                 <>Waiting for <span className="font-bold">{familyFile.parent_b_email}</span> to accept the invitation.</>
               ) : (
-                <>Invite your co-parent to complete this Family File.</>
+                <>Invite the other parent to finish setting up this Family File.</>
               )}
             </p>
           </div>
@@ -751,166 +859,107 @@ function FamilyFileDetailContent() {
         {/* Left Column - Main Content */}
         <div className="lg:col-span-2 space-y-6">
           {/* Quick Actions */}
-          <div className="bg-card border-2 border-border rounded-2xl shadow-lg p-6 hover:shadow-xl transition-all duration-300">
+          <section className="bg-card border-2 border-border rounded-2xl p-6" aria-labelledby="quick-actions-heading">
             <div className="mb-6">
-              <h2 className="text-xl font-bold text-foreground" style={{ fontFamily: 'var(--font-serif)' }}>Quick Actions</h2>
+              <h2 id="quick-actions-heading" className="text-xl font-bold text-foreground" style={{ fontFamily: 'var(--font-serif)' }}>Quick actions</h2>
             </div>
             <div className="space-y-4">
               <div className="grid gap-3 sm:grid-cols-2">
-                <button
-                  onClick={() => router.push(`/payments/new?familyFileId=${id}`)}
-                  className="flex items-start gap-4 p-4 rounded-xl border-2 border-border bg-card hover:bg-muted hover:border-[var(--portal-primary)]/30 hover:shadow-md transition-all text-left group"
-                >
-                  <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-cg-sage/10 to-cg-sage-dark/5 flex items-center justify-center flex-shrink-0 shadow-md group-hover:scale-105 transition-transform">
-                    <DollarSign className="h-5 w-5 text-cg-sage-dark" />
-                  </div>
-                  <div>
-                    <div className="font-bold text-foreground">ClearFund Request</div>
-                    <div className="text-sm text-muted-foreground font-medium">
-                      Request expense reimbursement
-                    </div>
-                  </div>
-                </button>
-
-                <button
-                  onClick={() => router.push(`/family-files/${id}/child-support`)}
-                  className="flex items-start gap-4 p-4 rounded-xl border-2 border-border bg-card hover:bg-muted hover:border-[var(--portal-primary)]/30 hover:shadow-md transition-all text-left group"
-                >
-                  <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-cg-amber/10 to-cg-amber-dark/5 flex items-center justify-center flex-shrink-0 shadow-md group-hover:scale-105 transition-transform">
-                    <Scale className="h-5 w-5 text-cg-amber-dark" />
-                  </div>
-                  <div>
-                    <div className="font-bold text-foreground flex items-center gap-1.5">
-                      Child Support
-                      <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-cg-amber-subtle text-cg-amber-dark uppercase tracking-wide">SDU</span>
-                    </div>
-                    <div className="text-sm text-muted-foreground font-medium">
-                      Log state disbursement payments
-                    </div>
-                  </div>
-                </button>
-
-                <button
-                  onClick={() => router.push(`/schedule?familyFileId=${id}&action=new-event`)}
-                  className="flex items-start gap-4 p-4 rounded-xl border-2 border-border bg-card hover:bg-muted hover:border-[var(--portal-primary)]/30 hover:shadow-md transition-all text-left group"
-                >
-                  <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-cg-slate/10 to-cg-slate/5 flex items-center justify-center flex-shrink-0 shadow-md group-hover:scale-105 transition-transform">
-                    <CalendarPlus className="h-5 w-5 text-cg-slate" />
-                  </div>
-                  <div>
-                    <div className="font-bold text-foreground">New Event</div>
-                    <div className="text-sm text-muted-foreground font-medium">
-                      Add to shared calendar
-                    </div>
-                  </div>
-                </button>
-
-                <button
-                  onClick={() => router.push(`/messages?familyFileId=${id}`)}
-                  className="flex items-start gap-4 p-4 rounded-xl border-2 border-border bg-card hover:bg-muted hover:border-[var(--portal-primary)]/30 hover:shadow-md transition-all text-left group"
-                >
-                  <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[var(--portal-primary)]/10 to-[var(--portal-primary)]/5 flex items-center justify-center flex-shrink-0 shadow-md group-hover:scale-105 transition-transform">
-                    <MessageSquare className="h-5 w-5 text-[var(--portal-primary)]" />
-                  </div>
-                  <div>
-                    <div className="font-bold text-foreground">Messages</div>
-                    <div className="text-sm text-muted-foreground font-medium">
-                      Chat with your co-parent
-                    </div>
-                  </div>
-                </button>
+                <QuickActionLink
+                  href={`/payments/new?familyFileId=${id}`}
+                  icon={DollarSign}
+                  iconClass="text-cg-sage-dark"
+                  title="ClearFund request"
+                  description="Ask the other parent to share an expense"
+                />
+                <QuickActionLink
+                  href={`/family-files/${id}/child-support`}
+                  icon={Scale}
+                  iconClass="text-cg-amber-dark"
+                  title="Child support"
+                  badge={<span className="text-xs font-semibold px-1.5 py-0.5 rounded bg-cg-amber-subtle text-cg-amber-dark">SDU</span>}
+                  description="Log state disbursement payments"
+                />
+                <QuickActionLink
+                  href={`/schedule?familyFileId=${id}&action=new-event`}
+                  icon={CalendarPlus}
+                  iconClass="text-cg-slate"
+                  title="New event"
+                  description="Add to the shared calendar"
+                />
+                <QuickActionLink
+                  href={`/messages?familyFileId=${id}`}
+                  icon={MessageSquare}
+                  iconClass="text-cg-sage"
+                  title="Messages"
+                  description="Message the other parent"
+                />
 
                 {kidcomsGate.hasAccess ? (
-                  <button
-                    onClick={() => router.push(`/family-files/${id}/kidcoms`)}
-                    className="flex items-start gap-4 p-4 rounded-xl border-2 border-border bg-card hover:bg-muted hover:border-[var(--portal-primary)]/30 hover:shadow-md transition-all text-left group"
-                  >
-                    <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-cg-slate/10 to-cg-slate/5 flex items-center justify-center flex-shrink-0 shadow-md group-hover:scale-105 transition-transform">
-                      <Video className="h-5 w-5 text-cg-slate" />
-                    </div>
-                    <div>
-                      <div className="font-bold text-foreground">KidSpace</div>
-                      <div className="text-sm text-muted-foreground font-medium">
-                        Video calls for kids
-                      </div>
-                    </div>
-                  </button>
+                  <QuickActionLink
+                    href={`/family-files/${id}/kidcoms`}
+                    icon={Video}
+                    iconClass="text-cg-slate"
+                    title="KidSpace"
+                    description="Video calls for kids"
+                  />
                 ) : (
-                  <button
-                    onClick={() => router.push('/settings/billing')}
-                    className="flex items-start gap-4 p-4 rounded-xl border-2 border-border bg-muted hover:bg-muted transition-all text-left group opacity-75"
-                  >
-                    <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-slate-200/50 to-slate-300/30 flex items-center justify-center flex-shrink-0 shadow-md">
-                      <Video className="h-5 w-5 text-muted-foreground" />
-                    </div>
+                  <Link href="/settings/billing" className={`${quickActionClass} bg-muted`}>
+                    <Video className="h-5 w-5 mt-0.5 flex-shrink-0 text-muted-foreground" />
                     <div className="flex-1">
                       <div className="flex items-center gap-2">
                         <span className="font-bold text-muted-foreground">KidSpace</span>
-                        <Lock className="h-3.5 w-3.5 text-muted-foreground" />
+                        <Lock className="h-3.5 w-3.5 text-muted-foreground" aria-label="Locked" />
                         <TierBadge tier="complete" size="sm" />
                       </div>
                       <div className="text-sm text-muted-foreground font-medium">
-                        Video calls for kids
+                        Video calls for kids. See plans to unlock.
                       </div>
                     </div>
-                  </button>
+                  </Link>
                 )}
 
-                <button
-                  onClick={() => router.push(`/family-files/${id}/chores`)}
-                  className="flex items-start gap-4 p-4 rounded-xl border-2 border-border bg-card hover:bg-muted hover:border-[var(--portal-primary)]/30 hover:shadow-md transition-all text-left group"
-                >
-                  <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-cg-slate/10 to-cg-slate/5 flex items-center justify-center flex-shrink-0 shadow-md group-hover:scale-105 transition-transform">
-                    <ListChecks className="h-5 w-5 text-cg-slate" />
-                  </div>
-                  <div>
-                    <div className="font-bold text-foreground">Chores</div>
-                    <div className="text-sm text-muted-foreground font-medium">
-                      Assign tasks, approve completions
-                    </div>
-                  </div>
-                </button>
-
-                <button
-                  onClick={() => router.push(`/family-files/${id}/rewards`)}
-                  className="flex items-start gap-4 p-4 rounded-xl border-2 border-border bg-card hover:bg-muted hover:border-[var(--portal-primary)]/30 hover:shadow-md transition-all text-left group"
-                >
-                  <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-cg-amber/10 to-cg-amber/5 flex items-center justify-center flex-shrink-0 shadow-md group-hover:scale-105 transition-transform">
-                    <Gift className="h-5 w-5 text-cg-amber-dark" />
-                  </div>
-                  <div>
-                    <div className="font-bold text-foreground">Rewards</div>
-                    <div className="text-sm text-muted-foreground font-medium">
-                      Curate rewards, fulfill redemptions
-                    </div>
-                  </div>
-                </button>
+                <QuickActionLink
+                  href={`/family-files/${id}/chores`}
+                  icon={ListChecks}
+                  iconClass="text-cg-slate"
+                  title="Chores"
+                  description="Assign tasks, approve completions"
+                />
+                <QuickActionLink
+                  href={`/family-files/${id}/rewards`}
+                  icon={Gift}
+                  iconClass="text-cg-amber-dark"
+                  title="Rewards"
+                  description="Set up rewards, deliver redemptions"
+                />
 
                 {!familyFile.parent_b_id && (
                   <Dialog open={isInviteOpen} onOpenChange={setIsInviteOpen}>
                     <DialogTrigger asChild>
-                      <button className="flex items-start gap-4 p-4 rounded-xl border-2 border-[var(--portal-primary)]/30 bg-[var(--portal-primary)]/5 hover:bg-[var(--portal-primary)]/10 hover:border-[var(--portal-primary)]/50 hover:shadow-md transition-all text-left group">
-                        <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[var(--portal-primary)]/10 to-[var(--portal-primary)]/5 flex items-center justify-center flex-shrink-0 shadow-md group-hover:scale-105 transition-transform">
-                          <Mail className="h-5 w-5 text-[var(--portal-primary)]" />
-                        </div>
+                      <button
+                        type="button"
+                        className="flex items-start gap-4 p-4 rounded-xl border-2 border-cg-sage/30 bg-cg-sage-subtle hover:border-cg-sage/50 transition-colors text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cg-sage"
+                      >
+                        <Mail className="h-5 w-5 mt-0.5 flex-shrink-0 text-cg-sage" />
                         <div>
-                          <div className="font-bold text-foreground">Invite Co-Parent</div>
+                          <div className="font-bold text-foreground">Invite the other parent</div>
                           <div className="text-sm text-muted-foreground font-medium">
-                            Send invitation email
+                            Send an invitation email
                           </div>
                         </div>
                       </button>
                     </DialogTrigger>
                     <DialogContent className="sm:max-w-md">
                       <DialogHeader>
-                        <DialogTitle>Invite Co-Parent</DialogTitle>
+                        <DialogTitle>Invite the other parent</DialogTitle>
                         <DialogDescription>
-                          Send an email invitation to the other parent to join this Family File.
+                          We&apos;ll email the other parent an invitation to join this Family File.
                         </DialogDescription>
                       </DialogHeader>
                       <div className="space-y-4 py-4">
                         <div className="space-y-2">
-                          <Label htmlFor="email">Email Address</Label>
+                          <Label htmlFor="email">Email address</Label>
                           <Input autoComplete="email"
                             id="email"
                             placeholder="name@example.com"
@@ -921,74 +970,68 @@ function FamilyFileDetailContent() {
                           />
                         </div>
                         {inviteError && (
-                          <Alert variant="destructive">
+                          <Alert variant="destructive" role="alert">
                             <AlertCircle className="h-4 w-4" />
                             <AlertDescription>{inviteError}</AlertDescription>
                           </Alert>
                         )}
                         {inviteSuccess && (
-                          <Alert className="bg-cg-sage-subtle text-cg-sage border-cg-sage/30">
+                          <Alert className="bg-cg-sage-subtle text-cg-sage-dark border-cg-sage/30" role="status">
                             <CheckCircle className="h-4 w-4 text-cg-sage" />
                             <AlertDescription>{inviteSuccess}</AlertDescription>
                           </Alert>
                         )}
                       </div>
-                      <DialogFooter>
-                        <CGButton variant="ghost" onClick={() => setIsInviteOpen(false)}>
+                      <DialogFooter className="gap-2">
+                        <Button type="button" variant="ghost" onClick={() => setIsInviteOpen(false)}>
                           Cancel
-                        </CGButton>
-                        <CGButton variant="primary" onClick={handleInvite} disabled={isInviting || !!inviteSuccess}>
+                        </Button>
+                        <Button type="button" onClick={handleInvite} disabled={isInviting || !!inviteSuccess}>
                           {isInviting ? (
                             <>
-                              <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2" />
-                              Sending...
+                              <span className="animate-spin rounded-full h-4 w-4 border-b-2 border-white" aria-hidden="true" />
+                              Sending invitation…
                             </>
                           ) : (
                             <>
-                              <Send className="h-4 w-4 mr-2" />
-                              Send Invite
+                              <Send className="h-4 w-4" />
+                              Send invitation
                             </>
                           )}
-                        </CGButton>
+                        </Button>
                       </DialogFooter>
                     </DialogContent>
                   </Dialog>
                 )}
               </div>
             </div>
-          </div>
+          </section>
 
           {/* QuickAccords */}
-          <div className="bg-card border-2 border-border rounded-2xl shadow-lg p-6 hover:shadow-xl transition-all duration-300">
-            <div className="flex items-center justify-between mb-6">
-              <div>
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-cg-amber/10 to-cg-amber/5 flex items-center justify-center shadow-md">
-                    <Zap className="h-5 w-5 text-cg-amber" />
-                  </div>
-                  <div>
-                    <h2 className="text-xl font-bold text-foreground" style={{ fontFamily: 'var(--font-serif)' }}>QuickAccords</h2>
-                    <p className="text-sm text-muted-foreground font-medium">Situational agreements</p>
-                  </div>
+          <section className="bg-card border-2 border-border rounded-2xl p-6" aria-labelledby="quick-accords-heading">
+            <div className="flex items-center justify-between gap-3 mb-6">
+              <div className="flex items-center gap-3">
+                <Zap className="h-5 w-5 text-cg-amber" />
+                <div>
+                  <h2 id="quick-accords-heading" className="text-xl font-bold text-foreground" style={{ fontFamily: 'var(--font-serif)' }}>QuickAccords</h2>
+                  <p className="text-sm text-muted-foreground font-medium">One-time agreements for trips, swaps and events</p>
                 </div>
               </div>
               {quickAccordsGate.hasAccess ? (
-                <button
-                  onClick={() => router.push(`/family-files/${id}/quick-accord/new`)}
-                  className="cg-btn-primary flex items-center gap-2 shadow-md hover:shadow-lg"
-                >
-                  <Plus className="h-4 w-4" />
-                  New
-                </button>
+                <Button asChild>
+                  <Link href={`/family-files/${id}/quick-accord/new`}>
+                    <Plus className="h-4 w-4" />
+                    New QuickAccord
+                  </Link>
+                </Button>
               ) : (
-                <button
-                  onClick={() => router.push('/settings/billing')}
-                  className="flex items-center gap-2 px-4 py-2 rounded-xl bg-muted text-muted-foreground hover:bg-muted transition-colors"
-                >
-                  <Lock className="h-4 w-4" />
-                  New
-                  <TierBadge tier="plus" size="sm" />
-                </button>
+                <Button asChild variant="outline">
+                  <Link href="/settings/billing">
+                    <Lock className="h-4 w-4" />
+                    New QuickAccord
+                    <TierBadge tier="plus" size="sm" />
+                  </Link>
+                </Button>
               )}
             </div>
             <div>
@@ -996,126 +1039,124 @@ function FamilyFileDetailContent() {
                 <CGEmptyState
                   icon={<Zap className="h-6 w-6" />}
                   title="No QuickAccords yet"
-                  description="Create one for schedule swaps, trips, or events"
+                  description="QuickAccords you and the other parent agree on show up here. Create one for a schedule swap, a trip or an event."
                   size="sm"
                 />
               ) : (
                 <div className="space-y-3">
-                  {quickAccords.slice(0, 3).map((accord) => (
-                    <button
-                      key={accord.id}
-                      className="w-full flex items-center justify-between p-4 rounded-xl border-2 border-border bg-card hover:bg-muted hover:border-[var(--portal-primary)]/30 hover:shadow-md transition-all text-left"
-                      onClick={() => router.push(`/family-files/${id}/quick-accord/${accord.id}`)}
-                    >
-                      <div className="flex items-center gap-3">
-                        <span className="text-2xl">{getCategoryIcon(accord.purpose_category)}</span>
-                        <div>
-                          <div className="font-medium text-foreground">{accord.title}</div>
-                          <div className="text-sm text-muted-foreground">
-                            {accord.accord_number}
-                            {accord.event_date && ` - ${new Date(accord.event_date).toLocaleDateString()}`}
+                  {visibleAccords.map((accord) => {
+                    const AccordIcon = CATEGORY_ICONS[accord.purpose_category] || ClipboardList;
+                    return (
+                      <Link
+                        key={accord.id}
+                        href={`/family-files/${id}/quick-accord/${accord.id}`}
+                        className={rowLinkClass}
+                      >
+                        <div className="flex items-center gap-3 min-w-0">
+                          <AccordIcon className="h-5 w-5 text-cg-sage flex-shrink-0" />
+                          <div className="min-w-0">
+                            <div className="font-medium text-foreground truncate">{accord.title}</div>
+                            <div className="text-sm text-muted-foreground">
+                              {accord.accord_number}
+                              {accord.event_date && ` - ${new Date(accord.event_date).toLocaleDateString()}`}
+                            </div>
                           </div>
                         </div>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        {getStatusBadge(accord.status)}
-                        <ChevronRight className="h-4 w-4 text-muted-foreground" />
-                      </div>
+                        <div className="flex items-center gap-2 flex-shrink-0">
+                          {getStatusBadge(accord.status)}
+                          <ChevronRight className="h-4 w-4 text-muted-foreground" />
+                        </div>
+                      </Link>
+                    );
+                  })}
+                  {quickAccords.length > 3 && (
+                    <button
+                      type="button"
+                      className="w-full min-h-11 text-muted-foreground hover:text-foreground font-medium py-2 transition-colors"
+                      onClick={() => setShowAllAccords((v) => !v)}
+                      aria-expanded={showAllAccords}
+                    >
+                      {showAllAccords ? 'Show fewer QuickAccords' : `Show all QuickAccords (${quickAccords.length})`}
                     </button>
-                  ))}
-                  <button
-                    className="w-full text-muted-foreground hover:text-foreground font-medium py-2 transition-colors"
-                    onClick={() => router.push(`/family-files/${id}/quick-accords`)}
-                  >
-                    View All QuickAccords ({quickAccords.length})
-                  </button>
+                  )}
                 </div>
               )}
             </div>
-          </div>
+          </section>
 
           {/* SharedCare Agreements */}
-          <div className="bg-card border-2 border-border rounded-2xl shadow-lg p-6 hover:shadow-xl transition-all duration-300">
-            <div className="flex items-center justify-between mb-6">
-              <div>
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-slate-500/10 to-slate-600/5 flex items-center justify-center shadow-md">
-                    <FileText className="h-5 w-5 text-muted-foreground" />
-                  </div>
-                  <div>
-                    <h2 className="text-xl font-bold text-foreground" style={{ fontFamily: 'var(--font-serif)' }}>SharedCare Agreements</h2>
-                    <p className="text-sm text-muted-foreground font-medium">Comprehensive co-parenting agreements</p>
-                  </div>
+          <section className="bg-card border-2 border-border rounded-2xl p-6" aria-labelledby="agreements-heading">
+            <div className="flex items-center justify-between gap-3 mb-6">
+              <div className="flex items-center gap-3">
+                <FileText className="h-5 w-5 text-muted-foreground" />
+                <div>
+                  <h2 id="agreements-heading" className="text-xl font-bold text-foreground" style={{ fontFamily: 'var(--font-serif)' }}>SharedCare agreements</h2>
+                  <p className="text-sm text-muted-foreground font-medium">Full parenting agreements</p>
                 </div>
               </div>
               {familyFile.can_create_shared_care_agreement && (
-                <button
-                  onClick={() => router.push(`/agreements/new?familyFileId=${id}`)}
-                  className="cg-btn-secondary flex items-center gap-2 shadow-md hover:shadow-lg"
-                >
-                  <Plus className="h-4 w-4" />
-                  New
-                </button>
+                <Button asChild variant="outline">
+                  <Link href={`/agreements/new?familyFileId=${id}`}>
+                    <Plus className="h-4 w-4" />
+                    New agreement
+                  </Link>
+                </Button>
               )}
             </div>
             <div>
               {agreements.length === 0 ? (
                 <CGEmptyState
                   icon={<FileText className="h-6 w-6" />}
-                  title="No SharedCare Agreements yet"
+                  title="No SharedCare agreements yet"
                   description={
                     familyFile.can_create_shared_care_agreement
-                      ? 'Create a comprehensive co-parenting agreement'
-                      : 'New agreements require court approval when a Court Case is linked'
+                      ? 'Your parenting agreements show up here. Start one to set out the schedule, holidays and decisions.'
+                      : 'New agreements need court approval while a court case is linked.'
                   }
                   size="sm"
                 />
               ) : (
                 <div className="space-y-3">
                   {agreements.slice(0, 3).map((agreement) => (
-                    <button
+                    <Link
                       key={agreement.id}
-                      className="w-full flex items-center justify-between p-4 rounded-xl border-2 border-border bg-card hover:bg-muted hover:border-[var(--portal-primary)]/30 hover:shadow-md transition-all text-left"
-                      onClick={() => router.push(`/agreements/${agreement.id}`)}
+                      href={`/agreements/${agreement.id}`}
+                      className={rowLinkClass}
                     >
-                      <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-slate-500/10 to-slate-600/5 flex items-center justify-center shadow-md">
-                          <FileText className="h-5 w-5 text-muted-foreground" />
-                        </div>
-                        <div>
-                          <div className="font-medium text-foreground">{agreement.title}</div>
+                      <div className="flex items-center gap-3 min-w-0">
+                        <FileText className="h-5 w-5 text-muted-foreground flex-shrink-0" />
+                        <div className="min-w-0">
+                          <div className="font-medium text-foreground truncate">{agreement.title}</div>
                           <div className="text-sm text-muted-foreground">
                             {new Date(agreement.created_at).toLocaleDateString()}
                           </div>
                         </div>
                       </div>
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-2 flex-shrink-0">
                         {getStatusBadge(agreement.status)}
                         <ChevronRight className="h-4 w-4 text-muted-foreground" />
                       </div>
-                    </button>
+                    </Link>
                   ))}
-                  <button
-                    className="w-full text-muted-foreground hover:text-foreground font-medium py-2 transition-colors"
-                    onClick={() => router.push(`/agreements?familyFileId=${id}`)}
+                  <Link
+                    href={`/agreements?familyFileId=${id}`}
+                    className="flex w-full min-h-11 items-center justify-center text-muted-foreground hover:text-foreground font-medium py-2 transition-colors"
                   >
-                    View All Agreements ({agreements.length})
-                  </button>
+                    See all agreements ({agreements.length})
+                  </Link>
                 </div>
               )}
             </div>
-          </div>
+          </section>
         </div>
 
         {/* Right Column - Sidebar */}
         <div className="space-y-6">
           {/* Parents */}
-          <div className="bg-card border-2 border-border rounded-2xl shadow-lg p-6 hover:shadow-xl transition-all duration-300">
+          <section className="bg-card border-2 border-border rounded-2xl p-6" aria-labelledby="parents-heading">
             <div className="flex items-center gap-3 mb-6">
-              <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[var(--portal-primary)]/10 to-[var(--portal-primary)]/5 flex items-center justify-center shadow-md">
-                <Users className="h-5 w-5 text-[var(--portal-primary)]" />
-              </div>
-              <h2 className="text-xl font-bold text-foreground" style={{ fontFamily: 'var(--font-serif)' }}>Parents</h2>
+              <Users className="h-5 w-5 text-cg-sage" />
+              <h2 id="parents-heading" className="text-xl font-bold text-foreground" style={{ fontFamily: 'var(--font-serif)' }}>Parents</h2>
             </div>
             <div className="space-y-4">
               {/* Parent A */}
@@ -1124,7 +1165,7 @@ function FamilyFileDetailContent() {
                 <div className="flex-1">
                   <div className="font-medium text-foreground">{getRoleName(familyFile.parent_a_role)}</div>
                   <div className="text-sm text-muted-foreground">
-                    {isParentA ? 'You' : 'Co-parent'}
+                    {isParentA ? 'You' : 'The other parent'}
                   </div>
                 </div>
                 {isParentA && <CGBadge variant="sage">You</CGBadge>}
@@ -1139,14 +1180,14 @@ function FamilyFileDetailContent() {
                     <Mail className="h-4 w-4 text-muted-foreground" />
                   </div>
                 )}
-                <div className="flex-1">
+                <div className="flex-1 min-w-0">
                   <div className="font-medium text-foreground">
                     {familyFile.parent_b_id
                       ? getRoleName(familyFile.parent_b_role)
-                      : 'Pending Invitation'}
+                      : 'Invitation pending'}
                   </div>
-                  <div className="text-sm text-muted-foreground">
-                    {familyFile.parent_b_email || 'Not invited'}
+                  <div className="text-sm text-muted-foreground truncate">
+                    {familyFile.parent_b_email || 'Not invited yet'}
                   </div>
                 </div>
                 {familyFile.parent_b_id && !isParentA && (
@@ -1154,40 +1195,55 @@ function FamilyFileDetailContent() {
                 )}
               </div>
             </div>
-          </div>
+          </section>
 
           {/* Children */}
-          <div className="bg-card border-2 border-border rounded-2xl shadow-lg p-6 hover:shadow-xl transition-all duration-300">
+          <section className="bg-card border-2 border-border rounded-2xl p-6" aria-labelledby="children-heading">
             <div className="flex items-center justify-between mb-6">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[var(--portal-primary)]/10 to-[var(--portal-primary)]/5 flex items-center justify-center shadow-md">
-                  <Baby className="h-5 w-5 text-[var(--portal-primary)]" />
-                </div>
-                <h2 className="text-xl font-bold text-foreground" style={{ fontFamily: 'var(--font-serif)' }}>Children</h2>
+                <Baby className="h-5 w-5 text-cg-sage" />
+                <h2 id="children-heading" className="text-xl font-bold text-foreground" style={{ fontFamily: 'var(--font-serif)' }}>Children</h2>
               </div>
-              <button aria-label="Add child" className="w-8 h-8 rounded-lg hover:bg-muted flex items-center justify-center transition-colors">
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                aria-label="Add a child"
+                onClick={() => {
+                  setAddChildError(null);
+                  setIsAddChildOpen(true);
+                }}
+              >
                 <Plus className="h-4 w-4 text-muted-foreground" />
-              </button>
+              </Button>
             </div>
             <div>
               {familyFile.children.length === 0 ? (
                 <CGEmptyState
                   icon={<Baby className="h-6 w-6" />}
                   title="No children added"
+                  description="Children you add show up here. Both parents approve each profile."
+                  action={{
+                    label: 'Add a child',
+                    onClick: () => {
+                      setAddChildError(null);
+                      setIsAddChildOpen(true);
+                    },
+                  }}
                   size="sm"
                 />
               ) : (
-                <div className="space-y-2">
+                <ul className="space-y-2">
                   {familyFile.children.map((child) => {
                     const childDisplayName = child.preferred_name || child.first_name;
                     return (
-                      <div
+                      <li
                         key={child.id}
-                        className="flex items-center gap-3 p-3 rounded-xl hover:bg-muted/50 transition-colors"
+                        className="flex items-center gap-2 p-2 rounded-xl hover:bg-muted/50 transition-colors"
                       >
-                        <button
-                          className="flex items-center gap-3 flex-1 min-w-0 text-left"
-                          onClick={() => router.push(`/family-files/${id}/children/${child.id}`)}
+                        <Link
+                          href={`/family-files/${id}/children/${child.id}`}
+                          className="flex items-center gap-3 flex-1 min-w-0 min-h-11 text-left rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cg-sage"
                         >
                           <CGAvatar
                             name={childDisplayName}
@@ -1199,7 +1255,7 @@ function FamilyFileDetailContent() {
                             <div className="font-medium text-foreground truncate">
                               {childDisplayName} {child.last_name}
                             </div>
-                            <div className="text-xs text-muted-foreground">
+                            <div className="text-sm text-muted-foreground">
                               {new Date(child.date_of_birth).toLocaleDateString()}
                             </div>
                           </div>
@@ -1208,49 +1264,41 @@ function FamilyFileDetailContent() {
                               {child.status}
                             </CGBadge>
                           )}
-                        </button>
-                        <button
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            router.push(`/messages/child/${child.id}`);
-                          }}
-                          className="flex items-center gap-1.5 flex-shrink-0 px-3 py-2 rounded-xl bg-[var(--portal-primary)]/10 text-[var(--portal-primary)] hover:bg-[var(--portal-primary)]/20 transition-colors text-xs font-semibold"
+                        </Link>
+                        <Link
+                          href={`/messages/child/${child.id}`}
+                          className="flex items-center justify-center gap-1.5 flex-shrink-0 min-h-11 min-w-11 px-3 rounded-xl bg-cg-sage-subtle text-cg-sage-dark hover:bg-cg-sage/20 transition-colors text-sm font-semibold"
                           aria-label={`Message ${childDisplayName}`}
                           title={`Message ${childDisplayName}`}
                         >
-                          <MessageSquare className="h-3.5 w-3.5" />
-                          <span className="hidden sm:inline">Message</span>
-                        </button>
-                        <button
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            router.push(
-                              `/family-files/${familyFile.id}/library?childId=${child.id}`,
-                            );
-                          }}
-                          className="flex items-center gap-1.5 flex-shrink-0 px-3 py-2 rounded-xl bg-cg-amber/10 text-cg-amber-dark hover:bg-cg-amber/20 transition-colors text-xs font-semibold"
+                          <MessageSquare className="h-4 w-4" />
+                          <span className="hidden sm:inline" aria-hidden="true">Message</span>
+                        </Link>
+                        <Link
+                          href={`/family-files/${familyFile.id}/library?childId=${child.id}`}
+                          className="flex items-center justify-center gap-1.5 flex-shrink-0 min-h-11 min-w-11 px-3 rounded-xl bg-cg-amber-subtle text-cg-amber-dark hover:bg-cg-amber/20 transition-colors text-sm font-semibold"
                           aria-label={`Read together with ${childDisplayName}`}
                           title={`Read a book together with ${childDisplayName}`}
                         >
-                          <BookOpen className="h-3.5 w-3.5" />
-                          <span className="hidden sm:inline">Read together</span>
-                        </button>
-                      </div>
+                          <BookOpen className="h-4 w-4" />
+                          <span className="hidden sm:inline" aria-hidden="true">Read together</span>
+                        </Link>
+                      </li>
                     );
                   })}
-                </div>
+                </ul>
               )}
             </div>
-          </div>
+          </section>
 
           {/* Info */}
-          <div className="bg-card border-2 border-border rounded-2xl shadow-lg p-6 hover:shadow-xl transition-all duration-300">
-            <h2 className="text-xl font-bold text-foreground mb-6" style={{ fontFamily: 'var(--font-serif)' }}>Details</h2>
+          <section className="bg-card border-2 border-border rounded-2xl p-6" aria-labelledby="details-heading">
+            <h2 id="details-heading" className="text-xl font-bold text-foreground mb-6" style={{ fontFamily: 'var(--font-serif)' }}>Details</h2>
 
             {/* Quick Facts from Active Agreement */}
             {activeAgreementSummary && activeAgreementSummary.key_points && activeAgreementSummary.key_points.length > 0 && (
               <div className="mb-6 pb-6 border-b border-border">
-                <h3 className="text-sm font-bold text-foreground uppercase tracking-wide mb-3">Quick Facts</h3>
+                <h3 className="text-sm font-bold text-foreground mb-3">Quick facts</h3>
                 <div className="space-y-2">
                   {activeAgreementSummary.key_points.map((point, idx) => (
                     <div key={idx} className="flex gap-2 text-sm text-muted-foreground">
@@ -1263,68 +1311,68 @@ function FamilyFileDetailContent() {
               </div>
             )}
 
-            <div className="space-y-3 text-sm">
+            <dl className="space-y-3 text-sm">
               {familyFile.state && (
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">Location</span>
-                  <span className="text-foreground font-medium">
+                <div className="flex justify-between gap-3">
+                  <dt className="text-muted-foreground">Location</dt>
+                  <dd className="text-foreground font-medium text-right">
                     {familyFile.county && `${familyFile.county}, `}{familyFile.state}
-                  </span>
+                  </dd>
                 </div>
               )}
 
               {activeAgreement && (
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">Active Agreement</span>
-                  <span className="text-foreground font-medium">
+                <div className="flex justify-between gap-3">
+                  <dt className="text-muted-foreground">Active agreement</dt>
+                  <dd className="text-foreground font-medium">
                     {new Date(activeAgreement.effective_date || activeAgreement.created_at).toLocaleDateString()}
-                  </span>
+                  </dd>
                 </div>
               )}
 
-              <div className="flex justify-between items-center">
-                <span className="text-muted-foreground">ARIA</span>
-                <CGBadge variant={familyFile.aria_enabled ? 'sage' : 'default'}>
-                  {familyFile.aria_enabled ? 'Enabled' : 'Disabled'}
-                </CGBadge>
+              <div className="flex justify-between items-center gap-3">
+                <dt className="text-muted-foreground">ARIA</dt>
+                <dd>
+                  <CGBadge variant={familyFile.aria_enabled ? 'sage' : 'default'}>
+                    {familyFile.aria_enabled ? 'On' : 'Off'}
+                  </CGBadge>
+                </dd>
               </div>
-              <div className="flex justify-between">
-                <span className="text-muted-foreground">Created</span>
-                <span className="text-foreground font-medium">
+              <div className="flex justify-between gap-3">
+                <dt className="text-muted-foreground">Created</dt>
+                <dd className="text-foreground font-medium">
                   {new Date(familyFile.created_at).toLocaleDateString()}
-                </span>
+                </dd>
               </div>
-            </div>
-          </div>
+            </dl>
+          </section>
 
           {/* Professional Access */}
-          <div className="bg-card border-2 border-border rounded-2xl shadow-lg p-6 hover:shadow-xl transition-all duration-300">
+          <section className="bg-card border-2 border-border rounded-2xl p-6" aria-labelledby="legal-team-heading">
             <div className="flex items-center justify-between mb-6">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-cg-sage/10 to-cg-sage-dark/5 flex items-center justify-center shadow-md">
-                  <Briefcase className="h-5 w-5 text-cg-sage-dark" />
-                </div>
-                <h2 className="text-xl font-bold text-foreground" style={{ fontFamily: 'var(--font-serif)' }}>Legal Team</h2>
+                <Briefcase className="h-5 w-5 text-cg-sage-dark" />
+                <h2 id="legal-team-heading" className="text-xl font-bold text-foreground" style={{ fontFamily: 'var(--font-serif)' }}>Legal team</h2>
               </div>
               <Dialog open={isInviteProfOpen} onOpenChange={setIsInviteProfOpen}>
                 <DialogTrigger asChild>
-                  <button aria-label="Invite professional" className="w-8 h-8 rounded-lg hover:bg-muted flex items-center justify-center transition-colors">
+                  <Button type="button" variant="ghost" size="icon" aria-label="Invite a professional">
                     <Plus className="h-4 w-4 text-muted-foreground" />
-                  </button>
+                  </Button>
                 </DialogTrigger>
                 <DialogContent className="sm:max-w-md">
                   <DialogHeader>
                     <DialogTitle className="flex items-center gap-2">
                       <Briefcase className="h-5 w-5 text-cg-sage-dark" />
-                      Invite a Professional
+                      Invite a professional
                     </DialogTitle>
                     <DialogDescription>
-                      Invite an attorney, mediator, or other legal professional to access your family file.
+                      Invite an attorney, mediator, or other legal professional to see your Family File.
                     </DialogDescription>
                   </DialogHeader>
                   <div className="space-y-4 py-4">
                     <div className="space-y-2">
-                      <Label htmlFor="prof-email">Professional's Email</Label>
+                      <Label htmlFor="prof-email">Professional&apos;s email</Label>
                       <Input autoComplete="email"
                         id="prof-email"
                         placeholder="attorney@lawfirm.com"
@@ -1334,101 +1382,118 @@ function FamilyFileDetailContent() {
                         className="focus-visible:ring-cg-sage-dark"
                       />
                     </div>
-                    <button
-                      className="w-full text-muted-foreground hover:text-foreground font-medium py-2 flex items-center justify-center gap-2 transition-colors"
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      className="w-full"
                       onClick={() => {
                         setIsInviteProfOpen(false);
                         router.push(`/find-professionals?familyFileId=${id}`);
                       }}
                     >
                       <Building2 className="h-4 w-4" />
-                      Browse Firm Directory Instead
-                    </button>
+                      Browse the firm directory instead
+                    </Button>
                     {profInviteError && (
-                      <Alert variant="destructive">
+                      <Alert variant="destructive" role="alert">
                         <AlertCircle className="h-4 w-4" />
                         <AlertDescription>{profInviteError}</AlertDescription>
                       </Alert>
                     )}
                     {profInviteSuccess && (
-                      <Alert className="bg-cg-sage-subtle text-cg-sage-dark border-cg-sage-subtle">
+                      <Alert className="bg-cg-sage-subtle text-cg-sage-dark border-cg-sage-subtle" role="status">
                         <CheckCircle className="h-4 w-4 text-cg-sage-dark" />
                         <AlertDescription>{profInviteSuccess}</AlertDescription>
                       </Alert>
                     )}
                   </div>
-                  <DialogFooter>
-                    <CGButton variant="ghost" onClick={() => setIsInviteProfOpen(false)}>
+                  <DialogFooter className="gap-2">
+                    <Button type="button" variant="ghost" onClick={() => setIsInviteProfOpen(false)}>
                       Cancel
-                    </CGButton>
-                    <CGButton
-                      variant="secondary"
-                      className="bg-cg-sage-dark text-white hover:bg-cg-sage-dark"
+                    </Button>
+                    <Button
+                      type="button"
                       onClick={handleInviteProfessional}
                       disabled={isInvitingProf || !!profInviteSuccess}
                     >
                       {isInvitingProf ? (
                         <>
-                          <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2" />
-                          Sending...
+                          <span className="animate-spin rounded-full h-4 w-4 border-b-2 border-white" aria-hidden="true" />
+                          Sending invitation…
                         </>
                       ) : (
                         <>
-                          <Send className="h-4 w-4 mr-2" />
-                          Send Invite
+                          <Send className="h-4 w-4" />
+                          Send invitation
                         </>
                       )}
-                    </CGButton>
+                    </Button>
                   </DialogFooter>
                 </DialogContent>
               </Dialog>
             </div>
             <div>
+              {profActionError && (
+                <Alert variant="destructive" role="alert" className="mb-4">
+                  <AlertCircle className="h-4 w-4" />
+                  <AlertDescription>{profActionError}</AlertDescription>
+                </Alert>
+              )}
+
               {/* Pending Access Requests */}
               {pendingRequests.length > 0 && (
                 <div className="mb-4 space-y-2">
-                  <div className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
-                    Pending Requests
-                  </div>
-                  {pendingRequests.map((request) => (
-                    <div
-                      key={request.id}
-                      className="flex items-center justify-between p-3 rounded-xl border border-cg-amber-subtle bg-cg-amber-subtle"
-                    >
-                      <div className="flex items-center gap-3">
-                        <div className="w-8 h-8 rounded-full bg-cg-amber-subtle flex items-center justify-center">
-                          <Briefcase className="h-4 w-4 text-cg-amber-dark" />
-                        </div>
-                        <div>
-                          <div className="font-medium text-foreground text-sm">
-                            {request.professional_name || request.professional_email || request.firm_name}
+                  <h3 className="text-sm font-medium text-muted-foreground">
+                    Pending requests
+                  </h3>
+                  {pendingRequests.map((request) => {
+                    const requestName = request.professional_name || request.professional_email || request.firm_name || 'this professional';
+                    return (
+                      <div
+                        key={request.id}
+                        className="flex items-center justify-between gap-2 p-3 rounded-xl border border-cg-amber-subtle bg-cg-amber-subtle"
+                      >
+                        <div className="flex items-center gap-3 min-w-0">
+                          <Briefcase className="h-4 w-4 text-cg-amber-dark flex-shrink-0" />
+                          <div className="min-w-0">
+                            <div className="font-medium text-foreground text-sm truncate">
+                              {request.professional_name || request.professional_email || request.firm_name}
+                            </div>
+                            {(request.professional_name || request.professional_email) && request.firm_name && (
+                              <div className="text-sm text-muted-foreground">{request.firm_name}</div>
+                            )}
+                            {!request.professional_name && !request.professional_email && request.firm_name && (
+                              <div className="text-sm text-muted-foreground">Firm invitation</div>
+                            )}
                           </div>
-                          {(request.professional_name || request.professional_email) && request.firm_name && (
-                            <div className="text-xs text-muted-foreground">{request.firm_name}</div>
-                          )}
-                          {!request.professional_name && !request.professional_email && request.firm_name && (
-                            <div className="text-xs text-muted-foreground">Firm Invitation</div>
-                          )}
+                        </div>
+                        <div className="flex items-center gap-1 flex-shrink-0">
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon"
+                            aria-label={`Approve access for ${requestName}`}
+                            className="text-cg-sage-dark hover:bg-cg-sage-subtle"
+                            onClick={() => handleApproveRequest(request.id)}
+                            disabled={isProcessingRequest === request.id}
+                          >
+                            <CheckCircle2 className="h-4 w-4" />
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon"
+                            aria-label={`Decline access for ${requestName}`}
+                            className="text-cg-error hover:bg-cg-error-subtle"
+                            onClick={() => handleDeclineRequest(request.id)}
+                            disabled={isProcessingRequest === request.id}
+                          >
+                            <XCircle className="h-4 w-4" />
+                          </Button>
                         </div>
                       </div>
-                      <div className="flex items-center gap-1">
-                        <button
-                          className="h-7 w-7 p-0 text-cg-sage-dark hover:bg-cg-sage-subtle rounded transition-colors disabled:opacity-50"
-                          onClick={() => handleApproveRequest(request.id)}
-                          disabled={isProcessingRequest === request.id}
-                        >
-                          <CheckCircle2 className="h-4 w-4" />
-                        </button>
-                        <button aria-label="Decline request"
-                          className="h-7 w-7 p-0 text-cg-error hover:bg-cg-error-subtle rounded transition-colors disabled:opacity-50"
-                          onClick={() => handleDeclineRequest(request.id)}
-                          disabled={isProcessingRequest === request.id}
-                        >
-                          <XCircle className="h-4 w-4" />
-                        </button>
-                      </div>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               )}
 
@@ -1437,54 +1502,98 @@ function FamilyFileDetailContent() {
                 <CGEmptyState
                   icon={<Briefcase className="h-6 w-6" />}
                   title="No professionals yet"
-                  description="Invite your attorney or mediator"
+                  description="Attorneys or mediators you invite show up here."
                   size="sm"
                 />
               ) : professionals.length > 0 ? (
-                <div className="space-y-2">
+                <ul className="space-y-2">
                   {professionals.map((prof) => (
-                    <div
+                    <li
                       key={prof.assignment_id}
-                      className="flex items-center justify-between p-3 rounded-xl hover:bg-muted/50 transition-colors group"
+                      className="flex items-center justify-between gap-2 p-3 rounded-xl hover:bg-muted/50 transition-colors"
                     >
-                      <div className="flex items-center gap-3">
-                        <div className="w-8 h-8 rounded-full bg-cg-sage-subtle flex items-center justify-center">
-                          <Briefcase className="h-4 w-4 text-cg-sage-dark" />
-                        </div>
+                      <div className="flex items-center gap-3 min-w-0">
+                        <Briefcase className="h-4 w-4 text-cg-sage-dark flex-shrink-0" />
                         <div className="min-w-0">
                           <div className="font-medium text-foreground text-sm truncate">
                             {prof.professional_name}
                           </div>
-                          <div className="text-xs text-muted-foreground">
+                          <div className="text-sm text-muted-foreground">
                             {getProfessionalTypeLabel(prof.professional_type)}
                             {prof.firm_name && ` · ${prof.firm_name}`}
                           </div>
                         </div>
                       </div>
-                      <button aria-label="Revoke access"
-                        className="h-7 w-7 p-0 text-muted-foreground hover:text-cg-error opacity-0 group-hover:opacity-100 transition-all rounded disabled:opacity-50"
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        aria-label={`Remove access for ${prof.professional_name}`}
+                        className="text-muted-foreground hover:text-cg-error flex-shrink-0"
                         onClick={() => handleRevokeProfessionalAccess(prof.assignment_id)}
                         disabled={isRevokingAccess === prof.assignment_id}
                       >
                         <XCircle className="h-4 w-4" />
-                      </button>
-                    </div>
+                      </Button>
+                    </li>
                   ))}
-                </div>
+                </ul>
               ) : null}
 
               {/* Find Professionals Link */}
-              <button
-                className="w-full mt-3 text-muted-foreground hover:text-foreground font-medium py-2 flex items-center justify-center gap-2 transition-colors"
-                onClick={() => router.push(`/find-professionals?familyFileId=${id}`)}
+              <Link
+                href={`/find-professionals?familyFileId=${id}`}
+                className="w-full mt-3 min-h-11 text-muted-foreground hover:text-foreground font-medium py-2 flex items-center justify-center gap-2 transition-colors"
               >
                 <ExternalLink className="h-4 w-4" />
-                Browse Firm Directory
-              </button>
+                Browse the firm directory
+              </Link>
             </div>
-          </div>
+          </section>
         </div>
       </div>
+
+      {/* Add child dialog */}
+      <Dialog open={isAddChildOpen} onOpenChange={setIsAddChildOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Add a child</DialogTitle>
+            <DialogDescription>
+              The other parent will be asked to approve this child&apos;s profile.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 py-2">
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="space-y-2">
+                <Label htmlFor="add-child-first">First name</Label>
+                <Input id="add-child-first" value={childFirst} onChange={(e) => setChildFirst(e.target.value)} />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="add-child-last">Last name</Label>
+                <Input id="add-child-last" value={childLast} onChange={(e) => setChildLast(e.target.value)} />
+              </div>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="add-child-dob">Date of birth</Label>
+              <Input id="add-child-dob" type="date" value={childDob} onChange={(e) => setChildDob(e.target.value)} />
+            </div>
+            {addChildError && (
+              <Alert variant="destructive" role="alert">
+                <AlertCircle className="h-4 w-4" />
+                <AlertDescription>{addChildError}</AlertDescription>
+              </Alert>
+            )}
+          </div>
+          <DialogFooter className="gap-2">
+            <Button type="button" variant="ghost" onClick={() => setIsAddChildOpen(false)}>
+              Cancel
+            </Button>
+            <Button type="button" onClick={handleAddChild} disabled={isAddingChild}>
+              {isAddingChild ? 'Adding child…' : 'Add child'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

@@ -35,10 +35,11 @@ export function PageHeader({
       {/* Back Button */}
       {backPath && (
         <button
+          type="button"
           onClick={() => router.push(backPath)}
-          className="flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground transition-smooth mb-4"
+          className="flex items-center gap-1 min-h-[44px] text-sm text-muted-foreground hover:text-foreground transition-smooth mb-4"
         >
-          <ArrowLeft className="h-4 w-4" />
+          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           {backLabel}
         </button>
       )}
@@ -48,9 +49,7 @@ export function PageHeader({
         <div className="flex items-start gap-3">
           {/* Icon */}
           {Icon && (
-            <div className="flex-shrink-0 p-2 bg-accent rounded-lg">
-              <Icon className="h-6 w-6 text-accent-foreground" />
-            </div>
+            <Icon className="flex-shrink-0 mt-1 h-6 w-6 text-cg-sage" aria-hidden="true" />
           )}
 
           {/* Title & Description */}
@@ -165,9 +164,7 @@ export function EmptyState({
   return (
     <div className="flex flex-col items-center justify-center py-12 text-center">
       {Icon && (
-        <div className="p-4 bg-muted rounded-full mb-4">
-          <Icon className="h-8 w-8 text-muted-foreground" />
-        </div>
+        <Icon className="h-8 w-8 text-muted-foreground mb-4" aria-hidden="true" />
       )}
       <h3 className="text-lg font-medium text-foreground">{title}</h3>
       {description && (

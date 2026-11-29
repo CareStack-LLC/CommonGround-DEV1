@@ -3,10 +3,9 @@
 import { useState, useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { useAuth } from '@/lib/auth-context';
 import { ProtectedRoute } from '@/components/protected-route';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { ExportList } from '@/components/case-export';
 import { casesAPI, Case } from '@/lib/api';
 import { useFeatureGate } from '@/hooks/use-feature-gate';
@@ -31,8 +30,9 @@ function ExportsPageContent() {
         setIsLoading(true);
         const data = await casesAPI.get(caseId);
         setCaseData(data);
-      } catch (err: any) {
-        setError(err.message || 'Failed to load case');
+      } catch (err: unknown) {
+        console.error('Failed to load case:', err);
+        setError("We couldn't load this case. Check your connection and try again.");
       } finally {
         setIsLoading(false);
       }
@@ -43,20 +43,21 @@ function ExportsPageContent() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-cg-slate" />
+      <div className="min-h-screen bg-background flex flex-col items-center justify-center gap-3" role="status">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-cg-slate" aria-hidden="true" />
+        <p className="text-muted-foreground">Loading your case…</p>
       </div>
     );
   }
 
   if (error || !caseData) {
     return (
-      <div className="min-h-screen bg-gray-50 p-8">
+      <div className="min-h-screen bg-background p-8">
         <Card className="max-w-lg mx-auto bg-cg-error-subtle border-cg-error-subtle">
           <CardContent className="pt-6">
-            <p className="text-cg-error-dark">{error || 'Case not found'}</p>
+            <p className="text-cg-error-dark" role="alert">{error || "We couldn't find this case. Go back to your cases and pick it again."}</p>
             <Button variant="outline" onClick={() => router.push('/cases')} className="mt-4">
-              Back to Cases
+              Back to cases
             </Button>
           </CardContent>
         </Card>
@@ -67,17 +68,17 @@ function ExportsPageContent() {
   // Feature gate - Court exports require Complete tier
   if (!featureLoading && !hasCourtAccess) {
     return (
-      <div className="min-h-screen bg-gray-50 p-8">
+      <div className="min-h-screen bg-background p-8">
         <div className="max-w-2xl mx-auto">
           <div className="mb-6">
-            <Link href={`/cases/${caseId}`} className="text-sm text-gray-500 hover:text-cg-slate">
-              ← Back to {caseData.case_name}
+            <Link href={`/cases/${caseId}`} className="text-sm text-muted-foreground hover:text-cg-slate">
+              <span aria-hidden="true">← </span>Back to {caseData.case_name}
             </Link>
           </div>
           <LockedFeatureCard
             feature="court_reporting"
-            title="Court-Ready Evidence Exports"
-            description="Generate comprehensive court documentation packages with SHA-256 integrity verification, chain of custody certificates, and professionally formatted evidence bundles. Essential for legal proceedings."
+            title="Court-ready exports"
+            description="Generate comprehensive court documentation packages with SHA-256 integrity verification, chain of custody certificates, and professionally formatted evidence bundles. Ready to share with your attorney or the court."
             icon={FileText}
             requiredTier="complete"
           />
@@ -87,24 +88,24 @@ function ExportsPageContent() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-background">
       {/* Header */}
-      <div className="bg-white border-b">
+      <div className="bg-card border-b border-border">
         <div className="max-w-7xl mx-auto px-4 py-4">
-          <div className="flex items-center gap-2 text-sm text-gray-500 mb-2">
+          <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-sm text-muted-foreground mb-2">
             <Link href="/cases" className="hover:text-cg-slate">Cases</Link>
-            <span>/</span>
+            <span aria-hidden="true">/</span>
             <Link href={`/cases/${caseId}`} className="hover:text-cg-slate">{caseData.case_name}</Link>
-            <span>/</span>
-            <span className="text-gray-900">CaseExport</span>
-          </div>
+            <span aria-hidden="true">/</span>
+            <span className="text-foreground" aria-current="page">Court-ready exports</span>
+          </nav>
           <div className="flex items-center justify-between">
             <div>
-              <h1 className="text-2xl font-bold text-gray-900">CaseExport</h1>
-              <p className="text-gray-500">Court-ready documentation for {caseData.case_name}</p>
+              <h1 className="text-2xl font-bold text-foreground">Court-ready exports</h1>
+              <p className="text-muted-foreground">Court-ready documentation for {caseData.case_name}</p>
             </div>
             <Button onClick={() => router.push(`/cases/${caseId}/exports/new`)}>
-              Create New Export
+              Create export
             </Button>
           </div>
         </div>
@@ -115,16 +116,16 @@ function ExportsPageContent() {
         {/* Info Card */}
         <Card className="mb-8 bg-cg-slate-subtle border-cg-slate-subtle">
           <CardContent className="pt-6">
-            <h3 className="font-medium text-foreground mb-2">About CaseExport</h3>
+            <h3 className="font-medium text-foreground mb-2">About court-ready exports</h3>
             <p className="text-sm text-cg-slate-dark mb-3">
-              CaseExport generates court-ready PDF packages that compile your case data into professional,
-              verifiable documents. Each export includes:
+              Court-ready exports are PDF packages that compile your case records into
+              documents anyone can verify. Each export includes:
             </p>
             <ul className="text-sm text-cg-slate-dark space-y-1">
-              <li>&#x2022; <strong>Comprehensive Data:</strong> Agreement terms, compliance metrics, communications</li>
-              <li>&#x2022; <strong>SHA-256 Verification:</strong> Cryptographic proof of document integrity</li>
-              <li>&#x2022; <strong>PII Redaction:</strong> Configurable privacy protection</li>
-              <li>&#x2022; <strong>Neutral Presentation:</strong> Facts without interpretation or blame</li>
+              <li><span aria-hidden="true">&#x2022; </span><strong>Case records:</strong> Agreement terms, compliance metrics, communications</li>
+              <li><span aria-hidden="true">&#x2022; </span><strong>SHA-256 verification:</strong> proof the document hasn&apos;t been changed</li>
+              <li><span aria-hidden="true">&#x2022; </span><strong>Redaction:</strong> choose how much personal information to hide</li>
+              <li><span aria-hidden="true">&#x2022; </span><strong>Neutral presentation:</strong> Facts without interpretation or blame</li>
             </ul>
           </CardContent>
         </Card>

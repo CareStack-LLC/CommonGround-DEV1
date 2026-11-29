@@ -2,7 +2,6 @@
 
 import { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
-import { Label } from '@/components/ui/label';
 import {
   Card,
   CardContent,
@@ -49,14 +48,14 @@ const notificationCategories: NotificationCategory[] = [
   {
     id: 'messages',
     name: 'Messages',
-    description: 'When your co-parent sends you a message',
+    description: 'When the other parent sends you a message',
     icon: MessageSquare,
     emailKey: 'email_messages',
     pushKey: 'push_messages',
   },
   {
     id: 'schedule',
-    name: 'Schedule Changes',
+    name: 'Schedule changes',
     description: 'When events are added, modified, or canceled',
     icon: Calendar,
     emailKey: 'email_schedule',
@@ -64,7 +63,7 @@ const notificationCategories: NotificationCategory[] = [
   },
   {
     id: 'agreements',
-    name: 'Agreement Updates',
+    name: 'Agreement updates',
     description: 'When agreements need your review or are signed',
     icon: FileText,
     emailKey: 'email_agreements',
@@ -72,7 +71,7 @@ const notificationCategories: NotificationCategory[] = [
   },
   {
     id: 'payments',
-    name: 'Payment Reminders',
+    name: 'Payment reminders',
     description: 'When payments are due or expenses need approval',
     icon: Wallet,
     emailKey: 'email_payments',
@@ -80,7 +79,7 @@ const notificationCategories: NotificationCategory[] = [
   },
   {
     id: 'court',
-    name: 'Court Events',
+    name: 'Court events',
     description: 'Reminders for upcoming court dates and deadlines',
     icon: Gavel,
     emailKey: 'email_court',
@@ -88,7 +87,7 @@ const notificationCategories: NotificationCategory[] = [
   },
   {
     id: 'aria',
-    name: 'ARIA Suggestions',
+    name: 'ARIA suggestions',
     description: 'Tips for improving communication',
     icon: Sparkles,
     emailKey: 'email_aria',
@@ -134,18 +133,19 @@ function Toggle({
       className={`
         relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer rounded-full
         border-2 transition-colors duration-200 ease-in-out
-        focus:outline-none focus:ring-2 focus:ring-cg-primary/50 focus:ring-offset-2
+        after:absolute after:-inset-[10px] after:content-['']
+        focus:outline-none focus-visible:ring-2 focus-visible:ring-cg-sage focus-visible:ring-offset-2
         ${disabled ? 'opacity-50 cursor-not-allowed' : ''}
         ${checked
-          ? 'bg-cg-primary border-cg-primary'
-          : 'bg-muted-foreground/40 border-muted-foreground/40'
+          ? 'bg-cg-sage border-cg-sage'
+          : 'bg-muted-foreground/60 border-muted-foreground/60'
         }
       `}
     >
       <span
         className={`
           pointer-events-none inline-block h-5 w-5 transform rounded-full
-          bg-white shadow-md ring-0 transition duration-200 ease-in-out
+          bg-white ring-0 transition duration-200 ease-in-out
           ${checked ? 'translate-x-5' : 'translate-x-0'}
         `}
       />
@@ -180,7 +180,7 @@ export default function NotificationSettingsPage() {
         setError(null);
       } catch (err) {
         console.error('Failed to fetch notification preferences:', err);
-        setError('Failed to load notification preferences');
+        setError("We couldn't load your notification settings. Refresh the page to try again.");
       } finally {
         setIsLoading(false);
       }
@@ -207,7 +207,7 @@ export default function NotificationSettingsPage() {
       setTimeout(() => setShowSuccess(false), 3000);
     } catch (err) {
       console.error('Failed to save notification preferences:', err);
-      setError('Failed to save notification preferences');
+      setError("We couldn't save your notification settings. Check your connection and try again.");
     } finally {
       setIsSaving(false);
     }
@@ -247,8 +247,8 @@ export default function NotificationSettingsPage() {
     return (
       <div className="flex items-center justify-center h-[60vh]">
         <div className="text-center">
-          <div className="w-14 h-14 border-3 border-[var(--portal-primary)]/20 border-t-[var(--portal-primary)] rounded-full animate-spin mx-auto" />
-          <p className="mt-4 text-muted-foreground font-medium">Loading notification preferences...</p>
+          <div className="w-14 h-14 border-3 border-[var(--portal-primary)]/20 border-t-[var(--portal-primary)] rounded-full animate-spin mx-auto" aria-hidden="true" />
+          <p className="mt-4 text-muted-foreground font-medium" role="status">Loading your notification settings…</p>
         </div>
       </div>
     );
@@ -258,12 +258,10 @@ export default function NotificationSettingsPage() {
     <div className="space-y-6">
       {/* Page Header - matches app design system */}
       <div className="flex items-center gap-3">
-        <div className="w-12 h-12 bg-gradient-to-br from-cg-amber/10 to-cg-amber-dark/5 rounded-2xl flex items-center justify-center shadow-md">
-          <Bell className="w-6 h-6 text-cg-amber-dark" />
-        </div>
+        <Bell className="w-6 h-6 text-cg-amber-dark" aria-hidden="true" />
         <div>
           <h2 className="text-xl font-semibold text-foreground" style={{ fontFamily: 'var(--font-serif)' }}>
-            Notification Settings
+            Notification settings
           </h2>
           <p className="text-sm text-muted-foreground font-medium">
             Choose how you want to be notified about important updates
@@ -273,8 +271,8 @@ export default function NotificationSettingsPage() {
 
       {/* Error Alert */}
       {error && (
-        <Alert className="bg-destructive/10 border-destructive/20 rounded-2xl shadow-lg">
-          <AlertCircle className="h-4 w-4 text-cg-error" />
+        <Alert role="alert" className="bg-destructive/10 border-destructive/20 rounded-2xl">
+          <AlertCircle className="h-4 w-4 text-cg-error" aria-hidden="true" />
           <AlertDescription className="text-cg-error font-medium">
             {error}
           </AlertDescription>
@@ -283,38 +281,32 @@ export default function NotificationSettingsPage() {
 
       {/* Success Alert */}
       {showSuccess && (
-        <Alert className="bg-cg-sage-subtle dark:bg-foreground/20 border-cg-sage-subtle dark:border-foreground/40 rounded-2xl shadow-lg">
-          <CheckCircle className="h-4 w-4 text-cg-sage-dark" />
+        <Alert role="status" className="bg-cg-sage-subtle dark:bg-foreground/20 border-cg-sage-subtle dark:border-foreground/40 rounded-2xl">
+          <CheckCircle className="h-4 w-4 text-cg-sage-dark" aria-hidden="true" />
           <AlertDescription className="text-cg-sage-dark font-medium">
-            Your notification preferences have been saved.
+            Notification settings saved.
           </AlertDescription>
         </Alert>
       )}
 
       {/* Push Notifications Status */}
       {pushSupported && (
-        <Card className="border-2 border-border rounded-2xl shadow-lg">
+        <Card className="border-2 border-border rounded-2xl">
           <CardHeader className="pb-4">
             <CardTitle className="text-lg flex items-center gap-3 font-bold" style={{ fontFamily: 'var(--font-serif)' }}>
-              <div className={`p-2 rounded-xl shadow-md ${
-                pushSubscribed
-                  ? 'bg-gradient-to-br from-[var(--portal-primary)]/10 to-[var(--portal-primary)]/5'
-                  : 'bg-gradient-to-br from-muted-foreground/10 to-muted-foreground/5'
-              }`}>
-                {pushSubscribed ? (
-                  <Bell className="h-5 w-5 text-[var(--portal-primary)]" />
-                ) : (
-                  <BellOff className="h-5 w-5 text-muted-foreground" />
-                )}
-              </div>
-              Browser Push Notifications
+              {pushSubscribed ? (
+                <Bell className="h-5 w-5 text-[var(--portal-primary)]" aria-hidden="true" />
+              ) : (
+                <BellOff className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
+              )}
+              Browser push notifications
             </CardTitle>
             <CardDescription className="font-medium">
               {pushSubscribed
                 ? 'Push notifications are enabled for this browser'
                 : pushPermission === 'denied'
-                ? 'Push notifications are blocked. Please enable them in your browser settings.'
-                : 'Enable push notifications to receive instant alerts'}
+                ? 'Push notifications are blocked in this browser. Turn them on in your browser settings.'
+                : 'Turn on push notifications to get alerts right away'}
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -326,18 +318,18 @@ export default function NotificationSettingsPage() {
             >
               {pushLoading ? (
                 <>
-                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                  Processing...
+                  <Loader2 className="h-4 w-4 mr-2 animate-spin" aria-hidden="true" />
+                  {pushSubscribed ? 'Turning off…' : 'Turning on…'}
                 </>
               ) : pushSubscribed ? (
-                'Disable Push Notifications'
+                'Turn off push notifications'
               ) : (
-                'Enable Push Notifications'
+                'Turn on push notifications'
               )}
             </Button>
             {pushPermission === 'denied' && (
               <p className="text-sm text-muted-foreground mt-2">
-                To enable notifications, click the lock icon in your browser's address bar and allow notifications.
+                To turn them on, select the lock icon in your browser&apos;s address bar and allow notifications.
               </p>
             )}
           </CardContent>
@@ -346,34 +338,34 @@ export default function NotificationSettingsPage() {
 
       <form onSubmit={handleSubmit} className="space-y-6">
         {/* Quick Actions */}
-        <Card className="border-2 border-border rounded-2xl shadow-lg">
+        <Card className="border-2 border-border rounded-2xl">
           <CardHeader className="pb-4">
             <CardTitle className="text-lg font-bold" style={{ fontFamily: 'var(--font-serif)' }}>
-              Quick Actions
+              Quick actions
             </CardTitle>
             <CardDescription className="font-medium">
-              Quickly enable or disable all notifications
+              Turn every notification on or off at once
             </CardDescription>
           </CardHeader>
           <CardContent>
             <div className="flex gap-3">
               <Button type="button" variant="outline" onClick={enableAll}>
-                Enable All
+                Turn all on
               </Button>
               <Button type="button" variant="outline" onClick={disableAll}>
-                Disable All
+                Turn all off
               </Button>
             </div>
           </CardContent>
         </Card>
 
         {/* Notification Categories */}
-        <Card className="border-2 border-border rounded-2xl shadow-lg">
+        <Card className="border-2 border-border rounded-2xl">
           <CardHeader className="pb-4">
             <div className="flex items-center justify-between">
               <div>
                 <CardTitle className="text-lg font-bold" style={{ fontFamily: 'var(--font-serif)' }}>
-                  Notification Types
+                  Notification types
                 </CardTitle>
                 <CardDescription className="font-medium">
                   Choose which notifications you'd like to receive
@@ -381,11 +373,11 @@ export default function NotificationSettingsPage() {
               </div>
               <div className="hidden sm:flex gap-8 text-sm font-bold text-muted-foreground">
                 <div className="flex items-center gap-2 w-16 justify-center">
-                  <Mail className="h-4 w-4" />
+                  <Mail className="h-4 w-4" aria-hidden="true" />
                   Email
                 </div>
                 <div className="flex items-center gap-2 w-16 justify-center">
-                  <Smartphone className="h-4 w-4" />
+                  <Smartphone className="h-4 w-4" aria-hidden="true" />
                   Push
                 </div>
               </div>
@@ -402,13 +394,11 @@ export default function NotificationSettingsPage() {
                   >
                     <div className="flex items-start justify-between gap-4">
                       <div className="flex items-start gap-3">
-                        <div className="p-2 bg-gradient-to-br from-[var(--portal-primary)]/10 to-[var(--portal-primary)]/5 rounded-xl shadow-md">
-                          <Icon className="h-4 w-4 text-[var(--portal-primary)]" />
-                        </div>
+                        <Icon className="h-5 w-5 mt-0.5 flex-shrink-0 text-[var(--portal-primary)]" aria-hidden="true" />
                         <div>
-                          <Label className="font-bold text-foreground">
+                          <p className="text-sm font-bold text-foreground">
                             {category.name}
-                          </Label>
+                          </p>
                           <p className="text-sm text-muted-foreground font-medium">
                             {category.description}
                           </p>
@@ -417,7 +407,7 @@ export default function NotificationSettingsPage() {
                       <div className="flex items-center gap-8">
                         {/* Email Toggle */}
                         <div className="flex flex-col items-center gap-1">
-                          <span className="text-xs text-muted-foreground sm:hidden">
+                          <span className="text-sm text-muted-foreground sm:hidden" aria-hidden="true">
                             Email
                           </span>
                           <Toggle
@@ -430,7 +420,7 @@ export default function NotificationSettingsPage() {
                         </div>
                         {/* Push Toggle */}
                         <div className="flex flex-col items-center gap-1">
-                          <span className="text-xs text-muted-foreground sm:hidden">
+                          <span className="text-sm text-muted-foreground sm:hidden" aria-hidden="true">
                             Push
                           </span>
                           <Toggle
@@ -452,7 +442,7 @@ export default function NotificationSettingsPage() {
         </Card>
 
         {/* Info Card */}
-        <Card className="bg-muted border-2 border-border rounded-2xl shadow-lg">
+        <Card className="bg-muted border-2 border-border rounded-2xl">
           <CardContent className="py-4">
             <p className="text-sm text-muted-foreground font-medium">
               <strong className="text-foreground">Note:</strong> Some
@@ -472,16 +462,16 @@ export default function NotificationSettingsPage() {
               setHasChanges(true);
             }}
           >
-            Reset to Defaults
+            Reset to defaults
           </Button>
           <Button type="submit" disabled={isSaving || !hasChanges}>
             {isSaving ? (
               <>
-                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                Saving...
+                <Loader2 className="h-4 w-4 mr-2 animate-spin" aria-hidden="true" />
+                Saving…
               </>
             ) : (
-              'Save Preferences'
+              'Save notification settings'
             )}
           </Button>
         </div>

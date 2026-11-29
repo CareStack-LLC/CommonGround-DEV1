@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { ProtectedRoute } from '@/components/protected-route';
 import { Navigation } from '@/components/navigation';
@@ -66,16 +67,16 @@ function SettingsLayoutContent({ children }: { children: React.ReactNode }) {
       <PageContainer className="pb-32" background="transparent">
         {/* Header with back button - matches Quick Accord styling */}
         <div className="flex items-center gap-4 mb-8">
-          <button aria-label="Back"
+          <button
+            type="button"
+            aria-label="Go back"
             onClick={() => router.back()}
-            className="p-2.5 rounded-xl bg-card border-2 border-border hover:border-[var(--portal-primary)]/30 hover:shadow-lg transition-all duration-300"
+            className="h-11 w-11 inline-flex items-center justify-center rounded-xl bg-card border-2 border-border hover:border-[var(--portal-primary)]/30 transition-colors"
           >
-            <ArrowLeft className="w-5 h-5 text-muted-foreground" />
+            <ArrowLeft className="w-5 h-5 text-muted-foreground" aria-hidden="true" />
           </button>
           <div className="flex items-center gap-3">
-            <div className="w-12 h-12 bg-gradient-to-br from-[var(--portal-primary)]/10 to-[var(--portal-primary)]/5 rounded-2xl flex items-center justify-center shadow-md">
-              <Settings className="w-6 h-6 text-[var(--portal-primary)]" />
-            </div>
+            <Settings className="w-6 h-6 text-[var(--portal-primary)]" aria-hidden="true" />
             <div>
               <h1 className="text-xl font-semibold text-foreground" style={{ fontFamily: 'var(--font-serif)' }}>
                 Settings
@@ -90,29 +91,30 @@ function SettingsLayoutContent({ children }: { children: React.ReactNode }) {
         {/* Settings Layout: Sidebar + Content */}
         <div className="flex flex-col lg:flex-row gap-8">
           {/* Sidebar Navigation - Always hidden on mobile, only show on desktop */}
-          <nav className="w-full lg:w-64 flex-shrink-0 hidden lg:block">
-            <div className="bg-card rounded-2xl border-2 border-border shadow-lg p-2 space-y-1">
+          <nav className="w-full lg:w-64 flex-shrink-0 hidden lg:block" aria-label="Settings sections">
+            <div className="bg-card rounded-2xl border-2 border-border p-2 space-y-1">
               {settingsNavItems.map((item) => {
                 const isActive = pathname === item.path;
                 const Icon = item.icon;
 
                 return (
-                  <button
+                  <Link
                     key={item.path}
-                    onClick={() => router.push(item.path)}
+                    href={item.path}
+                    aria-current={isActive ? 'page' : undefined}
                     className={cn(
                       'w-full flex items-start gap-3 px-3 py-3 rounded-xl text-left transition-all duration-200',
                       isActive
-                        ? 'bg-[var(--portal-primary)]/10 text-[var(--portal-primary)] border-2 border-[var(--portal-primary)]/20 shadow-md'
+                        ? 'bg-[var(--portal-primary)]/10 text-[var(--portal-primary)] border-2 border-[var(--portal-primary)]/20'
                         : 'text-muted-foreground hover:bg-muted hover:text-foreground border-2 border-transparent'
                     )}
                   >
-                    <Icon className="h-5 w-5 flex-shrink-0 mt-0.5" />
+                    <Icon className="h-5 w-5 flex-shrink-0 mt-0.5" aria-hidden="true" />
                     <div>
                       <span className="font-bold block">{item.name}</span>
-                      <span className="text-xs opacity-75 font-medium">{item.description}</span>
+                      <span className="text-sm font-medium">{item.description}</span>
                     </div>
-                  </button>
+                  </Link>
                 );
               })}
             </div>

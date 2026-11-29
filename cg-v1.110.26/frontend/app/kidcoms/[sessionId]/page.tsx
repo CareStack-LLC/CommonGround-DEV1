@@ -39,6 +39,41 @@ interface VideoParticipant {
   audioOn: boolean;
 }
 
+/** Turn Daily's participant map into the tiles this page renders. */
+function toParticipantMap(dailyParticipants: Record<string, DailyParticipant>) {
+  const newParticipants = new Map<string, VideoParticipant>();
+
+  Object.values(dailyParticipants).forEach((p) => {
+    const tracks = p.tracks;
+    newParticipants.set(p.session_id, {
+      odId: p.session_id,
+      odName: p.user_name || 'Guest',
+      isLocal: p.local,
+      videoTrack: tracks?.video?.persistentTrack || null,
+      audioTrack: tracks?.audio?.persistentTrack || null,
+      videoOn: tracks?.video?.state === 'playable',
+      audioOn: tracks?.audio?.state === 'playable',
+    });
+  });
+
+  return newParticipants;
+}
+
+/** Load the session, join it if it's live, and fetch its chat history. */
+async function fetchSessionData(sessionId: string) {
+  const sessionData = await kidcomsAPI.getSession(sessionId);
+
+  let join: Awaited<ReturnType<typeof kidcomsAPI.joinSession>> | null = null;
+  if (sessionData.status === 'active' || sessionData.status === 'waiting') {
+    join = await kidcomsAPI.joinSession(sessionId);
+  }
+
+  const messagesData = await kidcomsAPI.getMessages(sessionId);
+  return { sessionData, join, messages: messagesData.items };
+}
+
+type CallPhase = 'idle' | 'joined' | 'left' | 'failed';
+
 function SessionContent() {
   const params = useParams();
   const router = useRouter();
@@ -46,24 +81,30 @@ function SessionContent() {
   const { user } = useAuth();
   const sessionId = params.sessionId as string;
   const familyFileId = searchParams.get('case');
+  const kidSpaceHome = familyFileId ? `/family-files/${familyFileId}/kidcoms` : '/kidcoms';
 
-  const [isLoading, setIsLoading] = useState(true);
+  // Loading is derived: true until data for the current session arrives.
+  const [loadedFor, setLoadedFor] = useState<string | null>(null);
+  const isLoading = loadedFor !== sessionId;
   const [error, setError] = useState<string | null>(null);
   const [session, setSession] = useState<KidComsSession | null>(null);
   const [token, setToken] = useState<string | null>(null);
   const [roomUrl, setRoomUrl] = useState<string | null>(null);
 
-  // Daily.co call object
+  // Daily.co call object. The ref is for imperative calls; `joinedCall` is the
+  // same object exposed to render once the meeting is joined.
   const callRef = useRef<DailyCall | null>(null);
-  const [isCallJoined, setIsCallJoined] = useState(false);
+  const [joinedCall, setJoinedCall] = useState<DailyCall | null>(null);
+  const [callPhase, setCallPhase] = useState<CallPhase>('idle');
+  const isCallJoined = callPhase === 'joined';
+  const isJoiningCall = !!token && !!roomUrl && callPhase === 'idle';
   // Supervised visits: present only when this parent's visits are supervised.
   const [supervision, setSupervision] = useState<SupervisionInfo | null>(null);
   const sv = useSupervisedVisit({
     supervision,
-    call: isCallJoined ? callRef.current : null,
+    call: isCallJoined ? joinedCall : null,
     joined: isCallJoined,
   });
-  const [isJoiningCall, setIsJoiningCall] = useState(false);
 
   // Video/audio state
   const [isVideoOn, setIsVideoOn] = useState(true);
@@ -75,6 +116,7 @@ function SessionContent() {
   const [messages, setMessages] = useState<KidComsMessage[]>([]);
   const [newMessage, setNewMessage] = useState('');
   const [isSendingMessage, setIsSendingMessage] = useState(false);
+  const [sendError, setSendError] = useState<string | null>(null);
 
   // Theater mode
   const [isTheaterMode, setIsTheaterMode] = useState(false);
@@ -102,15 +144,80 @@ function SessionContent() {
 
   // Load session data
   useEffect(() => {
-    loadSession();
+    let cancelled = false;
+
+    fetchSessionData(sessionId)
+      .then(({ sessionData, join, messages: history }) => {
+        if (cancelled) return;
+        setError(null);
+        setSession(sessionData);
+        if (join) {
+          setToken(join.token);
+          setRoomUrl(join.room_url);
+          setSupervision(join.supervision ?? null);
+        }
+        setMessages(history);
+      })
+      .catch((err: unknown) => {
+        console.error('Error loading session:', err);
+        if (!cancelled) setError("We couldn't load this call. Go back to KidSpace and try again.");
+      })
+      .finally(() => {
+        if (!cancelled) setLoadedFor(sessionId);
+      });
+
+    return () => {
+      cancelled = true;
+    };
   }, [sessionId]);
 
   // Initialize Daily.co call when token and roomUrl are available
   useEffect(() => {
-    if (token && roomUrl && !callRef.current && !isJoiningCall) {
-      console.log('Initializing Daily.co call...');
-      initializeCall();
-    }
+    if (!token || !roomUrl || callRef.current) return;
+
+    console.log('Creating Daily.co call object...');
+    const call = DailyIframe.createCallObject({
+      audioSource: true,
+      videoSource: true,
+    });
+    callRef.current = call;
+
+    // Event handlers
+    call.on('joined-meeting', () => {
+      console.log('Daily.co: joined-meeting');
+      setJoinedCall(call);
+      setCallPhase('joined');
+      setParticipants(toParticipantMap(call.participants()));
+    });
+
+    const refreshParticipants = () => setParticipants(toParticipantMap(call.participants()));
+    call.on('participant-joined', refreshParticipants);
+    call.on('participant-left', refreshParticipants);
+    call.on('participant-updated', refreshParticipants);
+    call.on('track-started', refreshParticipants);
+    call.on('track-stopped', refreshParticipants);
+
+    call.on('left-meeting', () => {
+      console.log('Daily.co: left-meeting');
+      setCallPhase('left');
+    });
+
+    call.on('error', (event) => {
+      console.error('Daily.co error:', event);
+      setError('The video call ran into a problem. Go back to KidSpace and start the call again.');
+      setCallPhase('failed');
+    });
+
+    // Join the call
+    console.log('Joining Daily.co room...', { roomUrl });
+    call
+      .join({ url: roomUrl, token })
+      .then(() => console.log('Daily.co join completed'))
+      .catch((err: unknown) => {
+        console.error('Error initializing Daily.co call:', err);
+        setError("We couldn't start the video. Check that your camera and microphone are allowed, then try again.");
+        setCallPhase('failed');
+      });
 
     return () => {
       if (callRef.current) {
@@ -122,8 +229,7 @@ function SessionContent() {
 
   // Listen for theater mode messages at session level (to auto-enter theater mode)
   useEffect(() => {
-    const call = callRef.current;
-    if (!call || !isCallJoined) return;
+    if (!joinedCall || !isCallJoined) return;
 
     const handleTheaterMessage = (event: { data: { type?: string; data?: { action?: string; senderId?: string } } }) => {
       const message = event.data;
@@ -142,128 +248,11 @@ function SessionContent() {
       }
     };
 
-    call.on('app-message', handleTheaterMessage);
+    joinedCall.on('app-message', handleTheaterMessage);
     return () => {
-      call.off('app-message', handleTheaterMessage);
+      joinedCall.off('app-message', handleTheaterMessage);
     };
-  }, [isCallJoined, isTheaterMode, user?.id]);
-
-  function updateParticipants(dailyParticipants: Record<string, DailyParticipant>) {
-    const newParticipants = new Map<string, VideoParticipant>();
-
-    Object.values(dailyParticipants).forEach((p) => {
-      const tracks = p.tracks;
-      newParticipants.set(p.session_id, {
-        odId: p.session_id,
-        odName: p.user_name || 'Guest',
-        isLocal: p.local,
-        videoTrack: tracks?.video?.persistentTrack || null,
-        audioTrack: tracks?.audio?.persistentTrack || null,
-        videoOn: tracks?.video?.state === 'playable',
-        audioOn: tracks?.audio?.state === 'playable',
-      });
-    });
-
-    setParticipants(newParticipants);
-  }
-
-  async function initializeCall() {
-    if (!token || !roomUrl) return;
-
-    try {
-      setIsJoiningCall(true);
-      console.log('Creating Daily.co call object...');
-
-      const call = DailyIframe.createCallObject({
-        audioSource: true,
-        videoSource: true,
-      });
-
-      callRef.current = call;
-
-      // Event handlers
-      call.on('joined-meeting', () => {
-        console.log('Daily.co: joined-meeting');
-        setIsCallJoined(true);
-        setIsJoiningCall(false);
-        updateParticipants(call.participants());
-      });
-
-      call.on('participant-joined', () => {
-        console.log('Daily.co: participant-joined');
-        updateParticipants(call.participants());
-      });
-
-      call.on('participant-left', () => {
-        console.log('Daily.co: participant-left');
-        updateParticipants(call.participants());
-      });
-
-      call.on('participant-updated', () => {
-        updateParticipants(call.participants());
-      });
-
-      call.on('track-started', () => {
-        console.log('Daily.co: track-started');
-        updateParticipants(call.participants());
-      });
-
-      call.on('track-stopped', () => {
-        console.log('Daily.co: track-stopped');
-        updateParticipants(call.participants());
-      });
-
-      call.on('left-meeting', () => {
-        console.log('Daily.co: left-meeting');
-        setIsCallJoined(false);
-      });
-
-      call.on('error', (event) => {
-        console.error('Daily.co error:', event);
-        setError('Video call error occurred');
-        setIsJoiningCall(false);
-      });
-
-      // Join the call
-      console.log('Joining Daily.co room...', { roomUrl });
-      await call.join({
-        url: roomUrl,
-        token: token,
-      });
-
-      console.log('Daily.co join completed');
-
-    } catch (err) {
-      console.error('Error initializing Daily.co call:', err);
-      setError('Failed to initialize video call');
-      setIsJoiningCall(false);
-    }
-  }
-
-  async function loadSession() {
-    try {
-      setIsLoading(true);
-      setError(null);
-
-      const sessionData = await kidcomsAPI.getSession(sessionId);
-      setSession(sessionData);
-
-      if (sessionData.status === 'active' || sessionData.status === 'waiting') {
-        const joinData = await kidcomsAPI.joinSession(sessionId);
-        setToken(joinData.token);
-        setRoomUrl(joinData.room_url);
-        setSupervision(joinData.supervision ?? null);
-      }
-
-      const messagesData = await kidcomsAPI.getMessages(sessionId);
-      setMessages(messagesData.items);
-    } catch (err) {
-      console.error('Error loading session:', err);
-      setError('Failed to load session');
-    } finally {
-      setIsLoading(false);
-    }
-  }
+  }, [joinedCall, isCallJoined, isTheaterMode, user?.id]);
 
   async function handleEndCall() {
     try {
@@ -274,7 +263,7 @@ function SessionContent() {
       }
 
       await kidcomsAPI.endSession(sessionId);
-      router.push(familyFileId ? `/family-files/${familyFileId}/kidcoms` : '/kidcoms');
+      router.push(kidSpaceHome);
     } catch (err) {
       console.error('Error ending call:', err);
     }
@@ -307,11 +296,13 @@ function SessionContent() {
 
     try {
       setIsSendingMessage(true);
+      setSendError(null);
       const message = await kidcomsAPI.sendMessage(sessionId, newMessage.trim());
       setMessages((prev) => [...prev, message]);
       setNewMessage('');
     } catch (err) {
       console.error('Error sending message:', err);
+      setSendError("We couldn't send your message. Try again.");
     } finally {
       setIsSendingMessage(false);
     }
@@ -320,9 +311,9 @@ function SessionContent() {
   if (isLoading) {
     return (
       <div className="flex items-center justify-center min-h-screen bg-gray-900 surface-dark">
-        <div className="text-center">
-          <Loader2 className="h-12 w-12 animate-spin text-cg-sage mx-auto mb-4" />
-          <p className="text-white">Connecting to call...</p>
+        <div className="text-center" role="status">
+          <Loader2 className="h-12 w-12 animate-spin text-cg-sage mx-auto mb-4" aria-hidden="true" />
+          <p className="text-white">Connecting to your call…</p>
         </div>
       </div>
     );
@@ -331,12 +322,13 @@ function SessionContent() {
   if (error || !session) {
     return (
       <div className="flex items-center justify-center min-h-screen bg-gray-900 surface-dark">
-        <div className="text-center">
-          <AlertCircle className="h-12 w-12 text-red-500 mx-auto mb-4" />
-          <p className="text-white mb-4">{error || 'Session not found'}</p>
+        <div className="text-center px-4" role="alert">
+          <AlertCircle className="h-12 w-12 text-red-400 mx-auto mb-4" aria-hidden="true" />
+          <p className="text-white mb-4">{error || "We couldn't find this call."}</p>
           <button
-            onClick={() => router.push(familyFileId ? `/family-files/${familyFileId}/kidcoms` : '/kidcoms')}
-            className="px-4 py-2 bg-cg-sage text-white rounded-lg hover:bg-cg-sage-light"
+            type="button"
+            onClick={() => router.push(kidSpaceHome)}
+            className="min-h-11 px-4 py-2 bg-cg-sage text-white rounded-lg hover:bg-cg-sage-dark"
           >
             Back to KidSpace
           </button>
@@ -364,22 +356,24 @@ function SessionContent() {
           onAcknowledge={sv.acknowledge}
         />
         {/* Header - hidden on mobile during call */}
-        <header className="bg-gray-800/50 px-4 py-2 flex items-center justify-between md:flex hidden">
+        <header className="bg-gray-800 px-4 py-2 flex items-center justify-between md:flex hidden">
           <div className="flex items-center space-x-3">
-            <button aria-label="Back"
-              onClick={() => router.push(familyFileId ? `/family-files/${familyFileId}/kidcoms` : '/kidcoms')}
-              className="p-1.5 text-gray-400 hover:text-white hover:bg-gray-700 rounded-lg"
+            <button
+              type="button"
+              aria-label="Back to KidSpace"
+              onClick={() => router.push(kidSpaceHome)}
+              className="h-11 w-11 inline-flex items-center justify-center text-gray-300 hover:text-white hover:bg-gray-700 rounded-lg"
             >
-              <ChevronLeft className="h-5 w-5" />
+              <ChevronLeft className="h-5 w-5" aria-hidden="true" />
             </button>
             <div>
-              <h1 className="text-white font-medium text-sm">{session.title || 'Video Call'}</h1>
-              <p className="text-xs text-gray-400">
-                {isCallJoined ? 'Connected' : isJoiningCall ? 'Connecting...' : session.status}
+              <h1 className="text-white font-medium text-sm">{session.title || 'Video call'}</h1>
+              <p className="text-sm text-gray-300 capitalize" role="status">
+                {isCallJoined ? 'Connected' : isJoiningCall ? 'Connecting…' : session.status}
               </p>
             </div>
           </div>
-          <span className={`px-2 py-1 rounded text-xs ${isCallJoined ? 'bg-green-500/20 text-green-400' : 'bg-yellow-500/20 text-yellow-400'
+          <span className={`px-2 py-1 rounded text-sm ${isCallJoined ? 'bg-green-500/20 text-green-300' : 'bg-yellow-500/20 text-yellow-300'
             }`}>
             {participantList.length} in call
           </span>
@@ -389,9 +383,9 @@ function SessionContent() {
         <div className="flex-1 relative">
           {!isCallJoined ? (
             <div className="h-full bg-gray-800 flex items-center justify-center">
-              <div className="text-center">
-                <Loader2 className="h-12 w-12 animate-spin text-cg-sage mx-auto mb-4" />
-                <p className="text-gray-400">{isJoiningCall ? 'Joining call...' : 'Connecting...'}</p>
+              <div className="text-center" role="status">
+                <Loader2 className="h-12 w-12 animate-spin text-cg-sage mx-auto mb-4" aria-hidden="true" />
+                <p className="text-gray-300">{isJoiningCall ? 'Joining the call…' : 'Connecting…'}</p>
               </div>
             </div>
           ) : (
@@ -403,8 +397,8 @@ function SessionContent() {
                 ) : (
                   <div className="h-full bg-gray-800 flex items-center justify-center">
                     <div className="text-center">
-                      <Users className="h-16 w-16 text-gray-600 mx-auto mb-4" />
-                      <p className="text-gray-400">Waiting for others to join...</p>
+                      <Users className="h-16 w-16 text-gray-500 mx-auto mb-4" aria-hidden="true" />
+                      <p className="text-gray-300">Waiting for others to join…</p>
                     </div>
                   </div>
                 )}
@@ -418,11 +412,13 @@ function SessionContent() {
 
                 {/* Mobile header overlay */}
                 <div className="absolute top-4 left-4 z-10">
-                  <button aria-label="Back"
-                    onClick={() => router.push(familyFileId ? `/family-files/${familyFileId}/kidcoms` : '/kidcoms')}
-                    className="p-2 bg-black/40 backdrop-blur-sm text-white rounded-full"
+                  <button
+                    type="button"
+                    aria-label="Back to KidSpace"
+                    onClick={() => router.push(kidSpaceHome)}
+                    className="h-11 w-11 inline-flex items-center justify-center bg-black/60 text-white rounded-full"
                   >
-                    <ChevronLeft className="h-5 w-5" />
+                    <ChevronLeft className="h-5 w-5" aria-hidden="true" />
                   </button>
                 </div>
               </div>
@@ -444,10 +440,13 @@ function SessionContent() {
         </div>
 
         {/* Controls Bar */}
-        <div className="bg-gray-800/90 md:bg-gray-800 px-4 py-3 md:py-3 absolute md:relative bottom-0 left-0 right-0 backdrop-blur-sm md:backdrop-blur-none safe-area-bottom">
+        <div className="bg-gray-800 px-4 py-3 md:py-3 absolute md:relative bottom-0 left-0 right-0 safe-area-bottom">
           <div className="flex items-center justify-center space-x-4 md:space-x-3">
             {/* Audio Toggle */}
-            <button aria-label="Toggle microphone"
+            <button
+              type="button"
+              aria-label={isAudioOn ? 'Mute microphone' : 'Unmute microphone'}
+              aria-pressed={!isAudioOn}
               onClick={toggleAudio}
               disabled={!isCallJoined}
               className={`p-4 md:p-3 rounded-full transition-colors ${isAudioOn
@@ -455,11 +454,14 @@ function SessionContent() {
                   : 'bg-red-600 hover:bg-red-700 text-white'
                 } ${!isCallJoined ? 'opacity-50 cursor-not-allowed' : ''}`}
             >
-              {isAudioOn ? <Mic className="h-6 w-6 md:h-5 md:w-5" /> : <MicOff className="h-6 w-6 md:h-5 md:w-5" />}
+              {isAudioOn ? <Mic className="h-6 w-6 md:h-5 md:w-5" aria-hidden="true" /> : <MicOff className="h-6 w-6 md:h-5 md:w-5" aria-hidden="true" />}
             </button>
 
             {/* Video Toggle */}
-            <button aria-label="Toggle camera"
+            <button
+              type="button"
+              aria-label={isVideoOn ? 'Turn camera off' : 'Turn camera on'}
+              aria-pressed={!isVideoOn}
               onClick={toggleVideo}
               disabled={!isCallJoined}
               className={`p-4 md:p-3 rounded-full transition-colors ${isVideoOn
@@ -467,56 +469,68 @@ function SessionContent() {
                   : 'bg-red-600 hover:bg-red-700 text-white'
                 } ${!isCallJoined ? 'opacity-50 cursor-not-allowed' : ''}`}
             >
-              {isVideoOn ? <Video className="h-6 w-6 md:h-5 md:w-5" /> : <VideoOff className="h-6 w-6 md:h-5 md:w-5" />}
+              {isVideoOn ? <Video className="h-6 w-6 md:h-5 md:w-5" aria-hidden="true" /> : <VideoOff className="h-6 w-6 md:h-5 md:w-5" aria-hidden="true" />}
             </button>
 
             {/* End Call */}
-            <button aria-label="End call"
+            <button
+              type="button"
+              aria-label="End call"
               onClick={handleEndCall}
               className="p-4 md:p-3 rounded-full bg-red-600 hover:bg-red-700 text-white"
             >
-              <PhoneOff className="h-6 w-6 md:h-5 md:w-5" />
+              <PhoneOff className="h-6 w-6 md:h-5 md:w-5" aria-hidden="true" />
             </button>
 
             {/* Divider - hidden on mobile */}
             <div className="hidden md:block w-px h-8 bg-gray-700" />
 
             {/* Chat Toggle - hidden on mobile */}
-            <button aria-label="Open chat"
+            <button
+              type="button"
+              aria-label={activePanel === 'chat' ? 'Close chat' : 'Open chat'}
+              aria-pressed={activePanel === 'chat'}
               onClick={() => setActivePanel(activePanel === 'chat' ? null : 'chat')}
               className={`hidden md:flex p-3 rounded-full transition-colors ${activePanel === 'chat'
                   ? 'bg-cg-sage text-white'
                   : 'bg-gray-700 hover:bg-gray-600 text-gray-300'
                 }`}
             >
-              <MessageCircle className="h-5 w-5" />
+              <MessageCircle className="h-5 w-5" aria-hidden="true" />
             </button>
 
             {/* Participants Toggle - hidden on mobile */}
             <button
+              type="button"
+              aria-label={activePanel === 'participants' ? 'Hide people in this call' : 'Show people in this call'}
+              aria-pressed={activePanel === 'participants'}
               onClick={() => setActivePanel(activePanel === 'participants' ? null : 'participants')}
               className={`hidden md:flex p-3 rounded-full transition-colors ${activePanel === 'participants'
                   ? 'bg-cg-sage text-white'
                   : 'bg-gray-700 hover:bg-gray-600 text-gray-300'
                 }`}
             >
-              <Users className="h-5 w-5" />
+              <Users className="h-5 w-5" aria-hidden="true" />
             </button>
 
             {/* Theater Mode - visible on all devices */}
-            <button aria-label="Theater mode"
+            <button
+              type="button"
+              aria-label="Open theater mode"
               onClick={() => setIsTheaterMode(true)}
               disabled={!isCallJoined}
               className={`p-4 md:p-3 rounded-full transition-colors ${!isCallJoined
                   ? 'bg-gray-700 text-gray-500 opacity-50 cursor-not-allowed'
                   : 'bg-gray-700 hover:bg-cg-sage text-gray-300 hover:text-white'
                 }`}
-              title="Theater Mode"
+              title="Theater mode"
             >
-              <Film className="h-6 w-6 md:h-5 md:w-5" />
+              <Film className="h-6 w-6 md:h-5 md:w-5" aria-hidden="true" />
             </button>
 
-            <button aria-label="Arcade mode"
+            <button
+              type="button"
+              aria-label="Open arcade"
               onClick={() => setIsArcadeMode(true)}
               disabled={!isCallJoined}
               className={`hidden md:flex p-3 rounded-full transition-colors ${!isCallJoined
@@ -525,9 +539,11 @@ function SessionContent() {
                 }`}
               title="Arcade (Mini & Mega)"
             >
-              <Gamepad2 className="h-5 w-5" />
+              <Gamepad2 className="h-5 w-5" aria-hidden="true" />
             </button>
-            <button aria-label="Whiteboard"
+            <button
+              type="button"
+              aria-label="Open whiteboard"
               onClick={() => setIsWhiteboardMode(true)}
               disabled={!isCallJoined}
               className={`hidden md:flex p-3 rounded-full transition-colors ${!isCallJoined
@@ -536,7 +552,7 @@ function SessionContent() {
                 }`}
               title="Whiteboard"
             >
-              <PenTool className="h-5 w-5" />
+              <PenTool className="h-5 w-5" aria-hidden="true" />
             </button>
           </div>
         </div>
@@ -546,7 +562,9 @@ function SessionContent() {
       {activePanel && (
         <div className="w-80 bg-gray-800 border-l border-gray-700 flex flex-col">
           <div className="p-4 border-b border-gray-700">
-            <h3 className="text-white font-semibold capitalize">{activePanel}</h3>
+            <h3 className="text-white font-semibold">
+              {activePanel === 'chat' ? 'Chat' : 'People in this call'}
+            </h3>
           </div>
 
           <div className="flex-1 overflow-y-auto">
@@ -554,7 +572,7 @@ function SessionContent() {
               <div className="flex flex-col h-full">
                 <div className="flex-1 p-4 space-y-3 overflow-y-auto">
                   {messages.length === 0 ? (
-                    <p className="text-gray-500 text-center text-sm">No messages yet</p>
+                    <p className="text-gray-300 text-center text-sm">No messages yet. Messages sent during this call show up here.</p>
                   ) : (
                     messages.map((msg) => (
                       <div
@@ -564,7 +582,7 @@ function SessionContent() {
                       >
                         <div className="flex items-center justify-between mb-1">
                           <span className="text-sm font-medium text-cg-sage">{msg.sender_name}</span>
-                          <span className="text-xs text-gray-500">
+                          <span className="text-sm text-gray-300">
                             {new Date(msg.sent_at).toLocaleTimeString()}
                           </span>
                         </div>
@@ -575,21 +593,28 @@ function SessionContent() {
                 </div>
 
                 <div className="p-4 border-t border-gray-700">
+                  {sendError && (
+                    <p className="mb-2 text-sm text-red-300" role="alert">{sendError}</p>
+                  )}
                   <div className="flex space-x-2">
+                    <label htmlFor="kidspace-call-message" className="sr-only">Message</label>
                     <input
+                      id="kidspace-call-message"
                       type="text"
                       value={newMessage}
                       onChange={(e) => setNewMessage(e.target.value)}
-                      onKeyPress={(e) => e.key === 'Enter' && handleSendMessage()}
-                      placeholder="Type a message..."
-                      className="flex-1 bg-gray-700 text-white rounded-lg px-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-cg-sage"
+                      onKeyDown={(e) => e.key === 'Enter' && handleSendMessage()}
+                      placeholder="Type a message"
+                      className="flex-1 h-11 bg-gray-700 text-white placeholder:text-gray-300 rounded-lg px-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-cg-sage"
                     />
-                    <button aria-label="Send message"
+                    <button
+                      type="button"
+                      aria-label="Send message"
                       onClick={handleSendMessage}
                       disabled={isSendingMessage || !newMessage.trim()}
-                      className="p-2 bg-cg-sage hover:bg-cg-sage-light text-white rounded-lg disabled:opacity-50"
+                      className="h-11 w-11 inline-flex items-center justify-center bg-cg-sage hover:bg-cg-sage-dark text-white rounded-lg disabled:opacity-50"
                     >
-                      <Send className="h-5 w-5" />
+                      <Send className="h-5 w-5" aria-hidden="true" />
                     </button>
                   </div>
                 </div>
@@ -603,17 +628,20 @@ function SessionContent() {
                     key={participant.id || index}
                     className="flex items-center space-x-3 p-3 bg-gray-700 rounded-lg"
                   >
-                    <div className="w-10 h-10 rounded-full bg-cg-sage flex items-center justify-center text-white font-semibold">
+                    <div className="w-10 h-10 rounded-full bg-cg-sage flex items-center justify-center text-white font-semibold" aria-hidden="true">
                       {participant.name[0]}
                     </div>
                     <div className="flex-1">
                       <p className="text-white font-medium">{participant.name}</p>
-                      <p className="text-xs text-gray-400 capitalize">
+                      <p className="text-sm text-gray-300 capitalize">
                         {participant.participant_type.replace('_', ' ')}
                       </p>
                     </div>
                     {participant.joined_at && (
-                      <span className="w-2 h-2 bg-green-500 rounded-full" />
+                      <span className="flex items-center gap-1.5 text-sm text-green-300">
+                        <span className="w-2 h-2 bg-green-400 rounded-full" aria-hidden="true" />
+                        Joined
+                      </span>
                     )}
                   </div>
                 ))}
@@ -719,8 +747,9 @@ function VideoTile({ participant, isFullScreen, isCompact }: VideoTileProps) {
           </div>
         )}
         {!participant.audioOn && (
-          <div className="absolute bottom-1 right-1 p-1 bg-red-500 rounded-full">
-            <MicOff className="h-3 w-3 text-white" />
+          <div className="absolute bottom-1 right-1 p-1 bg-black/60 rounded-full">
+            <MicOff className="h-3 w-3 text-white" aria-hidden="true" />
+            <span className="sr-only">Microphone off</span>
           </div>
         )}
       </div>
@@ -748,20 +777,22 @@ function VideoTile({ participant, isFullScreen, isCompact }: VideoTileProps) {
         )}
         {/* Name overlay */}
         <div className="absolute bottom-20 left-0 right-0 text-center">
-          <span className="text-white text-lg font-medium bg-black/30 px-4 py-2 rounded-full backdrop-blur-sm">
+          <span className="text-white text-lg font-medium bg-black/60 px-4 py-2 rounded-full">
             {participant.odName}
           </span>
         </div>
         {/* Status indicators */}
         <div className="absolute bottom-20 right-4 flex items-center space-x-2">
           {!participant.audioOn && (
-            <div className="p-2 bg-red-500/80 rounded-full">
-              <MicOff className="h-4 w-4 text-white" />
+            <div className="p-2 bg-black/60 rounded-full">
+              <MicOff className="h-4 w-4 text-white" aria-hidden="true" />
+              <span className="sr-only">Microphone off</span>
             </div>
           )}
           {!participant.videoOn && (
-            <div className="p-2 bg-red-500/80 rounded-full">
-              <VideoOff className="h-4 w-4 text-white" />
+            <div className="p-2 bg-black/60 rounded-full">
+              <VideoOff className="h-4 w-4 text-white" aria-hidden="true" />
+              <span className="sr-only">Camera off</span>
             </div>
           )}
         </div>
@@ -796,8 +827,18 @@ function VideoTile({ participant, isFullScreen, isCompact }: VideoTileProps) {
             {participant.isLocal && ' (You)'}
           </span>
           <div className="flex items-center space-x-2">
-            {!participant.audioOn && <MicOff className="h-4 w-4 text-red-400" />}
-            {!participant.videoOn && <VideoOff className="h-4 w-4 text-red-400" />}
+            {!participant.audioOn && (
+              <>
+                <MicOff className="h-4 w-4 text-white" aria-hidden="true" />
+                <span className="sr-only">Microphone off</span>
+              </>
+            )}
+            {!participant.videoOn && (
+              <>
+                <VideoOff className="h-4 w-4 text-white" aria-hidden="true" />
+                <span className="sr-only">Camera off</span>
+              </>
+            )}
           </div>
         </div>
       </div>
@@ -809,7 +850,10 @@ export default function SessionPage() {
   return (
     <Suspense fallback={
       <div className="flex items-center justify-center min-h-screen bg-gray-900 surface-dark">
-        <Loader2 className="h-12 w-12 animate-spin text-cg-sage" />
+        <div className="text-center" role="status">
+          <Loader2 className="h-12 w-12 animate-spin text-cg-sage mx-auto mb-4" aria-hidden="true" />
+          <p className="text-white">Connecting to your call…</p>
+        </div>
       </div>
     }>
       <SessionContent />

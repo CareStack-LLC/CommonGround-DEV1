@@ -1,18 +1,18 @@
 'use client';
 
-import { useState, useEffect, Suspense } from 'react';
+import { useState, useMemo, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { useAuth } from '@/lib/auth-context';
 import { APIError, getAccessToken } from '@/lib/api';
 import { signInWithGoogle } from '@/lib/supabase';
-import { Loader2, Mail, Lock, User, ArrowRight, Users, CheckCircle } from 'lucide-react';
+import { Loader2, Mail, Lock, User, ArrowRight, Users, CheckCircle, AlertCircle } from 'lucide-react';
 import { trackSignupStarted, trackSignupCompleted, trackBeginCheckout } from '@/lib/analytics';
 
 /* =============================================================================
    REGISTER PAGE
    Design: Organic Minimalist ("The Sanctuary of Truth")
-   Palette: Sage Green (var(--cg-sage)), Slate Blue (#475569), Warm Sand
+   Palette: sage, slate and sand tokens from DESIGN.md
    ============================================================================= */
 
 interface InviteData {
@@ -28,6 +28,33 @@ interface GrantData {
   partner: string;
 }
 
+/** Decode the base64 JSON `invite` query parameter, if present and valid. */
+function parseInvite(invite: string | null): InviteData | null {
+  if (!invite) return null;
+  try {
+    return JSON.parse(atob(invite)) as InviteData;
+  } catch (e) {
+    console.error('Failed to parse invite data:', e);
+    return null;
+  }
+}
+
+/** Turn a failed sign-up into "what happened → what to do" copy. */
+function registerErrorMessage(err: unknown): string {
+  if (err instanceof APIError) {
+    if (err.status === 409 || /already registered/i.test(err.message)) {
+      return 'An account with this email already exists. Sign in instead, or reset your password.';
+    }
+    if (err.status === 400 || err.status === 422) {
+      return "Some of your details weren't accepted. Check your name, email and password, then try again.";
+    }
+    if (err.status === 429) {
+      return 'Too many sign-up attempts. Wait a few minutes, then try again.';
+    }
+  }
+  return "We couldn't create your account. Check your connection and try again.";
+}
+
 function RegisterContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -35,17 +62,32 @@ function RegisterContent() {
   const [step, setStep] = useState(1);
   const [selectedPlan, setSelectedPlan] = useState<string | null>(null);
   const [billingInterval, setBillingInterval] = useState<'month' | 'year'>('month');
-  const [formData, setFormData] = useState({
-    email: '',
-    password: '',
-    confirmPassword: '',
-    first_name: '',
-    last_name: '',
+
+  // Invite and grant code come from the URL, so derive them instead of copying into state.
+  const inviteParam = searchParams.get('invite');
+  const inviteData = useMemo(() => parseInvite(inviteParam), [inviteParam]);
+  const grantCode = searchParams.get('grant_code');
+  const partner = searchParams.get('partner');
+  const grantData = useMemo<GrantData | null>(
+    () => (grantCode ? { code: grantCode.toUpperCase(), partner: partner || '' } : null),
+    [grantCode, partner]
+  );
+
+  // Pre-fill the form from the invite on first render.
+  const [formData, setFormData] = useState(() => {
+    const nameParts = inviteData?.name?.split(' ') || [];
+    return {
+      email: inviteData?.email || '',
+      password: '',
+      confirmPassword: '',
+      first_name: nameParts[0] || '',
+      last_name: nameParts.slice(1).join(' ') || '',
+    };
   });
   const [error, setError] = useState('');
+  const [passwordError, setPasswordError] = useState('');
+  const [confirmError, setConfirmError] = useState('');
   const [isLoading, setIsLoading] = useState(false);
-  const [inviteData, setInviteData] = useState<InviteData | null>(null);
-  const [grantData, setGrantData] = useState<GrantData | null>(null);
   const [oauthLoading, setOauthLoading] = useState<boolean>(false);
 
   const handleGoogleSignIn = async () => {
@@ -56,46 +98,11 @@ function RegisterContent() {
       await signInWithGoogle();
       // Redirect happens automatically via Supabase OAuth
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to sign up with Google');
+      console.error('Google sign-up failed:', err);
+      setError("We couldn't start Google sign-up. Try again, or sign up with your email.");
       setOauthLoading(false);
     }
   };
-
-  // Parse invite and grant code parameters on mount
-  useEffect(() => {
-    // Parse invite parameter
-    const invite = searchParams.get('invite');
-    if (invite) {
-      try {
-        const decoded = JSON.parse(atob(invite));
-        setInviteData(decoded);
-
-        // Pre-fill form with invite data
-        const nameParts = decoded.name?.split(' ') || [];
-        const firstName = nameParts[0] || '';
-        const lastName = nameParts.slice(1).join(' ') || '';
-
-        setFormData((prev) => ({
-          ...prev,
-          email: decoded.email || '',
-          first_name: firstName,
-          last_name: lastName,
-        }));
-      } catch (e) {
-        console.error('Failed to parse invite data:', e);
-      }
-    }
-
-    // Parse grant code parameter (from partner landing page)
-    const grantCode = searchParams.get('grant_code');
-    const partner = searchParams.get('partner');
-    if (grantCode) {
-      setGrantData({
-        code: grantCode.toUpperCase(),
-        partner: partner || ''
-      });
-    }
-  }, [searchParams]);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setFormData({
@@ -109,21 +116,21 @@ function RegisterContent() {
       id: 'web_starter',
       name: 'Web Starter',
       price: { month: 0, year: 0 },
-      features: ['Basic Messaging', 'Case Management', 'Standard Reports'],
+      features: ['Basic messaging', 'Case management', 'Standard reports'],
       priceId: { month: 'price_1TE0bXBJIivbOFX7luV9H7OZ', year: 'price_1TE0bXBJIivbOFX7luV9H7OZ' }
     },
     {
       id: 'plus',
       name: 'Plus',
       price: { month: 17.99, year: 199.99 },
-      features: ['Priority Support', 'Advanced Analytics', 'Unlimited Storage'],
+      features: ['Priority support', 'Advanced analytics', 'Unlimited storage'],
       priceId: { month: 'price_1TE0bXBJIivbOFX70Ysv656Q', year: 'price_1TE0bYBJIivbOFX7atup1qAE' }
     },
     {
       id: 'complete',
       name: 'Complete',
       price: { month: 34.99, year: 349.99 },
-      features: ['All Plus Features', 'Legal Assistance', 'Expert Consultation'],
+      features: ['Everything in Plus', 'Legal assistance', 'Expert consultation'],
       priceId: { month: 'price_1TE0bYBJIivbOFX7VqmtQH23', year: 'price_1TE0bZBJIivbOFX77f2QUPc6' }
     }
   ];
@@ -131,15 +138,17 @@ function RegisterContent() {
   const handleNextStep = (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
+    setPasswordError('');
+    setConfirmError('');
 
-    // Validation for Step 1
-    if (formData.password !== formData.confirmPassword) {
-      setError('Passwords do not match');
+    // Validation for Step 1 — errors sit under the field they belong to
+    if (formData.password.length < 8) {
+      setPasswordError('Use at least 8 characters for your password.');
       return;
     }
 
-    if (formData.password.length < 8) {
-      setError('Password must be at least 8 characters long');
+    if (formData.password !== formData.confirmPassword) {
+      setConfirmError("These passwords don't match. Type the same password in both fields.");
       return;
     }
 
@@ -149,7 +158,7 @@ function RegisterContent() {
 
   const handleSubmit = async () => {
     if (!selectedPlan) {
-      setError('Please select a subscription plan');
+      setError('Choose a plan to continue.');
       return;
     }
 
@@ -174,7 +183,7 @@ function RegisterContent() {
 
       // If a checkout URL is returned, redirect to Stripe
       if (response && response.checkout_url) {
-        window.location.href = response.checkout_url;
+        window.location.assign(response.checkout_url);
         return; // Don't proceed to dashboard yet
       }
 
@@ -239,11 +248,7 @@ function RegisterContent() {
           : null;
       router.push(safeRedirect || '/dashboard');
     } catch (err) {
-      if (err instanceof APIError) {
-        setError(err.message);
-      } else {
-        setError('An unexpected error occurred. Please try again.');
-      }
+      setError(registerErrorMessage(err));
     } finally {
       setIsLoading(false);
     }
@@ -251,22 +256,18 @@ function RegisterContent() {
 
   return (
     <div className="min-h-screen flex flex-col bg-cg-sand">
-      {/* On-brand botanical background */}
-      <div className="absolute inset-0 overflow-hidden pointer-events-none">
+      {/* On-brand botanical background, kept faint so text stays readable */}
+      <div className="absolute inset-0 overflow-hidden pointer-events-none" aria-hidden="true">
         <div
           className="absolute inset-0 bg-cover bg-center opacity-[0.08] sm:opacity-[0.12]"
           style={{ backgroundImage: "url('/images/auth-bg.png')" }}
-        />
-        <div
-          className="absolute inset-0"
-          style={{ background: 'radial-gradient(ellipse at center, rgba(244,248,247,0.95) 0%, rgba(244,248,247,0.6) 50%, rgba(244,248,247,0.3) 100%)' }}
         />
       </div>
 
       {/* Header */}
       <header className="relative z-10 p-6 flex justify-center sm:justify-start">
         <Link href="/" className="inline-flex items-center gap-2 text-foreground hover:text-cg-sage transition-colors">
-          <svg className="w-[52px] h-[52px] sm:w-[40px] sm:h-[40px]" viewBox="0 0 512 512" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <svg className="w-[52px] h-[52px] sm:w-[40px] sm:h-[40px]" viewBox="0 0 512 512" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
             <defs>
               <linearGradient id="reg-bg" x1="0" y1="0" x2="1" y2="1">
                 <stop offset="0%" stopColor="var(--cg-slate-subtle)" />
@@ -302,42 +303,51 @@ function RegisterContent() {
           {/* Invitation Banner */}
           {inviteData && (
             <div className="mb-6 p-4 bg-cg-sage-subtle border border-cg-sage/20 rounded-2xl flex items-start gap-3">
-              <div className="w-10 h-10 rounded-xl bg-cg-sage/20 flex items-center justify-center flex-shrink-0">
-                <Users className="h-5 w-5 text-cg-sage" />
-              </div>
+              <Users className="h-5 w-5 text-cg-sage flex-shrink-0 mt-0.5" aria-hidden="true" />
               <div>
-                <h3 className="font-medium text-foreground">You've Been Invited</h3>
+                <h3 className="font-medium text-foreground">You&apos;ve been invited</h3>
                 <p className="text-sm text-muted-foreground mt-1">
-                  Join as <span className="font-medium text-cg-sage">{inviteData.role}</span> in a co-parenting case
+                  Join this case as <span className="font-medium text-foreground">{inviteData.role}</span>
                 </p>
               </div>
             </div>
           )}
 
           {/* Step Indicator */}
-          <div className="flex justify-center mb-8 gap-2">
+          <div className="flex justify-center mb-8 gap-2" role="img" aria-label={`Step ${step} of 2`}>
             <div className={`h-1.5 w-12 rounded-full transition-all ${step >= 1 ? 'bg-cg-sage' : 'bg-border'}`} />
             <div className={`h-1.5 w-12 rounded-full transition-all ${step >= 2 ? 'bg-cg-sage' : 'bg-border'}`} />
           </div>
 
           {/* Registration Card */}
-          <div className="bg-card rounded-3xl shadow-lg border border-border/50 p-8 sm:p-10">
+          <div className="bg-card rounded-2xl border border-border p-8 sm:p-10">
             {step === 1 ? (
               <>
                 {/* Header */}
                 <div className="text-center mb-8">
                   <h1 className="font-serif text-2xl sm:text-3xl font-bold text-foreground mb-2">
-                    Create Your Account
+                    Create your account
                   </h1>
                   <p className="text-muted-foreground">
-                    {inviteData ? 'Complete your registration to get started' : 'Join thousands of families finding common ground'}
+                    {inviteData ? 'Finish signing up to join your case.' : 'Set up the schedule, messages and expenses for your family.'}
                   </p>
                 </div>
 
                 {/* Error Message */}
                 {error && (
-                  <div role="alert" className="mb-6 p-4 bg-cg-error-subtle border border-cg-error/20 rounded-xl">
-                    <p className="text-sm text-cg-error font-medium">{error}</p>
+                  <div role="alert" className="mb-6 p-4 bg-cg-error-subtle border border-cg-error/30 rounded-xl flex items-start gap-3">
+                    <AlertCircle className="h-5 w-5 text-cg-error flex-shrink-0 mt-0.5" aria-hidden="true" />
+                    <p className="text-sm text-cg-error-dark font-medium">
+                      {error}
+                      {error.startsWith('An account with this email') && (
+                        <>
+                          {' '}
+                          <Link href="/login" className="underline">Sign in</Link>
+                          {' · '}
+                          <Link href="/forgot-password" className="underline">Reset password</Link>
+                        </>
+                      )}
+                    </p>
                   </div>
                 )}
 
@@ -347,13 +357,14 @@ function RegisterContent() {
                   <div className="grid grid-cols-2 gap-4">
                     <div className="space-y-2">
                       <label htmlFor="first_name" className="block text-sm font-medium text-foreground">
-                        First Name
+                        First name
                       </label>
                       <div className="relative">
                         <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-                          <User className="h-5 w-5 text-muted-foreground" />
+                          <User className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
                         </div>
                         <input
+                          autoComplete="given-name"
                           id="first_name"
                           name="first_name"
                           type="text"
@@ -361,16 +372,17 @@ function RegisterContent() {
                           onChange={handleChange}
                           placeholder="John"
                           required
-                          className="w-full pl-12 pr-4 py-3 rounded-xl border border-border bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-cg-sage focus:border-transparent transition-all"
+                          className="w-full min-h-[44px] pl-12 pr-4 py-3 rounded-xl border border-border bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-cg-sage focus:border-transparent transition-colors"
                         />
                       </div>
                     </div>
 
                     <div className="space-y-2">
                       <label htmlFor="last_name" className="block text-sm font-medium text-foreground">
-                        Last Name
+                        Last name
                       </label>
                       <input
+                        autoComplete="family-name"
                         id="last_name"
                         name="last_name"
                         type="text"
@@ -378,7 +390,7 @@ function RegisterContent() {
                         onChange={handleChange}
                         placeholder="Doe"
                         required
-                        className="w-full px-4 py-3 rounded-xl border border-border bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-cg-sage focus:border-transparent transition-all"
+                        className="w-full min-h-[44px] px-4 py-3 rounded-xl border border-border bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-cg-sage focus:border-transparent transition-colors"
                       />
                     </div>
                   </div>
@@ -390,7 +402,7 @@ function RegisterContent() {
                     </label>
                     <div className="relative">
                       <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-                        <Mail className="h-5 w-5 text-muted-foreground" />
+                        <Mail className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
                       </div>
                       <input autoComplete="email"
                         id="email"
@@ -401,13 +413,13 @@ function RegisterContent() {
                         placeholder="you@email.com"
                         required
                         disabled={!!inviteData?.email}
-                        className="w-full pl-12 pr-4 py-3 rounded-xl border border-border bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-cg-sage focus:border-transparent transition-all disabled:opacity-50 disabled:bg-muted"
+                        className="w-full min-h-[44px] pl-12 pr-4 py-3 rounded-xl border border-border bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-cg-sage focus:border-transparent transition-colors disabled:opacity-50 disabled:bg-muted"
                       />
                     </div>
                     {inviteData?.email && (
-                      <p className="text-xs text-muted-foreground flex items-center gap-1">
-                        <CheckCircle className="h-3 w-3 text-cg-success" />
-                        Pre-filled from your invitation
+                      <p className="text-sm text-muted-foreground flex items-center gap-1">
+                        <CheckCircle className="h-4 w-4 text-cg-sage" aria-hidden="true" />
+                        Filled in from your invitation
                       </p>
                     )}
                   </div>
@@ -419,7 +431,7 @@ function RegisterContent() {
                     </label>
                     <div className="relative">
                       <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-                        <Lock className="h-5 w-5 text-muted-foreground" />
+                        <Lock className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
                       </div>
                       <input autoComplete="new-password"
                         id="password"
@@ -429,20 +441,28 @@ function RegisterContent() {
                         onChange={handleChange}
                         placeholder="••••••••"
                         required
-                        className="w-full pl-12 pr-4 py-3 rounded-xl border border-border bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-cg-sage focus:border-transparent transition-all"
+                        aria-invalid={passwordError ? true : undefined}
+                        aria-describedby={passwordError ? 'password-hint password-error' : 'password-hint'}
+                        className="w-full min-h-[44px] pl-12 pr-4 py-3 rounded-xl border border-border bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-cg-sage focus:border-transparent transition-colors"
                       />
                     </div>
-                    <p className="text-xs text-muted-foreground">Must be at least 8 characters</p>
+                    <p id="password-hint" className="text-sm text-muted-foreground">At least 8 characters</p>
+                    {passwordError && (
+                      <p id="password-error" role="alert" className="text-sm text-cg-error-dark flex items-start gap-1.5">
+                        <AlertCircle className="h-4 w-4 flex-shrink-0 mt-0.5" aria-hidden="true" />
+                        {passwordError}
+                      </p>
+                    )}
                   </div>
 
                   {/* Confirm Password Field */}
                   <div className="space-y-2">
                     <label htmlFor="confirmPassword" className="block text-sm font-medium text-foreground">
-                      Confirm Password
+                      Confirm password
                     </label>
                     <div className="relative">
                       <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-                        <Lock className="h-5 w-5 text-muted-foreground" />
+                        <Lock className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
                       </div>
                       <input autoComplete="new-password"
                         id="confirmPassword"
@@ -452,13 +472,21 @@ function RegisterContent() {
                         onChange={handleChange}
                         placeholder="••••••••"
                         required
-                        className="w-full pl-12 pr-4 py-3 rounded-xl border border-border bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-cg-sage focus:border-transparent transition-all"
+                        aria-invalid={confirmError ? true : undefined}
+                        aria-describedby={confirmError ? 'confirm-error' : undefined}
+                        className="w-full min-h-[44px] pl-12 pr-4 py-3 rounded-xl border border-border bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-cg-sage focus:border-transparent transition-colors"
                       />
                     </div>
+                    {confirmError && (
+                      <p id="confirm-error" role="alert" className="text-sm text-cg-error-dark flex items-start gap-1.5">
+                        <AlertCircle className="h-4 w-4 flex-shrink-0 mt-0.5" aria-hidden="true" />
+                        {confirmError}
+                      </p>
+                    )}
                   </div>
 
                   {/* Terms Agreement */}
-                  <p className="text-xs text-muted-foreground text-center">
+                  <p className="text-sm text-muted-foreground text-center">
                     By creating an account, you agree to our{' '}
                     <Link href="/legal/terms" className="text-cg-sage hover:underline">
                       Terms of Service
@@ -474,10 +502,10 @@ function RegisterContent() {
                   {/* Submit Button */}
                   <button
                     type="submit"
-                    className="w-full py-3.5 px-6 rounded-xl bg-cg-sage hover:bg-cg-sage-dark text-white font-medium transition-all flex items-center justify-center gap-2 shadow-sm hover:shadow-md"
+                    className="w-full min-h-[44px] py-3.5 px-6 rounded-xl bg-cg-sage hover:bg-cg-sage-dark text-white font-medium transition-colors flex items-center justify-center gap-2"
                   >
-                    <span>Next: Select Subscription</span>
-                    <ArrowRight className="h-5 w-5" />
+                    <span>Continue to plans</span>
+                    <ArrowRight className="h-5 w-5" aria-hidden="true" />
                   </button>
                 </form>
 
@@ -499,12 +527,13 @@ function RegisterContent() {
                     type="button"
                     onClick={handleGoogleSignIn}
                     disabled={oauthLoading}
-                    className="flex items-center justify-center gap-2 py-3 px-4 rounded-xl border border-border bg-background hover:bg-muted transition-all disabled:opacity-50"
+                    className="flex items-center justify-center gap-2 min-h-[44px] py-3 px-4 rounded-xl border border-border bg-background hover:bg-muted transition-colors disabled:opacity-50"
                   >
                     {oauthLoading ? (
-                      <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
+                      <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" aria-hidden="true" />
                     ) : (
-                      <svg className="h-5 w-5" viewBox="0 0 24 24">
+                      // Google's logo colours are required by its brand rules, so they stay as hex.
+                      <svg className="h-5 w-5" viewBox="0 0 24 24" aria-hidden="true">
                         <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
                         <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" />
                         <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" />
@@ -520,10 +549,10 @@ function RegisterContent() {
                 {/* Step 2: Subscription Selection */}
                 <div className="text-center mb-8">
                   <h1 className="font-serif text-2xl sm:text-3xl font-bold text-foreground mb-2">
-                    Choose Your Plan
+                    Choose your plan
                   </h1>
                   <p className="text-muted-foreground">
-                    Select the tools that best support your co-parenting needs
+                    Pick the plan that fits your family.
                   </p>
                 </div>
 
@@ -536,19 +565,30 @@ function RegisterContent() {
                     aria-checked={billingInterval === 'year'}
                     aria-label="Bill yearly (save 15%)"
                     onClick={() => setBillingInterval(prev => prev === 'month' ? 'year' : 'month')}
-                    className="relative w-12 h-6 rounded-full bg-cg-sage/20 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-cg-sage focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+                    className="relative w-12 h-6 rounded-full bg-cg-sage/20 transition-colors before:absolute before:-inset-2.5 before:content-[''] focus:outline-none focus-visible:ring-2 focus-visible:ring-cg-sage focus-visible:ring-offset-2 focus-visible:ring-offset-background"
                   >
                     <div className={`absolute top-1 left-1 w-4 h-4 rounded-full bg-cg-sage transition-transform ${billingInterval === 'year' ? 'translate-x-6' : ''}`} />
                   </button>
                   <span className={`text-sm font-medium ${billingInterval === 'year' ? 'text-foreground' : 'text-muted-foreground'}`}>
-                    Yearly <span className="text-cg-sage text-[10px] bg-cg-sage-subtle px-1.5 py-0.5 rounded-full ml-1">Save 15%</span>
+                    Yearly <span className="text-cg-sage-dark text-xs bg-cg-sage-subtle px-1.5 py-0.5 rounded-full ml-1">Save 15%</span>
                   </span>
                 </div>
 
                 {/* Error Message */}
                 {error && (
-                  <div role="alert" className="mb-6 p-4 bg-cg-error-subtle border border-cg-error/20 rounded-xl">
-                    <p className="text-sm text-cg-error font-medium">{error}</p>
+                  <div role="alert" className="mb-6 p-4 bg-cg-error-subtle border border-cg-error/30 rounded-xl flex items-start gap-3">
+                    <AlertCircle className="h-5 w-5 text-cg-error flex-shrink-0 mt-0.5" aria-hidden="true" />
+                    <p className="text-sm text-cg-error-dark font-medium">
+                      {error}
+                      {error.startsWith('An account with this email') && (
+                        <>
+                          {' '}
+                          <Link href="/login" className="underline">Sign in</Link>
+                          {' · '}
+                          <Link href="/forgot-password" className="underline">Reset password</Link>
+                        </>
+                      )}
+                    </p>
                   </div>
                 )}
 
@@ -564,7 +604,7 @@ function RegisterContent() {
                       return (
                         <label
                           key={plan.id}
-                          className={`relative block cursor-pointer group rounded-3xl border-2 p-6 transition-all duration-300 hover:shadow-xl has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-cg-sage has-[:focus-visible]:ring-offset-2 has-[:focus-visible]:ring-offset-background ${isSelected
+                          className={`relative block cursor-pointer group rounded-2xl border-2 p-6 transition-colors duration-200 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-cg-sage has-[:focus-visible]:ring-offset-2 has-[:focus-visible]:ring-offset-background ${isSelected
                             ? 'border-cg-sage bg-cg-sage-subtle ring-1 ring-cg-sage'
                             : 'border-border bg-background hover:border-cg-sage/50'
                             }`}
@@ -609,26 +649,27 @@ function RegisterContent() {
                 {/* Actions */}
                 <div className="flex flex-col sm:flex-row gap-4">
                   <button
+                    type="button"
                     onClick={() => setStep(1)}
-                    className="flex-1 py-3.5 px-6 rounded-xl border border-border text-muted-foreground hover:bg-muted font-medium transition-all text-center"
+                    className="flex-1 min-h-[44px] py-3.5 px-6 rounded-xl border border-border text-foreground hover:bg-muted font-medium transition-colors text-center"
                   >
-                    Back to Personal Info
+                    Back to your details
                   </button>
                   <button
                     type="button"
                     onClick={handleSubmit}
                     disabled={isLoading || !selectedPlan}
-                    className="flex-[2] py-3.5 px-6 rounded-xl bg-cg-sage hover:bg-cg-sage-dark text-white font-medium transition-all disabled:opacity-50 flex items-center justify-center gap-2 shadow-sm hover:shadow-md"
+                    className="flex-[2] min-h-[44px] py-3.5 px-6 rounded-xl bg-cg-sage hover:bg-cg-sage-dark text-white font-medium transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
                   >
                     {isLoading ? (
                       <>
-                        <Loader2 className="h-5 w-5 animate-spin" />
-                        <span>Creating account...</span>
+                        <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
+                        <span>Creating your account…</span>
                       </>
                     ) : (
                       <>
-                        <span>Complete Registration</span>
-                        <ArrowRight className="h-5 w-5" />
+                        <span>Create account</span>
+                        <ArrowRight className="h-5 w-5" aria-hidden="true" />
                       </>
                     )}
                   </button>
@@ -650,9 +691,9 @@ function RegisterContent() {
 
                 <Link
                   href="/login"
-                  className="block w-full py-3.5 px-6 rounded-xl border-2 border-cg-sage text-cg-sage hover:bg-cg-sage-subtle font-medium transition-all text-center"
+                  className="block w-full min-h-[44px] py-3.5 px-6 rounded-xl border-2 border-cg-sage text-cg-sage hover:bg-cg-sage-subtle font-medium transition-colors text-center"
                 >
-                  Sign In
+                  Sign in
                 </Link>
               </>
             )}
@@ -660,9 +701,9 @@ function RegisterContent() {
 
           {/* Features */}
           <div className="mt-8 grid grid-cols-3 gap-4 text-center">
-            <div className="p-4 rounded-2xl bg-card/50 border border-border/50">
+            <div className="p-4 rounded-2xl bg-card border border-border">
               <div className="w-10 h-10 mx-auto mb-2 rounded-xl bg-cg-sage-subtle flex items-center justify-center">
-                <svg className="h-5 w-5 text-cg-sage" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <svg className="h-5 w-5 text-cg-sage" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
                   <path
                     strokeLinecap="round"
                     strokeLinejoin="round"
@@ -671,12 +712,12 @@ function RegisterContent() {
                   />
                 </svg>
               </div>
-              <p className="text-xs font-medium text-foreground">AI-Powered Messaging</p>
+              <p className="text-sm font-medium text-foreground">ARIA messaging</p>
             </div>
 
-            <div className="p-4 rounded-2xl bg-card/50 border border-border/50">
+            <div className="p-4 rounded-2xl bg-card border border-border">
               <div className="w-10 h-10 mx-auto mb-2 rounded-xl bg-cg-sage-subtle flex items-center justify-center">
-                <svg className="h-5 w-5 text-cg-sage" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <svg className="h-5 w-5 text-cg-sage" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
                   <path
                     strokeLinecap="round"
                     strokeLinejoin="round"
@@ -685,12 +726,12 @@ function RegisterContent() {
                   />
                 </svg>
               </div>
-              <p className="text-xs font-medium text-foreground">Smart Scheduling</p>
+              <p className="text-sm font-medium text-foreground">Schedule</p>
             </div>
 
-            <div className="p-4 rounded-2xl bg-card/50 border border-border/50">
+            <div className="p-4 rounded-2xl bg-card border border-border">
               <div className="w-10 h-10 mx-auto mb-2 rounded-xl bg-cg-sage-subtle flex items-center justify-center">
-                <svg className="h-5 w-5 text-cg-sage" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <svg className="h-5 w-5 text-cg-sage" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
                   <path
                     strokeLinecap="round"
                     strokeLinejoin="round"
@@ -699,7 +740,7 @@ function RegisterContent() {
                   />
                 </svg>
               </div>
-              <p className="text-xs font-medium text-foreground">Court-Ready</p>
+              <p className="text-sm font-medium text-foreground">Court-ready</p>
             </div>
           </div>
         </div>
@@ -729,8 +770,8 @@ export default function RegisterPage() {
       fallback={
         <div className="min-h-screen flex items-center justify-center bg-cg-sand">
           <div className="text-center">
-            <Loader2 className="h-10 w-10 animate-spin text-cg-sage mx-auto" />
-            <p className="mt-4 text-muted-foreground">Loading...</p>
+            <Loader2 className="h-10 w-10 animate-spin text-cg-sage mx-auto" aria-hidden="true" />
+            <p className="mt-4 text-muted-foreground" role="status">Loading sign-up…</p>
           </div>
         </div>
       }

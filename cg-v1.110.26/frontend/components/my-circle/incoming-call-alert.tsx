@@ -1,7 +1,13 @@
 'use client';
 
-import { useState } from 'react';
-import { Video, Phone, X, Loader2 } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Video, Phone, Loader2 } from 'lucide-react';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import { IncomingCall, myCircleAPI, circleCallsAPI } from '@/lib/api';
 import { isConsentRequiredError } from '@/lib/circle-consent-api';
 
@@ -29,6 +35,13 @@ export default function IncomingCallAlert({
 }: IncomingCallAlertProps) {
   const [isAccepting, setIsAccepting] = useState(false);
   const [isRejecting, setIsRejecting] = useState(false);
+  const [now, setNow] = useState(() => Date.now());
+
+  // Keep the "calling for" counter current while the alert is open
+  useEffect(() => {
+    const interval = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(interval);
+  }, []);
 
   async function handleAccept() {
     setIsAccepting(true);
@@ -88,42 +101,39 @@ export default function IncomingCallAlert({
 
   // Calculate time since ringing
   const ringingSince = call.started_ringing_at
-    ? Math.floor((Date.now() - new Date(call.started_ringing_at).getTime()) / 1000)
+    ? Math.floor((now - new Date(call.started_ringing_at).getTime()) / 1000)
     : 0;
 
   return (
-    <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 z-50 animate-in fade-in">
-      <div className="bg-card rounded-3xl p-8 max-w-sm w-full shadow-2xl animate-in zoom-in-95">
-        {/* Dismiss button */}
-        <button aria-label="Close"
-          onClick={onDismiss}
-          className="absolute top-4 right-4 p-2 text-muted-foreground hover:text-foreground rounded-full hover:bg-muted"
-        >
-          <X className="h-5 w-5" />
-        </button>
-
+    <Dialog open onOpenChange={(open) => !open && onDismiss()}>
+      <DialogContent
+        className="max-w-sm rounded-3xl p-8"
+        onInteractOutside={(e) => e.preventDefault()}
+      >
         {/* Caller Info */}
         <div className="text-center mb-8">
           {/* Animated ring indicator */}
-          <div className="relative mx-auto w-24 h-24 mb-6">
-            <div className="absolute inset-0 rounded-full bg-cg-sage-subtle animate-ping opacity-75" />
-            <div className="absolute inset-0 rounded-full bg-cg-sage-subtle animate-pulse" />
-            <div className="relative w-24 h-24 rounded-full bg-gradient-to-br from-cg-sage-light to-cg-sage flex items-center justify-center shadow-lg">
+          <div className="relative mx-auto w-24 h-24 mb-6" aria-hidden="true">
+            <div className="absolute inset-0 rounded-full bg-cg-sage-subtle animate-ping opacity-75 motion-reduce:animate-none" />
+            <div className="absolute inset-0 rounded-full bg-cg-sage-subtle animate-pulse motion-reduce:animate-none" />
+            <div className="relative w-24 h-24 rounded-full bg-cg-sage flex items-center justify-center">
               <CallIcon className="h-10 w-10 text-white" />
             </div>
           </div>
 
-          <h2 className="text-2xl font-bold text-foreground mb-1">Incoming Call</h2>
-          <p className="text-lg text-muted-foreground mb-2">
+          <DialogTitle className="text-2xl font-bold text-foreground mb-1 text-center">
+            Incoming call
+          </DialogTitle>
+          <DialogDescription className="text-lg text-muted-foreground mb-2 text-center">
             {call.caller_name}
-          </p>
+          </DialogDescription>
           <div className="flex items-center justify-center gap-2 text-sm text-muted-foreground">
-            <CallIcon className="h-4 w-4" />
-            <span>{isVideoCall ? 'Video Call' : 'Voice Call'}</span>
+            <CallIcon className="h-4 w-4" aria-hidden="true" />
+            <span>{isVideoCall ? 'Video call' : 'Voice call'}</span>
           </div>
           {ringingSince > 0 && (
-            <p className="text-xs text-muted-foreground mt-2">
-              Calling for {ringingSince}s...
+            <p className="text-sm text-muted-foreground mt-2">
+              Ringing for {ringingSince}s
             </p>
           )}
         </div>
@@ -132,42 +142,44 @@ export default function IncomingCallAlert({
         <div className="grid grid-cols-2 gap-4">
           {/* Reject Button */}
           <button
+            type="button"
             onClick={handleReject}
             disabled={isAccepting || isRejecting}
-            className="flex flex-col items-center gap-2 p-4 bg-cg-error-subtle hover:bg-cg-error-subtle rounded-2xl transition-all hover:scale-105 disabled:opacity-50 disabled:hover:scale-100"
+            className="flex flex-col items-center gap-2 p-4 bg-cg-error-subtle rounded-2xl transition-colors disabled:opacity-50"
           >
             {isRejecting ? (
-              <Loader2 className="h-8 w-8 text-cg-error animate-spin" />
+              <Loader2 className="h-8 w-8 text-cg-error animate-spin" aria-hidden="true" />
             ) : (
-              <div className="w-14 h-14 rounded-full bg-cg-error flex items-center justify-center shadow-md">
+              <div className="w-14 h-14 rounded-full bg-cg-error flex items-center justify-center" aria-hidden="true">
                 <Phone className="h-6 w-6 text-white rotate-[135deg]" />
               </div>
             )}
-            <span className="font-semibold text-cg-error-dark">Decline</span>
+            <span className="font-semibold text-cg-error-dark">Decline call</span>
           </button>
 
           {/* Accept Button */}
           <button
+            type="button"
             onClick={handleAccept}
             disabled={isAccepting || isRejecting}
-            className="flex flex-col items-center gap-2 p-4 bg-cg-sage-subtle hover:bg-cg-sage-subtle rounded-2xl transition-all hover:scale-105 disabled:opacity-50 disabled:hover:scale-100"
+            className="flex flex-col items-center gap-2 p-4 bg-cg-sage-subtle rounded-2xl transition-colors disabled:opacity-50"
           >
             {isAccepting ? (
-              <Loader2 className="h-8 w-8 text-cg-sage-dark animate-spin" />
+              <Loader2 className="h-8 w-8 text-cg-sage-dark animate-spin" aria-hidden="true" />
             ) : (
-              <div className="w-14 h-14 rounded-full bg-cg-sage flex items-center justify-center shadow-md">
+              <div className="w-14 h-14 rounded-full bg-cg-sage flex items-center justify-center" aria-hidden="true">
                 <CallIcon className="h-6 w-6 text-white" />
               </div>
             )}
-            <span className="font-semibold text-cg-sage-dark">Accept</span>
+            <span className="font-semibold text-cg-sage-dark">Answer call</span>
           </button>
         </div>
 
         {/* Info text */}
-        <p className="text-center text-xs text-muted-foreground mt-6">
-          Call will end automatically if not answered
+        <p className="text-center text-sm text-muted-foreground mt-6">
+          The call ends on its own if no one answers.
         </p>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 }

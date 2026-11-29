@@ -16,7 +16,8 @@
  */
 
 import { useEffect, useRef, useState } from 'react';
-import { useParams, useRouter, useSearchParams } from 'next/navigation';
+import { useParams, useSearchParams } from 'next/navigation';
+import Link from 'next/link';
 import { Document, Page, pdfjs } from 'react-pdf';
 import 'react-pdf/dist/Page/AnnotationLayer.css';
 import 'react-pdf/dist/Page/TextLayer.css';
@@ -49,7 +50,6 @@ interface BookPayload {
 }
 
 function ReaderContent() {
-  const router = useRouter();
   const params = useParams();
   const searchParams = useSearchParams();
   const { user } = useAuth();
@@ -79,9 +79,9 @@ function ReaderContent() {
         const found = items.find((b) => b.id === bookId);
         if (cancelled) return;
         if (found) setBook(found);
-        else setError('Book not found');
+        else setError("We couldn't find this book. Go back to the library and pick another.");
       } catch {
-        if (!cancelled) setError('Could not load the book catalog.');
+        if (!cancelled) setError("We couldn't load this book. Check your connection and refresh the page.");
       }
     })();
     return () => {
@@ -117,10 +117,11 @@ function ReaderContent() {
 
       {childId && (
         <div
+          role="status"
           className={cn(
             'w-full text-center py-2 text-sm font-medium border-b',
             togetherStatus === 'connected'
-              ? 'bg-gradient-to-r from-cg-amber to-cg-amber text-white border-transparent'
+              ? 'bg-cg-amber text-white border-transparent'
               : togetherStatus === 'error'
                 ? 'bg-cg-error-subtle text-cg-error-dark border-cg-error-subtle'
                 : 'bg-cg-amber-subtle text-cg-amber-dark border-cg-amber-subtle',
@@ -131,45 +132,47 @@ function ReaderContent() {
             {togetherStatus === 'connected'
               ? 'Reading together — your page turns are shared'
               : togetherStatus === 'error'
-                ? 'Sync unavailable — you can still read solo'
-                : 'Connecting\u2026'}
+                ? "Page turns aren't syncing right now. You can keep reading on your own."
+                : 'Connecting to your child\u2019s screen\u2026'}
           </span>
         </div>
       )}
 
       <header className="bg-card border-b-2 border-border">
         <div className="max-w-5xl mx-auto px-4 py-3 flex items-center gap-3">
-          <button
-            onClick={() => router.push(`/family-files/${familyFileId}`)}
-            className="p-2 rounded-xl hover:bg-muted transition-all"
-            aria-label="Back to family file"
+          <Link
+            href={`/family-files/${familyFileId}`}
+            className="h-11 w-11 flex items-center justify-center rounded-xl hover:bg-muted transition-colors"
+            aria-label="Back to Family File"
           >
             <ArrowLeft className="h-5 w-5 text-muted-foreground" />
-          </button>
+          </Link>
           <div className="flex-1 min-w-0">
             <h1 className="text-lg font-bold text-foreground truncate">
-              {book?.title || 'Loading\u2026'}
+              {book?.title || 'Loading the book\u2026'}
             </h1>
             {book?.author_name && (
-              <p className="text-xs text-muted-foreground truncate">
+              <p className="text-sm text-muted-foreground truncate">
                 by {book.author_name}
               </p>
             )}
           </div>
           <div className="flex items-center gap-2">
             <button
+              type="button"
               onClick={() => setScale((s) => Math.max(0.6, s - 0.2))}
-              className="p-2 rounded-xl hover:bg-muted"
+              className="h-11 w-11 flex items-center justify-center rounded-xl hover:bg-muted"
               aria-label="Zoom out"
             >
               <ZoomOut className="w-4 h-4" />
             </button>
-            <span className="text-xs font-mono tabular-nums min-w-[3rem] text-center">
+            <span className="text-sm font-mono tabular-nums min-w-[3rem] text-center" aria-live="polite">
               {Math.round(scale * 100)}%
             </span>
             <button
+              type="button"
               onClick={() => setScale((s) => Math.min(2.0, s + 0.2))}
-              className="p-2 rounded-xl hover:bg-muted"
+              className="h-11 w-11 flex items-center justify-center rounded-xl hover:bg-muted"
               aria-label="Zoom in"
             >
               <ZoomIn className="w-4 h-4" />
@@ -179,14 +182,15 @@ function ReaderContent() {
       </header>
 
       <main className="flex-1 max-w-5xl w-full mx-auto px-4 py-6">
-        <div className="rounded-2xl shadow-xl bg-card border-2 border-border p-4 min-h-[600px]">
+        <div className="rounded-2xl bg-card border-2 border-border p-4 min-h-[600px]">
           {error ? (
             <div className="flex items-center justify-center h-[600px]">
-              <p className="text-cg-error font-semibold">{error}</p>
+              <p role="alert" className="text-cg-error font-semibold text-center">{error}</p>
             </div>
           ) : !book?.pdf_url ? (
-            <div className="flex items-center justify-center h-[600px]">
+            <div className="flex items-center justify-center h-[600px]" role="status">
               <Loader2 className="w-8 h-8 text-muted-foreground animate-spin" />
+              <span className="sr-only">Loading the book…</span>
             </div>
           ) : (
             <>
@@ -199,11 +203,12 @@ function ReaderContent() {
                   }}
                   onLoadError={(e) => {
                     console.error('PDF load error:', e);
-                    setError('Failed to load the book.');
+                    setError("We couldn't open this book. Refresh the page to try again.");
                   }}
                   loading={
-                    <div className="flex items-center justify-center h-[600px]">
+                    <div className="flex items-center justify-center h-[600px]" role="status">
                       <Loader2 className="w-8 h-8 text-muted-foreground animate-spin" />
+                      <span className="sr-only">Loading the book…</span>
                     </div>
                   }
                 >
@@ -212,7 +217,7 @@ function ReaderContent() {
                     scale={scale}
                     renderTextLayer
                     renderAnnotationLayer
-                    className="shadow-lg"
+                    className="border border-border"
                   />
                 </Document>
               </div>
@@ -220,33 +225,35 @@ function ReaderContent() {
               {numPages > 0 && (
                 <div className="mt-6 flex items-center justify-center gap-4">
                   <button
+                    type="button"
                     onClick={() => setPageNumber((p) => Math.max(1, p - 1))}
                     disabled={pageNumber <= 1}
                     className={cn(
-                      'p-3 rounded-full shadow transition-all',
+                      'p-3 rounded-full transition-colors',
                       pageNumber <= 1
                         ? 'bg-muted text-muted-foreground cursor-not-allowed'
-                        : 'bg-[var(--portal-primary)] text-white hover:scale-110 active:scale-95',
+                        : 'bg-cg-sage text-white hover:bg-cg-sage-dark',
                     )}
                     aria-label="Previous page"
                   >
                     <ChevronLeft className="w-6 h-6" />
                   </button>
                   <div className="px-5 py-2 rounded-full bg-muted">
-                    <span className="text-sm font-mono tabular-nums">
-                      {pageNumber} / {numPages}
+                    <span className="text-sm font-mono tabular-nums" aria-live="polite">
+                      <span className="sr-only">Page </span>{pageNumber} / {numPages}
                     </span>
                   </div>
                   <button
+                    type="button"
                     onClick={() =>
                       setPageNumber((p) => Math.min(numPages, p + 1))
                     }
                     disabled={pageNumber >= numPages}
                     className={cn(
-                      'p-3 rounded-full shadow transition-all',
+                      'p-3 rounded-full transition-colors',
                       pageNumber >= numPages
                         ? 'bg-muted text-muted-foreground cursor-not-allowed'
-                        : 'bg-[var(--portal-primary)] text-white hover:scale-110 active:scale-95',
+                        : 'bg-cg-sage text-white hover:bg-cg-sage-dark',
                     )}
                     aria-label="Next page"
                   >

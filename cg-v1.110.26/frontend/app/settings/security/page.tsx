@@ -76,6 +76,16 @@ interface MFAEnrollment {
   secret: string;
 }
 
+/** Pull a readable message out of an API or Supabase error, or use the fallback. */
+function errorMessage(err: unknown, fallback: string): string {
+  if (err && typeof err === 'object') {
+    const e = err as { data?: { detail?: unknown }; message?: unknown };
+    if (typeof e.data?.detail === 'string' && e.data.detail) return e.data.detail;
+    if (typeof e.message === 'string' && e.message) return e.message;
+  }
+  return fallback;
+}
+
 interface MFAFactor {
   id: string;
   friendly_name?: string;
@@ -141,17 +151,17 @@ export default function SecuritySettingsPage() {
 
     // Validation
     if (!passwordForm.currentPassword) {
-      setError('Please enter your current password');
+      setError('Enter your current password.');
       return;
     }
 
     if (passwordForm.newPassword.length < 8) {
-      setError('New password must be at least 8 characters long');
+      setError('Use at least 8 characters for your new password.');
       return;
     }
 
     if (passwordForm.newPassword !== passwordForm.confirmPassword) {
-      setError('New passwords do not match');
+      setError("The new passwords don't match. Type them again.");
       return;
     }
 
@@ -170,9 +180,8 @@ export default function SecuritySettingsPage() {
         confirmPassword: '',
       });
       setTimeout(() => setShowSuccess(false), 3000);
-    } catch (err: any) {
-      const message = err?.data?.detail || err?.message || 'Failed to change password';
-      setError(message);
+    } catch (err: unknown) {
+      setError(errorMessage(err, "We couldn't change your password. Check your current password and try again."));
     } finally {
       setIsSaving(false);
     }
@@ -192,7 +201,7 @@ export default function SecuritySettingsPage() {
 
       logout();
     } catch (err) {
-      setError('Failed to sign out of all devices');
+      setError("We couldn't sign you out everywhere. Try again.");
     }
   };
 
@@ -206,7 +215,7 @@ export default function SecuritySettingsPage() {
 
       // Refresh sessions list
     } catch (err) {
-      setError('Failed to revoke session');
+      setError("We couldn't sign out that device. Try again.");
     }
   };
 
@@ -222,8 +231,8 @@ export default function SecuritySettingsPage() {
         qrCode: enrollment.totp.qr_code,
         secret: enrollment.totp.secret,
       });
-    } catch (err: any) {
-      setMfaError(err?.message || 'Failed to start MFA enrollment');
+    } catch (err: unknown) {
+      setMfaError(errorMessage(err, "We couldn't start two-factor setup. Try again."));
     } finally {
       setMfaProcessing(false);
     }
@@ -246,8 +255,8 @@ export default function SecuritySettingsPage() {
       // Clear enrollment state
       setMfaEnrollment(null);
       setMfaCode('');
-    } catch (err: any) {
-      setMfaError(err?.message || 'Invalid code. Please try again.');
+    } catch (err: unknown) {
+      setMfaError(errorMessage(err, "That code didn't match. Enter the newest 6-digit code from your app."));
     } finally {
       setMfaProcessing(false);
     }
@@ -267,7 +276,7 @@ export default function SecuritySettingsPage() {
     );
     if (!verifiedFactor) return;
 
-    if (!confirm('Are you sure you want to disable two-factor authentication? This will make your account less secure.')) {
+    if (!confirm('Turn off two-factor authentication? Your account will be easier to break into.')) {
       return;
     }
 
@@ -280,8 +289,8 @@ export default function SecuritySettingsPage() {
       // Refresh factors list
       const { totp } = await listMFAFactors();
       setMfaFactors(totp || []);
-    } catch (err: any) {
-      setMfaError(err?.message || 'Failed to disable MFA');
+    } catch (err: unknown) {
+      setMfaError(errorMessage(err, "We couldn't turn off two-factor authentication. Try again."));
     } finally {
       setMfaProcessing(false);
     }
@@ -291,12 +300,10 @@ export default function SecuritySettingsPage() {
     <div className="space-y-8">
       {/* Page Header - matches app design system */}
       <div className="flex items-center gap-3">
-        <div className="w-12 h-12 bg-gradient-to-br from-cg-error/10 to-cg-error/5 rounded-2xl flex items-center justify-center shadow-md">
-          <Shield className="w-6 h-6 text-cg-error" />
-        </div>
+        <Shield className="w-6 h-6 text-cg-slate" aria-hidden="true" />
         <div>
           <h2 className="text-xl font-semibold text-foreground" style={{ fontFamily: 'var(--font-serif)' }}>
-            Security Settings
+            Security settings
           </h2>
           <p className="text-sm text-muted-foreground font-medium">
             Manage your password and account security
@@ -306,30 +313,28 @@ export default function SecuritySettingsPage() {
 
       {/* Success Alert */}
       {showSuccess && (
-        <Alert className="bg-cg-success-subtle border-2 border-cg-success/20 rounded-2xl shadow-lg">
-          <CheckCircle className="h-5 w-5 text-cg-success" />
-          <AlertDescription className="text-cg-success font-semibold">
-            Your password has been changed successfully.
+        <Alert role="status" className="bg-cg-sage-subtle border-2 border-cg-sage/20 rounded-2xl">
+          <CheckCircle className="h-5 w-5 text-cg-sage-dark" aria-hidden="true" />
+          <AlertDescription className="text-cg-sage-dark font-semibold">
+            Password changed.
           </AlertDescription>
         </Alert>
       )}
 
       {/* Error Alert */}
       {error && (
-        <Alert variant="destructive" className="border-2 rounded-2xl shadow-lg">
-          <AlertTriangle className="h-5 w-5" />
+        <Alert variant="destructive" role="alert" className="border-2 rounded-2xl">
+          <AlertTriangle className="h-5 w-5" aria-hidden="true" />
           <AlertDescription className="font-semibold">{error}</AlertDescription>
         </Alert>
       )}
 
       {/* Change Password */}
-      <Card className="border-2 border-border rounded-2xl shadow-lg">
+      <Card className="border-2 border-border rounded-2xl">
         <CardHeader className="pb-4">
           <CardTitle className="flex items-center gap-3 text-lg font-bold" style={{ fontFamily: 'var(--font-serif)' }}>
-            <div className="p-2 bg-gradient-to-br from-[var(--portal-primary)]/10 to-[var(--portal-primary)]/5 rounded-xl shadow-md">
-              <Lock className="h-5 w-5 text-[var(--portal-primary)]" />
-            </div>
-            Change Password
+            <Lock className="h-5 w-5 text-[var(--portal-primary)]" aria-hidden="true" />
+            Change password
           </CardTitle>
           <CardDescription className="font-medium">
             Choose a strong password to keep your account secure
@@ -338,10 +343,11 @@ export default function SecuritySettingsPage() {
         <CardContent>
           <form onSubmit={handlePasswordSubmit} className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="currentPassword">Current Password</Label>
+              <Label htmlFor="currentPassword">Current password</Label>
               <div className="relative">
                 <Input
                   id="currentPassword"
+                  autoComplete="current-password"
                   name="currentPassword"
                   type={showCurrentPassword ? 'text' : 'password'}
                   value={passwordForm.currentPassword}
@@ -351,22 +357,24 @@ export default function SecuritySettingsPage() {
                 <button aria-label={showCurrentPassword ? 'Hide current password' : 'Show current password'}
                   type="button"
                   onClick={() => setShowCurrentPassword(!showCurrentPassword)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                  className="absolute right-0 top-1/2 -translate-y-1/2 h-11 w-11 inline-flex items-center justify-center text-muted-foreground hover:text-foreground"
                 >
                   {showCurrentPassword ? (
-                    <EyeOff className="h-4 w-4" />
+                    <EyeOff className="h-4 w-4" aria-hidden="true" />
                   ) : (
-                    <Eye className="h-4 w-4" />
+                    <Eye className="h-4 w-4" aria-hidden="true" />
                   )}
                 </button>
               </div>
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="newPassword">New Password</Label>
+              <Label htmlFor="newPassword">New password</Label>
               <div className="relative">
                 <Input
                   id="newPassword"
+                  autoComplete="new-password"
+                  aria-describedby="newPasswordHint"
                   name="newPassword"
                   type={showNewPassword ? 'text' : 'password'}
                   value={passwordForm.newPassword}
@@ -376,22 +384,22 @@ export default function SecuritySettingsPage() {
                 <button aria-label={showNewPassword ? 'Hide new password' : 'Show new password'}
                   type="button"
                   onClick={() => setShowNewPassword(!showNewPassword)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                  className="absolute right-0 top-1/2 -translate-y-1/2 h-11 w-11 inline-flex items-center justify-center text-muted-foreground hover:text-foreground"
                 >
                   {showNewPassword ? (
-                    <EyeOff className="h-4 w-4" />
+                    <EyeOff className="h-4 w-4" aria-hidden="true" />
                   ) : (
-                    <Eye className="h-4 w-4" />
+                    <Eye className="h-4 w-4" aria-hidden="true" />
                   )}
                 </button>
               </div>
-              <p className="text-xs text-muted-foreground">
+              <p id="newPasswordHint" className="text-sm text-muted-foreground">
                 Must be at least 8 characters with a mix of letters and numbers
               </p>
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="confirmPassword">Confirm New Password</Label>
+              <Label htmlFor="confirmPassword">Confirm new password</Label>
               <Input autoComplete="new-password"
                 id="confirmPassword"
                 name="confirmPassword"
@@ -405,11 +413,11 @@ export default function SecuritySettingsPage() {
             <Button type="submit" disabled={isSaving}>
               {isSaving ? (
                 <>
-                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                  Changing Password...
+                  <Loader2 className="h-4 w-4 mr-2 animate-spin" aria-hidden="true" />
+                  Changing password…
                 </>
               ) : (
-                'Change Password'
+                'Change password'
               )}
             </Button>
           </form>
@@ -417,13 +425,11 @@ export default function SecuritySettingsPage() {
       </Card>
 
       {/* Two-Factor Authentication */}
-      <Card className="border-2 border-border rounded-2xl shadow-lg">
+      <Card className="border-2 border-border rounded-2xl">
         <CardHeader className="pb-4">
           <CardTitle className="flex items-center gap-3 text-lg font-bold" style={{ fontFamily: 'var(--font-serif)' }}>
-            <div className="p-2 bg-gradient-to-br from-cg-error/10 to-cg-error/5 rounded-xl shadow-md">
-              <Shield className="h-5 w-5 text-cg-error" />
-            </div>
-            Two-Factor Authentication
+            <Shield className="h-5 w-5 text-cg-slate" aria-hidden="true" />
+            Two-factor authentication
           </CardTitle>
           <CardDescription className="font-medium">
             Add an extra layer of security to your account
@@ -432,16 +438,17 @@ export default function SecuritySettingsPage() {
         <CardContent className="space-y-4">
           {/* MFA Error */}
           {mfaError && (
-            <Alert variant="destructive">
-              <AlertTriangle className="h-4 w-4" />
+            <Alert variant="destructive" role="alert">
+              <AlertTriangle className="h-4 w-4" aria-hidden="true" />
               <AlertDescription>{mfaError}</AlertDescription>
             </Alert>
           )}
 
           {/* Loading state */}
           {mfaLoading ? (
-            <div className="flex items-center justify-center py-4">
-              <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+            <div className="flex items-center justify-center gap-2 py-4 text-muted-foreground" role="status">
+              <Loader2 className="h-6 w-6 animate-spin" aria-hidden="true" />
+              <span>Loading two-factor settings…</span>
             </div>
           ) : mfaEnrollment ? (
             /* Enrollment flow - show QR code */
@@ -488,8 +495,8 @@ export default function SecuritySettingsPage() {
                   disabled={mfaProcessing}
                   className="flex-1"
                 >
-                  <X className="h-4 w-4 mr-2" />
-                  Cancel
+                  <X className="h-4 w-4 mr-2" aria-hidden="true" />
+                  Cancel setup
                 </Button>
                 <Button
                   onClick={handleVerifyMFA}
@@ -498,13 +505,13 @@ export default function SecuritySettingsPage() {
                 >
                   {mfaProcessing ? (
                     <>
-                      <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                      Verifying...
+                      <Loader2 className="h-4 w-4 mr-2 animate-spin" aria-hidden="true" />
+                      Verifying…
                     </>
                   ) : (
                     <>
-                      <CheckCircle className="h-4 w-4 mr-2" />
-                      Verify & Enable
+                      <CheckCircle className="h-4 w-4 mr-2" aria-hidden="true" />
+                      Verify and turn on
                     </>
                   )}
                 </Button>
@@ -514,11 +521,9 @@ export default function SecuritySettingsPage() {
             /* Normal state - show enable/disable */
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3">
-                <div className="p-2 bg-secondary rounded-lg">
-                  <Smartphone className="h-5 w-5 text-muted-foreground" />
-                </div>
+                <Smartphone className="h-5 w-5 text-muted-foreground flex-shrink-0" aria-hidden="true" />
                 <div>
-                  <p className="font-medium">Authenticator App</p>
+                  <p className="font-medium">Authenticator app</p>
                   <p className="text-sm text-muted-foreground">
                     Use an app like Google Authenticator or Authy
                   </p>
@@ -526,7 +531,7 @@ export default function SecuritySettingsPage() {
               </div>
               <div className="flex items-center gap-3">
                 <Badge variant={twoFactorEnabled ? 'success' : 'outline'}>
-                  {twoFactorEnabled ? 'Enabled' : 'Disabled'}
+                  {twoFactorEnabled ? 'On' : 'Off'}
                 </Badge>
                 <Button
                   variant="outline"
@@ -534,11 +539,14 @@ export default function SecuritySettingsPage() {
                   disabled={mfaProcessing}
                 >
                   {mfaProcessing ? (
-                    <Loader2 className="h-4 w-4 animate-spin" />
+                    <>
+                      <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                      <span className="sr-only">Working…</span>
+                    </>
                   ) : twoFactorEnabled ? (
-                    'Disable'
+                    'Turn off two-factor'
                   ) : (
-                    'Enable'
+                    'Turn on two-factor'
                   )}
                 </Button>
               </div>
@@ -548,13 +556,11 @@ export default function SecuritySettingsPage() {
       </Card>
 
       {/* Active Sessions */}
-      <Card className="border-2 border-border rounded-2xl shadow-lg">
+      <Card className="border-2 border-border rounded-2xl">
         <CardHeader className="pb-4">
           <CardTitle className="flex items-center gap-3 text-lg font-bold" style={{ fontFamily: 'var(--font-serif)' }}>
-            <div className="p-2 bg-gradient-to-br from-cg-slate/10 to-cg-slate/5 rounded-xl shadow-md">
-              <Monitor className="h-5 w-5 text-cg-slate" />
-            </div>
-            Active Sessions
+            <Monitor className="h-5 w-5 text-cg-slate" aria-hidden="true" />
+            Active sessions
           </CardTitle>
           <CardDescription className="font-medium">
             Devices where you're currently signed in
@@ -568,9 +574,7 @@ export default function SecuritySettingsPage() {
                 className="flex items-center justify-between py-3 border-b border-border last:border-0"
               >
                 <div className="flex items-center gap-3">
-                  <div className="p-2 bg-gradient-to-br from-muted-foreground/10 to-muted-foreground/5 rounded-xl shadow-md">
-                    <Monitor className="h-4 w-4 text-muted-foreground" />
-                  </div>
+                  <Monitor className="h-5 w-5 text-muted-foreground flex-shrink-0" aria-hidden="true" />
                   <div>
                     <p className="font-bold text-foreground flex items-center gap-2">
                       {session.device}
@@ -590,8 +594,9 @@ export default function SecuritySettingsPage() {
                     variant="ghost"
                     size="sm"
                     onClick={() => handleRevokeSession(session.id)}
+                    aria-label={`Sign out ${session.device}`}
                   >
-                    Revoke
+                    Sign out
                   </Button>
                 )}
               </div>
@@ -604,21 +609,19 @@ export default function SecuritySettingsPage() {
               onClick={handleLogoutAllDevices}
               className="w-full sm:w-auto"
             >
-              <LogOut className="h-4 w-4 mr-2" />
-              Sign Out of All Devices
+              <LogOut className="h-4 w-4 mr-2" aria-hidden="true" />
+              Sign out of all devices
             </Button>
           </div>
         </CardContent>
       </Card>
 
       {/* Account Email */}
-      <Card className="border-2 border-border rounded-2xl shadow-lg">
+      <Card className="border-2 border-border rounded-2xl">
         <CardHeader className="pb-4">
           <CardTitle className="flex items-center gap-3 text-lg font-bold" style={{ fontFamily: 'var(--font-serif)' }}>
-            <div className="p-2 bg-gradient-to-br from-cg-slate/10 to-cg-slate/5 rounded-xl shadow-md">
-              <Mail className="h-5 w-5 text-cg-slate" />
-            </div>
-            Account Email
+            <Mail className="h-5 w-5 text-cg-slate" aria-hidden="true" />
+            Account email
           </CardTitle>
           <CardDescription className="font-medium">
             The email address associated with your account

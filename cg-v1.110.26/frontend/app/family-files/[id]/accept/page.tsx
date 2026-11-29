@@ -1,23 +1,23 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { useRouter, useParams, useSearchParams } from 'next/navigation';
+import { useRouter, useParams } from 'next/navigation';
 import { useAuth } from '@/lib/auth-context';
 import { familyFilesAPI } from '@/lib/api';
+import { errorMessage } from '@/components/schedule-v2/format';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { AlertCircle, CheckCircle, ArrowRight, Loader2, Home } from 'lucide-react';
-import { PageContainer } from '@/components/layout';
 
 export default function AcceptInvitationPage() {
-    const { user, isAuthenticated, isLoading: isAuthLoading } = useAuth();
+    const { isAuthenticated, isLoading: isAuthLoading } = useAuth();
     const router = useRouter();
     const params = useParams();
     const familyFileId = params.id as string;
 
     const [status, setStatus] = useState<'loading' | 'success' | 'error'>('loading');
-    const [message, setMessage] = useState<string>('Verifying invitation...');
+    const [message, setMessage] = useState<string>('');
 
     useEffect(() => {
         // Wait for auth to initialize
@@ -30,31 +30,35 @@ export default function AcceptInvitationPage() {
             return;
         }
 
-        acceptInvitation();
-    }, [isAuthenticated, isAuthLoading, familyFileId]);
-
-    const acceptInvitation = async () => {
-        try {
-            setStatus('loading');
-            setMessage('Joining family file...');
-
-            await familyFilesAPI.acceptInvitation(familyFileId);
-
-            setStatus('success');
-            setMessage('You have successfully joined the Family File!');
-        } catch (err: any) {
-            console.error('Failed to accept invitation:', err);
-            setStatus('error');
-
-            // Handle specific error cases
-            if (err.message?.includes('already joined')) {
-                setStatus('success'); // Treat as success if they're already in
-                setMessage('You are already a member of this Family File.');
-            } else {
-                setMessage(err.message || 'Failed to accept invitation. The link may be invalid or expired.');
-            }
-        }
-    };
+        let alive = true;
+        familyFilesAPI
+            .acceptInvitation(familyFileId)
+            .then(() => {
+                if (!alive) return;
+                setStatus('success');
+                setMessage("You've joined the Family File.");
+            })
+            .catch((err: unknown) => {
+                if (!alive) return;
+                console.error('Failed to accept invitation:', err);
+                // Treat "already joined" as success
+                if (err instanceof Error && err.message?.includes('already joined')) {
+                    setStatus('success');
+                    setMessage("You're already a member of this Family File.");
+                } else {
+                    setStatus('error');
+                    setMessage(
+                        errorMessage(
+                            err,
+                            "We couldn't accept this invitation. The link may have expired. Ask the other parent to send a new one."
+                        )
+                    );
+                }
+            });
+        return () => {
+            alive = false;
+        };
+    }, [isAuthenticated, isAuthLoading, familyFileId, router]);
 
     const handleContinue = () => {
         router.push(`/family-files/${familyFileId}`);
@@ -66,8 +70,9 @@ export default function AcceptInvitationPage() {
 
     if (isAuthLoading) {
         return (
-            <div className="flex items-center justify-center min-h-screen bg-background">
+            <div className="flex items-center justify-center min-h-screen bg-background" role="status">
                 <Loader2 className="h-8 w-8 animate-spin text-primary" />
+                <span className="sr-only">Loading your invitation…</span>
             </div>
         );
     }
@@ -76,43 +81,43 @@ export default function AcceptInvitationPage() {
         <div className="flex items-center justify-center min-h-screen bg-background p-4">
             <Card className="w-full max-w-md">
                 <CardHeader className="text-center">
-                    <div className="mx-auto mb-4 h-12 w-12 rounded-full bg-primary/10 flex items-center justify-center">
+                    <div className="mx-auto mb-4 h-12 w-12 flex items-center justify-center">
                         {status === 'loading' && <Loader2 className="h-6 w-6 text-primary animate-spin" />}
                         {status === 'success' && <CheckCircle className="h-6 w-6 text-cg-sage-dark" />}
                         {status === 'error' && <AlertCircle className="h-6 w-6 text-destructive" />}
                     </div>
-                    <CardTitle>Family File Invitation</CardTitle>
+                    <CardTitle>Family File invitation</CardTitle>
                     <CardDescription>
-                        {status === 'loading' && 'Please wait while we process your invitation...'}
-                        {status === 'success' && 'Welcome to the family!'}
-                        {status === 'error' && 'Something went wrong'}
+                        {status === 'loading' && 'Joining the Family File…'}
+                        {status === 'success' && "You're all set"}
+                        {status === 'error' && "We couldn't accept this invitation"}
                     </CardDescription>
                 </CardHeader>
                 <CardContent>
                     {status === 'success' && (
-                        <Alert className="bg-cg-sage-subtle text-cg-sage-dark border-cg-sage-subtle">
+                        <Alert className="bg-cg-sage-subtle text-cg-sage-dark border-cg-sage-subtle" role="status">
                             <CheckCircle className="h-4 w-4 text-cg-sage-dark" />
                             <AlertDescription>{message}</AlertDescription>
                         </Alert>
                     )}
 
                     {status === 'error' && (
-                        <Alert variant="destructive">
+                        <Alert variant="destructive" role="alert">
                             <AlertCircle className="h-4 w-4" />
                             <AlertDescription>{message}</AlertDescription>
                         </Alert>
                     )}
 
                     {status === 'loading' && (
-                        <div className="text-center text-muted-foreground text-sm">
-                            Connecting you to your co-parenting workspace...
+                        <div className="text-center text-muted-foreground text-sm" role="status">
+                            Connecting you to the shared Family File…
                         </div>
                     )}
                 </CardContent>
                 <CardFooter className="flex flex-col gap-2">
                     {status === 'success' && (
                         <Button className="w-full" onClick={handleContinue}>
-                            Go to Family File
+                            Open Family File
                             <ArrowRight className="ml-2 h-4 w-4" />
                         </Button>
                     )}
@@ -120,7 +125,7 @@ export default function AcceptInvitationPage() {
                     {(status === 'error' || status === 'success') && (
                         <Button variant="outline" className="w-full" onClick={handleDashboard}>
                             <Home className="mr-2 h-4 w-4" />
-                            Return to Dashboard
+                            Go to Family Files
                         </Button>
                     )}
                 </CardFooter>

@@ -56,16 +56,17 @@ export function CGActionItem({
     <Component
       {...componentProps}
       className={cn(
-        'w-full flex items-center gap-4 p-4 rounded-xl',
+        'w-full min-h-[44px] flex items-center gap-4 p-4 rounded-xl',
         'bg-card border border-border/50',
         'hover:bg-muted/50 hover:border-border',
-        'transition-all duration-200',
+        'transition-colors duration-200',
         'group text-left',
         className
       )}
     >
       {/* Icon */}
       <div
+        aria-hidden="true"
         className={cn(
           'flex-shrink-0 w-10 h-10 rounded-xl flex items-center justify-center',
           iconBgClasses[iconBg]
@@ -101,7 +102,7 @@ export function CGActionItem({
         {timestamp && (
           <span className="text-xs text-muted-foreground">{timestamp}</span>
         )}
-        <ChevronRight className="h-4 w-4 text-muted-foreground group-hover:text-foreground transition-colors" />
+        <ChevronRight className="h-4 w-4 text-muted-foreground group-hover:text-foreground transition-colors" aria-hidden="true" />
       </div>
     </Component>
   );

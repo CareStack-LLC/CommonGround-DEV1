@@ -34,7 +34,8 @@ const categoryColors: Record<string, { bg: string; text: string }> = {
   communication: { bg: 'bg-cg-slate-subtle', text: 'text-cg-slate' },
   custody: { bg: 'bg-cg-sage-subtle', text: 'text-cg-sage' },
   schedule: { bg: 'bg-cg-amber-subtle', text: 'text-cg-amber' },
-  financial: { bg: 'bg-cg-error-subtle', text: 'text-cg-error' },
+  // Red is reserved for failures and safety (DESIGN.md No-Villain rule).
+  financial: { bg: 'bg-muted', text: 'text-foreground' },
   system: { bg: 'bg-muted', text: 'text-muted-foreground' },
 };
 
@@ -78,15 +79,16 @@ function ActivityItem({ activity, onNavigate }: ActivityItemProps) {
 
   return (
     <button
+      type="button"
       onClick={handleClick}
-      className={`w-full p-3 flex items-center gap-3 text-left rounded-lg transition-colors hover:bg-muted/50 ${
+      className={`w-full min-h-[44px] p-3 flex items-center gap-3 text-left rounded-lg transition-colors hover:bg-muted/50 ${
         !activity.is_read ? 'bg-cg-sage-subtle/30 border-l-2 border-l-cg-sage' : ''
       }`}
     >
       <div
         className={`w-9 h-9 ${colors.bg} rounded-lg flex items-center justify-center flex-shrink-0`}
       >
-        <Icon className={`w-4 h-4 ${colors.text}`} />
+        <Icon className={`w-4 h-4 ${colors.text}`} aria-hidden="true" />
       </div>
       <div className="flex-1 min-w-0">
         <p
@@ -95,9 +97,10 @@ function ActivityItem({ activity, onNavigate }: ActivityItemProps) {
           } truncate`}
         >
           {activity.title}
+          {!activity.is_read && <span className="sr-only"> (new)</span>}
         </p>
       </div>
-      <span className="text-xs text-muted-foreground flex-shrink-0">
+      <span className="text-xs text-muted-foreground flex-shrink-0" title={`${timeAgo} ago`}>
         {formatTimeShort(timeAgo)}
       </span>
     </button>
@@ -160,7 +163,7 @@ export function ActivityFeed({
   // Loading state
   if (isLoading) {
     return (
-      <div className="space-y-2">
+      <div className="space-y-2" role="status" aria-label="Loading recent activity">
         {[...Array(3)].map((_, i) => (
           <div key={i} className="p-3 animate-pulse flex items-center gap-3">
             <div className="w-9 h-9 bg-muted rounded-lg" />
@@ -178,8 +181,8 @@ export function ActivityFeed({
   if (activities.length === 0) {
     return (
       <div className="p-4 text-center text-muted-foreground">
-        <Clock className="w-8 h-8 mx-auto mb-2 opacity-50" />
-        <p className="text-sm">No recent activity</p>
+        <Clock className="w-8 h-8 mx-auto mb-2" aria-hidden="true" />
+        <p className="text-sm">No activity yet. Messages, handoffs and changes in your Family Files show up here.</p>
       </div>
     );
   }
@@ -201,11 +204,12 @@ export function ActivityFeed({
 
       {(hasMore || onSeeAll) && (
         <button
+          type="button"
           onClick={onSeeAll}
-          className="w-full p-3 text-sm font-medium text-cg-sage hover:text-cg-sage/80 flex items-center justify-center gap-1 transition-colors"
+          className="w-full min-h-[44px] p-3 text-sm font-medium text-cg-sage hover:text-cg-sage-dark flex items-center justify-center gap-1 transition-colors"
         >
           See all activity
-          <ChevronRight className="w-4 h-4" />
+          <ChevronRight className="w-4 h-4" aria-hidden="true" />
         </button>
       )}
     </div>

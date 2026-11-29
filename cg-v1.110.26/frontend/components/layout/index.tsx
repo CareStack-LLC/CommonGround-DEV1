@@ -47,10 +47,11 @@ export function PageHeader({
     <div className="mb-8">
       {backPath && (
         <button
+          type="button"
           onClick={() => router.push(backPath)}
-          className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-cg-sage transition-colors mb-4"
+          className="flex items-center gap-1.5 min-h-[44px] text-sm text-muted-foreground hover:text-cg-sage transition-colors mb-4"
         >
-          <ArrowLeft className="h-4 w-4" />
+          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           {backLabel}
         </button>
       )}
@@ -58,9 +59,7 @@ export function PageHeader({
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="flex items-start gap-3">
           {Icon && (
-            <div className="flex-shrink-0 w-10 h-10 rounded-xl bg-cg-sage-subtle flex items-center justify-center">
-              <Icon className="h-5 w-5 text-cg-sage" />
-            </div>
+            <Icon className="flex-shrink-0 mt-1.5 h-6 w-6 text-cg-sage" aria-hidden="true" />
           )}
           <div>
             <h1 className="font-serif text-2xl font-bold text-foreground sm:text-3xl">{title}</h1>
@@ -159,59 +158,59 @@ interface StatusBadgeProps {
 export function StatusBadge({ status, size = 'md', className = '' }: StatusBadgeProps) {
   const configs: Record<string, { icon: React.ReactNode; className: string; label: string }> = {
     active: {
-      icon: <CheckCircle className="h-3.5 w-3.5" />,
+      icon: <CheckCircle className="h-3.5 w-3.5" aria-hidden="true" />,
       className: 'bg-cg-success-subtle text-cg-success border-cg-success/20',
       label: 'Active',
     },
     approved: {
-      icon: <CheckCircle className="h-3.5 w-3.5" />,
+      icon: <CheckCircle className="h-3.5 w-3.5" aria-hidden="true" />,
       className: 'bg-cg-success-subtle text-cg-success border-cg-success/20',
       label: 'Approved',
     },
     success: {
-      icon: <CheckCircle className="h-3.5 w-3.5" />,
+      icon: <CheckCircle className="h-3.5 w-3.5" aria-hidden="true" />,
       className: 'bg-cg-success-subtle text-cg-success border-cg-success/20',
       label: 'Success',
     },
     pending: {
-      icon: <Clock className="h-3.5 w-3.5" />,
+      icon: <Clock className="h-3.5 w-3.5" aria-hidden="true" />,
       className: 'bg-cg-amber-subtle text-cg-amber border-cg-amber/20',
       label: 'Pending',
     },
     pending_approval: {
-      icon: <Clock className="h-3.5 w-3.5" />,
+      icon: <Clock className="h-3.5 w-3.5" aria-hidden="true" />,
       className: 'bg-cg-amber-subtle text-cg-amber border-cg-amber/20',
       label: 'Pending Approval',
     },
     warning: {
-      icon: <AlertTriangle className="h-3.5 w-3.5" />,
+      icon: <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />,
       className: 'bg-cg-amber-subtle text-cg-amber border-cg-amber/20',
       label: 'Warning',
     },
     draft: {
-      icon: <Clock className="h-3.5 w-3.5" />,
+      icon: <Clock className="h-3.5 w-3.5" aria-hidden="true" />,
       className: 'bg-slate-100 text-slate-600 border-slate-200',
       label: 'Draft',
     },
     rejected: {
-      icon: <XCircle className="h-3.5 w-3.5" />,
+      icon: <XCircle className="h-3.5 w-3.5" aria-hidden="true" />,
       className: 'bg-cg-error-subtle text-cg-error border-cg-error/20',
       label: 'Rejected',
     },
     error: {
-      icon: <AlertCircle className="h-3.5 w-3.5" />,
+      icon: <AlertCircle className="h-3.5 w-3.5" aria-hidden="true" />,
       className: 'bg-cg-error-subtle text-cg-error border-cg-error/20',
       label: 'Error',
     },
     archived: {
-      icon: <Archive className="h-3.5 w-3.5" />,
+      icon: <Archive className="h-3.5 w-3.5" aria-hidden="true" />,
       className: 'bg-muted text-muted-foreground border-border',
       label: 'Archived',
     },
   };
 
   const config = configs[status] || configs.pending;
-  const sizeClasses = size === 'sm' ? 'px-2 py-0.5 text-[10px]' : 'px-2.5 py-1 text-xs';
+  const sizeClasses = size === 'sm' ? 'px-2 py-0.5 text-xs' : 'px-2.5 py-1 text-sm';
 
   return (
     <span className={`inline-flex items-center gap-1.5 font-medium rounded-full border ${sizeClasses} ${config.className} ${className}`}>
@@ -229,10 +228,10 @@ interface LoadingStateProps {
   fullPage?: boolean;
 }
 
-export function LoadingState({ message = 'Loading...', fullPage = false }: LoadingStateProps) {
+export function LoadingState({ message = 'Loading…', fullPage = false }: LoadingStateProps) {
   const content = (
-    <div className="text-center">
-      <Loader2 className="h-10 w-10 animate-spin text-cg-sage mx-auto" />
+    <div className="text-center" role="status">
+      <Loader2 className="h-10 w-10 animate-spin text-cg-sage mx-auto" aria-hidden="true" />
       <p className="mt-4 text-muted-foreground">{message}</p>
     </div>
   );
@@ -263,15 +262,16 @@ interface ErrorStateProps {
 
 export function ErrorState({ message, onRetry, className = '' }: ErrorStateProps) {
   return (
-    <div className={`p-4 bg-cg-error-subtle border border-cg-error/20 rounded-xl flex items-center gap-3 ${className}`}>
-      <AlertCircle className="h-5 w-5 text-cg-error flex-shrink-0" />
-      <p className="text-sm text-cg-error font-medium flex-1">{message}</p>
+    <div role="alert" className={`p-4 bg-cg-error-subtle border border-cg-error/20 rounded-xl flex items-center gap-3 ${className}`}>
+      <AlertCircle className="h-5 w-5 text-cg-error flex-shrink-0" aria-hidden="true" />
+      <p className="text-sm text-cg-error-dark font-medium flex-1">{message}</p>
       {onRetry && (
         <button
+          type="button"
           onClick={onRetry}
-          className="text-sm font-medium text-cg-error hover:underline"
+          className="min-h-[44px] px-2 text-sm font-medium text-cg-error-dark hover:underline"
         >
-          Retry
+          Try again
         </button>
       )}
     </div>
@@ -303,9 +303,7 @@ export function EmptyState({
   return (
     <div className={`text-center py-16 px-6 ${className}`}>
       {Icon && (
-        <div className="w-20 h-20 mx-auto mb-6 rounded-2xl bg-gradient-to-br from-cg-sage-subtle via-cg-amber-subtle to-cg-amber-subtle flex items-center justify-center">
-          <Icon className="h-10 w-10 text-cg-sage" />
-        </div>
+        <Icon className="h-10 w-10 text-cg-sage mx-auto mb-6" aria-hidden="true" />
       )}
       <h3 className="font-serif text-xl font-semibold text-foreground mb-2">{title}</h3>
       {description && (
@@ -313,11 +311,11 @@ export function EmptyState({
       )}
       {action && (
         action.href ? (
-          <Link href={action.href}>
-            <button className="cg-btn-primary">{action.label}</button>
+          <Link href={action.href} className="cg-btn-primary inline-flex">
+            {action.label}
           </Link>
         ) : (
-          <button className="cg-btn-primary" onClick={action.onClick}>
+          <button type="button" className="cg-btn-primary" onClick={action.onClick}>
             {action.label}
           </button>
         )
@@ -463,10 +461,25 @@ export function InteractiveCard({
     );
   }
 
+  if (!onClick) {
+    return <div className={baseClasses}>{children}</div>;
+  }
+
+  // Cards wrap block content, so keep the div but make it keyboard-operable.
   return (
     <div
+      role="button"
+      tabIndex={disabled ? -1 : 0}
+      aria-disabled={disabled || undefined}
       className={baseClasses}
       onClick={disabled ? undefined : onClick}
+      onKeyDown={(e) => {
+        if (disabled) return;
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          onClick();
+        }
+      }}
     >
       {children}
     </div>
@@ -507,12 +520,12 @@ export function StatCard({
     <div className={`cg-card p-4 ${className}`}>
       <div className="flex items-start justify-between">
         <div>
-          <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide mb-1">
+          <p className="text-sm font-medium text-muted-foreground mb-1">
             {label}
           </p>
           <p className={`text-2xl font-bold ${statusColors[status]}`}>{value}</p>
           {trend && (
-            <p className={`text-xs mt-1 ${
+            <p className={`text-sm mt-1 ${
               trend.direction === 'up' ? 'text-cg-success' :
               trend.direction === 'down' ? 'text-cg-error' :
               'text-muted-foreground'
@@ -522,9 +535,7 @@ export function StatCard({
           )}
         </div>
         {Icon && (
-          <div className="p-2 bg-cg-sage-subtle rounded-lg">
-            <Icon className="h-5 w-5 text-cg-sage" />
-          </div>
+          <Icon className="h-5 w-5 text-cg-sage" aria-hidden="true" />
         )}
       </div>
     </div>
@@ -557,7 +568,7 @@ export function ListItem({
     <>
       <div className="flex-1 min-w-0">{children}</div>
       {showArrow && (
-        <ChevronRight className="h-5 w-5 text-muted-foreground group-hover:text-cg-sage group-hover:translate-x-1 transition-all flex-shrink-0" />
+        <ChevronRight className="h-5 w-5 text-muted-foreground group-hover:text-cg-sage transition-colors flex-shrink-0" aria-hidden="true" />
       )}
     </>
   );
@@ -610,7 +621,7 @@ export function Avatar({
 
   return (
     <div
-      className={`rounded-full bg-gradient-to-br from-cg-sage-subtle to-cg-amber-subtle flex items-center justify-center overflow-hidden flex-shrink-0 ${sizeClasses[size]} ${className}`}
+      className={`rounded-full bg-cg-sage-subtle flex items-center justify-center overflow-hidden flex-shrink-0 ${sizeClasses[size]} ${className}`}
     >
       {imageUrl ? (
         <img src={imageUrl} alt={name || 'Avatar'} className="w-full h-full object-cover" />
@@ -640,8 +651,8 @@ interface InfoFieldProps {
 export function InfoField({ label, value, icon: Icon, className = '' }: InfoFieldProps) {
   return (
     <div className={className}>
-      <p className="text-xs text-muted-foreground mb-1 flex items-center gap-1">
-        {Icon && <Icon className="h-3.5 w-3.5" />}
+      <p className="text-sm text-muted-foreground mb-1 flex items-center gap-1">
+        {Icon && <Icon className="h-3.5 w-3.5" aria-hidden="true" />}
         {label}
       </p>
       <p className="text-foreground">{value || '-'}</p>
@@ -654,6 +665,8 @@ export function InfoField({ label, value, icon: Icon, className = '' }: InfoFiel
  */
 interface FormFieldProps {
   label: string;
+  /** id of the control inside `children`, so the label is programmatically associated. */
+  htmlFor?: string;
   error?: string;
   required?: boolean;
   children: React.ReactNode;
@@ -662,6 +675,7 @@ interface FormFieldProps {
 
 export function FormField({
   label,
+  htmlFor,
   error,
   required,
   children,
@@ -669,13 +683,21 @@ export function FormField({
 }: FormFieldProps) {
   return (
     <div className={className}>
-      <label className="block text-sm font-medium text-foreground mb-1.5">
+      <label htmlFor={htmlFor} className="block text-sm font-medium text-foreground mb-1.5">
         {label}
-        {required && <span className="text-cg-error ml-1">*</span>}
+        {required && (
+          <>
+            <span className="text-cg-error ml-1" aria-hidden="true">*</span>
+            <span className="sr-only"> (required)</span>
+          </>
+        )}
       </label>
       {children}
       {error && (
-        <p role="alert" className="text-xs text-cg-error mt-1">{error}</p>
+        <p role="alert" id={htmlFor ? `${htmlFor}-error` : undefined} className="text-sm text-cg-error-dark mt-1 flex items-start gap-1.5">
+          <AlertCircle className="h-4 w-4 flex-shrink-0 mt-0.5" aria-hidden="true" />
+          {error}
+        </p>
       )}
     </div>
   );
@@ -698,7 +720,7 @@ export function Divider({ label, className = '' }: DividerProps) {
     return (
       <div className={`flex items-center gap-4 ${className}`}>
         <div className="flex-1 h-px bg-border" />
-        <span className="text-xs text-muted-foreground uppercase tracking-wide">{label}</span>
+        <span className="text-sm text-muted-foreground">{label}</span>
         <div className="flex-1 h-px bg-border" />
       </div>
     );

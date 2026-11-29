@@ -2,8 +2,9 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Shield, Eye, Video, Scale, Users, CheckCircle2 } from 'lucide-react';
+import { Shield, Eye, Video, Scale, Users, CheckCircle2, Loader2 } from 'lucide-react';
 import { myCircleAPI } from '@/lib/api';
+import { Button } from '@/components/ui/button';
 
 export default function ContactTermsPage() {
   const router = useRouter();
@@ -27,7 +28,7 @@ export default function ContactTermsPage() {
 
       router.push('/my-circle/contact/dashboard');
     } catch (err) {
-      setError('Failed to accept terms. Please try again.');
+      setError("We couldn't save your answer. Check your connection and try again.");
       console.error('Terms acceptance error:', err);
     } finally {
       setIsAccepting(false);
@@ -35,107 +36,91 @@ export default function ContactTermsPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-teal-50/50 to-background dark:from-slate-900 dark:to-slate-950 flex items-center justify-center p-4">
+    <main className="min-h-screen bg-background flex items-center justify-center p-4">
       <div className="w-full max-w-lg">
         {/* Logo + Header */}
         <div className="text-center mb-8">
           <div className="flex items-center justify-center gap-3 mb-4">
-            <div className="w-10 h-10 rounded-full bg-teal-600 flex items-center justify-center">
-              <Shield className="w-5 h-5 text-white" />
-            </div>
-            <h1
-              className="text-2xl font-bold text-foreground"
-              style={{ fontFamily: 'var(--font-sans)' }}
-            >
-              My Circle
-            </h1>
+            <Shield className="w-7 h-7 text-cg-sage" aria-hidden="true" />
+            <h1 className="text-2xl font-bold text-foreground">Circle</h1>
           </div>
-          <p className="text-muted-foreground" style={{ fontFamily: 'var(--font-sans)' }}>
-            Welcome! Before you connect, please review and accept these terms.
+          <p className="text-muted-foreground">
+            Welcome. Before you connect, please read and accept these terms.
           </p>
         </div>
 
         {/* Terms Card */}
-        <div className="bg-card rounded-2xl border border-border shadow-lg p-6 space-y-6">
-          {/* Shield Icon */}
-          <div className="flex justify-center">
-            <div className="w-16 h-16 rounded-full bg-gradient-to-br from-teal-500 to-cyan-500 flex items-center justify-center shadow-md">
-              <Shield className="w-8 h-8 text-white" />
-            </div>
-          </div>
-
-          <h2
-            className="text-xl font-bold text-foreground text-center"
-            style={{ fontFamily: 'var(--font-sans)' }}
-          >
-            Communication Safety Terms
+        <div className="bg-card rounded-2xl border border-border p-6 space-y-6">
+          <h2 className="text-xl font-bold text-foreground text-center">
+            Communication safety terms
           </h2>
 
-          <p className="text-sm text-muted-foreground text-center" style={{ fontFamily: 'var(--font-sans)' }}>
-            CommonGround prioritizes child safety. By using My Circle, you agree to the following:
+          <p className="text-sm text-muted-foreground text-center">
+            CommonGround puts child safety first. By using Circle, you agree to the following:
           </p>
 
           {/* Terms List */}
           <div className="space-y-4">
             <TermItem
-              icon={<Eye className="w-5 h-5" />}
-              title="ARIA Safety Monitoring"
+              icon={<Eye className="w-5 h-5" aria-hidden="true" />}
+              title="ARIA safety monitoring"
               description="All messages, voice calls, and video calls are monitored by ARIA, our child-safety system, to protect children from harmful content."
             />
 
             <TermItem
-              icon={<Video className="w-5 h-5" />}
-              title="Call Recording"
+              icon={<Video className="w-5 h-5" aria-hidden="true" />}
+              title="Call recording"
               description="Video and voice calls may be recorded for safety and legal documentation purposes. Recordings are securely stored."
             />
 
             <TermItem
-              icon={<Scale className="w-5 h-5" />}
-              title="Legal Proceedings"
+              icon={<Scale className="w-5 h-5" aria-hidden="true" />}
+              title="Legal proceedings"
               description="Communication records, including messages and call logs, may be used as evidence in legal proceedings related to the child's welfare."
             />
 
             <TermItem
-              icon={<Users className="w-5 h-5" />}
-              title="Parent Control"
+              icon={<Users className="w-5 h-5" aria-hidden="true" />}
+              title="Parent control"
               description="Parents control all access permissions and can review communications at any time. They may adjust or revoke your communication privileges."
             />
           </div>
 
           {/* Error */}
           {error && (
-            <div role="alert" className="bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-800 rounded-lg p-3 text-sm text-red-600 dark:text-red-400 text-center">
+            <div role="alert" className="bg-cg-error-subtle border border-cg-error/30 rounded-lg p-3 text-sm text-cg-error text-center">
               {error}
             </div>
           )}
 
           {/* Accept Button */}
-          <button
+          <Button
+            type="button"
+            size="lg"
             onClick={handleAccept}
             disabled={isAccepting}
-            className="w-full py-3 px-6 rounded-xl font-semibold text-white bg-gradient-to-r from-teal-500 to-cyan-500 hover:from-teal-600 hover:to-cyan-600 shadow-md hover:shadow-lg transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
-            style={{ fontFamily: 'var(--font-sans)' }}
+            className="w-full"
           >
             {isAccepting ? (
               <>
-                <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                Accepting...
+                <Loader2 className="w-5 h-5 animate-spin" aria-hidden="true" />
+                Saving…
               </>
             ) : (
               <>
-                <CheckCircle2 className="w-5 h-5" />
-                I Accept & Continue
+                <CheckCircle2 className="w-5 h-5" aria-hidden="true" />
+                Accept terms and continue
               </>
             )}
-          </button>
+          </Button>
 
-          <p className="text-xs text-muted-foreground text-center" style={{ fontFamily: 'var(--font-sans)' }}>
-            By clicking &quot;I Accept & Continue,&quot; you acknowledge and agree to the terms above.
-            These terms are designed to ensure child safety on the CommonGround platform.
+          <p className="text-sm text-muted-foreground text-center">
+            By selecting &quot;Accept terms and continue,&quot; you agree to the terms above.
+            These terms help keep children safe on CommonGround.
           </p>
         </div>
       </div>
-    </div>
+    </main>
   );
 }
 
@@ -150,20 +135,14 @@ function TermItem({
 }) {
   return (
     <div className="flex gap-3">
-      <div className="flex-shrink-0 w-10 h-10 rounded-xl bg-teal-50 dark:bg-teal-900/30 text-teal-600 dark:text-teal-400 flex items-center justify-center">
+      <div className="flex-shrink-0 pt-0.5 text-cg-sage">
         {icon}
       </div>
       <div>
-        <h3
-          className="font-semibold text-foreground text-sm"
-          style={{ fontFamily: 'var(--font-sans)' }}
-        >
+        <h3 className="font-semibold text-foreground text-sm">
           {title}
         </h3>
-        <p
-          className="text-xs text-muted-foreground leading-relaxed"
-          style={{ fontFamily: 'var(--font-sans)' }}
-        >
+        <p className="text-sm text-muted-foreground leading-relaxed">
           {description}
         </p>
       </div>
