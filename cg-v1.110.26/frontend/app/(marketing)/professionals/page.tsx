@@ -200,7 +200,7 @@ export default function ProfessionalsPage() {
               </div>
               <h1
                 className="text-4xl sm:text-5xl lg:text-6xl text-foreground mb-6 leading-[1.1]"
-                style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}
+                style={{ fontFamily: 'var(--font-serif)' }}
               >
                 Open a clean case file,
                 <br />
@@ -267,7 +267,7 @@ export default function ProfessionalsPage() {
           <div className="text-center mb-12">
             <h2
               className="text-3xl sm:text-4xl text-foreground mb-4"
-              style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}
+              style={{ fontFamily: 'var(--font-serif)' }}
             >
               Built for every family law <span className="text-cg-sage">professional</span>
             </h2>
@@ -318,7 +318,7 @@ export default function ProfessionalsPage() {
             <div>
               <h2
                 className="text-3xl sm:text-4xl text-foreground mb-4"
-                style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}
+                style={{ fontFamily: 'var(--font-serif)' }}
               >
                 Better data makes for <span className="text-cg-sage">better outcomes</span>
               </h2>
@@ -365,7 +365,7 @@ export default function ProfessionalsPage() {
             </p>
             <h2
               className="text-3xl sm:text-4xl lg:text-[2.75rem] text-foreground leading-[1.15]"
-              style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+              style={{ fontFamily: 'var(--font-serif)' }}
             >
               The custody case that
               <br className="hidden sm:block" /> finally made sense
@@ -400,7 +400,7 @@ export default function ProfessionalsPage() {
                     {beat.kicker ? (
                       <p
                         className="text-xl sm:text-2xl text-foreground leading-relaxed"
-                        style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+                        style={{ fontFamily: 'var(--font-serif)' }}
                       >
                         {beat.text}
                       </p>
@@ -429,7 +429,7 @@ export default function ProfessionalsPage() {
             </div>
             <h2
               className="text-3xl sm:text-4xl text-foreground mb-4"
-              style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}
+              style={{ fontFamily: 'var(--font-serif)' }}
             >
               A complete window into <span className="text-cg-sage">family activity</span>
             </h2>
@@ -456,7 +456,7 @@ export default function ProfessionalsPage() {
                   </div>
                   <h3
                     className="text-lg font-semibold text-foreground mb-2"
-                    style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}
+                    style={{ fontFamily: 'var(--font-serif)' }}
                   >
                     {item.title}
                   </h3>
@@ -491,7 +491,7 @@ export default function ProfessionalsPage() {
           <div className="text-center mb-16">
             <h2
               className="text-3xl sm:text-4xl text-foreground mb-4"
-              style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}
+              style={{ fontFamily: 'var(--font-serif)' }}
             >
               Simple to <span className="text-cg-sage">get started</span>
             </h2>
@@ -509,7 +509,7 @@ export default function ProfessionalsPage() {
                 <div className="flex-1 pt-1">
                   <h3
                     className="text-xl font-semibold text-foreground mb-2"
-                    style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}
+                    style={{ fontFamily: 'var(--font-serif)' }}
                   >
                     {item.title}
                   </h3>
@@ -533,7 +533,7 @@ export default function ProfessionalsPage() {
                 </div>
                 <h2
                   className="text-3xl sm:text-4xl mb-4"
-                  style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}
+                  style={{ fontFamily: 'var(--font-serif)' }}
                 >
                   Built for the standards your profession demands
                 </h2>
@@ -571,7 +571,7 @@ export default function ProfessionalsPage() {
             <div className="text-center mb-10">
               <h2
                 className="text-3xl sm:text-4xl text-foreground mb-4"
-                style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}
+                style={{ fontFamily: 'var(--font-serif)' }}
               >
                 What professionals <span className="text-cg-sage">are saying</span>
               </h2>
@@ -598,7 +598,7 @@ export default function ProfessionalsPage() {
           <div className="max-w-4xl mx-auto px-6 text-center">
             <h2
               className="text-3xl sm:text-4xl text-foreground mb-4"
-              style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}
+              style={{ fontFamily: 'var(--font-serif)' }}
             >
               Built <span className="text-cg-sage">with</span> family-law professionals
             </h2>
@@ -637,7 +637,7 @@ export default function ProfessionalsPage() {
           <div className="text-center mb-12">
             <h2
               className="text-3xl sm:text-4xl text-foreground mb-4"
-              style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}
+              style={{ fontFamily: 'var(--font-serif)' }}
             >
               Common <span className="text-cg-sage">questions</span>
             </h2>

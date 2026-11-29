@@ -235,7 +235,7 @@ export function HomeARIADemo() {
         </div>
         <h2
           className="text-3xl sm:text-4xl mb-4"
-          style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+          style={{ fontFamily: 'var(--font-serif)' }}
         >
           Think you can get past{' '}
           <span className="text-cg-amber">ARIA</span>?

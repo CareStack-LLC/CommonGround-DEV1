@@ -195,7 +195,7 @@ export default function ParentRewardsPage() {
             <div className="flex-1">
               <h1
                 className="text-3xl font-bold text-foreground flex items-center gap-3"
-                style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}
+                style={{ fontFamily: 'var(--font-serif)' }}
               >
                 <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-cg-sage/10 to-cg-slate/5 flex items-center justify-center shadow-md">
                   <Gift className="h-6 w-6 text-cg-sage" />
@@ -242,7 +242,7 @@ export default function ParentRewardsPage() {
               <section className="bg-card border-2 border-border rounded-2xl shadow-lg p-6">
                 <h2
                   className="text-lg font-bold text-foreground mb-4 flex items-center gap-2"
-                  style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}
+                  style={{ fontFamily: 'var(--font-serif)' }}
                 >
                   <Store className="h-5 w-5 text-cg-sage" />
                   Catalog
@@ -296,7 +296,7 @@ export default function ParentRewardsPage() {
               <section className="bg-card border-2 border-border rounded-2xl shadow-lg p-6">
                 <h2
                   className="text-lg font-bold text-foreground mb-4 flex items-center gap-2"
-                  style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}
+                  style={{ fontFamily: 'var(--font-serif)' }}
                 >
                   <Package className="h-5 w-5 text-cg-amber-dark" />
                   To fulfill
@@ -375,7 +375,7 @@ export default function ParentRewardsPage() {
               <section className="bg-card border-2 border-border rounded-2xl shadow-lg p-6 lg:col-span-2">
                 <h2
                   className="text-lg font-bold text-foreground mb-4"
-                  style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}
+                  style={{ fontFamily: 'var(--font-serif)' }}
                 >
                   Redemption history
                 </h2>
@@ -735,7 +735,7 @@ function RewardFormModal({
         <div className="flex items-center justify-between p-5 border-b border-border">
           <h2
             className="text-xl font-bold text-foreground"
-            style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}
+            style={{ fontFamily: 'var(--font-serif)' }}
           >
             {modalTitle}
           </h2>

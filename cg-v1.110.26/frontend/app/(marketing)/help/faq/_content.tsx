@@ -37,7 +37,7 @@ export function FAQContent() {
         <div className="max-w-4xl mx-auto px-6 text-center">
           <h1
             className="text-4xl sm:text-5xl text-foreground mb-4 leading-[1.1]"
-            style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+            style={{ fontFamily: 'var(--font-serif)' }}
           >
             Frequently Asked{' '}
             <span className="text-cg-amber">Questions</span>
@@ -92,7 +92,7 @@ export function FAQContent() {
                   <h2
                     className="text-2xl text-foreground"
                     style={{
-                      fontFamily: "'DM Serif Display', Georgia, serif",
+                      fontFamily: 'var(--font-serif)',
                     }}
                   >
                     {currentCategory.title}
@@ -172,7 +172,7 @@ export function FAQContent() {
             <MessageSquare className="w-10 h-10 mx-auto mb-5 text-cg-amber" />
             <h2
               className="text-2xl sm:text-3xl mb-4"
-              style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+              style={{ fontFamily: 'var(--font-serif)' }}
             >
               Still have questions?
             </h2>

@@ -119,7 +119,7 @@ function ParentChildInboxContent() {
             <div>
               <h1
                 className="text-2xl font-bold text-foreground"
-                style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}
+                style={{ fontFamily: 'var(--font-serif)' }}
               >
                 Messages with your kids
               </h1>
@@ -145,7 +145,7 @@ function ParentChildInboxContent() {
             </div>
             <h2
               className="text-xl font-semibold text-foreground mb-2"
-              style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}
+              style={{ fontFamily: 'var(--font-serif)' }}
             >
               No children yet
             </h2>

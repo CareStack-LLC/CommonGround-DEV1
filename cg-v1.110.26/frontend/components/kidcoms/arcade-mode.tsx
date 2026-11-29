@@ -114,10 +114,10 @@ export function ArcadeMode({
               <Gamepad2 className="h-5 w-5 text-white" />
             </div>
             <div>
-              <h2 className="text-white font-bold text-lg" style={{ fontFamily: "'Space Grotesk', sans-serif" }}>
+              <h2 className="text-white font-bold text-lg" style={{ fontFamily: 'var(--font-kid-heading)' }}>
                 Arcade
               </h2>
-              <p className="text-cg-mist/50 text-xs" style={{ fontFamily: "'Inter', sans-serif" }}>
+              <p className="text-cg-mist/50 text-xs" style={{ fontFamily: 'var(--font-kid-body)' }}>
                 Play games during your call
               </p>
             </div>
@@ -157,10 +157,10 @@ export function ArcadeMode({
                     {game.emoji}
                   </div>
                   <div className="flex-1 text-left">
-                    <h3 className="text-white font-bold" style={{ fontFamily: "'Space Grotesk', sans-serif" }}>
+                    <h3 className="text-white font-bold" style={{ fontFamily: 'var(--font-kid-heading)' }}>
                       {game.title}
                     </h3>
-                    <p className="text-cg-mist/50 text-sm" style={{ fontFamily: "'Inter', sans-serif" }}>
+                    <p className="text-cg-mist/50 text-sm" style={{ fontFamily: 'var(--font-kid-body)' }}>
                       {game.description}
                       {callRef && <span className="text-cg-sage"> · 2-player ready</span>}
                     </p>
@@ -179,10 +179,10 @@ export function ArcadeMode({
                     {game.emoji}
                   </div>
                   <div className="flex-1 text-left">
-                    <h3 className="text-white font-bold" style={{ fontFamily: "'Space Grotesk', sans-serif" }}>
+                    <h3 className="text-white font-bold" style={{ fontFamily: 'var(--font-kid-heading)' }}>
                       {game.title}
                     </h3>
-                    <p className="text-cg-mist/50 text-sm" style={{ fontFamily: "'Inter', sans-serif" }}>
+                    <p className="text-cg-mist/50 text-sm" style={{ fontFamily: 'var(--font-kid-body)' }}>
                       {game.description}
                     </p>
                   </div>
@@ -197,12 +197,12 @@ export function ArcadeMode({
             >
               <div className="flex items-center justify-center gap-3">
                 <Trophy className="h-6 w-6 text-cg-amber" />
-                <span className="text-white font-bold text-lg" style={{ fontFamily: "'Space Grotesk', sans-serif" }}>
+                <span className="text-white font-bold text-lg" style={{ fontFamily: 'var(--font-kid-heading)' }}>
                   Open Full Arcade
                 </span>
                 <ArrowRight className="h-5 w-5 text-cg-sage group-hover:translate-x-1 transition-transform" />
               </div>
-              <p className="text-cg-mist/50 text-sm mt-1" style={{ fontFamily: "'Inter', sans-serif" }}>
+              <p className="text-cg-mist/50 text-sm mt-1" style={{ fontFamily: 'var(--font-kid-body)' }}>
                 See all games, scores, and badges
               </p>
             </button>
@@ -224,7 +224,7 @@ export function ArcadeMode({
             <ChevronLeft className="h-4 w-4" />
             Games
           </button>
-          <div className="text-white font-semibold" style={{ fontFamily: "'Space Grotesk', sans-serif" }}>
+          <div className="text-white font-semibold" style={{ fontFamily: 'var(--font-kid-heading)' }}>
             Pick an opponent
           </div>
           <button aria-label="Close"
@@ -289,7 +289,7 @@ export function ArcadeMode({
           <ChevronLeft className="h-4 w-4" />
           Opponent
         </button>
-        <div className="text-white font-semibold" style={{ fontFamily: "'Space Grotesk', sans-serif" }}>
+        <div className="text-white font-semibold" style={{ fontFamily: 'var(--font-kid-heading)' }}>
           Tic Tac Toe · {opponentKind === 'computer' ? 'vs Computer' : `vs ${remoteParticipant?.odName || 'Partner'}`}
         </div>
         <button aria-label="Close"

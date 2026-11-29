@@ -204,7 +204,7 @@ export default function KidSpaceMessagesPage() {
         <div className="flex-1">
           <h1
             className="text-2xl font-bold text-slate-800"
-            style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}
+            style={{ fontFamily: 'var(--font-serif)' }}
           >
             Messages
           </h1>
@@ -228,7 +228,7 @@ export default function KidSpaceMessagesPage() {
             <div className="text-6xl mb-4">👋</div>
             <h2
               className="text-2xl font-bold text-slate-800 mb-2"
-              style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}
+              style={{ fontFamily: 'var(--font-serif)' }}
             >
               Say hi!
             </h2>

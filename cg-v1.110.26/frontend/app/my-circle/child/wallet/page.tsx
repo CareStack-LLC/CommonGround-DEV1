@@ -74,14 +74,14 @@ export default function ChildWalletPage() {
           <button
             onClick={() => router.push('/my-circle/child/dashboard')}
             className="flex items-center gap-1.5 text-white/80 hover:text-white text-sm"
-            style={{ fontFamily: "'Inter', sans-serif" }}
+            style={{ fontFamily: 'var(--font-kid-body)' }}
           >
             <ArrowLeft className="h-4 w-4" />
             Back
           </button>
           <div
             className="text-white font-bold"
-            style={{ fontFamily: "'Space Grotesk', sans-serif" }}
+            style={{ fontFamily: 'var(--font-kid-heading)' }}
           >
             My Wallet
           </div>
@@ -114,13 +114,13 @@ export default function ChildWalletPage() {
                 <div>
                   <p
                     className="text-white/80 text-sm"
-                    style={{ fontFamily: "'Inter', sans-serif" }}
+                    style={{ fontFamily: 'var(--font-kid-body)' }}
                   >
                     Hi {wallet.child_name || 'there'} — your balance
                   </p>
                   <p
                     className="mt-2 text-5xl font-extrabold tracking-tight text-white"
-                    style={{ fontFamily: "'Space Grotesk', sans-serif" }}
+                    style={{ fontFamily: 'var(--font-kid-heading)' }}
                   >
                     {safeCurrency(wallet.balance)}
                   </p>
@@ -143,7 +143,7 @@ export default function ChildWalletPage() {
 
               <p
                 className="mt-5 text-white/80 text-sm"
-                style={{ fontFamily: "'Inter', sans-serif" }}
+                style={{ fontFamily: 'var(--font-kid-body)' }}
               >
                 Ask a parent before you want to spend any of this.
               </p>
@@ -153,7 +153,7 @@ export default function ChildWalletPage() {
             <section>
               <h2
                 className="text-white/90 font-bold text-sm mb-3"
-                style={{ fontFamily: "'Space Grotesk', sans-serif" }}
+                style={{ fontFamily: 'var(--font-kid-heading)' }}
               >
                 Recent gifts
               </h2>
@@ -172,13 +172,13 @@ export default function ChildWalletPage() {
                         <div className="flex items-center justify-between gap-2">
                           <p
                             className="text-white font-semibold truncate"
-                            style={{ fontFamily: "'Inter', sans-serif" }}
+                            style={{ fontFamily: 'var(--font-kid-body)' }}
                           >
                             {gift.contributor_name || 'A friend'}
                           </p>
                           <p
                             className="text-cg-sage font-bold"
-                            style={{ fontFamily: "'Space Grotesk', sans-serif" }}
+                            style={{ fontFamily: 'var(--font-kid-heading)' }}
                           >
                             +{safeCurrency(gift.net_amount ?? gift.amount)}
                           </p>
@@ -186,7 +186,7 @@ export default function ChildWalletPage() {
                         {gift.message && (
                           <p
                             className="text-white/70 text-sm mt-1 break-words"
-                            style={{ fontFamily: "'Inter', sans-serif" }}
+                            style={{ fontFamily: 'var(--font-kid-body)' }}
                           >
                             &ldquo;{gift.message}&rdquo;
                           </p>

@@ -174,10 +174,6 @@ export default function ProfessionalDocumentsPage() {
 
     return (
         <div className="space-y-6">
-            <link
-                href="https://fonts.googleapis.com/css2?family=Crimson+Pro:wght@400;600;700&family=Outfit:wght@400;500;600;700&display=swap"
-                rel="stylesheet"
-            />
 
             {/* Header */}
             <div className="relative overflow-hidden rounded-sm bg-gradient-to-br from-foreground via-cg-slate to-cg-sage px-8 py-8 shadow-2xl border-2 border-foreground/40 surface-dark">
@@ -465,10 +461,10 @@ export default function ProfessionalDocumentsPage() {
 
             <style>{`
                 .serif {
-                    font-family: "Crimson Pro", serif;
+                    font-family: var(--font-serif);
                 }
                 .sans {
-                    font-family: "Outfit", sans-serif;
+                    font-family: var(--font-sans);
                 }
             `}</style>
         </div>

@@ -385,7 +385,7 @@ export default function BillingSettingsPage() {
             <CreditCard className="w-6 h-6 text-cg-sage-dark" />
           </div>
           <div>
-            <h2 className="text-xl font-semibold text-foreground" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
+            <h2 className="text-xl font-semibold text-foreground" style={{ fontFamily: 'var(--font-serif)' }}>
               Billing & Subscription
             </h2>
             <p className="text-sm text-muted-foreground font-medium">
@@ -397,7 +397,7 @@ export default function BillingSettingsPage() {
         {/* Current Plan */}
         <Card className="border-2 border-border rounded-2xl shadow-lg">
           <CardHeader className="pb-4">
-            <CardTitle className="flex items-center gap-3 text-lg font-bold" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
+            <CardTitle className="flex items-center gap-3 text-lg font-bold" style={{ fontFamily: 'var(--font-serif)' }}>
               <div className="p-2 bg-gradient-to-br from-cg-amber/10 to-cg-amber-dark/5 rounded-xl shadow-md">
                 <Crown className="h-5 w-5 text-cg-amber-dark" />
               </div>
@@ -453,7 +453,7 @@ export default function BillingSettingsPage() {
           <CreditCard className="w-6 h-6 text-cg-sage-dark" />
         </div>
         <div>
-          <h2 className="text-xl font-semibold text-foreground" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
+          <h2 className="text-xl font-semibold text-foreground" style={{ fontFamily: 'var(--font-serif)' }}>
             Billing & Subscription
           </h2>
           <p className="text-sm text-muted-foreground font-medium">
@@ -487,7 +487,7 @@ export default function BillingSettingsPage() {
       {/* Current Plan */}
       <Card className="border-2 border-border rounded-2xl shadow-lg">
         <CardHeader className="pb-4">
-          <CardTitle className="flex items-center gap-3 text-lg font-bold" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
+          <CardTitle className="flex items-center gap-3 text-lg font-bold" style={{ fontFamily: 'var(--font-serif)' }}>
             <div className="p-2 bg-gradient-to-br from-cg-amber/10 to-cg-amber-dark/5 rounded-xl shadow-md">
               <Crown className="h-5 w-5 text-cg-amber-dark" />
             </div>
@@ -572,7 +572,7 @@ export default function BillingSettingsPage() {
       {!isGrantUser && (
         <Card className="border-2 border-border rounded-2xl shadow-lg">
           <CardHeader className="pb-4">
-            <CardTitle className="flex items-center gap-3 text-lg font-bold" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
+            <CardTitle className="flex items-center gap-3 text-lg font-bold" style={{ fontFamily: 'var(--font-serif)' }}>
               <div className="p-2 bg-gradient-to-br from-cg-slate/10 to-cg-slate/5 rounded-xl shadow-md">
                 <Sparkles className="h-5 w-5 text-cg-slate" />
               </div>
@@ -751,7 +751,7 @@ export default function BillingSettingsPage() {
       {!isPaidUser && (
         <Card className="border-2 border-border rounded-2xl shadow-lg">
           <CardHeader className="pb-4">
-            <CardTitle className="flex items-center gap-3 text-lg font-bold" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
+            <CardTitle className="flex items-center gap-3 text-lg font-bold" style={{ fontFamily: 'var(--font-serif)' }}>
               <div className="p-2 bg-gradient-to-br from-cg-sage/10 to-cg-sage-dark/5 rounded-xl shadow-md">
                 <Gift className="h-5 w-5 text-cg-sage-dark" />
               </div>
@@ -817,7 +817,7 @@ export default function BillingSettingsPage() {
       {isPaidUser && (
         <Card className="border-2 border-border rounded-2xl shadow-lg">
           <CardHeader className="pb-4">
-            <CardTitle className="flex items-center gap-3 text-lg font-bold" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
+            <CardTitle className="flex items-center gap-3 text-lg font-bold" style={{ fontFamily: 'var(--font-serif)' }}>
               <div className="p-2 bg-gradient-to-br from-cg-slate/10 to-cg-slate/5 rounded-xl shadow-md">
                 <CreditCard className="h-5 w-5 text-cg-slate" />
               </div>

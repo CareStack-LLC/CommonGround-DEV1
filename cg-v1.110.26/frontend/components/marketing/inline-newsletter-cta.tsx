@@ -99,7 +99,7 @@ export function InlineNewsletterCta({
       <div className={`rounded-2xl bg-gradient-to-br from-foreground to-cg-slate p-6 sm:p-8 text-center ${className}`}>
         <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-cg-sage via-cg-amber to-cg-sage rounded-t-2xl" />
         <Mail className="w-8 h-8 text-cg-amber mx-auto mb-3" />
-        <h3 className="text-xl font-semibold text-white mb-2" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
+        <h3 className="text-xl font-semibold text-white mb-2" style={{ fontFamily: 'var(--font-serif)' }}>
           {headline}
         </h3>
         <p className="text-white/70 text-sm mb-5 max-w-md mx-auto">{subtext}</p>
@@ -134,7 +134,7 @@ export function InlineNewsletterCta({
       </div>
       <h3
         className="text-xl font-semibold text-foreground mb-2"
-        style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}
+        style={{ fontFamily: 'var(--font-serif)' }}
       >
         {headline}
       </h3>

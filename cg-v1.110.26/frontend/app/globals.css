@@ -29,13 +29,13 @@
   --color-foreground: var(--foreground);
 
   /* Font families — powered by next/font CSS variables for zero render-blocking */
-  --font-sans: var(--font-dm-sans), system-ui, -apple-system, sans-serif;
-  --font-serif: var(--font-dm-serif-display), Georgia, serif;
+  --font-sans: var(--font-atkinson), system-ui, -apple-system, sans-serif;
+  --font-serif: var(--font-fraunces), Georgia, serif;
   --font-mono: var(--font-dm-mono), 'DM Mono', 'SF Mono', 'Monaco', monospace;
 
   /* KidSpace Modern Fonts (Pre-teen) */
-  --font-kid-body: var(--font-inter), var(--font-dm-sans), system-ui, sans-serif;
-  --font-kid-heading: var(--font-space-grotesk), var(--font-dm-sans), system-ui, sans-serif;
+  --font-kid-body: var(--font-andika), var(--font-atkinson), system-ui, sans-serif;
+  --font-kid-heading: var(--font-andika), var(--font-atkinson), system-ui, sans-serif;
   --font-kid-mono: var(--font-dm-mono), 'DM Mono', 'SF Mono', monospace;
 
   /* Sidebar colors */
@@ -494,8 +494,8 @@
   --portal-spacing-element: 1rem;
 
   /* Typography */
-  --portal-font-heading: var(--font-dm-serif-display), Georgia, serif;
-  --portal-font-body: var(--font-dm-sans), system-ui, sans-serif;
+  --portal-font-heading: var(--font-fraunces), Georgia, serif;
+  --portal-font-body: var(--font-atkinson), system-ui, sans-serif;
 }
 
 /* Parent Portal - Dark Mode */
@@ -560,8 +560,8 @@
   --portal-spacing-element: 0.75rem;
 
   /* Typography */
-  --portal-font-heading: var(--font-dm-serif-display), Georgia, serif;
-  --portal-font-body: var(--font-dm-sans), system-ui, sans-serif;
+  --portal-font-heading: var(--font-fraunces), Georgia, serif;
+  --portal-font-body: var(--font-atkinson), system-ui, sans-serif;
 }
 
 /* Child Portal - "Modern Pre-Teen App" */
@@ -612,10 +612,10 @@
   --portal-spacing-element: 1rem;
 
   /* Typography - Modern font stack */
-  --portal-font-heading: var(--font-space-grotesk), var(--font-dm-sans), system-ui, sans-serif;
-  --portal-font-body: var(--font-inter), var(--font-dm-sans), system-ui, sans-serif;
+  --portal-font-heading: var(--font-andika), var(--font-atkinson), system-ui, sans-serif;
+  --portal-font-body: var(--font-andika), var(--font-atkinson), system-ui, sans-serif;
   --portal-font-mono: var(--font-dm-mono), 'DM Mono', 'SF Mono', monospace;
-  --portal-font-display: var(--font-dm-serif-display), Georgia, serif;
+  --portal-font-display: var(--font-fraunces), Georgia, serif;
   --portal-font-size-base: 1rem;
   --portal-line-height: 1.6;
 
@@ -701,8 +701,8 @@
   --portal-spacing-card: 1rem;
   --portal-spacing-element: 0.75rem;
 
-  --portal-font-heading: var(--font-inter), var(--font-dm-sans), system-ui, sans-serif;
-  --portal-font-body: var(--font-inter), var(--font-dm-sans), system-ui, sans-serif;
+  --portal-font-heading: var(--font-atkinson), system-ui, sans-serif;
+  --portal-font-body: var(--font-atkinson), system-ui, sans-serif;
 }
 
 /* Court Portal - "Legal Authority" */
@@ -743,8 +743,8 @@
   --portal-spacing-element: 0.75rem;
 
   /* Typography */
-  --portal-font-heading: var(--font-dm-serif-display), Georgia, serif;
-  --portal-font-body: var(--font-dm-sans), system-ui, sans-serif;
+  --portal-font-heading: var(--font-fraunces), Georgia, serif;
+  --portal-font-body: var(--font-atkinson), system-ui, sans-serif;
 }
 
 /* ============================================================================
@@ -919,7 +919,12 @@ body.child-portal.portal-transition * {
     -moz-osx-font-smoothing: grayscale;
   }
 
-  /* Typography - DM Sans for warmth */
+  /* Fraunces: a little softness (SOFT axis, ignored by fonts without it). */
+  html {
+    font-variation-settings: "SOFT" 50;
+  }
+
+  /* Typography - Atkinson Hyperlegible Next */
   h1, h2, h3, h4, h5, h6 {
     @apply font-semibold;
     line-height: 1.2;

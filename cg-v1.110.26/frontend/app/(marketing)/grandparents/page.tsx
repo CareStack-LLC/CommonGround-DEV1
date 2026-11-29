@@ -152,7 +152,7 @@ export default function GrandparentsPage() {
               </p>
               <h1
                 className="text-4xl sm:text-5xl lg:text-[3.4rem] text-foreground mb-6 leading-[1.1] tracking-tight"
-                style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+                style={{ fontFamily: 'var(--font-serif)' }}
               >
                 Stay in their world —{' '}
                 <span className="text-cg-sage">even from miles away.</span>
@@ -198,7 +198,7 @@ export default function GrandparentsPage() {
         <div className="max-w-3xl mx-auto px-6 text-center">
           <h2
             className="text-3xl sm:text-4xl text-foreground mb-6"
-            style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+            style={{ fontFamily: 'var(--font-serif)' }}
           >
             They grow up so fast. <span className="text-cg-sage">Don&apos;t miss it.</span>
           </h2>
@@ -223,7 +223,7 @@ export default function GrandparentsPage() {
             </p>
             <h2
               className="text-3xl sm:text-4xl lg:text-[2.75rem] text-foreground leading-[1.15]"
-              style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+              style={{ fontFamily: 'var(--font-serif)' }}
             >
               The video call Grandma
               <br className="hidden sm:block" /> almost didn’t get
@@ -258,7 +258,7 @@ export default function GrandparentsPage() {
                     {beat.kicker ? (
                       <p
                         className="text-xl sm:text-2xl text-foreground leading-relaxed"
-                        style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+                        style={{ fontFamily: 'var(--font-serif)' }}
                       >
                         {beat.text}
                       </p>
@@ -287,7 +287,7 @@ export default function GrandparentsPage() {
               </p>
               <h2
                 className="text-3xl sm:text-4xl text-foreground mb-4 leading-tight"
-                style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+                style={{ fontFamily: 'var(--font-serif)' }}
               >
                 Do real things together, not just talk
               </h2>
@@ -324,7 +324,7 @@ export default function GrandparentsPage() {
                   </div>
                   <h3
                     className="text-xl text-foreground mb-2"
-                    style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+                    style={{ fontFamily: 'var(--font-serif)' }}
                   >
                     {d.title}
                   </h3>
@@ -342,7 +342,7 @@ export default function GrandparentsPage() {
           <div className="text-center mb-14">
             <h2
               className="text-3xl sm:text-4xl text-foreground mb-4"
-              style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+              style={{ fontFamily: 'var(--font-serif)' }}
             >
               Safe for the kids. <span className="text-cg-sage">Simple for you.</span>
             </h2>
@@ -378,7 +378,7 @@ export default function GrandparentsPage() {
             <div>
               <h3
                 className="text-2xl md:text-3xl text-foreground mb-3"
-                style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+                style={{ fontFamily: 'var(--font-serif)' }}
               >
                 The gift that keeps the family close
               </h3>
@@ -394,7 +394,7 @@ export default function GrandparentsPage() {
             <Quote className="w-10 h-10 text-cg-sage/20 mb-6" />
             <blockquote
               className="text-xl sm:text-2xl text-foreground leading-relaxed mb-8"
-              style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+              style={{ fontFamily: 'var(--font-serif)' }}
             >
               I live three states away and I used to only see my granddaughter in photos.
               Now we read a story every Sunday night. She calls it &ldquo;our book.&rdquo;
@@ -421,7 +421,7 @@ export default function GrandparentsPage() {
             </p>
             <h2
               className="text-3xl sm:text-4xl text-foreground mb-4"
-              style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+              style={{ fontFamily: 'var(--font-serif)' }}
             >
               Don&apos;t miss another bedtime story
             </h2>
@@ -439,7 +439,7 @@ export default function GrandparentsPage() {
         <div className="max-w-3xl mx-auto px-6">
           <h2
             className="text-3xl sm:text-4xl text-foreground mb-12 text-center"
-            style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+            style={{ fontFamily: 'var(--font-serif)' }}
           >
             Questions families ask
           </h2>

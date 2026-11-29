@@ -157,7 +157,7 @@ export default function KidComsSettingsPage() {
               <ChevronLeft className="h-5 w-5 text-muted-foreground" />
             </button>
             <div className="flex-1">
-              <h1 className="text-3xl font-bold text-foreground flex items-center gap-3" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
+              <h1 className="text-3xl font-bold text-foreground flex items-center gap-3" style={{ fontFamily: 'var(--font-serif)' }}>
                 <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-cg-sage/10 to-cg-slate/5 flex items-center justify-center shadow-md">
                   <Settings className="h-6 w-6 text-cg-sage" />
                 </div>
@@ -210,7 +210,7 @@ export default function KidComsSettingsPage() {
 
           {/* Circle Approval */}
           <div className="bg-card border-2 border-border rounded-2xl shadow-lg p-6">
-            <h2 className="text-lg font-bold text-foreground mb-2 flex items-center gap-2" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
+            <h2 className="text-lg font-bold text-foreground mb-2 flex items-center gap-2" style={{ fontFamily: 'var(--font-serif)' }}>
               <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-cg-slate/10 to-cg-slate/5 flex items-center justify-center">
                 <Users className="h-4 w-4 text-cg-slate" />
               </div>
@@ -253,7 +253,7 @@ export default function KidComsSettingsPage() {
 
           {/* Features */}
           <div className="bg-card border-2 border-border rounded-2xl shadow-lg p-6">
-            <h2 className="text-lg font-bold text-foreground mb-2 flex items-center gap-2" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
+            <h2 className="text-lg font-bold text-foreground mb-2 flex items-center gap-2" style={{ fontFamily: 'var(--font-serif)' }}>
               <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-cg-sage/10 to-cg-slate/5 flex items-center justify-center">
                 <Video className="h-4 w-4 text-cg-sage" />
               </div>
@@ -295,7 +295,7 @@ export default function KidComsSettingsPage() {
 
           {/* Session Limits */}
           <div className="bg-card border-2 border-border rounded-2xl shadow-lg p-6">
-            <h2 className="text-lg font-bold text-foreground mb-2 flex items-center gap-2" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
+            <h2 className="text-lg font-bold text-foreground mb-2 flex items-center gap-2" style={{ fontFamily: 'var(--font-serif)' }}>
               <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-cg-amber/10 to-cg-amber-dark/5 flex items-center justify-center">
                 <Clock className="h-4 w-4 text-cg-amber-dark" />
               </div>
@@ -352,7 +352,7 @@ export default function KidComsSettingsPage() {
 
           {/* Parental Controls */}
           <div className="bg-card border-2 border-border rounded-2xl shadow-lg p-6">
-            <h2 className="text-lg font-bold text-foreground mb-2 flex items-center gap-2" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
+            <h2 className="text-lg font-bold text-foreground mb-2 flex items-center gap-2" style={{ fontFamily: 'var(--font-serif)' }}>
               <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-cg-sage/10 to-cg-sage-dark/5 flex items-center justify-center">
                 <Shield className="h-4 w-4 text-cg-sage-dark" />
               </div>
@@ -402,7 +402,7 @@ export default function KidComsSettingsPage() {
 
           {/* Notifications */}
           <div className="bg-card border-2 border-border rounded-2xl shadow-lg p-6">
-            <h2 className="text-lg font-bold text-foreground mb-2 flex items-center gap-2" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
+            <h2 className="text-lg font-bold text-foreground mb-2 flex items-center gap-2" style={{ fontFamily: 'var(--font-serif)' }}>
               <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-teal-500/10 to-teal-600/5 flex items-center justify-center">
                 <Bell className="h-4 w-4 text-teal-600" />
               </div>

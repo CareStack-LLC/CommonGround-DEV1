@@ -405,7 +405,7 @@ export default function ARIADemoPage() {
 
           <h1
             className="text-4xl sm:text-5xl lg:text-[3.5rem] text-foreground mb-6 leading-[1.15]"
-            style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+            style={{ fontFamily: 'var(--font-serif)' }}
           >
             Think you can get past{' '}
             <span className="text-cg-sage">ARIA</span>?
@@ -454,7 +454,7 @@ export default function ARIADemoPage() {
         <div className="text-center mb-12">
           <h2
             className="text-3xl sm:text-4xl text-foreground mb-4"
-            style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+            style={{ fontFamily: 'var(--font-serif)' }}
           >
             Choose Your <span className="text-cg-sage">Battle</span>
           </h2>
@@ -723,7 +723,7 @@ export default function ARIADemoPage() {
           <div className="text-center mb-10">
             <h2
               className="text-3xl sm:text-4xl text-foreground mb-4"
-              style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+              style={{ fontFamily: 'var(--font-serif)' }}
             >
               This is the <span className="text-cg-sage">real ARIA</span>
             </h2>
@@ -774,7 +774,7 @@ export default function ARIADemoPage() {
                 <BarChart3 className="w-6 h-6" />
                 <h2
                   className="text-2xl font-bold"
-                  style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+                  style={{ fontFamily: 'var(--font-serif)' }}
                 >
                   Communication Report
                 </h2>
@@ -903,7 +903,7 @@ export default function ARIADemoPage() {
                   <Sparkles className="w-8 h-8 text-cg-amber mx-auto mb-3" />
                   <h3
                     className="text-xl sm:text-2xl text-foreground mb-2"
-                    style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+                    style={{ fontFamily: 'var(--font-serif)' }}
                   >
                     Ready to protect your <span className="text-cg-sage">family</span>?
                   </h3>
@@ -928,7 +928,7 @@ export default function ARIADemoPage() {
             <div>
               <h2
                 className="text-2xl sm:text-3xl text-foreground mb-4"
-                style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+                style={{ fontFamily: 'var(--font-serif)' }}
               >
                 Join families who communicate{' '}
                 <span className="text-cg-sage">better</span>

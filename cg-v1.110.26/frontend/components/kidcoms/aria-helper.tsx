@@ -101,7 +101,7 @@ export function ARIAHelper({
         >
           <p
             className="text-[var(--portal-text)] text-xs leading-relaxed"
-            style={{ fontFamily: 'Inter, sans-serif' }}
+            style={{ fontFamily: 'var(--font-kid-body)' }}
           >
             {MOOD_EMOJI[mood] && <span className="mr-1">{MOOD_EMOJI[mood]}</span>}
             {message}

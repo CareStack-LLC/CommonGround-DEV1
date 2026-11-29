@@ -384,7 +384,7 @@ function AgreementSectionCard({
           <div className="flex-1 min-w-0">
             <h3
               className="font-serif text-base sm:text-lg font-semibold text-foreground truncate"
-              style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}
+              style={{ fontFamily: 'var(--font-serif)' }}
             >
               {section.section_title}
             </h3>
@@ -948,7 +948,7 @@ function AgreementDetailsContent() {
               {agreement.status === 'active' && activeTab === 'implementation' && activationSummary && (
                 <CGCard variant="elevated">
                   <CGCardHeader>
-                    <CGCardTitle style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
+                    <CGCardTitle style={{ fontFamily: 'var(--font-serif)' }}>
                       What&apos;s Been Set Up
                     </CGCardTitle>
                     <CGCardDescription>
@@ -1018,7 +1018,7 @@ function AgreementDetailsContent() {
               {agreement.status === 'active' && activeTab === 'adherence' && (
                 <CGCard variant="elevated">
                   <CGCardHeader>
-                    <CGCardTitle style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
+                    <CGCardTitle style={{ fontFamily: 'var(--font-serif)' }}>
                       Agreement Adherence
                     </CGCardTitle>
                     <CGCardDescription>
@@ -1211,7 +1211,7 @@ function AgreementDetailsContent() {
                       <div>
                         <h3
                           className="text-xl font-semibold text-foreground"
-                          style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}
+                          style={{ fontFamily: 'var(--font-serif)' }}
                         >
                           Agreement Sections
                         </h3>

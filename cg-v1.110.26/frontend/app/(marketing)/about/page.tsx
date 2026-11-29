@@ -26,7 +26,7 @@ export default function AboutPage() {
             </div>
 
             {/* Headline */}
-            <h1 className="text-4xl sm:text-5xl lg:text-6xl font-serif text-foreground mb-6 leading-[1.1]" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
+            <h1 className="text-4xl sm:text-5xl lg:text-6xl font-serif text-foreground mb-6 leading-[1.1]" style={{ fontFamily: 'var(--font-serif)' }}>
               Every child deserves
               <br />
               <span className="text-cg-sage">a peaceful family</span>
@@ -57,7 +57,7 @@ export default function AboutPage() {
                 Why We Exist
               </span>
             </div>
-            <h2 className="text-3xl sm:text-4xl font-serif text-foreground mb-4" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
+            <h2 className="text-3xl sm:text-4xl font-serif text-foreground mb-4" style={{ fontFamily: 'var(--font-serif)' }}>
               Co-parenting takes <span className="text-cg-amber">the right tools</span>
             </h2>
             <div className="space-y-4 text-gray-600 leading-relaxed">
@@ -81,7 +81,7 @@ export default function AboutPage() {
             {/* Statistics cards */}
             <div className="space-y-4">
               <div className="bg-white rounded-2xl p-6 border-2 border-cg-sage/10 shadow-sm">
-                <div className="text-4xl font-bold text-cg-sage mb-2" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
+                <div className="text-4xl font-bold text-cg-sage mb-2" style={{ fontFamily: 'var(--font-serif)' }}>
                   40%
                 </div>
                 <p className="text-sm text-gray-600 font-medium">
@@ -89,7 +89,7 @@ export default function AboutPage() {
                 </p>
               </div>
               <div className="bg-white rounded-2xl p-6 border-2 border-cg-amber/10 shadow-sm">
-                <div className="text-4xl font-bold text-cg-amber mb-2" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
+                <div className="text-4xl font-bold text-cg-amber mb-2" style={{ fontFamily: 'var(--font-serif)' }}>
                   Millions
                 </div>
                 <p className="text-sm text-gray-600 font-medium">
@@ -97,7 +97,7 @@ export default function AboutPage() {
                 </p>
               </div>
               <div className="bg-white rounded-2xl p-6 border-2 border-cg-sage/10 shadow-sm">
-                <div className="text-4xl font-bold text-cg-sage mb-2" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
+                <div className="text-4xl font-bold text-cg-sage mb-2" style={{ fontFamily: 'var(--font-serif)' }}>
                   Every day
                 </div>
                 <p className="text-sm text-gray-600 font-medium">
@@ -119,7 +119,7 @@ export default function AboutPage() {
                 Our Approach
               </span>
             </div>
-            <h2 className="text-3xl sm:text-4xl font-serif mb-4" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
+            <h2 className="text-3xl sm:text-4xl font-serif mb-4" style={{ fontFamily: 'var(--font-serif)' }}>
               Technology that creates calm, <span className="text-cg-amber">not just manages it</span>
             </h2>
             <p className="text-lg text-white/80">
@@ -167,7 +167,7 @@ export default function AboutPage() {
               What We Believe
             </span>
           </div>
-          <h2 className="text-3xl sm:text-4xl font-serif text-foreground mb-4" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
+          <h2 className="text-3xl sm:text-4xl font-serif text-foreground mb-4" style={{ fontFamily: 'var(--font-serif)' }}>
             Principles that <span className="text-cg-sage">guide everything we build</span>
           </h2>
         </div>
@@ -179,7 +179,7 @@ export default function AboutPage() {
                 <Heart className="h-5 w-5 text-white" />
               </div>
               <div>
-                <h3 className="text-xl font-bold text-gray-900 mb-2" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
+                <h3 className="text-xl font-bold text-gray-900 mb-2" style={{ fontFamily: 'var(--font-serif)' }}>
                   Children First, Always
                 </h3>
                 <p className="text-gray-600 leading-relaxed">
@@ -196,7 +196,7 @@ export default function AboutPage() {
                 <Shield className="h-5 w-5 text-white" />
               </div>
               <div>
-                <h3 className="text-xl font-bold text-gray-900 mb-2" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
+                <h3 className="text-xl font-bold text-gray-900 mb-2" style={{ fontFamily: 'var(--font-serif)' }}>
                   Peace Through Structure
                 </h3>
                 <p className="text-gray-600 leading-relaxed">
@@ -213,7 +213,7 @@ export default function AboutPage() {
                 <CheckCircle className="h-5 w-5 text-white" />
               </div>
               <div>
-                <h3 className="text-xl font-bold text-gray-900 mb-2" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
+                <h3 className="text-xl font-bold text-gray-900 mb-2" style={{ fontFamily: 'var(--font-serif)' }}>
                   Clarity Over Confusion
                 </h3>
                 <p className="text-gray-600 leading-relaxed">
@@ -230,7 +230,7 @@ export default function AboutPage() {
                 <Users className="h-5 w-5 text-white" />
               </div>
               <div>
-                <h3 className="text-xl font-bold text-gray-900 mb-2" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
+                <h3 className="text-xl font-bold text-gray-900 mb-2" style={{ fontFamily: 'var(--font-serif)' }}>
                   No Judgment, Just Support
                 </h3>
                 <p className="text-gray-600 leading-relaxed">
@@ -253,7 +253,7 @@ export default function AboutPage() {
                 Our Story
               </span>
             </div>
-            <h2 className="text-3xl sm:text-4xl font-serif mb-4" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
+            <h2 className="text-3xl sm:text-4xl font-serif mb-4" style={{ fontFamily: 'var(--font-serif)' }}>
               Why CommonGround <span className="text-cg-amber">exists</span>
             </h2>
           </div>
@@ -308,7 +308,7 @@ export default function AboutPage() {
                 Making a Difference
               </span>
             </div>
-            <h2 className="text-3xl sm:text-4xl font-serif text-foreground mb-4" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
+            <h2 className="text-3xl sm:text-4xl font-serif text-foreground mb-4" style={{ fontFamily: 'var(--font-serif)' }}>
               Real families finding <span className="text-cg-amber">real peace</span>
             </h2>
             <p className="text-lg text-gray-600 max-w-2xl mx-auto">
@@ -320,19 +320,19 @@ export default function AboutPage() {
           {/* Impact metrics */}
           <div className="grid sm:grid-cols-3 gap-8 mb-12">
             <div className="text-center">
-              <div className="text-5xl font-bold text-cg-sage mb-2" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
+              <div className="text-5xl font-bold text-cg-sage mb-2" style={{ fontFamily: 'var(--font-serif)' }}>
                 Growing
               </div>
               <p className="text-gray-700 font-medium">Families finding their way</p>
             </div>
             <div className="text-center">
-              <div className="text-5xl font-bold text-cg-amber mb-2" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
+              <div className="text-5xl font-bold text-cg-amber mb-2" style={{ fontFamily: 'var(--font-serif)' }}>
                 Calmer
               </div>
               <p className="text-gray-700 font-medium">Parents report calmer days</p>
             </div>
             <div className="text-center">
-              <div className="text-5xl font-bold text-cg-sage mb-2" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
+              <div className="text-5xl font-bold text-cg-sage mb-2" style={{ fontFamily: 'var(--font-serif)' }}>
                 Every
               </div>
               <p className="text-gray-700 font-medium">Message guided by ARIA</p>
@@ -362,7 +362,7 @@ export default function AboutPage() {
       {/* CTA - Join the Mission */}
       <section className="max-w-4xl mx-auto px-6 py-16 sm:py-20 text-center">
         <div className="max-w-2xl mx-auto">
-          <h2 className="text-3xl sm:text-4xl font-serif text-foreground mb-4" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
+          <h2 className="text-3xl sm:text-4xl font-serif text-foreground mb-4" style={{ fontFamily: 'var(--font-serif)' }}>
             Every family deserves peace.
             <br />
             <span className="text-cg-amber">Yours can start today.</span>

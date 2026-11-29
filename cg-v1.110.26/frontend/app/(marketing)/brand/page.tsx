@@ -242,13 +242,13 @@ export default function BrandPage() {
         <div className="grid gap-8 md:grid-cols-2">
           <div className="rounded-2xl border border-border bg-white p-8">
             <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-              DM Serif Display · headings
+              Fraunces · headings
             </p>
             <p className="mt-3 text-5xl leading-tight" style={serif}>
               A calmer way to co-parent
             </p>
             <p className="mt-6 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-              DM Sans · body — 17px base, 1.6 line-height
+              Atkinson Hyperlegible Next · body — 17px base, 1.6 line-height
             </p>
             <p className="mt-3 text-[17px] leading-[1.6] text-[#4A4A47]">
               We use larger sizes and generous spacing because our readers are

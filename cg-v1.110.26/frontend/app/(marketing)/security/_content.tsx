@@ -69,7 +69,7 @@ export function SecurityContent() {
           </div>
           <h1
             className="text-5xl sm:text-6xl lg:text-7xl font-serif text-foreground mb-6 leading-[1.05]"
-            style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}
+            style={{ fontFamily: 'var(--font-serif)' }}
           >
             Your family's data
             <br />
@@ -88,7 +88,7 @@ export function SecurityContent() {
           <div className="text-center mb-16">
             <h2
               className="text-3xl sm:text-4xl font-serif text-foreground mb-4"
-              style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}
+              style={{ fontFamily: 'var(--font-serif)' }}
             >
               Enterprise-grade protection
             </h2>
@@ -110,7 +110,7 @@ export function SecurityContent() {
                   </div>
                   <h3
                     className="text-xl font-semibold text-foreground mb-3"
-                    style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}
+                    style={{ fontFamily: 'var(--font-serif)' }}
                   >
                     {feature.title}
                   </h3>
@@ -129,7 +129,7 @@ export function SecurityContent() {
             <div>
               <h2
                 className="text-3xl sm:text-4xl font-serif text-foreground mb-6"
-                style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}
+                style={{ fontFamily: 'var(--font-serif)' }}
               >
                 Your data. <span className="text-cg-amber">Your control.</span>
               </h2>
@@ -154,7 +154,7 @@ export function SecurityContent() {
                 <Lock className="w-8 h-8" />
                 <span
                   className="text-2xl font-semibold"
-                  style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}
+                  style={{ fontFamily: 'var(--font-serif)' }}
                 >
                   Security Specs
                 </span>
@@ -187,7 +187,7 @@ export function SecurityContent() {
         <div className="max-w-4xl mx-auto px-6 text-center">
           <h2
             className="text-4xl sm:text-5xl font-serif mb-6"
-            style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}
+            style={{ fontFamily: 'var(--font-serif)' }}
           >
             Your data protected from day one
           </h2>

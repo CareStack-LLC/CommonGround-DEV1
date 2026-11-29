@@ -23,7 +23,7 @@ export default function GlobalError({
           alignItems: "center",
           justifyContent: "center",
           minHeight: "100vh",
-          fontFamily: "system-ui, sans-serif",
+          fontFamily: 'var(--font-sans)',
           padding: "2rem",
           textAlign: "center",
         }}>

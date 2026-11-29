@@ -521,7 +521,7 @@ export function MessageCompose({
                   <div className="w-10 h-10 bg-gradient-to-br from-cg-sage/10 to-cg-sage/5 rounded-xl flex items-center justify-center shadow-sm mb-2">
                     <Shield className="h-5 w-5 text-cg-sage animate-pulse" />
                   </div>
-                  <h4 className="text-lg font-bold text-foreground" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
+                  <h4 className="text-lg font-bold text-foreground" style={{ fontFamily: 'var(--font-serif)' }}>
                     ARIA Checking...
                   </h4>
                   <div className="flex gap-1 mt-1">

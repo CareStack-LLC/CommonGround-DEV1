@@ -36,7 +36,7 @@ export function VerifyContent() {
 
           <h1
             className="text-5xl sm:text-6xl font-serif text-foreground mb-6"
-            style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}
+            style={{ fontFamily: 'var(--font-serif)' }}
           >
             Report{' '}
             <span className="text-cg-sage">Verification</span>
@@ -75,7 +75,7 @@ export function VerifyContent() {
         <div className="max-w-4xl mx-auto">
           <h2
             className="text-2xl font-serif text-foreground text-center mb-12"
-            style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}
+            style={{ fontFamily: 'var(--font-serif)' }}
           >
             How Verification Works
           </h2>

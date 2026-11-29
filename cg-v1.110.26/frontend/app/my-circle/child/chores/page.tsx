@@ -171,7 +171,7 @@ export default function ChildChoresPage() {
             <ArrowLeft className="h-4 w-4" />
             Back
           </button>
-          <div className="text-white font-bold" style={{ fontFamily: "'Space Grotesk', sans-serif" }}>
+          <div className="text-white font-bold" style={{ fontFamily: 'var(--font-kid-heading)' }}>
             My Chores
           </div>
           <button
@@ -234,7 +234,7 @@ export default function ChildChoresPage() {
                     <div className="flex items-center gap-2 flex-wrap">
                       <h3
                         className="text-white font-bold"
-                        style={{ fontFamily: "'Space Grotesk', sans-serif" }}
+                        style={{ fontFamily: 'var(--font-kid-heading)' }}
                       >
                         {chore.title}
                       </h3>
@@ -431,7 +431,7 @@ function ProofSheet({
           <div className="min-w-0">
             <p
               className="text-lg font-bold"
-              style={{ fontFamily: "'Space Grotesk', sans-serif" }}
+              style={{ fontFamily: 'var(--font-kid-heading)' }}
             >
               Mark it done
             </p>

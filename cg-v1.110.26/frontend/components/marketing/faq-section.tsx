@@ -45,7 +45,7 @@ export default function FAQSection() {
         <div className="text-center mb-12">
           <h2
             className="text-3xl sm:text-4xl font-serif text-foreground mb-4"
-            style={{ fontFamily: 'var(--font-dm-serif-display), Georgia, serif' }}
+            style={{ fontFamily: 'var(--font-serif)' }}
           >
             Questions parents ask
           </h2>

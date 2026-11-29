@@ -448,7 +448,7 @@ export function TheaterMode({
       {presenterDisconnected && (
         <div
           className="bg-amber-500/95 text-cg-ink text-sm font-medium px-4 py-2 text-center"
-          style={{ fontFamily: "'Inter', sans-serif" }}
+          style={{ fontFamily: 'var(--font-kid-body)' }}
           role="status"
         >
           The presenter disconnected — playback paused. Pick a new video from the Library or exit theater mode.
@@ -459,12 +459,12 @@ export function TheaterMode({
         <div className="flex items-center space-x-3">
           <span
             className="text-cg-sage text-sm font-semibold px-3 py-1 bg-cg-sage/10 rounded-lg border border-cg-sage/20"
-            style={{ fontFamily: "'Space Grotesk', sans-serif" }}
+            style={{ fontFamily: 'var(--font-kid-heading)' }}
           >
             Theater Mode
           </span>
           {content && (
-            <span className="text-white/80 font-medium hidden sm:inline text-sm" style={{ fontFamily: "'Inter', sans-serif" }}>
+            <span className="text-white/80 font-medium hidden sm:inline text-sm" style={{ fontFamily: 'var(--font-kid-body)' }}>
               {content.title}
             </span>
           )}
@@ -473,7 +473,7 @@ export function TheaterMode({
           <button
             onClick={() => setShowLibrary(true)}
             className="flex items-center space-x-2 px-3 py-1.5 bg-cg-sage hover:bg-cg-sage/90 text-white rounded-lg transition-colors text-sm font-medium"
-            style={{ fontFamily: "'Inter', sans-serif" }}
+            style={{ fontFamily: 'var(--font-kid-body)' }}
           >
             <Library className="h-4 w-4" />
             <span className="hidden sm:inline">Library</span>
@@ -481,7 +481,7 @@ export function TheaterMode({
           <button
             onClick={handleExit}
             className="flex items-center space-x-2 px-3 py-1.5 bg-red-500 hover:bg-red-600 text-white rounded-lg transition-colors text-sm font-medium"
-            style={{ fontFamily: "'Inter', sans-serif" }}
+            style={{ fontFamily: 'var(--font-kid-body)' }}
           >
             <X className="h-4 w-4" />
             <span className="hidden sm:inline">Exit</span>
@@ -532,17 +532,17 @@ export function TheaterMode({
                 </div>
                 <h2
                   className="text-lg md:text-xl text-white mb-2 font-bold"
-                  style={{ fontFamily: "'Space Grotesk', sans-serif" }}
+                  style={{ fontFamily: 'var(--font-kid-heading)' }}
                 >
                   Choose something to watch together
                 </h2>
-                <p className="text-cg-mist/60 mb-6 text-sm md:text-base" style={{ fontFamily: "'Inter', sans-serif" }}>
+                <p className="text-cg-mist/60 mb-6 text-sm md:text-base" style={{ fontFamily: 'var(--font-kid-body)' }}>
                   Select a video or storybook from the library
                 </p>
                 <button
                   onClick={() => setShowLibrary(true)}
                   className="px-6 py-3 bg-cg-sage hover:bg-cg-sage/90 text-white rounded-xl font-semibold transition-all shadow-lg shadow-cg-sage/20 hover:shadow-cg-sage/30"
-                  style={{ fontFamily: "'Inter', sans-serif" }}
+                  style={{ fontFamily: 'var(--font-kid-body)' }}
                 >
                   Open Library
                 </button>
@@ -673,7 +673,7 @@ function PiPVideoTile({ participant }: { participant: VideoParticipant }) {
         <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-cg-sage to-cg-slate">
           <div
             className="w-10 h-10 rounded-full bg-white/20 flex items-center justify-center text-white text-lg font-bold shadow-lg"
-            style={{ fontFamily: "'Space Grotesk', sans-serif" }}
+            style={{ fontFamily: 'var(--font-kid-heading)' }}
           >
             {participant.odName[0]?.toUpperCase() || '?'}
           </div>
@@ -684,7 +684,7 @@ function PiPVideoTile({ participant }: { participant: VideoParticipant }) {
 
       {/* Name label */}
       <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-cg-ink/90 to-transparent px-2 py-1">
-        <span className="text-white text-xs truncate block drop-shadow-lg" style={{ fontFamily: "'Inter', sans-serif" }}>
+        <span className="text-white text-xs truncate block drop-shadow-lg" style={{ fontFamily: 'var(--font-kid-body)' }}>
           {participant.odName}
           {participant.isLocal && <span className="text-cg-amber"> (You)</span>}
         </span>

@@ -3,10 +3,9 @@ import dynamic from "next/dynamic";
 import "./globals.css";
 import { AuthProvider } from "@/lib/auth-context";
 import {
-  DM_Sans,
-  DM_Serif_Display,
-  Inter,
-  Space_Grotesk,
+  Fraunces,
+  Atkinson_Hyperlegible_Next,
+  Andika,
   DM_Mono,
 } from "next/font/google";
 import { RouteA11y } from "@/components/a11y/route-a11y";
@@ -27,35 +26,29 @@ const AppProviders = dynamic(
  * and served from the same origin as the page.
  * ------------------------------------------------------------------- */
 
-const dmSans = DM_Sans({
+/* Fraunces: headings (soft, warm serif; variable optical size).
+ * Atkinson Hyperlegible Next: body and UI (built for low-vision readers).
+ * Andika: KidSpace (letterforms designed for children learning to read). */
+const fraunces = Fraunces({
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
+  axes: ["opsz", "SOFT"],
   display: "swap",
-  variable: "--font-dm-sans",
+  variable: "--font-fraunces",
   preload: true,
 });
 
-const dmSerifDisplay = DM_Serif_Display({
+const atkinson = Atkinson_Hyperlegible_Next({
   subsets: ["latin"],
-  weight: ["400"],
   display: "swap",
-  variable: "--font-dm-serif-display",
+  variable: "--font-atkinson",
   preload: true,
 });
 
-const inter = Inter({
+const andika = Andika({
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
+  weight: ["400", "700"],
   display: "swap",
-  variable: "--font-inter",
-  preload: false,
-});
-
-const spaceGrotesk = Space_Grotesk({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-  display: "swap",
-  variable: "--font-space-grotesk",
+  variable: "--font-andika",
   preload: false,
 });
 
@@ -134,7 +127,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${dmSans.variable} ${dmSerifDisplay.variable} ${inter.variable} ${spaceGrotesk.variable} ${dmMono.variable}`}
+      className={`${fraunces.variable} ${atkinson.variable} ${andika.variable} ${dmMono.variable}`}
     >
       <head>
         {/* Google Analytics (gtag.js) — G-Y3BC0JNN56.

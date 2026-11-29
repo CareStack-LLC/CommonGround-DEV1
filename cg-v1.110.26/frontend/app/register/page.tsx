@@ -290,7 +290,7 @@ function RegisterContent() {
             <circle cx="256" cy="330" r="38" fill="var(--cg-amber)" />
             <path d="M218 382 Q256 414 294 382" stroke="var(--cg-amber)" strokeWidth="12" strokeLinecap="round" fill="none" />
           </svg>
-          <span style={{ fontFamily: "'DM Serif Display', Georgia, serif" }} className="text-xl">
+          <span style={{ fontFamily: 'var(--font-serif)' }} className="text-xl">
             <span className="font-bold text-foreground">Common</span><span className="font-normal text-cg-sage">Ground</span>
           </span>
         </Link>

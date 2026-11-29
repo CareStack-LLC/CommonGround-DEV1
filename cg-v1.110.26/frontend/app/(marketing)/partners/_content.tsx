@@ -102,7 +102,7 @@ function PartnerCard({ slug, name, description, website, contact, location, logo
                 {/* Content Section */}
                 <div className="flex-1">
                     <div className="mb-8">
-                        <h3 className="text-3xl font-serif font-bold text-foreground mb-3" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
+                        <h3 className="text-3xl font-serif font-bold text-foreground mb-3" style={{ fontFamily: 'var(--font-serif)' }}>
                             Mission & Impact
                         </h3>
                         <p className="text-lg text-gray-600 leading-relaxed font-light">
@@ -118,7 +118,7 @@ function PartnerCard({ slug, name, description, website, contact, location, logo
                                 <Users className="w-5 h-5" />
                                 <span className="text-xs font-bold uppercase tracking-wider">Families Served</span>
                             </div>
-                            <div className="text-3xl font-serif font-bold text-foreground" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
+                            <div className="text-3xl font-serif font-bold text-foreground" style={{ fontFamily: 'var(--font-serif)' }}>
                                 {loading ? <Loader2 className="w-6 h-6 animate-spin text-gray-300" /> : (metrics?.active_users || metrics?.codes_activated || 0)}
                             </div>
                             <div className="text-xs text-gray-500 mt-1">Parents currently active</div>
@@ -130,7 +130,7 @@ function PartnerCard({ slug, name, description, website, contact, location, logo
                                 <TrendingDown className="w-5 h-5" />
                                 <span className="text-xs font-bold uppercase tracking-wider">Conflict Reduced</span>
                             </div>
-                            <div className="text-3xl font-serif font-bold text-foreground" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
+                            <div className="text-3xl font-serif font-bold text-foreground" style={{ fontFamily: 'var(--font-serif)' }}>
                                 {loading ? <Loader2 className="w-6 h-6 animate-spin text-gray-300" /> : (metrics?.conflict_reduction_pct ? `${metrics.conflict_reduction_pct}%` : 'N/A')}
                             </div>
                             <div className="text-xs text-gray-500 mt-1">Improvement in communication</div>
@@ -142,7 +142,7 @@ function PartnerCard({ slug, name, description, website, contact, location, logo
                                 <ShieldAlert className="w-5 h-5" />
                                 <span className="text-xs font-bold uppercase tracking-wider">Toxic Prevented</span>
                             </div>
-                            <div className="text-3xl font-serif font-bold text-foreground" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
+                            <div className="text-3xl font-serif font-bold text-foreground" style={{ fontFamily: 'var(--font-serif)' }}>
                                 {loading ? <Loader2 className="w-6 h-6 animate-spin text-gray-300" /> : (metrics?.aria_interventions || 0)}
                             </div>
                             <div className="text-xs text-gray-500 mt-1">Harmful threads blocked</div>
@@ -171,7 +171,7 @@ export function PartnersDirectoryContent() {
                 </div>
 
                 <div className="relative max-w-4xl mx-auto text-center z-10">
-                    <h1 className="text-5xl sm:text-6xl lg:text-7xl font-serif text-foreground mb-6 leading-[1.05]" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
+                    <h1 className="text-5xl sm:text-6xl lg:text-7xl font-serif text-foreground mb-6 leading-[1.05]" style={{ fontFamily: 'var(--font-serif)' }}>
                         Our Partners
                     </h1>
                     <p className="text-xl sm:text-2xl text-gray-600 mb-8 leading-relaxed max-w-2xl mx-auto">

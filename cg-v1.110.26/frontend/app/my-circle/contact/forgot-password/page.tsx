@@ -53,7 +53,7 @@ export default function CircleForgotPasswordPage() {
               <div className="p-2 bg-white/20 rounded-xl">
                 <Mail className="w-6 h-6" />
               </div>
-              <h1 className="text-2xl font-bold" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
+              <h1 className="text-2xl font-bold" style={{ fontFamily: 'var(--font-serif)' }}>
                 Forgot your password?
               </h1>
             </div>
@@ -68,7 +68,7 @@ export default function CircleForgotPasswordPage() {
                 <div className="inline-flex w-14 h-14 items-center justify-center rounded-full bg-emerald-50">
                   <CheckCircle2 className="w-8 h-8 text-emerald-600" />
                 </div>
-                <p className="font-bold text-lg text-slate-900" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
+                <p className="font-bold text-lg text-slate-900" style={{ fontFamily: 'var(--font-serif)' }}>
                   Check your inbox
                 </p>
                 <p className="text-sm text-slate-600">
@@ -108,7 +108,7 @@ export default function CircleForgotPasswordPage() {
                   type="submit"
                   disabled={status === 'working' || !email.trim()}
                   className="w-full bg-gradient-to-r from-cg-sage to-cg-slate text-white font-bold py-3.5 rounded-xl shadow-lg hover:shadow-xl transition disabled:opacity-50 flex items-center justify-center gap-2"
-                  style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}
+                  style={{ fontFamily: 'var(--font-serif)' }}
                 >
                   {status === 'working' ? (
                     <>

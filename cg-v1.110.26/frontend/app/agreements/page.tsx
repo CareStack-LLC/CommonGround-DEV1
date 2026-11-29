@@ -175,7 +175,7 @@ function AgreementCard({
             <FileSignature className="h-5 w-5 text-[var(--portal-primary)]" />
           </div>
           <div className="min-w-0 flex-1">
-            <h3 className="font-bold text-foreground truncate group-hover:text-[var(--portal-primary)] transition-colors" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
+            <h3 className="font-bold text-foreground truncate group-hover:text-[var(--portal-primary)] transition-colors" style={{ fontFamily: 'var(--font-serif)' }}>
               {agreement.title}
             </h3>
             <p className="text-xs text-muted-foreground mt-0.5 font-medium">
@@ -258,7 +258,7 @@ function EmptyAgreementsState({
       <div className="w-20 h-20 mx-auto mb-6 rounded-2xl bg-gradient-to-br from-[var(--portal-primary)]/10 to-[var(--portal-primary)]/5 flex items-center justify-center shadow-md">
         <FileSignature className="h-10 w-10 text-[var(--portal-primary)]" />
       </div>
-      <h3 className="text-xl font-bold text-foreground mb-2" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
+      <h3 className="text-xl font-bold text-foreground mb-2" style={{ fontFamily: 'var(--font-serif)' }}>
         No Agreements Yet
       </h3>
       <p className="text-muted-foreground font-medium mb-8 max-w-sm mx-auto leading-relaxed">
@@ -322,7 +322,7 @@ function QuickAccordCard({
             <Handshake className="h-5 w-5 text-cg-amber-dark" />
           </div>
           <div className="min-w-0 flex-1">
-            <h3 className="font-bold text-foreground truncate group-hover:text-cg-amber-dark transition-colors" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
+            <h3 className="font-bold text-foreground truncate group-hover:text-cg-amber-dark transition-colors" style={{ fontFamily: 'var(--font-serif)' }}>
               {quickAccord.title}
             </h3>
             <p className="text-xs text-muted-foreground mt-0.5 font-medium">
@@ -439,7 +439,7 @@ function BuilderChoiceModal({
               </button>
             )}
             <div>
-              <h2 className="text-2xl font-bold text-foreground" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
+              <h2 className="text-2xl font-bold text-foreground" style={{ fontFamily: 'var(--font-serif)' }}>
                 {step === 'type' ? 'Choose Agreement Type' : 'Choose How to Build'}
               </h2>
               <p className="text-muted-foreground font-medium mt-1">
@@ -488,7 +488,7 @@ function BuilderChoiceModal({
                     </div>
                     <div className="flex-1">
                       <div className="flex items-center gap-2 mb-1">
-                        <h3 className="font-bold text-foreground group-hover:text-[var(--portal-primary)] transition-colors" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
+                        <h3 className="font-bold text-foreground group-hover:text-[var(--portal-primary)] transition-colors" style={{ fontFamily: 'var(--font-serif)' }}>
                           {tier.title}
                         </h3>
                         <span className={`px-2.5 py-0.5 text-xs font-bold rounded-full shadow-sm ${tier.tagClass}`}>
@@ -527,7 +527,7 @@ function BuilderChoiceModal({
                 </div>
                 <div className="flex-1">
                   <div className="flex items-center gap-2 mb-1">
-                    <h3 className="font-bold text-foreground group-hover:text-cg-amber-dark transition-colors" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
+                    <h3 className="font-bold text-foreground group-hover:text-cg-amber-dark transition-colors" style={{ fontFamily: 'var(--font-serif)' }}>
                       Talk with ARIA
                     </h3>
                     <span className="px-2.5 py-0.5 bg-cg-amber-subtle text-cg-amber-dark text-xs font-bold rounded-full shadow-sm">
@@ -568,7 +568,7 @@ function BuilderChoiceModal({
                   <FileText className="h-7 w-7" />
                 </div>
                 <div className="flex-1">
-                  <h3 className="font-bold text-foreground group-hover:text-[var(--portal-primary)] transition-colors mb-1" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
+                  <h3 className="font-bold text-foreground group-hover:text-[var(--portal-primary)] transition-colors mb-1" style={{ fontFamily: 'var(--font-serif)' }}>
                     Fill Out a Form
                   </h3>
                   <p className="text-sm text-muted-foreground font-medium leading-relaxed">
@@ -761,7 +761,7 @@ function AgreementsListContent() {
               <FileSignature className="h-6 w-6 text-[var(--portal-primary)]" />
             </div>
             <div>
-              <h1 className="text-2xl font-semibold text-foreground" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
+              <h1 className="text-2xl font-semibold text-foreground" style={{ fontFamily: 'var(--font-serif)' }}>
                 Agreements
               </h1>
               <p className="text-sm text-muted-foreground font-medium">
@@ -777,7 +777,7 @@ function AgreementsListContent() {
           {/* Sidebar - Family File Selection */}
           <div className="w-full lg:w-80 lg:flex-shrink-0">
             <div className="bg-card rounded-2xl border-2 border-border shadow-lg p-5 sticky top-8">
-              <h2 className="font-bold text-foreground mb-4 flex items-center gap-2" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
+              <h2 className="font-bold text-foreground mb-4 flex items-center gap-2" style={{ fontFamily: 'var(--font-serif)' }}>
                 <FolderOpen className="h-4 w-4 text-[var(--portal-primary)]" />
                 Family Files
               </h2>
@@ -824,7 +824,7 @@ function AgreementsListContent() {
                   <div className="w-20 h-20 mx-auto mb-4 rounded-2xl bg-muted flex items-center justify-center shadow-md">
                     <FileText className="h-10 w-10 text-muted-foreground" />
                   </div>
-                  <h3 className="text-lg font-bold text-foreground mb-2" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
+                  <h3 className="text-lg font-bold text-foreground mb-2" style={{ fontFamily: 'var(--font-serif)' }}>
                     Select a Family File
                   </h3>
                   <p className="text-muted-foreground font-medium">
@@ -842,7 +842,7 @@ function AgreementsListContent() {
                         <Scale className="h-5 w-5 text-white" />
                       </div>
                       <div>
-                        <h3 className="font-bold text-foreground" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>Court Custody Case Active</h3>
+                        <h3 className="font-bold text-foreground" style={{ fontFamily: 'var(--font-serif)' }}>Court Custody Case Active</h3>
                         <p className="text-sm text-muted-foreground font-medium mt-1 leading-relaxed">
                           This family file has an active Court Custody Case. New SharedCare Agreements cannot be created. Use QuickAccords for situational agreements.
                         </p>
@@ -854,7 +854,7 @@ function AgreementsListContent() {
                 {/* Family File Header */}
                 <div className="bg-card rounded-2xl border-2 border-border shadow-lg p-5">
                   <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4 mb-4">
-                    <h2 className="text-xl font-bold text-foreground" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
+                    <h2 className="text-xl font-bold text-foreground" style={{ fontFamily: 'var(--font-serif)' }}>
                       {selectedFamilyFile.title}
                     </h2>
                     {activeTab === 'agreements' ? (
@@ -964,7 +964,7 @@ function AgreementsListContent() {
                             <AlertCircle className="h-5 w-5 text-cg-error" />
                           </div>
                           <div className="flex-1">
-                            <p className="font-bold text-cg-error-deep" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>Failed to load agreements</p>
+                            <p className="font-bold text-cg-error-deep" style={{ fontFamily: 'var(--font-serif)' }}>Failed to load agreements</p>
                             <p className="text-sm text-cg-error-dark font-medium mt-1">{error}</p>
                             <button
                               onClick={() => loadAgreements(selectedFamilyFile.id)}
@@ -1025,7 +1025,7 @@ function AgreementsListContent() {
                           <div className="w-20 h-20 mx-auto mb-6 rounded-2xl bg-gradient-to-br from-cg-amber-subtle to-cg-amber-subtle flex items-center justify-center shadow-md">
                             <Handshake className="h-10 w-10 text-cg-amber" />
                           </div>
-                          <h3 className="text-xl font-bold text-foreground mb-2" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
+                          <h3 className="text-xl font-bold text-foreground mb-2" style={{ fontFamily: 'var(--font-serif)' }}>
                             No QuickAccords Yet
                           </h3>
                           <p className="text-muted-foreground font-medium mb-8 max-w-sm mx-auto leading-relaxed">

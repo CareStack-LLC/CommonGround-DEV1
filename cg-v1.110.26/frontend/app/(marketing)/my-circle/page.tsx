@@ -155,7 +155,7 @@ export default function MyCirclePage() {
               </p>
               <h1
                 className="text-4xl sm:text-5xl lg:text-[3.4rem] text-foreground mb-6 leading-[1.1] tracking-tight"
-                style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+                style={{ fontFamily: 'var(--font-serif)' }}
               >
                 Family Doesn&apos;t End at{' '}
                 <span className="text-cg-sage">the Front Door</span>
@@ -203,7 +203,7 @@ export default function MyCirclePage() {
           <div className="text-center mb-14">
             <h2
               className="text-3xl sm:text-4xl text-foreground mb-4"
-              style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+              style={{ fontFamily: 'var(--font-serif)' }}
             >
               Sound Familiar?
             </h2>
@@ -262,7 +262,7 @@ export default function MyCirclePage() {
             </p>
             <h2
               className="text-3xl sm:text-4xl text-foreground mb-4"
-              style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+              style={{ fontFamily: 'var(--font-serif)' }}
             >
               A Safe Space to Stay Connected
             </h2>
@@ -298,7 +298,7 @@ export default function MyCirclePage() {
                   </span>
                   <h3
                     className="text-xl text-foreground mb-3"
-                    style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+                    style={{ fontFamily: 'var(--font-serif)' }}
                   >
                     {feature.tagline}
                   </h3>
@@ -319,7 +319,7 @@ export default function MyCirclePage() {
             <Quote className="w-10 h-10 text-cg-sage/20 mb-6" />
             <blockquote
               className="text-xl sm:text-2xl text-foreground leading-relaxed mb-8"
-              style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+              style={{ fontFamily: 'var(--font-serif)' }}
             >
               Now we have a standing KidSpace movie night every Wednesday — even
               on weeks when we&apos;re apart. The kids light up when the call connects.
@@ -351,7 +351,7 @@ export default function MyCirclePage() {
             </p>
             <h2
               className="text-3xl sm:text-4xl text-foreground mb-4"
-              style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+              style={{ fontFamily: 'var(--font-serif)' }}
             >
               Stay Part of Their Story
             </h2>
@@ -369,7 +369,7 @@ export default function MyCirclePage() {
         <div className="max-w-3xl mx-auto px-6">
           <h2
             className="text-3xl sm:text-4xl text-foreground mb-12 text-center"
-            style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+            style={{ fontFamily: 'var(--font-serif)' }}
           >
             Questions You Might Have
           </h2>

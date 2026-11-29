@@ -107,7 +107,7 @@ export function KidMovieCard({ video, onClick, className, progress, isFavorite: 
       {/* Info Section */}
       <div className="p-3">
         {/* Title */}
-        <h3 className="font-semibold text-foreground text-sm line-clamp-2 mb-1" style={{ fontFamily: 'Space Grotesk, sans-serif' }}>
+        <h3 className="font-semibold text-foreground text-sm line-clamp-2 mb-1" style={{ fontFamily: 'var(--font-kid-heading)' }}>
           {video.title}
         </h3>
 
@@ -116,7 +116,7 @@ export function KidMovieCard({ video, onClick, className, progress, isFavorite: 
           {video.duration && (
             <div className="flex items-center gap-1 text-xs text-muted-foreground">
               <Clock className="w-3 h-3" />
-              <span style={{ fontFamily: 'Inter, sans-serif' }}>{video.duration}</span>
+              <span style={{ fontFamily: 'var(--font-kid-body)' }}>{video.duration}</span>
             </div>
           )}
 

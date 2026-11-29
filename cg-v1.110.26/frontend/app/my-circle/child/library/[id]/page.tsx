@@ -173,7 +173,7 @@ export default function BookReaderPage() {
   if (isLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center" style={{ background: 'var(--portal-background)' }}>
-        <div className="text-lg" style={{ fontFamily: 'Space Grotesk, sans-serif', color: 'var(--portal-text-heading)' }}>Loading...</div>
+        <div className="text-lg" style={{ fontFamily: 'var(--font-kid-heading)', color: 'var(--portal-text-heading)' }}>Loading...</div>
       </div>
     );
   }
@@ -182,11 +182,11 @@ export default function BookReaderPage() {
     return (
       <div className="min-h-screen flex items-center justify-center" style={{ background: 'var(--portal-background)' }}>
         <div className="text-center">
-          <h1 className="text-2xl font-bold mb-4" style={{ fontFamily: 'Space Grotesk, sans-serif', color: 'var(--portal-text-heading)' }}>Book not found</h1>
+          <h1 className="text-2xl font-bold mb-4" style={{ fontFamily: 'var(--font-kid-heading)', color: 'var(--portal-text-heading)' }}>Book not found</h1>
           <button
             onClick={() => router.push('/my-circle/child/library')}
             className="bg-gradient-to-r from-amber-500 to-orange-500 text-white px-6 py-3 rounded-full font-bold hover:scale-105 active:scale-95 transition-all"
-            style={{ fontFamily: 'Space Grotesk, sans-serif' }}
+            style={{ fontFamily: 'var(--font-kid-heading)' }}
           >
             Back to Library
           </button>
@@ -208,7 +208,7 @@ export default function BookReaderPage() {
                 ? 'bg-red-100 text-red-700'
                 : 'bg-amber-50 text-amber-700',
           )}
-          style={{ fontFamily: 'Space Grotesk, sans-serif' }}
+          style={{ fontFamily: 'var(--font-kid-heading)' }}
         >
           <span className="inline-flex items-center gap-2">
             <Users className="w-4 h-4" />
@@ -236,13 +236,13 @@ export default function BookReaderPage() {
               </button>
               <div className="min-w-0">
                 <div className="flex items-center gap-2">
-                  <h1 className="text-lg font-bold truncate" style={{ fontFamily: 'Space Grotesk, sans-serif', color: 'var(--portal-text-heading)' }}>
+                  <h1 className="text-lg font-bold truncate" style={{ fontFamily: 'var(--font-kid-heading)', color: 'var(--portal-text-heading)' }}>
                     {book.title}
                   </h1>
                   <OriginalsBadge size="sm" />
                 </div>
                 {book.author && (
-                  <p className="text-xs truncate" style={{ fontFamily: 'Inter, sans-serif', color: 'var(--portal-muted)' }}>by {book.author}</p>
+                  <p className="text-xs truncate" style={{ fontFamily: 'var(--font-kid-body)', color: 'var(--portal-muted)' }}>by {book.author}</p>
                 )}
               </div>
             </div>
@@ -279,11 +279,11 @@ export default function BookReaderPage() {
           {error ? (
             <div className="flex items-center justify-center h-[600px]">
               <div className="text-center">
-                <p className="text-red-500 font-semibold mb-4" style={{ fontFamily: 'Inter, sans-serif' }}>{error}</p>
+                <p className="text-red-500 font-semibold mb-4" style={{ fontFamily: 'var(--font-kid-body)' }}>{error}</p>
                 <button
                   onClick={() => router.push('/my-circle/child/library')}
                   className="bg-gradient-to-r from-amber-500 to-orange-500 text-white px-6 py-3 rounded-full font-bold hover:scale-105 active:scale-95 transition-all"
-                  style={{ fontFamily: 'Space Grotesk, sans-serif' }}
+                  style={{ fontFamily: 'var(--font-kid-heading)' }}
                 >
                   Back to Library
                 </button>

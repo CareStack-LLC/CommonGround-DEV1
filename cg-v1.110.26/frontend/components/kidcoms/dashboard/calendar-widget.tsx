@@ -70,7 +70,7 @@ export function CalendarWidget({ events, onEventClick, className }: CalendarWidg
     <div className={cn('bg-white rounded-xl border border-slate-200 shadow-md overflow-hidden', className)}>
       {/* Header */}
       <div className="px-4 py-3 border-b border-slate-200 bg-slate-50 flex items-center justify-between">
-        <h3 className="font-bold text-slate-800 text-sm" style={{ fontFamily: 'Space Grotesk, sans-serif' }}>
+        <h3 className="font-bold text-slate-800 text-sm" style={{ fontFamily: 'var(--font-kid-heading)' }}>
           Upcoming
         </h3>
         <Calendar className="w-4 h-4 text-slate-400" />
@@ -81,7 +81,7 @@ export function CalendarWidget({ events, onEventClick, className }: CalendarWidg
         {upcomingEvents.length === 0 ? (
           <div className="p-6 text-center">
             <Calendar className="w-8 h-8 text-slate-300 mx-auto mb-2" />
-            <p className="text-sm text-slate-500" style={{ fontFamily: 'Inter, sans-serif' }}>
+            <p className="text-sm text-slate-500" style={{ fontFamily: 'var(--font-kid-body)' }}>
               No upcoming events
             </p>
           </div>
@@ -101,19 +101,19 @@ export function CalendarWidget({ events, onEventClick, className }: CalendarWidg
               >
                 {/* Date Circle */}
                 <div className="flex-shrink-0 flex flex-col items-center justify-center w-12">
-                  <div className="text-xs font-medium text-slate-500 uppercase" style={{ fontFamily: 'Inter, sans-serif' }}>
+                  <div className="text-xs font-medium text-slate-500 uppercase" style={{ fontFamily: 'var(--font-kid-body)' }}>
                     {event.date.toLocaleDateString('en-US', { month: 'short' })}
                   </div>
                   <div className="text-2xl font-bold text-slate-800" style={{ fontFamily: 'var(--font-mono)' }}>
                     {event.date.getDate()}
                   </div>
                   {isToday(event.date) && (
-                    <div className="text-xs font-bold text-[#349878]" style={{ fontFamily: 'Inter, sans-serif' }}>
+                    <div className="text-xs font-bold text-[#349878]" style={{ fontFamily: 'var(--font-kid-body)' }}>
                       Today
                     </div>
                   )}
                   {isTomorrow(event.date) && (
-                    <div className="text-xs font-bold text-cg-slate" style={{ fontFamily: 'Inter, sans-serif' }}>
+                    <div className="text-xs font-bold text-cg-slate" style={{ fontFamily: 'var(--font-kid-body)' }}>
                       Tomorrow
                     </div>
                   )}
@@ -122,7 +122,7 @@ export function CalendarWidget({ events, onEventClick, className }: CalendarWidg
                 {/* Event Info */}
                 <div className="flex-1 min-w-0 text-left">
                   {/* Title */}
-                  <div className="font-semibold text-slate-800 text-sm line-clamp-1 mb-1" style={{ fontFamily: 'Space Grotesk, sans-serif' }}>
+                  <div className="font-semibold text-slate-800 text-sm line-clamp-1 mb-1" style={{ fontFamily: 'var(--font-kid-heading)' }}>
                     {event.title}
                   </div>
 
@@ -131,13 +131,13 @@ export function CalendarWidget({ events, onEventClick, className }: CalendarWidg
                     {event.time && (
                       <div className="flex items-center gap-1.5 text-xs text-slate-500">
                         <Clock className="w-3 h-3" />
-                        <span style={{ fontFamily: 'Inter, sans-serif' }}>{event.time}</span>
+                        <span style={{ fontFamily: 'var(--font-kid-body)' }}>{event.time}</span>
                       </div>
                     )}
                     {event.location && (
                       <div className="flex items-center gap-1.5 text-xs text-slate-500">
                         <MapPin className="w-3 h-3" />
-                        <span className="truncate" style={{ fontFamily: 'Inter, sans-serif' }}>{event.location}</span>
+                        <span className="truncate" style={{ fontFamily: 'var(--font-kid-body)' }}>{event.location}</span>
                       </div>
                     )}
                   </div>
@@ -159,7 +159,7 @@ export function CalendarWidget({ events, onEventClick, className }: CalendarWidg
           <button
             onClick={() => onEventClick?.('view_calendar')}
             className="text-sm font-medium text-[#349878] hover:text-cg-sage transition-colors"
-            style={{ fontFamily: 'Inter, sans-serif' }}
+            style={{ fontFamily: 'var(--font-kid-body)' }}
           >
             View full calendar
           </button>

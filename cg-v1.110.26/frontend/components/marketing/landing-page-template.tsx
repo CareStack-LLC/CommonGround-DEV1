@@ -127,7 +127,7 @@ export function LandingPageTemplate({
               </p>
               <h1
                 className="text-4xl sm:text-5xl lg:text-[3.4rem] text-foreground mb-6 leading-[1.1] tracking-tight"
-                style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+                style={{ fontFamily: 'var(--font-serif)' }}
               >
                 {renderHeadline(headline, headlineAccent)}
               </h1>
@@ -170,7 +170,7 @@ export function LandingPageTemplate({
           <div className="text-center mb-14">
             <h2
               className="text-3xl sm:text-4xl text-foreground mb-4"
-              style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+              style={{ fontFamily: 'var(--font-serif)' }}
             >
               {painPointsHeading}
             </h2>
@@ -225,7 +225,7 @@ export function LandingPageTemplate({
             </p>
             <h2
               className="text-3xl sm:text-4xl text-foreground mb-4"
-              style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+              style={{ fontFamily: 'var(--font-serif)' }}
             >
               {featuresHeading}
             </h2>
@@ -256,7 +256,7 @@ export function LandingPageTemplate({
                   </span>
                   <h3
                     className="text-xl text-foreground mb-3"
-                    style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+                    style={{ fontFamily: 'var(--font-serif)' }}
                   >
                     {feature.tagline}
                   </h3>
@@ -277,7 +277,7 @@ export function LandingPageTemplate({
             <Quote className="w-10 h-10 text-cg-sage/20 mb-6" />
             <blockquote
               className="text-xl sm:text-2xl text-foreground leading-relaxed mb-8"
-              style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+              style={{ fontFamily: 'var(--font-serif)' }}
             >
               {testimonial.quote}
             </blockquote>
@@ -308,7 +308,7 @@ export function LandingPageTemplate({
             </p>
             <h2
               className="text-3xl sm:text-4xl text-foreground mb-4"
-              style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+              style={{ fontFamily: 'var(--font-serif)' }}
             >
               {earlyAdopterHeading}
             </h2>
@@ -323,7 +323,7 @@ export function LandingPageTemplate({
         <div className="max-w-3xl mx-auto px-6">
           <h2
             className="text-3xl sm:text-4xl text-foreground mb-12 text-center"
-            style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+            style={{ fontFamily: 'var(--font-serif)' }}
           >
             {faqHeading}
           </h2>

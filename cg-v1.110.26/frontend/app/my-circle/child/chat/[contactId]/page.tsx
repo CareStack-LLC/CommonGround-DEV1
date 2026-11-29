@@ -304,13 +304,13 @@ export default function ChildChatPage() {
           <div className="min-w-0">
             <h1
               className="font-bold truncate"
-              style={{ fontFamily: 'Space Grotesk, sans-serif', color: 'var(--portal-text-heading)' }}
+              style={{ fontFamily: 'var(--font-kid-heading)', color: 'var(--portal-text-heading)' }}
             >
               {contactName || 'Chat'}
             </h1>
             <div className="flex items-center gap-1 text-xs" style={{ color: 'var(--portal-muted)' }}>
               <Shield className="w-3 h-3 text-teal-400" />
-              <span style={{ fontFamily: 'Inter, sans-serif' }}>Protected by ARIA</span>
+              <span style={{ fontFamily: 'var(--font-kid-body)' }}>Protected by ARIA</span>
             </div>
           </div>
         </div>
@@ -346,7 +346,7 @@ export default function ChildChatPage() {
               </button>
               <div className="flex items-center gap-3 mb-2">
                 <ShieldAlert className="w-7 h-7" strokeWidth={2.5} />
-                <h2 className="text-2xl font-bold" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
+                <h2 className="text-2xl font-bold" style={{ fontFamily: 'var(--font-serif)' }}>
                   Block {contactName || 'this person'}?
                 </h2>
               </div>
@@ -386,7 +386,7 @@ export default function ChildChatPage() {
                     onClick={handleBlockReport}
                     disabled={blockStatus === 'sending'}
                     className="w-full bg-rose-500 hover:bg-rose-600 disabled:opacity-70 text-white font-bold py-4 rounded-2xl shadow-lg flex items-center justify-center gap-2 transition"
-                    style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}
+                    style={{ fontFamily: 'var(--font-serif)' }}
                   >
                     {blockStatus === 'sending' ? (
                       <>
@@ -434,11 +434,11 @@ export default function ChildChatPage() {
             </div>
             <p
               className="font-semibold mb-1"
-              style={{ fontFamily: 'Space Grotesk, sans-serif', color: 'var(--portal-text-heading)' }}
+              style={{ fontFamily: 'var(--font-kid-heading)', color: 'var(--portal-text-heading)' }}
             >
               Say hi! 👋
             </p>
-            <p className="text-sm" style={{ fontFamily: 'Inter, sans-serif', color: 'var(--portal-muted)' }}>
+            <p className="text-sm" style={{ fontFamily: 'var(--font-kid-body)', color: 'var(--portal-muted)' }}>
               Send a message to {contactName || 'your contact'}.
             </p>
           </div>
@@ -508,7 +508,7 @@ export default function ChildChatPage() {
               <X className="w-3 h-3 text-white" />
             </button>
           </div>
-          <p className="text-xs mt-1" style={{ fontFamily: 'Inter, sans-serif', color: 'var(--portal-muted)' }}>
+          <p className="text-xs mt-1" style={{ fontFamily: 'var(--font-kid-body)', color: 'var(--portal-muted)' }}>
             {pendingAttachment?.name} ({((pendingAttachment?.size || 0) / 1024).toFixed(0)} KB)
           </p>
         </div>
@@ -546,7 +546,7 @@ export default function ChildChatPage() {
             placeholder="Type a message..."
             maxLength={2000}
             className="flex-1 px-4 py-3 rounded-xl focus:ring-2 focus:ring-teal-500 focus:border-teal-500 outline-none transition-colors"
-            style={{ fontFamily: 'Inter, sans-serif', background: 'var(--portal-input-bg)', border: '1px solid var(--portal-input-border)', color: 'var(--portal-text)' }}
+            style={{ fontFamily: 'var(--font-kid-body)', background: 'var(--portal-input-bg)', border: '1px solid var(--portal-input-border)', color: 'var(--portal-text)' }}
             disabled={isSending}
           />
           <button
@@ -594,7 +594,7 @@ function ChildMessageBubble({
         <div className="max-w-[75%] px-4 py-2.5 rounded-2xl" style={{ background: 'var(--portal-surface)', border: '1px solid var(--portal-border)' }}>
           <div className="flex items-center gap-1.5">
             <Shield className="w-3.5 h-3.5 text-teal-400" />
-            <p className="text-sm italic" style={{ fontFamily: 'Inter, sans-serif', color: 'var(--portal-muted)' }}>
+            <p className="text-sm italic" style={{ fontFamily: 'var(--font-kid-body)', color: 'var(--portal-muted)' }}>
               ARIA filtered this message for your safety
             </p>
           </div>
@@ -618,7 +618,7 @@ function ChildMessageBubble({
         {!isMine && (
           <p
             className="text-xs font-semibold mb-0.5 text-teal-300"
-            style={{ fontFamily: 'Space Grotesk, sans-serif' }}
+            style={{ fontFamily: 'var(--font-kid-heading)' }}
           >
             {message.sender_name}
           </p>
@@ -654,7 +654,7 @@ function ChildMessageBubble({
         )}
 
         {message.content && (
-          <p className="text-sm leading-relaxed" style={{ fontFamily: 'Inter, sans-serif' }}>
+          <p className="text-sm leading-relaxed" style={{ fontFamily: 'var(--font-kid-body)' }}>
             {message.content}
           </p>
         )}

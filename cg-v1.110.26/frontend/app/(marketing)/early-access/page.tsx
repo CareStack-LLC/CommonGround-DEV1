@@ -22,7 +22,7 @@ export default function EarlyAccessPage() {
 
           <h1
             className="text-4xl sm:text-5xl lg:text-[3.5rem] text-foreground mb-6 leading-[1.15]"
-            style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+            style={{ fontFamily: 'var(--font-serif)' }}
           >
             Be the first to experience{' '}
             <span className="text-cg-sage">calmer co-parenting.</span>
@@ -43,7 +43,7 @@ export default function EarlyAccessPage() {
             <div>
               <h2
                 className="text-2xl sm:text-3xl text-foreground mb-8"
-                style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+                style={{ fontFamily: 'var(--font-serif)' }}
               >
                 What early adopters{' '}
                 <span className="text-cg-sage">get</span>
@@ -99,7 +99,7 @@ export default function EarlyAccessPage() {
               <div className="mt-10 bg-white rounded-2xl p-6 border border-gray-100">
                 <h3
                   className="text-lg text-foreground mb-4"
-                  style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+                  style={{ fontFamily: 'var(--font-serif)' }}
                 >
                   What is CommonGround?
                 </h3>

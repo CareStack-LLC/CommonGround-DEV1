@@ -175,7 +175,7 @@ export default function ForDadsPage() {
               </p>
               <h1
                 className="text-4xl sm:text-5xl lg:text-[3.4rem] text-foreground mb-6 leading-[1.1] tracking-tight"
-                style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+                style={{ fontFamily: 'var(--font-serif)' }}
               >
                 Being a Good Dad Shouldn&apos;t Mean{' '}
                 <span className="text-cg-sage">Walking on Eggshells</span>
@@ -237,7 +237,7 @@ export default function ForDadsPage() {
             </p>
             <h2
               className="text-3xl sm:text-4xl lg:text-[2.75rem] text-foreground leading-[1.15]"
-              style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+              style={{ fontFamily: 'var(--font-serif)' }}
             >
               The season Marcus stopped
               <br className="hidden sm:block" /> feeling like a visitor
@@ -272,7 +272,7 @@ export default function ForDadsPage() {
                     {beat.kicker ? (
                       <p
                         className="text-xl sm:text-2xl text-foreground leading-relaxed"
-                        style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+                        style={{ fontFamily: 'var(--font-serif)' }}
                       >
                         {beat.text}
                       </p>
@@ -300,7 +300,7 @@ export default function ForDadsPage() {
             </p>
             <h2
               className="text-3xl sm:text-4xl text-foreground mb-4"
-              style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+              style={{ fontFamily: 'var(--font-serif)' }}
             >
               Tools That Have Your Back
             </h2>
@@ -332,7 +332,7 @@ export default function ForDadsPage() {
                   </span>
                   <h3
                     className="text-xl text-foreground mb-3"
-                    style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+                    style={{ fontFamily: 'var(--font-serif)' }}
                   >
                     {feature.tagline}
                   </h3>
@@ -366,7 +366,7 @@ export default function ForDadsPage() {
               </p>
               <h2
                 className="text-3xl sm:text-4xl text-foreground mb-5 leading-tight"
-                style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+                style={{ fontFamily: 'var(--font-serif)' }}
               >
                 Show Up — And Have the Receipts
               </h2>
@@ -435,7 +435,7 @@ export default function ForDadsPage() {
               <Quote className="w-10 h-10 text-cg-sage/20 mb-6" />
               <blockquote
                 className="text-xl text-foreground leading-relaxed mb-8"
-                style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+                style={{ fontFamily: 'var(--font-serif)' }}
               >
                 My son stopped asking &ldquo;is Mom mad?&rdquo; because the tension
                 at handoffs had disappeared. Now we have a standing KidSpace movie
@@ -462,7 +462,7 @@ export default function ForDadsPage() {
               <Quote className="w-10 h-10 text-cg-sage/20 mb-6" />
               <blockquote
                 className="text-xl text-foreground leading-relaxed mb-8"
-                style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+                style={{ fontFamily: 'var(--font-serif)' }}
               >
                 When the schedule got disputed, I didn&apos;t panic — I exported
                 the record and handed it to my attorney in five minutes. The
@@ -497,7 +497,7 @@ export default function ForDadsPage() {
             </p>
             <h2
               className="text-3xl sm:text-4xl text-foreground mb-4"
-              style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+              style={{ fontFamily: 'var(--font-serif)' }}
             >
               Your Kids Need You Present
             </h2>
@@ -515,7 +515,7 @@ export default function ForDadsPage() {
         <div className="max-w-3xl mx-auto px-6">
           <h2
             className="text-3xl sm:text-4xl text-foreground mb-12 text-center"
-            style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+            style={{ fontFamily: 'var(--font-serif)' }}
           >
             Questions You Might Have
           </h2>

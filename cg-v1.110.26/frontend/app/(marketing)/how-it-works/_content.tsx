@@ -88,7 +88,7 @@ export function HowItWorksContent() {
             <div className="text-center lg:text-left">
               <h1
                 className="text-5xl sm:text-6xl lg:text-7xl font-serif text-foreground mb-6 leading-[1.05]"
-                style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}
+                style={{ fontFamily: 'var(--font-serif)' }}
               >
                 From setup to
                 <br />
@@ -153,7 +153,7 @@ export function HowItWorksContent() {
                     <div className="flex items-center gap-4">
                       <span
                         className="text-6xl font-serif text-gray-100 group-hover:text-[var(--portal-primary)]/20 transition-colors"
-                        style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}
+                        style={{ fontFamily: 'var(--font-serif)' }}
                       >
                         {step.number}
                       </span>
@@ -170,7 +170,7 @@ export function HowItWorksContent() {
                     <div className="flex-1">
                       <h3
                         className="text-2xl font-semibold text-foreground mb-2"
-                        style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}
+                        style={{ fontFamily: 'var(--font-serif)' }}
                       >
                         {step.title}
                       </h3>
@@ -196,7 +196,7 @@ export function HowItWorksContent() {
         <div className="max-w-4xl mx-auto px-6 text-center">
           <h2
             className="text-4xl sm:text-5xl font-serif mb-6"
-            style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}
+            style={{ fontFamily: 'var(--font-serif)' }}
           >
             Ready to find common ground?
           </h2>

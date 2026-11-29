@@ -161,7 +161,7 @@ export default async function DynamicLandingPage({ params }: Props) {
         <div className="max-w-4xl mx-auto text-center">
           <h1
             className="text-4xl md:text-5xl text-foreground mb-4 leading-tight"
-            style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+            style={{ fontFamily: 'var(--font-serif)' }}
           >
             {data.headline}
           </h1>

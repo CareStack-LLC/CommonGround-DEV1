@@ -84,7 +84,7 @@ export function ProfessionalInterestForm({
         </div>
         <h3
           className="text-xl font-semibold text-foreground mb-2"
-          style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}
+          style={{ fontFamily: 'var(--font-serif)' }}
         >
           We&apos;ll be in touch!
         </h3>
@@ -102,7 +102,7 @@ export function ProfessionalInterestForm({
       <div className="text-center mb-6">
         <h3
           className="text-xl sm:text-2xl font-semibold text-foreground mb-2"
-          style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}
+          style={{ fontFamily: 'var(--font-serif)' }}
         >
           Request a Demo
         </h3>

@@ -118,7 +118,7 @@ export function KidSpaceContent() {
 
                         <h1
                             className="text-4xl md:text-5xl lg:text-6xl text-foreground mb-6 leading-[1.08]"
-                            style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+                            style={{ fontFamily: 'var(--font-serif)' }}
                         >
                             Way more than a video call.{' '}
                             <span className="text-cg-sage">It&apos;s their happy place.</span>
@@ -170,7 +170,7 @@ export function KidSpaceContent() {
                     </p>
                     <h2
                         className="text-3xl md:text-4xl text-foreground mb-4"
-                        style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+                        style={{ fontFamily: 'var(--font-serif)' }}
                     >
                         Do real things together, <span className="text-cg-sage">across two homes</span>
                     </h2>
@@ -208,7 +208,7 @@ export function KidSpaceContent() {
                                     </p>
                                     <h3
                                         className="text-2xl md:text-3xl text-foreground leading-tight mb-4"
-                                        style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+                                        style={{ fontFamily: 'var(--font-serif)' }}
                                     >
                                         {row.title}
                                     </h3>
@@ -225,7 +225,7 @@ export function KidSpaceContent() {
                 <div className="max-w-5xl mx-auto px-6">
                     <h2
                         className="text-3xl md:text-4xl text-foreground mb-3 text-center"
-                        style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+                        style={{ fontFamily: 'var(--font-serif)' }}
                     >
                         And there&apos;s <span className="text-cg-sage">so much more</span>
                     </h2>
@@ -240,7 +240,7 @@ export function KidSpaceContent() {
                                     <div className={`w-14 h-14 rounded-2xl flex items-center justify-center mb-5 ${f.color}`}>
                                         <Icon className="w-7 h-7" />
                                     </div>
-                                    <h3 className="text-lg font-bold text-foreground mb-2" style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}>
+                                    <h3 className="text-lg font-bold text-foreground mb-2" style={{ fontFamily: 'var(--font-serif)' }}>
                                         {f.title}
                                     </h3>
                                     <p className="text-gray-600 leading-relaxed">{f.body}</p>
@@ -261,7 +261,7 @@ export function KidSpaceContent() {
                         </div>
                         <h2
                             className="text-3xl md:text-4xl text-foreground mb-4"
-                            style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+                            style={{ fontFamily: 'var(--font-serif)' }}
                         >
                             Stay close without hovering over every word
                         </h2>
@@ -297,7 +297,7 @@ export function KidSpaceContent() {
                             </div>
                             <h2
                                 className="text-3xl md:text-4xl mb-6"
-                                style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+                                style={{ fontFamily: 'var(--font-serif)' }}
                             >
                                 You decide who, when, and how long
                             </h2>
@@ -336,7 +336,7 @@ export function KidSpaceContent() {
                         <div>
                             <h3
                                 className="text-2xl md:text-3xl text-foreground mb-3"
-                                style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+                                style={{ fontFamily: 'var(--font-serif)' }}
                             >
                                 The gift the whole family will love
                             </h3>
@@ -360,7 +360,7 @@ export function KidSpaceContent() {
                 <div className="max-w-3xl mx-auto px-6">
                     <h2
                         className="text-3xl text-foreground mb-10 text-center"
-                        style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+                        style={{ fontFamily: 'var(--font-serif)' }}
                     >
                         Common questions
                     </h2>
@@ -419,7 +419,7 @@ export function KidSpaceContent() {
                 <div className="max-w-3xl mx-auto px-6 text-center">
                     <h2
                         className="text-3xl md:text-4xl text-foreground mb-6"
-                        style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+                        style={{ fontFamily: 'var(--font-serif)' }}
                     >
                         Your child doesn&apos;t need to feel the distance
                     </h2>

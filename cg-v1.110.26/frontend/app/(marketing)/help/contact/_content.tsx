@@ -121,7 +121,7 @@ function ContactForm() {
           </div>
           <h1
             className="text-3xl font-serif text-foreground mb-4"
-            style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}
+            style={{ fontFamily: 'var(--font-serif)' }}
           >
             Message Sent!
           </h1>
@@ -147,7 +147,7 @@ function ContactForm() {
         <div className="max-w-4xl mx-auto px-6 text-center">
           <h1
             className="text-4xl sm:text-5xl lg:text-6xl font-serif text-foreground mb-4 leading-[1.1]"
-            style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}
+            style={{ fontFamily: 'var(--font-serif)' }}
           >
             Get in <span className="text-cg-amber">Touch</span>
           </h1>
@@ -308,7 +308,7 @@ function ContactForm() {
               <div className="bg-white rounded-2xl p-6 border-2 border-cg-sage/10">
                 <h3
                   className="font-semibold text-foreground mb-4"
-                  style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}
+                  style={{ fontFamily: 'var(--font-serif)' }}
                 >
                   Email Us Directly
                 </h3>
@@ -341,7 +341,7 @@ function ContactForm() {
               <div className="bg-white rounded-2xl p-6 border-2 border-cg-sage/10">
                 <h3
                   className="font-semibold text-foreground mb-4"
-                  style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}
+                  style={{ fontFamily: 'var(--font-serif)' }}
                 >
                   Quick Links
                 </h3>
@@ -369,7 +369,7 @@ function ContactForm() {
                 <Building2 className="w-8 h-8 mb-4" />
                 <h3
                   className="font-semibold text-lg mb-2"
-                  style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}
+                  style={{ fontFamily: 'var(--font-serif)' }}
                 >
                   Professional Solutions
                 </h3>
@@ -396,7 +396,7 @@ function ContactForm() {
             <AlertCircle className="w-10 h-10 text-cg-amber mx-auto mb-4" />
             <h3
               className="text-xl font-serif text-foreground mb-2"
-              style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}
+              style={{ fontFamily: 'var(--font-serif)' }}
             >
               Need immediate help?
             </h3>

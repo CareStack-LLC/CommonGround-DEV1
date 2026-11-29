@@ -160,7 +160,7 @@ function AcceptInviteContent() {
         <div className="fixed inset-0 bg-gradient-to-br from-[#E8F4F8] via-background to-border dark:from-foreground/30 dark:via-background dark:to-foreground/20 -z-10" />
         <div className="bg-card rounded-2xl shadow-xl border-2 border-border p-8 max-w-md w-full text-center">
           <XCircle className="h-16 w-16 text-red-500 dark:text-red-400 mx-auto mb-4" />
-          <h1 className="text-2xl font-bold text-foreground mb-2" style={{ fontFamily: "'DM Serif Display', serif" }}>
+          <h1 className="text-2xl font-bold text-foreground mb-2" style={{ fontFamily: 'var(--font-serif)' }}>
             Invalid Invitation
           </h1>
           <p className="text-muted-foreground mb-6">{error}</p>
@@ -183,7 +183,7 @@ function AcceptInviteContent() {
           <div className="w-20 h-20 bg-cg-sage/10 dark:bg-cg-sage/20 rounded-full flex items-center justify-center mx-auto mb-4">
             <CheckCircle className="h-12 w-12 text-cg-sage" />
           </div>
-          <h1 className="text-2xl font-bold text-foreground mb-2" style={{ fontFamily: "'DM Serif Display', serif" }}>
+          <h1 className="text-2xl font-bold text-foreground mb-2" style={{ fontFamily: 'var(--font-serif)' }}>
             Welcome to Common<span className="text-cg-sage">Ground</span>!
           </h1>
           <p className="text-muted-foreground mb-4">
@@ -206,10 +206,10 @@ function AcceptInviteContent() {
           <div className="flex justify-center mb-5">
             <CommonGroundLogo size={72} />
           </div>
-          <h1 className="text-2xl font-bold text-foreground mb-1" style={{ fontFamily: "'DM Serif Display', serif" }}>
+          <h1 className="text-2xl font-bold text-foreground mb-1" style={{ fontFamily: 'var(--font-serif)' }}>
             Common<span className="text-cg-sage">Ground</span>
           </h1>
-          <p className="text-lg font-semibold text-cg-slate dark:text-cg-slate-light mb-2" style={{ fontFamily: "'DM Serif Display', serif" }}>
+          <p className="text-lg font-semibold text-cg-slate dark:text-cg-slate-light mb-2" style={{ fontFamily: 'var(--font-serif)' }}>
             Join My Circle
           </p>
           <p className="text-muted-foreground text-sm">

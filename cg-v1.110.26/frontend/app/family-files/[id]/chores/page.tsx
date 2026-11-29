@@ -187,7 +187,7 @@ export default function ParentChoresPage() {
             <div className="flex-1">
               <h1
                 className="text-3xl font-bold text-foreground flex items-center gap-3"
-                style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}
+                style={{ fontFamily: 'var(--font-serif)' }}
               >
                 <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-cg-sage/10 to-cg-slate/5 flex items-center justify-center shadow-md">
                   <ClipboardList className="h-6 w-6 text-cg-sage" />
@@ -250,7 +250,7 @@ export default function ParentChoresPage() {
               <section className="bg-card border-2 border-border rounded-2xl shadow-lg p-6">
                 <h2
                   className="text-lg font-bold text-foreground mb-4 flex items-center gap-2"
-                  style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}
+                  style={{ fontFamily: 'var(--font-serif)' }}
                 >
                   <CheckCircle2 className="h-5 w-5 text-cg-amber-dark" />
                   Needs your review
@@ -397,7 +397,7 @@ export default function ParentChoresPage() {
               <section className="bg-card border-2 border-border rounded-2xl shadow-lg p-6">
                 <h2
                   className="text-lg font-bold text-foreground mb-4 flex items-center gap-2"
-                  style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}
+                  style={{ fontFamily: 'var(--font-serif)' }}
                 >
                   <Clock className="h-5 w-5 text-muted-foreground" />
                   Active chores
@@ -434,7 +434,7 @@ export default function ParentChoresPage() {
               <section className="bg-card border-2 border-border rounded-2xl shadow-lg p-6 lg:col-span-2">
                 <h2
                   className="text-lg font-bold text-foreground mb-4"
-                  style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}
+                  style={{ fontFamily: 'var(--font-serif)' }}
                 >
                   History
                 </h2>
@@ -752,7 +752,7 @@ function CreateChoreModal({
         <div className="flex items-center justify-between p-5 border-b border-border">
           <h2
             className="text-xl font-bold text-foreground"
-            style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}
+            style={{ fontFamily: 'var(--font-serif)' }}
           >
             New chore
           </h2>

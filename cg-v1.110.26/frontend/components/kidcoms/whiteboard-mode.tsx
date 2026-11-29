@@ -189,7 +189,7 @@ export function WhiteboardMode({
         <div className="flex items-center space-x-3">
           <span
             className="text-cg-sage text-sm font-semibold px-3 py-1 bg-cg-sage/10 rounded-lg border border-cg-sage/20"
-            style={{ fontFamily: "'Space Grotesk', sans-serif" }}
+            style={{ fontFamily: 'var(--font-kid-heading)' }}
           >
             Whiteboard
           </span>
@@ -203,7 +203,7 @@ export function WhiteboardMode({
         <button
           onClick={onExit}
           className="flex items-center space-x-2 px-3 py-1.5 bg-red-500 hover:bg-red-600 text-white rounded-lg transition-colors text-sm font-medium"
-          style={{ fontFamily: "'Inter', sans-serif" }}
+          style={{ fontFamily: 'var(--font-kid-body)' }}
         >
           <X className="h-4 w-4" />
           <span className="hidden sm:inline">Exit</span>

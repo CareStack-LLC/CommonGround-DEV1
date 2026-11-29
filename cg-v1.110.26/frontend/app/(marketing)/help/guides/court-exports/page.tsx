@@ -65,7 +65,7 @@ export default function CourtExportsGuidePage() {
           </div>
           <h1
             className="text-3xl sm:text-4xl text-foreground mb-3"
-            style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+            style={{ fontFamily: 'var(--font-serif)' }}
           >
             Court <span className="text-cg-sage">Documentation</span>
           </h1>
@@ -96,7 +96,7 @@ export default function CourtExportsGuidePage() {
             <Scale className="w-5 h-5 text-cg-sage" />
             <h2
               className="text-2xl text-foreground"
-              style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+              style={{ fontFamily: 'var(--font-serif)' }}
             >
               What makes CommonGround court-ready
             </h2>
@@ -126,7 +126,7 @@ export default function CourtExportsGuidePage() {
             <Fingerprint className="w-5 h-5 text-cg-sage" />
             <h2
               className="text-2xl text-foreground"
-              style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+              style={{ fontFamily: 'var(--font-serif)' }}
             >
               SHA-256 verification explained
             </h2>
@@ -153,7 +153,7 @@ export default function CourtExportsGuidePage() {
             <FolderOpen className="w-5 h-5 text-cg-sage" />
             <h2
               className="text-2xl text-foreground"
-              style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+              style={{ fontFamily: 'var(--font-serif)' }}
             >
               5 export types
             </h2>
@@ -182,7 +182,7 @@ export default function CourtExportsGuidePage() {
             <Download className="w-5 h-5 text-cg-sage" />
             <h2
               className="text-2xl text-foreground"
-              style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+              style={{ fontFamily: 'var(--font-serif)' }}
             >
               How to generate an export
             </h2>
@@ -223,7 +223,7 @@ export default function CourtExportsGuidePage() {
             <UserCheck className="w-5 h-5 text-cg-sage" />
             <h2
               className="text-2xl text-foreground"
-              style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+              style={{ fontFamily: 'var(--font-serif)' }}
             >
               Working with your attorney
             </h2>
@@ -253,7 +253,7 @@ export default function CourtExportsGuidePage() {
             <Lock className="w-5 h-5 text-cg-sage" />
             <h2
               className="text-2xl text-foreground"
-              style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+              style={{ fontFamily: 'var(--font-serif)' }}
             >
               What courts accept
             </h2>
@@ -280,7 +280,7 @@ export default function CourtExportsGuidePage() {
             <ClipboardList className="w-5 h-5 text-cg-sage" />
             <h2
               className="text-2xl text-foreground"
-              style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+              style={{ fontFamily: 'var(--font-serif)' }}
             >
               Tips for strong records
             </h2>
@@ -313,7 +313,7 @@ export default function CourtExportsGuidePage() {
           </div>
           <h3
             className="text-xl mb-2"
-            style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+            style={{ fontFamily: 'var(--font-serif)' }}
           >
             Court exports walkthrough
           </h3>
@@ -324,7 +324,7 @@ export default function CourtExportsGuidePage() {
         <section className="mb-12">
           <h2
             className="text-xl text-foreground mb-5"
-            style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+            style={{ fontFamily: 'var(--font-serif)' }}
           >
             Related guides
           </h2>
@@ -353,7 +353,7 @@ export default function CourtExportsGuidePage() {
         <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-8 text-center">
           <h2
             className="text-xl text-foreground mb-2"
-            style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+            style={{ fontFamily: 'var(--font-serif)' }}
           >
             Still need help?
           </h2>

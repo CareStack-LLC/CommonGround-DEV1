@@ -154,7 +154,7 @@ export default function SafeSpacePage() {
               </p>
               <h1
                 className="text-4xl sm:text-5xl lg:text-[3.4rem] text-foreground mb-6 leading-[1.1] tracking-tight"
-                style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+                style={{ fontFamily: 'var(--font-serif)' }}
               >
                 Co-parent{' '}
                 <span className="text-cg-sage">without</span> the face-to-face
@@ -207,7 +207,7 @@ export default function SafeSpacePage() {
           <div className="text-center mb-14">
             <h2
               className="text-3xl sm:text-4xl text-foreground mb-4"
-              style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+              style={{ fontFamily: 'var(--font-serif)' }}
             >
               Sound Familiar?
             </h2>
@@ -268,7 +268,7 @@ export default function SafeSpacePage() {
             </p>
             <h2
               className="text-3xl sm:text-4xl lg:text-[2.75rem] text-foreground leading-[1.15]"
-              style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+              style={{ fontFamily: 'var(--font-serif)' }}
             >
               The exchange where she
               <br className="hidden sm:block" /> didn’t have to see him
@@ -303,7 +303,7 @@ export default function SafeSpacePage() {
                     {beat.kicker ? (
                       <p
                         className="text-xl sm:text-2xl text-foreground leading-relaxed"
-                        style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+                        style={{ fontFamily: 'var(--font-serif)' }}
                       >
                         {beat.text}
                       </p>
@@ -331,7 +331,7 @@ export default function SafeSpacePage() {
             </p>
             <h2
               className="text-3xl sm:text-4xl text-foreground mb-4"
-              style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+              style={{ fontFamily: 'var(--font-serif)' }}
             >
               Protection Built Into Every Feature
             </h2>
@@ -362,7 +362,7 @@ export default function SafeSpacePage() {
                   </span>
                   <h3
                     className="text-xl text-foreground mb-3"
-                    style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+                    style={{ fontFamily: 'var(--font-serif)' }}
                   >
                     {feature.tagline}
                   </h3>
@@ -383,7 +383,7 @@ export default function SafeSpacePage() {
             <Quote className="w-10 h-10 text-cg-sage/20 mb-6" />
             <blockquote
               className="text-xl sm:text-2xl text-foreground leading-relaxed mb-8"
-              style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+              style={{ fontFamily: 'var(--font-serif)' }}
             >
               For the first time in years, I could focus on my daughter —
               helping with homework, planning weekend adventures — instead
@@ -416,7 +416,7 @@ export default function SafeSpacePage() {
             </p>
             <h2
               className="text-3xl sm:text-4xl text-foreground mb-4"
-              style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+              style={{ fontFamily: 'var(--font-serif)' }}
             >
               Start safe — in about two minutes
             </h2>
@@ -434,7 +434,7 @@ export default function SafeSpacePage() {
         <div className="max-w-3xl mx-auto px-6">
           <h2
             className="text-3xl sm:text-4xl text-foreground mb-12 text-center"
-            style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+            style={{ fontFamily: 'var(--font-serif)' }}
           >
             Questions You Might Have
           </h2>

@@ -111,7 +111,7 @@ export function PartnershipInquiryForm({
         </div>
         <h3
           className="text-2xl font-semibold text-foreground mb-3"
-          style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}
+          style={{ fontFamily: 'var(--font-serif)' }}
         >
           We&rsquo;ll be in touch!
         </h3>

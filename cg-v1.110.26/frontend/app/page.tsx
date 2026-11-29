@@ -288,7 +288,7 @@ export default function HomePage() {
             <div className="text-center mb-12 sm:mb-14">
               <h2
                 className="text-3xl sm:text-5xl font-serif text-foreground mb-4"
-                style={{ fontFamily: 'var(--font-dm-serif-display), Georgia, serif' }}
+                style={{ fontFamily: 'var(--font-serif)' }}
               >
                 Co-parenting is hard. <span className="text-cg-sage">CommonGround makes it calm.</span>
               </h2>
@@ -361,7 +361,7 @@ export default function HomePage() {
             <div className="text-center mb-16">
               <h2
                 className="text-3xl sm:text-5xl font-serif text-foreground mb-4"
-                style={{ fontFamily: 'var(--font-dm-serif-display), Georgia, serif' }}
+                style={{ fontFamily: 'var(--font-serif)' }}
               >
                 How it <span className="text-cg-sage">works</span>
               </h2>
@@ -441,7 +441,7 @@ export default function HomePage() {
             <div className="text-center mb-16">
               <h2
                 className="text-3xl sm:text-5xl font-serif text-foreground mb-4"
-                style={{ fontFamily: 'var(--font-dm-serif-display), Georgia, serif' }}
+                style={{ fontFamily: 'var(--font-serif)' }}
               >
                 Fewer fights. Better handoffs. <span className="text-cg-sage">Happier kids.</span>
               </h2>
@@ -520,7 +520,7 @@ export default function HomePage() {
             <div className="text-center mb-12">
               <h2
                 className="text-3xl sm:text-4xl md:text-5xl font-serif text-foreground mb-4"
-                style={{ fontFamily: 'var(--font-dm-serif-display), Georgia, serif' }}
+                style={{ fontFamily: 'var(--font-serif)' }}
               >
                 Start free. <span className="text-cg-sage">Upgrade when ready.</span>
               </h2>
@@ -590,7 +590,7 @@ export default function HomePage() {
             <div className="text-center mb-16">
               <h2
                 className="text-3xl sm:text-5xl font-serif text-foreground mb-4"
-                style={{ fontFamily: 'var(--font-dm-serif-display), Georgia, serif' }}
+                style={{ fontFamily: 'var(--font-serif)' }}
               >
                 Built for every <span className="text-cg-sage">situation</span>
               </h2>
@@ -676,7 +676,7 @@ export default function HomePage() {
               </div>
               <h2
                 className="text-3xl sm:text-5xl font-serif text-foreground mb-4"
-                style={{ fontFamily: 'var(--font-dm-serif-display), Georgia, serif' }}
+                style={{ fontFamily: 'var(--font-serif)' }}
               >
                 Real families. <span className="text-cg-sage">Real impact.</span>
               </h2>
@@ -741,7 +741,7 @@ export default function HomePage() {
             <div className="text-center mb-12">
               <h2
                 className="text-3xl sm:text-4xl font-serif text-foreground mb-4"
-                style={{ fontFamily: 'var(--font-dm-serif-display), Georgia, serif' }}
+                style={{ fontFamily: 'var(--font-serif)' }}
               >
                 Built to protect what matters most
               </h2>

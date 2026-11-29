@@ -150,17 +150,16 @@ export default function CaseDetailPage() {
   }
 
   return (
-    <div className="min-h-screen" style={{ fontFamily: 'system-ui, -apple-system, sans-serif' }}>
+    <div className="min-h-screen" style={{ fontFamily: 'var(--font-sans)' }}>
       <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Crimson+Pro:wght@400;600;700&family=Outfit:wght@300;400;500;600;700&display=swap');
 
         .case-page-wrapper {
           background: linear-gradient(135deg, var(--background) 0%, var(--cg-sage-subtle) 100%);
           min-height: 100vh;
         }
 
-        .serif { font-family: 'Crimson Pro', Georgia, serif; }
-        .sans { font-family: 'Outfit', system-ui, sans-serif; }
+        .serif { font-family: var(--font-serif); }
+        .sans { font-family: var(--font-sans); }
 
         .legal-border {
           position: relative;

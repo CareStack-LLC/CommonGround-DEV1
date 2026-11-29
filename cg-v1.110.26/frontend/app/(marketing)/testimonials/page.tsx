@@ -224,7 +224,7 @@ export default function StoriesPage() {
 
           <h1
             className="text-4xl sm:text-5xl lg:text-[3.5rem] text-foreground mb-7 leading-[1.15]"
-            style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+            style={{ fontFamily: 'var(--font-serif)' }}
           >
             When the fighting stopped,{' '}
             <span className="text-cg-sage">the family began.</span>
@@ -245,7 +245,7 @@ export default function StoriesPage() {
           <div className="text-center mb-16 lg:mb-20">
             <h2
               className="text-3xl sm:text-4xl text-foreground mb-4"
-              style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+              style={{ fontFamily: 'var(--font-serif)' }}
             >
               Every family has a{' '}
               <span className="text-cg-sage">turning point</span>
@@ -284,7 +284,7 @@ export default function StoriesPage() {
                         <p
                           className="text-white/90 text-sm sm:text-base leading-relaxed italic"
                           style={{
-                            fontFamily: "'DM Serif Display', Georgia, serif",
+                            fontFamily: 'var(--font-serif)',
                           }}
                         >
                           {story.pullQuote}
@@ -299,7 +299,7 @@ export default function StoriesPage() {
                       <h3
                         className="text-2xl font-semibold text-foreground"
                         style={{
-                          fontFamily: "'DM Serif Display', Georgia, serif",
+                          fontFamily: 'var(--font-serif)',
                         }}
                       >
                         {story.name}
@@ -339,7 +339,7 @@ export default function StoriesPage() {
           <div className="text-center mb-12">
             <h2
               className="text-3xl sm:text-4xl text-foreground mb-4"
-              style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+              style={{ fontFamily: 'var(--font-serif)' }}
             >
               What <span className="text-cg-sage">changed</span>
             </h2>
@@ -389,7 +389,7 @@ export default function StoriesPage() {
           <div className="text-center mb-12">
             <h2
               className="text-3xl sm:text-4xl text-foreground mb-4"
-              style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+              style={{ fontFamily: 'var(--font-serif)' }}
             >
               The organizations{' '}
               <span className="text-cg-sage">bringing this to families</span>
@@ -423,7 +423,7 @@ export default function StoriesPage() {
                   <h3
                     className="text-xl text-foreground mb-1"
                     style={{
-                      fontFamily: "'DM Serif Display', Georgia, serif",
+                      fontFamily: 'var(--font-serif)',
                     }}
                   >
                     {partner.name}
@@ -476,7 +476,7 @@ export default function StoriesPage() {
               <h2
                 className="text-2xl sm:text-3xl text-white mb-5"
                 style={{
-                  fontFamily: "'DM Serif Display', Georgia, serif",
+                  fontFamily: 'var(--font-serif)',
                 }}
               >
                 Every family&rsquo;s story starts somewhere
@@ -515,7 +515,7 @@ export default function StoriesPage() {
         <div className="max-w-2xl mx-auto px-6 text-center">
           <h2
             className="text-3xl sm:text-4xl text-foreground mb-5"
-            style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+            style={{ fontFamily: 'var(--font-serif)' }}
           >
             Your turning point is waiting
           </h2>

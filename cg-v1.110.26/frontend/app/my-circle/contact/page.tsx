@@ -122,10 +122,10 @@ function CircleContactLoginContent() {
           </div>
 
           {/* Brand Name */}
-          <h1 className="text-2xl font-bold text-foreground mb-1" style={{ fontFamily: "'DM Serif Display', serif" }}>
+          <h1 className="text-2xl font-bold text-foreground mb-1" style={{ fontFamily: 'var(--font-serif)' }}>
             Common<span className="text-cg-sage">Ground</span>
           </h1>
-          <p className="text-lg font-semibold text-cg-slate dark:text-cg-slate-light" style={{ fontFamily: "'DM Serif Display', serif" }}>
+          <p className="text-lg font-semibold text-cg-slate dark:text-cg-slate-light" style={{ fontFamily: 'var(--font-serif)' }}>
             My Circle
           </p>
           <p className="text-muted-foreground mt-2 text-sm">

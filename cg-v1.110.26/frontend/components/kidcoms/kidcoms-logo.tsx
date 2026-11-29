@@ -67,7 +67,7 @@ export function KidComsLogo({ className, showText = true, size = 'md', variant =
         brandLabel === 'kidspace' ? (
           <span
             className={sizeClasses.text}
-            style={{ fontFamily: 'var(--portal-font-display, DM Serif Display), Georgia, serif' }}
+            style={{ fontFamily: 'var(--portal-font-display, var(--font-serif))' }}
           >
             <span className="font-bold" style={{ color: 'var(--cg-sage)' }}>Kid</span>
             <span className="font-normal" style={{ color: 'var(--cg-slate-light)' }}>Space</span>
@@ -78,7 +78,7 @@ export function KidComsLogo({ className, showText = true, size = 'md', variant =
               sizeClasses.text,
               variant === 'dark' ? 'text-white' : 'text-[#2C5F5D]'
             )}
-            style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}
+            style={{ fontFamily: 'var(--font-serif)' }}
           >
             <span className="font-bold">Common</span>
             <span className={cn('font-normal', variant === 'dark' ? 'opacity-90' : 'opacity-80')}>Ground</span>

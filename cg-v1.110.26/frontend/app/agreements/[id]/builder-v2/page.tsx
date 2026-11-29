@@ -321,7 +321,7 @@ function BuilderV2Content() {
         <div className="flex items-center justify-center h-[calc(100vh-4rem)]">
           <Card className="max-w-md border-2 border-border rounded-2xl shadow-lg">
             <CardHeader>
-              <CardTitle className="text-destructive" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>Error</CardTitle>
+              <CardTitle className="text-destructive" style={{ fontFamily: 'var(--font-serif)' }}>Error</CardTitle>
             </CardHeader>
             <CardContent>
               <p className="text-foreground mb-4 font-medium">{error}</p>
@@ -361,7 +361,7 @@ function BuilderV2Content() {
                 <FileText className="w-5 h-5 text-[var(--portal-primary)]" />
               </div>
               <div>
-                <h1 className="text-xl font-semibold text-foreground" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>SharedCare Agreement</h1>
+                <h1 className="text-xl font-semibold text-foreground" style={{ fontFamily: 'var(--font-serif)' }}>SharedCare Agreement</h1>
                 <p className="text-sm text-muted-foreground font-medium">Simple 7-Section Builder</p>
               </div>
             </div>
@@ -446,7 +446,7 @@ function BuilderV2Content() {
                   <Lightbulb className="h-5 w-5 text-white" />
                 </div>
                 <div>
-                  <CardTitle className="text-lg" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>Would you like to add more detail?</CardTitle>
+                  <CardTitle className="text-lg" style={{ fontFamily: 'var(--font-serif)' }}>Would you like to add more detail?</CardTitle>
                   <CardDescription className="font-medium">
                     These Quick Accords can be added now or later to supplement your main agreement.
                   </CardDescription>
@@ -502,7 +502,7 @@ function BuilderV2Content() {
                   {currentSection.number}
                 </div>
                 <div>
-                  <CardTitle style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>{currentSection.title}</CardTitle>
+                  <CardTitle style={{ fontFamily: 'var(--font-serif)' }}>{currentSection.title}</CardTitle>
                   <CardDescription className="font-medium">{currentSection.description}</CardDescription>
                 </div>
               </div>
@@ -708,7 +708,7 @@ function PartiesChildrenForm({
       {familyFile ? (
         <div className="space-y-4">
           <div className="p-5 rounded-xl bg-gradient-to-br from-[var(--portal-primary)]/5 to-[var(--portal-primary)]/10 border-2 border-[var(--portal-primary)]/20">
-            <h3 className="font-bold text-foreground mb-4 flex items-center gap-2" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
+            <h3 className="font-bold text-foreground mb-4 flex items-center gap-2" style={{ fontFamily: 'var(--font-serif)' }}>
               <CheckCircle2 className="h-5 w-5 text-cg-sage" />
               Parent Information
             </h3>
@@ -751,7 +751,7 @@ function PartiesChildrenForm({
           {/* Children Information */}
           {familyFile.children && familyFile.children.length > 0 && (
             <div className="p-5 rounded-xl bg-gradient-to-br from-[var(--portal-primary)]/5 to-[var(--portal-primary)]/10 border-2 border-[var(--portal-primary)]/20">
-              <h3 className="font-bold text-foreground mb-4 flex items-center gap-2" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
+              <h3 className="font-bold text-foreground mb-4 flex items-center gap-2" style={{ fontFamily: 'var(--font-serif)' }}>
                 <CheckCircle2 className="h-5 w-5 text-cg-sage" />
                 Children ({familyFile.children.length})
               </h3>
@@ -1516,7 +1516,7 @@ function AcknowledgmentForm({ data, onChange }: { data: any; onChange: (field: s
   return (
     <div className="space-y-6">
       <div className="p-5 rounded-xl border-2 border-[var(--portal-primary)]/20 bg-gradient-to-br from-[var(--portal-primary)]/5 to-[var(--portal-primary)]/10">
-        <h3 className="font-bold text-foreground mb-2" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>Review Your Agreement</h3>
+        <h3 className="font-bold text-foreground mb-2" style={{ fontFamily: 'var(--font-serif)' }}>Review Your Agreement</h3>
         <p className="text-sm text-muted-foreground font-medium">
           Please review all sections. Once both parents acknowledge, this agreement becomes active.
         </p>

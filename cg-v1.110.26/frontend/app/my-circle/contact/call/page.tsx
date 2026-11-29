@@ -403,8 +403,8 @@ function CircleContactCallContent() {
             <div className="absolute inset-0 bg-cg-sage/20 rounded-full blur-2xl animate-pulse" />
             <Loader2 className="relative h-16 w-16 animate-spin mx-auto mb-4 text-cg-sage" />
           </div>
-          <p className="text-xl font-bold text-white" style={{ fontFamily: "'Space Grotesk', sans-serif" }}>Connecting your call...</p>
-          <p className="text-cg-mist/60 mt-2" style={{ fontFamily: "'Inter', sans-serif" }}>Getting everything ready!</p>
+          <p className="text-xl font-bold text-white" style={{ fontFamily: 'var(--font-sans)' }}>Connecting your call...</p>
+          <p className="text-cg-mist/60 mt-2" style={{ fontFamily: 'var(--font-sans)' }}>Getting everything ready!</p>
         </div>
       </div>
     );
@@ -415,12 +415,12 @@ function CircleContactCallContent() {
       <div className="min-h-screen bg-gradient-to-b from-cg-ink via-foreground to-cg-ink flex items-center justify-center p-4 surface-dark">
         <div className="bg-foreground/80 backdrop-blur-sm rounded-3xl shadow-lg border border-cg-sage/20 p-8 max-w-md w-full text-center">
           <div className="text-6xl mb-4">😕</div>
-          <h1 className="text-2xl font-bold text-white mb-2" style={{ fontFamily: "'Space Grotesk', sans-serif" }}>Oops!</h1>
-          <p className="text-cg-mist/70 mb-6" style={{ fontFamily: "'Inter', sans-serif" }}>{error || 'Something went wrong'}</p>
+          <h1 className="text-2xl font-bold text-white mb-2" style={{ fontFamily: 'var(--font-sans)' }}>Oops!</h1>
+          <p className="text-cg-mist/70 mb-6" style={{ fontFamily: 'var(--font-sans)' }}>{error || 'Something went wrong'}</p>
           <button
             onClick={handleGoBack}
             className="px-6 py-3 bg-cg-sage text-white rounded-full font-semibold hover:bg-cg-sage/90 transition-colors"
-            style={{ fontFamily: "'Inter', sans-serif" }}
+            style={{ fontFamily: 'var(--font-sans)' }}
           >
             Go Back
           </button>
@@ -434,11 +434,11 @@ function CircleContactCallContent() {
       <div className="min-h-screen bg-gradient-to-b from-cg-ink via-foreground to-cg-ink flex items-center justify-center p-4 surface-dark">
         <div className="bg-foreground/80 backdrop-blur-sm rounded-3xl shadow-lg border border-cg-sage/20 p-8 max-w-md w-full text-center">
           <div className="text-6xl mb-4">{getChildAvatar(callSession.childAvatar)}</div>
-          <h1 className="text-2xl font-bold text-white mb-2" style={{ fontFamily: "'Space Grotesk', sans-serif" }}>Call Ended</h1>
-          <p className="text-cg-mist/70 mb-4" style={{ fontFamily: "'Inter', sans-serif" }}>
+          <h1 className="text-2xl font-bold text-white mb-2" style={{ fontFamily: 'var(--font-sans)' }}>Call Ended</h1>
+          <p className="text-cg-mist/70 mb-4" style={{ fontFamily: 'var(--font-sans)' }}>
             You talked with {callSession.childName}!
           </p>
-          <p className="text-sm text-cg-mist/40" style={{ fontFamily: "'Inter', sans-serif" }}>Going back to your dashboard...</p>
+          <p className="text-sm text-cg-mist/40" style={{ fontFamily: 'var(--font-sans)' }}>Going back to your dashboard...</p>
         </div>
       </div>
     );
@@ -457,15 +457,15 @@ function CircleContactCallContent() {
             <div className="w-16 h-16 rounded-full bg-amber-500/10 flex items-center justify-center mx-auto mb-4">
               <AlertTriangle className="h-8 w-8 text-cg-amber" />
             </div>
-            <h2 className="text-xl font-bold text-white mb-2" style={{ fontFamily: "'Space Grotesk', sans-serif" }}>
+            <h2 className="text-xl font-bold text-white mb-2" style={{ fontFamily: 'var(--font-sans)' }}>
               {ariaWarning.type === 'terminate' ? 'Call Ending' : 'Friendly Reminder'}
             </h2>
-            <p className="text-cg-mist/70 mb-4" style={{ fontFamily: "'Inter', sans-serif" }}>{ariaWarning.message}</p>
+            <p className="text-cg-mist/70 mb-4" style={{ fontFamily: 'var(--font-sans)' }}>{ariaWarning.message}</p>
             {ariaWarning.type !== 'terminate' && (
               <button
                 onClick={() => setAriaWarning(null)}
                 className="px-6 py-2 bg-cg-sage text-white rounded-full font-semibold hover:bg-cg-sage/90"
-                style={{ fontFamily: "'Inter', sans-serif" }}
+                style={{ fontFamily: 'var(--font-sans)' }}
               >
                 I Understand
               </button>
@@ -488,10 +488,10 @@ function CircleContactCallContent() {
             <div className="flex items-center gap-3">
               <span className="text-3xl">{getChildAvatar(callSession.childAvatar)}</span>
               <div>
-                <h1 className="text-white font-bold flex items-center gap-2" style={{ fontFamily: "'Space Grotesk', sans-serif" }}>
+                <h1 className="text-white font-bold flex items-center gap-2" style={{ fontFamily: 'var(--font-sans)' }}>
                   {isCallJoined ? `Calling ${callSession.childName}` : 'Connecting...'}
                 </h1>
-                <p className="text-xs text-cg-mist/50 flex items-center gap-1" style={{ fontFamily: "'Inter', sans-serif" }}>
+                <p className="text-xs text-cg-mist/50 flex items-center gap-1" style={{ fontFamily: 'var(--font-sans)' }}>
                   {callSession.sessionType === 'video_call' ? '📹 Video Call' : '📞 Voice Call'}
                   {isARIAMonitoring && (
                     <span className="inline-flex items-center gap-1 ml-2 text-cg-sage">
@@ -519,10 +519,10 @@ function CircleContactCallContent() {
                   <div className="absolute inset-0 bg-cg-sage/20 rounded-full blur-2xl animate-pulse" />
                   <Loader2 className="relative h-12 w-12 animate-spin text-cg-sage mx-auto mb-4" />
                 </div>
-                <p className="text-white text-xl font-bold" style={{ fontFamily: "'Space Grotesk', sans-serif" }}>
+                <p className="text-white text-xl font-bold" style={{ fontFamily: 'var(--font-sans)' }}>
                   {isJoiningCall ? 'Joining...' : 'Connecting...'}
                 </p>
-                <p className="text-cg-mist/50 mt-2" style={{ fontFamily: "'Inter', sans-serif" }}>Calling {callSession.childName}...</p>
+                <p className="text-cg-mist/50 mt-2" style={{ fontFamily: 'var(--font-sans)' }}>Calling {callSession.childName}...</p>
               </div>
             </div>
           ) : (
@@ -535,8 +535,8 @@ function CircleContactCallContent() {
                   <div className="h-full bg-gradient-to-br from-foreground to-cg-ink flex items-center justify-center surface-dark">
                     <div className="text-center">
                       <div className="text-7xl mb-4">{getChildAvatar(callSession.childAvatar)}</div>
-                      <p className="text-white text-lg font-bold" style={{ fontFamily: "'Space Grotesk', sans-serif" }}>Waiting for {callSession.childName}...</p>
-                      <p className="text-cg-mist/50 text-sm mt-2" style={{ fontFamily: "'Inter', sans-serif" }}>They should be joining soon!</p>
+                      <p className="text-white text-lg font-bold" style={{ fontFamily: 'var(--font-sans)' }}>Waiting for {callSession.childName}...</p>
+                      <p className="text-cg-mist/50 text-sm mt-2" style={{ fontFamily: 'var(--font-sans)' }}>They should be joining soon!</p>
                     </div>
                   </div>
                 )}
@@ -669,7 +669,7 @@ function CircleContactCallContent() {
       {activePanel && (
         <div className="w-80 bg-cg-ink border-l border-cg-sage/10 flex flex-col surface-dark">
           <div className="p-4 border-b border-cg-sage/10">
-            <h3 className="text-white font-bold text-lg capitalize flex items-center gap-2" style={{ fontFamily: "'Space Grotesk', sans-serif" }}>
+            <h3 className="text-white font-bold text-lg capitalize flex items-center gap-2" style={{ fontFamily: 'var(--font-sans)' }}>
               {activePanel === 'chat' ? '💬' : '👥'} {activePanel}
             </h3>
           </div>
@@ -681,19 +681,19 @@ function CircleContactCallContent() {
                   {messages.length === 0 ? (
                     <div className="text-center py-8">
                       <div className="text-4xl mb-2">💬</div>
-                      <p className="text-cg-mist/60 text-sm" style={{ fontFamily: "'Inter', sans-serif" }}>No messages yet</p>
-                      <p className="text-cg-mist/40 text-xs" style={{ fontFamily: "'Inter', sans-serif" }}>Say hi!</p>
+                      <p className="text-cg-mist/60 text-sm" style={{ fontFamily: 'var(--font-sans)' }}>No messages yet</p>
+                      <p className="text-cg-mist/40 text-xs" style={{ fontFamily: 'var(--font-sans)' }}>Say hi!</p>
                     </div>
                   ) : (
                     messages.map((msg) => (
                       <div key={msg.id} className="p-3 bg-foreground/60 rounded-xl border border-cg-sage/10">
                         <div className="flex items-center justify-between mb-1">
-                          <span className="text-sm font-bold text-cg-sage" style={{ fontFamily: "'Space Grotesk', sans-serif" }}>{msg.sender}</span>
+                          <span className="text-sm font-bold text-cg-sage" style={{ fontFamily: 'var(--font-sans)' }}>{msg.sender}</span>
                           <span className="text-xs text-cg-mist/40" style={{ fontFamily: "var(--font-mono)" }}>
                             {msg.time.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                           </span>
                         </div>
-                        <p className="text-white text-sm" style={{ fontFamily: "'Inter', sans-serif" }}>{msg.content}</p>
+                        <p className="text-white text-sm" style={{ fontFamily: 'var(--font-sans)' }}>{msg.content}</p>
                       </div>
                     ))
                   )}
@@ -708,7 +708,7 @@ function CircleContactCallContent() {
                       onKeyPress={(e) => e.key === 'Enter' && handleSendMessage()}
                       placeholder="Type a message..."
                       className="flex-1 bg-foreground/60 text-white rounded-xl px-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-cg-sage border border-cg-sage/10 placeholder-cg-mist/30"
-                      style={{ fontFamily: "'Inter', sans-serif" }}
+                      style={{ fontFamily: 'var(--font-sans)' }}
                     />
                     <button aria-label="Send message"
                       onClick={handleSendMessage}
@@ -733,11 +733,11 @@ function CircleContactCallContent() {
                       {participant.odName[0]?.toUpperCase() || '?'}
                     </div>
                     <div className="flex-1">
-                      <p className="text-white font-bold" style={{ fontFamily: "'Space Grotesk', sans-serif" }}>
+                      <p className="text-white font-bold" style={{ fontFamily: 'var(--font-sans)' }}>
                         {participant.odName}
                         {participant.isLocal && ' (You)'}
                       </p>
-                      <p className="text-xs text-cg-mist/50" style={{ fontFamily: "'Inter', sans-serif" }}>
+                      <p className="text-xs text-cg-mist/50" style={{ fontFamily: 'var(--font-sans)' }}>
                         {participant.isLocal ? '🎤 Speaking' : '👂 Listening'}
                       </p>
                     </div>
@@ -837,7 +837,7 @@ function VideoTile({ participant, isFullScreen, isCompact, childAvatar }: VideoT
           />
         ) : (
           <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-cg-sage to-cg-slate">
-            <div className="w-12 h-12 rounded-full bg-white/20 flex items-center justify-center text-white text-lg font-bold" style={{ fontFamily: "'Space Grotesk', sans-serif" }}>
+            <div className="w-12 h-12 rounded-full bg-white/20 flex items-center justify-center text-white text-lg font-bold" style={{ fontFamily: 'var(--font-sans)' }}>
               {participant.odName[0]?.toUpperCase() || '?'}
             </div>
           </div>
@@ -873,7 +873,7 @@ function VideoTile({ participant, isFullScreen, isCompact, childAvatar }: VideoT
         )}
         {/* Name overlay */}
         <div className="absolute bottom-24 left-0 right-0 text-center">
-          <span className="text-white text-xl font-bold bg-cg-ink/60 px-6 py-2 rounded-full backdrop-blur-sm" style={{ fontFamily: "'Space Grotesk', sans-serif" }}>
+          <span className="text-white text-xl font-bold bg-cg-ink/60 px-6 py-2 rounded-full backdrop-blur-sm" style={{ fontFamily: 'var(--font-sans)' }}>
             {participant.odName}
           </span>
         </div>
@@ -908,7 +908,7 @@ function VideoTile({ participant, isFullScreen, isCompact, childAvatar }: VideoT
         />
       ) : (
         <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-cg-sage to-cg-slate">
-          <div className="w-24 h-24 rounded-full bg-white/20 flex items-center justify-center text-white text-4xl font-bold" style={{ fontFamily: "'Space Grotesk', sans-serif" }}>
+          <div className="w-24 h-24 rounded-full bg-white/20 flex items-center justify-center text-white text-4xl font-bold" style={{ fontFamily: 'var(--font-sans)' }}>
             {participant.odName[0]?.toUpperCase() || '?'}
           </div>
         </div>
@@ -917,7 +917,7 @@ function VideoTile({ participant, isFullScreen, isCompact, childAvatar }: VideoT
       {/* Name and status overlay */}
       <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-cg-ink/90 to-transparent p-4">
         <div className="flex items-center justify-between">
-          <span className="text-white font-bold" style={{ fontFamily: "'Space Grotesk', sans-serif" }}>
+          <span className="text-white font-bold" style={{ fontFamily: 'var(--font-sans)' }}>
             {participant.odName}
             {participant.isLocal && ' (You)'}
           </span>
@@ -940,7 +940,7 @@ export default function CircleContactCallPage() {
         <div className="min-h-screen bg-cg-ink flex items-center justify-center surface-dark">
           <div className="text-center">
             <Loader2 className="h-16 w-16 animate-spin mx-auto mb-4 text-cg-sage" />
-            <p className="text-xl font-bold text-white" style={{ fontFamily: "'Space Grotesk', sans-serif" }}>Loading...</p>
+            <p className="text-xl font-bold text-white" style={{ fontFamily: 'var(--font-sans)' }}>Loading...</p>
           </div>
         </div>
       }

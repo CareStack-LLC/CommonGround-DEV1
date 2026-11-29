@@ -114,7 +114,7 @@ export default function SuperAdminLayout({ children }: { children: React.ReactNo
         <div className="flex items-center gap-3">
           <div className="flex items-center gap-2">
             <AdminLogo size={28} />
-            <span className="hidden sm:block text-sm" style={{ fontFamily: "var(--font-dm-serif-display), Georgia, serif" }}>
+            <span className="hidden sm:block text-sm" style={{ fontFamily: 'var(--font-serif)' }}>
               <span className="font-bold text-white">Common</span><span className="font-normal text-cg-sage">Ground</span>
             </span>
           </div>

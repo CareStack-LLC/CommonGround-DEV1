@@ -412,7 +412,7 @@ function MyCircleContent({ params }: PageParams) {
                 <ArrowLeft className="h-5 w-5 text-muted-foreground" />
               </button>
               <div>
-                <h1 className="text-3xl font-bold text-foreground flex items-center gap-3" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
+                <h1 className="text-3xl font-bold text-foreground flex items-center gap-3" style={{ fontFamily: 'var(--font-serif)' }}>
                   <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-teal-500/10 to-teal-600/5 flex items-center justify-center shadow-md">
                     <Users className="h-6 w-6 text-teal-600" />
                   </div>
@@ -562,7 +562,7 @@ function MyCircleContent({ params }: PageParams) {
             {activeTab === 'contacts' && (
             <div className="space-y-4">
               <div className="flex items-center justify-between">
-                <h2 className="text-2xl font-bold text-foreground" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>Circle Contacts</h2>
+                <h2 className="text-2xl font-bold text-foreground" style={{ fontFamily: 'var(--font-serif)' }}>Circle Contacts</h2>
                 <span className="text-sm text-muted-foreground font-medium">{contacts.length} contact{contacts.length !== 1 ? 's' : ''}</span>
               </div>
 
@@ -571,7 +571,7 @@ function MyCircleContent({ params }: PageParams) {
                   <div className="w-20 h-20 rounded-full bg-teal-50 flex items-center justify-center mx-auto mb-6">
                     <Users className="h-10 w-10 text-teal-500" />
                   </div>
-                  <h3 className="text-xl font-bold text-foreground mb-2" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>No contacts yet</h3>
+                  <h3 className="text-xl font-bold text-foreground mb-2" style={{ fontFamily: 'var(--font-serif)' }}>No contacts yet</h3>
                   <p className="text-muted-foreground mb-6">Invite trusted people to your circle</p>
                   {contactLimitGate.canAddMore ? (
                     <button
@@ -944,7 +944,7 @@ function MyCircleContent({ params }: PageParams) {
           <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
             <div className="bg-card border-2 border-border rounded-2xl shadow-2xl w-full max-w-md p-6">
               <div className="flex items-center justify-between mb-6">
-                <h3 className="text-lg font-bold text-foreground" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>Edit Contact</h3>
+                <h3 className="text-lg font-bold text-foreground" style={{ fontFamily: 'var(--font-serif)' }}>Edit Contact</h3>
                 <button aria-label="Close" onClick={() => setShowEditContactModal(false)} className="p-1 hover:bg-muted rounded-lg"><X className="h-5 w-5 text-muted-foreground" /></button>
               </div>
 
@@ -1389,7 +1389,7 @@ function MessagesSection({ familyFileId, children: childrenList, contacts }: Mes
         <div className="w-20 h-20 rounded-full bg-teal-50 dark:bg-teal-900/30 flex items-center justify-center mx-auto mb-6">
           <MessageCircle className="h-10 w-10 text-teal-500" />
         </div>
-        <h3 className="text-xl font-bold text-foreground mb-2" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
+        <h3 className="text-xl font-bold text-foreground mb-2" style={{ fontFamily: 'var(--font-serif)' }}>
           No conversations yet
         </h3>
         <p className="text-muted-foreground">
@@ -1404,7 +1404,7 @@ function MessagesSection({ familyFileId, children: childrenList, contacts }: Mes
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <h2 className="text-2xl font-bold text-foreground" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
+        <h2 className="text-2xl font-bold text-foreground" style={{ fontFamily: 'var(--font-serif)' }}>
           Conversations
         </h2>
         <span className="text-sm text-muted-foreground font-medium">

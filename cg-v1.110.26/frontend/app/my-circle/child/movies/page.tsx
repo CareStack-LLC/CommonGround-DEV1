@@ -220,7 +220,7 @@ export default function MoviesPage() {
   if (isLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center" style={{ background: 'var(--portal-background)' }}>
-        <div className="text-sm" style={{ fontFamily: 'Inter, sans-serif', color: 'var(--portal-muted)' }}>Loading...</div>
+        <div className="text-sm" style={{ fontFamily: 'var(--font-kid-body)', color: 'var(--portal-muted)' }}>Loading...</div>
       </div>
     );
   }
@@ -257,7 +257,7 @@ export default function MoviesPage() {
               onChange={e => setSearchQuery(e.target.value)}
               autoFocus
               className="w-full pl-10 pr-4 py-2.5 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-transparent"
-              style={{ fontFamily: 'Inter, sans-serif', background: 'var(--portal-input-bg)', border: '1px solid var(--portal-input-border)', color: 'var(--portal-text)' }}
+              style={{ fontFamily: 'var(--font-kid-body)', background: 'var(--portal-input-bg)', border: '1px solid var(--portal-input-border)', color: 'var(--portal-text)' }}
             />
           </div>
         )}
@@ -279,8 +279,8 @@ export default function MoviesPage() {
                   : ''
                   }`}
                 style={selectedCategory !== key
-                  ? { fontFamily: 'Inter, sans-serif', background: 'var(--portal-surface)', color: 'var(--portal-muted)' }
-                  : { fontFamily: 'Inter, sans-serif' }
+                  ? { fontFamily: 'var(--font-kid-body)', background: 'var(--portal-surface)', color: 'var(--portal-muted)' }
+                  : { fontFamily: 'var(--font-kid-body)' }
                 }
               >
                 {label}
@@ -334,7 +334,7 @@ export default function MoviesPage() {
                 {/* Title */}
                 <h2
                   className="text-3xl md:text-4xl font-black text-white mb-2 leading-tight drop-shadow-lg"
-                  style={{ fontFamily: 'Space Grotesk, sans-serif' }}
+                  style={{ fontFamily: 'var(--font-kid-heading)' }}
                 >
                   {featuredVideo.title}
                 </h2>
@@ -343,7 +343,7 @@ export default function MoviesPage() {
                 {featuredVideo.description && (
                   <p
                     className="text-sm text-white/80 mb-4 max-w-md line-clamp-2"
-                    style={{ fontFamily: 'Inter, sans-serif' }}
+                    style={{ fontFamily: 'var(--font-kid-body)' }}
                   >
                     {featuredVideo.description}
                   </p>
@@ -355,7 +355,7 @@ export default function MoviesPage() {
                     onClick={() => router.push(`/my-circle/child/movies/${featuredVideo.id}`)}
                     className="flex items-center gap-2 px-6 py-3 rounded-xl font-bold text-sm text-white shadow-lg shadow-red-500/30 transition-all duration-200 hover:scale-105 hover:shadow-xl hover:shadow-red-500/40 active:scale-95"
                     style={{
-                      fontFamily: 'Space Grotesk, sans-serif',
+                      fontFamily: 'var(--font-kid-heading)',
                       background: 'linear-gradient(135deg, #ef4444, #dc2626)',
                     }}
                   >
@@ -366,7 +366,7 @@ export default function MoviesPage() {
                     onClick={() => setWatchTogetherMovie(featuredVideo)}
                     className="flex items-center gap-2 px-5 py-3 rounded-xl font-bold text-sm text-white/90 backdrop-blur-md transition-all duration-200 hover:scale-105 active:scale-95"
                     style={{
-                      fontFamily: 'Space Grotesk, sans-serif',
+                      fontFamily: 'var(--font-kid-heading)',
                       background: 'rgba(255,255,255,0.15)',
                       border: '1px solid rgba(255,255,255,0.25)',
                     }}
@@ -378,7 +378,7 @@ export default function MoviesPage() {
                     onClick={() => setSelectedMovie(featuredVideo)}
                     className="flex items-center gap-2 px-5 py-3 rounded-xl font-bold text-sm text-white/90 backdrop-blur-md transition-all duration-200 hover:scale-105 active:scale-95"
                     style={{
-                      fontFamily: 'Space Grotesk, sans-serif',
+                      fontFamily: 'var(--font-kid-heading)',
                       background: 'rgba(255,255,255,0.15)',
                       border: '1px solid rgba(255,255,255,0.25)',
                     }}
@@ -440,7 +440,7 @@ export default function MoviesPage() {
                         <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-black/80 to-transparent" />
                         {/* Title over image */}
                         <div className="absolute bottom-2 left-2 right-2">
-                          <p className="text-white text-xs font-bold line-clamp-1" style={{ fontFamily: 'Space Grotesk, sans-serif' }}>
+                          <p className="text-white text-xs font-bold line-clamp-1" style={{ fontFamily: 'var(--font-kid-heading)' }}>
                             {video.title}
                           </p>
                         </div>
@@ -543,13 +543,13 @@ export default function MoviesPage() {
                 <div className="flex-1 min-w-0">
                   <h3
                     className="text-lg font-black mb-1"
-                    style={{ fontFamily: 'Space Grotesk, sans-serif', color: 'var(--portal-text-heading)' }}
+                    style={{ fontFamily: 'var(--font-kid-heading)', color: 'var(--portal-text-heading)' }}
                   >
                     Watch with someone!
                   </h3>
                   <p
                     className="text-xs leading-relaxed mb-3"
-                    style={{ fontFamily: 'Inter, sans-serif', color: 'var(--portal-muted)' }}
+                    style={{ fontFamily: 'var(--font-kid-body)', color: 'var(--portal-muted)' }}
                   >
                     Pick a movie and invite someone from your circle to watch together on a video call.
                   </p>
@@ -562,7 +562,7 @@ export default function MoviesPage() {
                     }}
                     className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-bold text-white transition-all duration-200 hover:scale-105 active:scale-95 shadow-lg"
                     style={{
-                      fontFamily: 'Space Grotesk, sans-serif',
+                      fontFamily: 'var(--font-kid-heading)',
                       background: 'linear-gradient(135deg, var(--cg-slate-light), var(--cg-sage))',
                       boxShadow: '0 4px 16px rgba(75, 168, 200, 0.3)',
                     }}
@@ -579,14 +579,14 @@ export default function MoviesPage() {
         {/* ── FILTERED / SEARCH GRID ── Shown when a category or search is active */}
         {!isHomeView && (
           <section className="px-4">
-            <h2 className="text-xl font-bold mb-4" style={{ fontFamily: 'Space Grotesk, sans-serif', color: 'var(--portal-text-heading)' }}>
+            <h2 className="text-xl font-bold mb-4" style={{ fontFamily: 'var(--font-kid-heading)', color: 'var(--portal-text-heading)' }}>
               {filteredVideos.length} {filteredVideos.length === 1 ? 'Movie' : 'Movies'}
             </h2>
 
             {filteredVideos.length === 0 ? (
               <div className="text-center py-20">
                 <div className="text-6xl mb-4">🎬</div>
-                <p className="font-medium" style={{ fontFamily: 'Inter, sans-serif', color: 'var(--portal-muted)' }}>
+                <p className="font-medium" style={{ fontFamily: 'var(--font-kid-body)', color: 'var(--portal-muted)' }}>
                   {searchQuery ? 'No movies found' : 'No movies in this category'}
                 </p>
               </div>
@@ -635,10 +635,10 @@ export default function MoviesPage() {
             {/* Modal Header */}
             <div className="px-6 py-5 flex items-center justify-between" style={{ borderBottom: '1px solid var(--portal-divider)', background: 'var(--portal-surface-elevated)' }}>
               <div>
-                <h3 className="text-xl font-bold mb-1" style={{ fontFamily: 'Space Grotesk, sans-serif', color: 'var(--portal-text-heading)' }}>
+                <h3 className="text-xl font-bold mb-1" style={{ fontFamily: 'var(--font-kid-heading)', color: 'var(--portal-text-heading)' }}>
                   Watch Together 🎬
                 </h3>
-                <p className="text-xs truncate max-w-[240px]" style={{ fontFamily: 'Inter, sans-serif', color: 'var(--portal-muted)' }}>
+                <p className="text-xs truncate max-w-[240px]" style={{ fontFamily: 'var(--font-kid-body)', color: 'var(--portal-muted)' }}>
                   Invite someone to watch <span className="text-cg-slate-light font-bold">{watchTogetherMovie.title}</span>
                 </p>
               </div>
@@ -656,7 +656,7 @@ export default function MoviesPage() {
             <div className="p-4 max-h-[60vh] overflow-y-auto scrollbar-hide space-y-3">
               {contacts.length === 0 ? (
                 <div className="text-center py-10 px-6">
-                  <p className="text-sm" style={{ fontFamily: 'Inter, sans-serif', color: 'var(--portal-muted)' }}>
+                  <p className="text-sm" style={{ fontFamily: 'var(--font-kid-body)', color: 'var(--portal-muted)' }}>
                     No contacts found. Ask a parent to add someone to your circle!
                   </p>
                 </div>
@@ -676,10 +676,10 @@ export default function MoviesPage() {
                         <span className="text-white font-bold text-lg">{contact.display_name.charAt(0).toUpperCase()}</span>
                       </div>
                       <div className="flex-1 text-left min-w-0">
-                        <h4 className="font-bold text-sm truncate" style={{ fontFamily: 'Space Grotesk, sans-serif', color: 'var(--portal-text-heading)' }}>
+                        <h4 className="font-bold text-sm truncate" style={{ fontFamily: 'var(--font-kid-heading)', color: 'var(--portal-text-heading)' }}>
                           {contact.display_name}
                         </h4>
-                        <p className="text-xs capitalize" style={{ fontFamily: 'Inter, sans-serif', color: 'var(--portal-muted)' }}>
+                        <p className="text-xs capitalize" style={{ fontFamily: 'var(--font-kid-body)', color: 'var(--portal-muted)' }}>
                           {contact.relationship?.replace('_', ' ') || 'Circle Member'}
                         </p>
                       </div>
@@ -697,7 +697,7 @@ export default function MoviesPage() {
               <button
                 onClick={() => setWatchTogetherMovie(null)}
                 className="w-full py-4 rounded-2xl font-bold transition-colors"
-                style={{ fontFamily: 'Inter, sans-serif', background: 'var(--portal-surface-hover)', color: 'var(--portal-text-light)' }}
+                style={{ fontFamily: 'var(--font-kid-body)', background: 'var(--portal-surface-hover)', color: 'var(--portal-text-light)' }}
               >
                 Cancel
               </button>
@@ -714,10 +714,10 @@ export default function MoviesPage() {
               <Video className="w-12 h-12 text-white" />
             </div>
             <div>
-              <h2 className="text-2xl font-black text-white mb-2" style={{ fontFamily: 'Space Grotesk, sans-serif' }}>
+              <h2 className="text-2xl font-black text-white mb-2" style={{ fontFamily: 'var(--font-kid-heading)' }}>
                 Connecting...
               </h2>
-              <p className="text-slate-300" style={{ fontFamily: 'Inter, sans-serif' }}>
+              <p className="text-slate-300" style={{ fontFamily: 'var(--font-kid-body)' }}>
                 Getting ready to watch together! 🎬
               </p>
             </div>

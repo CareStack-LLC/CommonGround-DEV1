@@ -221,7 +221,7 @@ export default function ForMomsPage() {
               </p>
               <h1
                 className="text-4xl sm:text-5xl lg:text-[3.4rem] text-foreground mb-6 leading-[1.1] tracking-tight"
-                style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+                style={{ fontFamily: 'var(--font-serif)' }}
               >
                 Stop Chasing Him.{' '}
                 <span className="text-cg-sage">Start Focusing</span> on Your Kids.
@@ -285,7 +285,7 @@ export default function ForMomsPage() {
             </p>
             <h2
               className="text-3xl sm:text-4xl lg:text-[2.75rem] text-foreground leading-[1.15]"
-              style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+              style={{ fontFamily: 'var(--font-serif)' }}
             >
               The Tuesday Maya stopped
               <br className="hidden sm:block" /> bracing for her phone
@@ -328,7 +328,7 @@ export default function ForMomsPage() {
                     {beat.kicker ? (
                       <p
                         className="text-xl sm:text-2xl text-foreground leading-relaxed"
-                        style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+                        style={{ fontFamily: 'var(--font-serif)' }}
                       >
                         {beat.text}
                       </p>
@@ -362,7 +362,7 @@ export default function ForMomsPage() {
             </p>
             <h2
               className="text-3xl sm:text-4xl text-foreground mb-4"
-              style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+              style={{ fontFamily: 'var(--font-serif)' }}
             >
               Three Tools That Change Everything
             </h2>
@@ -396,7 +396,7 @@ export default function ForMomsPage() {
                   </span>
                   <h3
                     className="text-xl text-foreground mb-3"
-                    style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+                    style={{ fontFamily: 'var(--font-serif)' }}
                   >
                     {feature.tagline}
                   </h3>
@@ -434,7 +434,7 @@ export default function ForMomsPage() {
               </p>
               <h2
                 className="text-3xl sm:text-4xl text-foreground mb-4 leading-tight"
-                style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+                style={{ fontFamily: 'var(--font-serif)' }}
               >
                 Your week, lighter
               </h2>
@@ -501,7 +501,7 @@ export default function ForMomsPage() {
           <div className="text-center mb-12">
             <h2
               className="text-3xl sm:text-4xl text-foreground"
-              style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+              style={{ fontFamily: 'var(--font-serif)' }}
             >
               Moms who stopped chasing
             </h2>
@@ -518,7 +518,7 @@ export default function ForMomsPage() {
 
                 <blockquote
                   className="text-lg sm:text-xl text-foreground leading-relaxed mb-8 flex-1"
-                  style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+                  style={{ fontFamily: 'var(--font-serif)' }}
                 >
                   {t.quote}
                 </blockquote>
@@ -556,7 +556,7 @@ export default function ForMomsPage() {
             </p>
             <h2
               className="text-3xl sm:text-4xl text-foreground mb-4"
-              style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+              style={{ fontFamily: 'var(--font-serif)' }}
             >
               You Deserve Peace of Mind
             </h2>
@@ -577,7 +577,7 @@ export default function ForMomsPage() {
         <div className="max-w-3xl mx-auto px-6">
           <h2
             className="text-3xl sm:text-4xl text-foreground mb-12 text-center"
-            style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+            style={{ fontFamily: 'var(--font-serif)' }}
           >
             Questions You Might Have
           </h2>

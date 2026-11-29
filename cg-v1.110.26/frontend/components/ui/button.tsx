@@ -42,11 +42,11 @@ const buttonVariants = cva(
 
         // Success - For positive confirmations
         success:
-          "bg-cg-success text-white shadow-[var(--portal-shadow-sm)] hover:bg-cg-success/90",
+          "bg-cg-sage text-white shadow-[var(--portal-shadow-sm)] hover:bg-cg-sage-dark",
 
         // Warning - For attention-needed actions (not danger)
         warning:
-          "bg-cg-warning text-white shadow-[var(--portal-shadow-sm)] hover:bg-cg-warning/90",
+          "bg-cg-amber text-white shadow-[var(--portal-shadow-sm)] hover:bg-cg-amber-dark",
       },
       size: {
         // Larger default size for readability

@@ -47,7 +47,7 @@ export default function GrantPartnershipPage() {
 
           <h1
             className="text-4xl sm:text-5xl lg:text-[3.5rem] text-foreground mb-6 leading-[1.15]"
-            style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+            style={{ fontFamily: 'var(--font-serif)' }}
           >
             The families you serve deserve{' '}
             <span className="text-cg-sage">calmer co-parenting.</span>
@@ -92,7 +92,7 @@ export default function GrantPartnershipPage() {
                 <div
                   className="mb-1 text-4xl font-bold text-cg-sage"
                   style={{
-                    fontFamily: "'DM Serif Display', Georgia, serif",
+                    fontFamily: 'var(--font-serif)',
                   }}
                 >
                   {stat.value}
@@ -112,7 +112,7 @@ export default function GrantPartnershipPage() {
           <div className="text-center mb-14">
             <h2
               className="text-3xl sm:text-4xl text-foreground mb-4"
-              style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+              style={{ fontFamily: 'var(--font-serif)' }}
             >
               You&rsquo;ve seen what happens{' '}
               <span className="text-cg-sage">after families leave</span>
@@ -171,7 +171,7 @@ export default function GrantPartnershipPage() {
           <div className="text-center mb-12">
             <h2
               className="text-3xl sm:text-4xl text-foreground mb-4"
-              style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+              style={{ fontFamily: 'var(--font-serif)' }}
             >
               Organizations already{' '}
               <span className="text-cg-sage">making it happen</span>
@@ -211,7 +211,7 @@ export default function GrantPartnershipPage() {
                   <h3
                     className="text-lg text-foreground mb-0.5"
                     style={{
-                      fontFamily: "'DM Serif Display', Georgia, serif",
+                      fontFamily: 'var(--font-serif)',
                     }}
                   >
                     {partner.name}
@@ -242,7 +242,7 @@ export default function GrantPartnershipPage() {
           <div className="text-center mb-14">
             <h2
               className="text-3xl sm:text-4xl text-foreground mb-4"
-              style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+              style={{ fontFamily: 'var(--font-serif)' }}
             >
               What your families{' '}
               <span className="text-cg-sage">get access to</span>
@@ -306,7 +306,7 @@ export default function GrantPartnershipPage() {
                     <h4
                       className="mb-1.5 text-lg font-semibold text-foreground"
                       style={{
-                        fontFamily: "'DM Serif Display', Georgia, serif",
+                        fontFamily: 'var(--font-serif)',
                       }}
                     >
                       {item.title}
@@ -327,7 +327,7 @@ export default function GrantPartnershipPage() {
             </p>
             <div
               className="text-5xl lg:text-6xl font-bold mb-3"
-              style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+              style={{ fontFamily: 'var(--font-serif)' }}
             >
               $5,249
             </div>
@@ -348,7 +348,7 @@ export default function GrantPartnershipPage() {
           <div className="text-center mb-14">
             <h2
               className="text-3xl sm:text-4xl text-foreground mb-4"
-              style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+              style={{ fontFamily: 'var(--font-serif)' }}
             >
               What your organization{' '}
               <span className="text-cg-sage">gets</span>
@@ -404,7 +404,7 @@ export default function GrantPartnershipPage() {
                   <h3
                     className="mb-3 text-xl text-foreground"
                     style={{
-                      fontFamily: "'DM Serif Display', Georgia, serif",
+                      fontFamily: 'var(--font-serif)',
                     }}
                   >
                     {item.title}
@@ -431,7 +431,7 @@ export default function GrantPartnershipPage() {
           <div className="text-center mb-14">
             <h2
               className="text-3xl sm:text-4xl text-white mb-4"
-              style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+              style={{ fontFamily: 'var(--font-serif)' }}
             >
               The numbers your funders want to see
             </h2>
@@ -475,7 +475,7 @@ export default function GrantPartnershipPage() {
                 <h4
                   className="mb-2 text-xl text-cg-amber"
                   style={{
-                    fontFamily: "'DM Serif Display', Georgia, serif",
+                    fontFamily: 'var(--font-serif)',
                   }}
                 >
                   {item.title}
@@ -499,7 +499,7 @@ export default function GrantPartnershipPage() {
           <div className="text-center mb-14">
             <h2
               className="text-3xl sm:text-4xl text-foreground mb-4"
-              style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+              style={{ fontFamily: 'var(--font-serif)' }}
             >
               From inquiry to{' '}
               <span className="text-cg-sage">active partnership</span>
@@ -547,7 +547,7 @@ export default function GrantPartnershipPage() {
                 <div
                   className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-full bg-gradient-to-br from-cg-sage to-[#2C5F5D] text-2xl font-bold text-white shadow-lg shadow-cg-sage/20"
                   style={{
-                    fontFamily: "'DM Serif Display', Georgia, serif",
+                    fontFamily: 'var(--font-serif)',
                   }}
                 >
                   {step.num}
@@ -555,7 +555,7 @@ export default function GrantPartnershipPage() {
                 <h4
                   className="mb-2 text-lg font-semibold text-cg-sage"
                   style={{
-                    fontFamily: "'DM Serif Display', Georgia, serif",
+                    fontFamily: 'var(--font-serif)',
                   }}
                 >
                   {step.title}
@@ -578,7 +578,7 @@ export default function GrantPartnershipPage() {
               <h3
                 className="mb-6 pb-4 border-b-2 border-cg-sage/20 text-2xl text-foreground"
                 style={{
-                  fontFamily: "'DM Serif Display', Georgia, serif",
+                  fontFamily: 'var(--font-serif)',
                 }}
               >
                 What we ask of you
@@ -607,7 +607,7 @@ export default function GrantPartnershipPage() {
               <h3
                 className="relative mb-6 pb-4 border-b-2 border-white/20 text-2xl"
                 style={{
-                  fontFamily: "'DM Serif Display', Georgia, serif",
+                  fontFamily: 'var(--font-serif)',
                 }}
               >
                 What you get
@@ -651,7 +651,7 @@ export default function GrantPartnershipPage() {
               <h2
                 className="text-3xl sm:text-4xl text-foreground mb-5 leading-tight"
                 style={{
-                  fontFamily: "'DM Serif Display', Georgia, serif",
+                  fontFamily: 'var(--font-serif)',
                 }}
               >
                 Start the conversation.{' '}

@@ -404,7 +404,7 @@ export function ARIAContent() {
 
           <h1
             className="text-4xl sm:text-5xl lg:text-6xl text-foreground mb-6 leading-[1.08] tracking-tight"
-            style={{ fontFamily: "var(--font-dm-serif-display), Georgia, serif" }}
+            style={{ fontFamily: 'var(--font-serif)' }}
           >
             Meet <span className="relative inline-block">
               ARIA
@@ -416,11 +416,11 @@ export function ARIAContent() {
             the co-parenting storm
           </h1>
 
-          <p className="text-lg md:text-xl text-gray-600 max-w-2xl mx-auto leading-relaxed mb-5" style={{ fontFamily: "var(--font-dm-sans), sans-serif" }}>
+          <p className="text-lg md:text-xl text-gray-600 max-w-2xl mx-auto leading-relaxed mb-5" style={{ fontFamily: 'var(--font-sans)' }}>
             She catches the tone that escalates, suggests the words that de-escalate, and builds a court-ready record of good faith — all before you hit send.
           </p>
 
-          <p className="text-base text-gray-400 max-w-lg mx-auto mb-10 italic" style={{ fontFamily: "var(--font-dm-sans), sans-serif" }}>
+          <p className="text-base text-gray-400 max-w-lg mx-auto mb-10 italic" style={{ fontFamily: 'var(--font-sans)' }}>
             Think of her as the calm voice that stops you from sending the text you&apos;d regret tomorrow.
           </p>
 
@@ -442,7 +442,7 @@ export function ARIAContent() {
             </Link>
           </div>
 
-          <p className="mt-5 text-sm text-gray-400" style={{ fontFamily: "var(--font-dm-sans), sans-serif" }}>
+          <p className="mt-5 text-sm text-gray-400" style={{ fontFamily: 'var(--font-sans)' }}>
             Free forever &middot; No credit card &middot; You always choose what sends
           </p>
         </div>
@@ -456,7 +456,7 @@ export function ARIAContent() {
           <div className="text-center mb-16">
             <h2
               className="text-3xl sm:text-4xl text-foreground mb-4"
-              style={{ fontFamily: "var(--font-dm-serif-display), Georgia, serif" }}
+              style={{ fontFamily: 'var(--font-serif)' }}
             >
               How ARIA works
             </h2>
@@ -493,7 +493,7 @@ export function ARIAContent() {
                   <div className="hidden md:block absolute top-1/2 -right-0 w-full h-px bg-gradient-to-r from-transparent via-border to-transparent -translate-y-8 z-0" />
                 )}
                 <div className="relative z-10">
-                  <div className="text-xs font-bold tracking-[0.2em] uppercase mb-4" style={{ color: item.color, fontFamily: "var(--font-space-grotesk), sans-serif" }}>
+                  <div className="text-xs font-bold tracking-[0.2em] uppercase mb-4" style={{ color: item.color, fontFamily: 'var(--font-kid-heading)' }}>
                     Step {item.step}
                   </div>
                   <div className="w-16 h-16 mx-auto rounded-2xl flex items-center justify-center mb-5 transition-all duration-300 group-hover:scale-110 group-hover:shadow-lg" style={{ backgroundColor: item.color + '10', boxShadow: `0 0 0 1px ${item.color}15` }}>
@@ -501,7 +501,7 @@ export function ARIAContent() {
                   </div>
                   <h3
                     className="text-lg text-foreground mb-2"
-                    style={{ fontFamily: "var(--font-dm-serif-display), Georgia, serif" }}
+                    style={{ fontFamily: 'var(--font-serif)' }}
                   >
                     {item.title}
                   </h3>
@@ -521,7 +521,7 @@ export function ARIAContent() {
           <div className="text-center mb-14">
             <h2
               className="text-3xl sm:text-4xl text-foreground mb-3"
-              style={{ fontFamily: "var(--font-dm-serif-display), Georgia, serif" }}
+              style={{ fontFamily: 'var(--font-serif)' }}
             >
               Same frustration. <span className="text-cg-sage">Different outcome.</span>
             </h2>
@@ -589,12 +589,12 @@ export function ARIAContent() {
 
             <h2
               className="text-3xl sm:text-4xl lg:text-5xl mb-5"
-              style={{ fontFamily: "var(--font-dm-serif-display), Georgia, serif" }}
+              style={{ fontFamily: 'var(--font-serif)' }}
             >
               Think you can get past <span className="text-cg-amber">ARIA</span>?
             </h2>
 
-            <p className="text-lg text-white/70 max-w-2xl mx-auto mb-6" style={{ fontFamily: "var(--font-dm-sans), sans-serif" }}>
+            <p className="text-lg text-white/70 max-w-2xl mx-auto mb-6" style={{ fontFamily: 'var(--font-sans)' }}>
               Pick a scenario. Chat with a hostile AI co-parent. Try your pettiest, most creative messages.
               This is the <span className="font-semibold text-white">exact same system</span> protecting real families.
             </p>
@@ -870,7 +870,7 @@ export function ARIAContent() {
             <div className="bg-gradient-to-r from-foreground to-cg-slate text-white px-8 py-6 surface-dark">
               <div className="flex items-center gap-3 mb-1">
                 <BarChart3 className="w-5 h-5" />
-                <h2 className="text-xl font-bold" style={{ fontFamily: "var(--font-dm-serif-display), Georgia, serif" }}>Communication Report</h2>
+                <h2 className="text-xl font-bold" style={{ fontFamily: 'var(--font-serif)' }}>Communication Report</h2>
               </div>
               <p className="text-white/60 text-sm">{SCENARIOS.find(s => s.key === scenario)?.label} — Demo Session</p>
             </div>
@@ -984,7 +984,7 @@ export function ARIAContent() {
               {/* CTA inside report */}
               <div className="bg-gradient-to-b from-cg-amber/5 to-transparent rounded-xl border border-cg-amber/20 p-6">
                 <div className="text-center mb-5">
-                  <h3 className="text-lg text-foreground mb-1" style={{ fontFamily: "var(--font-dm-serif-display), Georgia, serif" }}>
+                  <h3 className="text-lg text-foreground mb-1" style={{ fontFamily: 'var(--font-serif)' }}>
                     Protect your family with ARIA
                   </h3>
                   <p className="text-sm text-gray-500">Join the first 50 early adopters — 30% off for 3 years.</p>
@@ -1010,7 +1010,7 @@ export function ARIAContent() {
             </div>
             <h2
               className="text-3xl sm:text-4xl text-foreground mb-4"
-              style={{ fontFamily: "var(--font-dm-serif-display), Georgia, serif" }}
+              style={{ fontFamily: 'var(--font-serif)' }}
             >
               ARIA never stops getting <span className="text-cg-sage">smarter</span>
             </h2>
@@ -1028,7 +1028,7 @@ export function ARIAContent() {
               { value: 'Court-ready', label: 'Good-faith record', sublabel: 'Every suggestion timestamped', color: 'var(--cg-slate)' },
             ].map((stat, i) => (
               <div key={i} className="text-center">
-                <p className="text-3xl sm:text-4xl lg:text-5xl font-bold mb-1" style={{ color: stat.color, fontFamily: "var(--font-space-grotesk), sans-serif" }}>
+                <p className="text-3xl sm:text-4xl lg:text-5xl font-bold mb-1" style={{ color: stat.color, fontFamily: 'var(--font-kid-heading)' }}>
                   {stat.value}
                 </p>
                 <p className="text-sm font-semibold text-foreground mb-0.5">{stat.label}</p>
@@ -1093,7 +1093,7 @@ export function ARIAContent() {
           <div className="text-center mb-14">
             <h2
               className="text-3xl sm:text-4xl text-foreground mb-3"
-              style={{ fontFamily: "var(--font-dm-serif-display), Georgia, serif" }}
+              style={{ fontFamily: 'var(--font-serif)' }}
             >
               More than a <span className="text-cg-sage">filter</span>
             </h2>
@@ -1143,7 +1143,7 @@ export function ARIAContent() {
               </div>
               <h3
                 className="text-2xl text-foreground mb-4"
-                style={{ fontFamily: "var(--font-dm-serif-display), Georgia, serif" }}
+                style={{ fontFamily: 'var(--font-serif)' }}
               >
                 ARIA keeps kids out of the middle
               </h3>
@@ -1172,7 +1172,7 @@ export function ARIAContent() {
               </div>
               <h3
                 className="text-2xl text-foreground mb-4"
-                style={{ fontFamily: "var(--font-dm-serif-display), Georgia, serif" }}
+                style={{ fontFamily: 'var(--font-serif)' }}
               >
                 Built on trust, not surveillance
               </h3>
@@ -1213,7 +1213,7 @@ export function ARIAContent() {
               <Heart className="w-8 h-8 mb-5 text-cg-amber" />
               <h2
                 className="text-3xl sm:text-4xl lg:text-5xl mb-5"
-                style={{ fontFamily: "var(--font-dm-serif-display), Georgia, serif" }}
+                style={{ fontFamily: 'var(--font-serif)' }}
               >
                 Every calm message is a better day for your kids
               </h2>

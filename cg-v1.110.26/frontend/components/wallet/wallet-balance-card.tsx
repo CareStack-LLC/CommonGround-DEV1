@@ -57,7 +57,7 @@ export default function WalletBalanceCard({
               <Wallet className="h-6 w-6 text-[var(--portal-primary)]" />
             </div>
             <div className="flex-1">
-              <h3 className="font-semibold text-foreground mb-1" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>Set Up Your Wallet</h3>
+              <h3 className="font-semibold text-foreground mb-1" style={{ fontFamily: 'var(--font-serif)' }}>Set Up Your Wallet</h3>
               <p className="text-sm text-muted-foreground mb-4 font-medium">
                 Connect your bank account to send and receive payments through ClearFund.
               </p>
@@ -87,7 +87,7 @@ export default function WalletBalanceCard({
               <Clock className="h-6 w-6 text-cg-amber-dark" />
             </div>
             <div className="flex-1">
-              <h3 className="font-semibold text-foreground mb-1" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>Complete Wallet Setup</h3>
+              <h3 className="font-semibold text-foreground mb-1" style={{ fontFamily: 'var(--font-serif)' }}>Complete Wallet Setup</h3>
               <p className="text-sm text-muted-foreground mb-4 font-medium">
                 Finish connecting your bank account to start using ClearFund payments.
               </p>
@@ -129,7 +129,7 @@ export default function WalletBalanceCard({
             </div>
             <div>
               <p className="text-sm text-muted-foreground font-medium">Available Balance</p>
-              <p className="text-3xl font-bold text-foreground font-mono tabular-nums" style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}>
+              <p className="text-3xl font-bold text-foreground font-mono tabular-nums" style={{ fontFamily: 'var(--font-serif)' }}>
                 {formatCurrency(availableBalance)}
               </p>
             </div>

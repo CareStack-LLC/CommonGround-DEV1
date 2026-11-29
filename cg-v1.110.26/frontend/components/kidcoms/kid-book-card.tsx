@@ -75,7 +75,7 @@ export function KidBookCard({ book, onClick, className, progress }: KidBookCardP
           <div className="absolute bottom-2 left-2 right-2">
             <div className="bg-white/90 dark:bg-black/60 backdrop-blur-sm rounded-lg p-2 shadow-sm">
               <div className="flex items-center justify-between mb-1">
-                <span className="text-xs text-slate-600 dark:text-slate-300" style={{ fontFamily: 'Inter, sans-serif' }}>
+                <span className="text-xs text-slate-600 dark:text-slate-300" style={{ fontFamily: 'var(--font-kid-body)' }}>
                   Page {progress.currentPage}
                 </span>
                 <span className="text-xs font-medium text-amber-600 dark:text-amber-400" style={{ fontFamily: 'var(--font-mono)' }}>
@@ -96,13 +96,13 @@ export function KidBookCard({ book, onClick, className, progress }: KidBookCardP
       {/* Book Info Section */}
       <div className="p-3">
         {/* Title */}
-        <h3 className="font-semibold text-foreground text-sm line-clamp-2 mb-1" style={{ fontFamily: 'Space Grotesk, sans-serif' }}>
+        <h3 className="font-semibold text-foreground text-sm line-clamp-2 mb-1" style={{ fontFamily: 'var(--font-kid-heading)' }}>
           {book.title}
         </h3>
 
         {/* Author */}
         {book.author && (
-          <p className="text-xs text-muted-foreground line-clamp-1" style={{ fontFamily: 'Inter, sans-serif' }}>
+          <p className="text-xs text-muted-foreground line-clamp-1" style={{ fontFamily: 'var(--font-kid-body)' }}>
             by {book.author}
           </p>
         )}

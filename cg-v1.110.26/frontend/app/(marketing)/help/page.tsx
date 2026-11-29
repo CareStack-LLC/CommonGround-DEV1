@@ -112,7 +112,7 @@ export default function HelpCenterPage() {
         <div className="max-w-4xl mx-auto px-6 text-center">
           <h1
             className="text-4xl sm:text-5xl lg:text-6xl text-foreground mb-5 leading-[1.1]"
-            style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+            style={{ fontFamily: 'var(--font-serif)' }}
           >
             How can we <span className="text-cg-sage">help?</span>
           </h1>
@@ -177,7 +177,7 @@ export default function HelpCenterPage() {
           <div className="flex items-center justify-between mb-8">
             <h2
               className="text-2xl sm:text-3xl text-foreground"
-              style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+              style={{ fontFamily: 'var(--font-serif)' }}
             >
               Popular <span className="text-cg-sage">guides</span>
             </h2>
@@ -210,7 +210,7 @@ export default function HelpCenterPage() {
                   <h3
                     className="text-lg text-foreground mb-1.5"
                     style={{
-                      fontFamily: "'DM Serif Display', Georgia, serif",
+                      fontFamily: 'var(--font-serif)',
                     }}
                   >
                     {guide.title}
@@ -248,7 +248,7 @@ export default function HelpCenterPage() {
           <div className="flex items-center justify-between mb-8">
             <h2
               className="text-2xl sm:text-3xl text-foreground"
-              style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+              style={{ fontFamily: 'var(--font-serif)' }}
             >
               Popular <span className="text-cg-amber">questions</span>
             </h2>
@@ -294,7 +294,7 @@ export default function HelpCenterPage() {
                 <h3
                   className="text-2xl sm:text-3xl mb-3"
                   style={{
-                    fontFamily: "'DM Serif Display', Georgia, serif",
+                    fontFamily: 'var(--font-serif)',
                   }}
                 >
                   Attorneys, mediators & evaluators
@@ -324,7 +324,7 @@ export default function HelpCenterPage() {
         <div className="max-w-3xl mx-auto px-6 text-center">
           <h2
             className="text-2xl sm:text-3xl text-foreground mb-4"
-            style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+            style={{ fontFamily: 'var(--font-serif)' }}
           >
             Still need help?
           </h2>

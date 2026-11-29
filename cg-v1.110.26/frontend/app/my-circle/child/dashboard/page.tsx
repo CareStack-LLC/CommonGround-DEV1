@@ -465,7 +465,7 @@ export default function ChildDashboardPage() {
                 <p
                   className="text-2xl font-semibold leading-tight"
                   style={{
-                    fontFamily: 'var(--portal-font-display, DM Serif Display), Georgia, serif',
+                    fontFamily: 'var(--portal-font-display, var(--font-serif))',
                     color: 'var(--portal-text-heading)',
                   }}
                 >
@@ -474,7 +474,7 @@ export default function ChildDashboardPage() {
                 <p
                   className="text-2xl font-semibold"
                   style={{
-                    fontFamily: 'var(--portal-font-display, DM Serif Display), Georgia, serif',
+                    fontFamily: 'var(--portal-font-display, var(--font-serif))',
                     color: 'var(--portal-primary, var(--cg-sage))',
                   }}
                 >
@@ -532,7 +532,7 @@ export default function ChildDashboardPage() {
               <div className="flex-1 min-w-0">
                 <h2
                   className="text-xl font-black text-white leading-tight"
-                  style={{ fontFamily: 'var(--portal-font-display, DM Serif Display), Georgia, serif' }}
+                  style={{ fontFamily: 'var(--portal-font-display, var(--font-serif))' }}
                 >
                   {parentInboxLastSender
                     ? `Messages from ${parentInboxLastSender}`
@@ -576,7 +576,7 @@ export default function ChildDashboardPage() {
               <div className="flex-1 min-w-0">
                 <h2
                   className="text-xl font-black text-white leading-tight"
-                  style={{ fontFamily: 'var(--portal-font-display, DM Serif Display), Georgia, serif' }}
+                  style={{ fontFamily: 'var(--portal-font-display, var(--font-serif))' }}
                 >
                   My Calendar
                 </h2>

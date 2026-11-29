@@ -121,7 +121,7 @@ export function StreamingMovieCard({
                   onWatchTogether();
                 }}
                 className="px-4 py-2 rounded-full bg-white/20 backdrop-blur-md border border-white/30 text-white text-xs font-bold hover:bg-white/40 transition-all flex items-center gap-1.5"
-                style={{ fontFamily: 'Space Grotesk, sans-serif' }}
+                style={{ fontFamily: 'var(--font-kid-heading)' }}
               >
                 <Users className="w-3.5 h-3.5" />
                 Watch Together
@@ -130,7 +130,7 @@ export function StreamingMovieCard({
 
             {/* Quick Info */}
             <div className="text-center px-4">
-              <div className="text-white font-bold text-sm mb-1" style={{ fontFamily: 'Space Grotesk, sans-serif' }}>
+              <div className="text-white font-bold text-sm mb-1" style={{ fontFamily: 'var(--font-kid-heading)' }}>
                 {video.title}
               </div>
               {video.duration && (
@@ -146,7 +146,7 @@ export function StreamingMovieCard({
         {/* Info Section - Below Poster */}
         <div className="p-3" style={{ background: 'var(--portal-surface, #0F172A)' }}>
           {/* Title */}
-          <h3 className="font-bold text-sm line-clamp-1 mb-1" style={{ fontFamily: 'Space Grotesk, sans-serif', color: 'var(--portal-text-heading, #fff)' }}>
+          <h3 className="font-bold text-sm line-clamp-1 mb-1" style={{ fontFamily: 'var(--font-kid-heading)', color: 'var(--portal-text-heading, #fff)' }}>
             {video.title}
           </h3>
 
@@ -167,7 +167,7 @@ export function StreamingMovieCard({
 
           {/* Description */}
           {video.description && (
-            <p className="text-xs line-clamp-2 leading-relaxed" style={{ fontFamily: 'Inter, sans-serif', color: 'var(--portal-muted, #94A3B8)' }}>
+            <p className="text-xs line-clamp-2 leading-relaxed" style={{ fontFamily: 'var(--font-kid-body)', color: 'var(--portal-muted, #94A3B8)' }}>
               {video.description}
             </p>
           )}
@@ -176,7 +176,7 @@ export function StreamingMovieCard({
           {progress !== undefined && progress > 0 && (
             <div className="mt-2 pt-2" style={{ borderTop: '1px solid var(--portal-border, #334155)' }}>
               <div className="flex items-center justify-between text-xs">
-                <span style={{ fontFamily: 'Inter, sans-serif', color: 'var(--portal-muted, #94A3B8)' }}>
+                <span style={{ fontFamily: 'var(--font-kid-body)', color: 'var(--portal-muted, #94A3B8)' }}>
                   {progress >= 90 ? 'Watched' : 'Continue watching'}
                 </span>
                 <span className="text-red-400 font-bold font-mono">

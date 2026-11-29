@@ -44,7 +44,7 @@ export default function ExpensesGuidePage() {
           </div>
           <h1
             className="text-3xl sm:text-4xl text-foreground mb-3"
-            style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+            style={{ fontFamily: 'var(--font-serif)' }}
           >
             Expenses & <span className="text-cg-sage">ClearFund</span>
           </h1>
@@ -75,7 +75,7 @@ export default function ExpensesGuidePage() {
             <DollarSign className="w-5 h-5 text-cg-sage" />
             <h2
               className="text-2xl text-foreground"
-              style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+              style={{ fontFamily: 'var(--font-serif)' }}
             >
               What is ClearFund?
             </h2>
@@ -94,7 +94,7 @@ export default function ExpensesGuidePage() {
             <Receipt className="w-5 h-5 text-cg-sage" />
             <h2
               className="text-2xl text-foreground"
-              style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+              style={{ fontFamily: 'var(--font-serif)' }}
             >
               Logging an expense
             </h2>
@@ -136,7 +136,7 @@ export default function ExpensesGuidePage() {
             <Upload className="w-5 h-5 text-cg-sage" />
             <h2
               className="text-2xl text-foreground"
-              style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+              style={{ fontFamily: 'var(--font-serif)' }}
             >
               Uploading receipts
             </h2>
@@ -173,7 +173,7 @@ export default function ExpensesGuidePage() {
             <PieChart className="w-5 h-5 text-cg-sage" />
             <h2
               className="text-2xl text-foreground"
-              style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+              style={{ fontFamily: 'var(--font-serif)' }}
             >
               How splits are calculated
             </h2>
@@ -195,7 +195,7 @@ export default function ExpensesGuidePage() {
             <ArrowRight className="w-5 h-5 text-cg-sage" />
             <h2
               className="text-2xl text-foreground"
-              style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+              style={{ fontFamily: 'var(--font-serif)' }}
             >
               Requesting reimbursement
             </h2>
@@ -235,7 +235,7 @@ export default function ExpensesGuidePage() {
             <CreditCard className="w-5 h-5 text-cg-sage" />
             <h2
               className="text-2xl text-foreground"
-              style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+              style={{ fontFamily: 'var(--font-serif)' }}
             >
               Tracking payments
             </h2>
@@ -265,7 +265,7 @@ export default function ExpensesGuidePage() {
             <Scale className="w-5 h-5 text-cg-sage" />
             <h2
               className="text-2xl text-foreground"
-              style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+              style={{ fontFamily: 'var(--font-serif)' }}
             >
               Court-ordered obligations
             </h2>
@@ -292,7 +292,7 @@ export default function ExpensesGuidePage() {
             <BarChart3 className="w-5 h-5 text-cg-sage" />
             <h2
               className="text-2xl text-foreground"
-              style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+              style={{ fontFamily: 'var(--font-serif)' }}
             >
               Financial compliance for court
             </h2>
@@ -323,7 +323,7 @@ export default function ExpensesGuidePage() {
           </div>
           <h3
             className="text-xl mb-2"
-            style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+            style={{ fontFamily: 'var(--font-serif)' }}
           >
             ClearFund walkthrough
           </h3>
@@ -334,7 +334,7 @@ export default function ExpensesGuidePage() {
         <section className="mb-12">
           <h2
             className="text-xl text-foreground mb-5"
-            style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+            style={{ fontFamily: 'var(--font-serif)' }}
           >
             Related guides
           </h2>
@@ -363,7 +363,7 @@ export default function ExpensesGuidePage() {
         <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-8 text-center">
           <h2
             className="text-xl text-foreground mb-2"
-            style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+            style={{ fontFamily: 'var(--font-serif)' }}
           >
             Still need help?
           </h2>

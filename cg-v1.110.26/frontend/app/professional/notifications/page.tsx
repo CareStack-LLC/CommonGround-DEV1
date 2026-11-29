@@ -242,10 +242,6 @@ export default function NotificationsPage() {
 
     return (
         <div className="max-w-3xl mx-auto space-y-5">
-            <link
-                href="https://fonts.googleapis.com/css2?family=Crimson+Pro:wght@400;600;700&family=Outfit:wght@400;500;600;700&display=swap"
-                rel="stylesheet"
-            />
 
             {/* Header */}
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-2">
@@ -344,10 +340,10 @@ export default function NotificationsPage() {
 
             <style>{`
                 .serif {
-                    font-family: "Crimson Pro", serif;
+                    font-family: var(--font-serif);
                 }
                 .sans {
-                    font-family: "Outfit", sans-serif;
+                    font-family: var(--font-sans);
                 }
             `}</style>
         </div>

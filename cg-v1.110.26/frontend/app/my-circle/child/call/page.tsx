@@ -417,8 +417,8 @@ function ChildCallContent() {
             <div className="absolute inset-0 bg-cg-sage/20 rounded-full blur-2xl animate-pulse" />
             <Loader2 className="relative h-16 w-16 animate-spin mx-auto mb-4 text-cg-sage" />
           </div>
-          <p className="text-xl font-bold text-white" style={{ fontFamily: "'Space Grotesk', sans-serif" }}>Connecting your call...</p>
-          <p className="text-cg-mist/60 mt-2" style={{ fontFamily: "'Inter', sans-serif" }}>Getting everything ready!</p>
+          <p className="text-xl font-bold text-white" style={{ fontFamily: 'var(--font-kid-heading)' }}>Connecting your call...</p>
+          <p className="text-cg-mist/60 mt-2" style={{ fontFamily: 'var(--font-kid-body)' }}>Getting everything ready!</p>
         </div>
       </div>
     );
@@ -429,12 +429,12 @@ function ChildCallContent() {
       <div className="min-h-screen bg-gradient-to-b from-cg-ink via-foreground to-cg-ink flex items-center justify-center p-4 surface-dark">
         <div className="bg-foreground/80 backdrop-blur-sm rounded-3xl shadow-lg border border-cg-sage/20 p-8 max-w-md w-full text-center">
           <div className="text-6xl mb-4">😕</div>
-          <h1 className="text-2xl font-bold text-white mb-2" style={{ fontFamily: "'Space Grotesk', sans-serif" }}>Oops!</h1>
-          <p className="text-cg-mist/70 mb-6" style={{ fontFamily: "'Inter', sans-serif" }}>{error || 'Something went wrong'}</p>
+          <h1 className="text-2xl font-bold text-white mb-2" style={{ fontFamily: 'var(--font-kid-heading)' }}>Oops!</h1>
+          <p className="text-cg-mist/70 mb-6" style={{ fontFamily: 'var(--font-kid-body)' }}>{error || 'Something went wrong'}</p>
           <button
             onClick={handleGoBack}
             className="px-6 py-3 bg-cg-sage text-white rounded-full font-semibold hover:bg-cg-sage/90 transition-all hover:scale-105"
-            style={{ fontFamily: "'Inter', sans-serif" }}
+            style={{ fontFamily: 'var(--font-kid-body)' }}
           >
             Go Back
           </button>
@@ -448,11 +448,11 @@ function ChildCallContent() {
       <div className="min-h-screen bg-gradient-to-b from-cg-ink via-foreground to-cg-ink flex items-center justify-center p-4 surface-dark">
         <div className="bg-foreground/80 backdrop-blur-sm rounded-3xl shadow-lg border border-cg-sage/20 p-8 max-w-md w-full text-center">
           <div className="text-6xl mb-4">👋</div>
-          <h1 className="text-2xl font-bold text-white mb-2" style={{ fontFamily: "'Space Grotesk', sans-serif" }}>Call Ended</h1>
-          <p className="text-cg-mist/70 mb-4" style={{ fontFamily: "'Inter', sans-serif" }}>
+          <h1 className="text-2xl font-bold text-white mb-2" style={{ fontFamily: 'var(--font-kid-heading)' }}>Call Ended</h1>
+          <p className="text-cg-mist/70 mb-4" style={{ fontFamily: 'var(--font-kid-body)' }}>
             You talked with {callSession.contactName}!
           </p>
-          <p className="text-sm text-cg-mist/40" style={{ fontFamily: "'Inter', sans-serif" }}>Going back to your circle...</p>
+          <p className="text-sm text-cg-mist/40" style={{ fontFamily: 'var(--font-kid-body)' }}>Going back to your circle...</p>
         </div>
       </div>
     );
@@ -500,15 +500,15 @@ function ChildCallContent() {
             <div className="w-16 h-16 rounded-full bg-amber-500/10 flex items-center justify-center mx-auto mb-4">
               <AlertTriangle className="h-8 w-8 text-cg-amber" />
             </div>
-            <h2 className="text-xl font-bold text-white mb-2" style={{ fontFamily: "'Space Grotesk', sans-serif" }}>
+            <h2 className="text-xl font-bold text-white mb-2" style={{ fontFamily: 'var(--font-kid-heading)' }}>
               {ariaWarning.type === 'terminate' ? 'Call Ending' : 'Friendly Reminder'}
             </h2>
-            <p className="text-cg-mist/70 mb-4" style={{ fontFamily: "'Inter', sans-serif" }}>{ariaWarning.message}</p>
+            <p className="text-cg-mist/70 mb-4" style={{ fontFamily: 'var(--font-kid-body)' }}>{ariaWarning.message}</p>
             {ariaWarning.type !== 'terminate' && (
               <button
                 onClick={() => setAriaWarning(null)}
                 className="px-6 py-2 bg-cg-sage text-white rounded-full font-semibold hover:bg-cg-sage/90"
-                style={{ fontFamily: "'Inter', sans-serif" }}
+                style={{ fontFamily: 'var(--font-kid-body)' }}
               >
                 I Understand
               </button>
@@ -529,10 +529,10 @@ function ChildCallContent() {
               <ArrowLeft className="h-5 w-5" />
             </button>
             <div>
-              <h1 className="text-white font-bold" style={{ fontFamily: "'Space Grotesk', sans-serif" }}>
+              <h1 className="text-white font-bold" style={{ fontFamily: 'var(--font-kid-heading)' }}>
                 {isCallJoined ? `Talking with ${callSession.contactName}` : 'Connecting...'}
               </h1>
-              <p className="text-xs text-cg-mist/50 flex items-center gap-1" style={{ fontFamily: "'Inter', sans-serif" }}>
+              <p className="text-xs text-cg-mist/50 flex items-center gap-1" style={{ fontFamily: 'var(--font-kid-body)' }}>
                 {callSession.callType === 'video' ? '📹 Video Call' : '📞 Voice Call'}
                 {isARIAMonitoring && (
                   <span className="inline-flex items-center gap-1 ml-2 text-cg-sage">
@@ -557,10 +557,10 @@ function ChildCallContent() {
                   <div className="absolute inset-0 bg-cg-sage/20 rounded-full blur-2xl animate-pulse" />
                   <Loader2 className="relative h-16 w-16 animate-spin text-cg-sage mx-auto mb-4" />
                 </div>
-                <p className="text-white text-xl font-bold" style={{ fontFamily: "'Space Grotesk', sans-serif" }}>
+                <p className="text-white text-xl font-bold" style={{ fontFamily: 'var(--font-kid-heading)' }}>
                   {isJoiningCall ? 'Joining...' : 'Connecting...'}
                 </p>
-                <p className="text-cg-mist/50 mt-2" style={{ fontFamily: "'Inter', sans-serif" }}>Almost there!</p>
+                <p className="text-cg-mist/50 mt-2" style={{ fontFamily: 'var(--font-kid-body)' }}>Almost there!</p>
               </div>
             </div>
           ) : (
@@ -573,7 +573,7 @@ function ChildCallContent() {
                   <div className="h-full bg-gradient-to-br from-foreground to-cg-ink flex items-center justify-center surface-dark">
                     <div className="text-center">
                       <div className="text-6xl mb-4">⏳</div>
-                      <p className="text-white text-lg font-bold" style={{ fontFamily: "'Space Grotesk', sans-serif" }}>Waiting for {callSession.contactName}...</p>
+                      <p className="text-white text-lg font-bold" style={{ fontFamily: 'var(--font-kid-heading)' }}>Waiting for {callSession.contactName}...</p>
                     </div>
                   </div>
                 )}
@@ -733,7 +733,7 @@ function ChildCallContent() {
       {activePanel && (
         <div className="w-80 bg-cg-ink border-l border-cg-sage/10 flex flex-col surface-dark">
           <div className="p-4 border-b border-cg-sage/10">
-            <h3 className="text-white font-bold text-lg capitalize flex items-center gap-2" style={{ fontFamily: "'Space Grotesk', sans-serif" }}>
+            <h3 className="text-white font-bold text-lg capitalize flex items-center gap-2" style={{ fontFamily: 'var(--font-kid-heading)' }}>
               {activePanel === 'chat' ? '💬' : '👥'} {activePanel}
             </h3>
           </div>
@@ -745,19 +745,19 @@ function ChildCallContent() {
                   {messages.length === 0 ? (
                     <div className="text-center py-8">
                       <div className="text-4xl mb-2">💬</div>
-                      <p className="text-cg-mist/60 text-sm" style={{ fontFamily: "'Inter', sans-serif" }}>No messages yet</p>
-                      <p className="text-cg-mist/40 text-xs" style={{ fontFamily: "'Inter', sans-serif" }}>Say hi!</p>
+                      <p className="text-cg-mist/60 text-sm" style={{ fontFamily: 'var(--font-kid-body)' }}>No messages yet</p>
+                      <p className="text-cg-mist/40 text-xs" style={{ fontFamily: 'var(--font-kid-body)' }}>Say hi!</p>
                     </div>
                   ) : (
                     messages.map((msg) => (
                       <div key={msg.id} className="p-3 bg-foreground/60 rounded-xl border border-cg-sage/10">
                         <div className="flex items-center justify-between mb-1">
-                          <span className="text-sm font-bold text-cg-sage" style={{ fontFamily: "'Space Grotesk', sans-serif" }}>{msg.sender}</span>
+                          <span className="text-sm font-bold text-cg-sage" style={{ fontFamily: 'var(--font-kid-heading)' }}>{msg.sender}</span>
                           <span className="text-xs text-cg-mist/40" style={{ fontFamily: "var(--font-mono)" }}>
                             {msg.time.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                           </span>
                         </div>
-                        <p className="text-white text-sm" style={{ fontFamily: "'Inter', sans-serif" }}>{msg.content}</p>
+                        <p className="text-white text-sm" style={{ fontFamily: 'var(--font-kid-body)' }}>{msg.content}</p>
                       </div>
                     ))
                   )}
@@ -772,7 +772,7 @@ function ChildCallContent() {
                       onKeyPress={(e) => e.key === 'Enter' && handleSendMessage()}
                       placeholder="Type a message..."
                       className="flex-1 bg-foreground text-white rounded-xl px-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-cg-sage border border-cg-sage/20 placeholder-cg-mist/40 surface-dark"
-                      style={{ fontFamily: "'Inter', sans-serif" }}
+                      style={{ fontFamily: 'var(--font-kid-body)' }}
                     />
                     <button aria-label="Send message"
                       onClick={handleSendMessage}
@@ -793,15 +793,15 @@ function ChildCallContent() {
                     key={participant.odId}
                     className="flex items-center space-x-3 p-3 bg-foreground/60 rounded-xl border border-cg-sage/10"
                   >
-                    <div className="w-12 h-12 rounded-full bg-gradient-to-br from-cg-sage to-cg-slate flex items-center justify-center text-white text-lg font-bold" style={{ fontFamily: "'Space Grotesk', sans-serif" }}>
+                    <div className="w-12 h-12 rounded-full bg-gradient-to-br from-cg-sage to-cg-slate flex items-center justify-center text-white text-lg font-bold" style={{ fontFamily: 'var(--font-kid-heading)' }}>
                       {participant.odName[0]?.toUpperCase() || '?'}
                     </div>
                     <div className="flex-1">
-                      <p className="text-white font-bold" style={{ fontFamily: "'Space Grotesk', sans-serif" }}>
+                      <p className="text-white font-bold" style={{ fontFamily: 'var(--font-kid-heading)' }}>
                         {participant.odName}
                         {participant.isLocal && ' (You)'}
                       </p>
-                      <p className="text-xs text-cg-mist/50" style={{ fontFamily: "'Inter', sans-serif" }}>
+                      <p className="text-xs text-cg-mist/50" style={{ fontFamily: 'var(--font-kid-body)' }}>
                         {participant.isLocal ? '🎤 Speaking' : '👂 Listening'}
                       </p>
                     </div>
@@ -911,7 +911,7 @@ function VideoTile({ participant, isFullScreen, isCompact }: VideoTileProps) {
           />
         ) : (
           <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-cg-sage to-cg-slate">
-            <div className="w-12 h-12 rounded-full bg-white/20 flex items-center justify-center text-white text-lg font-bold" style={{ fontFamily: "'Space Grotesk', sans-serif" }}>
+            <div className="w-12 h-12 rounded-full bg-white/20 flex items-center justify-center text-white text-lg font-bold" style={{ fontFamily: 'var(--font-kid-heading)' }}>
               {participant.odName[0]?.toUpperCase() || '?'}
             </div>
           </div>
@@ -940,14 +940,14 @@ function VideoTile({ participant, isFullScreen, isCompact }: VideoTileProps) {
           />
         ) : (
           <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-foreground to-cg-ink surface-dark">
-            <div className="w-32 h-32 rounded-full bg-gradient-to-br from-cg-sage to-cg-slate flex items-center justify-center text-white text-5xl font-bold shadow-2xl shadow-cg-sage/20" style={{ fontFamily: "'Space Grotesk', sans-serif" }}>
+            <div className="w-32 h-32 rounded-full bg-gradient-to-br from-cg-sage to-cg-slate flex items-center justify-center text-white text-5xl font-bold shadow-2xl shadow-cg-sage/20" style={{ fontFamily: 'var(--font-kid-heading)' }}>
               {participant.odName[0]?.toUpperCase() || '?'}
             </div>
           </div>
         )}
         {/* Name overlay */}
         <div className="absolute bottom-24 left-0 right-0 text-center">
-          <span className="text-white text-xl font-bold bg-cg-ink/80 px-6 py-2 rounded-full backdrop-blur-sm border border-cg-sage/20" style={{ fontFamily: "'Space Grotesk', sans-serif" }}>
+          <span className="text-white text-xl font-bold bg-cg-ink/80 px-6 py-2 rounded-full backdrop-blur-sm border border-cg-sage/20" style={{ fontFamily: 'var(--font-kid-heading)' }}>
             {participant.odName}
           </span>
         </div>
@@ -982,7 +982,7 @@ function VideoTile({ participant, isFullScreen, isCompact }: VideoTileProps) {
         />
       ) : (
         <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-foreground to-cg-ink surface-dark">
-          <div className="w-24 h-24 rounded-full bg-gradient-to-br from-cg-sage to-cg-slate flex items-center justify-center text-white text-4xl font-bold shadow-lg shadow-cg-sage/20" style={{ fontFamily: "'Space Grotesk', sans-serif" }}>
+          <div className="w-24 h-24 rounded-full bg-gradient-to-br from-cg-sage to-cg-slate flex items-center justify-center text-white text-4xl font-bold shadow-lg shadow-cg-sage/20" style={{ fontFamily: 'var(--font-kid-heading)' }}>
             {participant.odName[0]?.toUpperCase() || '?'}
           </div>
         </div>
@@ -991,7 +991,7 @@ function VideoTile({ participant, isFullScreen, isCompact }: VideoTileProps) {
       {/* Name and status overlay */}
       <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-cg-ink/90 to-transparent p-4">
         <div className="flex items-center justify-between">
-          <span className="text-white font-bold" style={{ fontFamily: "'Inter', sans-serif" }}>
+          <span className="text-white font-bold" style={{ fontFamily: 'var(--font-kid-body)' }}>
             {participant.odName}
             {participant.isLocal && <span className="text-cg-sage ml-1">(You)</span>}
           </span>
@@ -1014,7 +1014,7 @@ export default function ChildCallPage() {
         <div className="min-h-screen bg-cg-ink flex items-center justify-center surface-dark">
           <div className="text-center">
             <Loader2 className="h-16 w-16 animate-spin mx-auto mb-4 text-cg-sage" />
-            <p className="text-xl font-bold text-white" style={{ fontFamily: "'Space Grotesk', sans-serif" }}>Loading...</p>
+            <p className="text-xl font-bold text-white" style={{ fontFamily: 'var(--font-kid-heading)' }}>Loading...</p>
           </div>
         </div>
       }

@@ -213,11 +213,11 @@ export default function MoviePlayerPage() {
           </button>
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-2">
-              <h1 className="text-white text-lg font-bold truncate" style={{ fontFamily: 'Space Grotesk, sans-serif' }}>{video.title}</h1>
+              <h1 className="text-white text-lg font-bold truncate" style={{ fontFamily: 'var(--font-kid-heading)' }}>{video.title}</h1>
               <OriginalsBadge size="sm" />
             </div>
             {video.description && (
-              <p className="text-gray-300 text-xs truncate" style={{ fontFamily: 'Inter, sans-serif' }}>{video.description}</p>
+              <p className="text-gray-300 text-xs truncate" style={{ fontFamily: 'var(--font-kid-body)' }}>{video.description}</p>
             )}
           </div>
         </div>

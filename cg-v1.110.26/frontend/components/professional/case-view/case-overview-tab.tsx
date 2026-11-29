@@ -208,7 +208,7 @@ export function CaseOverviewTab({ familyFileId, token }: CaseOverviewTabProps) {
         <div className="space-y-8">
             <style>{`
                 .legal-section-number {
-                    font-family: 'Crimson Pro', Georgia, serif;
+                    font-family: var(--font-serif);
                     font-weight: 700;
                     color: #8F5E14;
                     font-size: 3rem;
@@ -219,8 +219,8 @@ export function CaseOverviewTab({ familyFileId, token }: CaseOverviewTabProps) {
                     left: -0.25rem;
                 }
 
-                .serif { font-family: 'Crimson Pro', Georgia, serif; }
-                .sans { font-family: 'Outfit', system-ui, sans-serif; }
+                .serif { font-family: var(--font-serif); }
+                .sans { font-family: var(--font-sans); }
 
                 .legal-divider {
                     height: 2px;

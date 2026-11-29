@@ -58,7 +58,7 @@ const footerLinks = {
 function Logo() {
   return (
     <Link href="/" className="flex items-center">
-      <span className="text-xl text-foreground" style={{ fontFamily: "var(--font-dm-serif-display), Georgia, serif" }}>
+      <span className="text-xl text-foreground" style={{ fontFamily: 'var(--font-serif)' }}>
         <span className="font-bold">Common</span><span className="font-normal text-cg-sage">Ground</span>
       </span>
     </Link>

@@ -132,13 +132,13 @@ export default function ContactParentChatPage() {
         <div className="flex-1 min-w-0">
           <h1
             className="text-base font-semibold text-foreground truncate"
-            style={{ fontFamily: "'Space Grotesk', sans-serif" }}
+            style={{ fontFamily: 'var(--font-sans)' }}
           >
             {parentName}
           </h1>
           <p
             className="text-xs text-muted-foreground flex items-center gap-1"
-            style={{ fontFamily: 'Inter, sans-serif' }}
+            style={{ fontFamily: 'var(--font-sans)' }}
           >
             <Shield className="w-3 h-3" />
             Coordination thread — ARIA monitored
@@ -280,14 +280,14 @@ function Bubble({
         {!isMine && (
           <p
             className="text-xs font-semibold mb-0.5 text-cg-sage"
-            style={{ fontFamily: "'Space Grotesk', sans-serif" }}
+            style={{ fontFamily: 'var(--font-sans)' }}
           >
             {message.sender_name}
           </p>
         )}
         <p
           className="text-sm leading-relaxed whitespace-pre-wrap"
-          style={{ fontFamily: 'Inter, sans-serif' }}
+          style={{ fontFamily: 'var(--font-sans)' }}
         >
           {message.content}
         </p>

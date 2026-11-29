@@ -342,7 +342,7 @@ function DirectoryCardPreview({
               </div>
             ) : (
               <div className="w-20 h-20 rounded-full bg-slate-200 flex items-center justify-center shadow-inner">
-                <span className="text-4xl font-bold text-slate-400" style={{ fontFamily: "DM Serif Display, serif" }}>
+                <span className="text-4xl font-bold text-slate-400" style={{ fontFamily: 'var(--font-serif)' }}>
                   {firmName.charAt(0) || "F"}
                 </span>
               </div>
@@ -366,7 +366,7 @@ function DirectoryCardPreview({
         <div>
           <h3
             className="font-bold text-lg leading-tight text-slate-900"
-            style={{ fontFamily: "DM Serif Display, Georgia, serif" }}
+            style={{ fontFamily: 'var(--font-serif)' }}
           >
             {firmName || "Your Firm Name"}
           </h3>

@@ -216,7 +216,7 @@ export default function PricingPage() {
         <div className="relative max-w-4xl mx-auto text-center">
           <h1
             className="text-5xl sm:text-6xl lg:text-7xl font-serif text-foreground mb-6 leading-[1.05]"
-            style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}
+            style={{ fontFamily: 'var(--font-serif)' }}
           >
             Start free.
             <br />
@@ -286,7 +286,7 @@ export default function PricingPage() {
                 <div className="text-center mb-6">
                   <h2
                     className="text-3xl font-serif text-foreground mb-2"
-                    style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}
+                    style={{ fontFamily: 'var(--font-serif)' }}
                   >
                     {plan.name}
                   </h2>
@@ -347,7 +347,7 @@ export default function PricingPage() {
           <div className="text-center mb-12">
             <h2
               className="text-3xl sm:text-4xl font-serif text-foreground mb-4"
-              style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}
+              style={{ fontFamily: 'var(--font-serif)' }}
             >
               Compare every <span className="text-cg-sage">feature</span>
             </h2>
@@ -445,7 +445,7 @@ export default function PricingPage() {
         <div className="max-w-4xl mx-auto text-center">
           <h2
             className="text-3xl sm:text-4xl font-serif text-foreground mb-4"
-            style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}
+            style={{ fontFamily: 'var(--font-serif)' }}
           >
             ARIA messaging. <span className="text-cg-sage">Included free.</span>
           </h2>
@@ -474,7 +474,7 @@ export default function PricingPage() {
         <div className="max-w-4xl mx-auto text-center">
           <h2
             className="text-3xl sm:text-4xl font-serif text-foreground mb-4"
-            style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}
+            style={{ fontFamily: 'var(--font-serif)' }}
           >
             The cost of <span className="text-cg-amber">not</span> having CommonGround
           </h2>
@@ -517,7 +517,7 @@ export default function PricingPage() {
           <div className="text-center mb-10">
             <h2
               className="text-3xl sm:text-4xl font-serif text-foreground mb-3"
-              style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}
+              style={{ fontFamily: 'var(--font-serif)' }}
             >
               How CommonGround <span className="text-cg-sage">stacks up</span>
             </h2>
@@ -560,7 +560,7 @@ export default function PricingPage() {
           <div className="bg-gradient-to-br from-foreground/5 to-white rounded-2xl p-8 border-2 border-[var(--portal-primary)]/10 text-center">
             <h3
               className="text-2xl font-serif text-foreground mb-3"
-              style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}
+              style={{ fontFamily: 'var(--font-serif)' }}
             >
               For Family Law Professionals
             </h3>
@@ -583,7 +583,7 @@ export default function PricingPage() {
         <div className="max-w-3xl mx-auto">
           <h2
             className="text-4xl font-serif text-foreground mb-12 text-center"
-            style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}
+            style={{ fontFamily: 'var(--font-serif)' }}
           >
             Common questions
           </h2>
@@ -622,7 +622,7 @@ export default function PricingPage() {
         <div className="relative max-w-4xl mx-auto text-center">
           <h2
             className="text-4xl sm:text-5xl font-serif mb-6 leading-tight"
-            style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}
+            style={{ fontFamily: 'var(--font-serif)' }}
           >
             Ready to find common ground?
           </h2>

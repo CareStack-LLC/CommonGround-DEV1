@@ -220,8 +220,8 @@ export function BlogPostContent() {
             <style>{`
               .blog-content { color: #374151; font-size: 1.125rem; line-height: 1.8; }
               .blog-content > p:first-of-type { font-size: 1.25rem; line-height: 1.7; color: #4B5563; }
-              .blog-content h2 { font-family: var(--font-dm-serif-display), Georgia, serif; color: var(--foreground); font-size: 1.9rem; font-weight: 400; line-height: 1.25; margin-top: 2.75rem; margin-bottom: 1rem; padding-bottom: 0.5rem; border-bottom: 2px solid var(--cg-sage-subtle); }
-              .blog-content h3 { font-family: var(--font-dm-serif-display), Georgia, serif; color: var(--foreground); font-size: 1.45rem; font-weight: 400; line-height: 1.3; margin-top: 2rem; margin-bottom: 0.75rem; }
+              .blog-content h2 { font-family: var(--font-fraunces), Georgia, serif; color: var(--foreground); font-size: 1.9rem; font-weight: 400; line-height: 1.25; margin-top: 2.75rem; margin-bottom: 1rem; padding-bottom: 0.5rem; border-bottom: 2px solid var(--cg-sage-subtle); }
+              .blog-content h3 { font-family: var(--font-fraunces), Georgia, serif; color: var(--foreground); font-size: 1.45rem; font-weight: 400; line-height: 1.3; margin-top: 2rem; margin-bottom: 0.75rem; }
               .blog-content p { margin-bottom: 1.25rem; }
               .blog-content ul, .blog-content ol { margin: 1.25rem 0; padding-left: 1.5rem; }
               .blog-content ul { list-style-type: disc; }
@@ -328,7 +328,7 @@ export function BlogPostContent() {
               .legacy-prose { color: #374151; font-size: 1.125rem; line-height: 1.8; }
               .legacy-prose p { margin-bottom: 1.25rem; }
               .legacy-prose .lead { font-size: 1.25rem; line-height: 1.7; color: #4B5563; margin-bottom: 1.75rem; }
-              .legacy-prose h2 { font-family: var(--font-dm-serif-display), Georgia, serif; color: var(--foreground); font-size: 1.9rem; font-weight: 400; line-height: 1.25; margin-top: 2.75rem; margin-bottom: 1rem; padding-bottom: 0.5rem; border-bottom: 2px solid var(--cg-sage-subtle); }
+              .legacy-prose h2 { font-family: var(--font-fraunces), Georgia, serif; color: var(--foreground); font-size: 1.9rem; font-weight: 400; line-height: 1.25; margin-top: 2.75rem; margin-bottom: 1rem; padding-bottom: 0.5rem; border-bottom: 2px solid var(--cg-sage-subtle); }
               .legacy-prose h2:first-child { margin-top: 0; }
               .legacy-prose ul, .legacy-prose ol { margin: 1.25rem 0; padding-left: 1.5rem; }
               .legacy-prose ul { list-style-type: disc; }

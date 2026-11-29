@@ -84,7 +84,7 @@ export default function ProfessionalAccessGuidePage() {
           </div>
           <h1
             className="text-3xl sm:text-4xl text-foreground mb-4"
-            style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+            style={{ fontFamily: 'var(--font-serif)' }}
           >
             For Professionals
           </h1>
@@ -122,7 +122,7 @@ export default function ProfessionalAccessGuidePage() {
             <Users className="w-6 h-6 text-cg-sage flex-shrink-0" />
             <h2
               className="text-2xl text-foreground"
-              style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+              style={{ fontFamily: 'var(--font-serif)' }}
             >
               Who can use the professional portal
             </h2>
@@ -160,7 +160,7 @@ export default function ProfessionalAccessGuidePage() {
             <KeyRound className="w-6 h-6 text-cg-sage flex-shrink-0" />
             <h2
               className="text-2xl text-foreground"
-              style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+              style={{ fontFamily: 'var(--font-serif)' }}
             >
               How professional access works
             </h2>
@@ -195,7 +195,7 @@ export default function ProfessionalAccessGuidePage() {
             <Rocket className="w-6 h-6 text-cg-sage flex-shrink-0" />
             <h2
               className="text-2xl text-foreground"
-              style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+              style={{ fontFamily: 'var(--font-serif)' }}
             >
               Getting started as a professional
             </h2>
@@ -240,7 +240,7 @@ export default function ProfessionalAccessGuidePage() {
             <LayoutDashboard className="w-6 h-6 text-cg-sage flex-shrink-0" />
             <h2
               className="text-2xl text-foreground"
-              style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+              style={{ fontFamily: 'var(--font-serif)' }}
             >
               The professional dashboard
             </h2>
@@ -274,7 +274,7 @@ export default function ProfessionalAccessGuidePage() {
           <Play className="w-12 h-12 mx-auto mb-4 opacity-80" />
           <h3
             className="text-xl mb-2"
-            style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+            style={{ fontFamily: 'var(--font-serif)' }}
           >
             Professional Portal Walkthrough
           </h3>
@@ -287,7 +287,7 @@ export default function ProfessionalAccessGuidePage() {
             <Layers className="w-6 h-6 text-cg-sage flex-shrink-0" />
             <h2
               className="text-2xl text-foreground"
-              style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+              style={{ fontFamily: 'var(--font-serif)' }}
             >
               Case views
             </h2>
@@ -312,7 +312,7 @@ export default function ProfessionalAccessGuidePage() {
             <Brain className="w-6 h-6 text-cg-sage flex-shrink-0" />
             <h2
               className="text-2xl text-foreground"
-              style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+              style={{ fontFamily: 'var(--font-serif)' }}
             >
               AI-assisted intake sessions
             </h2>
@@ -348,7 +348,7 @@ export default function ProfessionalAccessGuidePage() {
             <FileBarChart className="w-6 h-6 text-cg-sage flex-shrink-0" />
             <h2
               className="text-2xl text-foreground"
-              style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+              style={{ fontFamily: 'var(--font-serif)' }}
             >
               Report types
             </h2>
@@ -380,7 +380,7 @@ export default function ProfessionalAccessGuidePage() {
             <FileCheck2 className="w-6 h-6 text-cg-sage flex-shrink-0" />
             <h2
               className="text-2xl text-foreground"
-              style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+              style={{ fontFamily: 'var(--font-serif)' }}
             >
               Generating court evidence packages
             </h2>
@@ -425,7 +425,7 @@ export default function ProfessionalAccessGuidePage() {
             <Building2 className="w-6 h-6 text-cg-sage flex-shrink-0" />
             <h2
               className="text-2xl text-foreground"
-              style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+              style={{ fontFamily: 'var(--font-serif)' }}
             >
               Firm management
             </h2>
@@ -475,7 +475,7 @@ export default function ProfessionalAccessGuidePage() {
         <section className="border-t border-gray-200 pt-12 mb-14">
           <h2
             className="text-xl text-foreground mb-6"
-            style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+            style={{ fontFamily: 'var(--font-serif)' }}
           >
             Related guides
           </h2>
@@ -505,7 +505,7 @@ export default function ProfessionalAccessGuidePage() {
         <section className="bg-white rounded-2xl border border-gray-100 shadow-sm p-8 text-center">
           <h2
             className="text-xl text-foreground mb-2"
-            style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+            style={{ fontFamily: 'var(--font-serif)' }}
           >
             Still need help?
           </h2>

@@ -108,11 +108,11 @@ export function MemoryGame() {
             <div className="flex gap-5">
               <div className="flex items-center gap-2">
                 <Star className="w-5 h-5 text-amber-400" />
-                <span className="font-bold text-sm" style={{ fontFamily: 'Space Grotesk, sans-serif', color: 'var(--portal-text-heading, #fff)' }}>{moves} Moves</span>
+                <span className="font-bold text-sm" style={{ fontFamily: 'var(--font-kid-heading)', color: 'var(--portal-text-heading, #fff)' }}>{moves} Moves</span>
               </div>
               <div className="flex items-center gap-2">
                 <Trophy className="w-5 h-5 text-emerald-400" />
-                <span className="font-bold text-sm" style={{ fontFamily: 'Space Grotesk, sans-serif', color: 'var(--portal-text-heading, #fff)' }}>{matchedPairs}/{CARD_EMOJIS.length} Pairs</span>
+                <span className="font-bold text-sm" style={{ fontFamily: 'var(--font-kid-heading)', color: 'var(--portal-text-heading, #fff)' }}>{matchedPairs}/{CARD_EMOJIS.length} Pairs</span>
               </div>
             </div>
             <button
@@ -161,16 +161,16 @@ export function MemoryGame() {
         <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-50 p-6">
           <div className="rounded-2xl shadow-2xl p-8 max-w-md w-full text-center" style={{ background: 'var(--portal-surface, #1e293b)', border: '1px solid var(--portal-border, #334155)' }}>
             <Trophy className="w-16 h-16 mx-auto text-amber-400 mb-4" />
-            <h2 className="text-2xl font-black mb-2" style={{ fontFamily: 'Space Grotesk, sans-serif', color: 'var(--portal-text-heading, #fff)' }}>
+            <h2 className="text-2xl font-black mb-2" style={{ fontFamily: 'var(--font-kid-heading)', color: 'var(--portal-text-heading, #fff)' }}>
               YOU WON!
             </h2>
-            <p className="mb-6" style={{ fontFamily: 'Inter, sans-serif', color: 'var(--portal-muted, #94A3B8)' }}>
+            <p className="mb-6" style={{ fontFamily: 'var(--font-kid-body)', color: 'var(--portal-muted, #94A3B8)' }}>
               All pairs matched in <span className="font-bold text-purple-400">{moves} moves</span>!
             </p>
             <button
               onClick={initializeGame}
               className="px-8 py-3 rounded-full bg-gradient-to-r from-purple-500 to-pink-500 text-white font-bold shadow-lg hover:scale-105 active:scale-95 transition-all"
-              style={{ fontFamily: 'Space Grotesk, sans-serif' }}
+              style={{ fontFamily: 'var(--font-kid-heading)' }}
             >
               Play Again
             </button>

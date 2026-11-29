@@ -39,7 +39,7 @@ const cardElementOptions = {
     base: {
       fontSize: '16px',
       color: '#1f2937',
-      fontFamily: 'system-ui, -apple-system, sans-serif',
+      fontFamily: 'var(--font-sans)',
       '::placeholder': {
         color: '#9ca3af',
       },

@@ -45,7 +45,7 @@ export default function KidSpaceGuidePage() {
           </div>
           <h1
             className="text-3xl sm:text-4xl text-foreground mb-3"
-            style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+            style={{ fontFamily: 'var(--font-serif)' }}
           >
             <span className="text-cg-sage">KidSpace</span>
           </h1>
@@ -76,7 +76,7 @@ export default function KidSpaceGuidePage() {
             <Sparkles className="w-5 h-5 text-cg-sage" />
             <h2
               className="text-2xl text-foreground"
-              style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+              style={{ fontFamily: 'var(--font-serif)' }}
             >
               What is KidSpace?
             </h2>
@@ -95,7 +95,7 @@ export default function KidSpaceGuidePage() {
             <Settings className="w-5 h-5 text-cg-sage" />
             <h2
               className="text-2xl text-foreground"
-              style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+              style={{ fontFamily: 'var(--font-serif)' }}
             >
               Setting up for your child
             </h2>
@@ -136,7 +136,7 @@ export default function KidSpaceGuidePage() {
             <Video className="w-5 h-5 text-cg-sage" />
             <h2
               className="text-2xl text-foreground"
-              style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+              style={{ fontFamily: 'var(--font-serif)' }}
             >
               Video calls
             </h2>
@@ -174,7 +174,7 @@ export default function KidSpaceGuidePage() {
             <BookOpen className="w-5 h-5 text-cg-sage" />
             <h2
               className="text-2xl text-foreground"
-              style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+              style={{ fontFamily: 'var(--font-serif)' }}
             >
               Read Together
             </h2>
@@ -193,7 +193,7 @@ export default function KidSpaceGuidePage() {
             <Tv className="w-5 h-5 text-cg-sage" />
             <h2
               className="text-2xl text-foreground"
-              style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+              style={{ fontFamily: 'var(--font-serif)' }}
             >
               Watch Together
             </h2>
@@ -212,7 +212,7 @@ export default function KidSpaceGuidePage() {
             <Gamepad2 className="w-5 h-5 text-cg-sage" />
             <h2
               className="text-2xl text-foreground"
-              style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+              style={{ fontFamily: 'var(--font-serif)' }}
             >
               Play Together
             </h2>
@@ -231,7 +231,7 @@ export default function KidSpaceGuidePage() {
             <UserPlus className="w-5 h-5 text-cg-sage" />
             <h2
               className="text-2xl text-foreground"
-              style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+              style={{ fontFamily: 'var(--font-serif)' }}
             >
               My Circle
             </h2>
@@ -270,7 +270,7 @@ export default function KidSpaceGuidePage() {
             <Shield className="w-5 h-5 text-cg-sage" />
             <h2
               className="text-2xl text-foreground"
-              style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+              style={{ fontFamily: 'var(--font-serif)' }}
             >
               ARIA safety monitoring
             </h2>
@@ -300,7 +300,7 @@ export default function KidSpaceGuidePage() {
             <Users className="w-5 h-5 text-cg-sage" />
             <h2
               className="text-2xl text-foreground"
-              style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+              style={{ fontFamily: 'var(--font-serif)' }}
             >
               Plans & availability
             </h2>
@@ -333,7 +333,7 @@ export default function KidSpaceGuidePage() {
           </div>
           <h3
             className="text-xl mb-2"
-            style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+            style={{ fontFamily: 'var(--font-serif)' }}
           >
             KidSpace walkthrough
           </h3>
@@ -344,7 +344,7 @@ export default function KidSpaceGuidePage() {
         <section className="mb-12">
           <h2
             className="text-xl text-foreground mb-5"
-            style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+            style={{ fontFamily: 'var(--font-serif)' }}
           >
             Related guides
           </h2>
@@ -373,7 +373,7 @@ export default function KidSpaceGuidePage() {
         <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-8 text-center">
           <h2
             className="text-xl text-foreground mb-2"
-            style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+            style={{ fontFamily: 'var(--font-serif)' }}
           >
             Still need help?
           </h2>

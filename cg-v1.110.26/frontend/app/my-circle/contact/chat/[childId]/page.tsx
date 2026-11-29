@@ -261,13 +261,13 @@ export default function ContactChatPage() {
           <div className="min-w-0">
             <h1
               className="font-bold text-foreground truncate"
-              style={{ fontFamily: 'Space Grotesk, sans-serif' }}
+              style={{ fontFamily: 'var(--font-sans)' }}
             >
               {childName || 'Chat'}
             </h1>
             <div className="flex items-center gap-1 text-xs text-muted-foreground">
               <Shield className="w-3 h-3 text-teal-500" />
-              <span style={{ fontFamily: 'Inter, sans-serif' }}>ARIA monitored</span>
+              <span style={{ fontFamily: 'var(--font-sans)' }}>ARIA monitored</span>
             </div>
           </div>
         </div>
@@ -286,11 +286,11 @@ export default function ContactChatPage() {
             </div>
             <p
               className="text-foreground font-semibold mb-1"
-              style={{ fontFamily: 'Space Grotesk, sans-serif' }}
+              style={{ fontFamily: 'var(--font-sans)' }}
             >
               Start a conversation
             </p>
-            <p className="text-sm text-muted-foreground" style={{ fontFamily: 'Inter, sans-serif' }}>
+            <p className="text-sm text-muted-foreground" style={{ fontFamily: 'var(--font-sans)' }}>
               Send a message to {childName || 'this child'}. All messages are monitored by ARIA for safety.
             </p>
           </div>
@@ -360,7 +360,7 @@ export default function ContactChatPage() {
               <X className="w-3 h-3 text-white" />
             </button>
           </div>
-          <p className="text-xs text-muted-foreground mt-1" style={{ fontFamily: 'Inter, sans-serif' }}>
+          <p className="text-xs text-muted-foreground mt-1" style={{ fontFamily: 'var(--font-sans)' }}>
             {pendingAttachment?.name} ({((pendingAttachment?.size || 0) / 1024).toFixed(0)} KB)
           </p>
         </div>
@@ -397,7 +397,7 @@ export default function ContactChatPage() {
             placeholder="Type a message..."
             maxLength={2000}
             className="flex-1 px-4 py-3 bg-muted rounded-xl border border-border focus:ring-2 focus:ring-teal-500 focus:border-teal-500 outline-none transition-colors text-foreground placeholder:text-muted-foreground"
-            style={{ fontFamily: 'Inter, sans-serif' }}
+            style={{ fontFamily: 'var(--font-sans)' }}
             disabled={isSending}
           />
           <button
@@ -422,7 +422,7 @@ export default function ContactChatPage() {
         {/* ARIA Shield */}
         <div className="flex items-center justify-center gap-1.5 mt-2 text-xs text-muted-foreground">
           <Shield className="w-3 h-3 text-teal-500" />
-          <span style={{ fontFamily: 'Inter, sans-serif' }}>Messages monitored by ARIA for child safety</span>
+          <span style={{ fontFamily: 'var(--font-sans)' }}>Messages monitored by ARIA for child safety</span>
         </div>
       </div>
     </div>
@@ -446,7 +446,7 @@ function MessageBubble({
     return (
       <div className={cn('flex', isMine ? 'justify-end' : 'justify-start')}>
         <div className="max-w-[75%] px-4 py-2.5 rounded-2xl bg-muted/50 border border-border">
-          <p className="text-sm text-muted-foreground italic" style={{ fontFamily: 'Inter, sans-serif' }}>
+          <p className="text-sm text-muted-foreground italic" style={{ fontFamily: 'var(--font-sans)' }}>
             This message was filtered for safety
           </p>
           <span className="text-[10px] text-muted-foreground mt-1 block">{time}</span>
@@ -469,7 +469,7 @@ function MessageBubble({
         {!isMine && (
           <p
             className="text-xs font-semibold mb-0.5 opacity-70"
-            style={{ fontFamily: 'Space Grotesk, sans-serif' }}
+            style={{ fontFamily: 'var(--font-sans)' }}
           >
             {message.sender_name}
           </p>
@@ -504,7 +504,7 @@ function MessageBubble({
         )}
 
         {message.content && (
-          <p className="text-sm leading-relaxed" style={{ fontFamily: 'Inter, sans-serif' }}>
+          <p className="text-sm leading-relaxed" style={{ fontFamily: 'var(--font-sans)' }}>
             {message.content}
           </p>
         )}

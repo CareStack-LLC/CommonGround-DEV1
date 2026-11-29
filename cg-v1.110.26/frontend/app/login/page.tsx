@@ -104,7 +104,7 @@ function LoginContent() {
           </svg>
           <span
             className="text-2xl sm:text-3xl tracking-tight"
-            style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+            style={{ fontFamily: 'var(--font-serif)' }}
           >
             <span className="font-bold text-foreground">Common</span><span className="font-normal text-cg-sage">Ground</span>
           </span>
@@ -120,7 +120,7 @@ function LoginContent() {
             <div className="text-center mb-8">
               <h1
                 className="text-3xl sm:text-4xl font-bold text-foreground mb-3"
-                style={{ fontFamily: 'DM Serif Display, Georgia, serif' }}
+                style={{ fontFamily: 'var(--font-serif)' }}
               >
                 Welcome Back
               </h1>

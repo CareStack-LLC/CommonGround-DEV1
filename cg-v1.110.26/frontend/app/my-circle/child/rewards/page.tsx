@@ -147,7 +147,7 @@ export default function ChildRewardsPage() {
           </button>
           <div
             className="text-white font-bold"
-            style={{ fontFamily: "'Space Grotesk', sans-serif" }}
+            style={{ fontFamily: 'var(--font-kid-heading)' }}
           >
             Rewards Store
           </div>
@@ -197,7 +197,7 @@ export default function ChildRewardsPage() {
             <PartyPopper className="h-5 w-5 text-white flex-shrink-0" />
             <p
               className="text-white font-semibold text-sm"
-              style={{ fontFamily: "'Space Grotesk', sans-serif" }}
+              style={{ fontFamily: 'var(--font-kid-heading)' }}
             >
               Nice! You redeemed <span className="font-bold">{celebrate}</span>.
               A parent will get it to you soon.
@@ -215,7 +215,7 @@ export default function ChildRewardsPage() {
               <p className="text-white/60 text-xs">Your balance</p>
               <p
                 className="text-white font-bold text-lg"
-                style={{ fontFamily: "'Space Grotesk', sans-serif" }}
+                style={{ fontFamily: 'var(--font-kid-heading)' }}
               >
                 {safeCurrency(wallet.balance)}
               </p>
@@ -306,7 +306,7 @@ function ShopTab({
               <div className="flex-1 min-w-0">
                 <h3
                   className="text-white font-bold truncate"
-                  style={{ fontFamily: "'Space Grotesk', sans-serif" }}
+                  style={{ fontFamily: 'var(--font-kid-heading)' }}
                 >
                   {reward.title}
                 </h3>
@@ -389,7 +389,7 @@ function MyRedemptionsTab({
               <div className="flex items-center gap-2 flex-wrap">
                 <p
                   className="text-white font-semibold"
-                  style={{ fontFamily: "'Space Grotesk', sans-serif" }}
+                  style={{ fontFamily: 'var(--font-kid-heading)' }}
                 >
                   {reward?.title || 'Reward'}
                 </p>

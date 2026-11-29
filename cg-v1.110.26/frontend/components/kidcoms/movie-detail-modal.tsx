@@ -117,7 +117,7 @@ export function MovieDetailModal({
           {/* Title */}
           <DialogTitle
             className="text-2xl font-black"
-            style={{ fontFamily: 'Space Grotesk, sans-serif' }}
+            style={{ fontFamily: 'var(--font-kid-heading)' }}
           >
             {video.title}
           </DialogTitle>
@@ -151,7 +151,7 @@ export function MovieDetailModal({
             {/* Age Range */}
             {video.ageRange && (
               <div className="px-2.5 py-1 rounded-full" style={{ background: 'var(--portal-background)' }}>
-                <span className="text-xs font-semibold" style={{ fontFamily: 'Inter, sans-serif', color: 'var(--portal-text)' }}>
+                <span className="text-xs font-semibold" style={{ fontFamily: 'var(--font-kid-body)', color: 'var(--portal-text)' }}>
                   Ages {video.ageRange}
                 </span>
               </div>
@@ -161,7 +161,7 @@ export function MovieDetailModal({
             {category && (
               <div className="flex items-center gap-1 px-2.5 py-1 rounded-full" style={{ background: 'var(--portal-background)' }}>
                 <Tag className="w-3.5 h-3.5" style={{ color: 'var(--portal-muted)' }} />
-                <span className="text-xs font-semibold" style={{ fontFamily: 'Inter, sans-serif', color: 'var(--portal-text)' }}>
+                <span className="text-xs font-semibold" style={{ fontFamily: 'var(--font-kid-body)', color: 'var(--portal-text)' }}>
                   {category.emoji} {category.name}
                 </span>
               </div>
@@ -171,7 +171,7 @@ export function MovieDetailModal({
           {/* Description */}
           <DialogDescription
             className="text-sm leading-relaxed"
-            style={{ fontFamily: 'Inter, sans-serif' }}
+            style={{ fontFamily: 'var(--font-kid-body)' }}
           >
             {video.description || `Enjoy ${video.title} — a great ${category?.name?.toLowerCase() || ''} pick for the whole family!`}
           </DialogDescription>
@@ -200,7 +200,7 @@ export function MovieDetailModal({
               onClick={() => onWatchNow(video)}
               className="flex-1 flex items-center justify-center gap-2 px-6 py-3 rounded-xl font-bold text-white transition-all duration-200 hover:shadow-lg active:scale-[0.98]"
               style={{
-                fontFamily: 'Space Grotesk, sans-serif',
+                fontFamily: 'var(--font-kid-heading)',
                 background: 'linear-gradient(135deg, var(--cg-sage), var(--cg-slate-light))',
                 boxShadow: '0 4px 14px rgba(61, 170, 138, 0.3)',
               }}
@@ -214,7 +214,7 @@ export function MovieDetailModal({
                 onClick={() => onWatchTogether(video)}
                 className="flex items-center justify-center gap-2 px-5 py-3 rounded-xl font-semibold transition-all duration-200 hover:shadow-md active:scale-[0.98]"
                 style={{
-                  fontFamily: 'Space Grotesk, sans-serif',
+                  fontFamily: 'var(--font-kid-heading)',
                   background: 'var(--portal-background)',
                   color: 'var(--portal-text-heading)',
                   border: '1px solid var(--portal-border)',

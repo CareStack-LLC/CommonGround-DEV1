@@ -55,7 +55,7 @@ export default function PrivacySecurityGuidePage() {
           </div>
           <h1
             className="text-3xl sm:text-4xl text-foreground mb-4"
-            style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+            style={{ fontFamily: 'var(--font-serif)' }}
           >
             Privacy & Security
           </h1>
@@ -93,7 +93,7 @@ export default function PrivacySecurityGuidePage() {
             <Eye className="w-6 h-6 text-cg-sage flex-shrink-0" />
             <h2
               className="text-2xl text-foreground"
-              style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+              style={{ fontFamily: 'var(--font-serif)' }}
             >
               What your co-parent can see
             </h2>
@@ -132,7 +132,7 @@ export default function PrivacySecurityGuidePage() {
             <EyeOff className="w-6 h-6 text-cg-sage flex-shrink-0" />
             <h2
               className="text-2xl text-foreground"
-              style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+              style={{ fontFamily: 'var(--font-serif)' }}
             >
               What your co-parent cannot see
             </h2>
@@ -185,7 +185,7 @@ export default function PrivacySecurityGuidePage() {
             <Lock className="w-6 h-6 text-cg-sage flex-shrink-0" />
             <h2
               className="text-2xl text-foreground"
-              style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+              style={{ fontFamily: 'var(--font-serif)' }}
             >
               How your data is encrypted
             </h2>
@@ -219,7 +219,7 @@ export default function PrivacySecurityGuidePage() {
             <Brain className="w-6 h-6 text-cg-sage flex-shrink-0" />
             <h2
               className="text-2xl text-foreground"
-              style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+              style={{ fontFamily: 'var(--font-serif)' }}
             >
               ARIA privacy
             </h2>
@@ -267,7 +267,7 @@ export default function PrivacySecurityGuidePage() {
           <Play className="w-12 h-12 mx-auto mb-4 opacity-80" />
           <h3
             className="text-xl mb-2"
-            style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+            style={{ fontFamily: 'var(--font-serif)' }}
           >
             Privacy & Security Overview
           </h3>
@@ -280,7 +280,7 @@ export default function PrivacySecurityGuidePage() {
             <Users className="w-6 h-6 text-cg-sage flex-shrink-0" />
             <h2
               className="text-2xl text-foreground"
-              style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+              style={{ fontFamily: 'var(--font-serif)' }}
             >
               Professional access controls
             </h2>
@@ -319,7 +319,7 @@ export default function PrivacySecurityGuidePage() {
             <Download className="w-6 h-6 text-cg-sage flex-shrink-0" />
             <h2
               className="text-2xl text-foreground"
-              style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+              style={{ fontFamily: 'var(--font-serif)' }}
             >
               Data export
             </h2>
@@ -353,7 +353,7 @@ export default function PrivacySecurityGuidePage() {
             <Trash2 className="w-6 h-6 text-cg-sage flex-shrink-0" />
             <h2
               className="text-2xl text-foreground"
-              style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+              style={{ fontFamily: 'var(--font-serif)' }}
             >
               Account deletion
             </h2>
@@ -396,7 +396,7 @@ export default function PrivacySecurityGuidePage() {
             <HeartHandshake className="w-6 h-6 text-cg-sage flex-shrink-0" />
             <h2
               className="text-2xl text-foreground"
-              style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+              style={{ fontFamily: 'var(--font-serif)' }}
             >
               We never sell your data
             </h2>
@@ -415,7 +415,7 @@ export default function PrivacySecurityGuidePage() {
         <section className="border-t border-gray-200 pt-12 mb-14">
           <h2
             className="text-xl text-foreground mb-6"
-            style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+            style={{ fontFamily: 'var(--font-serif)' }}
           >
             Related guides
           </h2>
@@ -445,7 +445,7 @@ export default function PrivacySecurityGuidePage() {
         <section className="bg-white rounded-2xl border border-gray-100 shadow-sm p-8 text-center">
           <h2
             className="text-xl text-foreground mb-2"
-            style={{ fontFamily: "'DM Serif Display', Georgia, serif" }}
+            style={{ fontFamily: 'var(--font-serif)' }}
           >
             Still need help?
           </h2>

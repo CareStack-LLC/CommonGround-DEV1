@@ -318,9 +318,8 @@ export default function QuestionnaireBuilderPage() {
         return (
             <div className="p-6 max-w-4xl mx-auto">
                 <style>{`
-                    @import url('https://fonts.googleapis.com/css2?family=Crimson+Pro:wght@400;600;700&family=Outfit:wght@300;400;500;600&display=swap');
-                    .serif { font-family: 'Crimson Pro', serif; }
-                    .sans { font-family: 'Outfit', sans-serif; }
+                    .serif { font-family: var(--font-serif); }
+                    .sans { font-family: var(--font-sans); }
                 `}</style>
 
                 <div className="flex items-center gap-3 mb-6">
@@ -359,9 +358,8 @@ export default function QuestionnaireBuilderPage() {
         return (
             <div className="p-6 max-w-5xl mx-auto">
                 <style>{`
-                    @import url('https://fonts.googleapis.com/css2?family=Crimson+Pro:wght@400;600;700&family=Outfit:wght@300;400;500;600&display=swap');
-                    .serif { font-family: 'Crimson Pro', serif; }
-                    .sans { font-family: 'Outfit', sans-serif; }
+                    .serif { font-family: var(--font-serif); }
+                    .sans { font-family: var(--font-sans); }
                 `}</style>
 
                 <div className="flex items-center justify-between mb-6">
@@ -487,9 +485,8 @@ export default function QuestionnaireBuilderPage() {
         return (
             <div className="p-6 max-w-3xl mx-auto">
                 <style>{`
-                    @import url('https://fonts.googleapis.com/css2?family=Crimson+Pro:wght@400;600;700&family=Outfit:wght@300;400;500;600&display=swap');
-                    .serif { font-family: 'Crimson Pro', serif; }
-                    .sans { font-family: 'Outfit', sans-serif; }
+                    .serif { font-family: var(--font-serif); }
+                    .sans { font-family: var(--font-sans); }
                 `}</style>
 
                 <div className="flex items-center justify-between mb-6">
@@ -620,9 +617,8 @@ export default function QuestionnaireBuilderPage() {
     return (
         <div className="p-6 max-w-5xl mx-auto">
             <style>{`
-                @import url('https://fonts.googleapis.com/css2?family=Crimson+Pro:wght@400;600;700&family=Outfit:wght@300;400;500;600&display=swap');
-                .serif { font-family: 'Crimson Pro', serif; }
-                .sans { font-family: 'Outfit', sans-serif; }
+                .serif { font-family: var(--font-serif); }
+                .sans { font-family: var(--font-sans); }
             `}</style>
 
             {/* Header */}
