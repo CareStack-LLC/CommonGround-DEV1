@@ -14,7 +14,7 @@ import logging
 from datetime import datetime, timedelta
 from decimal import Decimal
 from typing import Optional, Dict, Any, List, Tuple
-from uuid import uuid4
+from uuid import NAMESPACE_URL, uuid4, uuid5
 
 from sqlalchemy import select, func, and_, or_
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -1053,123 +1053,94 @@ class WalletService:
         child_wallet: Wallet,
         child_id: str,
         family_file_id: str,
-        contributor_name: str,
-        contributor_email: str,
+        contributor: User,
         amount: Decimal,
-        payment_method_id: str,
+        idempotency_key: str,
         purpose: Optional[str] = None,
         message: Optional[str] = None,
-        contributor_user_id: Optional[str] = None,
-        contributor_circle_contact_id: Optional[str] = None,
-        idempotency_key: Optional[str] = None,
-    ) -> ChildWalletContribution:
+    ) -> Tuple[ChildWalletContribution, Optional[str]]:
         """
-        Create a guest contribution to child wallet.
+        Start a parent's card contribution to their child's wallet.
 
-        Circle members can contribute without accounts.
-        Uses Stripe guest checkout flow.
+        Creates an unconfirmed PaymentIntent (the browser confirms it with
+        Stripe Elements) and records the contribution as ``pending``. Nothing is
+        credited here: ``complete_child_contribution`` does that from the
+        ``payment_intent.succeeded`` webhook.
+
+        ``idempotency_key`` is the client's attempt key. The Stripe idempotency
+        key is derived from it (scoped to contributor and child), so a retry or
+        double click returns the same PaymentIntent and the same pending row.
+
+        Returns ``(contribution, client_secret)``. The client secret is never
+        stored.
         """
         if not child_wallet.is_child_wallet:
             raise ValueError("Can only contribute to child wallets")
+        if not child_wallet.is_active:
+            raise ValueError("Child wallet is not active")
 
-        # Trust & safety: when a circle contact is attributed as the contributor,
-        # require they be verified + active and belong to the same family file.
-        if contributor_circle_contact_id:
-            circle_result = await db.execute(
-                select(CircleContact).where(
-                    CircleContact.id == contributor_circle_contact_id
+        amount = Decimal(amount).quantize(Decimal("0.01"))
+        stripe_idempotency_key = (
+            f"child_contrib:{contributor.id}:{child_id}:{idempotency_key}"
+        )
+        # Derived from the key, not random: Stripe rejects a reused idempotency
+        # key whose parameters (metadata included) differ from the first call.
+        contribution_id = str(uuid5(NAMESPACE_URL, stripe_idempotency_key))
+        contributor_name = (
+            f"{contributor.first_name or ''} {contributor.last_name or ''}".strip()
+            or "A parent"
+        )
+
+        payment = await stripe_service.create_payment_intent(
+            amount=amount,
+            metadata={
+                "type": "child_contribution",
+                "contribution_id": contribution_id,
+                "child_wallet_id": child_wallet.id,
+                "child_id": child_id,
+                "family_file_id": family_file_id or "",
+                "contributor_user_id": str(contributor.id),
+            },
+            idempotency_key=stripe_idempotency_key,
+            confirm=False,
+            receipt_email=contributor.email,
+        )
+        payment_intent_id = payment["payment_intent_id"]
+        client_secret = payment.get("client_secret")
+
+        # Same attempt key -> Stripe replays the same PaymentIntent. Return the
+        # row we already recorded for it instead of adding a second one.
+        existing = (
+            await db.execute(
+                select(ChildWalletContribution).where(
+                    ChildWalletContribution.stripe_payment_intent_id == payment_intent_id
                 )
             )
-            circle_contact = circle_result.scalar_one_or_none()
+        ).scalars().first()
+        if existing:
+            return existing, client_secret
 
-            if not circle_contact:
-                raise HTTPException(
-                    status_code=status.HTTP_404_NOT_FOUND,
-                    detail="Circle contact not found.",
-                )
-
-            if not circle_contact.is_verified or not circle_contact.is_active:
-                raise HTTPException(
-                    status_code=status.HTTP_403_FORBIDDEN,
-                    detail=(
-                        "This circle contact must verify their identity before "
-                        "funding a child's wallet."
-                    ),
-                )
-
-            if circle_contact.family_file_id != family_file_id:
-                raise HTTPException(
-                    status_code=status.HTTP_403_FORBIDDEN,
-                    detail="Circle contact does not belong to this family file.",
-                )
-
-        # Calculate fee (sender pays)
         fee_amount = stripe_service.calculate_stripe_fee(amount, "card")
-        net_amount = amount - fee_amount
-        total_charge = amount  # Charge full amount, net goes to child
-
-        # Create contribution record
         contribution = ChildWalletContribution(
-            id=str(uuid4()),
+            id=contribution_id,
             child_wallet_id=child_wallet.id,
             child_id=child_id,
             family_file_id=family_file_id,
             contributor_name=contributor_name,
-            contributor_email=contributor_email,
-            contributor_user_id=contributor_user_id,
-            contributor_circle_contact_id=contributor_circle_contact_id,
+            contributor_email=contributor.email,
+            contributor_user_id=str(contributor.id),
             amount=amount,
             fee_amount=fee_amount,
-            net_amount=net_amount,
+            net_amount=amount - fee_amount,
             purpose=purpose,
             message=message,
             status="pending",
+            stripe_payment_intent_id=payment_intent_id,
+            extra_data={"attempt_key": idempotency_key},
         )
         db.add(contribution)
         await db.flush()
-
-        if not idempotency_key:
-            idempotency_key = f"child_contrib_{contribution.id}"
-
-        try:
-            # Create Stripe Payment Intent
-            payment_result = await stripe_service.create_payment_intent(
-                amount=total_charge,
-                payment_method_id=payment_method_id,
-                metadata={
-                    "contribution_id": contribution.id,
-                    "child_wallet_id": child_wallet.id,
-                    "child_id": child_id,
-                    "contributor_name": contributor_name,
-                    "type": "child_contribution",
-                },
-                idempotency_key=idempotency_key,
-                confirm=True,
-            )
-
-            contribution.stripe_payment_intent_id = payment_result["payment_intent_id"]
-            contribution.stripe_charge_id = payment_result.get("charge_id")
-
-            if payment_result["status"] == "succeeded":
-                await self._complete_child_contribution(db, contribution, child_wallet)
-            elif payment_result.get("requires_action"):
-                contribution.status = "processing"
-                contribution.extra_data = {
-                    "requires_action": True,
-                    "client_secret": payment_result.get("client_secret"),
-                }
-            else:
-                contribution.status = "processing"
-
-            await db.flush()
-            return contribution
-
-        except Exception as e:
-            contribution.status = "failed"
-            contribution.failed_at = datetime.utcnow()
-            contribution.failure_reason = str(e)
-            await db.flush()
-            raise
+        return contribution, client_secret
 
     async def _complete_child_contribution(
         self,
@@ -1215,17 +1186,23 @@ class WalletService:
     ) -> ChildWalletContribution:
         """Complete contribution after 3D Secure (called by webhook)."""
         result = await db.execute(
-            select(ChildWalletContribution).where(
-                ChildWalletContribution.id == contribution_id
-            )
+            select(ChildWalletContribution)
+            .where(ChildWalletContribution.id == contribution_id)
+            .with_for_update()
         )
         contribution = result.scalar_one_or_none()
 
         if not contribution:
             raise ValueError(f"Contribution not found: {contribution_id}")
 
-        if contribution.status == "completed":
+        # Credit at most once per contribution, whatever events arrive.
+        if contribution.status == "completed" or contribution.wallet_transaction_id:
             return contribution
+
+        if contribution.stripe_payment_intent_id != payment_intent_id:
+            raise ValueError(
+                f"PaymentIntent {payment_intent_id} does not belong to contribution {contribution_id}"
+            )
 
         # Get wallet
         wallet = await self.get_wallet_by_id(db, contribution.child_wallet_id)
@@ -1236,6 +1213,12 @@ class WalletService:
         pi = await stripe_service.get_payment_intent(payment_intent_id)
 
         if pi["status"] == "succeeded":
+            received = pi.get("amount_received") or Decimal(0)
+            if received < contribution.amount:
+                raise ValueError(
+                    f"PaymentIntent {payment_intent_id} received {received}, "
+                    f"expected {contribution.amount}"
+                )
             contribution.stripe_charge_id = pi.get("charge_id")
             await self._complete_child_contribution(db, contribution, wallet)
         elif pi["status"] in ["canceled", "requires_payment_method"]:

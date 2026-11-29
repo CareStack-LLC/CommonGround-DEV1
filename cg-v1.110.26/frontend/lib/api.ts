@@ -3181,25 +3181,37 @@ export interface ObligationPaymentResponse {
   message?: string;
 }
 
+/**
+ * A parent starts a card gift to their child's wallet. The server returns a
+ * PaymentIntent client_secret; the browser confirms it with Stripe Elements.
+ * The wallet is credited by the Stripe webhook, not by this request.
+ */
 export interface ChildContributionRequest {
   amount: number;
-  payment_method_id: string;
-  contributor_name: string;
-  contributor_email: string;
   purpose?: string;
   message?: string;
-  contributor_circle_contact_id?: string;
+  /** One key per payment attempt: retries and double clicks reuse the same PaymentIntent. */
+  idempotency_key: string;
 }
 
 export interface ChildContributionResponse {
-  contribution_id: string;
+  id: string;
+  child_wallet_id: string;
+  child_id: string;
+  contributor_name: string;
+  contributor_email: string;
   amount: string;
-  child_name: string;
+  fee_amount: string;
+  net_amount: string;
+  purpose?: string | null;
+  message?: string | null;
+  /** "pending" until the payment_intent.succeeded webhook credits it. */
   status: string;
-  payment_intent_id: string;
+  stripe_payment_intent_id: string;
   client_secret: string | null;
   requires_action: boolean;
-  message: string;
+  created_at: string;
+  completed_at?: string | null;
 }
 
 export interface OnboardingResponse {

@@ -214,6 +214,7 @@ class StripeService:
         idempotency_key: Optional[str] = None,
         capture_method: str = "automatic",
         confirm: bool = True,
+        receipt_email: Optional[str] = None,
     ) -> Dict[str, Any]:
         """
         Create a Payment Intent for deposits or direct payments.
@@ -245,6 +246,9 @@ class StripeService:
         if customer_id:
             params["customer"] = customer_id
 
+        if receipt_email:
+            params["receipt_email"] = receipt_email
+
         if confirm and payment_method_id:
             params["confirm"] = True
             params["return_url"] = f"{settings.FRONTEND_URL}/payments?payment=complete"
@@ -264,6 +268,7 @@ class StripeService:
             "amount_received": Decimal(payment_intent.amount_received) / 100 if payment_intent.amount_received else Decimal(0),
             "charge_id": payment_intent.latest_charge,
             "requires_action": payment_intent.status == "requires_action",
+            "metadata": dict(payment_intent.metadata or {}),
         }
 
     async def confirm_payment_intent(

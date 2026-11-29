@@ -819,93 +819,83 @@ async def get_my_child_wallet_summary(
 async def contribute_to_child(
     child_id: str,
     data: ChildContributionCreate,
-    db: AsyncSession = Depends(get_db)
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
 ) -> ChildContributionResponse:
     """
-    Guest contribution to child wallet.
+    Start a parent's card contribution to their child's wallet.
 
-    Circle members can send money to children without creating an account.
-    This is a public endpoint (no auth required) - uses Stripe for payment.
+    Creates a PaymentIntent and returns its ``client_secret``; the browser
+    confirms it with Stripe Elements. The contribution stays ``pending`` and
+    the wallet is credited only when the ``payment_intent.succeeded`` webhook
+    arrives. The same ``idempotency_key`` (one per client attempt) returns the
+    same PaymentIntent, so retries and double clicks never charge twice.
+
+    Only a parent on the child's family file may contribute (404 otherwise).
     """
-    wallet = await wallet_service.get_child_wallet(db, child_id)
+    child = await _require_child_parent(db, child_id, current_user)
 
+    wallet = await wallet_service.get_child_wallet(db, child_id)
     if not wallet:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Child wallet not found")
-
     if not wallet.is_active:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Child wallet is not active")
 
     try:
-        contribution = await wallet_service.create_child_contribution(
+        contribution, client_secret = await wallet_service.create_child_contribution(
             db=db,
             child_wallet=wallet,
             child_id=child_id,
-            family_file_id=wallet.family_file_id,
-            contributor_name=data.contributor_name,
-            contributor_email=data.contributor_email,
+            family_file_id=wallet.family_file_id or child.family_file_id,
+            contributor=current_user,
             amount=data.amount,
-            payment_method_id=data.payment_method_id,
+            idempotency_key=data.idempotency_key,
             purpose=data.purpose,
             message=data.message,
-            contributor_circle_contact_id=data.contributor_circle_contact_id,
-            idempotency_key=data.idempotency_key,
         )
         await db.commit()
-
-        requires_action = contribution.extra_data.get("requires_action", False) if contribution.extra_data else False
-        client_secret = contribution.extra_data.get("client_secret") if contribution.extra_data else None
-
-        # After the DB commit, notify both parents if this contribution was
-        # attributed to a circle contact. Wrapped in try/except so notification
-        # failures never break the contribution (same pattern as family_messaging).
-        if data.contributor_circle_contact_id:
-            try:
-                await _notify_parents_of_circle_contribution(
-                    db=db,
-                    contribution=contribution,
-                )
-            except Exception as notify_exc:  # pragma: no cover — best-effort
-                logger.warning(
-                    "circle-contribution notification failed for contribution=%s: %s",
-                    contribution.id,
-                    notify_exc,
-                )
-
-        return ChildContributionResponse(
-            id=contribution.id,
-            child_wallet_id=contribution.child_wallet_id,
-            child_id=contribution.child_id,
-            contributor_name=contribution.contributor_name,
-            contributor_email=contribution.contributor_email,
-            amount=contribution.amount,
-            fee_amount=contribution.fee_amount,
-            net_amount=contribution.net_amount,
-            purpose=contribution.purpose,
-            message=contribution.message,
-            status=contribution.status,
-            stripe_payment_intent_id=contribution.stripe_payment_intent_id,
-            client_secret=client_secret,
-            requires_action=requires_action,
-            created_at=contribution.created_at,
-            completed_at=contribution.completed_at,
-        )
-    except HTTPException:
-        # Preserve intentional HTTPExceptions (e.g. 403 from unverified circle
-        # contact) — don't collapse them into a generic 400.
-        await db.rollback()
-        raise
     except ValueError as e:
         await db.rollback()
         logger.error(f"Contribution validation failed: {e}")
         capture_error(e)
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="An error occurred while processing your request.")
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="We couldn't start this gift. Check the amount and try again.",
+        )
+    except stripe.error.StripeError as e:
+        await db.rollback()
+        logger.error(f"Contribution PaymentIntent failed: {e}")
+        capture_error(e)
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail="We couldn't reach the payment provider. You weren't charged. Try again in a moment.",
+        )
     except Exception as e:
         await db.rollback()
         logger.exception(f"Contribution failed: {e}")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="Contribution failed."
+            detail="Contribution failed.",
         )
+
+    return ChildContributionResponse(
+        id=contribution.id,
+        child_wallet_id=contribution.child_wallet_id,
+        child_id=contribution.child_id,
+        contributor_name=contribution.contributor_name,
+        contributor_email=contribution.contributor_email,
+        amount=contribution.amount,
+        fee_amount=contribution.fee_amount,
+        net_amount=contribution.net_amount,
+        purpose=contribution.purpose,
+        message=contribution.message,
+        status=contribution.status,
+        stripe_payment_intent_id=contribution.stripe_payment_intent_id,
+        client_secret=client_secret,
+        requires_action=contribution.status == "pending",
+        created_at=contribution.created_at,
+        completed_at=contribution.completed_at,
+    )
 
 
 @router.get("/child/{child_id}/contributions")
