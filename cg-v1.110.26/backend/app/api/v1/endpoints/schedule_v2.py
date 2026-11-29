@@ -673,16 +673,47 @@ async def custody_days(
     family_file_id: str,
     start: date = Query(...),
     end: date = Query(...),
+    child_id: Optional[str] = Query(None),
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ) -> CustodyDaysResponse:
-    """Who has the children each night: planned (schedule) and actual (handoffs)."""
+    """Who has the children each night: planned (schedule) and actual (handoffs).
+
+    The schedule and handoffs are family-wide. With `child_id`, days a parent
+    recorded by hand for that child (manual overrides) replace the actual.
+    """
+    from app.models.child import Child
+    from app.models.custody_day_record import CustodyDayRecord, DeterminationMethod
     from app.services.schedule_engine import tracker
 
     if end <= start or (end - start).days > MAX_PREVIEW_DAYS:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid date range")
     fam = await _family_for_parent(db, family_file_id, current_user)
     views = await tracker.compute_days(db, fam, start, end)
+    if child_id:
+        child = (
+            await db.execute(select(Child).where(Child.id == child_id, Child.family_file_id == fam.id))
+        ).scalar_one_or_none()
+        if child is None:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Not found")
+        manual = {
+            r.record_date: r.custodial_parent_id
+            for r in (
+                await db.execute(
+                    select(CustodyDayRecord).where(
+                        CustodyDayRecord.family_file_id == fam.id,
+                        CustodyDayRecord.child_id == child_id,
+                        CustodyDayRecord.record_date >= start,
+                        CustodyDayRecord.record_date < end,
+                        CustodyDayRecord.determination_method == DeterminationMethod.MANUAL_OVERRIDE.value,
+                    )
+                )
+            ).scalars().all()
+        }
+        for v in views:
+            if v.day in manual and v.day <= date.today():
+                v.actual_parent_id = manual[v.day]
+                v.method = DeterminationMethod.MANUAL_OVERRIDE.value
     summary = tracker.summarize(views, fam.parent_a_id, fam.parent_b_id, until=date.today())
     return CustodyDaysResponse(
         timezone=await schedule_sync.resolve_family_timezone(db, fam),
@@ -924,39 +955,67 @@ from fastapi import Request  # noqa: E402
 from fastapi.responses import Response  # noqa: E402
 
 
-def _feed_sig(user_id: str, family_file_id: str) -> str:
+def _feed_sig(user_id: str, family_file_id: str, generation: int = 0) -> str:
     import hashlib
     import hmac
 
     from app.core.config import settings
 
-    msg = f"ics-feed|{user_id}|{family_file_id}".encode()
-    return hmac.new(settings.SECRET_KEY.encode(), msg, hashlib.sha256).hexdigest()[:32]
+    # Generation 0 signs exactly like the original links, so they keep working
+    # until the parent resets their link for the first time.
+    msg = f"ics-feed|{user_id}|{family_file_id}"
+    if generation:
+        msg += f"|{generation}"
+    return hmac.new(settings.SECRET_KEY.encode(), msg.encode(), hashlib.sha256).hexdigest()[:32]
 
 
-def make_feed_token(user_id: str, family_file_id: str) -> str:
+def make_feed_token(user_id: str, family_file_id: str, generation: int = 0) -> str:
     import base64
 
     ids = base64.urlsafe_b64encode(f"{user_id}:{family_file_id}".encode()).decode().rstrip("=")
-    return f"{ids}.{_feed_sig(user_id, family_file_id)}"
+    return f"{ids}.{_feed_sig(user_id, family_file_id, generation)}"
 
 
-def _parse_feed_token(token: str):
+def _split_feed_token(token: str):
+    """(user_id, family_file_id, sig) from a token, or None. Not yet verified."""
     import base64
-    import hmac
 
     try:
         ids, sig = token.rsplit(".", 1)
         user_id, family_file_id = base64.urlsafe_b64decode(ids + "=" * (-len(ids) % 4)).decode().split(":", 1)
     except Exception:
         return None
-    if not hmac.compare_digest(sig, _feed_sig(user_id, family_file_id)):
+    return user_id, family_file_id, sig
+
+
+async def _feed_key(db: AsyncSession, user_id: str, family_file_id: str):
+    from app.models.calendar_feed_key import CalendarFeedKey
+
+    return (
+        await db.execute(
+            select(CalendarFeedKey).where(
+                CalendarFeedKey.user_id == user_id, CalendarFeedKey.family_file_id == family_file_id
+            )
+        )
+    ).scalar_one_or_none()
+
+
+async def _verify_feed_token(db: AsyncSession, token: str):
+    import hmac
+
+    parts = _split_feed_token(token)
+    if not parts:
+        return None
+    user_id, family_file_id, sig = parts
+    key = await _feed_key(db, user_id, family_file_id)
+    generation = key.generation if key else 0
+    if not hmac.compare_digest(sig, _feed_sig(user_id, family_file_id, generation)):
         return None
     return user_id, family_file_id
 
 
 def _ics_escape(text: str) -> str:
-    return (text or "").replace("\\", "\\\\").replace(";", "\;").replace(",", "\\,").replace("\n", "\\n")
+    return (text or "").replace("\\", "\\\\").replace(";", "\\;").replace(",", "\\,").replace("\n", "\\n")
 
 
 def _ics_dt(dt: datetime) -> str:
@@ -965,6 +1024,16 @@ def _ics_dt(dt: datetime) -> str:
 
 class FeedOut(BaseModel):
     url: str
+    rotated_at: Optional[datetime] = None  # naive UTC; when the link was last reset
+
+
+def _feed_out(request: Request, user_id: str, family_file_id: str, key) -> FeedOut:
+    token = make_feed_token(user_id, family_file_id, key.generation if key else 0)
+    base = str(request.base_url).rstrip("/")
+    return FeedOut(
+        url=f"{base}/api/v1/schedule-v2/ics/{token}.ics",
+        rotated_at=key.rotated_at if key else None,
+    )
 
 
 @router.get("/family-files/{family_file_id}/calendar-feed", response_model=FeedOut)
@@ -976,9 +1045,32 @@ async def calendar_feed_url(
 ) -> FeedOut:
     """Your private subscribe-by-URL link for this family's schedule."""
     await _family_for_parent(db, family_file_id, current_user)
-    token = make_feed_token(current_user.id, family_file_id)
-    base = str(request.base_url).rstrip("/")
-    return FeedOut(url=f"{base}/api/v1/schedule-v2/ics/{token}.ics")
+    key = await _feed_key(db, current_user.id, family_file_id)
+    return _feed_out(request, current_user.id, family_file_id, key)
+
+
+@router.post("/family-files/{family_file_id}/calendar-feed/rotate", response_model=FeedOut)
+async def rotate_calendar_feed(
+    family_file_id: str,
+    request: Request,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> FeedOut:
+    """Reset your private link: the old URL stops working, a new one is returned.
+
+    Only affects the caller's own link; the other parent's link is unchanged.
+    """
+    from app.models.calendar_feed_key import CalendarFeedKey
+
+    await _family_for_parent(db, family_file_id, current_user)
+    key = await _feed_key(db, current_user.id, family_file_id)
+    if key is None:
+        key = CalendarFeedKey(user_id=current_user.id, family_file_id=family_file_id, generation=0)
+        db.add(key)
+    key.generation = (key.generation or 0) + 1
+    key.rotated_at = datetime.utcnow()
+    await db.commit()
+    return _feed_out(request, current_user.id, family_file_id, key)
 
 
 @router.get("/ics/{token}.ics")
@@ -991,7 +1083,7 @@ async def calendar_feed(token: str, db: AsyncSession = Depends(get_db)) -> Respo
     """
     from app.models.custody_exchange import CustodyExchange, CustodyExchangeInstance
 
-    parsed = _parse_feed_token(token)
+    parsed = await _verify_feed_token(db, token)
     if not parsed:
         raise HTTPException(status_code=404, detail="Not found")
     user_id, family_file_id = parsed
