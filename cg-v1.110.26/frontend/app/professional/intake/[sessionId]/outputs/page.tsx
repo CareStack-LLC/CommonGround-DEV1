@@ -1,11 +1,10 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import {
   ArrowLeft,
-  Bot,
   Sparkles,
   FileCheck,
   Download,
@@ -15,23 +14,20 @@ import {
   Users,
   Calendar,
   MapPin,
-  DollarSign,
   Clock,
   FileText,
   Clipboard,
   Copy,
-  ChevronRight,
   Printer,
   Mail,
   Phone,
+  Loader2,
 } from "lucide-react";
 import { Card, CardHeader, CardTitle, CardContent, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { ScrollArea } from "@/components/ui/scroll-area";
-import { Separator } from "@/components/ui/separator";
 import {
   Accordion,
   AccordionContent,
@@ -40,6 +36,7 @@ import {
 } from "@/components/ui/accordion";
 import { useProfessionalAuth } from "../../../layout";
 import { useToast } from "@/hooks/use-toast";
+import { ConvertToCaseModal } from "@/components/professional/intake/convert-to-case-modal";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
@@ -88,8 +85,9 @@ interface IntakeSummary {
 
 interface ExtractedData {
   parties: {
-    petitioner?: any;
-    respondent?: any;
+    // Free-form party details from ARIA's extraction; shown as raw JSON.
+    petitioner?: unknown;
+    respondent?: unknown;
   };
   children: Array<{
     name: string;
@@ -121,9 +119,52 @@ interface ExtractedData {
   communication_preferences: string[];
 }
 
+interface OutputsBundle {
+  session: IntakeSession | null;
+  summary: IntakeSummary | null;
+  extractedData: ExtractedData | null;
+  outputsLoaded: boolean;
+}
+
+/** Fetches the session and ARIA outputs. Never sets state. */
+async function requestOutputs(token: string, sessionId: string): Promise<OutputsBundle> {
+  const bundle: OutputsBundle = { session: null, summary: null, extractedData: null, outputsLoaded: false };
+  const headers = { Authorization: `Bearer ${token}` };
+  try {
+    const sessionResponse = await fetch(
+      `${API_BASE}/api/v1/professional/intake/sessions/${sessionId}`,
+      { headers }
+    );
+    if (sessionResponse.ok) {
+      bundle.session = await sessionResponse.json();
+    }
+
+    const outputsResponse = await fetch(
+      `${API_BASE}/api/v1/professional/intake/sessions/${sessionId}/outputs`,
+      { headers }
+    );
+    if (outputsResponse.ok) {
+      const outputsData = await outputsResponse.json();
+      bundle.summary = outputsData.summary || null;
+      bundle.extractedData = outputsData.extracted_data || null;
+      bundle.outputsLoaded = true;
+    }
+  } catch (error) {
+    console.error("Error fetching outputs:", error);
+  }
+  return bundle;
+}
+
+const URGENCY_LABELS: Record<string, string> = {
+  low: "Low",
+  medium: "Medium",
+  high: "High",
+  urgent: "Urgent",
+};
+
 export default function IntakeOutputsPage() {
   const params = useParams();
-  const { token } = useProfessionalAuth();
+  const { token, activeFirm } = useProfessionalAuth();
   const { toast } = useToast();
   const sessionId = params.sessionId as string;
 
@@ -132,47 +173,29 @@ export default function IntakeOutputsPage() {
   const [extractedData, setExtractedData] = useState<ExtractedData | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [activeTab, setActiveTab] = useState("summary");
+  const [isRefreshing, setIsRefreshing] = useState(false);
+  const [showConvertModal, setShowConvertModal] = useState(false);
+
+  // State is only set in the promise callback, so this can run from an effect.
+  const fetchData = useCallback(() => {
+    if (!token || !sessionId) return Promise.resolve();
+    return requestOutputs(token, sessionId).then((bundle) => {
+      if (bundle.session) setSession(bundle.session);
+      if (bundle.outputsLoaded) {
+        setSummary(bundle.summary);
+        setExtractedData(bundle.extractedData);
+      }
+      setIsLoading(false);
+    });
+  }, [token, sessionId]);
 
   useEffect(() => {
     fetchData();
-  }, [sessionId, token]);
+  }, [fetchData]);
 
-  const fetchData = async () => {
-    if (!token || !sessionId) return;
-
-    setIsLoading(true);
-    try {
-      // Fetch session details
-      const sessionResponse = await fetch(
-        `${API_BASE}/api/v1/professional/intake/sessions/${sessionId}`,
-        {
-          headers: { Authorization: `Bearer ${token}` },
-        }
-      );
-
-      if (sessionResponse.ok) {
-        const data = await sessionResponse.json();
-        setSession(data);
-      }
-
-      // Fetch outputs
-      const outputsResponse = await fetch(
-        `${API_BASE}/api/v1/professional/intake/sessions/${sessionId}/outputs`,
-        {
-          headers: { Authorization: `Bearer ${token}` },
-        }
-      );
-
-      if (outputsResponse.ok) {
-        const outputsData = await outputsResponse.json();
-        setSummary(outputsData.summary || null);
-        setExtractedData(outputsData.extracted_data || null);
-      }
-    } catch (error) {
-      console.error("Error fetching outputs:", error);
-    } finally {
-      setIsLoading(false);
-    }
+  const refreshOutputs = () => {
+    setIsRefreshing(true);
+    fetchData().then(() => setIsRefreshing(false));
   };
 
   const exportAsJson = () => {
@@ -189,28 +212,31 @@ export default function IntakeOutputsPage() {
   const copyToClipboard = (text: string) => {
     navigator.clipboard.writeText(text);
     toast({
-      title: "Copied",
-      description: "Content copied to clipboard",
+      title: "Case overview copied",
+      description: "The case overview is on your clipboard.",
     });
   };
 
   const getUrgencyColor = (level: string) => {
     switch (level) {
       case "urgent":
-        return "bg-red-100 text-red-800";
+        return "bg-cg-error-subtle text-cg-error-deep";
       case "high":
-        return "bg-cg-amber-subtle text-[#8F5E14]";
+        return "bg-cg-amber-subtle text-cg-amber-deep";
       case "medium":
-        return "bg-cg-amber-subtle text-[#8F5E14]";
+        return "bg-cg-amber-subtle text-cg-amber-deep";
       default:
-        return "bg-cg-sage-subtle text-[#236E59]";
+        return "bg-cg-sage-subtle text-cg-sage-dark";
     }
   };
 
+  const refreshLabel = isRefreshing ? "Refreshing outputs…" : "Refresh outputs";
+
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center min-h-[50vh]">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-cg-sage-dark" />
+      <div className="flex flex-col items-center justify-center gap-3 min-h-[50vh]" role="status">
+        <Loader2 className="h-8 w-8 animate-spin text-cg-sage-dark" />
+        <p className="text-sm text-muted-foreground">Loading ARIA outputs…</p>
       </div>
     );
   }
@@ -220,24 +246,24 @@ export default function IntakeOutputsPage() {
       <div className="space-y-6">
         <Link
           href={`/professional/intake/${sessionId}`}
-          className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
+          className="inline-flex items-center gap-2 min-h-11 text-sm text-muted-foreground hover:text-foreground"
         >
           <ArrowLeft className="h-4 w-4" />
-          Back to Session
+          Back to session
         </Link>
 
         <Card>
           <CardContent className="py-12 text-center">
             <Sparkles className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
-            <h3 className="text-lg font-medium text-foreground mb-2">Outputs Not Available</h3>
+            <h1 className="text-lg font-medium text-foreground mb-2">No ARIA outputs yet</h1>
             <p className="text-muted-foreground mb-4">
               {session?.status === "completed"
-                ? "The AI is still processing this intake. Check back shortly."
-                : "Outputs will be available once the intake is completed."}
+                ? "ARIA is still processing this intake. Refresh the outputs in a few minutes."
+                : "The summary and extracted data appear here once the client completes the intake."}
             </p>
-            <Button variant="outline" onClick={fetchData}>
-              <RefreshCw className="h-4 w-4 mr-2" />
-              Refresh
+            <Button variant="outline" onClick={refreshOutputs} disabled={isRefreshing}>
+              <RefreshCw className={`h-4 w-4 mr-2 ${isRefreshing ? "animate-spin" : ""}`} />
+              {refreshLabel}
             </Button>
           </CardContent>
         </Card>
@@ -250,54 +276,56 @@ export default function IntakeOutputsPage() {
       {/* Back Link */}
       <Link
         href={`/professional/intake/${sessionId}`}
-        className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
+        className="inline-flex items-center gap-2 min-h-11 text-sm text-muted-foreground hover:text-foreground print:hidden"
       >
         <ArrowLeft className="h-4 w-4" />
-        Back to Session
+        Back to session
       </Link>
 
       {/* Header */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div className="flex items-center gap-4">
-          <div className="p-3 bg-cg-slate-subtle text-cg-slate rounded-xl">
-            <Sparkles className="h-8 w-8" />
-          </div>
+          <Sparkles className="h-8 w-8 text-cg-slate shrink-0" />
           <div>
-            <h1 className="text-2xl font-bold text-foreground">AI-Generated Outputs</h1>
+            <h1 className="font-serif text-2xl font-bold text-foreground">ARIA outputs</h1>
             <p className="text-muted-foreground mt-1">
-              Summary and extracted data from {session?.client_name}'s intake
+              Summary and extracted data from the intake for {session?.client_name}.
             </p>
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
-          <Button variant="outline" size="sm" onClick={fetchData}>
-            <RefreshCw className="h-4 w-4 mr-2" />
-            Refresh
+        <div className="flex items-center gap-2 print:hidden">
+          <Button variant="outline" size="sm" onClick={refreshOutputs} disabled={isRefreshing}>
+            <RefreshCw className={`h-4 w-4 mr-2 ${isRefreshing ? "animate-spin" : ""}`} />
+            {refreshLabel}
           </Button>
           <Button variant="outline" size="sm" onClick={exportAsJson}>
             <Download className="h-4 w-4 mr-2" />
-            Export JSON
+            Export as JSON
           </Button>
         </div>
       </div>
 
       {/* Confidence Score */}
       {summary && (
-        <Card className="bg-gradient-to-r from-cg-slate-tint to-cg-slate-tint border-cg-slate-tint">
+        <Card className="bg-cg-slate-tint border-cg-slate-tint">
           <CardContent className="pt-4">
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-3">
-                <Sparkles className="h-5 w-5 text-[#3D8DB0]" />
+                <Sparkles className="h-5 w-5 text-cg-slate" />
                 <div>
-                  <p className="font-medium">AI Confidence Score</p>
+                  <p id="outputs-confidence-label" className="font-medium">ARIA confidence score</p>
                   <p className="text-sm text-muted-foreground">
-                    Based on completeness and clarity of responses
+                    Based on how complete and clear the responses are.
                   </p>
                 </div>
               </div>
               <div className="flex items-center gap-3">
-                <Progress value={summary.confidence_score * 100} className="w-32 h-2" />
+                <Progress
+                  value={summary.confidence_score * 100}
+                  aria-labelledby="outputs-confidence-label"
+                  className="w-32 h-2"
+                />
                 <span className="text-lg font-bold text-cg-slate">
                   {Math.round(summary.confidence_score * 100)}%
                 </span>
@@ -312,15 +340,15 @@ export default function IntakeOutputsPage() {
         <TabsList>
           <TabsTrigger value="summary">
             <Sparkles className="h-4 w-4 mr-2" />
-            AI Summary
+            ARIA summary
           </TabsTrigger>
           <TabsTrigger value="extracted">
             <FileCheck className="h-4 w-4 mr-2" />
-            Extracted Data
+            Extracted data
           </TabsTrigger>
           <TabsTrigger value="actions">
             <Clipboard className="h-4 w-4 mr-2" />
-            Next Steps
+            Next steps
           </TabsTrigger>
         </TabsList>
 
@@ -333,24 +361,27 @@ export default function IntakeOutputsPage() {
                 <CardHeader className="pb-2">
                   <CardTitle className="text-base flex items-center gap-2">
                     <Users className="h-4 w-4" />
-                    Client Information
+                    Client information
                   </CardTitle>
                 </CardHeader>
                 <CardContent>
                   <div className="grid md:grid-cols-2 gap-4">
                     <div className="flex items-center gap-2">
                       <Mail className="h-4 w-4 text-muted-foreground" />
+                      <span className="sr-only">Email:</span>
                       <span>{summary.client_info.email}</span>
                     </div>
                     {summary.client_info.phone && (
                       <div className="flex items-center gap-2">
                         <Phone className="h-4 w-4 text-muted-foreground" />
+                        <span className="sr-only">Phone:</span>
                         <span>{summary.client_info.phone}</span>
                       </div>
                     )}
                     {summary.client_info.address && (
                       <div className="flex items-center gap-2 md:col-span-2">
                         <MapPin className="h-4 w-4 text-muted-foreground" />
+                        <span className="sr-only">Address:</span>
                         <span>{summary.client_info.address}</span>
                       </div>
                     )}
@@ -364,15 +395,15 @@ export default function IntakeOutputsPage() {
                   <CardContent className="pt-4">
                     <div className="flex items-center justify-between">
                       <div>
-                        <p className="text-sm text-muted-foreground">Urgency Level</p>
+                        <p className="text-sm text-muted-foreground">Urgency level</p>
                         <Badge className={`mt-1 ${getUrgencyColor(summary.urgency_level)}`}>
-                          {summary.urgency_level.toUpperCase()}
+                          {URGENCY_LABELS[summary.urgency_level] ?? summary.urgency_level}
                         </Badge>
                       </div>
                       <AlertCircle
                         className={`h-8 w-8 ${
                           summary.urgency_level === "urgent" || summary.urgency_level === "high"
-                            ? "text-red-500"
+                            ? "text-cg-amber-dark"
                             : "text-muted-foreground"
                         }`}
                       />
@@ -396,10 +427,11 @@ export default function IntakeOutputsPage() {
               <Card>
                 <CardHeader className="pb-2">
                   <div className="flex items-center justify-between">
-                    <CardTitle className="text-base">Case Overview</CardTitle>
-                    <Button aria-label="Copy"
+                    <CardTitle className="text-base">Case overview</CardTitle>
+                    <Button aria-label="Copy case overview"
                       variant="ghost"
-                      size="sm"
+                      size="icon"
+                      className="print:hidden"
                       onClick={() => copyToClipboard(summary.case_overview)}
                     >
                       <Copy className="h-4 w-4" />
@@ -414,7 +446,7 @@ export default function IntakeOutputsPage() {
               {/* Current Situation */}
               <Card>
                 <CardHeader className="pb-2">
-                  <CardTitle className="text-base">Current Situation</CardTitle>
+                  <CardTitle className="text-base">Current situation</CardTitle>
                 </CardHeader>
                 <CardContent>
                   <p className="text-sm">{summary.current_situation}</p>
@@ -431,9 +463,9 @@ export default function IntakeOutputsPage() {
                     </CardTitle>
                   </CardHeader>
                   <CardContent>
-                    <div className="space-y-3">
+                    <ul className="space-y-3">
                       {summary.children.map((child, index) => (
-                        <div
+                        <li
                           key={index}
                           className="p-3 bg-muted/50 rounded-lg flex items-center justify-between"
                         >
@@ -443,7 +475,7 @@ export default function IntakeOutputsPage() {
                               <span>Age {child.age}</span>
                               {child.school && (
                                 <>
-                                  <span>|</span>
+                                  <span aria-hidden="true">|</span>
                                   <span>{child.school}</span>
                                 </>
                               )}
@@ -451,12 +483,12 @@ export default function IntakeOutputsPage() {
                           </div>
                           {child.special_needs && (
                             <Badge variant="outline" className="bg-cg-amber-subtle text-cg-amber-deep">
-                              Special Needs
+                              Special needs noted
                             </Badge>
                           )}
-                        </div>
+                        </li>
                       ))}
-                    </div>
+                    </ul>
                   </CardContent>
                 </Card>
               )}
@@ -465,7 +497,7 @@ export default function IntakeOutputsPage() {
               <div className="grid md:grid-cols-2 gap-4">
                 <Card>
                   <CardHeader className="pb-2">
-                    <CardTitle className="text-base text-cg-sage-dark">Client Goals</CardTitle>
+                    <CardTitle className="text-base text-cg-sage-dark">Client goals</CardTitle>
                   </CardHeader>
                   <CardContent>
                     <ul className="space-y-2">
@@ -481,13 +513,13 @@ export default function IntakeOutputsPage() {
 
                 <Card>
                   <CardHeader className="pb-2">
-                    <CardTitle className="text-base text-cg-amber-dark">Key Concerns</CardTitle>
+                    <CardTitle className="text-base text-cg-amber-dark">Concerns raised</CardTitle>
                   </CardHeader>
                   <CardContent>
                     <ul className="space-y-2">
                       {summary.concerns.map((concern, index) => (
                         <li key={index} className="flex items-start gap-2 text-sm">
-                          <AlertCircle className="h-4 w-4 text-cg-amber mt-0.5 shrink-0" />
+                          <AlertCircle className="h-4 w-4 text-cg-amber-dark mt-0.5 shrink-0" />
                           {concern}
                         </li>
                       ))}
@@ -500,7 +532,7 @@ export default function IntakeOutputsPage() {
               {summary.other_party_info && (
                 <Card>
                   <CardHeader className="pb-2">
-                    <CardTitle className="text-base">Other Party Information</CardTitle>
+                    <CardTitle className="text-base">Other party information</CardTitle>
                   </CardHeader>
                   <CardContent>
                     <div className="space-y-2 text-sm">
@@ -535,12 +567,12 @@ export default function IntakeOutputsPage() {
               {summary.legal_issues && summary.legal_issues.length > 0 && (
                 <Card>
                   <CardHeader className="pb-2">
-                    <CardTitle className="text-base text-blue-600">Identified Legal Issues</CardTitle>
+                    <CardTitle className="text-base text-cg-slate-dark">Legal issues identified</CardTitle>
                   </CardHeader>
                   <CardContent>
                     <div className="flex flex-wrap gap-2">
                       {summary.legal_issues.map((issue, index) => (
-                        <Badge key={index} variant="outline" className="bg-blue-50">
+                        <Badge key={index} variant="outline" className="bg-cg-slate-subtle">
                           {issue}
                         </Badge>
                       ))}
@@ -559,9 +591,9 @@ export default function IntakeOutputsPage() {
               {/* Parties */}
               {extractedData.parties && (
                 <AccordionItem value="parties">
-                  <AccordionTrigger>Party Information</AccordionTrigger>
+                  <AccordionTrigger>Party information</AccordionTrigger>
                   <AccordionContent>
-                    <pre className="text-xs bg-muted p-3 rounded-lg overflow-auto">
+                    <pre className="text-sm font-mono bg-muted p-3 rounded-lg overflow-auto">
                       {JSON.stringify(extractedData.parties, null, 2)}
                     </pre>
                   </AccordionContent>
@@ -624,12 +656,12 @@ export default function IntakeOutputsPage() {
               {/* Custody Preferences */}
               {extractedData.custody_preferences && (
                 <AccordionItem value="custody">
-                  <AccordionTrigger>Custody Preferences</AccordionTrigger>
+                  <AccordionTrigger>Custody preferences</AccordionTrigger>
                   <AccordionContent>
                     <div className="grid md:grid-cols-2 gap-4 text-sm">
                       {extractedData.custody_preferences.legal_custody && (
                         <div className="p-3 bg-muted/50 rounded-lg">
-                          <p className="text-muted-foreground text-xs">Legal Custody</p>
+                          <p className="text-muted-foreground text-xs">Legal custody</p>
                           <p className="font-medium">
                             {extractedData.custody_preferences.legal_custody}
                           </p>
@@ -637,7 +669,7 @@ export default function IntakeOutputsPage() {
                       )}
                       {extractedData.custody_preferences.physical_custody && (
                         <div className="p-3 bg-muted/50 rounded-lg">
-                          <p className="text-muted-foreground text-xs">Physical Custody</p>
+                          <p className="text-muted-foreground text-xs">Physical custody</p>
                           <p className="font-medium">
                             {extractedData.custody_preferences.physical_custody}
                           </p>
@@ -645,7 +677,7 @@ export default function IntakeOutputsPage() {
                       )}
                       {extractedData.custody_preferences.schedule_preference && (
                         <div className="p-3 bg-muted/50 rounded-lg md:col-span-2">
-                          <p className="text-muted-foreground text-xs">Schedule Preference</p>
+                          <p className="text-muted-foreground text-xs">Schedule preference</p>
                           <p className="font-medium">
                             {extractedData.custody_preferences.schedule_preference}
                           </p>
@@ -653,7 +685,7 @@ export default function IntakeOutputsPage() {
                       )}
                       {extractedData.custody_preferences.exchange_location && (
                         <div className="p-3 bg-muted/50 rounded-lg md:col-span-2">
-                          <p className="text-muted-foreground text-xs">Exchange Location</p>
+                          <p className="text-muted-foreground text-xs">Handoff location</p>
                           <p className="font-medium">
                             {extractedData.custody_preferences.exchange_location}
                           </p>
@@ -667,7 +699,7 @@ export default function IntakeOutputsPage() {
               {/* Schedule Preferences */}
               {extractedData.schedule_preferences && (
                 <AccordionItem value="schedule">
-                  <AccordionTrigger>Schedule Preferences</AccordionTrigger>
+                  <AccordionTrigger>Schedule preferences</AccordionTrigger>
                   <AccordionContent>
                     <div className="grid md:grid-cols-2 gap-4 text-sm">
                       {Object.entries(extractedData.schedule_preferences).map(([key, value]) => (
@@ -686,9 +718,9 @@ export default function IntakeOutputsPage() {
               {/* Financial Info */}
               {extractedData.financial_info && (
                 <AccordionItem value="financial">
-                  <AccordionTrigger>Financial Information</AccordionTrigger>
+                  <AccordionTrigger>Financial information</AccordionTrigger>
                   <AccordionContent>
-                    <pre className="text-xs bg-muted p-3 rounded-lg overflow-auto">
+                    <pre className="text-sm font-mono bg-muted p-3 rounded-lg overflow-auto">
                       {JSON.stringify(extractedData.financial_info, null, 2)}
                     </pre>
                   </AccordionContent>
@@ -699,7 +731,7 @@ export default function IntakeOutputsPage() {
               {extractedData.special_considerations &&
                 extractedData.special_considerations.length > 0 && (
                   <AccordionItem value="special">
-                    <AccordionTrigger>Special Considerations</AccordionTrigger>
+                    <AccordionTrigger>Special considerations</AccordionTrigger>
                     <AccordionContent>
                       <ul className="space-y-2">
                         {extractedData.special_considerations.map((item, index) => (
@@ -707,7 +739,7 @@ export default function IntakeOutputsPage() {
                             key={index}
                             className="flex items-start gap-2 p-2 bg-cg-amber-subtle rounded-lg text-sm"
                           >
-                            <AlertCircle className="h-4 w-4 text-cg-amber mt-0.5" />
+                            <AlertCircle className="h-4 w-4 text-cg-amber-dark mt-0.5 shrink-0" />
                             {item}
                           </li>
                         ))}
@@ -725,27 +757,27 @@ export default function IntakeOutputsPage() {
             <>
               <Card>
                 <CardHeader>
-                  <CardTitle className="text-base text-cg-slate">
-                    Recommended Next Steps
+                  <CardTitle className="text-base text-cg-slate-dark">
+                    Recommended next steps
                   </CardTitle>
                   <CardDescription>
-                    AI-generated action items based on the intake
+                    Action items ARIA suggests based on the intake.
                   </CardDescription>
                 </CardHeader>
                 <CardContent>
-                  <div className="space-y-3">
+                  <ol className="space-y-3">
                     {summary.recommended_actions.map((action, index) => (
-                      <div
+                      <li
                         key={index}
                         className="flex items-start gap-3 p-3 bg-cg-slate-tint rounded-lg"
                       >
-                        <div className="flex items-center justify-center w-6 h-6 rounded-full bg-cg-slate-tint text-cg-slate-dark text-sm font-medium shrink-0">
+                        <span aria-hidden="true" className="flex items-center justify-center w-6 h-6 rounded-full bg-white text-cg-slate-dark text-sm font-medium shrink-0">
                           {index + 1}
-                        </div>
+                        </span>
                         <p className="text-sm">{action}</p>
-                      </div>
+                      </li>
                     ))}
-                  </div>
+                  </ol>
                 </CardContent>
               </Card>
 
@@ -755,7 +787,7 @@ export default function IntakeOutputsPage() {
                   <CardHeader>
                     <CardTitle className="text-base flex items-center gap-2">
                       <Calendar className="h-4 w-4" />
-                      Key Dates
+                      Key dates
                     </CardTitle>
                   </CardHeader>
                   <CardContent>
@@ -775,31 +807,44 @@ export default function IntakeOutputsPage() {
               )}
 
               {/* Quick Actions */}
-              <Card>
+              <Card className="print:hidden">
                 <CardHeader>
-                  <CardTitle className="text-base">Quick Actions</CardTitle>
+                  <CardTitle className="text-base">Quick actions</CardTitle>
                 </CardHeader>
                 <CardContent>
                   <div className="grid md:grid-cols-2 gap-3">
-                    <Button variant="outline" className="justify-start">
+                    <Button variant="outline" className="justify-start" onClick={() => setShowConvertModal(true)}>
                       <FileText className="h-4 w-4 mr-2" />
-                      Create Case from Intake
+                      Create case from intake
                     </Button>
                     <Button variant="outline" className="justify-start">
                       <Calendar className="h-4 w-4 mr-2" />
-                      Schedule Consultation
+                      Schedule consultation
                     </Button>
                     <Button variant="outline" className="justify-start">
                       <Mail className="h-4 w-4 mr-2" />
-                      Send Follow-up Email
+                      Send follow-up email
                     </Button>
-                    <Button variant="outline" className="justify-start">
+                    <Button variant="outline" className="justify-start" onClick={() => window.print()}>
                       <Printer className="h-4 w-4 mr-2" />
-                      Print Summary
+                      Print summary
                     </Button>
                   </div>
                 </CardContent>
               </Card>
+
+              <ConvertToCaseModal
+                open={showConvertModal}
+                onClose={() => setShowConvertModal(false)}
+                sessionId={sessionId}
+                clientName={session?.client_name || "Client"}
+                token={token}
+                firmId={activeFirm?.id}
+                onSuccess={() => {
+                  fetchData();
+                }}
+              />
+
             </>
           )}
         </TabsContent>

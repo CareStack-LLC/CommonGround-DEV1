@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import {
     CheckCircle2,
     FolderOpen,
@@ -11,7 +12,7 @@ import {
     Bot,
     FileText,
 } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import {
     Dialog,
     DialogContent,
@@ -28,7 +29,6 @@ import {
     SelectValue,
 } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
-import { Badge } from "@/components/ui/badge";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
@@ -41,6 +41,8 @@ interface ConvertToCaseModalProps {
     firmId?: string;
     onSuccess: (caseId: string) => void;
 }
+
+const GENERIC_ERROR = "We couldn't create the case. Check your connection and try again.";
 
 export function ConvertToCaseModal({
     open,
@@ -79,29 +81,34 @@ export function ConvertToCaseModal({
                 }
             );
             if (!res.ok) {
-                const err = await res.json().catch(() => ({ detail: "Conversion failed" }));
-                throw new Error(err.detail || "Conversion failed");
+                const err: { detail?: unknown } = await res.json().catch(() => ({}));
+                // FastAPI validation errors return an array in `detail`; only
+                // show plain-string details to the reader.
+                const detail = typeof err.detail === "string" ? err.detail : null;
+                throw new Error(
+                    detail
+                        ? `We couldn't create the case: ${detail}. Check the details and try again.`
+                        : GENERIC_ERROR
+                );
             }
             const data = await res.json();
             setCaseId(data.family_file_id || data.case_id);
             setSuccess(true);
             onSuccess(data.family_file_id || data.case_id);
-        } catch (e: any) {
-            setError(e.message);
+        } catch (e: unknown) {
+            setError(e instanceof Error && e.message ? e.message : GENERIC_ERROR);
         } finally {
             setLoading(false);
         }
     };
 
     return (
-        <Dialog open={open} onOpenChange={onClose}>
+        <Dialog open={open} onOpenChange={(next) => { if (!next) onClose(); }}>
             <DialogContent className="sm:max-w-lg">
                 <DialogHeader>
                     <DialogTitle className="flex items-center gap-2">
-                        <div className="p-2 bg-cg-sage-subtle text-cg-sage-dark rounded-lg">
-                            <FolderOpen className="h-5 w-5" />
-                        </div>
-                        Convert Intake to Case
+                        <FolderOpen className="h-5 w-5 text-cg-sage-dark" />
+                        Convert intake to case
                     </DialogTitle>
                     <DialogDescription>
                         Convert the completed intake for <strong>{clientName}</strong> into an active case file.
@@ -109,23 +116,19 @@ export function ConvertToCaseModal({
                 </DialogHeader>
 
                 {success ? (
-                    <div className="py-6 text-center">
-                        <div className="p-4 bg-cg-sage-subtle text-cg-sage-dark rounded-2xl w-fit mx-auto mb-4">
-                            <CheckCircle2 className="h-10 w-10" />
-                        </div>
-                        <h3 className="text-lg font-semibold text-slate-900 mb-1">Case Created!</h3>
-                        <p className="text-slate-500 mb-4">
-                            The intake has been successfully converted to a case file.
+                    <div className="py-6 text-center" role="status">
+                        <CheckCircle2 className="h-10 w-10 text-cg-sage-dark mx-auto mb-4" />
+                        <h3 className="text-lg font-semibold text-foreground mb-1">Case created</h3>
+                        <p className="text-muted-foreground mb-4">
+                            The intake for {clientName} is now a case file.
                         </p>
-                        <Button
-                            asChild
-                            className="bg-cg-sage-dark hover:bg-cg-sage-dark text-white gap-2"
+                        <Link
+                            href={`/professional/cases/${caseId}`}
+                            className={buttonVariants({ variant: "default" })}
                         >
-                            <a href={`/professional/cases/${caseId}`}>
-                                Open Case
-                                <ArrowRight className="h-4 w-4" />
-                            </a>
-                        </Button>
+                            Open case
+                            <ArrowRight className="h-4 w-4" />
+                        </Link>
                     </div>
                 ) : (
                     <>
@@ -138,49 +141,49 @@ export function ConvertToCaseModal({
                                 </div>
                             )}
 
-                            <div className="bg-slate-50 rounded-xl p-4 space-y-2 border border-slate-100">
-                                <div className="flex items-center gap-2 text-sm text-slate-600">
-                                    <FileText className="h-4 w-4" />
-                                    <span>Intake data, responses, and documents will be attached to the case.</span>
-                                </div>
-                                <div className="flex items-center gap-2 text-sm text-slate-600">
-                                    <Bot className="h-4 w-4" />
-                                    <span>ARIA controls will be enabled for the new case.</span>
-                                </div>
-                                <div className="flex items-center gap-2 text-sm text-slate-600">
-                                    <Users className="h-4 w-4" />
-                                    <span>You will be assigned as the case professional.</span>
-                                </div>
-                            </div>
+                            <ul className="bg-muted rounded-xl p-4 space-y-2 border border-border">
+                                <li className="flex items-center gap-2 text-sm text-muted-foreground">
+                                    <FileText className="h-4 w-4 shrink-0" />
+                                    <span>Intake data, responses and documents are attached to the case.</span>
+                                </li>
+                                <li className="flex items-center gap-2 text-sm text-muted-foreground">
+                                    <Bot className="h-4 w-4 shrink-0" />
+                                    <span>ARIA controls are turned on for the new case.</span>
+                                </li>
+                                <li className="flex items-center gap-2 text-sm text-muted-foreground">
+                                    <Users className="h-4 w-4 shrink-0" />
+                                    <span>You are assigned as the case professional.</span>
+                                </li>
+                            </ul>
 
-                            <div className="grid grid-cols-2 gap-4">
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                 <div className="space-y-1.5">
-                                    <Label>Your Role on Case</Label>
+                                    <Label htmlFor="convert-case-role">Your role on this case</Label>
                                     <Select value={assignmentRole} onValueChange={setAssignmentRole}>
-                                        <SelectTrigger aria-label="Your Role on Case">
+                                        <SelectTrigger id="convert-case-role">
                                             <SelectValue />
                                         </SelectTrigger>
                                         <SelectContent>
-                                            <SelectItem value="lead_attorney">Lead Attorney</SelectItem>
+                                            <SelectItem value="lead_attorney">Lead attorney</SelectItem>
                                             <SelectItem value="associate">Associate</SelectItem>
                                             <SelectItem value="paralegal">Paralegal</SelectItem>
                                             <SelectItem value="mediator">Mediator</SelectItem>
-                                            <SelectItem value="parenting_coordinator">Parenting Coordinator</SelectItem>
-                                            <SelectItem value="intake_coordinator">Intake Coordinator</SelectItem>
+                                            <SelectItem value="parenting_coordinator">Parenting coordinator</SelectItem>
+                                            <SelectItem value="intake_coordinator">Intake coordinator</SelectItem>
                                         </SelectContent>
                                     </Select>
                                 </div>
                                 <div className="space-y-1.5">
-                                    <Label>Representing</Label>
+                                    <Label htmlFor="convert-case-representing">Representing</Label>
                                     <Select value={representing} onValueChange={setRepresenting}>
-                                        <SelectTrigger aria-label="Representing">
+                                        <SelectTrigger id="convert-case-representing">
                                             <SelectValue />
                                         </SelectTrigger>
                                         <SelectContent>
                                             <SelectItem value="parent_a">Petitioner</SelectItem>
                                             <SelectItem value="parent_b">Respondent</SelectItem>
-                                            <SelectItem value="both">Both Parties</SelectItem>
-                                            <SelectItem value="court">Court / Neutral</SelectItem>
+                                            <SelectItem value="both">Both parties</SelectItem>
+                                            <SelectItem value="court">Court / neutral</SelectItem>
                                         </SelectContent>
                                     </Select>
                                 </div>
@@ -191,20 +194,16 @@ export function ConvertToCaseModal({
                             <Button variant="outline" onClick={onClose} disabled={loading}>
                                 Cancel
                             </Button>
-                            <Button
-                                onClick={handleConvert}
-                                disabled={loading}
-                                className="bg-cg-sage-dark hover:bg-cg-sage-dark text-white gap-2"
-                            >
+                            <Button onClick={handleConvert} disabled={loading} className="gap-2">
                                 {loading ? (
                                     <>
                                         <Loader2 className="h-4 w-4 animate-spin" />
-                                        Creating Case...
+                                        Creating case…
                                     </>
                                 ) : (
                                     <>
                                         <FolderOpen className="h-4 w-4" />
-                                        Convert to Case
+                                        Convert to case
                                     </>
                                 )}
                             </Button>
