@@ -68,8 +68,6 @@ export default function ImpersonationAuditPage() {
 
   const fetchSessions = useCallback(async () => {
     try {
-      setLoading(true);
-      setError(null);
       const result = await adminAPI.listImpersonationSessions({
         page,
         page_size: pageSize,
@@ -78,12 +76,13 @@ export default function ImpersonationAuditPage() {
       setSessions(result.sessions);
       setTotal(result.total);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load sessions');
+      setError(err instanceof Error ? err.message : 'We couldn’t load sessions. Try again.');
     } finally {
       setLoading(false);
     }
   }, [page, pageSize, openOnly]);
 
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- fetch-on-mount/refetch; the loader only sets state after its first await
   useEffect(() => { fetchSessions(); }, [fetchSessions]);
 
   const handleEndSession = async (sessionId: string) => {
@@ -91,9 +90,9 @@ export default function ImpersonationAuditPage() {
     setEndingId(sessionId);
     try {
       await adminAPI.endImpersonation(sessionId, 'admin_ended');
-      await fetchSessions();
+      await (() => { setLoading(true); setError(null); return fetchSessions(); })();
     } catch (err) {
-      alert(err instanceof Error ? err.message : 'Failed to end session');
+      alert(err instanceof Error ? err.message : 'We couldn’t end session. Try again.');
     } finally {
       setEndingId(null);
     }
@@ -124,18 +123,18 @@ export default function ImpersonationAuditPage() {
             <span className="text-sm text-cg-slate-tint">Only show open sessions</span>
           </label>
           {openOnly && openCount > 0 && (
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-amber-500/15 text-amber-300 border border-amber-500/30">
-              <AlertTriangle className="w-3 h-3" />
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-amber-500/15 text-amber-300 border border-amber-500/30">
+              <AlertTriangle className="w-3 h-3" aria-hidden="true" />
               {openCount} open
             </span>
           )}
         </div>
-        <button
-          onClick={fetchSessions}
+        <button type="button"
+          onClick={() => { setLoading(true); setError(null); fetchSessions(); }}
           disabled={loading}
           className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-muted-foreground hover:text-white border border-cg-slate/30 hover:border-cg-slate/60 rounded-lg transition-colors disabled:opacity-50"
         >
-          <RefreshCw className={`w-3 h-3 ${loading ? 'animate-spin' : ''}`} />
+          <RefreshCw className={`w-3 h-3 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />
           Refresh
         </button>
       </div>
@@ -183,13 +182,13 @@ export default function ImpersonationAuditPage() {
                     <tr key={s.id} className={isOpen ? 'bg-amber-500/5' : ''}>
                       <td className="px-4 py-3">
                         {isOpen ? (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-amber-500/15 text-amber-300 border border-amber-500/30">
-                            <Clock className="w-3 h-3" />
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-amber-500/15 text-amber-300 border border-amber-500/30">
+                            <Clock className="w-3 h-3" aria-hidden="true" />
                             Open
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
-                            <CheckCircle2 className="w-3 h-3" />
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                            <CheckCircle2 className="w-3 h-3" aria-hidden="true" />
                             Closed
                           </span>
                         )}
@@ -204,14 +203,14 @@ export default function ImpersonationAuditPage() {
                             className="inline-flex items-center gap-1 text-cg-sage hover:text-cg-sage-light transition-colors"
                           >
                             {s.target_email || s.target_user_id.slice(0, 8)}
-                            <ExternalLink className="w-3 h-3" />
+                            <ExternalLink className="w-3 h-3" aria-hidden="true" />
                           </Link>
                         </UserHoverCard>
                       </td>
                       <td className="px-4 py-3 text-cg-slate-muted text-xs">{formatTime(s.started_at)}</td>
                       <td className="px-4 py-3 text-cg-slate-muted text-xs">
                         {s.ended_at ? formatTime(s.ended_at) : '\u2014'}
-                        {s.end_reason && <span className="block text-[10px] opacity-75">{s.end_reason.replace(/_/g, ' ')}</span>}
+                        {s.end_reason && <span className="block text-xs opacity-75">{s.end_reason.replace(/_/g, ' ')}</span>}
                       </td>
                       <td className="px-4 py-3 text-cg-slate-tint text-xs">{formatDuration(s.duration_seconds)}</td>
                       <td className="px-4 py-3 text-muted-foreground text-xs hidden md:table-cell">{s.ip_address || '\u2014'}</td>
@@ -223,8 +222,8 @@ export default function ImpersonationAuditPage() {
                             className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded border border-red-500/30 bg-red-500/10 text-red-300 hover:bg-red-500/20 transition-colors disabled:opacity-50"
                           >
                             {endingId === s.id
-                              ? <Loader2 className="w-3 h-3 animate-spin" />
-                              : <XCircle className="w-3 h-3" />}
+                              ? <Loader2 className="w-3 h-3 animate-spin" aria-hidden="true" />
+                              : <XCircle className="w-3 h-3" aria-hidden="true" />}
                             End
                           </button>
                         )}
@@ -248,7 +247,7 @@ export default function ImpersonationAuditPage() {
                   disabled={page === 1}
                   className="p-1.5 rounded text-cg-slate-muted hover:text-white disabled:opacity-30 disabled:cursor-not-allowed"
                 >
-                  <ChevronLeft className="w-4 h-4" />
+                  <ChevronLeft className="w-4 h-4" aria-hidden="true" />
                 </button>
                 <span className="text-xs text-cg-slate-tint px-2">{page} / {totalPages}</span>
                 <button aria-label="Next"
@@ -256,7 +255,7 @@ export default function ImpersonationAuditPage() {
                   disabled={page >= totalPages}
                   className="p-1.5 rounded text-cg-slate-muted hover:text-white disabled:opacity-30 disabled:cursor-not-allowed"
                 >
-                  <ChevronRight className="w-4 h-4" />
+                  <ChevronRight className="w-4 h-4" aria-hidden="true" />
                 </button>
               </div>
             </div>

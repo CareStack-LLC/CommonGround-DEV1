@@ -129,7 +129,7 @@ export function ExpandableRowsTable<T>({
                           title={open ? 'Collapse row' : 'Expand row'}
                           aria-expanded={open}
                         >
-                          {open ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />}
+                          {open ? <ChevronDown className="w-3.5 h-3.5" aria-hidden="true" /> : <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />}
                         </button>
                       </td>
                       {columns.map((col) => (

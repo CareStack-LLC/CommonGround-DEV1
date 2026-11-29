@@ -63,9 +63,9 @@ export function KanbanBoard({ items, onStatusChange, loading }: KanbanBoardProps
           >
             {/* Column header */}
             <div className="flex items-center gap-2 px-3 py-2.5 border-b border-cg-slate/15">
-              <Icon className="w-3.5 h-3.5 text-muted-foreground" />
+              <Icon className="w-3.5 h-3.5 text-muted-foreground" aria-hidden="true" />
               <span className="text-xs font-semibold text-cg-slate-muted">{col.label}</span>
-              <span className="ml-auto text-[10px] text-cg-slate-strong bg-foreground px-1.5 py-0.5 rounded surface-dark">
+              <span className="ml-auto text-xs text-cg-slate-strong bg-foreground px-1.5 py-0.5 rounded surface-dark">
                 {colItems.length}
               </span>
             </div>
@@ -92,23 +92,23 @@ export function KanbanBoard({ items, onStatusChange, loading }: KanbanBoardProps
                     </div>
                     <div className="flex items-center gap-1.5 flex-wrap">
                       {item.severity && (
-                        <span className={`text-[10px] px-1.5 py-0.5 rounded ${SEVERITY_COLORS[item.severity] || SEVERITY_COLORS.medium}`}>
+                        <span className={`text-xs px-1.5 py-0.5 rounded ${SEVERITY_COLORS[item.severity] || SEVERITY_COLORS.medium}`}>
                           {item.severity}
                         </span>
                       )}
                       {item.platform && (
-                        <span className="text-[10px] px-1.5 py-0.5 rounded bg-cg-slate/20 text-muted-foreground">
+                        <span className="text-xs px-1.5 py-0.5 rounded bg-cg-slate/20 text-muted-foreground">
                           {item.platform}
                         </span>
                       )}
                       {item.story_points && (
-                        <span className="text-[10px] text-cg-slate-strong ml-auto">{item.story_points}sp</span>
+                        <span className="text-xs text-cg-slate-strong ml-auto">{item.story_points}sp</span>
                       )}
                     </div>
                     {item.assigned_to && (
                       <div className="flex items-center gap-1 mt-1.5">
-                        <User className="w-2.5 h-2.5 text-cg-slate-strong" />
-                        <span className="text-[10px] text-cg-slate-strong">{item.assigned_to}</span>
+                        <User className="w-2.5 h-2.5 text-cg-slate-strong" aria-hidden="true" />
+                        <span className="text-xs text-cg-slate-strong">{item.assigned_to}</span>
                       </div>
                     )}
                   </div>

@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useAuth } from '@/lib/auth-context';
 import { useRouter, usePathname } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
@@ -52,6 +53,7 @@ export default function SuperAdminLayout({ children }: { children: React.ReactNo
   useEffect(() => {
     try {
       const raw = localStorage.getItem(SIDEBAR_COLLAPSED_KEY);
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- localStorage only exists after hydration
       if (raw === 'true') setCollapsed(true);
     } catch {
       // localStorage may be unavailable (SSR edge) — ignore
@@ -103,12 +105,12 @@ export default function SuperAdminLayout({ children }: { children: React.ReactNo
 
   return (
     <div className="min-h-screen bg-cg-slate-deep text-cg-slate-tint surface-dark">
-      <header className="sticky top-0 z-50 h-14 border-b border-cg-slate/20 bg-cg-slate-deep/95 backdrop-blur-md flex items-center px-4 lg:px-6">
+      <header className="sticky top-0 z-50 h-14 border-b border-cg-slate/20 bg-cg-slate-deep/95 flex items-center px-4 lg:px-6">
         <button aria-label={sidebarOpen ? 'Close menu' : 'Open menu'} aria-expanded={sidebarOpen}
           onClick={() => setSidebarOpen(!sidebarOpen)}
           className="lg:hidden mr-3 p-1.5 rounded-lg hover:bg-cg-slate/20 transition-colors"
         >
-          {sidebarOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+          {sidebarOpen ? <X className="w-5 h-5" aria-hidden="true" /> : <Menu className="w-5 h-5" aria-hidden="true" />}
         </button>
 
         <div className="flex items-center gap-3">
@@ -118,7 +120,7 @@ export default function SuperAdminLayout({ children }: { children: React.ReactNo
               <span className="font-bold text-white">Common</span><span className="font-normal text-cg-sage">Ground</span>
             </span>
           </div>
-          <span className="text-[10px] font-bold tracking-widest px-2 py-0.5 rounded-full bg-cg-sage/15 text-cg-sage border border-cg-sage/20 uppercase">
+          <span className="text-xs font-bold tracking-widest px-2 py-0.5 rounded-full bg-cg-sage/15 text-cg-sage border border-cg-sage/20 uppercase">
             Admin
           </span>
         </div>
@@ -139,34 +141,34 @@ export default function SuperAdminLayout({ children }: { children: React.ReactNo
             className="hidden md:inline-flex items-center gap-2 px-2.5 py-1.5 rounded-lg bg-cg-ink/60 border border-cg-slate/20 hover:border-cg-slate/50 text-xs text-cg-slate-muted hover:text-white transition-colors"
             title="Open command palette (Cmd+K)"
           >
-            <Search className="w-3 h-3" />
+            <Search className="w-3 h-3" aria-hidden="true" />
             <span>Search…</span>
-            <kbd className="ml-1 px-1 rounded bg-cg-slate/20 border border-cg-slate/30 font-mono text-[10px]">⌘K</kbd>
+            <kbd className="ml-1 px-1 rounded bg-cg-slate/20 border border-cg-slate/30 font-mono text-xs">⌘K</kbd>
           </button>
 
           {health && health.errors_24h > 0 && (
             <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-cg-amber/10 border border-cg-amber/20">
-              <Bell className="w-3.5 h-3.5 text-cg-amber" />
+              <Bell className="w-3.5 h-3.5 text-cg-amber" aria-hidden="true" />
               <span className="text-xs text-cg-amber font-medium">{health.errors_24h}</span>
             </div>
           )}
           <div className="hidden sm:block text-right">
             <div className="text-xs font-medium text-cg-slate-tint">{user.first_name} {user.last_name}</div>
-            <div className="text-[11px] text-muted-foreground">{user.email}</div>
+            <div className="text-xs text-muted-foreground">{user.email}</div>
           </div>
           <button aria-label="Log out"
             onClick={() => logout()}
             className="p-2 rounded-lg hover:bg-cg-slate/20 transition-colors text-cg-slate-muted hover:text-white"
             title="Sign out"
           >
-            <LogOut className="w-4 h-4" />
+            <LogOut className="w-4 h-4" aria-hidden="true" />
           </button>
         </div>
       </header>
 
       <div className="flex">
         {sidebarOpen && (
-          <div className="fixed inset-0 bg-black/60 z-30 lg:hidden" onClick={() => setSidebarOpen(false)} />
+          <div aria-hidden="true" className="fixed inset-0 bg-black/60 z-30 lg:hidden" onClick={() => setSidebarOpen(false)} />
         )}
 
         <aside className={`
@@ -181,7 +183,7 @@ export default function SuperAdminLayout({ children }: { children: React.ReactNo
             {navSections.map((section) => (
               <div key={section.label}>
                 {!collapsed && (
-                  <div className="text-[10px] uppercase tracking-wider text-cg-sage-light/60 font-semibold px-3 mb-1">
+                  <div className="text-xs uppercase tracking-wider text-cg-sage-light/60 font-semibold px-3 mb-1">
                     {section.label}
                   </div>
                 )}
@@ -228,23 +230,22 @@ export default function SuperAdminLayout({ children }: { children: React.ReactNo
               className="hidden lg:flex w-full items-center justify-center gap-2 px-3 py-2 text-xs text-muted-foreground hover:text-white hover:bg-cg-slate/20 transition-colors"
               title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
             >
-              {collapsed ? <ChevronsRight className="w-4 h-4" /> : (
+              {collapsed ? <ChevronsRight className="w-4 h-4" aria-hidden="true" /> : (
                 <>
-                  <ChevronsLeft className="w-4 h-4" />
+                  <ChevronsLeft className="w-4 h-4" aria-hidden="true" />
                   <span>Collapse</span>
                 </>
               )}
             </button>
 
-            <a
+            <Link
               href="/dashboard"
-              onClick={(e) => { e.preventDefault(); router.push('/dashboard'); }}
               className={`flex items-center gap-2 px-3 py-2 rounded-lg text-xs text-muted-foreground hover:text-white hover:bg-cg-slate/20 transition-colors ${collapsed ? 'lg:justify-center' : ''}`}
               title={collapsed ? 'Back to app' : undefined}
             >
-              <ChevronLeft className="w-3.5 h-3.5" />
-              <span className={collapsed ? 'lg:hidden' : ''}>Back to App</span>
-            </a>
+              <ChevronLeft className="w-3.5 h-3.5" aria-hidden="true" />
+              <span className={collapsed ? 'lg:hidden' : ''}>Back to app</span>
+            </Link>
           </div>
         </aside>
 

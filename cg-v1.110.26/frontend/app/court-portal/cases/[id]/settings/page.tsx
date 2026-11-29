@@ -111,16 +111,8 @@ export default function SettingsPage() {
     }
   }, [professional, isLoading, router]);
 
-  useEffect(() => {
-    if (professional && caseId) {
-      loadSettings();
-    }
-  }, [professional, caseId]);
-
   const loadSettings = async () => {
     try {
-      setIsLoadingSettings(true);
-      setError(null);
       const response = await fetch(`${API_BASE}/court/settings/case/${caseId}`, {
         headers: token ? { Authorization: `Bearer ${token}` } : {},
       });
@@ -139,10 +131,17 @@ export default function SettingsPage() {
     }
   };
 
+  useEffect(() => {
+    if (professional && caseId) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- fetch-on-mount; the loader only sets state after its first await
+      loadSettings();
+    }
+  }, [professional, caseId]);
+
   if (isLoading || !professional) {
     return (
       <div className="flex items-center justify-center h-64">
-        <div className="text-slate-500">Loading...</div>
+        <div role="status" className="text-muted-foreground">Loading case settings…</div>
       </div>
     );
   }
@@ -150,7 +149,7 @@ export default function SettingsPage() {
   if (isLoadingSettings) {
     return (
       <div className="flex items-center justify-center h-64">
-        <div className="text-slate-500">Loading settings...</div>
+        <div className="text-muted-foreground">Loading settings...</div>
       </div>
     );
   }
@@ -185,10 +184,10 @@ export default function SettingsPage() {
         setTimeout(() => setSaveSuccess(false), 3000);
       } else {
         const errorData = await response.json();
-        setError(errorData.detail || "Failed to save settings");
+        setError(errorData.detail || "We couldn't save settings. Try again.");
       }
     } catch (err) {
-      setError("Failed to save settings");
+      setError("We couldn't save settings. Try again.");
     } finally {
       setIsSaving(false);
     }
@@ -227,7 +226,7 @@ export default function SettingsPage() {
           <div className="flex items-center space-x-3">
             <Link
               href={`/court-portal/cases/${params.id}`}
-              className="text-slate-500 hover:text-slate-700"
+              className="text-muted-foreground hover:text-slate-700"
             >
               ← Back to Case
             </Link>
@@ -243,7 +242,7 @@ export default function SettingsPage() {
               Discard
             </Button>
             <Button onClick={handleSave} disabled={isSaving}>
-              {isSaving ? "Saving..." : "Save Changes"}
+              {isSaving ? "Saving…" : "Save Changes"}
             </Button>
           </div>
         )}
@@ -314,7 +313,7 @@ export default function SettingsPage() {
                         </span>
                       )}
                     </div>
-                    <p className="text-sm text-slate-500 mt-1">{setting.description}</p>
+                    <p className="text-sm text-muted-foreground mt-1">{setting.description}</p>
                   </div>
                   <Switch
                     id={setting.key}
@@ -355,26 +354,26 @@ export default function SettingsPage() {
             <div className="flex items-center justify-between p-3 bg-slate-50 rounded-lg text-sm">
               <div>
                 <span className="font-medium">Investigation Mode</span>
-                <span className="text-slate-500"> enabled by </span>
+                <span className="text-muted-foreground"> enabled by </span>
                 <span className="font-medium">Sarah Chen (GAL)</span>
               </div>
-              <span className="text-slate-500">Dec 15, 2025</span>
+              <span className="text-muted-foreground">Dec 15, 2025</span>
             </div>
             <div className="flex items-center justify-between p-3 bg-slate-50 rounded-lg text-sm">
               <div>
                 <span className="font-medium">ARIA Enforcement</span>
-                <span className="text-slate-500"> locked by </span>
+                <span className="text-muted-foreground"> locked by </span>
                 <span className="font-medium">Court Order #2025-847</span>
               </div>
-              <span className="text-slate-500">Dec 1, 2025</span>
+              <span className="text-muted-foreground">Dec 1, 2025</span>
             </div>
             <div className="flex items-center justify-between p-3 bg-slate-50 rounded-lg text-sm">
               <div>
                 <span className="font-medium">Agreement Edits</span>
-                <span className="text-slate-500"> locked by </span>
+                <span className="text-muted-foreground"> locked by </span>
                 <span className="font-medium">Court Order #2025-847</span>
               </div>
-              <span className="text-slate-500">Dec 1, 2025</span>
+              <span className="text-muted-foreground">Dec 1, 2025</span>
             </div>
           </div>
         </CardContent>

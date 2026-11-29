@@ -74,13 +74,14 @@ export default function PerformanceContent() {
       const result = await adminAPI.getPerformanceOverview(period);
       setData(result);
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Failed to fetch performance data');
+      setError(err instanceof Error ? err.message : 'We couldn’t fetch performance data. Try again.');
     } finally {
       setLoading(false);
     }
   }, []);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- fetch-on-mount/refetch; the loader only sets state after its first await
     fetchData(days);
   }, [days, fetchData]);
 
@@ -117,12 +118,12 @@ export default function PerformanceContent() {
               </button>
             ))}
           </div>
-          <button
+          <button type="button"
             onClick={() => fetchData(days)}
             disabled={loading}
             className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg bg-zinc-800 border border-zinc-700 text-cg-slate-tint hover:bg-zinc-700 transition-colors disabled:opacity-50"
           >
-            <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
+            <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />
             Refresh
           </button>
         </div>
@@ -131,7 +132,7 @@ export default function PerformanceContent() {
       {/* Error / Warning Banner */}
       {(error || data?.error) && (
         <div className="flex items-center gap-3 px-4 py-3 rounded-xl bg-amber-500/10 border border-cg-amber/20">
-          <AlertTriangle className="w-5 h-5 text-amber-400 flex-shrink-0" />
+          <AlertTriangle className="w-5 h-5 text-amber-400 flex-shrink-0" aria-hidden="true" />
           <p className="text-sm text-amber-300">{error || data?.error}</p>
         </div>
       )}
@@ -171,7 +172,7 @@ export default function PerformanceContent() {
       {/* Top API Endpoints */}
       <section className="bg-cg-slate-deep/60 border border-zinc-800 rounded-xl overflow-hidden">
         <div className="px-5 py-4 border-b border-zinc-800 flex items-center gap-2">
-          <Globe className="w-4 h-4 text-cg-sage" />
+          <Globe className="w-4 h-4 text-cg-sage" aria-hidden="true" />
           <h2 className="text-sm font-semibold text-white">Top API Endpoints</h2>
         </div>
         {loading && !data ? (
@@ -223,7 +224,7 @@ export default function PerformanceContent() {
       {/* AI Usage */}
       <section className="bg-cg-slate-deep/60 border border-zinc-800 rounded-xl overflow-hidden">
         <div className="px-5 py-4 border-b border-zinc-800 flex items-center gap-2">
-          <Brain className="w-4 h-4 text-cg-sage" />
+          <Brain className="w-4 h-4 text-cg-sage" aria-hidden="true" />
           <h2 className="text-sm font-semibold text-white">AI Usage</h2>
         </div>
         {loading && !data ? (
@@ -269,7 +270,7 @@ export default function PerformanceContent() {
       {/* Slow Database Queries */}
       <section className="bg-cg-slate-deep/60 border border-zinc-800 rounded-xl overflow-hidden">
         <div className="px-5 py-4 border-b border-zinc-800 flex items-center gap-2">
-          <Database className="w-4 h-4 text-cg-sage" />
+          <Database className="w-4 h-4 text-cg-sage" aria-hidden="true" />
           <h2 className="text-sm font-semibold text-white">Slow Database Queries</h2>
         </div>
         {loading && !data ? (
@@ -333,7 +334,7 @@ function SummaryCard({
   return (
     <div className="bg-cg-slate-deep/60 border border-zinc-800 rounded-xl px-5 py-4">
       <div className="flex items-center gap-2 mb-2">
-        <Icon className="w-4 h-4 text-cg-sage" />
+        <Icon className="w-4 h-4 text-cg-sage" aria-hidden="true" />
         <span className="text-xs text-muted-foreground font-medium">{label}</span>
       </div>
       <div className="text-xl font-bold text-zinc-100">{value}</div>

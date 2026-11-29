@@ -98,7 +98,7 @@ export function MetricCard({
           <div className={`${compact ? "p-1" : "p-1.5"} rounded-lg ${c.bg}`}>
             <Icon className={`${compact ? "w-3.5 h-3.5" : "w-4 h-4"} ${c.icon}`} />
           </div>
-          <span className={`${compact ? "text-[11px]" : "text-xs"} text-cg-slate-muted font-medium`}>
+          <span className={`${compact ? "text-xs" : "text-xs"} text-cg-slate-muted font-medium`}>
             {label}
             {tooltip && <InfoTooltip text={tooltip} />}
           </span>
@@ -111,28 +111,28 @@ export function MetricCard({
       </div>
       <div className={`${compact ? "text-xl" : "text-2xl"} font-bold text-white`}>{value}</div>
       <div className="flex items-center gap-2 mt-1 flex-wrap">
-        {sub && <span className={`${compact ? "text-[10px]" : "text-[11px]"} text-muted-foreground`}>{sub}</span>}
+        {sub && <span className={`${compact ? "text-xs" : "text-xs"} text-muted-foreground`}>{sub}</span>}
         {trend !== undefined && trend !== 0 && (
           <span
-            className={`flex items-center gap-0.5 text-[11px] font-medium ${
+            className={`flex items-center gap-0.5 text-xs font-medium ${
               trend > 0 ? "text-cg-sage" : "text-cg-error"
             }`}
           >
             {trend > 0 ? (
-              <ArrowUpRight className="w-3 h-3" />
+              <ArrowUpRight className="w-3 h-3" aria-hidden="true" />
             ) : (
-              <ArrowDownRight className="w-3 h-3" />
+              <ArrowDownRight className="w-3 h-3" aria-hidden="true" />
             )}
             {Math.abs(trend)}%
           </span>
         )}
         {comparisonPct !== undefined && comparisonPct !== 0 && (
           <span
-            className={`flex items-center gap-0.5 text-[11px] font-medium ${
+            className={`flex items-center gap-0.5 text-xs font-medium ${
               comparisonPct > 0 ? "text-cg-sage" : "text-cg-error"
             }`}
           >
-            {comparisonPct > 0 ? <TrendingUp className="w-3 h-3" /> : <TrendingDown className="w-3 h-3" />}
+            {comparisonPct > 0 ? <TrendingUp className="w-3 h-3" aria-hidden="true" /> : <TrendingDown className="w-3 h-3" aria-hidden="true" />}
             {comparisonPct > 0 ? "+" : ""}{comparisonPct}%
             {trendLabel ? <span className="text-muted-foreground ml-0.5">vs prior {trendLabel}</span> : null}
           </span>
@@ -158,9 +158,9 @@ export function SmallMetric({
 }) {
   return (
     <div className="bg-cg-slate-deep/60 border border-cg-slate/20 rounded-xl p-3 flex items-center gap-3">
-      <Icon className="w-4 h-4 text-muted-foreground flex-shrink-0" />
+      <Icon className="w-4 h-4 text-muted-foreground flex-shrink-0" aria-hidden="true" />
       <div>
-        <div className="text-[11px] text-muted-foreground">
+        <div className="text-xs text-muted-foreground">
           {label}
           {tooltip && <InfoTooltip text={tooltip} />}
         </div>

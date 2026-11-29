@@ -91,9 +91,7 @@ function OverviewTab() {
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
+        try {
       const [ov, hs, iv] = await Promise.all([
         adminAPI.getCSOverview(),
         adminAPI.getHealthScores({ limit: 200 }),
@@ -103,13 +101,14 @@ function OverviewTab() {
       setHealthScores(hs.scores);
       setScoring(hs.scoring);
       setInterventions(iv.interventions as Intervention[]);
-    } catch (err: any) {
-      setError(err.message || 'Failed to load overview');
+    } catch (err: unknown) {
+      setError((err instanceof Error && err.message) || 'We couldn’t load overview. Try again.');
     } finally {
       setLoading(false);
     }
   }, []);
 
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- fetch-on-mount/refetch; the loader only sets state after its first await
   useEffect(() => { load(); }, [load]);
 
   if (loading) return <SkeletonCards count={4} />;
@@ -174,7 +173,7 @@ function OverviewTab() {
                   }}
                 >
                   {range.count > 0 && (
-                    <span className="text-[10px] font-bold text-white">{range.count}</span>
+                    <span className="text-xs font-bold text-white">{range.count}</span>
                   )}
                 </div>
               </div>
@@ -193,7 +192,7 @@ function OverviewTab() {
             {interventions.map((iv) => (
               <div key={iv.id} className="flex items-start gap-3 py-2 border-b border-cg-slate/10 last:border-0">
                 <div className="mt-0.5">
-                  <span className={`inline-block px-2 py-0.5 rounded text-[10px] font-medium border ${TYPE_COLORS[iv.type] || 'bg-cg-slate/15 text-cg-slate-muted border-cg-slate/30'}`}>
+                  <span className={`inline-block px-2 py-0.5 rounded text-xs font-medium border ${TYPE_COLORS[iv.type] || 'bg-cg-slate/15 text-cg-slate-muted border-cg-slate/30'}`}>
                     {iv.type}
                   </span>
                 </div>
@@ -202,10 +201,10 @@ function OverviewTab() {
                     {iv.user_name || iv.user_email || iv.user_id}
                   </p>
                   {iv.notes && (
-                    <p className="text-[11px] text-muted-foreground truncate mt-0.5">{iv.notes}</p>
+                    <p className="text-xs text-muted-foreground truncate mt-0.5">{iv.notes}</p>
                   )}
                 </div>
-                <span className="text-[10px] text-cg-slate-strong whitespace-nowrap">
+                <span className="text-xs text-cg-slate-strong whitespace-nowrap">
                   {timeAgo(iv.created_at)}
                 </span>
               </div>
@@ -230,20 +229,19 @@ function HealthScoresTab() {
   const limit = 20;
 
   const load = useCallback(async () => {
-    setLoading(true);
-    setError(null);
     try {
       const data = await adminAPI.getHealthScores({ limit, offset });
       setScores(data.scores);
       setScoring(data.scoring);
       setTotal(data.total);
-    } catch (err: any) {
-      setError(err.message || 'Failed to load health scores');
+    } catch (err: unknown) {
+      setError((err instanceof Error && err.message) || 'We couldn’t load health scores. Try again.');
     } finally {
       setLoading(false);
     }
   }, [offset]);
 
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- fetch-on-mount/refetch; the loader only sets state after its first await
   useEffect(() => { load(); }, [load]);
 
   const filtered = search
@@ -271,12 +269,12 @@ function HealthScoresTab() {
 
       {/* Search */}
       <div className="relative">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-cg-slate-strong" />
-        <input
+        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-cg-slate-strong" aria-hidden="true" />
+        <input aria-label="Search by name or email"
           type="text"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          placeholder="Search by name or email..."
+          placeholder="Search by name or email"
           className="w-full bg-cg-slate-deep/60 border border-cg-slate/20 rounded-lg pl-9 pr-4 py-2.5 text-sm text-cg-slate-tint placeholder-cg-slate-strong outline-none focus:border-cg-sage/40"
         />
       </div>
@@ -354,14 +352,14 @@ function HealthScoresTab() {
                 disabled={offset === 0}
                 className="p-1.5 rounded-lg text-muted-foreground hover:text-white hover:bg-cg-slate/20 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
               >
-                <ChevronLeft className="w-4 h-4" />
+                <ChevronLeft className="w-4 h-4" aria-hidden="true" />
               </button>
               <button aria-label="Next"
                 onClick={() => setOffset(offset + limit)}
                 disabled={offset + limit >= total}
                 className="p-1.5 rounded-lg text-muted-foreground hover:text-white hover:bg-cg-slate/20 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
               >
-                <ChevronRight className="w-4 h-4" />
+                <ChevronRight className="w-4 h-4" aria-hidden="true" />
               </button>
             </div>
           </div>
@@ -378,20 +376,21 @@ function AtRiskTab() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [creating, setCreating] = useState<string | null>(null);
+  // Captured once so render stays pure.
+  const [now] = useState(() => Date.now());
 
   const load = useCallback(async () => {
-    setLoading(true);
-    setError(null);
     try {
       const data = await adminAPI.getChurnRisk(0.7);
       setAtRisk(data.at_risk);
-    } catch (err: any) {
-      setError(err.message || 'Failed to load at-risk accounts');
+    } catch (err: unknown) {
+      setError((err instanceof Error && err.message) || 'We couldn’t load at-risk accounts. Try again.');
     } finally {
       setLoading(false);
     }
   }, []);
 
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- fetch-on-mount/refetch; the loader only sets state after its first await
   useEffect(() => { load(); }, [load]);
 
   const handleTakeAction = async (entry: HealthScoreEntry) => {
@@ -404,9 +403,10 @@ function AtRiskTab() {
         notes: `Auto-created for at-risk account (score: ${entry.overall_score})`,
       });
       // Refresh list
+      setLoading(true); setError(null);
       load();
-    } catch (err: any) {
-      alert(`Failed to create intervention: ${err.message}`);
+    } catch (err: unknown) {
+      alert(`Failed to create intervention: ${(err instanceof Error ? err.message : String(err))}`);
     } finally {
       setCreating(null);
     }
@@ -422,7 +422,7 @@ function AtRiskTab() {
     <div className="space-y-3">
       {atRisk.map((entry) => {
         const daysSinceActive = entry.last_active
-          ? Math.floor((Date.now() - new Date(entry.last_active).getTime()) / (1000 * 60 * 60 * 24))
+          ? Math.floor((now - new Date(entry.last_active).getTime()) / (1000 * 60 * 60 * 24))
           : null;
 
         return (
@@ -439,8 +439,8 @@ function AtRiskTab() {
                   </p>
                   <p className="text-xs text-muted-foreground truncate">{entry.email}</p>
                   {daysSinceActive !== null && (
-                    <p className="text-[11px] text-cg-slate-strong mt-1 flex items-center gap-1">
-                      <Clock className="w-3 h-3" />
+                    <p className="text-xs text-cg-slate-strong mt-1 flex items-center gap-1">
+                      <Clock className="w-3 h-3" aria-hidden="true" />
                       {daysSinceActive === 0 ? 'Active today' : `${daysSinceActive} day${daysSinceActive === 1 ? '' : 's'} since last active`}
                     </p>
                   )}
@@ -462,7 +462,7 @@ function AtRiskTab() {
                 {Object.entries(entry.factors).map(([factor, score]) => (
                   <span
                     key={factor}
-                    className={`px-2 py-0.5 rounded text-[10px] font-medium border ${
+                    className={`px-2 py-0.5 rounded text-xs font-medium border ${
                       score < 40
                         ? 'bg-red-500/10 text-red-400 border-red-500/20'
                         : score < 70
@@ -512,8 +512,6 @@ function InterventionsTab() {
   const limit = 25;
 
   const load = useCallback(async () => {
-    setLoading(true);
-    setError(null);
     try {
       const data = await adminAPI.getInterventions({
         type: typeFilter || undefined,
@@ -522,17 +520,24 @@ function InterventionsTab() {
       });
       setInterventions(data.interventions as Intervention[]);
       setTotal(data.total);
-    } catch (err: any) {
-      setError(err.message || 'Failed to load interventions');
+    } catch (err: unknown) {
+      setError((err instanceof Error && err.message) || 'We couldn’t load interventions. Try again.');
     } finally {
       setLoading(false);
     }
   }, [typeFilter, offset]);
 
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- fetch-on-mount/refetch; the loader only sets state after its first await
   useEffect(() => { load(); }, [load]);
 
   // Reset offset when filter changes
-  useEffect(() => { setOffset(0); }, [typeFilter]);
+  // Reset paging when the filters change (adjusting state during render instead of an effect).
+  const typeFilterKey = typeFilter;
+  const [prevTypeFilterKey, setPrevTypeFilterKey] = useState(typeFilterKey);
+  if (typeFilterKey !== prevTypeFilterKey) {
+    setPrevTypeFilterKey(typeFilterKey);
+    setOffset(0);
+  }
 
   if (error) return <ErrorState message={error} onRetry={load} />;
 
@@ -543,7 +548,7 @@ function InterventionsTab() {
     <div className="space-y-4">
       {/* Filter bar */}
       <div className="flex items-center gap-2">
-        <Filter className="w-4 h-4 text-muted-foreground" />
+        <Filter className="w-4 h-4 text-muted-foreground" aria-hidden="true" />
         <div className="flex gap-1 flex-wrap">
           <button
             onClick={() => setTypeFilter('')}
@@ -556,6 +561,8 @@ function InterventionsTab() {
           {INTERVENTION_TYPES.map((type) => (
             <button
               key={type}
+              type="button"
+              aria-pressed={typeFilter === type}
               onClick={() => setTypeFilter(type)}
               className={`px-3 py-1 rounded-lg text-xs font-medium transition-colors capitalize ${
                 typeFilter === type ? 'bg-cg-sage/15 text-cg-sage-light' : 'text-muted-foreground hover:text-white hover:bg-cg-slate/15'
@@ -588,14 +595,14 @@ function InterventionsTab() {
                 {/* Content */}
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <span className={`inline-block px-2 py-0.5 rounded text-[10px] font-medium border ${TYPE_COLORS[iv.type] || 'bg-cg-slate/15 text-cg-slate-muted border-cg-slate/30'}`}>
+                    <span className={`inline-block px-2 py-0.5 rounded text-xs font-medium border ${TYPE_COLORS[iv.type] || 'bg-cg-slate/15 text-cg-slate-muted border-cg-slate/30'}`}>
                       {iv.type}
                     </span>
                     <span className="text-xs text-cg-slate-tint font-medium">
                       {iv.user_name || iv.user_email || iv.user_id}
                     </span>
                     {iv.outcome && (
-                      <span className={`text-[10px] px-1.5 py-0.5 rounded ${
+                      <span className={`text-xs px-1.5 py-0.5 rounded ${
                         iv.outcome === 'resolved' ? 'bg-emerald-500/10 text-emerald-400' :
                         iv.outcome === 'failed' ? 'bg-red-500/10 text-red-400' :
                         'bg-cg-slate/15 text-cg-slate-muted'
@@ -607,7 +614,7 @@ function InterventionsTab() {
                   {iv.notes && (
                     <p className="text-xs text-muted-foreground mt-1">{iv.notes}</p>
                   )}
-                  <p className="text-[10px] text-cg-slate-strong mt-1">{timeAgo(iv.created_at)}</p>
+                  <p className="text-xs text-cg-slate-strong mt-1">{timeAgo(iv.created_at)}</p>
                 </div>
               </div>
             ))}
@@ -626,14 +633,14 @@ function InterventionsTab() {
                 disabled={offset === 0}
                 className="p-1.5 rounded-lg text-muted-foreground hover:text-white hover:bg-cg-slate/20 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
               >
-                <ChevronLeft className="w-4 h-4" />
+                <ChevronLeft className="w-4 h-4" aria-hidden="true" />
               </button>
               <button aria-label="Next"
                 onClick={() => setOffset(offset + limit)}
                 disabled={offset + limit >= total}
                 className="p-1.5 rounded-lg text-muted-foreground hover:text-white hover:bg-cg-slate/20 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
               >
-                <ChevronRight className="w-4 h-4" />
+                <ChevronRight className="w-4 h-4" aria-hidden="true" />
               </button>
             </div>
           </div>

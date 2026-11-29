@@ -46,7 +46,7 @@ const FORM_LABELS: Record<string, { name: string; color: string }> = {
   "FL-320": { name: "Responsive Declaration", color: "bg-cg-slate-subtle text-cg-slate-dark" },
   "FL-340": { name: "Findings and Order", color: "bg-cg-amber-subtle text-cg-amber-dark" },
   "FL-341": { name: "Custody Order Attachment", color: "bg-cg-sage-subtle text-cg-sage-dark" },
-  "FL-342": { name: "Child Support Attachment", color: "bg-teal-100 text-teal-700" },
+  "FL-342": { name: "Child Support Attachment", color: "bg-cg-sage-subtle text-cg-sage-dark" },
 };
 
 const STATUS_CONFIG: Record<string, { label: string; variant: "default" | "success" | "warning" | "error"; icon: typeof Clock }> = {
@@ -59,6 +59,8 @@ export default function FormsQueuePage() {
   const { professional, token, isLoading } = useCourtAuth();
 
   const [forms, setForms] = useState<FormSubmission[]>([]);
+  // Captured once so render stays pure.
+  const [loadedAt] = useState(() => Date.now());
   const [isLoadingData, setIsLoadingData] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
@@ -70,16 +72,8 @@ export default function FormsQueuePage() {
     }
   }, [professional, isLoading, router]);
 
-  useEffect(() => {
-    if (professional) {
-      loadPendingForms();
-    }
-  }, [professional]);
-
   const loadPendingForms = async () => {
     try {
-      setIsLoadingData(true);
-      setError(null);
 
       const authToken = token || getCourtAuthToken();
       const headers: HeadersInit = authToken ? { Authorization: `Bearer ${authToken}` } : {};
@@ -96,11 +90,18 @@ export default function FormsQueuePage() {
       }
     } catch (err) {
       console.error("Failed to load pending forms:", err);
-      setError("Failed to load pending forms");
+      setError("We couldn't load pending forms. Try again.");
     } finally {
       setIsLoadingData(false);
     }
   };
+
+  useEffect(() => {
+    if (professional) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- fetch-on-mount; the loader only sets state after its first await
+      loadPendingForms();
+    }
+  }, [professional]);
 
   const formatDate = (dateString: string) => {
     return new Date(dateString).toLocaleDateString("en-US", {
@@ -136,14 +137,14 @@ export default function FormsQueuePage() {
     return matchesSearch && matchesType;
   });
 
-  // Group by urgency (older = more urgent)
+  // Group by urgency (older = more urgent), measured from when the page loaded.
   const urgentForms = filteredForms.filter((f) => {
-    const age = Date.now() - new Date(f.submitted_at || f.created_at).getTime();
+    const age = loadedAt - new Date(f.submitted_at || f.created_at).getTime();
     return age > 48 * 60 * 60 * 1000; // > 48 hours
   });
 
   const recentForms = filteredForms.filter((f) => {
-    const age = Date.now() - new Date(f.submitted_at || f.created_at).getTime();
+    const age = loadedAt - new Date(f.submitted_at || f.created_at).getTime();
     return age <= 48 * 60 * 60 * 1000;
   });
 
@@ -161,7 +162,7 @@ export default function FormsQueuePage() {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-foreground flex items-center gap-2">
-            <FileText className="h-6 w-6 text-cg-slate" />
+            <FileText className="h-6 w-6 text-cg-slate" aria-hidden="true" />
             Form Review Queue
           </h1>
           <p className="text-muted-foreground">
@@ -175,9 +176,10 @@ export default function FormsQueuePage() {
         <CardContent className="pt-4">
           <div className="flex flex-col sm:flex-row gap-4">
             <div className="flex-1 relative">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" aria-hidden="true" />
               <Input
-                placeholder="Search by case, parent, or form type..."
+                aria-label="Search forms"
+                placeholder="Search by case, parent, or form type"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="pl-10"
@@ -185,11 +187,12 @@ export default function FormsQueuePage() {
             </div>
             <div className="flex gap-2">
               <select
+                aria-label="Filter by form type"
                 value={filterFormType}
                 onChange={(e) => setFilterFormType(e.target.value)}
                 className="h-10 rounded-md border border-input bg-background px-3 py-2 text-sm"
               >
-                <option value="all">All Form Types</option>
+                <option value="all">All form types</option>
                 <option value="FL-300">FL-300 - Request for Order</option>
                 <option value="FL-311">FL-311 - Custody Application</option>
                 <option value="FL-320">FL-320 - Responsive Declaration</option>
@@ -205,14 +208,14 @@ export default function FormsQueuePage() {
       {/* Error Display */}
       {error && (
         <Alert variant="destructive">
-          <AlertCircle className="h-4 w-4" />
+          <AlertCircle className="h-4 w-4" aria-hidden="true" />
           <AlertDescription>{error}</AlertDescription>
         </Alert>
       )}
 
       {/* Stats Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <Card className="bg-gradient-to-br from-cg-error-subtle to-white border-cg-error-subtle">
+        <Card className="bg-cg-error-subtle border-cg-error-subtle">
           <CardContent className="pt-4">
             <div className="flex items-center justify-between">
               <div>
@@ -220,12 +223,12 @@ export default function FormsQueuePage() {
                 <p className="text-2xl font-bold text-cg-error-dark">{urgentForms.length}</p>
                 <p className="text-xs text-cg-error">Older than 48h</p>
               </div>
-              <AlertCircle className="h-8 w-8 text-cg-error-light" />
+              <AlertCircle className="h-8 w-8 text-cg-error-light" aria-hidden="true" />
             </div>
           </CardContent>
         </Card>
 
-        <Card className="bg-gradient-to-br from-cg-amber-subtle to-white border-cg-amber-subtle">
+        <Card className="bg-cg-amber-subtle border-cg-amber-subtle">
           <CardContent className="pt-4">
             <div className="flex items-center justify-between">
               <div>
@@ -233,12 +236,12 @@ export default function FormsQueuePage() {
                 <p className="text-2xl font-bold text-cg-amber-dark">{recentForms.length}</p>
                 <p className="text-xs text-cg-amber">Last 48 hours</p>
               </div>
-              <Clock className="h-8 w-8 text-cg-amber" />
+              <Clock className="h-8 w-8 text-cg-amber" aria-hidden="true" />
             </div>
           </CardContent>
         </Card>
 
-        <Card className="bg-gradient-to-br from-cg-sage-subtle to-white border-cg-sage-subtle">
+        <Card className="bg-cg-sage-subtle border-cg-sage-subtle">
           <CardContent className="pt-4">
             <div className="flex items-center justify-between">
               <div>
@@ -246,7 +249,7 @@ export default function FormsQueuePage() {
                 <p className="text-2xl font-bold text-cg-sage-dark">{filteredForms.length}</p>
                 <p className="text-xs text-cg-sage">Awaiting review</p>
               </div>
-              <FileText className="h-8 w-8 text-cg-sage-light" />
+              <FileText className="h-8 w-8 text-cg-sage-light" aria-hidden="true" />
             </div>
           </CardContent>
         </Card>
@@ -269,7 +272,7 @@ export default function FormsQueuePage() {
         <Card className="border-cg-error-subtle">
           <CardHeader className="bg-cg-error-subtle/50">
             <CardTitle className="text-cg-error-deep flex items-center gap-2">
-              <AlertCircle className="h-5 w-5" />
+              <AlertCircle className="h-5 w-5" aria-hidden="true" />
               Urgent - Needs Immediate Attention
             </CardTitle>
             <CardDescription className="text-cg-error">
@@ -291,7 +294,7 @@ export default function FormsQueuePage() {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <Clock className="h-5 w-5 text-cg-slate" />
+              <Clock className="h-5 w-5 text-cg-slate" aria-hidden="true" />
               Recent Submissions
             </CardTitle>
             <CardDescription>
@@ -313,7 +316,7 @@ export default function FormsQueuePage() {
         <Card>
           <CardContent className="py-12">
             <div className="text-center">
-              <CheckCircle className="h-12 w-12 mx-auto text-cg-sage mb-4" />
+              <CheckCircle className="h-12 w-12 mx-auto text-cg-sage mb-4" aria-hidden="true" />
               <h3 className="text-lg font-semibold text-foreground mb-2">
                 All Caught Up!
               </h3>
@@ -346,39 +349,39 @@ function FormCard({
   return (
     <Link
       href={`/court-portal/cases/${form.case_id}/forms/${form.id}`}
-      className="flex items-center justify-between p-4 bg-gray-50 rounded-lg hover:bg-gray-100 transition-colors group"
+      className="flex items-center justify-between p-4 bg-muted/50 rounded-lg hover:bg-muted transition-colors group"
     >
       <div className="flex items-center gap-4">
-        <div className={`h-12 w-12 rounded-lg flex items-center justify-center ${formInfo?.color || "bg-gray-100"}`}>
-          <FileText className="h-6 w-6" />
+        <div className={`h-12 w-12 rounded-lg flex items-center justify-center ${formInfo?.color || "bg-muted"}`}>
+          <FileText className="h-6 w-6" aria-hidden="true" />
         </div>
         <div>
           <div className="flex items-center gap-2">
-            <p className="font-medium text-gray-900">{form.form_type}</p>
+            <p className="font-medium text-foreground">{form.form_type}</p>
             <Badge variant={statusConfig.variant} className="text-xs">
-              <StatusIcon className="h-3 w-3 mr-1" />
+              <StatusIcon className="h-3 w-3 mr-1" aria-hidden="true" />
               {statusConfig.label}
             </Badge>
             {form.aria_assisted && (
               <Badge variant="secondary" className="text-xs">ARIA</Badge>
             )}
           </div>
-          <p className="text-sm text-gray-500">
+          <p className="text-sm text-muted-foreground">
             {formInfo?.name || form.form_type}
           </p>
-          <div className="flex items-center gap-3 text-xs text-gray-400 mt-1">
+          <div className="flex items-center gap-3 text-xs text-muted-foreground mt-1">
             <span className="flex items-center gap-1">
-              <Scale className="h-3 w-3" />
+              <Scale className="h-3 w-3" aria-hidden="true" />
               {form.case_name || `Case ${form.case_id.slice(0, 8)}...`}
             </span>
             {form.parent_name && (
               <span className="flex items-center gap-1">
-                <User className="h-3 w-3" />
+                <User className="h-3 w-3" aria-hidden="true" />
                 {form.parent_name}
               </span>
             )}
             <span className="flex items-center gap-1">
-              <Calendar className="h-3 w-3" />
+              <Calendar className="h-3 w-3" aria-hidden="true" />
               {getTimeAgo(form.submitted_at || form.created_at)}
             </span>
           </div>
@@ -387,9 +390,9 @@ function FormCard({
       <div className="flex items-center gap-2">
         <Button size="sm" className="opacity-0 group-hover:opacity-100 transition-opacity">
           Review
-          <ChevronRight className="h-4 w-4 ml-1" />
+          <ChevronRight className="h-4 w-4 ml-1" aria-hidden="true" />
         </Button>
-        <ChevronRight className="h-5 w-5 text-gray-400 group-hover:hidden" />
+        <ChevronRight className="h-5 w-5 text-muted-foreground group-hover:hidden" aria-hidden="true" />
       </div>
     </Link>
   );

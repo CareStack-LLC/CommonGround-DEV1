@@ -70,7 +70,7 @@ function MetricCard({ label, value, icon: Icon }: { label: string; value: string
   return (
     <div className="bg-foreground/50 border border-cg-slate/20 rounded-xl p-4">
       <div className="flex items-center gap-2 mb-1">
-        <Icon className="w-4 h-4 text-cg-sage" />
+        <Icon className="w-4 h-4 text-cg-sage" aria-hidden="true" />
         <span className="text-xs text-muted-foreground uppercase tracking-wider">{label}</span>
       </div>
       <div className="text-2xl font-bold text-white">{value}</div>
@@ -90,9 +90,20 @@ function CopyButton({ text }: { text: string }) {
   };
   return (
     <button aria-label="Copy" onClick={handleCopy} className="p-1 rounded hover:bg-cg-slate/20 transition-colors" title="Copy">
-      {copied ? <Check className="w-3 h-3 text-cg-sage" /> : <Copy className="w-3 h-3 text-muted-foreground" />}
+      {copied ? <Check className="w-3 h-3 text-cg-sage" aria-hidden="true" /> : <Copy className="w-3 h-3 text-muted-foreground" aria-hidden="true" />}
     </button>
   );
+}
+
+/** Cached or freshly generated AI cohort overview (fields rendered below). */
+interface AIOverview {
+  overall_health?: string;
+  executive_summary?: string;
+  key_findings?: string[];
+  bug_patterns?: string[];
+  action_items?: { priority: string; action: string; category: string }[];
+  tester_engagement?: string;
+  error?: string;
 }
 
 export default function BugHuntDetailPage() {
@@ -108,7 +119,7 @@ export default function BugHuntDetailPage() {
   const [generating, setGenerating] = useState(false);
   const [completing, setCompleting] = useState(false);
   const [generatingAI, setGeneratingAI] = useState(false);
-  const [aiOverview, setAIOverview] = useState<Record<string, any> | null>(null);
+  const [aiOverview, setAIOverview] = useState<AIOverview | null>(null);
 
   // Form states
   const [newCheckItem, setNewCheckItem] = useState('');
@@ -124,24 +135,23 @@ export default function BugHuntDetailPage() {
 
   const fetchData = useCallback(async () => {
     try {
-      setLoading(true);
-      setError(null);
       const d = await adminAPI.getBugHunt(cohortId);
       setData(d);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load');
+      setError(err instanceof Error ? err.message : 'We couldn’t load. Try again.');
     } finally {
       setLoading(false);
     }
   }, [cohortId]);
 
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- fetch-on-mount/refetch; the loader only sets state after its first await
   useEffect(() => { fetchData(); }, [fetchData]);
 
   const handleGenerate = async () => {
     try {
       setGenerating(true);
       await adminAPI.generateBugHuntData(cohortId);
-      await fetchData();
+      await (() => { setLoading(true); setError(null); return fetchData(); })();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Generation failed');
     } finally {
@@ -149,12 +159,14 @@ export default function BugHuntDetailPage() {
     }
   };
 
-  // Load cached AI overview from summary_json
-  useEffect(() => {
+  // Load cached AI overview from summary_json when new data arrives (during render, not in an effect).
+  const [overviewFor, setOverviewFor] = useState<typeof data>(null);
+  if (data !== overviewFor) {
+    setOverviewFor(data);
     if (data?.cohort?.summary_json?.ai_overview) {
       setAIOverview(data.cohort.summary_json.ai_overview);
     }
-  }, [data]);
+  }
 
   const handleGenerateAI = async () => {
     try {
@@ -172,9 +184,9 @@ export default function BugHuntDetailPage() {
     try {
       setCompleting(true);
       await adminAPI.completeBugHunt(cohortId);
-      await fetchData();
+      await (() => { setLoading(true); setError(null); return fetchData(); })();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to complete');
+      setError(err instanceof Error ? err.message : 'We couldn’t complete. Try again.');
     } finally {
       setCompleting(false);
     }
@@ -186,19 +198,19 @@ export default function BugHuntDetailPage() {
 
   const handleToggleChecklist = (itemId: string) => safeAction(async () => {
     await adminAPI.toggleBugHuntChecklistItem(cohortId, itemId);
-    await fetchData();
+    await (() => { setLoading(true); setError(null); return fetchData(); })();
   });
 
   const handleAddCheckItem = () => safeAction(async () => {
     if (!newCheckItem.trim()) return;
     await adminAPI.addBugHuntChecklistItem(cohortId, { title: newCheckItem.trim() });
     setNewCheckItem('');
-    await fetchData();
+    await (() => { setLoading(true); setError(null); return fetchData(); })();
   });
 
   const handleDeleteCheckItem = (itemId: string) => safeAction(async () => {
     await adminAPI.deleteBugHuntChecklistItem(cohortId, itemId);
-    await fetchData();
+    await (() => { setLoading(true); setError(null); return fetchData(); })();
   });
 
   const handleSubmitBug = () => safeAction(async () => {
@@ -210,12 +222,12 @@ export default function BugHuntDetailPage() {
     });
     setBugForm({ title: '', description: '', severity: 'medium', steps_to_reproduce: '', family_id: '' });
     setShowBugForm(false);
-    await fetchData();
+    await (() => { setLoading(true); setError(null); return fetchData(); })();
   });
 
   const handleUpdateBugStatus = (bugId: string, newStatus: string) => safeAction(async () => {
     await adminAPI.updateBugHuntBug(cohortId, bugId, { status: newStatus });
-    await fetchData();
+    await (() => { setLoading(true); setError(null); return fetchData(); })();
   });
 
   const handleSubmitFeedback = () => safeAction(async () => {
@@ -227,7 +239,7 @@ export default function BugHuntDetailPage() {
     });
     setFeedbackForm({ content: '', category: 'other', rating: 0, feature_area: '' });
     setShowFeedbackForm(false);
-    await fetchData();
+    await (() => { setLoading(true); setError(null); return fetchData(); })();
   });
 
   const handleSubmitNote = () => safeAction(async () => {
@@ -238,12 +250,12 @@ export default function BugHuntDetailPage() {
     });
     setNoteForm({ content: '', note_type: 'observation', family_id: '' });
     setShowNoteForm(false);
-    await fetchData();
+    await (() => { setLoading(true); setError(null); return fetchData(); })();
   });
 
   const handleFamilyStatus = (familyId: string, newStatus: string) => safeAction(async () => {
     await adminAPI.updateBugHuntFamilyStatus(cohortId, familyId, { test_status: newStatus });
-    await fetchData();
+    await (() => { setLoading(true); setError(null); return fetchData(); })();
   });
 
   const handleAssignTester = (familyId: string) => safeAction(async () => {
@@ -251,23 +263,23 @@ export default function BugHuntDetailPage() {
     await adminAPI.assignBugHuntTester(cohortId, familyId, assignForm);
     setAssigningFamily(null);
     setAssignForm({ tester_name: '', tester_email: '' });
-    await fetchData();
-  }, 'Failed to assign tester');
+    await (() => { setLoading(true); setError(null); return fetchData(); })();
+  }, 'We couldn’t assign tester. Try again.');
 
   const handleRevokeTester = (testerId: string) => safeAction(async () => {
     await adminAPI.revokeBugHuntTester(cohortId, testerId);
-    await fetchData();
+    await (() => { setLoading(true); setError(null); return fetchData(); })();
   });
 
   const handleResendTester = (testerId: string) => safeAction(async () => {
     await adminAPI.resendBugHuntTesterInvite(cohortId, testerId);
-    await fetchData();
+    await (() => { setLoading(true); setError(null); return fetchData(); })();
   });
 
   if (loading && !data) {
     return (
       <div className="flex items-center justify-center py-20">
-        <Loader2 className="w-8 h-8 text-cg-sage animate-spin" />
+        <Loader2 className="w-8 h-8 text-cg-sage animate-spin" aria-hidden="true" />
       </div>
     );
   }
@@ -303,12 +315,12 @@ export default function BugHuntDetailPage() {
             onClick={() => router.push('/superadmin/bug-hunts')}
             className="p-2 rounded-lg hover:bg-cg-slate/20 transition-colors text-cg-slate-muted"
           >
-            <ArrowLeft className="w-5 h-5" />
+            <ArrowLeft className="w-5 h-5" aria-hidden="true" />
           </button>
           <div>
             <div className="flex items-center gap-3">
               <h1 className="text-2xl font-bold text-white">{cohort.name}</h1>
-              <span className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full ${STATUS_COLORS[cohort.status]}`}>
+              <span className={`text-xs font-bold uppercase tracking-wider px-2 py-0.5 rounded-full ${STATUS_COLORS[cohort.status]}`}>
                 {cohort.status}
               </span>
             </div>
@@ -318,17 +330,17 @@ export default function BugHuntDetailPage() {
             </p>
           </div>
         </div>
-        <button
-          onClick={() => fetchData()}
+        <button aria-label="Refresh" type="button"
+          onClick={() => (() => { setLoading(true); setError(null); return fetchData(); })()}
           className="p-2 rounded-lg hover:bg-cg-slate/20 transition-colors text-cg-slate-muted"
         >
-          <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+          <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />
         </button>
       </div>
 
       {success && (
         <div className="bg-cg-sage/10 border border-cg-sage/20 rounded-lg p-3 text-cg-sage text-sm flex items-center gap-2">
-          <CheckCircle2 className="w-4 h-4 flex-shrink-0" />
+          <CheckCircle2 className="w-4 h-4 flex-shrink-0" aria-hidden="true" />
           {success}
           <button onClick={() => setSuccess(null)} className="ml-auto underline text-xs">dismiss</button>
         </div>
@@ -353,7 +365,7 @@ export default function BugHuntDetailPage() {
             <t.icon className="w-3.5 h-3.5" />
             {t.label}
             {t.count !== undefined && t.count > 0 && (
-              <span className="text-[10px] bg-cg-slate/30 px-1.5 py-0.5 rounded-full">{t.count}</span>
+              <span className="text-xs bg-cg-slate/30 px-1.5 py-0.5 rounded-full">{t.count}</span>
             )}
           </button>
         ))}
@@ -373,7 +385,7 @@ export default function BugHuntDetailPage() {
           {/* Actions */}
           {cohort.status === 'draft' && (
             <div className="bg-foreground/50 border border-cg-slate/20 rounded-xl p-6 text-center">
-              <FlaskConical className="w-10 h-10 text-cg-sage mx-auto mb-3" />
+              <FlaskConical className="w-10 h-10 text-cg-sage mx-auto mb-3" aria-hidden="true" />
               <h3 className="text-lg font-medium text-white mb-2">Ready to generate test data?</h3>
               <p className="text-sm text-muted-foreground mb-4">
                 This will create {cohort.family_count} test families with accounts and seed data for {FEATURE_LABELS[cohort.target_feature]?.toLowerCase() || 'general'} testing.
@@ -384,7 +396,7 @@ export default function BugHuntDetailPage() {
                 className="px-6 py-2.5 bg-cg-sage text-white rounded-lg hover:bg-cg-sage/80 transition-colors text-sm font-medium disabled:opacity-50"
               >
                 {generating ? (
-                  <span className="flex items-center gap-2"><Loader2 className="w-4 h-4 animate-spin" /> Generating...</span>
+                  <span className="flex items-center gap-2"><Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> Generating...</span>
                 ) : (
                   'Generate Test Data'
                 )}
@@ -429,7 +441,7 @@ export default function BugHuntDetailPage() {
           <div className="bg-foreground/50 border border-cg-slate/20 rounded-xl p-5">
             <div className="flex items-center justify-between mb-4">
               <h3 className="text-sm font-medium text-cg-slate-muted uppercase tracking-wider flex items-center gap-2">
-                <Brain className="w-4 h-4 text-cg-sage" />
+                <Brain className="w-4 h-4 text-cg-sage" aria-hidden="true" />
                 AI Analysis
               </h3>
               <button
@@ -437,7 +449,7 @@ export default function BugHuntDetailPage() {
                 disabled={generatingAI || stats.bugs_total + stats.feedback_total + stats.checklist_completed === 0}
                 className="flex items-center gap-2 px-3 py-1.5 bg-cg-sage/20 text-cg-sage rounded-lg hover:bg-cg-sage/30 transition-colors text-xs font-medium disabled:opacity-50"
               >
-                {generatingAI ? <><Loader2 className="w-3 h-3 animate-spin" /> Analyzing...</> : <><Brain className="w-3 h-3" /> {aiOverview ? 'Regenerate' : 'Generate Analysis'}</>}
+                {generatingAI ? <><Loader2 className="w-3 h-3 animate-spin" aria-hidden="true" /> Analyzing...</> : <><Brain className="w-3 h-3" aria-hidden="true" /> {aiOverview ? 'Regenerate' : 'Generate Analysis'}</>}
               </button>
             </div>
 
@@ -457,7 +469,7 @@ export default function BugHuntDetailPage() {
                 <p className="text-sm text-cg-slate-tint leading-relaxed">{aiOverview.executive_summary}</p>
 
                 {/* Key Findings */}
-                {aiOverview.key_findings?.length > 0 && (
+                {(aiOverview.key_findings?.length ?? 0) > 0 && aiOverview.key_findings && (
                   <div>
                     <h4 className="text-xs font-medium text-cg-slate-muted uppercase tracking-wider mb-2">Key Findings</h4>
                     <ul className="space-y-1">
@@ -471,13 +483,13 @@ export default function BugHuntDetailPage() {
                 )}
 
                 {/* Bug Patterns */}
-                {aiOverview.bug_patterns?.length > 0 && (
+                {(aiOverview.bug_patterns?.length ?? 0) > 0 && aiOverview.bug_patterns && (
                   <div>
                     <h4 className="text-xs font-medium text-cg-slate-muted uppercase tracking-wider mb-2">Bug Patterns</h4>
                     <ul className="space-y-1">
                       {aiOverview.bug_patterns.map((p: string, i: number) => (
                         <li key={i} className="text-sm text-cg-slate-tint flex items-start gap-2">
-                          <Bug className="w-3.5 h-3.5 text-orange-400 mt-0.5 flex-shrink-0" /> {p}
+                          <Bug className="w-3.5 h-3.5 text-orange-400 mt-0.5 flex-shrink-0" aria-hidden="true" /> {p}
                         </li>
                       ))}
                     </ul>
@@ -485,13 +497,13 @@ export default function BugHuntDetailPage() {
                 )}
 
                 {/* Action Items */}
-                {aiOverview.action_items?.length > 0 && (
+                {(aiOverview.action_items?.length ?? 0) > 0 && aiOverview.action_items && (
                   <div>
                     <h4 className="text-xs font-medium text-cg-slate-muted uppercase tracking-wider mb-2">Action Items</h4>
                     <div className="space-y-2">
                       {aiOverview.action_items.map((a: { priority: string; action: string; category: string }, i: number) => (
                         <div key={i} className="flex items-start gap-2 bg-cg-slate-deep/50 rounded-lg p-3">
-                          <span className={`text-[9px] font-bold uppercase px-1.5 py-0.5 rounded-full mt-0.5 flex-shrink-0 ${
+                          <span className={`text-xs font-bold uppercase px-1.5 py-0.5 rounded-full mt-0.5 flex-shrink-0 ${
                             a.priority === 'high' ? 'bg-red-500/15 text-red-400' :
                             a.priority === 'medium' ? 'bg-yellow-500/15 text-yellow-400' :
                             'bg-zinc-700/50 text-cg-slate-muted'
@@ -512,7 +524,7 @@ export default function BugHuntDetailPage() {
                 )}
 
                 {cohort.summary_json?.ai_generated_at && (
-                  <p className="text-[10px] text-cg-slate-strong mt-2">Generated {new Date(cohort.summary_json.ai_generated_at).toLocaleString()}</p>
+                  <p className="text-xs text-cg-slate-strong mt-2">Generated {new Date(cohort.summary_json.ai_generated_at).toLocaleString()}</p>
                 )}
               </div>
             )}
@@ -546,9 +558,10 @@ export default function BugHuntDetailPage() {
                       const result = await adminAPI.sendAllBugHuntInvitations(cohortId);
                       setSuccess(`Sent ${result.sent} invitations (${result.skipped} skipped, ${result.failed} failed)`);
                       setTimeout(() => setSuccess(null), 5000);
+                      setLoading(true); setError(null);
                       fetchData();
                     } catch (err: unknown) {
-                      setError(err instanceof Error ? err.message : 'Failed to send invitations');
+                      setError(err instanceof Error ? err.message : 'We couldn’t send invitations. Try again.');
                     }
                   }}
                   className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-cg-sage hover:bg-cg-sage-light text-white text-xs font-medium transition-colors"
@@ -580,14 +593,14 @@ export default function BugHuntDetailPage() {
                     <tr key={f.id} className="border-b border-cg-slate/10 hover:bg-foreground/30">
                       <td className="py-3 px-3">
                         <div className="text-white font-medium">{f.parent_a_name.split(' ').slice(1).join(' ') || f.parent_a_name} & {f.parent_b_name.split(' ').slice(1).join(' ') || f.parent_b_name}</div>
-                        <div className="text-[10px] text-muted-foreground mt-0.5">{(f.children_names || []).join(', ')}</div>
+                        <div className="text-xs text-muted-foreground mt-0.5">{(f.children_names || []).join(', ')}</div>
                       </td>
                       <td className="py-3 px-3">
                         <div className="flex flex-col gap-1">
-                          <span className={`text-[10px] font-medium px-1.5 py-0.5 rounded w-fit ${AGREEMENT_BADGE[f.agreement_version || ''] || 'bg-zinc-700/50 text-zinc-500'}`}>
+                          <span className={`text-xs font-medium px-1.5 py-0.5 rounded w-fit ${AGREEMENT_BADGE[f.agreement_version || ''] || 'bg-zinc-700/50 text-zinc-500'}`}>
                             {f.agreement_version?.replace(/_/g, ' ') || 'N/A'}
                           </span>
-                          <span className={`text-[10px] font-medium px-1.5 py-0.5 rounded w-fit ${TIER_BADGE[f.subscription_tier || ''] || 'bg-zinc-700/50 text-zinc-500'}`}>
+                          <span className={`text-xs font-medium px-1.5 py-0.5 rounded w-fit ${TIER_BADGE[f.subscription_tier || ''] || 'bg-zinc-700/50 text-zinc-500'}`}>
                             {f.subscription_tier?.replace(/_/g, ' ') || 'N/A'}
                           </span>
                         </div>
@@ -617,21 +630,21 @@ export default function BugHuntDetailPage() {
                           <div>
                             <div className="flex items-center gap-2">
                               <span className="text-white text-xs font-medium">{f.tester.tester_name}</span>
-                              <span className={`text-[9px] font-bold uppercase px-1.5 py-0.5 rounded-full ${
+                              <span className={`text-xs font-bold uppercase px-1.5 py-0.5 rounded-full ${
                                 f.tester.status === 'active' ? 'bg-cg-sage/15 text-cg-sage' :
                                 f.tester.status === 'invited' ? 'bg-yellow-500/15 text-yellow-400' :
                                 f.tester.status === 'revoked' ? 'bg-red-500/15 text-red-400' :
                                 'bg-purple-500/15 text-purple-400'
                               }`}>{f.tester.status}</span>
                             </div>
-                            <div className="text-[10px] text-muted-foreground mt-0.5">{f.tester.tester_email}</div>
+                            <div className="text-xs text-muted-foreground mt-0.5">{f.tester.tester_email}</div>
                             {/* Activity info */}
                             {f.tester.first_accessed_at ? (
-                              <div className="text-[10px] text-cg-sage mt-0.5">
+                              <div className="text-xs text-cg-sage mt-0.5">
                                 Last active: {new Date(f.tester.last_accessed_at || f.tester.first_accessed_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}
                               </div>
                             ) : f.tester.email_sent_at ? (
-                              <div className="text-[10px] text-yellow-400/70 mt-0.5">
+                              <div className="text-xs text-yellow-400/70 mt-0.5">
                                 Invite sent {new Date(f.tester.email_sent_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} — not opened yet
                               </div>
                             ) : null}
@@ -639,12 +652,12 @@ export default function BugHuntDetailPage() {
                               {f.tester.access_token && (
                                 <CopyButton text={`${window.location.origin}/bug-hunt/test/${f.tester.access_token}`} />
                               )}
-                              <button onClick={() => handleResendTester(f.tester!.id)} className="text-[10px] text-blue-400 hover:underline flex items-center gap-0.5"><Mail className="w-3 h-3" />Resend</button>
+                              <button onClick={() => handleResendTester(f.tester!.id)} className="text-xs text-blue-400 hover:underline flex items-center gap-0.5"><Mail className="w-3 h-3" />Resend</button>
                               {f.tester.status === 'invited' && !f.tester.first_accessed_at && (
-                                <button onClick={async () => { try { await adminAPI.sendBugHuntReminder(cohortId, f.tester!.id); setSuccess('Reminder sent'); fetchData(); } catch { setError('Failed to send reminder'); } }} className="text-[10px] text-amber-400 hover:underline flex items-center gap-0.5 ml-1">⏰ Remind</button>
+                                <button onClick={async () => { try { await adminAPI.sendBugHuntReminder(cohortId, f.tester!.id); setSuccess('Reminder sent'); (() => { setLoading(true); setError(null); return fetchData(); })(); } catch { setError('We couldn’t send reminder. Try again.'); } }} className="text-xs text-amber-400 hover:underline flex items-center gap-0.5 ml-1">⏰ Remind</button>
                               )}
                               {f.tester.status !== 'revoked' && (
-                                <button onClick={() => handleRevokeTester(f.tester!.id)} className="text-[10px] text-red-400 hover:underline flex items-center gap-0.5 ml-1"><XCircle className="w-3 h-3" />Revoke</button>
+                                <button onClick={() => handleRevokeTester(f.tester!.id)} className="text-xs text-red-400 hover:underline flex items-center gap-0.5 ml-1"><XCircle className="w-3 h-3" />Revoke</button>
                               )}
                             </div>
                           </div>
@@ -655,8 +668,8 @@ export default function BugHuntDetailPage() {
                             <input autoComplete="email" type="email" placeholder="Email" value={assignForm.tester_email} onChange={e => setAssignForm({...assignForm, tester_email: e.target.value})}
                               className="w-full px-2 py-1 bg-cg-slate-deep border border-cg-slate/30 rounded text-xs text-white placeholder-cg-slate-strong surface-dark" />
                             <div className="flex gap-1">
-                              <button onClick={() => handleAssignTester(f.id)} className="px-2 py-0.5 bg-cg-sage text-white rounded text-[10px]">Assign</button>
-                              <button onClick={() => { setAssigningFamily(null); setAssignForm({ tester_name: '', tester_email: '' }); }} className="px-2 py-0.5 text-muted-foreground text-[10px]">Cancel</button>
+                              <button onClick={() => handleAssignTester(f.id)} className="px-2 py-0.5 bg-cg-sage text-white rounded text-xs">Assign</button>
+                              <button onClick={() => { setAssigningFamily(null); setAssignForm({ tester_name: '', tester_email: '' }); }} className="px-2 py-0.5 text-muted-foreground text-xs">Cancel</button>
                             </div>
                           </div>
                         ) : (
@@ -666,10 +679,10 @@ export default function BugHuntDetailPage() {
                         )}
                       </td>
                       <td className="py-3 px-3">
-                        <select
+                        <select aria-label="Test status"
                           value={f.test_status}
                           onChange={e => handleFamilyStatus(f.id, e.target.value)}
-                          className={`text-[10px] font-bold uppercase tracking-wider px-2 py-1 rounded-full border-0 cursor-pointer bg-transparent ${STATUS_COLORS[f.test_status] || ''}`}
+                          className={`text-xs font-bold uppercase tracking-wider px-2 py-1 rounded-full border-0 cursor-pointer bg-transparent ${STATUS_COLORS[f.test_status] || ''}`}
                           style={{ appearance: 'auto' }}
                         >
                           <option value="pending">Pending</option>
@@ -706,14 +719,14 @@ export default function BugHuntDetailPage() {
                 </p>
                 <div className="grid sm:grid-cols-2 gap-3">
                   <div>
-                    <div className="text-[10px] uppercase text-muted-foreground mb-1">Email</div>
+                    <div className="text-xs uppercase text-muted-foreground mb-1">Email</div>
                     <div className="flex items-center gap-1">
                       <span className="text-cg-slate-tint font-mono text-xs">{pro.email}</span>
                       <CopyButton text={pro.email} />
                     </div>
                   </div>
                   <div>
-                    <div className="text-[10px] uppercase text-muted-foreground mb-1">Password</div>
+                    <div className="text-xs uppercase text-muted-foreground mb-1">Password</div>
                     <div className="flex items-center gap-1">
                       <span className="text-cg-slate-tint font-mono text-xs">{pro.password}</span>
                       <CopyButton text={pro.password} />
@@ -764,7 +777,7 @@ export default function BugHuntDetailPage() {
                       : 'border-cg-slate-strong hover:border-cg-sage'
                   }`}
                 >
-                  {item.is_completed && <Check className="w-3 h-3" />}
+                  {item.is_completed && <Check className="w-3 h-3" aria-hidden="true" />}
                 </button>
                 <div className="flex-1 min-w-0">
                   <div className={`text-sm ${item.is_completed ? 'text-muted-foreground line-through' : 'text-white'}`}>
@@ -774,7 +787,7 @@ export default function BugHuntDetailPage() {
                     <div className="text-xs text-muted-foreground mt-0.5">{item.description}</div>
                   )}
                   {item.completed_at && (
-                    <div className="text-[10px] text-cg-slate-strong mt-1">
+                    <div className="text-xs text-cg-slate-strong mt-1">
                       Completed {new Date(item.completed_at).toLocaleString()}
                       {item.tester_name ? (
                         <span className="ml-1 text-cg-sage">by {item.tester_name}</span>
@@ -788,7 +801,7 @@ export default function BugHuntDetailPage() {
                   onClick={() => handleDeleteCheckItem(item.id)}
                   className="opacity-0 group-hover:opacity-100 p-1 rounded hover:bg-red-500/10 text-cg-slate-strong hover:text-red-400 transition-all"
                 >
-                  <Trash2 className="w-3.5 h-3.5" />
+                  <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                 </button>
               </div>
             ))}
@@ -796,12 +809,12 @@ export default function BugHuntDetailPage() {
 
           {/* Add item */}
           <div className="flex gap-2">
-            <input
+            <input aria-label="Add checklist item"
               type="text"
               value={newCheckItem}
               onChange={e => setNewCheckItem(e.target.value)}
               onKeyDown={e => e.key === 'Enter' && handleAddCheckItem()}
-              placeholder="Add checklist item..."
+              placeholder="Add checklist item"
               className="flex-1 px-3 py-2 bg-foreground border border-cg-slate/30 rounded-lg text-white placeholder-cg-slate-strong focus:outline-none focus:border-cg-sage/50 text-sm surface-dark"
             />
             <button aria-label="Add"
@@ -809,7 +822,7 @@ export default function BugHuntDetailPage() {
               disabled={!newCheckItem.trim()}
               className="px-3 py-2 bg-cg-sage/20 text-cg-sage rounded-lg hover:bg-cg-sage/30 transition-colors disabled:opacity-50"
             >
-              <Plus className="w-4 h-4" />
+              <Plus className="w-4 h-4" aria-hidden="true" />
             </button>
           </div>
         </div>
@@ -823,7 +836,7 @@ export default function BugHuntDetailPage() {
               onClick={() => setShowBugForm(!showBugForm)}
               className="flex items-center gap-2 px-3 py-1.5 bg-cg-sage/20 text-cg-sage rounded-lg hover:bg-cg-sage/30 transition-colors text-sm"
             >
-              <Plus className="w-4 h-4" />
+              <Plus className="w-4 h-4" aria-hidden="true" />
               Report Bug
             </button>
           </div>
@@ -831,14 +844,14 @@ export default function BugHuntDetailPage() {
           {/* Bug form */}
           {showBugForm && (
             <div className="bg-foreground/50 border border-cg-slate/20 rounded-xl p-4 space-y-3">
-              <input
+              <input aria-label="Bug title"
                 type="text"
                 value={bugForm.title}
                 onChange={e => setBugForm({ ...bugForm, title: e.target.value })}
                 placeholder="Bug title"
                 className="w-full px-3 py-2 bg-cg-slate-deep border border-cg-slate/30 rounded-lg text-white placeholder-cg-slate-strong focus:outline-none focus:border-cg-sage/50 text-sm surface-dark"
               />
-              <textarea
+              <textarea aria-label="Description"
                 value={bugForm.description}
                 onChange={e => setBugForm({ ...bugForm, description: e.target.value })}
                 placeholder="Description"
@@ -846,7 +859,7 @@ export default function BugHuntDetailPage() {
                 className="w-full px-3 py-2 bg-cg-slate-deep border border-cg-slate/30 rounded-lg text-white placeholder-cg-slate-strong focus:outline-none focus:border-cg-sage/50 text-sm resize-none surface-dark"
               />
               <div className="flex gap-3">
-                <select
+                <select aria-label="Severity"
                   value={bugForm.severity}
                   onChange={e => setBugForm({ ...bugForm, severity: e.target.value })}
                   className="px-3 py-2 bg-cg-slate-deep border border-cg-slate/30 rounded-lg text-white text-sm surface-dark"
@@ -857,7 +870,7 @@ export default function BugHuntDetailPage() {
                   <option value="low">Low</option>
                 </select>
                 {families.length > 0 && (
-                  <select
+                  <select aria-label="Family"
                     value={bugForm.family_id}
                     onChange={e => setBugForm({ ...bugForm, family_id: e.target.value })}
                     className="px-3 py-2 bg-cg-slate-deep border border-cg-slate/30 rounded-lg text-white text-sm surface-dark"
@@ -869,7 +882,7 @@ export default function BugHuntDetailPage() {
                   </select>
                 )}
               </div>
-              <textarea
+              <textarea aria-label="Steps to reproduce (optional)"
                 value={bugForm.steps_to_reproduce}
                 onChange={e => setBugForm({ ...bugForm, steps_to_reproduce: e.target.value })}
                 placeholder="Steps to reproduce (optional)"
@@ -898,15 +911,15 @@ export default function BugHuntDetailPage() {
                     })}
                     className="w-full flex items-center gap-3 p-3 text-left hover:bg-foreground/50 transition-colors"
                   >
-                    {expandedBugs.has(bug.id) ? <ChevronDown className="w-4 h-4 text-muted-foreground" /> : <ChevronRight className="w-4 h-4 text-muted-foreground" />}
-                    <span className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded-full ${SEVERITY_COLORS[bug.severity]}`}>{bug.severity}</span>
+                    {expandedBugs.has(bug.id) ? <ChevronDown className="w-4 h-4 text-muted-foreground" aria-hidden="true" /> : <ChevronRight className="w-4 h-4 text-muted-foreground" aria-hidden="true" />}
+                    <span className={`text-xs font-bold uppercase px-2 py-0.5 rounded-full ${SEVERITY_COLORS[bug.severity]}`}>{bug.severity}</span>
                     <span className="text-sm text-white flex-1 truncate">{bug.title}</span>
-                    {bug.tester_name && <span className="text-[10px] text-cg-sage bg-cg-sage/10 px-1.5 py-0.5 rounded">by {bug.tester_name}</span>}
-                    <select
+                    {bug.tester_name && <span className="text-xs text-cg-sage bg-cg-sage/10 px-1.5 py-0.5 rounded">by {bug.tester_name}</span>}
+                    <select aria-label="Status"
                       value={bug.status}
                       onChange={e => { e.stopPropagation(); handleUpdateBugStatus(bug.id, e.target.value); }}
                       onClick={e => e.stopPropagation()}
-                      className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded-full border-0 cursor-pointer bg-transparent ${STATUS_COLORS[bug.status] || ''}`}
+                      className={`text-xs font-bold uppercase px-2 py-0.5 rounded-full border-0 cursor-pointer bg-transparent ${STATUS_COLORS[bug.status] || ''}`}
                     >
                       <option value="open">Open</option>
                       <option value="confirmed">Confirmed</option>
@@ -976,7 +989,7 @@ export default function BugHuntDetailPage() {
               onClick={() => setShowFeedbackForm(!showFeedbackForm)}
               className="flex items-center gap-2 px-3 py-1.5 bg-cg-sage/20 text-cg-sage rounded-lg hover:bg-cg-sage/30 transition-colors text-sm"
             >
-              <Plus className="w-4 h-4" />
+              <Plus className="w-4 h-4" aria-hidden="true" />
               Add Feedback
             </button>
           </div>
@@ -984,7 +997,7 @@ export default function BugHuntDetailPage() {
           {showFeedbackForm && (
             <div className="bg-foreground/50 border border-cg-slate/20 rounded-xl p-4 space-y-3">
               <div className="flex gap-3">
-                <select
+                <select aria-label="Feedback category"
                   value={feedbackForm.category}
                   onChange={e => setFeedbackForm({ ...feedbackForm, category: e.target.value })}
                   className="px-3 py-2 bg-cg-slate-deep border border-cg-slate/30 rounded-lg text-white text-sm surface-dark"
@@ -999,18 +1012,21 @@ export default function BugHuntDetailPage() {
                   {[1, 2, 3, 4, 5].map(s => (
                     <button
                       key={s}
+                      type="button"
+                      aria-label={`${s} star${s === 1 ? '' : 's'}`}
+                      aria-pressed={s <= feedbackForm.rating}
                       onClick={() => setFeedbackForm({ ...feedbackForm, rating: feedbackForm.rating === s ? 0 : s })}
-                      className="p-0.5"
+                      className="p-2"
                     >
-                      <Star className={`w-5 h-5 ${s <= feedbackForm.rating ? 'text-yellow-400 fill-yellow-400' : 'text-cg-slate-strong'}`} />
+                      <Star className={`w-5 h-5 ${s <= feedbackForm.rating ? 'text-yellow-400 fill-yellow-400' : 'text-cg-slate-strong'}`} aria-hidden="true" />
                     </button>
                   ))}
                 </div>
               </div>
-              <textarea
+              <textarea aria-label="Feedback details"
                 value={feedbackForm.content}
                 onChange={e => setFeedbackForm({ ...feedbackForm, content: e.target.value })}
-                placeholder="Feedback details..."
+                placeholder="Feedback details"
                 rows={3}
                 className="w-full px-3 py-2 bg-cg-slate-deep border border-cg-slate/30 rounded-lg text-white placeholder-cg-slate-strong focus:outline-none focus:border-cg-sage/50 text-sm resize-none surface-dark"
               />
@@ -1028,7 +1044,7 @@ export default function BugHuntDetailPage() {
               {feedback.map(fb => (
                 <div key={fb.id} className="bg-foreground/30 border border-cg-slate/10 rounded-lg p-4">
                   <div className="flex items-center gap-3 mb-2">
-                    <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-blue-500/15 text-blue-400">{fb.category}</span>
+                    <span className="text-xs font-bold uppercase px-2 py-0.5 rounded-full bg-blue-500/15 text-blue-400">{fb.category}</span>
                     {fb.rating && (
                       <div className="flex items-center gap-0.5">
                         {[1, 2, 3, 4, 5].map(s => (
@@ -1054,7 +1070,7 @@ export default function BugHuntDetailPage() {
               onClick={() => setShowNoteForm(!showNoteForm)}
               className="flex items-center gap-2 px-3 py-1.5 bg-cg-sage/20 text-cg-sage rounded-lg hover:bg-cg-sage/30 transition-colors text-sm"
             >
-              <Plus className="w-4 h-4" />
+              <Plus className="w-4 h-4" aria-hidden="true" />
               Add Note
             </button>
           </div>
@@ -1062,7 +1078,7 @@ export default function BugHuntDetailPage() {
           {showNoteForm && (
             <div className="bg-foreground/50 border border-cg-slate/20 rounded-xl p-4 space-y-3">
               <div className="flex gap-3">
-                <select
+                <select aria-label="Note type"
                   value={noteForm.note_type}
                   onChange={e => setNoteForm({ ...noteForm, note_type: e.target.value })}
                   className="px-3 py-2 bg-cg-slate-deep border border-cg-slate/30 rounded-lg text-white text-sm surface-dark"
@@ -1073,7 +1089,7 @@ export default function BugHuntDetailPage() {
                   <option value="resolution">Resolution</option>
                 </select>
                 {families.length > 0 && (
-                  <select
+                  <select aria-label="Family"
                     value={noteForm.family_id}
                     onChange={e => setNoteForm({ ...noteForm, family_id: e.target.value })}
                     className="px-3 py-2 bg-cg-slate-deep border border-cg-slate/30 rounded-lg text-white text-sm surface-dark"
@@ -1085,10 +1101,10 @@ export default function BugHuntDetailPage() {
                   </select>
                 )}
               </div>
-              <textarea
+              <textarea aria-label="Your observation or note"
                 value={noteForm.content}
                 onChange={e => setNoteForm({ ...noteForm, content: e.target.value })}
-                placeholder="Your observation or note..."
+                placeholder="Your observation or note"
                 rows={3}
                 className="w-full px-3 py-2 bg-cg-slate-deep border border-cg-slate/30 rounded-lg text-white placeholder-cg-slate-strong focus:outline-none focus:border-cg-sage/50 text-sm resize-none surface-dark"
               />
@@ -1106,7 +1122,7 @@ export default function BugHuntDetailPage() {
               {notes.map(note => (
                 <div key={note.id} className="bg-foreground/30 border border-cg-slate/10 rounded-lg p-4">
                   <div className="flex items-center gap-2 mb-2">
-                    <span className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded-full ${NOTE_TYPE_COLORS[note.note_type] || NOTE_TYPE_COLORS.observation}`}>
+                    <span className={`text-xs font-bold uppercase px-2 py-0.5 rounded-full ${NOTE_TYPE_COLORS[note.note_type] || NOTE_TYPE_COLORS.observation}`}>
                       {note.note_type}
                     </span>
                     <span className="text-xs text-muted-foreground">{new Date(note.created_at).toLocaleString()}</span>

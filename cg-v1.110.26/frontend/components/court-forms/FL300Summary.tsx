@@ -34,8 +34,8 @@ interface FL300Section {
 }
 
 const FL300_SECTIONS: FL300Section[] = [
-  { id: 'header', title: 'Case Information', icon: FileText, formItems: ['Header'], sectionIndex: 0 },
-  { id: 'request_type', title: 'Request Type', icon: HelpCircle, formItems: ['Request Type'], sectionIndex: 1 },
+  { id: 'header', title: 'Case information', icon: FileText, formItems: ['Header'], sectionIndex: 0 },
+  { id: 'request_type', title: 'Request type', icon: HelpCircle, formItems: ['Request Type'], sectionIndex: 1 },
   { id: 'restraining', title: '1. Restraining Orders', icon: Shield, formItems: ['1'], sectionIndex: 2 },
   { id: 'custody', title: '2. Child Custody/Visitation', icon: Users, formItems: ['2'], sectionIndex: 3 },
   { id: 'child_support', title: '3. Child Support', icon: DollarSign, formItems: ['3'], sectionIndex: 4 },
@@ -391,9 +391,9 @@ function isSectionApplicable(sectionId: string, formData: FL300FormData): boolea
 // Get detailed section data for viewing
 function getSectionDetails(sectionId: string, formData: FL300FormData): React.ReactNode {
   const DataRow = ({ label, value }: { label: string; value: React.ReactNode }) => (
-    <div className="flex justify-between py-1.5 border-b border-gray-100 last:border-0">
-      <span className="text-gray-600 text-sm">{label}</span>
-      <span className="text-gray-900 text-sm font-medium text-right max-w-[60%]">{value || <span className="text-gray-400 italic">Not provided</span>}</span>
+    <div className="flex justify-between py-1.5 border-b border-border last:border-0">
+      <span className="text-muted-foreground text-sm">{label}</span>
+      <span className="text-foreground text-sm font-medium text-right max-w-[60%]">{value || <span className="text-muted-foreground italic">Not provided</span>}</span>
     </div>
   );
 
@@ -401,13 +401,13 @@ function getSectionDetails(sectionId: string, formData: FL300FormData): React.Re
     case 'header':
       return (
         <div className="space-y-1">
-          <DataRow label="Filing Party" value={formatParty(formData.filing_party)} />
+          <DataRow label="Filing party" value={formatParty(formData.filing_party)} />
           <DataRow label="Petitioner" value={formData.petitioner_name} />
           <DataRow label="Respondent" value={formData.respondent_name} />
           {formData.other_parent_party_name && (
-            <DataRow label="Other Party" value={formData.other_parent_party_name} />
+            <DataRow label="Other party" value={formData.other_parent_party_name} />
           )}
-          <DataRow label="Case Number" value={formData.case_number} />
+          <DataRow label="Case number" value={formData.case_number} />
           <DataRow label="Court County" value={formData.court_county} />
         </div>
       );
@@ -415,11 +415,11 @@ function getSectionDetails(sectionId: string, formData: FL300FormData): React.Re
     case 'request_type':
       return (
         <div className="space-y-1">
-          <DataRow label="Request for Order" value={formData.is_request_for_order ? 'Yes' : 'No'} />
-          <DataRow label="Change Request" value={formData.is_change_request ? 'Yes' : 'No'} />
-          <DataRow label="Temporary Emergency" value={formData.is_temporary_emergency ? 'Yes' : 'No'} />
+          <DataRow label="Request for order" value={formData.is_request_for_order ? 'Yes' : 'No'} />
+          <DataRow label="Change request" value={formData.is_change_request ? 'Yes' : 'No'} />
+          <DataRow label="Temporary emergency" value={formData.is_temporary_emergency ? 'Yes' : 'No'} />
           <div className="pt-2 mt-2 border-t">
-            <span className="text-xs text-gray-500 uppercase tracking-wide">Requested Orders:</span>
+            <span className="text-sm text-muted-foreground uppercase tracking-wide">Requested Orders:</span>
             <div className="mt-1 flex flex-wrap gap-1">
               {formData.request_child_custody && <Badge variant="secondary">Child Custody</Badge>}
               {formData.request_child_visitation && <Badge variant="secondary">Visitation</Badge>}
@@ -431,7 +431,7 @@ function getSectionDetails(sectionId: string, formData: FL300FormData): React.Re
             </div>
           </div>
           {formData.request_other && formData.request_other_specify && (
-            <DataRow label="Other Specify" value={formData.request_other_specify} />
+            <DataRow label="Other specify" value={formData.request_other_specify} />
           )}
         </div>
       );
@@ -440,9 +440,9 @@ function getSectionDetails(sectionId: string, formData: FL300FormData): React.Re
       const info = formData.restraining_order_info;
       return (
         <div className="space-y-1">
-          <DataRow label="Existing Orders" value={info?.has_existing_orders ? 'Yes' : 'No'} />
+          <DataRow label="Existing orders" value={info?.has_existing_orders ? 'Yes' : 'No'} />
           {info?.has_existing_orders && info.between_parties?.length > 0 && (
-            <DataRow label="Between Parties" value={info.between_parties.map(formatParty).join(', ')} />
+            <DataRow label="Between parties" value={info.between_parties.map(formatParty).join(', ')} />
           )}
         </div>
       );
@@ -450,27 +450,27 @@ function getSectionDetails(sectionId: string, formData: FL300FormData): React.Re
     case 'custody':
       return (
         <div className="space-y-2">
-          <DataRow label="Emergency Request" value={formData.custody_request_temporary_emergency ? 'Yes' : 'No'} />
-          <DataRow label="Orders For" value={formData.custody_orders_for} />
-          <DataRow label="Modifying Existing Order" value={formData.custody_is_change ? 'Yes' : 'No'} />
+          <DataRow label="Emergency request" value={formData.custody_request_temporary_emergency ? 'Yes' : 'No'} />
+          <DataRow label="Orders for" value={formData.custody_orders_for} />
+          <DataRow label="Modifying existing order" value={formData.custody_is_change ? 'Yes' : 'No'} />
           {formData.children && formData.children.length > 0 && (
             <div className="pt-2 mt-2 border-t">
-              <span className="text-xs text-gray-500 uppercase tracking-wide mb-2 block">Children ({formData.children.length}):</span>
+              <span className="text-sm text-muted-foreground uppercase tracking-wide mb-2 block">Children ({formData.children.length}):</span>
               {formData.children.map((child, idx) => (
-                <div key={idx} className="bg-gray-50 p-2 rounded mb-2 text-sm">
+                <div key={idx} className="bg-muted/50 p-2 rounded mb-2 text-sm">
                   <div className="font-medium">{child.name}</div>
-                  {child.date_of_birth && <div className="text-gray-500">DOB: {child.date_of_birth}</div>}
-                  {child.age && <div className="text-gray-500">Age: {child.age}</div>}
-                  {child.physical_custody_to && <div className="text-gray-500">Physical Custody: {formatParty(child.physical_custody_to)}</div>}
-                  {child.legal_custody_to && <div className="text-gray-500">Legal Custody: {formatParty(child.legal_custody_to)}</div>}
+                  {child.date_of_birth && <div className="text-muted-foreground">DOB: {child.date_of_birth}</div>}
+                  {child.age && <div className="text-muted-foreground">Age: {child.age}</div>}
+                  {child.physical_custody_to && <div className="text-muted-foreground">Physical Custody: {formatParty(child.physical_custody_to)}</div>}
+                  {child.legal_custody_to && <div className="text-muted-foreground">Legal Custody: {formatParty(child.legal_custody_to)}</div>}
                 </div>
               ))}
             </div>
           )}
           {formData.custody_best_interest_reasons && (
             <div className="pt-2 mt-2 border-t">
-              <span className="text-xs text-gray-500 uppercase tracking-wide block mb-1">Best Interest Reasons:</span>
-              <p className="text-sm text-gray-700 whitespace-pre-wrap">{formData.custody_best_interest_reasons}</p>
+              <span className="text-sm text-muted-foreground uppercase tracking-wide block mb-1">Best Interest Reasons:</span>
+              <p className="text-sm text-foreground whitespace-pre-wrap">{formData.custody_best_interest_reasons}</p>
             </div>
           )}
         </div>
@@ -479,18 +479,18 @@ function getSectionDetails(sectionId: string, formData: FL300FormData): React.Re
     case 'child_support':
       return (
         <div className="space-y-2">
-          <DataRow label="Modifying Existing Order" value={formData.child_support_is_change ? 'Yes' : 'No'} />
-          <DataRow label="Income Declaration Filed" value={formData.child_support_income_declaration_filed ? 'Yes' : 'No'} />
+          <DataRow label="Modifying existing order" value={formData.child_support_is_change ? 'Yes' : 'No'} />
+          <DataRow label="Income declaration filed" value={formData.child_support_income_declaration_filed ? 'Yes' : 'No'} />
           {formData.child_support_requests && formData.child_support_requests.length > 0 && (
             <div className="pt-2 mt-2 border-t">
-              <span className="text-xs text-gray-500 uppercase tracking-wide mb-2 block">Support Requests ({formData.child_support_requests.length}):</span>
+              <span className="text-sm text-muted-foreground uppercase tracking-wide mb-2 block">Support Requests ({formData.child_support_requests.length}):</span>
               {formData.child_support_requests.map((req, idx) => (
-                <div key={idx} className="bg-gray-50 p-2 rounded mb-2 text-sm">
+                <div key={idx} className="bg-muted/50 p-2 rounded mb-2 text-sm">
                   <div className="font-medium">{req.child_name}</div>
-                  {req.child_age && <div className="text-gray-500">Age: {req.child_age}</div>}
-                  <div className="text-gray-500">Use Guideline: {req.use_guideline ? 'Yes' : 'No'}</div>
+                  {req.child_age && <div className="text-muted-foreground">Age: {req.child_age}</div>}
+                  <div className="text-muted-foreground">Use Guideline: {req.use_guideline ? 'Yes' : 'No'}</div>
                   {req.monthly_amount_requested && (
-                    <div className="text-gray-500">Amount: ${req.monthly_amount_requested.toLocaleString()}/month</div>
+                    <div className="text-muted-foreground">Amount: ${req.monthly_amount_requested.toLocaleString()}/month</div>
                   )}
                 </div>
               ))}
@@ -502,30 +502,30 @@ function getSectionDetails(sectionId: string, formData: FL300FormData): React.Re
     case 'spousal_support':
       return (
         <div className="space-y-1">
-          <DataRow label="Monthly Amount" value={formData.spousal_support_amount_monthly ? `$${formData.spousal_support_amount_monthly.toLocaleString()}` : null} />
-          <DataRow label="Change Existing Order" value={formData.spousal_support_change ? 'Yes' : 'No'} />
-          <DataRow label="End Support" value={formData.spousal_support_end ? 'Yes' : 'No'} />
-          <DataRow label="Income Declaration Filed" value={formData.spousal_support_income_declaration_filed ? 'Yes' : 'No'} />
+          <DataRow label="Monthly amount" value={formData.spousal_support_amount_monthly ? `$${formData.spousal_support_amount_monthly.toLocaleString()}` : null} />
+          <DataRow label="Change existing order" value={formData.spousal_support_change ? 'Yes' : 'No'} />
+          <DataRow label="End support" value={formData.spousal_support_end ? 'Yes' : 'No'} />
+          <DataRow label="Income declaration filed" value={formData.spousal_support_income_declaration_filed ? 'Yes' : 'No'} />
         </div>
       );
 
     case 'property':
       return (
         <div className="space-y-2">
-          <DataRow label="Emergency Request" value={formData.property_request_temporary_emergency ? 'Yes' : 'No'} />
-          <DataRow label="Exclusive Use To" value={formatParty(formData.property_exclusive_use_party)} />
-          <DataRow label="Property Type" value={formData.property_type === 'own_buying' ? 'Owned/Buying' : formData.property_type === 'lease_rent' ? 'Lease/Rent' : null} />
-          <DataRow label="Property Description" value={formData.property_description} />
-          <DataRow label="Modifying Existing Order" value={formData.property_is_change ? 'Yes' : 'No'} />
+          <DataRow label="Emergency request" value={formData.property_request_temporary_emergency ? 'Yes' : 'No'} />
+          <DataRow label="Exclusive use to" value={formatParty(formData.property_exclusive_use_party)} />
+          <DataRow label="Property type" value={formData.property_type === 'own_buying' ? 'Owned/Buying' : formData.property_type === 'lease_rent' ? 'Lease/Rent' : null} />
+          <DataRow label="Property description" value={formData.property_description} />
+          <DataRow label="Modifying existing order" value={formData.property_is_change ? 'Yes' : 'No'} />
           {formData.property_debt_payments && formData.property_debt_payments.length > 0 && (
             <div className="pt-2 mt-2 border-t">
-              <span className="text-xs text-gray-500 uppercase tracking-wide mb-2 block">Debt Payments ({formData.property_debt_payments.length}):</span>
+              <span className="text-sm text-muted-foreground uppercase tracking-wide mb-2 block">Debt Payments ({formData.property_debt_payments.length}):</span>
               {formData.property_debt_payments.map((debt, idx) => (
-                <div key={idx} className="bg-gray-50 p-2 rounded mb-2 text-sm">
+                <div key={idx} className="bg-muted/50 p-2 rounded mb-2 text-sm">
                   <div className="font-medium">Pay to: {debt.pay_to}</div>
-                  <div className="text-gray-500">For: {debt.for_description}</div>
-                  <div className="text-gray-500">Amount: ${debt.amount.toLocaleString()}</div>
-                  {debt.due_date && <div className="text-gray-500">Due: {debt.due_date}</div>}
+                  <div className="text-muted-foreground">For: {debt.for_description}</div>
+                  <div className="text-muted-foreground">Amount: ${debt.amount.toLocaleString()}</div>
+                  {debt.due_date && <div className="text-muted-foreground">Due: {debt.due_date}</div>}
                 </div>
               ))}
             </div>
@@ -536,19 +536,19 @@ function getSectionDetails(sectionId: string, formData: FL300FormData): React.Re
     case 'attorney_fees':
       return (
         <div className="space-y-1">
-          <DataRow label="Amount Requested" value={formData.attorney_fees_amount ? `$${formData.attorney_fees_amount.toLocaleString()}` : null} />
-          <DataRow label="Income Declaration Filed" value={formData.attorney_fees_income_declaration_filed ? 'Yes' : 'No'} />
+          <DataRow label="Amount requested" value={formData.attorney_fees_amount ? `$${formData.attorney_fees_amount.toLocaleString()}` : null} />
+          <DataRow label="Income declaration filed" value={formData.attorney_fees_income_declaration_filed ? 'Yes' : 'No'} />
         </div>
       );
 
     case 'other_orders':
       return (
         <div className="space-y-1">
-          <DataRow label="Other Orders Requested" value={formData.other_orders_enabled ? 'Yes' : 'No'} />
+          <DataRow label="Other orders requested" value={formData.other_orders_enabled ? 'Yes' : 'No'} />
           {formData.other_orders_specify && (
             <div className="pt-2 mt-2 border-t">
-              <span className="text-xs text-gray-500 uppercase tracking-wide block mb-1">Details:</span>
-              <p className="text-sm text-gray-700 whitespace-pre-wrap">{formData.other_orders_specify}</p>
+              <span className="text-sm text-muted-foreground uppercase tracking-wide block mb-1">Details:</span>
+              <p className="text-sm text-foreground whitespace-pre-wrap">{formData.other_orders_specify}</p>
             </div>
           )}
         </div>
@@ -557,13 +557,13 @@ function getSectionDetails(sectionId: string, formData: FL300FormData): React.Re
     case 'urgency':
       return (
         <div className="space-y-1">
-          <DataRow label="Shortened Time Requested" value={formData.urgency_enabled ? 'Yes' : 'No'} />
-          <DataRow label="Service Days" value={formData.urgency_service_days} />
-          <DataRow label="Earlier Hearing" value={formData.urgency_hearing_sooner ? 'Yes' : 'No'} />
+          <DataRow label="Shortened time requested" value={formData.urgency_enabled ? 'Yes' : 'No'} />
+          <DataRow label="Service days" value={formData.urgency_service_days} />
+          <DataRow label="Earlier hearing" value={formData.urgency_hearing_sooner ? 'Yes' : 'No'} />
           {formData.urgency_reasons && (
             <div className="pt-2 mt-2 border-t">
-              <span className="text-xs text-gray-500 uppercase tracking-wide block mb-1">Reasons:</span>
-              <p className="text-sm text-gray-700 whitespace-pre-wrap">{formData.urgency_reasons}</p>
+              <span className="text-sm text-muted-foreground uppercase tracking-wide block mb-1">Reasons:</span>
+              <p className="text-sm text-foreground whitespace-pre-wrap">{formData.urgency_reasons}</p>
             </div>
           )}
         </div>
@@ -572,19 +572,19 @@ function getSectionDetails(sectionId: string, formData: FL300FormData): React.Re
     case 'facts':
       return (
         <div className="space-y-1">
-          <DataRow label="Signature Date" value={formData.signature_date ? new Date(formData.signature_date).toLocaleDateString() : null} />
+          <DataRow label="Signature date" value={formData.signature_date ? new Date(formData.signature_date).toLocaleDateString() : null} />
           <DataRow label="Signatory" value={formData.signatory_name} />
           {formData.facts_to_support && (
             <div className="pt-2 mt-2 border-t">
-              <span className="text-xs text-gray-500 uppercase tracking-wide block mb-1">Facts to Support Request:</span>
-              <p className="text-sm text-gray-700 whitespace-pre-wrap bg-gray-50 p-3 rounded max-h-60 overflow-y-auto">{formData.facts_to_support}</p>
+              <span className="text-sm text-muted-foreground uppercase tracking-wide block mb-1">Facts to Support Request:</span>
+              <p className="text-sm text-foreground whitespace-pre-wrap bg-muted/50 p-3 rounded max-h-60 overflow-y-auto">{formData.facts_to_support}</p>
             </div>
           )}
         </div>
       );
 
     default:
-      return <p className="text-gray-500 text-sm">No details available</p>;
+      return <p className="text-muted-foreground text-sm">No details available</p>;
   }
 }
 
@@ -603,11 +603,11 @@ export default function FL300Summary({ formData, canEdit, onEditSection }: FL300
   return (
     <div className="space-y-6">
       {/* Progress Card */}
-      <Card className="border-cg-slate-subtle bg-gradient-to-br from-cg-slate-subtle to-white">
+      <Card className="border-cg-slate-subtle bg-cg-slate-subtle">
         <CardHeader>
           <div className="flex items-center gap-2">
-            <Sparkles className="h-5 w-5 text-cg-slate" />
-            <CardTitle className="text-lg">FL-300 Summary</CardTitle>
+            <Sparkles className="h-5 w-5 text-cg-slate" aria-hidden="true" />
+            <CardTitle className="text-lg">FL-300 summary</CardTitle>
           </div>
           <CardDescription>Request for Order - California Family Court</CardDescription>
         </CardHeader>
@@ -620,7 +620,7 @@ export default function FL300Summary({ formData, canEdit, onEditSection }: FL300
                 {completedSections} of {totalSections} sections ({completionPercentage}%)
               </span>
             </div>
-            <div className="h-2 bg-gray-200 rounded-full overflow-hidden">
+            <div className="h-2 bg-muted rounded-full overflow-hidden">
               <div
                 className="h-full bg-cg-slate rounded-full transition-all duration-500"
                 style={{ width: `${completionPercentage}%` }}
@@ -629,21 +629,21 @@ export default function FL300Summary({ formData, canEdit, onEditSection }: FL300
           </div>
 
           {/* Party Names */}
-          <div className="grid grid-cols-2 gap-4 text-sm">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
             <div>
-              <span className="text-gray-500">Filed by:</span>{' '}
+              <span className="text-muted-foreground">Filed by:</span>{' '}
               <span className="font-medium">{formatParty(formData.filing_party) || 'Not set'}</span>
             </div>
             <div>
-              <span className="text-gray-500">Case:</span>{' '}
+              <span className="text-muted-foreground">Case:</span>{' '}
               <span className="font-medium">{formData.case_number || 'Not set'}</span>
             </div>
             <div>
-              <span className="text-gray-500">Petitioner:</span>{' '}
+              <span className="text-muted-foreground">Petitioner:</span>{' '}
               <span className="font-medium">{formData.petitioner_name || 'Not set'}</span>
             </div>
             <div>
-              <span className="text-gray-500">Respondent:</span>{' '}
+              <span className="text-muted-foreground">Respondent:</span>{' '}
               <span className="font-medium">{formData.respondent_name || 'Not set'}</span>
             </div>
           </div>
@@ -653,11 +653,11 @@ export default function FL300Summary({ formData, canEdit, onEditSection }: FL300
       {/* Section Cards */}
       <Card>
         <CardHeader>
-          <CardTitle>Form Sections</CardTitle>
+          <CardTitle>Form sections</CardTitle>
           <CardDescription>
             {canEdit
-              ? 'Click Edit to modify any section'
-              : 'This form has been submitted and cannot be edited'}
+              ? 'Select Edit to change a section'
+              : 'This form was submitted, so it can no longer be changed'}
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -674,48 +674,57 @@ export default function FL300Summary({ formData, canEdit, onEditSection }: FL300
                   key={section.id}
                   className={`rounded-lg border transition-colors ${
                     !isApplicable
-                      ? 'bg-gray-50/30 border-gray-100 opacity-60'
+                      ? 'bg-muted/30 border-border opacity-60'
                       : isComplete
                       ? 'bg-cg-sage-subtle/50 border-cg-sage-subtle'
-                      : 'bg-gray-50/50 border-gray-200'
+                      : 'bg-muted/50 border-border'
                   }`}
                 >
-                  {/* Section Header - Clickable to expand */}
+                  {/* Section header: the title button expands the details */}
                   <div
-                    className={`p-4 flex items-start justify-between gap-4 ${isApplicable ? 'cursor-pointer hover:bg-gray-50/50' : ''}`}
-                    onClick={() => isApplicable && toggleSection(section.id)}
+                    className="p-4 flex flex-wrap items-start justify-between gap-4"
                   >
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2">
                         {isComplete ? (
-                          <CheckCircle className="h-4 w-4 text-cg-sage-dark flex-shrink-0" />
+                          <CheckCircle className="h-4 w-4 text-cg-sage-dark flex-shrink-0" aria-hidden="true" />
                         ) : (
-                          <div className="h-4 w-4 rounded-full border-2 border-gray-300 flex-shrink-0" />
+                          <span aria-hidden="true" className="h-4 w-4 rounded-full border-2 border-muted-foreground flex-shrink-0" />
                         )}
-                        <Icon className="h-4 w-4 text-gray-500 flex-shrink-0" />
-                        <h4 className="font-medium text-gray-900">{section.title}</h4>
+                        <Icon className="h-4 w-4 text-muted-foreground flex-shrink-0" aria-hidden="true" />
+                        <h4 className="font-medium text-foreground">
+                          <button
+                            type="button"
+                            onClick={() => toggleSection(section.id)}
+                            aria-expanded={isExpanded} disabled={!isApplicable}
+                            aria-controls={`section-details-${section.id}`}
+                            className="min-h-[44px] text-left hover:underline disabled:no-underline disabled:cursor-default"
+                          >
+                            {section.title}
+                          </button>
+                        </h4>
                         {isApplicable && (
                           isExpanded ? (
-                            <ChevronUp className="h-4 w-4 text-gray-400 ml-1" />
+                            <ChevronUp className="h-4 w-4 text-muted-foreground ml-1" aria-hidden="true" />
                           ) : (
-                            <ChevronDown className="h-4 w-4 text-gray-400 ml-1" />
+                            <ChevronDown className="h-4 w-4 text-muted-foreground ml-1" aria-hidden="true" />
                           )
                         )}
                       </div>
                       {!isExpanded && summary && (
-                        <p className="text-sm text-gray-600 mt-2 ml-10 line-clamp-2">{summary}</p>
+                        <p className="text-sm text-muted-foreground mt-2 ml-10 line-clamp-2">{summary}</p>
                       )}
                       {!isExpanded && !summary && !isComplete && isApplicable && (
-                        <p className="text-sm text-gray-400 mt-2 ml-10 italic">Not yet completed</p>
+                        <p className="text-sm text-muted-foreground mt-2 ml-10 italic">Not yet completed</p>
                       )}
                       {!isApplicable && (
-                        <p className="text-sm text-gray-400 mt-2 ml-10 italic">Not applicable (not requested)</p>
+                        <p className="text-sm text-muted-foreground mt-2 ml-10 italic">Not applicable (not requested)</p>
                       )}
                     </div>
                     <div className="flex items-center gap-2 flex-shrink-0">
                       <Badge
                         variant="secondary"
-                        className="text-xs bg-gray-100 text-gray-600"
+                        className="text-sm bg-muted text-muted-foreground"
                       >
                         Item {section.formItems.join(', ')}
                       </Badge>
@@ -725,7 +734,7 @@ export default function FL300Summary({ formData, canEdit, onEditSection }: FL300
                         </Badge>
                       )}
                       {!isApplicable && (
-                        <Badge variant="secondary" className="bg-gray-100 text-gray-400">
+                        <Badge variant="secondary" className="bg-muted text-muted-foreground">
                           N/A
                         </Badge>
                       )}
@@ -737,9 +746,11 @@ export default function FL300Summary({ formData, canEdit, onEditSection }: FL300
                             e.stopPropagation();
                             toggleSection(section.id);
                           }}
+                          aria-expanded={isExpanded}
+                          aria-label={`${isExpanded ? 'Hide' : 'View'} ${section.title} details`}
                           className="text-cg-slate hover:text-cg-slate-dark"
                         >
-                          <Eye className="h-3.5 w-3.5 mr-1" />
+                          <Eye className="h-3.5 w-3.5 mr-1" aria-hidden="true" />
                           {isExpanded ? 'Hide' : 'View'}
                         </Button>
                       )}
@@ -751,9 +762,10 @@ export default function FL300Summary({ formData, canEdit, onEditSection }: FL300
                             e.stopPropagation();
                             onEditSection(section.sectionIndex);
                           }}
+                          aria-label={`Edit ${section.title}`}
                           className="ml-1"
                         >
-                          <Pencil className="h-3.5 w-3.5 mr-1" />
+                          <Pencil className="h-3.5 w-3.5 mr-1" aria-hidden="true" />
                           Edit
                         </Button>
                       )}
@@ -762,10 +774,10 @@ export default function FL300Summary({ formData, canEdit, onEditSection }: FL300
 
                   {/* Expanded Section Details */}
                   {isExpanded && isApplicable && (
-                    <div className="px-4 pb-4 pt-0 border-t border-gray-100">
+                    <div id={`section-details-${section.id}`} className="px-4 pb-4 pt-0 border-t border-border">
                       <div className="mt-4 bg-white rounded-lg p-4 shadow-sm">
-                        <h5 className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-3">
-                          Section Details
+                        <h5 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide mb-3">
+                          Section details
                         </h5>
                         {getSectionDetails(section.id, formData)}
                       </div>

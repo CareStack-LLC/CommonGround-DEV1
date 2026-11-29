@@ -33,7 +33,7 @@ interface FL311Section {
 }
 
 const FL311_SECTIONS: FL311Section[] = [
-  { id: 'header', title: 'Case Information', icon: FileText, formItems: ['TO', 'Header'], sectionIndex: 0 },
+  { id: 'header', title: 'Case information', icon: FileText, formItems: ['TO', 'Header'], sectionIndex: 0 },
   { id: 'children', title: '1. Minor Children', icon: Users, formItems: ['1'], sectionIndex: 1 },
   { id: 'custody', title: '2. Custody Request', icon: Scale, formItems: ['2'], sectionIndex: 2 },
   { id: 'visitation_type', title: '3. Visitation Type', icon: Calendar, formItems: ['3'], sectionIndex: 3 },
@@ -349,9 +349,9 @@ function isSectionComplete(sectionId: string, formData: FL311FormData): boolean 
 // Get detailed section data for viewing
 function getSectionDetails(sectionId: string, formData: FL311FormData): React.ReactNode {
   const DataRow = ({ label, value }: { label: string; value: React.ReactNode }) => (
-    <div className="flex justify-between py-1.5 border-b border-gray-100 last:border-0">
-      <span className="text-gray-600 text-sm">{label}</span>
-      <span className="text-gray-900 text-sm font-medium text-right max-w-[60%]">{value || <span className="text-gray-400 italic">Not provided</span>}</span>
+    <div className="flex justify-between py-1.5 border-b border-border last:border-0">
+      <span className="text-muted-foreground text-sm">{label}</span>
+      <span className="text-foreground text-sm font-medium text-right max-w-[60%]">{value || <span className="text-muted-foreground italic">Not provided</span>}</span>
     </div>
   );
 
@@ -362,10 +362,10 @@ function getSectionDetails(sectionId: string, formData: FL311FormData): React.Re
           <DataRow label="Petitioner" value={formData.petitioner_name} />
           <DataRow label="Respondent" value={formData.respondent_name} />
           {formData.other_parent_party_name && (
-            <DataRow label="Other Party" value={formData.other_parent_party_name} />
+            <DataRow label="Other party" value={formData.other_parent_party_name} />
           )}
-          <DataRow label="Case Number" value={formData.case_number} />
-          <DataRow label="Attachment Type" value={formData.attachment_type} />
+          <DataRow label="Case number" value={formData.case_number} />
+          <DataRow label="Attachment type" value={formData.attachment_type} />
         </div>
       );
 
@@ -374,17 +374,17 @@ function getSectionDetails(sectionId: string, formData: FL311FormData): React.Re
         <div className="space-y-2">
           {formData.children && formData.children.length > 0 ? (
             <>
-              <span className="text-xs text-gray-500 uppercase tracking-wide">Children ({formData.children.length}):</span>
+              <span className="text-sm text-muted-foreground uppercase tracking-wide">Children ({formData.children.length}):</span>
               {formData.children.map((child, idx) => (
-                <div key={idx} className="bg-gray-50 p-2 rounded text-sm">
+                <div key={idx} className="bg-muted/50 p-2 rounded text-sm">
                   <div className="font-medium">{child.name}</div>
-                  {child.birthdate && <div className="text-gray-500">DOB: {child.birthdate}</div>}
-                  {child.age && <div className="text-gray-500">Age: {child.age}</div>}
+                  {child.birthdate && <div className="text-muted-foreground">DOB: {child.birthdate}</div>}
+                  {child.age && <div className="text-muted-foreground">Age: {child.age}</div>}
                 </div>
               ))}
             </>
           ) : (
-            <p className="text-gray-400 italic text-sm">No children listed</p>
+            <p className="text-muted-foreground italic text-sm">No children listed</p>
           )}
         </div>
       );
@@ -392,100 +392,100 @@ function getSectionDetails(sectionId: string, formData: FL311FormData): React.Re
     case 'custody':
       return (
         <div className="space-y-1">
-          <DataRow label="Physical Custody To" value={formatCustodyType(formData.physical_custody_to)} />
-          <DataRow label="Legal Custody To" value={formatCustodyType(formData.legal_custody_to)} />
-          <DataRow label="Abuse Allegations" value={formData.has_abuse_allegations ? 'Yes' : 'No'} />
+          <DataRow label="Physical custody to" value={formatCustodyType(formData.physical_custody_to)} />
+          <DataRow label="Legal custody to" value={formatCustodyType(formData.legal_custody_to)} />
+          <DataRow label="Abuse allegations" value={formData.has_abuse_allegations ? 'Yes' : 'No'} />
         </div>
       );
 
     case 'visitation_type':
       return (
         <div className="space-y-1">
-          <DataRow label="Visitation Type" value={formData.visitation_type ? getSectionSummary('visitation_type', formData) : null} />
+          <DataRow label="Visitation type" value={formData.visitation_type ? getSectionSummary('visitation_type', formData) : null} />
         </div>
       );
 
     case 'schedule':
       return (
         <div className="space-y-2">
-          <DataRow label="Schedule For" value={formatCustodyType(formData.schedule_for_party)} />
-          <DataRow label="Weekends Enabled" value={formData.weekends_enabled ? 'Yes' : 'No'} />
+          <DataRow label="Schedule for" value={formatCustodyType(formData.schedule_for_party)} />
+          <DataRow label="Weekends enabled" value={formData.weekends_enabled ? 'Yes' : 'No'} />
           {formData.weekend_schedules && formData.weekend_schedules.length > 0 && (
             <div className="pt-2 mt-2 border-t">
-              <span className="text-xs text-gray-500 uppercase tracking-wide mb-2 block">Weekend Schedules:</span>
+              <span className="text-sm text-muted-foreground uppercase tracking-wide mb-2 block">Weekend Schedules:</span>
               {formData.weekend_schedules.filter(w => w.enabled).map((weekend, idx) => (
-                <div key={idx} className="bg-gray-50 p-2 rounded mb-2 text-sm">
+                <div key={idx} className="bg-muted/50 p-2 rounded mb-2 text-sm">
                   <div className="font-medium">{weekend.weekend}</div>
                   {weekend.from_day && weekend.to_day && (
-                    <div className="text-gray-500">From {weekend.from_day} to {weekend.to_day}</div>
+                    <div className="text-muted-foreground">From {weekend.from_day} to {weekend.to_day}</div>
                   )}
                 </div>
               ))}
             </div>
           )}
-          <DataRow label="Alternate Weekends" value={formData.alternate_weekends_enabled ? 'Yes' : 'No'} />
-          <DataRow label="Weekdays Enabled" value={formData.weekdays_enabled ? 'Yes' : 'No'} />
+          <DataRow label="Alternate weekends" value={formData.alternate_weekends_enabled ? 'Yes' : 'No'} />
+          <DataRow label="Weekdays enabled" value={formData.weekdays_enabled ? 'Yes' : 'No'} />
           {formData.weekday_days && formData.weekday_days.length > 0 && (
-            <DataRow label="Weekday Days" value={formData.weekday_days.join(', ')} />
+            <DataRow label="Weekday days" value={formData.weekday_days.join(', ')} />
           )}
-          <DataRow label="Virtual Visitation" value={formData.virtual_visitation_enabled ? 'Yes' : 'No'} />
+          <DataRow label="Virtual visitation" value={formData.virtual_visitation_enabled ? 'Yes' : 'No'} />
         </div>
       );
 
     case 'abuse':
       return (
         <div className="space-y-1">
-          <DataRow label="Abuse Allegations Against" value={formData.abuse_alleged_against?.join(', ') || 'None'} />
-          <DataRow label="Substance Abuse Allegations Against" value={formData.substance_abuse_alleged_against?.join(', ') || 'None'} />
+          <DataRow label="Abuse allegations against" value={formData.abuse_alleged_against?.join(', ') || 'None'} />
+          <DataRow label="Substance abuse allegations against" value={formData.substance_abuse_alleged_against?.join(', ') || 'None'} />
         </div>
       );
 
     case 'supervised':
       return (
         <div className="space-y-1">
-          <DataRow label="Supervised Party" value={formatCustodyType(formData.supervised_party) || 'None'} />
-          <DataRow label="Supervisor Name" value={formData.supervisor_name} />
-          <DataRow label="Supervisor Type" value={formData.supervisor_type} />
+          <DataRow label="Supervised party" value={formatCustodyType(formData.supervised_party) || 'None'} />
+          <DataRow label="Supervisor name" value={formData.supervisor_name} />
+          <DataRow label="Supervisor type" value={formData.supervisor_type} />
         </div>
       );
 
     case 'transportation':
       return (
         <div className="space-y-1">
-          <DataRow label="Transport To Visits By" value={formData.transport_to_visits_by} />
-          <DataRow label="Transport From Visits By" value={formData.transport_from_visits_by} />
-          <DataRow label="Exchange Point" value={formData.exchange_point_start} />
-          <DataRow label="Curbside Exchange" value={formData.curbside_exchange ? 'Yes' : 'No'} />
+          <DataRow label="Transport to visits by" value={formData.transport_to_visits_by} />
+          <DataRow label="Transport from visits by" value={formData.transport_from_visits_by} />
+          <DataRow label="Exchange point" value={formData.exchange_point_start} />
+          <DataRow label="Curbside exchange" value={formData.curbside_exchange ? 'Yes' : 'No'} />
         </div>
       );
 
     case 'travel':
       return (
         <div className="space-y-1">
-          <DataRow label="Travel Restrictions" value={formData.travel_restrictions_enabled ? 'Yes' : 'No'} />
-          <DataRow label="Restrict Out of State" value={formData.restrict_out_of_state ? 'Yes' : 'No'} />
-          <DataRow label="Abduction Prevention" value={formData.abduction_prevention_enabled ? 'Yes' : 'No'} />
+          <DataRow label="Travel restrictions" value={formData.travel_restrictions_enabled ? 'Yes' : 'No'} />
+          <DataRow label="Restrict out of state" value={formData.restrict_out_of_state ? 'Yes' : 'No'} />
+          <DataRow label="Abduction prevention" value={formData.abduction_prevention_enabled ? 'Yes' : 'No'} />
         </div>
       );
 
     case 'mediation':
       return (
         <div className="space-y-1">
-          <DataRow label="Mediation Requested" value={formData.mediation_requested ? 'Yes' : 'No'} />
-          <DataRow label="Mediation Date" value={formData.mediation_date ? new Date(formData.mediation_date).toLocaleDateString() : null} />
+          <DataRow label="Mediation requested" value={formData.mediation_requested ? 'Yes' : 'No'} />
+          <DataRow label="Mediation date" value={formData.mediation_date ? new Date(formData.mediation_date).toLocaleDateString() : null} />
         </div>
       );
 
     case 'additional':
       return (
         <div className="space-y-2">
-          <DataRow label="Holiday Schedule Enabled" value={formData.holiday_schedule_enabled ? 'Yes' : 'No'} />
-          <DataRow label="Holiday Schedule on FL-341(C)" value={formData.holiday_schedule_on_fl341c ? 'Yes' : 'No'} />
-          <DataRow label="Additional Provisions Enabled" value={formData.additional_provisions_enabled ? 'Yes' : 'No'} />
+          <DataRow label="Holiday schedule enabled" value={formData.holiday_schedule_enabled ? 'Yes' : 'No'} />
+          <DataRow label="Holiday schedule on FL-341(C)" value={formData.holiday_schedule_on_fl341c ? 'Yes' : 'No'} />
+          <DataRow label="Additional provisions enabled" value={formData.additional_provisions_enabled ? 'Yes' : 'No'} />
           {formData.additional_provisions && formData.additional_provisions.length > 0 && (
             <div className="pt-2 mt-2 border-t">
-              <span className="text-xs text-gray-500 uppercase tracking-wide block mb-1">Additional Provisions:</span>
-              <ul className="list-disc list-inside text-sm text-gray-700">
+              <span className="text-sm text-muted-foreground uppercase tracking-wide block mb-1">Additional Provisions:</span>
+              <ul className="list-disc list-inside text-sm text-foreground">
                 {formData.additional_provisions.map((prov, idx) => (
                   <li key={idx}>{prov}</li>
                 ))}
@@ -494,15 +494,15 @@ function getSectionDetails(sectionId: string, formData: FL311FormData): React.Re
           )}
           {formData.other_requests && (
             <div className="pt-2 mt-2 border-t">
-              <span className="text-xs text-gray-500 uppercase tracking-wide block mb-1">Other Requests:</span>
-              <p className="text-sm text-gray-700 whitespace-pre-wrap">{formData.other_requests}</p>
+              <span className="text-sm text-muted-foreground uppercase tracking-wide block mb-1">Other Requests:</span>
+              <p className="text-sm text-foreground whitespace-pre-wrap">{formData.other_requests}</p>
             </div>
           )}
         </div>
       );
 
     default:
-      return <p className="text-gray-500 text-sm">No details available</p>;
+      return <p className="text-muted-foreground text-sm">No details available</p>;
   }
 }
 
@@ -520,11 +520,11 @@ export default function FL311Summary({ formData, canEdit, onEditSection }: FL311
   return (
     <div className="space-y-6">
       {/* Progress Card */}
-      <Card className="border-cg-slate-subtle bg-gradient-to-br from-cg-slate-subtle to-white">
+      <Card className="border-cg-slate-subtle bg-cg-slate-subtle">
         <CardHeader>
           <div className="flex items-center gap-2">
-            <Sparkles className="h-5 w-5 text-cg-slate" />
-            <CardTitle className="text-lg">FL-311 Summary</CardTitle>
+            <Sparkles className="h-5 w-5 text-cg-slate" aria-hidden="true" />
+            <CardTitle className="text-lg">FL-311 summary</CardTitle>
           </div>
           <CardDescription>
             Child Custody and Visitation Application Attachment
@@ -539,7 +539,7 @@ export default function FL311Summary({ formData, canEdit, onEditSection }: FL311
                 {completedSections} of {totalSections} sections ({completionPercentage}%)
               </span>
             </div>
-            <div className="h-2 bg-gray-200 rounded-full overflow-hidden">
+            <div className="h-2 bg-muted rounded-full overflow-hidden">
               <div
                 className="h-full bg-cg-slate rounded-full transition-all duration-500"
                 style={{ width: `${completionPercentage}%` }}
@@ -548,13 +548,13 @@ export default function FL311Summary({ formData, canEdit, onEditSection }: FL311
           </div>
 
           {/* Party Names */}
-          <div className="grid grid-cols-2 gap-4 text-sm">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
             <div>
-              <span className="text-gray-500">Petitioner:</span>{' '}
+              <span className="text-muted-foreground">Petitioner:</span>{' '}
               <span className="font-medium">{formData.petitioner_name || 'Not set'}</span>
             </div>
             <div>
-              <span className="text-gray-500">Respondent:</span>{' '}
+              <span className="text-muted-foreground">Respondent:</span>{' '}
               <span className="font-medium">{formData.respondent_name || 'Not set'}</span>
             </div>
           </div>
@@ -564,10 +564,10 @@ export default function FL311Summary({ formData, canEdit, onEditSection }: FL311
       {/* Section Cards */}
       <Card>
         <CardHeader>
-          <CardTitle>Form Sections</CardTitle>
+          <CardTitle>Form sections</CardTitle>
           <CardDescription>
             {canEdit
-              ? 'Click Edit to modify any section'
+              ? 'Select Edit to change a section'
               : 'Click on a section to view details'}
           </CardDescription>
         </CardHeader>
@@ -585,40 +585,49 @@ export default function FL311Summary({ formData, canEdit, onEditSection }: FL311
                   className={`rounded-lg border transition-colors ${
                     isComplete
                       ? 'bg-cg-sage-subtle/50 border-cg-sage-subtle'
-                      : 'bg-gray-50/50 border-gray-200'
+                      : 'bg-muted/50 border-border'
                   }`}
                 >
-                  {/* Section Header - Clickable to expand */}
+                  {/* Section header: the title button expands the details */}
                   <div
-                    className="p-4 flex items-start justify-between gap-4 cursor-pointer hover:bg-gray-50/50"
-                    onClick={() => toggleSection(section.id)}
+                    className="p-4 flex flex-wrap items-start justify-between gap-4"
                   >
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2">
                         {isComplete ? (
-                          <CheckCircle className="h-4 w-4 text-cg-sage-dark flex-shrink-0" />
+                          <CheckCircle className="h-4 w-4 text-cg-sage-dark flex-shrink-0" aria-hidden="true" />
                         ) : (
-                          <div className="h-4 w-4 rounded-full border-2 border-gray-300 flex-shrink-0" />
+                          <span aria-hidden="true" className="h-4 w-4 rounded-full border-2 border-muted-foreground flex-shrink-0" />
                         )}
-                        <Icon className="h-4 w-4 text-gray-500 flex-shrink-0" />
-                        <h4 className="font-medium text-gray-900">{section.title}</h4>
+                        <Icon className="h-4 w-4 text-muted-foreground flex-shrink-0" aria-hidden="true" />
+                        <h4 className="font-medium text-foreground">
+                          <button
+                            type="button"
+                            onClick={() => toggleSection(section.id)}
+                            aria-expanded={isExpanded}
+                            aria-controls={`section-details-${section.id}`}
+                            className="min-h-[44px] text-left hover:underline disabled:no-underline disabled:cursor-default"
+                          >
+                            {section.title}
+                          </button>
+                        </h4>
                         {isExpanded ? (
-                          <ChevronUp className="h-4 w-4 text-gray-400 ml-1" />
+                          <ChevronUp className="h-4 w-4 text-muted-foreground ml-1" aria-hidden="true" />
                         ) : (
-                          <ChevronDown className="h-4 w-4 text-gray-400 ml-1" />
+                          <ChevronDown className="h-4 w-4 text-muted-foreground ml-1" aria-hidden="true" />
                         )}
                       </div>
                       {!isExpanded && summary && (
-                        <p className="text-sm text-gray-600 mt-2 ml-10 line-clamp-2">{summary}</p>
+                        <p className="text-sm text-muted-foreground mt-2 ml-10 line-clamp-2">{summary}</p>
                       )}
                       {!isExpanded && !summary && !isComplete && (
-                        <p className="text-sm text-gray-400 mt-2 ml-10 italic">Not yet completed</p>
+                        <p className="text-sm text-muted-foreground mt-2 ml-10 italic">Not yet completed</p>
                       )}
                     </div>
                     <div className="flex items-center gap-2 flex-shrink-0">
                       <Badge
                         variant="secondary"
-                        className="text-xs bg-gray-100 text-gray-600"
+                        className="text-sm bg-muted text-muted-foreground"
                       >
                         Items {section.formItems.join(', ')}
                       </Badge>
@@ -634,9 +643,11 @@ export default function FL311Summary({ formData, canEdit, onEditSection }: FL311
                           e.stopPropagation();
                           toggleSection(section.id);
                         }}
+                        aria-expanded={isExpanded}
+                        aria-label={`${isExpanded ? 'Hide' : 'View'} ${section.title} details`}
                         className="text-cg-slate hover:text-cg-slate-dark"
                       >
-                        <Eye className="h-3.5 w-3.5 mr-1" />
+                        <Eye className="h-3.5 w-3.5 mr-1" aria-hidden="true" />
                         {isExpanded ? 'Hide' : 'View'}
                       </Button>
                       {canEdit && (
@@ -647,9 +658,10 @@ export default function FL311Summary({ formData, canEdit, onEditSection }: FL311
                             e.stopPropagation();
                             onEditSection(section.sectionIndex);
                           }}
+                          aria-label={`Edit ${section.title}`}
                           className="ml-1"
                         >
-                          <Pencil className="h-3.5 w-3.5 mr-1" />
+                          <Pencil className="h-3.5 w-3.5 mr-1" aria-hidden="true" />
                           Edit
                         </Button>
                       )}
@@ -658,10 +670,10 @@ export default function FL311Summary({ formData, canEdit, onEditSection }: FL311
 
                   {/* Expanded Section Details */}
                   {isExpanded && (
-                    <div className="px-4 pb-4 pt-0 border-t border-gray-100">
+                    <div id={`section-details-${section.id}`} className="px-4 pb-4 pt-0 border-t border-border">
                       <div className="mt-4 bg-white rounded-lg p-4 shadow-sm">
-                        <h5 className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-3">
-                          Section Details
+                        <h5 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide mb-3">
+                          Section details
                         </h5>
                         {getSectionDetails(section.id, formData)}
                       </div>

@@ -20,11 +20,12 @@ import {
   Car,
   Plane,
   Shield,
-  Clock,
   Plus,
   Trash2,
+  Loader2,
   LucideIcon,
 } from 'lucide-react';
+import { useFormA11y } from './form-a11y';
 
 // Wizard section definition
 interface WizardSection {
@@ -35,17 +36,17 @@ interface WizardSection {
 }
 
 const WIZARD_SECTIONS: WizardSection[] = [
-  { id: 'header', title: 'Case Information', icon: FileText, items: ['Header'] },
+  { id: 'header', title: 'Case information', icon: FileText, items: ['Header'] },
   { id: 'jurisdiction', title: 'Jurisdiction', icon: Scale, items: ['1-4'] },
-  { id: 'abduction', title: 'Child Abduction', icon: Shield, items: ['5-6'] },
-  { id: 'custody', title: 'Child Custody', icon: Users, items: ['7'] },
-  { id: 'abuse', title: 'Abuse Allegations', icon: Shield, items: ['8'] },
-  { id: 'visitation', title: 'Visitation Schedule', icon: Calendar, items: ['9'] },
-  { id: 'supervised', title: 'Supervised Visitation', icon: Users, items: ['10'] },
+  { id: 'abduction', title: 'Child abduction', icon: Shield, items: ['5-6'] },
+  { id: 'custody', title: 'Child custody', icon: Users, items: ['7'] },
+  { id: 'abuse', title: 'Abuse allegations', icon: Shield, items: ['8'] },
+  { id: 'visitation', title: 'Visitation schedule', icon: Calendar, items: ['9'] },
+  { id: 'supervised', title: 'Supervised visitation', icon: Users, items: ['10'] },
   { id: 'transportation', title: 'Transportation', icon: Car, items: ['11'] },
-  { id: 'travel', title: 'Travel Restrictions', icon: Plane, items: ['12'] },
-  { id: 'holiday', title: 'Holiday Schedule', icon: Calendar, items: ['13-14'] },
-  { id: 'other', title: 'Other Orders', icon: FileText, items: ['15-16'] },
+  { id: 'travel', title: 'Travel restrictions', icon: Plane, items: ['12'] },
+  { id: 'holiday', title: 'Holiday schedule', icon: Calendar, items: ['13-14'] },
+  { id: 'other', title: 'Other orders', icon: FileText, items: ['15-16'] },
 ];
 
 interface FL341Child {
@@ -212,7 +213,9 @@ export default function FL341Wizard({
     ...initialData,
   });
 
-  const updateField = (field: keyof FL341FormData, value: any) => {
+  const a = useFormA11y('fl341');
+
+  const updateField = <K extends keyof FL341FormData>(field: K, value: FL341FormData[K]) => {
     setFormData((prev) => ({ ...prev, [field]: value }));
   };
 
@@ -267,18 +270,18 @@ export default function FL341Wizard({
       case 'header':
         return (
           <div className="space-y-6">
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <Label>Petitioner</Label>
-                <Input aria-label="Petitioner"
+                <Label htmlFor={a.id('petitioner_name')}>Petitioner</Label>
+                <Input {...a.field('petitioner_name')}
                   value={formData.petitioner_name || ''}
                   onChange={(e) => updateField('petitioner_name', e.target.value)}
                   className="mt-1"
                 />
               </div>
               <div>
-                <Label>Respondent</Label>
-                <Input aria-label="Respondent"
+                <Label htmlFor={a.id('respondent_name')}>Respondent</Label>
+                <Input {...a.field('respondent_name')}
                   value={formData.respondent_name || ''}
                   onChange={(e) => updateField('respondent_name', e.target.value)}
                   className="mt-1"
@@ -286,18 +289,18 @@ export default function FL341Wizard({
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <Label>Other Parent/Party</Label>
-                <Input aria-label="Other Parent/Party"
+                <Label htmlFor={a.id('other_parent_party_name')}>Other parent/party</Label>
+                <Input {...a.field('other_parent_party_name')}
                   value={formData.other_parent_party_name || ''}
                   onChange={(e) => updateField('other_parent_party_name', e.target.value)}
                   className="mt-1"
                 />
               </div>
               <div>
-                <Label>Case Number</Label>
-                <Input aria-label="Case Number"
+                <Label htmlFor={a.id('case_number')}>Case number</Label>
+                <Input {...a.field('case_number')}
                   value={formData.case_number || ''}
                   onChange={(e) => updateField('case_number', e.target.value)}
                   className="mt-1"
@@ -308,7 +311,7 @@ export default function FL341Wizard({
             <div className="border-t pt-4">
               <h4 className="font-medium mb-3">Attachment To:</h4>
               <div className="space-y-2">
-                <label className="flex items-center gap-2">
+                <label className="flex items-center gap-2 min-h-[44px] cursor-pointer">
                   <input
                     type="checkbox"
                     checked={formData.attached_to_fl340 || false}
@@ -316,7 +319,7 @@ export default function FL341Wizard({
                   />
                   <span>Findings and Order After Hearing (form FL-340)</span>
                 </label>
-                <label className="flex items-center gap-2">
+                <label className="flex items-center gap-2 min-h-[44px] cursor-pointer">
                   <input
                     type="checkbox"
                     checked={formData.attached_to_fl180 || false}
@@ -324,7 +327,7 @@ export default function FL341Wizard({
                   />
                   <span>Judgment (form FL-180)</span>
                 </label>
-                <label className="flex items-center gap-2">
+                <label className="flex items-center gap-2 min-h-[44px] cursor-pointer">
                   <input
                     type="checkbox"
                     checked={formData.attached_to_fl250 || false}
@@ -332,7 +335,7 @@ export default function FL341Wizard({
                   />
                   <span>Judgment (form FL-250)</span>
                 </label>
-                <label className="flex items-center gap-2">
+                <label className="flex items-center gap-2 min-h-[44px] cursor-pointer">
                   <input
                     type="checkbox"
                     checked={formData.attached_to_fl355 || false}
@@ -364,7 +367,7 @@ export default function FL341Wizard({
                 />
                 <div>
                   <span className="font-medium">1. Jurisdiction</span>
-                  <p className="text-sm text-gray-600">
+                  <p className="text-sm text-muted-foreground">
                     This court has jurisdiction to make child custody orders under UCCJEA.
                   </p>
                 </div>
@@ -379,7 +382,7 @@ export default function FL341Wizard({
                 />
                 <div>
                   <span className="font-medium">2. Notice and opportunity to be heard</span>
-                  <p className="text-sm text-gray-600">
+                  <p className="text-sm text-muted-foreground">
                     The responding party was given notice and opportunity to be heard.
                   </p>
                 </div>
@@ -388,7 +391,7 @@ export default function FL341Wizard({
               <div className="p-3 border rounded-lg space-y-2">
                 <span className="font-medium">3. Country of habitual residence</span>
                 <div className="flex gap-4 mt-2">
-                  <label className="flex items-center gap-2">
+                  <label className="flex items-center gap-2 min-h-[44px] cursor-pointer">
                     <input
                       type="radio"
                       name="habitual_residence"
@@ -400,16 +403,16 @@ export default function FL341Wizard({
                     />
                     <span>United States</span>
                   </label>
-                  <label className="flex items-center gap-2">
+                  <label className="flex items-center gap-2 min-h-[44px] cursor-pointer">
                     <input
                       type="radio"
                       name="habitual_residence"
                       checked={!formData.habitual_residence_us}
                       onChange={() => updateField('habitual_residence_us', false)}
                     />
-                    <span>Other:</span>
+                    <span id={a.id('habitual_residence_other-label')}>Other:</span>
                     {!formData.habitual_residence_us && (
-                      <Input
+                      <Input {...a.field('habitual_residence_other')} aria-labelledby={a.id('habitual_residence_other-label')}
                         value={formData.habitual_residence_other || ''}
                         onChange={(e) => updateField('habitual_residence_other', e.target.value)}
                         className="w-48"
@@ -429,7 +432,7 @@ export default function FL341Wizard({
                 />
                 <div>
                   <span className="font-medium">4. Penalties for violating this order</span>
-                  <p className="text-sm text-gray-600">
+                  <p className="text-sm text-muted-foreground">
                     Violating this order may result in civil or criminal penalties.
                   </p>
                 </div>
@@ -457,7 +460,7 @@ export default function FL341Wizard({
                 />
                 <div>
                   <span className="font-medium">5. Child abduction prevention</span>
-                  <p className="text-sm text-gray-600">
+                  <p className="text-sm text-muted-foreground">
                     There is a risk that one party will take the children out of California without permission.
                   </p>
                 </div>
@@ -483,7 +486,7 @@ export default function FL341Wizard({
                 />
                 <div className="flex-1">
                   <span className="font-medium">6. Mediation/Counseling Referral</span>
-                  <p className="text-sm text-gray-600">
+                  <p className="text-sm text-muted-foreground">
                     The court refers the parties to child custody mediation or counseling.
                   </p>
                 </div>
@@ -491,11 +494,11 @@ export default function FL341Wizard({
 
               {formData.mediation_referral_enabled && (
                 <div className="ml-6">
-                  <Label>Details</Label>
-                  <Textarea aria-label="Details"
+                  <Label htmlFor={a.id('mediation_referral_details')}>Details</Label>
+                  <Textarea {...a.field('mediation_referral_details')}
                     value={formData.mediation_referral_details || ''}
                     onChange={(e) => updateField('mediation_referral_details', e.target.value)}
-                    placeholder="Specify mediation or counseling details..."
+                    placeholder="Specify mediation or counseling details"
                     rows={3}
                     className="mt-1"
                   />
@@ -518,38 +521,38 @@ export default function FL341Wizard({
               <div className="flex justify-between items-center">
                 <h4 className="font-medium">Children</h4>
                 <Button variant="outline" size="sm" onClick={addChild}>
-                  <Plus className="h-4 w-4 mr-1" />
-                  Add Child
+                  <Plus className="h-4 w-4 mr-1" aria-hidden="true" />
+                  Add child
                 </Button>
               </div>
 
               {(formData.children || []).map((child, index) => (
                 <div key={index} className="p-4 border rounded-lg space-y-3">
                   <div className="flex justify-between items-start">
-                    <h5 className="font-medium text-gray-700">Child {index + 1}</h5>
+                    <h5 className="font-medium text-foreground">Child {index + 1}</h5>
                     {(formData.children || []).length > 1 && (
-                      <Button aria-label="Delete"
+                      <Button type="button" aria-label={`Remove child ${index + 1}`}
                         variant="ghost"
                         size="sm"
                         onClick={() => removeChild(index)}
                         className="text-cg-error hover:text-cg-error-dark"
                       >
-                        <Trash2 className="h-4 w-4" />
+                        <Trash2 className="h-4 w-4" aria-hidden="true" />
                       </Button>
                     )}
                   </div>
-                  <div className="grid grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                      <Label className="text-sm">Child&apos;s Name</Label>
-                      <Input aria-label="Child&apos;s Name"
+                      <Label htmlFor={a.id(`child-${index}-child_name`)} className="text-sm">Child&apos;s name</Label>
+                      <Input {...a.field(`child-${index}-child_name`)}
                         value={child.child_name || ''}
                         onChange={(e) => updateChild(index, 'child_name', e.target.value)}
                         className="mt-1"
                       />
                     </div>
                     <div>
-                      <Label className="text-sm">Birth Date</Label>
-                      <Input aria-label="Birth Date"
+                      <Label htmlFor={a.id(`child-${index}-birth_date`)} className="text-sm">Birth date</Label>
+                      <Input {...a.field(`child-${index}-birth_date`)}
                         type="date"
                         value={child.birth_date || ''}
                         onChange={(e) => updateChild(index, 'birth_date', e.target.value)}
@@ -557,13 +560,13 @@ export default function FL341Wizard({
                       />
                     </div>
                     <div>
-                      <Label className="text-sm">Legal Custody To</Label>
-                      <select aria-label="Legal Custody To"
+                      <Label htmlFor={a.id(`child-${index}-legal_custody_to`)} className="text-sm">Legal custody to</Label>
+                      <select {...a.field(`child-${index}-legal_custody_to`)}
                         value={child.legal_custody_to || ''}
                         onChange={(e) => updateChild(index, 'legal_custody_to', e.target.value)}
                         className="mt-1 w-full h-10 rounded-md border border-input bg-background px-3 py-2 text-sm"
                       >
-                        <option value="">Select...</option>
+                        <option value="">Select an option</option>
                         <option value="petitioner">Petitioner</option>
                         <option value="respondent">Respondent</option>
                         <option value="joint">Joint</option>
@@ -571,13 +574,13 @@ export default function FL341Wizard({
                       </select>
                     </div>
                     <div>
-                      <Label className="text-sm">Physical Custody To</Label>
-                      <select aria-label="Physical Custody To"
+                      <Label htmlFor={a.id(`child-${index}-physical_custody_to`)} className="text-sm">Physical custody to</Label>
+                      <select {...a.field(`child-${index}-physical_custody_to`)}
                         value={child.physical_custody_to || ''}
                         onChange={(e) => updateChild(index, 'physical_custody_to', e.target.value)}
                         className="mt-1 w-full h-10 rounded-md border border-input bg-background px-3 py-2 text-sm"
                       >
-                        <option value="">Select...</option>
+                        <option value="">Select an option</option>
                         <option value="petitioner">Petitioner</option>
                         <option value="respondent">Respondent</option>
                         <option value="joint">Joint</option>
@@ -589,7 +592,7 @@ export default function FL341Wizard({
               ))}
 
               <div className="border-t pt-4 space-y-2">
-                <label className="flex items-center gap-2">
+                <label className="flex items-center gap-2 min-h-[44px] cursor-pointer">
                   <input
                     type="checkbox"
                     checked={formData.joint_legal_custody_enabled || false}
@@ -599,7 +602,7 @@ export default function FL341Wizard({
                 </label>
                 {formData.joint_legal_custody_enabled && (
                   <div className="ml-6 space-y-2">
-                    <label className="flex items-center gap-2">
+                    <label className="flex items-center gap-2 min-h-[44px] cursor-pointer">
                       <input
                         type="checkbox"
                         checked={formData.joint_legal_custody_fl341e_attached || false}
@@ -607,7 +610,7 @@ export default function FL341Wizard({
                       />
                       <span>Joint Legal Custody Attachment (form FL-341(E)) attached</span>
                     </label>
-                    <label className="flex items-center gap-2">
+                    <label className="flex items-center gap-2 min-h-[44px] cursor-pointer">
                       <input
                         type="checkbox"
                         checked={formData.joint_legal_custody_attachment_7b || false}
@@ -640,7 +643,7 @@ export default function FL341Wizard({
               />
               <div>
                 <span className="font-medium">8. Allegations have been raised</span>
-                <p className="text-sm text-gray-600">
+                <p className="text-sm text-muted-foreground">
                   Abuse or substance abuse allegations have been raised in FL-311 or other documents.
                 </p>
               </div>
@@ -648,10 +651,10 @@ export default function FL341Wizard({
 
             {formData.abuse_allegations_enabled && (
               <div className="space-y-4 ml-4">
-                <div className="p-3 bg-gray-50 rounded-lg">
+                <div className="p-3 bg-muted/50 rounded-lg">
                   <p className="font-medium mb-2">8a(1). History of abuse alleged against:</p>
                   <div className="flex gap-4">
-                    <label className="flex items-center gap-2">
+                    <label className="flex items-center gap-2 min-h-[44px] cursor-pointer">
                       <input
                         type="checkbox"
                         checked={formData.abuse_alleged_against_petitioner || false}
@@ -659,7 +662,7 @@ export default function FL341Wizard({
                       />
                       <span>Petitioner</span>
                     </label>
-                    <label className="flex items-center gap-2">
+                    <label className="flex items-center gap-2 min-h-[44px] cursor-pointer">
                       <input
                         type="checkbox"
                         checked={formData.abuse_alleged_against_respondent || false}
@@ -667,7 +670,7 @@ export default function FL341Wizard({
                       />
                       <span>Respondent</span>
                     </label>
-                    <label className="flex items-center gap-2">
+                    <label className="flex items-center gap-2 min-h-[44px] cursor-pointer">
                       <input
                         type="checkbox"
                         checked={formData.abuse_alleged_against_other || false}
@@ -678,10 +681,10 @@ export default function FL341Wizard({
                   </div>
                 </div>
 
-                <div className="p-3 bg-gray-50 rounded-lg">
+                <div className="p-3 bg-muted/50 rounded-lg">
                   <p className="font-medium mb-2">8a(2). Substance abuse alleged against:</p>
                   <div className="flex gap-4">
-                    <label className="flex items-center gap-2">
+                    <label className="flex items-center gap-2 min-h-[44px] cursor-pointer">
                       <input
                         type="checkbox"
                         checked={formData.substance_abuse_alleged_against_petitioner || false}
@@ -689,7 +692,7 @@ export default function FL341Wizard({
                       />
                       <span>Petitioner</span>
                     </label>
-                    <label className="flex items-center gap-2">
+                    <label className="flex items-center gap-2 min-h-[44px] cursor-pointer">
                       <input
                         type="checkbox"
                         checked={formData.substance_abuse_alleged_against_respondent || false}
@@ -697,7 +700,7 @@ export default function FL341Wizard({
                       />
                       <span>Respondent</span>
                     </label>
-                    <label className="flex items-center gap-2">
+                    <label className="flex items-center gap-2 min-h-[44px] cursor-pointer">
                       <input
                         type="checkbox"
                         checked={formData.substance_abuse_alleged_against_other || false}
@@ -708,10 +711,10 @@ export default function FL341Wizard({
                   </div>
                 </div>
 
-                <div className="p-3 bg-gray-50 rounded-lg">
+                <div className="p-3 bg-muted/50 rounded-lg">
                   <p className="font-medium mb-2">8b. Court does NOT grant custody to:</p>
                   <div className="flex gap-4">
-                    <label className="flex items-center gap-2">
+                    <label className="flex items-center gap-2 min-h-[44px] cursor-pointer">
                       <input
                         type="checkbox"
                         checked={formData.custody_denied_to_petitioner || false}
@@ -719,7 +722,7 @@ export default function FL341Wizard({
                       />
                       <span>Petitioner</span>
                     </label>
-                    <label className="flex items-center gap-2">
+                    <label className="flex items-center gap-2 min-h-[44px] cursor-pointer">
                       <input
                         type="checkbox"
                         checked={formData.custody_denied_to_respondent || false}
@@ -727,7 +730,7 @@ export default function FL341Wizard({
                       />
                       <span>Respondent</span>
                     </label>
-                    <label className="flex items-center gap-2">
+                    <label className="flex items-center gap-2 min-h-[44px] cursor-pointer">
                       <input
                         type="checkbox"
                         checked={formData.custody_denied_to_other || false}
@@ -747,7 +750,7 @@ export default function FL341Wizard({
                   />
                   <div>
                     <span className="font-medium">8c. Despite allegations, court GRANTS custody as in Item 7</span>
-                    <p className="text-sm text-gray-600">
+                    <p className="text-sm text-muted-foreground">
                       The order is in the best interests of the child.
                     </p>
                   </div>
@@ -781,7 +784,7 @@ export default function FL341Wizard({
                 />
                 <div>
                   <span className="font-medium">9a. Reasonable right of visitation</span>
-                  <p className="text-sm text-gray-600">(not appropriate in domestic violence cases)</p>
+                  <p className="text-sm text-muted-foreground">(not appropriate in domestic violence cases)</p>
                 </div>
               </label>
 
@@ -798,10 +801,10 @@ export default function FL341Wizard({
                   }}
                 />
                 <div className="flex-1">
-                  <span className="font-medium">9b. See attached document</span>
+                  <span id={a.id('visitation_attached_pages-label')} className="font-medium">9b. See attached document</span>
                   {formData.visitation_see_attached && (
                     <div className="mt-2">
-                      <Input
+                      <Input {...a.field('visitation_attached_pages')} aria-labelledby={a.id('visitation_attached_pages-label')}
                         type="number"
                         value={formData.visitation_attached_pages || ''}
                         onChange={(e) => updateField('visitation_attached_pages', parseInt(e.target.value))}
@@ -842,22 +845,22 @@ export default function FL341Wizard({
                 />
                 <div>
                   <span className="font-medium">9d. Supervised visitation</span>
-                  <p className="text-sm text-gray-600">As specified in FL-341(A)</p>
+                  <p className="text-sm text-muted-foreground">As specified in FL-341(A)</p>
                 </div>
               </label>
             </div>
 
             <div className="border-t pt-4 space-y-4">
-              <h4 className="font-medium">9e. Specific Visitation Schedule</h4>
+              <h4 className="font-medium">9e. Specific visitation schedule</h4>
 
               <div>
-                <Label>Visitation for:</Label>
-                <select aria-label="Visitation for"
+                <Label htmlFor={a.id('visitation_for_party')}>Visitation for:</Label>
+                <select {...a.field('visitation_for_party')}
                   value={formData.visitation_for_party || ''}
                   onChange={(e) => updateField('visitation_for_party', e.target.value)}
                   className="mt-1 w-full h-10 rounded-md border border-input bg-background px-3 py-2 text-sm"
                 >
-                  <option value="">Select...</option>
+                  <option value="">Select an option</option>
                   <option value="petitioner">Petitioner</option>
                   <option value="respondent">Respondent</option>
                   <option value="other">Other</option>
@@ -874,10 +877,10 @@ export default function FL341Wizard({
                 <div className="flex-1">
                   <span className="font-medium">9e(1)(B). Alternate weekends</span>
                   {formData.alternate_weekends_enabled && (
-                    <div className="mt-2 grid grid-cols-2 gap-4">
+                    <div className="mt-2 grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <div>
-                        <Label className="text-sm">Starting date</Label>
-                        <Input aria-label="Starting date"
+                        <Label htmlFor={a.id('alternate_weekends_starting')} className="text-sm">Starting date</Label>
+                        <Input {...a.field('alternate_weekends_starting')}
                           type="date"
                           value={formData.alternate_weekends_starting || ''}
                           onChange={(e) => updateField('alternate_weekends_starting', e.target.value)}
@@ -885,8 +888,8 @@ export default function FL341Wizard({
                         />
                       </div>
                       <div>
-                        <Label className="text-sm">From</Label>
-                        <Input aria-label="From"
+                        <Label htmlFor={a.id('alternate_weekends_from_day')} className="text-sm">From</Label>
+                        <Input {...a.field('alternate_weekends_from_day')}
                           value={formData.alternate_weekends_from_day || ''}
                           onChange={(e) => updateField('alternate_weekends_from_day', e.target.value)}
                           placeholder="e.g., Friday"
@@ -894,8 +897,8 @@ export default function FL341Wizard({
                         />
                       </div>
                       <div>
-                        <Label className="text-sm">From time</Label>
-                        <Input aria-label="From time"
+                        <Label htmlFor={a.id('alternate_weekends_from_time')} className="text-sm">From time</Label>
+                        <Input {...a.field('alternate_weekends_from_time')}
                           type="time"
                           value={formData.alternate_weekends_from_time || ''}
                           onChange={(e) => updateField('alternate_weekends_from_time', e.target.value)}
@@ -903,8 +906,8 @@ export default function FL341Wizard({
                         />
                       </div>
                       <div>
-                        <Label className="text-sm">To</Label>
-                        <Input aria-label="To"
+                        <Label htmlFor={a.id('alternate_weekends_to_day')} className="text-sm">To</Label>
+                        <Input {...a.field('alternate_weekends_to_day')}
                           value={formData.alternate_weekends_to_day || ''}
                           onChange={(e) => updateField('alternate_weekends_to_day', e.target.value)}
                           placeholder="e.g., Sunday"
@@ -926,10 +929,10 @@ export default function FL341Wizard({
                 <div className="flex-1">
                   <span className="font-medium">9e(1)(C). Weekdays</span>
                   {formData.weekdays_enabled && (
-                    <div className="mt-2 grid grid-cols-2 gap-4">
+                    <div className="mt-2 grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <div>
-                        <Label className="text-sm">Starting date</Label>
-                        <Input aria-label="Starting date"
+                        <Label htmlFor={a.id('weekdays_starting')} className="text-sm">Starting date</Label>
+                        <Input {...a.field('weekdays_starting')}
                           type="date"
                           value={formData.weekdays_starting || ''}
                           onChange={(e) => updateField('weekdays_starting', e.target.value)}
@@ -937,8 +940,8 @@ export default function FL341Wizard({
                         />
                       </div>
                       <div>
-                        <Label className="text-sm">Day(s)</Label>
-                        <Input aria-label="Day(s)"
+                        <Label htmlFor={a.id('weekdays_from_day')} className="text-sm">Day(s)</Label>
+                        <Input {...a.field('weekdays_from_day')}
                           value={formData.weekdays_from_day || ''}
                           onChange={(e) => updateField('weekdays_from_day', e.target.value)}
                           placeholder="e.g., Wednesday"
@@ -958,13 +961,13 @@ export default function FL341Wizard({
                   className="mt-1"
                 />
                 <div className="flex-1">
-                  <span className="font-medium">9e(2). Virtual visitation</span>
+                  <span id={a.id('virtual_visitation_details-label')} className="font-medium">9e(2). Virtual visitation</span>
                   {formData.virtual_visitation_enabled && (
                     <div className="mt-2">
-                      <Textarea
+                      <Textarea {...a.field('virtual_visitation_details')} aria-labelledby={a.id('virtual_visitation_details-label')}
                         value={formData.virtual_visitation_details || ''}
                         onChange={(e) => updateField('virtual_visitation_details', e.target.value)}
-                        placeholder="Specify virtual visitation schedule..."
+                        placeholder="Specify virtual visitation schedule"
                         rows={2}
                       />
                     </div>
@@ -993,14 +996,14 @@ export default function FL341Wizard({
               />
               <div>
                 <span className="font-medium">10. Supervised visitation required</span>
-                <p className="text-sm text-gray-600">Per FL-341(A) attachment</p>
+                <p className="text-sm text-muted-foreground">Per FL-341(A) attachment</p>
               </div>
             </label>
 
             {formData.supervised_visitation_enabled && (
               <div className="space-y-4 ml-4">
                 <div className="flex gap-4">
-                  <label className="flex items-center gap-2">
+                  <label className="flex items-center gap-2 min-h-[44px] cursor-pointer">
                     <input
                       type="radio"
                       name="supervised_until"
@@ -1012,32 +1015,32 @@ export default function FL341Wizard({
                     />
                     <span>Until further order of the court</span>
                   </label>
-                  <label className="flex items-center gap-2">
+                  <label className="flex items-center gap-2 min-h-[44px] cursor-pointer">
                     <input
                       type="radio"
                       name="supervised_until"
                       checked={!formData.supervised_until_further_order && Boolean(formData.supervised_until_other)}
                       onChange={() => updateField('supervised_until_further_order', false)}
                     />
-                    <span>Other:</span>
+                    <span id={a.id('supervised_until_other-label')}>Other:</span>
                   </label>
                 </div>
                 {!formData.supervised_until_further_order && (
-                  <Input
+                  <Input {...a.field('supervised_until_other')} aria-labelledby={a.id('supervised_until_other-label')}
                     value={formData.supervised_until_other || ''}
                     onChange={(e) => updateField('supervised_until_other', e.target.value)}
-                    placeholder="Specify condition..."
+                    placeholder="Specify condition"
                   />
                 )}
 
                 <div>
-                  <Label>Supervised party:</Label>
-                  <select aria-label="Supervised party"
+                  <Label htmlFor={a.id('supervised_party')}>Supervised party:</Label>
+                  <select {...a.field('supervised_party')}
                     value={formData.supervised_party || ''}
                     onChange={(e) => updateField('supervised_party', e.target.value)}
                     className="mt-1 w-full h-10 rounded-md border border-input bg-background px-3 py-2 text-sm"
                   >
-                    <option value="">Select...</option>
+                    <option value="">Select an option</option>
                     <option value="petitioner">Petitioner</option>
                     <option value="respondent">Respondent</option>
                     <option value="other_parent_party">Other parent/party</option>
@@ -1069,7 +1072,7 @@ export default function FL341Wizard({
 
             {formData.transportation_enabled && (
               <div className="space-y-4 ml-4">
-                <label className="flex items-center gap-2">
+                <label className="flex items-center gap-2 min-h-[44px] cursor-pointer">
                   <input
                     type="checkbox"
                     checked={formData.transportation_licensed_insured || false}
@@ -1079,13 +1082,13 @@ export default function FL341Wizard({
                 </label>
 
                 <div>
-                  <Label>11b. Transportation TO visits by:</Label>
-                  <select aria-label="11b. Transportation TO visits by"
+                  <Label htmlFor={a.id('transportation_to_by')}>11b. Transportation TO visits by:</Label>
+                  <select {...a.field('transportation_to_by')}
                     value={formData.transportation_to_by || ''}
                     onChange={(e) => updateField('transportation_to_by', e.target.value)}
                     className="mt-1 w-full h-10 rounded-md border border-input bg-background px-3 py-2 text-sm"
                   >
-                    <option value="">Select...</option>
+                    <option value="">Select an option</option>
                     <option value="petitioner">Petitioner</option>
                     <option value="respondent">Respondent</option>
                     <option value="other">Other</option>
@@ -1093,13 +1096,13 @@ export default function FL341Wizard({
                 </div>
 
                 <div>
-                  <Label>11c. Transportation FROM visits by:</Label>
-                  <select aria-label="11c. Transportation FROM visits by"
+                  <Label htmlFor={a.id('transportation_from_by')}>11c. Transportation FROM visits by:</Label>
+                  <select {...a.field('transportation_from_by')}
                     value={formData.transportation_from_by || ''}
                     onChange={(e) => updateField('transportation_from_by', e.target.value)}
                     className="mt-1 w-full h-10 rounded-md border border-input bg-background px-3 py-2 text-sm"
                   >
-                    <option value="">Select...</option>
+                    <option value="">Select an option</option>
                     <option value="petitioner">Petitioner</option>
                     <option value="respondent">Respondent</option>
                     <option value="other">Other</option>
@@ -1107,8 +1110,8 @@ export default function FL341Wizard({
                 </div>
 
                 <div>
-                  <Label>11d. Exchange point at start of visit:</Label>
-                  <Input aria-label="11d. Exchange point at start of visit"
+                  <Label htmlFor={a.id('exchange_start_address')}>11d. Exchange point at start of visit:</Label>
+                  <Input {...a.field('exchange_start_address')}
                     value={formData.exchange_start_address || ''}
                     onChange={(e) => updateField('exchange_start_address', e.target.value)}
                     placeholder="Address"
@@ -1117,8 +1120,8 @@ export default function FL341Wizard({
                 </div>
 
                 <div>
-                  <Label>11e. Exchange point at end of visit:</Label>
-                  <Input aria-label="11e. Exchange point at end of visit"
+                  <Label htmlFor={a.id('exchange_end_address')}>11e. Exchange point at end of visit:</Label>
+                  <Input {...a.field('exchange_end_address')}
                     value={formData.exchange_end_address || ''}
                     onChange={(e) => updateField('exchange_end_address', e.target.value)}
                     placeholder="Address"
@@ -1126,7 +1129,7 @@ export default function FL341Wizard({
                   />
                 </div>
 
-                <label className="flex items-center gap-2">
+                <label className="flex items-center gap-2 min-h-[44px] cursor-pointer">
                   <input
                     type="checkbox"
                     checked={formData.curbside_exchange || false}
@@ -1136,11 +1139,11 @@ export default function FL341Wizard({
                 </label>
 
                 <div>
-                  <Label>11g. Other transportation orders:</Label>
-                  <Textarea aria-label="11g. Other transportation orders"
+                  <Label htmlFor={a.id('transportation_other')}>11g. Other transportation orders:</Label>
+                  <Textarea {...a.field('transportation_other')}
                     value={formData.transportation_other || ''}
                     onChange={(e) => updateField('transportation_other', e.target.value)}
-                    placeholder="Specify other arrangements..."
+                    placeholder="Specify other arrangements"
                     rows={2}
                     className="mt-1"
                   />
@@ -1172,22 +1175,22 @@ export default function FL341Wizard({
             {formData.travel_restrictions_enabled && (
               <div className="space-y-4 ml-4">
                 <div>
-                  <Label>Restricted party:</Label>
-                  <select aria-label="Restricted party"
+                  <Label htmlFor={a.id('travel_restricted_party')}>Restricted party:</Label>
+                  <select {...a.field('travel_restricted_party')}
                     value={formData.travel_restricted_party || ''}
                     onChange={(e) => updateField('travel_restricted_party', e.target.value)}
                     className="mt-1 w-full h-10 rounded-md border border-input bg-background px-3 py-2 text-sm"
                   >
-                    <option value="">Select...</option>
+                    <option value="">Select an option</option>
                     <option value="petitioner">Petitioner</option>
                     <option value="respondent">Respondent</option>
                     <option value="other_parent_party">Other parent/party</option>
                   </select>
                 </div>
 
-                <p className="text-sm text-gray-600">Must have written permission to take children out of:</p>
+                <p className="text-sm text-muted-foreground">Must have written permission to take children out of:</p>
 
-                <label className="flex items-center gap-2">
+                <label className="flex items-center gap-2 min-h-[44px] cursor-pointer">
                   <input
                     type="checkbox"
                     checked={formData.travel_restrict_california || false}
@@ -1196,7 +1199,7 @@ export default function FL341Wizard({
                   <span>12a. The state of California</span>
                 </label>
 
-                <label className="flex items-start gap-2">
+                <label className="flex items-start gap-2 min-h-[44px] cursor-pointer">
                   <input
                     type="checkbox"
                     checked={formData.travel_restrict_counties || false}
@@ -1204,9 +1207,9 @@ export default function FL341Wizard({
                     className="mt-1"
                   />
                   <div className="flex-1">
-                    <span>12b. The following counties:</span>
+                    <span id={a.id('travel_allowed_counties-label')}>12b. The following counties:</span>
                     {formData.travel_restrict_counties && (
-                      <Input
+                      <Input {...a.field('travel_allowed_counties')} aria-labelledby={a.id('travel_allowed_counties-label')}
                         value={formData.travel_allowed_counties || ''}
                         onChange={(e) => updateField('travel_allowed_counties', e.target.value)}
                         placeholder="Specify counties"
@@ -1216,7 +1219,7 @@ export default function FL341Wizard({
                   </div>
                 </label>
 
-                <label className="flex items-start gap-2">
+                <label className="flex items-start gap-2 min-h-[44px] cursor-pointer">
                   <input
                     type="checkbox"
                     checked={formData.travel_restrict_other_places || false}
@@ -1224,9 +1227,9 @@ export default function FL341Wizard({
                     className="mt-1"
                   />
                   <div className="flex-1">
-                    <span>12c. Other places:</span>
+                    <span id={a.id('travel_other_places-label')}>12c. Other places:</span>
                     {formData.travel_restrict_other_places && (
-                      <Input
+                      <Input {...a.field('travel_other_places')} aria-labelledby={a.id('travel_other_places-label')}
                         value={formData.travel_other_places || ''}
                         onChange={(e) => updateField('travel_other_places', e.target.value)}
                         placeholder="Specify places"
@@ -1259,13 +1262,13 @@ export default function FL341Wizard({
                 />
                 <div>
                   <span className="font-medium">13. Holiday schedule</span>
-                  <p className="text-sm text-gray-600">Children will spend holiday time as specified</p>
+                  <p className="text-sm text-muted-foreground">Children will spend holiday time as specified</p>
                 </div>
               </label>
 
               {formData.holiday_schedule_enabled && (
                 <div className="ml-4 space-y-2">
-                  <label className="flex items-center gap-2">
+                  <label className="flex items-center gap-2 min-h-[44px] cursor-pointer">
                     <input
                       type="radio"
                       name="holiday_location"
@@ -1277,7 +1280,7 @@ export default function FL341Wizard({
                     />
                     <span>Listed below</span>
                   </label>
-                  <label className="flex items-center gap-2">
+                  <label className="flex items-center gap-2 min-h-[44px] cursor-pointer">
                     <input
                       type="radio"
                       name="holiday_location"
@@ -1301,13 +1304,13 @@ export default function FL341Wizard({
                 />
                 <div>
                   <span className="font-medium">14. Additional custody provisions</span>
-                  <p className="text-sm text-gray-600">Additional provisions apply</p>
+                  <p className="text-sm text-muted-foreground">Additional provisions apply</p>
                 </div>
               </label>
 
               {formData.additional_provisions_enabled && (
                 <div className="ml-4 space-y-2">
-                  <label className="flex items-center gap-2">
+                  <label className="flex items-center gap-2 min-h-[44px] cursor-pointer">
                     <input
                       type="radio"
                       name="provisions_location"
@@ -1319,7 +1322,7 @@ export default function FL341Wizard({
                     />
                     <span>Listed below</span>
                   </label>
-                  <label className="flex items-center gap-2">
+                  <label className="flex items-center gap-2 min-h-[44px] cursor-pointer">
                     <input
                       type="radio"
                       name="provisions_location"
@@ -1332,13 +1335,16 @@ export default function FL341Wizard({
                     <span>In attached schedule (FL-341(D))</span>
                   </label>
                   {formData.additional_provisions_below && (
-                    <Textarea
+                    <>
+                    <Label htmlFor={a.id('additional_provisions_details')} className="text-sm">Additional provisions</Label>
+                    <Textarea {...a.field('additional_provisions_details')}
                       value={formData.additional_provisions_details || ''}
                       onChange={(e) => updateField('additional_provisions_details', e.target.value)}
-                      placeholder="Specify additional provisions..."
+                      placeholder="Specify additional provisions"
                       rows={4}
-                      className="mt-2"
+                      className="mt-1"
                     />
+                    </>
                   )}
                 </div>
               )}
@@ -1364,7 +1370,7 @@ export default function FL341Wizard({
               />
               <div>
                 <span className="font-medium">15. Access to children&apos;s records</span>
-                <p className="text-sm text-gray-600">
+                <p className="text-sm text-muted-foreground">
                   Both parents have the right to access records (medical, dental, school) and consult with professionals.
                 </p>
               </div>
@@ -1378,12 +1384,12 @@ export default function FL341Wizard({
                 className="mt-1"
               />
               <div className="flex-1">
-                <span className="font-medium">16. Other orders</span>
+                <span id={a.id('other_orders_details-label')} className="font-medium">16. Other orders</span>
                 {formData.other_orders_enabled && (
-                  <Textarea
+                  <Textarea {...a.field('other_orders_details')} aria-labelledby={a.id('other_orders_details-label')}
                     value={formData.other_orders_details || ''}
                     onChange={(e) => updateField('other_orders_details', e.target.value)}
-                    placeholder="Specify other orders..."
+                    placeholder="Specify other orders"
                     rows={4}
                     className="mt-2"
                   />
@@ -1394,35 +1400,44 @@ export default function FL341Wizard({
         );
 
       default:
-        return <p>Section not implemented</p>;
+        return <p>This section isn&apos;t available yet. Choose another section above.</p>;
     }
   };
 
   return (
     <div className="space-y-6">
       {/* Progress Header */}
-      <Card className="border-cg-sage-subtle bg-gradient-to-br from-cg-sage-subtle to-white">
+      <Card className="border-cg-sage-subtle bg-cg-sage-subtle">
         <CardHeader className="pb-2">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <Users className="h-5 w-5 text-cg-sage-dark" />
-              <CardTitle className="text-lg">FL-341: Child Custody and Visitation Order</CardTitle>
+              <Users className="h-5 w-5 text-cg-sage-dark" aria-hidden="true" />
+              <CardTitle className="text-lg">FL-341: Child custody and visitation order</CardTitle>
             </div>
-            <Badge variant="outline" className="text-cg-sage-dark border-cg-sage-light">
+            <Badge variant="outline" className="text-cg-sage-dark border-cg-sage">
               Attachment
             </Badge>
           </div>
           <CardDescription>California Judicial Council Form [Rev. January 1, 2026]</CardDescription>
         </CardHeader>
         <CardContent>
+          {/* Progress Bar */}
           <div className="space-y-2">
             <div className="flex justify-between text-sm text-muted-foreground">
-              <span>Progress</span>
+              <span id="fl341-progress-label">Progress</span>
               <span>
                 Section {currentSection + 1} of {WIZARD_SECTIONS.length}
               </span>
             </div>
-            <div className="h-2 bg-gray-200 rounded-full overflow-hidden">
+            <div
+              className="h-2 bg-muted rounded-full overflow-hidden"
+              role="progressbar"
+              aria-labelledby="fl341-progress-label"
+              aria-valuemin={1}
+              aria-valuemax={WIZARD_SECTIONS.length}
+              aria-valuenow={currentSection + 1}
+              aria-valuetext={`Section ${currentSection + 1} of ${WIZARD_SECTIONS.length}: ${section.title}`}
+            >
               <div
                 className="h-full bg-cg-sage-dark rounded-full transition-all duration-300"
                 style={{ width: `${progress}%` }}
@@ -1430,28 +1445,35 @@ export default function FL341Wizard({
             </div>
           </div>
 
-          <div className="flex flex-wrap gap-1 mt-4">
-            {WIZARD_SECTIONS.map((s, idx) => {
-              const Icon = s.icon;
-              return (
-                <button
-                  key={s.id}
-                  onClick={() => setCurrentSection(idx)}
-                  className={`flex items-center gap-1 px-2 py-1 rounded text-xs transition-colors ${
-                    idx === currentSection
-                      ? 'bg-cg-sage-subtle text-cg-sage-dark font-medium'
-                      : idx < currentSection
-                      ? 'bg-cg-sage-subtle text-cg-sage-dark'
-                      : 'bg-gray-100 text-gray-500 hover:bg-gray-200'
-                  }`}
-                >
-                  {idx < currentSection && <CheckCircle className="h-3 w-3" />}
-                  <Icon className="h-3 w-3" />
-                  <span className="hidden sm:inline">{s.title}</span>
-                </button>
-              );
-            })}
-          </div>
+          {/* Section Breadcrumbs */}
+          <nav aria-label="Form sections" className="mt-4">
+            <ol className="flex flex-wrap gap-1">
+              {WIZARD_SECTIONS.map((s, idx) => {
+                const Icon = s.icon;
+                return (
+                  <li key={s.id}>
+                    <button
+                      type="button"
+                      onClick={() => setCurrentSection(idx)}
+                      aria-current={idx === currentSection ? 'step' : undefined}
+                      aria-label={`${s.title}${idx < currentSection ? ' (visited)' : ''}`}
+                      className={`flex items-center gap-1 px-3 min-h-[44px] rounded text-sm transition-colors ${
+                        idx === currentSection
+                          ? 'bg-white text-cg-sage-dark font-medium'
+                          : idx < currentSection
+                          ? 'bg-cg-sage-subtle text-cg-sage-dark'
+                          : 'bg-white/70 text-muted-foreground hover:bg-white'
+                      }`}
+                    >
+                      {idx < currentSection && <CheckCircle className="h-4 w-4" aria-hidden="true" />}
+                      <Icon className="h-4 w-4" aria-hidden="true" />
+                      <span className="hidden sm:inline">{s.title}</span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ol>
+          </nav>
         </CardContent>
       </Card>
 
@@ -1459,45 +1481,47 @@ export default function FL341Wizard({
       <Card>
         <CardHeader>
           <div className="flex items-center gap-2">
-            <SectionIcon className="h-5 w-5 text-cg-sage-dark" />
+            <SectionIcon className="h-5 w-5 text-cg-sage-dark" aria-hidden="true" />
             <CardTitle>{section.title}</CardTitle>
           </div>
-          <CardDescription>Form items: {section.items.join(', ')}</CardDescription>
+          <CardDescription>
+            Form items: {section.items.join(', ')}
+          </CardDescription>
         </CardHeader>
         <CardContent>{renderSectionContent()}</CardContent>
       </Card>
 
       {/* Navigation */}
-      <div className="flex justify-between">
-        <Button variant="outline" onClick={handlePrevious} disabled={isLoading}>
-          <ArrowLeft className="h-4 w-4 mr-2" />
-          {currentSection === 0 && onBack ? 'Back to Summary' : 'Previous'}
+      <div className="flex flex-wrap justify-between gap-2">
+        <Button type="button" variant="outline" onClick={handlePrevious} disabled={isLoading}>
+          <ArrowLeft className="h-4 w-4 mr-2" aria-hidden="true" />
+          {currentSection === 0 && onBack ? 'Back to summary' : 'Previous section'}
         </Button>
 
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           {onSave && (
-            <Button variant="outline" onClick={() => onSave(formData)} disabled={isLoading}>
-              <Save className="h-4 w-4 mr-2" />
-              Save Draft
+            <Button type="button" variant="outline" onClick={() => onSave(formData)} disabled={isLoading}>
+              <Save className="h-4 w-4 mr-2" aria-hidden="true" />
+              Save draft
             </Button>
           )}
 
           {currentSection < WIZARD_SECTIONS.length - 1 ? (
-            <Button onClick={handleNext} disabled={isLoading}>
-              Next
-              <ArrowRight className="h-4 w-4 ml-2" />
+            <Button type="button" onClick={handleNext} disabled={isLoading}>
+              Next section
+              <ArrowRight className="h-4 w-4 ml-2" aria-hidden="true" />
             </Button>
           ) : (
-            <Button onClick={handleSubmit} disabled={isLoading} className="bg-cg-sage-dark hover:bg-cg-sage-dark">
+            <Button type="button" variant="success" onClick={handleSubmit} disabled={isLoading}>
               {isLoading ? (
                 <>
-                  <div className="animate-spin rounded-full h-4 w-4 border-2 border-white border-t-transparent mr-2" />
-                  Submitting...
+                  <Loader2 className="h-4 w-4 mr-2 animate-spin" aria-hidden="true" />
+                  Entering custody order…
                 </>
               ) : (
                 <>
-                  <Send className="h-4 w-4 mr-2" />
-                  Enter Custody Order
+                  <Send className="h-4 w-4 mr-2" aria-hidden="true" />
+                  Enter custody order
                 </>
               )}
             </Button>

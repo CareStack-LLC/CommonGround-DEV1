@@ -25,8 +25,27 @@ import {
   LucideIcon,
   MessageSquare,
 } from 'lucide-react';
+import { fieldIds } from './form-a11y';
+
+// Stable ids that tie each visible label to its field.
+const a = fieldIds('fl320');
 
 // FL-320 Form Data Interface matching backend schema
+// The parts of the FL-300 being responded to that this form reads.
+interface FL300Reference {
+  filing_party?: string;
+  request_child_custody?: boolean;
+  request_child_visitation?: boolean;
+  request_child_support?: boolean;
+  request_spousal_support?: boolean;
+  request_property_control?: boolean;
+  request_attorney_fees?: boolean;
+  request_other?: boolean;
+  other_orders_enabled?: boolean;
+  urgency_enabled?: boolean;
+  [key: string]: unknown;
+}
+
 interface FL320FormData {
   filing_party: string;
   party_name?: string;
@@ -127,7 +146,7 @@ interface FL320WizardProps {
     respondent_name?: string;
     case_number?: string;
   };
-  fl300Data?: Record<string, any>; // The FL-300 being responded to
+  fl300Data?: FL300Reference; // The FL-300 being responded to
   onSave: (data: FL320FormData) => Promise<void>;
   onSubmit: (data: FL320FormData) => Promise<void>;
   isLoading?: boolean;
@@ -143,7 +162,7 @@ interface WizardSection {
 }
 
 const WIZARD_SECTIONS: WizardSection[] = [
-  { id: 'header', title: 'Case Information', icon: FileText, items: ['Header'] },
+  { id: 'header', title: 'Case information', icon: FileText, items: ['Header'] },
   { id: 'restraining', title: '1. Restraining Orders', icon: Shield, items: ['1'] },
   { id: 'custody', title: '2. Child Custody/Visitation', icon: Users, items: ['2'] },
   { id: 'child_support', title: '3. Child Support', icon: DollarSign, items: ['3'] },
@@ -280,27 +299,35 @@ export default function FL320Wizard({
       {/* Progress Indicator */}
       <div className="bg-white rounded-lg border p-4">
         <div className="flex items-center justify-between mb-4">
-          <h2 className="text-lg font-semibold">FL-320 - Responsive Declaration to Request for Order</h2>
+          <h2 className="text-lg font-semibold">FL-320 - Responsive declaration to request for order</h2>
           <Badge variant="secondary">
             Section {currentSection + 1} of {WIZARD_SECTIONS.length}
           </Badge>
         </div>
-        <div className="flex gap-1">
-          {WIZARD_SECTIONS.map((section, idx) => (
-            <button
-              key={section.id}
-              onClick={() => setCurrentSection(idx)}
-              className={`flex-1 h-2 rounded-full transition-colors ${
+        <nav aria-label="Form sections">
+          <ol className="flex gap-1">
+            {WIZARD_SECTIONS.map((section, idx) => (
+              <li key={section.id} className="flex-1">
+                <button
+                  type="button"
+                  onClick={() => setCurrentSection(idx)}
+                  aria-current={idx === currentSection ? 'step' : undefined}
+                  aria-label={`Section ${idx + 1}: ${section.title}${idx < currentSection ? ' (visited)' : ''}`}
+                  title={section.title}
+                  className="flex w-full min-h-[44px] items-center"
+                >
+                  <span aria-hidden="true" className={`block w-full h-2 rounded-full transition-colors ${
                 idx === currentSection
                   ? 'bg-cg-slate'
                   : idx < currentSection
                   ? 'bg-cg-sage'
-                  : 'bg-gray-200'
-              }`}
-              title={section.title}
-            />
-          ))}
-        </div>
+                  : 'bg-muted'
+              }`} />
+                </button>
+              </li>
+            ))}
+          </ol>
+        </nav>
       </div>
 
       {/* Section Content */}
@@ -309,7 +336,7 @@ export default function FL320Wizard({
           <div className="flex items-center gap-3">
             {(() => {
               const Icon = WIZARD_SECTIONS[currentSection].icon;
-              return <Icon className="h-6 w-6 text-cg-slate" />;
+              return <Icon className="h-6 w-6 text-cg-slate" aria-hidden="true" />;
             })()}
             <div>
               <CardTitle>{WIZARD_SECTIONS[currentSection].title}</CardTitle>
@@ -323,10 +350,10 @@ export default function FL320Wizard({
       </Card>
 
       {/* Navigation */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           {onBack && (
-            <Button
+            <Button type="button"
               variant="outline"
               onClick={async () => {
                 await handleSave();
@@ -334,44 +361,44 @@ export default function FL320Wizard({
               }}
               disabled={isLoading}
             >
-              <ArrowLeft className="h-4 w-4 mr-2" />
-              Back to Summary
+              <ArrowLeft className="h-4 w-4 mr-2" aria-hidden="true" />
+              Back to summary
             </Button>
           )}
           {!onBack && (
-            <Button variant="outline" onClick={handlePrevious} disabled={currentSection === 0 || isLoading}>
-              <ChevronLeft className="h-4 w-4 mr-2" />
-              Previous
+            <Button type="button" variant="outline" onClick={handlePrevious} disabled={currentSection === 0 || isLoading}>
+              <ChevronLeft className="h-4 w-4 mr-2" aria-hidden="true" />
+              Previous section
             </Button>
           )}
         </div>
 
-        <Button variant="outline" onClick={handleSave} disabled={isSaving || isLoading}>
-          <Save className="h-4 w-4 mr-2" />
-          {isSaving ? 'Saving...' : 'Save Progress'}
+        <Button type="button" variant="outline" onClick={handleSave} disabled={isSaving || isLoading}>
+          <Save className="h-4 w-4 mr-2" aria-hidden="true" />
+          {isSaving ? 'Saving…' : 'Save progress'}
         </Button>
 
         <div className="flex items-center gap-2">
           {onBack ? (
-            <Button
+            <Button type="button"
               onClick={async () => {
                 await handleSave();
                 onBack();
               }}
               disabled={isLoading}
             >
-              <Check className="h-4 w-4 mr-2" />
-              Save & Return
+              <Check className="h-4 w-4 mr-2" aria-hidden="true" />
+              Save and return
             </Button>
           ) : currentSection === WIZARD_SECTIONS.length - 1 ? (
-            <Button onClick={handleSubmit} disabled={isLoading}>
-              <Check className="h-4 w-4 mr-2" />
-              Review & Submit
+            <Button type="button" onClick={handleSubmit} disabled={isLoading}>
+              <Check className="h-4 w-4 mr-2" aria-hidden="true" />
+              Review and submit
             </Button>
           ) : (
-            <Button onClick={handleNext} disabled={isLoading}>
-              Next
-              <ChevronRight className="h-4 w-4 ml-2" />
+            <Button type="button" onClick={handleNext} disabled={isLoading}>
+              Next section
+              <ChevronRight className="h-4 w-4 ml-2" aria-hidden="true" />
             </Button>
           )}
         </div>
@@ -389,12 +416,12 @@ function HeaderSection({
 }: {
   formData: FL320FormData;
   updateField: <K extends keyof FL320FormData>(field: K, value: FL320FormData[K]) => void;
-  fl300Data?: Record<string, any>;
+  fl300Data?: FL300Reference;
 }) {
   return (
     <div className="space-y-6">
       <Alert className="bg-cg-slate-subtle border-cg-slate-subtle">
-        <FileText className="h-4 w-4" />
+        <FileText className="h-4 w-4" aria-hidden="true" />
         <AlertDescription>
           FL-320 is your response to the FL-300 Request for Order filed by the other party.
           You can consent to, or counter-propose, each item in their request.
@@ -422,7 +449,7 @@ function HeaderSection({
 
       <div className="grid gap-4 md:grid-cols-2">
         <div>
-          <Label htmlFor="petitioner_name">Petitioner Name</Label>
+          <Label htmlFor="petitioner_name">Petitioner name</Label>
           <Input
             id="petitioner_name"
             value={formData.petitioner_name || ''}
@@ -431,7 +458,7 @@ function HeaderSection({
           />
         </div>
         <div>
-          <Label htmlFor="respondent_name">Respondent Name</Label>
+          <Label htmlFor="respondent_name">Respondent name</Label>
           <Input
             id="respondent_name"
             value={formData.respondent_name || ''}
@@ -440,7 +467,7 @@ function HeaderSection({
           />
         </div>
         <div>
-          <Label htmlFor="case_number">Case Number</Label>
+          <Label htmlFor="case_number">Case number</Label>
           <Input
             id="case_number"
             value={formData.case_number || ''}
@@ -459,30 +486,30 @@ function HeaderSection({
         </div>
       </div>
 
-      <Card className="bg-gray-50">
+      <Card className="bg-muted/50">
         <CardHeader>
-          <CardTitle className="text-lg">Hearing Information</CardTitle>
+          <CardTitle className="text-lg">Hearing information</CardTitle>
         </CardHeader>
         <CardContent className="grid gap-4 md:grid-cols-3">
           <div>
-            <Label>Hearing Date</Label>
-            <Input aria-label="Hearing Date"
+            <Label htmlFor={a.id('hearing_date')}>Hearing date</Label>
+            <Input {...a.field('hearing_date')}
               type="date"
               value={formData.hearing_date || ''}
               onChange={(e) => updateField('hearing_date', e.target.value)}
             />
           </div>
           <div>
-            <Label>Hearing Time</Label>
-            <Input aria-label="Hearing Time"
+            <Label htmlFor={a.id('hearing_time')}>Hearing time</Label>
+            <Input {...a.field('hearing_time')}
               value={formData.hearing_time || ''}
               onChange={(e) => updateField('hearing_time', e.target.value)}
               placeholder="e.g., 8:30 AM"
             />
           </div>
           <div>
-            <Label>Department / Room</Label>
-            <Input aria-label="Department / Room"
+            <Label htmlFor={a.id('hearing_dept_room')}>Department / Room</Label>
+            <Input {...a.field('hearing_dept_room')}
               value={formData.hearing_dept_room || ''}
               onChange={(e) => updateField('hearing_dept_room', e.target.value)}
               placeholder="e.g., Dept. 92"
@@ -504,14 +531,14 @@ function RestrainingSection({
   return (
     <div className="space-y-6">
       <Alert>
-        <Shield className="h-4 w-4" />
+        <Shield className="h-4 w-4" aria-hidden="true" />
         <AlertDescription>
           <strong>Item 1:</strong> Restraining Order Information. Confirm whether any domestic violence restraining/protective orders are in effect.
         </AlertDescription>
       </Alert>
 
       <div className="space-y-4">
-        <label className="flex items-center gap-3 p-4 border rounded-lg hover:bg-gray-50 cursor-pointer">
+        <label className="flex items-center gap-3 p-4 border rounded-lg hover:bg-muted/50 cursor-pointer">
           <input
             type="radio"
             name="restraining_status"
@@ -524,11 +551,11 @@ function RestrainingSection({
           />
           <div>
             <span className="font-medium">1a. No domestic violence restraining/protective orders are now in effect</span>
-            <p className="text-sm text-gray-500">Check this if there are no restraining orders between the parties</p>
+            <p className="text-sm text-muted-foreground">Check this if there are no restraining orders between the parties</p>
           </div>
         </label>
 
-        <label className="flex items-center gap-3 p-4 border rounded-lg hover:bg-gray-50 cursor-pointer">
+        <label className="flex items-center gap-3 p-4 border rounded-lg hover:bg-muted/50 cursor-pointer">
           <input
             type="radio"
             name="restraining_status"
@@ -541,7 +568,7 @@ function RestrainingSection({
           />
           <div>
             <span className="font-medium">1b. I agree that one or more domestic violence restraining/protective orders are in effect</span>
-            <p className="text-sm text-gray-500">Check this if you agree restraining orders exist as stated in the FL-300</p>
+            <p className="text-sm text-muted-foreground">Check this if you agree restraining orders exist as stated in the FL-300</p>
           </div>
         </label>
       </div>
@@ -556,14 +583,14 @@ function CustodySection({
 }: {
   formData: FL320FormData;
   updateField: <K extends keyof FL320FormData>(field: K, value: FL320FormData[K]) => void;
-  fl300Data?: Record<string, any>;
+  fl300Data?: FL300Reference;
 }) {
   const custodyRequested = fl300Data?.request_child_custody || fl300Data?.request_child_visitation;
 
   if (!custodyRequested) {
     return (
       <Alert>
-        <Users className="h-4 w-4" />
+        <Users className="h-4 w-4" aria-hidden="true" />
         <AlertDescription>
           The FL-300 did not request child custody or visitation orders. This section does not apply.
         </AlertDescription>
@@ -574,7 +601,7 @@ function CustodySection({
   return (
     <div className="space-y-6">
       <Alert>
-        <Users className="h-4 w-4" />
+        <Users className="h-4 w-4" aria-hidden="true" />
         <AlertDescription>
           <strong>Item 2:</strong> Respond to the child custody and visitation (parenting time) request.
         </AlertDescription>
@@ -592,7 +619,7 @@ function CustodySection({
 
       {formData.custody_enabled && (
         <div className="space-y-4 pl-4 border-l-4 border-cg-slate-subtle">
-          <label className="flex items-center gap-3 p-4 border rounded-lg hover:bg-gray-50 cursor-pointer">
+          <label className="flex items-center gap-3 p-4 border rounded-lg hover:bg-muted/50 cursor-pointer">
             <input
               type="checkbox"
               checked={formData.custody_consent_legal_physical}
@@ -604,7 +631,7 @@ function CustodySection({
             </div>
           </label>
 
-          <label className="flex items-center gap-3 p-4 border rounded-lg hover:bg-gray-50 cursor-pointer">
+          <label className="flex items-center gap-3 p-4 border rounded-lg hover:bg-muted/50 cursor-pointer">
             <input
               type="checkbox"
               checked={formData.custody_consent_visitation}
@@ -647,8 +674,8 @@ function CustodySection({
                       <span>Visitation (parenting time)</span>
                     </label>
                     <div className="mt-4">
-                      <Label>But I consent to the following order:</Label>
-                      <Textarea aria-label="But I consent to the following order"
+                      <Label htmlFor={a.id('custody_counter_proposal')}>But I consent to the following order:</Label>
+                      <Textarea {...a.field('custody_counter_proposal')}
                         value={formData.custody_counter_proposal || ''}
                         onChange={(e) => updateField('custody_counter_proposal', e.target.value)}
                         placeholder="Describe what custody/visitation arrangement you would agree to..."
@@ -674,12 +701,12 @@ function ChildSupportSection({
 }: {
   formData: FL320FormData;
   updateField: <K extends keyof FL320FormData>(field: K, value: FL320FormData[K]) => void;
-  fl300Data?: Record<string, any>;
+  fl300Data?: FL300Reference;
 }) {
   if (!fl300Data?.request_child_support) {
     return (
       <Alert>
-        <DollarSign className="h-4 w-4" />
+        <DollarSign className="h-4 w-4" aria-hidden="true" />
         <AlertDescription>
           The FL-300 did not request child support orders. This section does not apply.
         </AlertDescription>
@@ -690,7 +717,7 @@ function ChildSupportSection({
   return (
     <div className="space-y-6">
       <Alert>
-        <DollarSign className="h-4 w-4" />
+        <DollarSign className="h-4 w-4" aria-hidden="true" />
         <AlertDescription>
           <strong>Item 3:</strong> Respond to the child support request.
         </AlertDescription>
@@ -708,7 +735,7 @@ function ChildSupportSection({
 
       {formData.child_support_enabled && (
         <div className="space-y-4 pl-4 border-l-4 border-cg-slate-subtle">
-          <label className="flex items-center gap-3 p-4 border rounded-lg hover:bg-gray-50 cursor-pointer">
+          <label className="flex items-center gap-3 p-4 border rounded-lg hover:bg-muted/50 cursor-pointer">
             <input
               type="checkbox"
               checked={formData.child_support_income_declaration_filed}
@@ -717,11 +744,11 @@ function ChildSupportSection({
             />
             <div>
               <span className="font-medium">3a. I have completed and filed a current Income and Expense Declaration (FL-150)</span>
-              <p className="text-sm text-gray-500">or Financial Statement (Simplified) (FL-155)</p>
+              <p className="text-sm text-muted-foreground">or Financial Statement (Simplified) (FL-155)</p>
             </div>
           </label>
 
-          <label className="flex items-center gap-3 p-4 border rounded-lg hover:bg-gray-50 cursor-pointer">
+          <label className="flex items-center gap-3 p-4 border rounded-lg hover:bg-muted/50 cursor-pointer">
             <input
               type="checkbox"
               checked={formData.child_support_consent}
@@ -731,7 +758,7 @@ function ChildSupportSection({
             <span className="font-medium">3b. I consent to the order requested</span>
           </label>
 
-          <label className="flex items-center gap-3 p-4 border rounded-lg hover:bg-gray-50 cursor-pointer">
+          <label className="flex items-center gap-3 p-4 border rounded-lg hover:bg-muted/50 cursor-pointer">
             <input
               type="checkbox"
               checked={formData.child_support_consent_guideline}
@@ -753,8 +780,8 @@ function ChildSupportSection({
                 <span className="font-medium">3d. I do not consent to the order requested</span>
                 {formData.child_support_do_not_consent && (
                   <div className="mt-4">
-                    <Label>But I consent to the following order:</Label>
-                    <Textarea aria-label="But I consent to the following order"
+                    <Label htmlFor={a.id('child_support_counter_proposal')}>But I consent to the following order:</Label>
+                    <Textarea {...a.field('child_support_counter_proposal')}
                       value={formData.child_support_counter_proposal || ''}
                       onChange={(e) => updateField('child_support_counter_proposal', e.target.value)}
                       placeholder="Describe what child support arrangement you would agree to..."
@@ -779,12 +806,12 @@ function SpousalSupportSection({
 }: {
   formData: FL320FormData;
   updateField: <K extends keyof FL320FormData>(field: K, value: FL320FormData[K]) => void;
-  fl300Data?: Record<string, any>;
+  fl300Data?: FL300Reference;
 }) {
   if (!fl300Data?.request_spousal_support) {
     return (
       <Alert>
-        <DollarSign className="h-4 w-4" />
+        <DollarSign className="h-4 w-4" aria-hidden="true" />
         <AlertDescription>
           The FL-300 did not request spousal/partner support orders. This section does not apply.
         </AlertDescription>
@@ -795,7 +822,7 @@ function SpousalSupportSection({
   return (
     <div className="space-y-6">
       <Alert>
-        <DollarSign className="h-4 w-4" />
+        <DollarSign className="h-4 w-4" aria-hidden="true" />
         <AlertDescription>
           <strong>Item 4:</strong> Respond to the spousal or domestic partner support request.
         </AlertDescription>
@@ -813,7 +840,7 @@ function SpousalSupportSection({
 
       {formData.spousal_support_enabled && (
         <div className="space-y-4 pl-4 border-l-4 border-cg-slate-subtle">
-          <label className="flex items-center gap-3 p-4 border rounded-lg hover:bg-gray-50 cursor-pointer">
+          <label className="flex items-center gap-3 p-4 border rounded-lg hover:bg-muted/50 cursor-pointer">
             <input
               type="checkbox"
               checked={formData.spousal_support_income_declaration_filed}
@@ -823,7 +850,7 @@ function SpousalSupportSection({
             <span className="font-medium">4a. I have completed and filed a current Income and Expense Declaration (FL-150)</span>
           </label>
 
-          <label className="flex items-center gap-3 p-4 border rounded-lg hover:bg-gray-50 cursor-pointer">
+          <label className="flex items-center gap-3 p-4 border rounded-lg hover:bg-muted/50 cursor-pointer">
             <input
               type="checkbox"
               checked={formData.spousal_support_consent}
@@ -845,8 +872,8 @@ function SpousalSupportSection({
                 <span className="font-medium">4c. I do not consent to the order requested</span>
                 {formData.spousal_support_do_not_consent && (
                   <div className="mt-4">
-                    <Label>But I consent to the following order:</Label>
-                    <Textarea aria-label="But I consent to the following order"
+                    <Label htmlFor={a.id('spousal_support_counter_proposal')}>But I consent to the following order:</Label>
+                    <Textarea {...a.field('spousal_support_counter_proposal')}
                       value={formData.spousal_support_counter_proposal || ''}
                       onChange={(e) => updateField('spousal_support_counter_proposal', e.target.value)}
                       placeholder="Describe what spousal support arrangement you would agree to..."
@@ -871,12 +898,12 @@ function PropertySection({
 }: {
   formData: FL320FormData;
   updateField: <K extends keyof FL320FormData>(field: K, value: FL320FormData[K]) => void;
-  fl300Data?: Record<string, any>;
+  fl300Data?: FL300Reference;
 }) {
   if (!fl300Data?.request_property_control) {
     return (
       <Alert>
-        <Home className="h-4 w-4" />
+        <Home className="h-4 w-4" aria-hidden="true" />
         <AlertDescription>
           The FL-300 did not request property control orders. This section does not apply.
         </AlertDescription>
@@ -887,7 +914,7 @@ function PropertySection({
   return (
     <div className="space-y-6">
       <Alert>
-        <Home className="h-4 w-4" />
+        <Home className="h-4 w-4" aria-hidden="true" />
         <AlertDescription>
           <strong>Item 5:</strong> Respond to the property control request.
         </AlertDescription>
@@ -905,7 +932,7 @@ function PropertySection({
 
       {formData.property_control_enabled && (
         <div className="space-y-4 pl-4 border-l-4 border-cg-slate-subtle">
-          <label className="flex items-center gap-3 p-4 border rounded-lg hover:bg-gray-50 cursor-pointer">
+          <label className="flex items-center gap-3 p-4 border rounded-lg hover:bg-muted/50 cursor-pointer">
             <input
               type="checkbox"
               checked={formData.property_control_consent}
@@ -927,8 +954,8 @@ function PropertySection({
                 <span className="font-medium">5b. I do not consent to the order requested</span>
                 {formData.property_control_do_not_consent && (
                   <div className="mt-4">
-                    <Label>But I consent to the following order:</Label>
-                    <Textarea aria-label="But I consent to the following order"
+                    <Label htmlFor={a.id('property_control_counter_proposal')}>But I consent to the following order:</Label>
+                    <Textarea {...a.field('property_control_counter_proposal')}
                       value={formData.property_control_counter_proposal || ''}
                       onChange={(e) => updateField('property_control_counter_proposal', e.target.value)}
                       placeholder="Describe what property control arrangement you would agree to..."
@@ -953,12 +980,12 @@ function AttorneyFeesSection({
 }: {
   formData: FL320FormData;
   updateField: <K extends keyof FL320FormData>(field: K, value: FL320FormData[K]) => void;
-  fl300Data?: Record<string, any>;
+  fl300Data?: FL300Reference;
 }) {
   if (!fl300Data?.request_attorney_fees) {
     return (
       <Alert>
-        <Gavel className="h-4 w-4" />
+        <Gavel className="h-4 w-4" aria-hidden="true" />
         <AlertDescription>
           The FL-300 did not request attorney's fees. This section does not apply.
         </AlertDescription>
@@ -969,7 +996,7 @@ function AttorneyFeesSection({
   return (
     <div className="space-y-6">
       <Alert>
-        <Gavel className="h-4 w-4" />
+        <Gavel className="h-4 w-4" aria-hidden="true" />
         <AlertDescription>
           <strong>Item 6:</strong> Respond to the attorney's fees and costs request.
         </AlertDescription>
@@ -987,7 +1014,7 @@ function AttorneyFeesSection({
 
       {formData.attorney_fees_enabled && (
         <div className="space-y-4 pl-4 border-l-4 border-cg-slate-subtle">
-          <label className="flex items-center gap-3 p-4 border rounded-lg hover:bg-gray-50 cursor-pointer">
+          <label className="flex items-center gap-3 p-4 border rounded-lg hover:bg-muted/50 cursor-pointer">
             <input
               type="checkbox"
               checked={formData.attorney_fees_income_declaration_filed}
@@ -997,7 +1024,7 @@ function AttorneyFeesSection({
             <span className="font-medium">6a. I have completed and filed a current Income and Expense Declaration (FL-150)</span>
           </label>
 
-          <label className="flex items-center gap-3 p-4 border rounded-lg hover:bg-gray-50 cursor-pointer">
+          <label className="flex items-center gap-3 p-4 border rounded-lg hover:bg-muted/50 cursor-pointer">
             <input
               type="checkbox"
               checked={formData.attorney_fees_fl158_attached}
@@ -1007,7 +1034,7 @@ function AttorneyFeesSection({
             <span className="font-medium">6b. I have completed and filed FL-158 (Supporting Declaration)</span>
           </label>
 
-          <label className="flex items-center gap-3 p-4 border rounded-lg hover:bg-gray-50 cursor-pointer">
+          <label className="flex items-center gap-3 p-4 border rounded-lg hover:bg-muted/50 cursor-pointer">
             <input
               type="checkbox"
               checked={formData.attorney_fees_consent}
@@ -1029,8 +1056,8 @@ function AttorneyFeesSection({
                 <span className="font-medium">6d. I do not consent to the order requested</span>
                 {formData.attorney_fees_do_not_consent && (
                   <div className="mt-4">
-                    <Label>But I consent to the following order:</Label>
-                    <Textarea aria-label="But I consent to the following order"
+                    <Label htmlFor={a.id('attorney_fees_counter_proposal')}>But I consent to the following order:</Label>
+                    <Textarea {...a.field('attorney_fees_counter_proposal')}
                       value={formData.attorney_fees_counter_proposal || ''}
                       onChange={(e) => updateField('attorney_fees_counter_proposal', e.target.value)}
                       placeholder="Describe what attorney fees arrangement you would agree to..."
@@ -1055,12 +1082,12 @@ function OtherOrdersSection({
 }: {
   formData: FL320FormData;
   updateField: <K extends keyof FL320FormData>(field: K, value: FL320FormData[K]) => void;
-  fl300Data?: Record<string, any>;
+  fl300Data?: FL300Reference;
 }) {
   if (!fl300Data?.request_other && !fl300Data?.other_orders_enabled) {
     return (
       <Alert>
-        <FileText className="h-4 w-4" />
+        <FileText className="h-4 w-4" aria-hidden="true" />
         <AlertDescription>
           The FL-300 did not request other orders. This section does not apply.
         </AlertDescription>
@@ -1071,7 +1098,7 @@ function OtherOrdersSection({
   return (
     <div className="space-y-6">
       <Alert>
-        <FileText className="h-4 w-4" />
+        <FileText className="h-4 w-4" aria-hidden="true" />
         <AlertDescription>
           <strong>Item 7:</strong> Respond to other orders requested.
         </AlertDescription>
@@ -1089,7 +1116,7 @@ function OtherOrdersSection({
 
       {formData.other_orders_enabled && (
         <div className="space-y-4 pl-4 border-l-4 border-cg-slate-subtle">
-          <label className="flex items-center gap-3 p-4 border rounded-lg hover:bg-gray-50 cursor-pointer">
+          <label className="flex items-center gap-3 p-4 border rounded-lg hover:bg-muted/50 cursor-pointer">
             <input
               type="checkbox"
               checked={formData.other_orders_consent}
@@ -1111,8 +1138,8 @@ function OtherOrdersSection({
                 <span className="font-medium">7b. I do not consent to the order requested</span>
                 {formData.other_orders_do_not_consent && (
                   <div className="mt-4">
-                    <Label>But I consent to the following order:</Label>
-                    <Textarea aria-label="But I consent to the following order"
+                    <Label htmlFor={a.id('other_orders_counter_proposal')}>But I consent to the following order:</Label>
+                    <Textarea {...a.field('other_orders_counter_proposal')}
                       value={formData.other_orders_counter_proposal || ''}
                       onChange={(e) => updateField('other_orders_counter_proposal', e.target.value)}
                       placeholder="Describe what you would agree to..."
@@ -1137,12 +1164,12 @@ function TimeServiceSection({
 }: {
   formData: FL320FormData;
   updateField: <K extends keyof FL320FormData>(field: K, value: FL320FormData[K]) => void;
-  fl300Data?: Record<string, any>;
+  fl300Data?: FL300Reference;
 }) {
   if (!fl300Data?.urgency_enabled) {
     return (
       <Alert>
-        <Clock className="h-4 w-4" />
+        <Clock className="h-4 w-4" aria-hidden="true" />
         <AlertDescription>
           The FL-300 did not request shortened time for service. This section does not apply.
         </AlertDescription>
@@ -1153,7 +1180,7 @@ function TimeServiceSection({
   return (
     <div className="space-y-6">
       <Alert>
-        <Clock className="h-4 w-4" />
+        <Clock className="h-4 w-4" aria-hidden="true" />
         <AlertDescription>
           <strong>Item 8:</strong> Respond to the time for service / time until hearing request.
         </AlertDescription>
@@ -1171,7 +1198,7 @@ function TimeServiceSection({
 
       {formData.time_service_enabled && (
         <div className="space-y-4 pl-4 border-l-4 border-cg-slate-subtle">
-          <label className="flex items-center gap-3 p-4 border rounded-lg hover:bg-gray-50 cursor-pointer">
+          <label className="flex items-center gap-3 p-4 border rounded-lg hover:bg-muted/50 cursor-pointer">
             <input
               type="checkbox"
               checked={formData.time_service_consent}
@@ -1193,8 +1220,8 @@ function TimeServiceSection({
                 <span className="font-medium">8b. I do not consent to the order requested</span>
                 {formData.time_service_do_not_consent && (
                   <div className="mt-4">
-                    <Label>But I consent to the following order:</Label>
-                    <Textarea aria-label="But I consent to the following order"
+                    <Label htmlFor={a.id('time_service_counter_proposal')}>But I consent to the following order:</Label>
+                    <Textarea {...a.field('time_service_counter_proposal')}
                       value={formData.time_service_counter_proposal || ''}
                       onChange={(e) => updateField('time_service_counter_proposal', e.target.value)}
                       placeholder="Describe your proposed timeline..."
@@ -1222,14 +1249,14 @@ function FactsSection({
   return (
     <div className="space-y-6">
       <Alert>
-        <AlertTriangle className="h-4 w-4" />
+        <AlertTriangle className="h-4 w-4" aria-hidden="true" />
         <AlertDescription>
           <strong>Item 9:</strong> Facts to support your responsive declaration. State the facts that support your position.
         </AlertDescription>
       </Alert>
 
       <Alert className="bg-cg-amber-subtle border-cg-amber-subtle">
-        <AlertTriangle className="h-4 w-4 text-cg-amber-dark" />
+        <AlertTriangle className="h-4 w-4 text-cg-amber-dark" aria-hidden="true" />
         <AlertDescription className="text-cg-amber-dark">
           <strong>Important:</strong> This is your declaration under penalty of perjury. State only facts you know to be true.
           The facts cannot be longer than 10 pages unless the court gives permission.
@@ -1237,8 +1264,8 @@ function FactsSection({
       </Alert>
 
       <div>
-        <Label className="text-base font-medium">Facts to support my responsive declaration:</Label>
-        <Textarea aria-label="Facts to support my responsive declaration"
+        <Label htmlFor={a.id('facts_to_support')} className="text-base font-medium">Facts to support my responsive declaration:</Label>
+        <Textarea {...a.field('facts_to_support')}
           value={formData.facts_to_support || ''}
           onChange={(e) => updateField('facts_to_support', e.target.value)}
           placeholder="State the facts that support your position:
@@ -1262,22 +1289,22 @@ Be specific and include dates, names, and details that support your response."
         </label>
       </div>
 
-      <Card className="bg-gray-50">
+      <Card className="bg-muted/50">
         <CardHeader>
           <CardTitle className="text-lg">Signature</CardTitle>
         </CardHeader>
         <CardContent className="grid gap-4 md:grid-cols-2">
           <div>
-            <Label>Date</Label>
-            <Input aria-label="Date"
+            <Label htmlFor={a.id('signature_date')}>Date</Label>
+            <Input {...a.field('signature_date')}
               type="date"
               value={formData.signature_date || ''}
               onChange={(e) => updateField('signature_date', e.target.value)}
             />
           </div>
           <div>
-            <Label>Print Name</Label>
-            <Input aria-label="Print Name"
+            <Label htmlFor={a.id('signatory_name')}>Print name</Label>
+            <Input {...a.field('signatory_name')}
               value={formData.signatory_name || ''}
               onChange={(e) => updateField('signatory_name', e.target.value)}
               placeholder="Your printed name"
@@ -1287,9 +1314,9 @@ Be specific and include dates, names, and details that support your response."
       </Card>
 
       <Alert className="bg-cg-sage-subtle border-cg-sage-subtle">
-        <Check className="h-4 w-4 text-cg-sage-dark" />
+        <Check className="h-4 w-4 text-cg-sage-dark" aria-hidden="true" />
         <AlertDescription className="text-foreground">
-          You have completed all sections of the FL-320. Click "Review & Submit" to review your entries before submission.
+          You have completed all sections of the FL-320. Click "Review and submit" to review your entries before submission.
         </AlertDescription>
       </Alert>
     </div>

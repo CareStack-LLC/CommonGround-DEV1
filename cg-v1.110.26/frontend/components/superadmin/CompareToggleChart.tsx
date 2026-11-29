@@ -108,21 +108,21 @@ export function CompareToggleChart({
           </h3>
           <button
             onClick={() => setCompareOn((v) => !v)}
-            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-medium border transition-colors ${
+            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium border transition-colors ${
               compareOn
                 ? 'bg-cg-sage/15 border-cg-sage/30 text-cg-sage-light'
                 : 'bg-cg-ink/60 border-cg-slate/20 text-cg-slate-muted hover:text-white hover:border-cg-slate/50'
             }`}
             title="Overlay the prior period for side-by-side comparison"
           >
-            <Layers className="w-3 h-3" />
+            <Layers className="w-3 h-3" aria-hidden="true" />
             Compare to prior period
           </button>
         </div>
       )}
 
       {compareOn && !hasPrior && (
-        <div className="text-[11px] text-amber-300/80 mb-2">
+        <div className="text-xs text-amber-300/80 mb-2">
           Prior period data unavailable for this chart.
         </div>
       )}

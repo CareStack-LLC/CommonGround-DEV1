@@ -43,11 +43,39 @@ function Skeleton({ className = '' }: { className?: string }) {
   return <div className={`animate-pulse bg-cg-slate/20 rounded-lg ${className}`} />;
 }
 
+/* ── Item shapes read on this page (the API client types these arrays as any[]) ── */
+interface BugIssue {
+  title?: string;
+  culprit?: string;
+  platform?: string;
+  count?: number;
+  events?: number;
+  user_count?: number;
+  userCount?: number;
+  has_user_feedback?: boolean;
+  _severity?: string;
+}
+interface SprintPlanItem {
+  title?: string;
+  description?: string;
+  severity?: string;
+  effort?: string;
+}
+interface SavedSprint {
+  id?: string;
+  sprint_id?: string;
+  status?: string;
+  created_at?: string;
+  completed_items?: number | null;
+  resolution_notes?: { notes?: Record<string, string>; completed_items?: string[] } | null;
+  plan?: SprintPlan;
+}
+
 export default function BugTriagePage() {
   const [activeTab, setActiveTab] = useState<Tab>('live');
   const [bugs, setBugs] = useState<BugCategory | null>(null);
   const [sprint, setSprint] = useState<{ sprint_id: string; plan: SprintPlan } | null>(null);
-  const [sprints, setSprints] = useState<any[] | null>(null);
+  const [sprints, setSprints] = useState<SavedSprint[] | null>(null);
   const [expandedSprints, setExpandedSprints] = useState<Set<string>>(new Set());
   const [loading, setLoading] = useState(false);
   const [triaging, setTriaging] = useState(false);
@@ -70,7 +98,7 @@ export default function BugTriagePage() {
       if (!isPolling) setActiveTab('live');
     } catch (err: unknown) {
       if (!isPolling) {
-        setError(err instanceof Error ? err.message : 'Failed to fetch issues');
+        setError(err instanceof Error ? err.message : 'We couldn’t fetch issues. Try again.');
       }
     } finally {
       if (!isPolling) setLoading(false);
@@ -78,6 +106,7 @@ export default function BugTriagePage() {
   }, []);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- fetch on mount; the loader also serves polling and manual refresh, so it sets its own loading flag
     fetchBugs();
     const interval = setInterval(() => {
       fetchBugs(true);
@@ -93,7 +122,7 @@ export default function BugTriagePage() {
       setTriageResult(result as TriageResult);
       setActiveTab('triage');
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Failed to run triage');
+      setError(err instanceof Error ? err.message : 'We couldn’t run triage. Try again.');
     } finally {
       setTriaging(false);
     }
@@ -107,7 +136,7 @@ export default function BugTriagePage() {
       setSprint(result);
       setActiveTab('sprint');
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Failed to generate sprint');
+      setError(err instanceof Error ? err.message : 'We couldn’t generate sprint. Try again.');
     } finally {
       setGeneratingSprint(false);
     }
@@ -121,7 +150,7 @@ export default function BugTriagePage() {
       setSprints(data);
       setActiveTab('history');
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Failed to load sprint history');
+      setError(err instanceof Error ? err.message : 'We couldn’t load sprint history. Try again.');
     } finally {
       setLoading(false);
     }
@@ -141,16 +170,16 @@ export default function BugTriagePage() {
   const allIssues = Object.entries(issuesRecord)
     .filter(([, val]) => Array.isArray(val))
     .flatMap(([severity, issues]) =>
-      (issues as any[]).map((issue: any) => ({ ...issue, _severity: severity }))
+      (issues as BugIssue[]).map((issue) => ({ ...issue, _severity: severity }))
     );
   const systemErrors = allIssues.filter((i) => !i.has_user_feedback);
   const userReports = allIssues.filter((i) => i.has_user_feedback);
 
   // Sprint items helpers
-  const allSprintItems: { key: string; day: string; item: any; idx: number }[] = [];
+  const allSprintItems: { key: string; day: string; item: SprintPlanItem; idx: number }[] = [];
   if (sprint?.plan?.plan) {
     Object.entries(sprint.plan.plan).forEach(([day, items]) => {
-      (items as any[])?.forEach((item: any, idx: number) => {
+      (items as SprintPlanItem[])?.forEach((item, idx: number) => {
         const key = `${day}-${idx}`;
         allSprintItems.push({ key, day, item, idx });
       });
@@ -190,7 +219,7 @@ export default function BugTriagePage() {
         setSprints(data);
       }
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Failed to close sprint');
+      setError(err instanceof Error ? err.message : 'We couldn’t close sprint. Try again.');
     } finally {
       setClosingSprint(false);
     }
@@ -221,7 +250,7 @@ export default function BugTriagePage() {
         <div>
           <div className="flex items-center gap-3">
             <h1 className="text-xl font-bold text-white">DevOps Hub</h1>
-            <span className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+            <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
               <span className="relative flex h-2 w-2">
                 <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
                 <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
@@ -234,12 +263,12 @@ export default function BugTriagePage() {
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <button
+          <button type="button"
             onClick={() => fetchBugs()}
             disabled={loading}
             className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-cg-slate/20 hover:bg-cg-slate/30 text-cg-slate-tint text-sm font-medium transition-colors disabled:opacity-50"
           >
-            <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+            <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />
             Fetch Issues
           </button>
           <button
@@ -263,7 +292,7 @@ export default function BugTriagePage() {
 
       {error && (
         <div role="alert" className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 flex items-center gap-3">
-          <AlertTriangle className="w-5 h-5 text-red-400 flex-shrink-0" />
+          <AlertTriangle className="w-5 h-5 text-red-400 flex-shrink-0" aria-hidden="true" />
           <p className="text-sm text-red-300">{error}</p>
         </div>
       )}
@@ -320,7 +349,7 @@ export default function BugTriagePage() {
                       : 'bg-cg-slate/20 text-cg-slate-muted border border-cg-slate/20 hover:text-white'
                   }`}
                 >
-                  <AlertCircle className="w-3.5 h-3.5" />
+                  <AlertCircle className="w-3.5 h-3.5" aria-hidden="true" />
                   System Errors ({systemErrors.length})
                 </button>
                 <button
@@ -331,7 +360,7 @@ export default function BugTriagePage() {
                       : 'bg-cg-slate/20 text-cg-slate-muted border border-cg-slate/20 hover:text-white'
                   }`}
                 >
-                  <MessageSquare className="w-3.5 h-3.5" />
+                  <MessageSquare className="w-3.5 h-3.5" aria-hidden="true" />
                   User Reports ({userReports.length})
                 </button>
               </div>
@@ -350,7 +379,7 @@ export default function BugTriagePage() {
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-zinc-800/40">
-                        {filteredIssues.map((issue: any, idx: number) => (
+                        {filteredIssues.map((issue, idx: number) => (
                           <tr key={`${issue._severity}-${idx}`} className="hover:bg-cg-slate/10 transition-colors">
                             <td className="px-4 py-3">
                               <div className="text-white font-medium truncate max-w-md">{issue.title || issue.culprit || 'Untitled issue'}</div>
@@ -359,12 +388,12 @@ export default function BugTriagePage() {
                               )}
                             </td>
                             <td className="px-4 py-3">
-                              <span className={`inline-flex px-2 py-0.5 rounded-full text-[11px] font-medium capitalize ${SEVERITY_COLORS[issue._severity] || SEVERITY_COLORS.low}`}>
+                              <span className={`inline-flex px-2 py-0.5 rounded-full text-xs font-medium capitalize ${SEVERITY_COLORS[issue._severity] || SEVERITY_COLORS.low}`}>
                                 {issue._severity}
                               </span>
                             </td>
                             <td className="px-4 py-3 hidden md:table-cell">
-                              <span className={`inline-flex px-2 py-0.5 rounded-full text-[11px] font-medium ${PLATFORM_COLORS[issue.platform] || 'bg-zinc-700/50 text-cg-slate-muted'}`}>
+                              <span className={`inline-flex px-2 py-0.5 rounded-full text-xs font-medium ${(issue.platform && PLATFORM_COLORS[issue.platform]) || 'bg-zinc-700/50 text-cg-slate-muted'}`}>
                                 {issue.platform || 'unknown'}
                               </span>
                             </td>
@@ -392,7 +421,7 @@ export default function BugTriagePage() {
           )}
           {!bugs && !loading && (
             <div className="flex flex-col items-center justify-center py-20">
-              <Bug className="w-12 h-12 text-[#3A5A6A] mb-4" />
+              <Bug className="w-12 h-12 text-[#3A5A6A] mb-4" aria-hidden="true" />
               <p className="text-muted-foreground text-sm">Click &ldquo;Fetch Issues&rdquo; to load current Sentry issues</p>
             </div>
           )}
@@ -405,7 +434,7 @@ export default function BugTriagePage() {
           {triaging && (
             <div className="space-y-3">
               <div className="bg-cg-slate-deep/60 border border-cg-sage/20 rounded-xl p-5 flex items-center gap-3">
-                <Brain className="w-5 h-5 text-cg-sage animate-pulse" />
+                <Brain className="w-5 h-5 text-cg-sage animate-pulse" aria-hidden="true" />
                 <p className="text-sm text-cg-slate-tint">Analyzing issues with Claude AI...</p>
               </div>
               {Array.from({ length: 3 }).map((_, i) => <Skeleton key={i} className="h-20" />)}
@@ -416,7 +445,7 @@ export default function BugTriagePage() {
               {/* Summary */}
               <div className="bg-cg-slate-deep/60 border border-cg-slate/20 rounded-xl p-5">
                 <h3 className="text-sm font-semibold text-cg-slate-tint mb-2 flex items-center gap-2">
-                  <Brain className="w-4 h-4 text-cg-sage" /> AI Summary
+                  <Brain className="w-4 h-4 text-cg-sage" aria-hidden="true" /> AI Summary
                 </h3>
                 <p className="text-sm text-cg-slate-muted leading-relaxed">{triageResult.summary}</p>
               </div>
@@ -425,7 +454,7 @@ export default function BugTriagePage() {
               {triageResult.top_3 && triageResult.top_3.length > 0 && (
                 <div className="bg-cg-slate-deep/60 border border-cg-slate/20 rounded-xl p-5">
                   <h3 className="text-sm font-semibold text-amber-400 mb-3 flex items-center gap-2">
-                    <Zap className="w-4 h-4" /> Top Priorities
+                    <Zap className="w-4 h-4" aria-hidden="true" /> Top Priorities
                   </h3>
                   <ul className="space-y-2">
                     {triageResult.top_3.map((item, i) => (
@@ -483,18 +512,18 @@ export default function BugTriagePage() {
                               <div className="text-white font-medium truncate max-w-xs">{rec.title}</div>
                             </td>
                             <td className="px-4 py-3">
-                              <span className={`inline-flex px-2 py-0.5 rounded-full text-[11px] font-medium capitalize ${SEVERITY_COLORS[rec.severity] || SEVERITY_COLORS.low}`}>
+                              <span className={`inline-flex px-2 py-0.5 rounded-full text-xs font-medium capitalize ${SEVERITY_COLORS[rec.severity] || SEVERITY_COLORS.low}`}>
                                 {rec.severity}
                               </span>
                             </td>
                             <td className="px-4 py-3">
-                              <span className={`inline-flex px-2 py-0.5 rounded-full text-[11px] font-medium capitalize ${actionColors[rec.action] || actionColors.defer}`}>
+                              <span className={`inline-flex px-2 py-0.5 rounded-full text-xs font-medium capitalize ${actionColors[rec.action] || actionColors.defer}`}>
                                 {rec.action}
                               </span>
                             </td>
                             <td className="px-4 py-3 hidden md:table-cell">
                               <span className="text-xs text-muted-foreground flex items-center gap-1">
-                                <Clock className="w-3 h-3" />
+                                <Clock className="w-3 h-3" aria-hidden="true" />
                                 {rec.estimated_effort || '—'}
                               </span>
                             </td>
@@ -502,17 +531,17 @@ export default function BugTriagePage() {
                             <td className="px-4 py-3 text-center">
                               <button
                                 onClick={() => copyFixPrompt(rec, idx)}
-                                className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-cg-slate/20 hover:bg-zinc-700/60 text-cg-slate-muted hover:text-white text-[11px] font-medium transition-colors"
+                                className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-cg-slate/20 hover:bg-zinc-700/60 text-cg-slate-muted hover:text-white text-xs font-medium transition-colors"
                                 title="Copy AI fix prompt to clipboard"
                               >
                                 {copiedPromptIdx === idx ? (
                                   <>
-                                    <Check className="w-3 h-3 text-emerald-400" />
+                                    <Check className="w-3 h-3 text-emerald-400" aria-hidden="true" />
                                     <span className="text-emerald-400">Copied!</span>
                                   </>
                                 ) : (
                                   <>
-                                    <Clipboard className="w-3 h-3" />
+                                    <Clipboard className="w-3 h-3" aria-hidden="true" />
                                     Copy
                                   </>
                                 )}
@@ -529,7 +558,7 @@ export default function BugTriagePage() {
           )}
           {!triageResult && !triaging && (
             <div className="flex flex-col items-center justify-center py-20">
-              <Brain className="w-12 h-12 text-[#3A5A6A] mb-4" />
+              <Brain className="w-12 h-12 text-[#3A5A6A] mb-4" aria-hidden="true" />
               <p className="text-muted-foreground text-sm">Click &ldquo;Run AI Triage&rdquo; to analyze issues with Claude</p>
             </div>
           )}
@@ -569,7 +598,7 @@ export default function BugTriagePage() {
                         onClick={() => setShowCloseConfirm(true)}
                         className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-medium transition-colors"
                       >
-                        <Check className="w-3.5 h-3.5" />
+                        <Check className="w-3.5 h-3.5" aria-hidden="true" />
                         Close Sprint
                       </button>
                     ) : (
@@ -606,7 +635,7 @@ export default function BugTriagePage() {
                     <ul className="mt-1 space-y-1">
                       {sprint.plan.top_3.map((item, i) => (
                         <li key={i} className="flex items-start gap-2 text-sm text-cg-slate-tint">
-                          <Zap className="w-3.5 h-3.5 text-amber-400 mt-0.5 flex-shrink-0" />
+                          <Zap className="w-3.5 h-3.5 text-amber-400 mt-0.5 flex-shrink-0" aria-hidden="true" />
                           {item}
                         </li>
                       ))}
@@ -623,7 +652,7 @@ export default function BugTriagePage() {
                 <div key={day} className="bg-cg-slate-deep/60 border border-cg-slate/20 rounded-xl p-5">
                   <h3 className="text-sm font-semibold text-cg-slate-tint mb-3 capitalize">{day}</h3>
                   <div className="space-y-2">
-                    {(items as any[])?.map((item: any, idx: number) => {
+                    {(items as SprintPlanItem[])?.map((item, idx: number) => {
                       const itemKey = `${day}-${idx}`;
                       const isChecked = checkedSprintItems.has(itemKey);
                       return (
@@ -634,6 +663,10 @@ export default function BugTriagePage() {
                           }`}
                         >
                           <button
+                            type="button"
+                            role="checkbox"
+                            aria-checked={isChecked}
+                            aria-label="Add to sprint"
                             onClick={() => toggleSprintItem(itemKey)}
                             className={`flex-shrink-0 w-4.5 h-4.5 rounded border transition-colors flex items-center justify-center ${
                               isChecked
@@ -642,9 +675,9 @@ export default function BugTriagePage() {
                             }`}
                             style={{ width: 18, height: 18 }}
                           >
-                            {isChecked && <Check className="w-3 h-3 text-white" />}
+                            {isChecked && <Check className="w-3 h-3 text-white" aria-hidden="true" />}
                           </button>
-                          <span className={`inline-flex px-2 py-0.5 rounded-full text-[11px] font-medium capitalize ${SEVERITY_COLORS[item.severity] || SEVERITY_COLORS.low}`}>
+                          <span className={`inline-flex px-2 py-0.5 rounded-full text-xs font-medium capitalize ${(item.severity && SEVERITY_COLORS[item.severity]) || SEVERITY_COLORS.low}`}>
                             {item.severity || 'med'}
                           </span>
                           <span className={`flex-1 text-sm truncate ${isChecked ? 'text-muted-foreground line-through' : 'text-cg-slate-tint'}`}>
@@ -652,7 +685,7 @@ export default function BugTriagePage() {
                           </span>
                           {item.effort && (
                             <span className="flex items-center gap-1 text-xs text-muted-foreground">
-                              <Clock className="w-3 h-3" />
+                              <Clock className="w-3 h-3" aria-hidden="true" />
                               {item.effort}
                             </span>
                           )}
@@ -660,7 +693,7 @@ export default function BugTriagePage() {
                         {/* Resolution note input — shown for checked items when closing */}
                         {showCloseConfirm && isChecked && (
                           <div className="ml-8 mt-1 mb-2">
-                            <input
+                            <input aria-label="How was this resolved? (optional)"
                               type="text"
                               placeholder="How was this resolved? (optional)"
                               value={resolutionNotes[itemKey] || ''}
@@ -700,8 +733,8 @@ export default function BugTriagePage() {
                 <div className="bg-cg-slate-deep/60 border border-cg-slate/20 rounded-xl p-5">
                   <h3 className="text-sm font-semibold text-amber-400 mb-3">Deferred</h3>
                   <div className="space-y-1">
-                    {sprint.plan.deferred.map((item: any, i: number) => (
-                      <div key={i} className="text-sm text-cg-slate-muted px-3 py-1.5">{item.title || item.description || item}</div>
+                    {(sprint.plan.deferred as (SprintPlanItem | string)[]).map((item, i: number) => (
+                      <div key={i} className="text-sm text-cg-slate-muted px-3 py-1.5">{typeof item === 'string' ? item : item.title || item.description}</div>
                     ))}
                   </div>
                 </div>
@@ -710,8 +743,8 @@ export default function BugTriagePage() {
                 <div className="bg-cg-slate-deep/60 border border-cg-slate/20 rounded-xl p-5">
                   <h3 className="text-sm font-semibold text-blue-400 mb-3">Investigate</h3>
                   <div className="space-y-1">
-                    {sprint.plan.investigate.map((item: any, i: number) => (
-                      <div key={i} className="text-sm text-cg-slate-muted px-3 py-1.5">{item.title || item.description || item}</div>
+                    {(sprint.plan.investigate as (SprintPlanItem | string)[]).map((item, i: number) => (
+                      <div key={i} className="text-sm text-cg-slate-muted px-3 py-1.5">{typeof item === 'string' ? item : item.title || item.description}</div>
                     ))}
                   </div>
                 </div>
@@ -720,7 +753,7 @@ export default function BugTriagePage() {
           )}
           {!sprint && !generatingSprint && (
             <div className="flex flex-col items-center justify-center py-20">
-              <Calendar className="w-12 h-12 text-[#3A5A6A] mb-4" />
+              <Calendar className="w-12 h-12 text-[#3A5A6A] mb-4" aria-hidden="true" />
               <p className="text-muted-foreground text-sm">Click &ldquo;Generate Sprint&rdquo; to create a bug-fix sprint plan</p>
             </div>
           )}
@@ -737,16 +770,16 @@ export default function BugTriagePage() {
           )}
           {sprints && sprints.length > 0 && (
             <div className="space-y-2">
-              {sprints.map((s: any) => (
+              {sprints.map((s) => (
                 <div key={s.id || s.sprint_id} className="bg-cg-slate-deep/60 border border-cg-slate/20 rounded-xl overflow-hidden">
                   <button
-                    onClick={() => toggleSprintExpand(s.id || s.sprint_id)}
+                    onClick={() => toggleSprintExpand(s.id || s.sprint_id || '')}
                     className="w-full flex items-center gap-3 px-5 py-4 hover:bg-cg-slate/10 transition-colors text-left"
                   >
-                    {expandedSprints.has(s.id || s.sprint_id) ? (
-                      <ChevronDown className="w-4 h-4 text-muted-foreground" />
+                    {expandedSprints.has(s.id || s.sprint_id || '') ? (
+                      <ChevronDown className="w-4 h-4 text-muted-foreground" aria-hidden="true" />
                     ) : (
-                      <ChevronRight className="w-4 h-4 text-muted-foreground" />
+                      <ChevronRight className="w-4 h-4 text-muted-foreground" aria-hidden="true" />
                     )}
                     <div className="flex-1 min-w-0">
                       <div className="text-sm text-white font-medium">
@@ -757,7 +790,7 @@ export default function BugTriagePage() {
                         {s.plan?.days ? ` \u00b7 ${s.plan.days}-day sprint` : ''}
                       </div>
                     </div>
-                    <span className={`inline-flex px-2 py-0.5 rounded-full text-[11px] font-medium capitalize ${
+                    <span className={`inline-flex px-2 py-0.5 rounded-full text-xs font-medium capitalize ${
                       s.status === 'completed' ? 'bg-emerald-500/15 text-emerald-400 border border-cg-sage/20' :
                       s.status === 'active' ? 'bg-cg-sage/15 text-cg-sage border border-cg-sage/20' :
                       'bg-zinc-700/50 text-cg-slate-muted border border-zinc-600/20'
@@ -770,7 +803,7 @@ export default function BugTriagePage() {
                       <span className="text-xs text-muted-foreground">{s.plan?.total_items || '\u2014'} items</span>
                     )}
                   </button>
-                  {expandedSprints.has(s.id || s.sprint_id) && s.plan && (
+                  {expandedSprints.has(s.id || s.sprint_id || '') && s.plan && (
                     <div className="border-t border-cg-slate/20 px-5 py-4 space-y-4">
                       <p className="text-sm text-cg-slate-muted">{s.plan.summary}</p>
                       {s.plan.top_3 && (
@@ -788,7 +821,7 @@ export default function BugTriagePage() {
                         <div key={day} className="mt-3">
                           <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">{day.replace('_', ' ')}</h4>
                           <div className="space-y-1.5">
-                            {(dayItems as any[])?.map((item: any, idx: number) => {
+                            {(dayItems as SprintPlanItem[])?.map((item, idx: number) => {
                               const itemKey = `${day}-${idx}`;
                               const notes = s.resolution_notes?.notes || {};
                               const completedItems: string[] = s.resolution_notes?.completed_items || [];
@@ -798,7 +831,7 @@ export default function BugTriagePage() {
                                 <div key={idx} className="pl-2">
                                   <div className="flex items-center gap-2">
                                     <span className={`w-2 h-2 rounded-full flex-shrink-0 ${wasCompleted ? 'bg-emerald-500' : 'bg-muted-foreground/40'}`} />
-                                    <span className={`inline-flex px-1.5 py-0.5 rounded-full text-[10px] font-medium capitalize ${SEVERITY_COLORS[item.severity] || SEVERITY_COLORS.low}`}>
+                                    <span className={`inline-flex px-1.5 py-0.5 rounded-full text-xs font-medium capitalize ${(item.severity && SEVERITY_COLORS[item.severity]) || SEVERITY_COLORS.low}`}>
                                       {item.severity || 'med'}
                                     </span>
                                     <span className={`text-sm ${wasCompleted ? 'text-cg-slate-muted' : 'text-muted-foreground'}`}>
@@ -824,13 +857,13 @@ export default function BugTriagePage() {
           )}
           {sprints && sprints.length === 0 && (
             <div className="flex flex-col items-center justify-center py-20">
-              <History className="w-12 h-12 text-[#3A5A6A] mb-4" />
+              <History className="w-12 h-12 text-[#3A5A6A] mb-4" aria-hidden="true" />
               <p className="text-muted-foreground text-sm">No past sprints found</p>
             </div>
           )}
           {!sprints && !loading && (
             <div className="flex flex-col items-center justify-center py-20">
-              <History className="w-12 h-12 text-[#3A5A6A] mb-4" />
+              <History className="w-12 h-12 text-[#3A5A6A] mb-4" aria-hidden="true" />
               <p className="text-muted-foreground text-sm">Loading sprint history...</p>
             </div>
           )}
@@ -863,7 +896,7 @@ function SeverityCard({ label, count, color }: { label: string; count: number; c
   return (
     <div className={`bg-cg-slate-deep/60 border ${colorMap[color]} rounded-xl px-4 py-3`}>
       <div className={`text-2xl font-bold ${colorMap[color].split(' ')[1]}`}>{count}</div>
-      <div className="text-[11px] text-muted-foreground">{label}</div>
+      <div className="text-xs text-muted-foreground">{label}</div>
     </div>
   );
 }

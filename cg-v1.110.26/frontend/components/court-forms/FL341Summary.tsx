@@ -194,7 +194,7 @@ export default function FL341Summary({ formData, canEdit = false, onEditSection 
         onClick={() => onEditSection(sectionIndex)}
         className="text-cg-sage-dark hover:text-cg-sage-dark hover:bg-cg-sage-subtle"
       >
-        <Edit2 className="h-4 w-4 mr-1" />
+        <Edit2 className="h-4 w-4 mr-1" aria-hidden="true" />
         Edit
       </Button>
     );
@@ -205,12 +205,12 @@ export default function FL341Summary({ formData, canEdit = false, onEditSection 
   return (
     <div className="space-y-6">
       {/* Header Card */}
-      <Card className="border-cg-sage-subtle bg-gradient-to-br from-cg-sage-subtle to-white">
+      <Card className="border-cg-sage-subtle bg-cg-sage-subtle">
         <CardHeader>
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <Users className="h-5 w-5 text-cg-sage-dark" />
-              <CardTitle className="text-lg">FL-341: Child Custody and Visitation Order Attachment</CardTitle>
+              <Users className="h-5 w-5 text-cg-sage-dark" aria-hidden="true" />
+              <CardTitle className="text-lg">FL-341: Child custody and visitation order attachment</CardTitle>
             </div>
             <Badge variant="outline" className="text-cg-sage-dark border-cg-sage-light">
               Custody Order
@@ -257,8 +257,8 @@ export default function FL341Summary({ formData, canEdit = false, onEditSection 
         <CardHeader className="pb-3">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <Scale className="h-5 w-5 text-cg-slate" />
-              <CardTitle className="text-base">Jurisdiction (Items 1-4)</CardTitle>
+              <Scale className="h-5 w-5 text-cg-slate" aria-hidden="true" />
+              <CardTitle className="text-base">Jurisdiction (items 1-4)</CardTitle>
             </div>
             {renderEditButton('jurisdiction')}
           </div>
@@ -267,31 +267,31 @@ export default function FL341Summary({ formData, canEdit = false, onEditSection 
           <div className="space-y-2">
             <div className="flex items-center gap-2">
               {formData.jurisdiction_confirmed ? (
-                <CheckCircle className="h-4 w-4 text-cg-sage-dark" />
+                <CheckCircle className="h-4 w-4 text-cg-sage-dark" aria-hidden="true" />
               ) : (
-                <XCircle className="h-4 w-4 text-gray-400" />
+                <XCircle className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
               )}
               <span className="text-sm">1. Jurisdiction confirmed under UCCJEA</span>
             </div>
             <div className="flex items-center gap-2">
               {formData.notice_opportunity_confirmed ? (
-                <CheckCircle className="h-4 w-4 text-cg-sage-dark" />
+                <CheckCircle className="h-4 w-4 text-cg-sage-dark" aria-hidden="true" />
               ) : (
-                <XCircle className="h-4 w-4 text-gray-400" />
+                <XCircle className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
               )}
               <span className="text-sm">2. Notice and opportunity to be heard confirmed</span>
             </div>
             <div className="flex items-center gap-2">
-              <CheckCircle className="h-4 w-4 text-cg-sage-dark" />
+              <CheckCircle className="h-4 w-4 text-cg-sage-dark" aria-hidden="true" />
               <span className="text-sm">
                 3. Habitual residence: {formData.habitual_residence_us ? 'United States' : formData.habitual_residence_other || 'Other'}
               </span>
             </div>
             <div className="flex items-center gap-2">
               {formData.penalties_acknowledged ? (
-                <CheckCircle className="h-4 w-4 text-cg-sage-dark" />
+                <CheckCircle className="h-4 w-4 text-cg-sage-dark" aria-hidden="true" />
               ) : (
-                <XCircle className="h-4 w-4 text-gray-400" />
+                <XCircle className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
               )}
               <span className="text-sm">4. Penalties for violation acknowledged</span>
             </div>
@@ -304,8 +304,8 @@ export default function FL341Summary({ formData, canEdit = false, onEditSection 
         <CardHeader className="pb-3">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <Shield className="h-5 w-5 text-cg-amber-dark" />
-              <CardTitle className="text-base">Child Abduction Prevention (Items 5-6)</CardTitle>
+              <Shield className="h-5 w-5 text-cg-amber-dark" aria-hidden="true" />
+              <CardTitle className="text-base">Child abduction prevention (items 5-6)</CardTitle>
             </div>
             {renderEditButton('abduction')}
           </div>
@@ -314,7 +314,7 @@ export default function FL341Summary({ formData, canEdit = false, onEditSection 
           {formData.child_abduction_risk ? (
             <div className="space-y-2">
               <div className="flex items-center gap-2">
-                <AlertTriangle className="h-4 w-4 text-cg-amber-dark" />
+                <AlertTriangle className="h-4 w-4 text-cg-amber-dark" aria-hidden="true" />
                 <span className="text-sm font-medium text-cg-amber-dark">5. Child abduction risk identified</span>
               </div>
               {formData.fl341b_attached && (
@@ -342,8 +342,8 @@ export default function FL341Summary({ formData, canEdit = false, onEditSection 
         <CardHeader className="pb-3">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <Users className="h-5 w-5 text-cg-sage-dark" />
-              <CardTitle className="text-base">Child Custody Awards (Item 7)</CardTitle>
+              <Users className="h-5 w-5 text-cg-sage-dark" aria-hidden="true" />
+              <CardTitle className="text-base">Child custody awards (item 7)</CardTitle>
             </div>
             {renderEditButton('custody')}
           </div>
@@ -352,14 +352,14 @@ export default function FL341Summary({ formData, canEdit = false, onEditSection 
           {formData.children && formData.children.length > 0 ? (
             <div className="space-y-4">
               {formData.children.map((child, idx) => (
-                <div key={idx} className="p-3 bg-gray-50 rounded-lg">
+                <div key={idx} className="p-3 bg-muted/50 rounded-lg">
                   <div className="flex items-center justify-between mb-2">
                     <span className="font-medium">{child.child_name}</span>
                     {child.birth_date && (
                       <span className="text-sm text-muted-foreground">DOB: {child.birth_date}</span>
                     )}
                   </div>
-                  <div className="grid grid-cols-2 gap-4 text-sm">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
                     <div>
                       <span className="text-muted-foreground">Legal Custody:</span>
                       <p className="font-medium">{formatParty(child.legal_custody_to)}</p>
@@ -396,8 +396,8 @@ export default function FL341Summary({ formData, canEdit = false, onEditSection 
           <CardHeader className="pb-3">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <AlertTriangle className="h-5 w-5 text-cg-error" />
-                <CardTitle className="text-base text-cg-error-dark">Abuse Allegations (Item 8)</CardTitle>
+                <AlertTriangle className="h-5 w-5 text-cg-error" aria-hidden="true" />
+                <CardTitle className="text-base text-cg-error-dark">Abuse allegations (item 8)</CardTitle>
               </div>
               {renderEditButton('abuse')}
             </div>
@@ -471,8 +471,8 @@ export default function FL341Summary({ formData, canEdit = false, onEditSection 
         <CardHeader className="pb-3">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <Calendar className="h-5 w-5 text-cg-slate" />
-              <CardTitle className="text-base">Visitation Schedule (Item 9)</CardTitle>
+              <Calendar className="h-5 w-5 text-cg-slate" aria-hidden="true" />
+              <CardTitle className="text-base">Visitation schedule (item 9)</CardTitle>
             </div>
             {renderEditButton('visitation')}
           </div>
@@ -491,12 +491,12 @@ export default function FL341Summary({ formData, canEdit = false, onEditSection 
             </div>
 
             {formData.alternate_weekends_enabled && (
-              <div className="p-3 bg-gray-50 rounded-lg">
+              <div className="p-3 bg-muted/50 rounded-lg">
                 <div className="flex items-center gap-2 mb-2">
-                  <Clock className="h-4 w-4 text-gray-500" />
+                  <Clock className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
                   <span className="font-medium text-sm">Alternate Weekends</span>
                 </div>
-                <div className="grid grid-cols-2 gap-2 text-sm">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-sm">
                   <div>
                     <span className="text-muted-foreground">From:</span>
                     <p>{formData.alternate_weekends_from_day} at {formData.alternate_weekends_from_time}</p>
@@ -515,9 +515,9 @@ export default function FL341Summary({ formData, canEdit = false, onEditSection 
             )}
 
             {formData.weekdays_enabled && (
-              <div className="p-3 bg-gray-50 rounded-lg">
+              <div className="p-3 bg-muted/50 rounded-lg">
                 <div className="flex items-center gap-2 mb-2">
-                  <Clock className="h-4 w-4 text-gray-500" />
+                  <Clock className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
                   <span className="font-medium text-sm">Weekday Visitation</span>
                 </div>
                 <p className="text-sm">
@@ -543,8 +543,8 @@ export default function FL341Summary({ formData, canEdit = false, onEditSection 
           <CardHeader className="pb-3">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <Shield className="h-5 w-5 text-cg-amber-dark" />
-                <CardTitle className="text-base">Supervised Visitation (Item 10)</CardTitle>
+                <Shield className="h-5 w-5 text-cg-amber-dark" aria-hidden="true" />
+                <CardTitle className="text-base">Supervised visitation (item 10)</CardTitle>
               </div>
               {renderEditButton('supervised')}
             </div>
@@ -574,8 +574,8 @@ export default function FL341Summary({ formData, canEdit = false, onEditSection 
           <CardHeader className="pb-3">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <Car className="h-5 w-5 text-cg-slate" />
-                <CardTitle className="text-base">Transportation & Exchange (Item 11)</CardTitle>
+                <Car className="h-5 w-5 text-cg-slate" aria-hidden="true" />
+                <CardTitle className="text-base">Transportation & Exchange (item 11)</CardTitle>
               </div>
               {renderEditButton('transportation')}
             </div>
@@ -584,11 +584,11 @@ export default function FL341Summary({ formData, canEdit = false, onEditSection 
             <div className="space-y-3">
               {formData.transportation_licensed_insured && (
                 <div className="flex items-center gap-2">
-                  <CheckCircle className="h-4 w-4 text-cg-sage-dark" />
+                  <CheckCircle className="h-4 w-4 text-cg-sage-dark" aria-hidden="true" />
                   <span className="text-sm">Licensed and insured driver required</span>
                 </div>
               )}
-              <div className="grid grid-cols-2 gap-4 text-sm">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
                 <div>
                   <span className="text-muted-foreground">Transportation TO visits:</span>
                   <p className="font-medium">{formatParty(formData.transportation_to_by)}</p>
@@ -602,7 +602,7 @@ export default function FL341Summary({ formData, canEdit = false, onEditSection 
                 <div className="pt-3 border-t space-y-2">
                   {formData.exchange_start_address && (
                     <div className="flex items-start gap-2">
-                      <MapPin className="h-4 w-4 text-gray-500 mt-0.5" />
+                      <MapPin className="h-4 w-4 text-muted-foreground mt-0.5" aria-hidden="true" />
                       <div>
                         <span className="text-sm text-muted-foreground">Start of visit:</span>
                         <p className="text-sm">{formData.exchange_start_address}</p>
@@ -611,7 +611,7 @@ export default function FL341Summary({ formData, canEdit = false, onEditSection 
                   )}
                   {formData.exchange_end_address && (
                     <div className="flex items-start gap-2">
-                      <MapPin className="h-4 w-4 text-gray-500 mt-0.5" />
+                      <MapPin className="h-4 w-4 text-muted-foreground mt-0.5" aria-hidden="true" />
                       <div>
                         <span className="text-sm text-muted-foreground">End of visit:</span>
                         <p className="text-sm">{formData.exchange_end_address}</p>
@@ -642,8 +642,8 @@ export default function FL341Summary({ formData, canEdit = false, onEditSection 
           <CardHeader className="pb-3">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <Plane className="h-5 w-5 text-cg-amber-dark" />
-                <CardTitle className="text-base">Travel Restrictions (Item 12)</CardTitle>
+                <Plane className="h-5 w-5 text-cg-amber-dark" aria-hidden="true" />
+                <CardTitle className="text-base">Travel restrictions (item 12)</CardTitle>
               </div>
               {renderEditButton('travel')}
             </div>
@@ -682,8 +682,8 @@ export default function FL341Summary({ formData, canEdit = false, onEditSection 
           <CardHeader className="pb-3">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <Calendar className="h-5 w-5 text-cg-slate" />
-                <CardTitle className="text-base">Holiday Schedule (Item 13)</CardTitle>
+                <Calendar className="h-5 w-5 text-cg-slate" aria-hidden="true" />
+                <CardTitle className="text-base">Holiday schedule (item 13)</CardTitle>
               </div>
               {renderEditButton('holiday')}
             </div>
@@ -711,8 +711,8 @@ export default function FL341Summary({ formData, canEdit = false, onEditSection 
           <CardHeader className="pb-3">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <FileText className="h-5 w-5 text-gray-600" />
-                <CardTitle className="text-base">Additional Provisions (Item 14)</CardTitle>
+                <FileText className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
+                <CardTitle className="text-base">Additional provisions (item 14)</CardTitle>
               </div>
               {renderEditButton('holiday')}
             </div>
@@ -720,12 +720,12 @@ export default function FL341Summary({ formData, canEdit = false, onEditSection 
           <CardContent>
             <div className="space-y-2">
               {formData.additional_provisions_attached && (
-                <Badge variant="secondary" className="bg-gray-100 text-gray-700">
+                <Badge variant="secondary" className="bg-muted text-foreground">
                   FL-341(D) Attached
                 </Badge>
               )}
               {formData.additional_provisions_below && formData.additional_provisions_details && (
-                <div className="p-3 bg-gray-50 rounded-lg">
+                <div className="p-3 bg-muted/50 rounded-lg">
                   <p className="text-sm">{formData.additional_provisions_details}</p>
                 </div>
               )}
@@ -739,8 +739,8 @@ export default function FL341Summary({ formData, canEdit = false, onEditSection 
         <CardHeader className="pb-3">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <FileText className="h-5 w-5 text-gray-600" />
-              <CardTitle className="text-base">Access to Records & Other Orders (Items 15-16)</CardTitle>
+              <FileText className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
+              <CardTitle className="text-base">Access to records & Other orders (items 15-16)</CardTitle>
             </div>
             {renderEditButton('other')}
           </div>
@@ -749,16 +749,16 @@ export default function FL341Summary({ formData, canEdit = false, onEditSection 
           <div className="space-y-3">
             <div className="flex items-center gap-2">
               {formData.access_to_records_confirmed ? (
-                <CheckCircle className="h-4 w-4 text-cg-sage-dark" />
+                <CheckCircle className="h-4 w-4 text-cg-sage-dark" aria-hidden="true" />
               ) : (
-                <XCircle className="h-4 w-4 text-gray-400" />
+                <XCircle className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
               )}
               <span className="text-sm">15. Both parents have access to children&apos;s records</span>
             </div>
             {formData.other_orders_enabled && formData.other_orders_details && (
               <div className="pt-3 border-t">
                 <p className="text-sm font-medium mb-2">16. Other Orders:</p>
-                <div className="p-3 bg-gray-50 rounded-lg">
+                <div className="p-3 bg-muted/50 rounded-lg">
                   <p className="text-sm">{formData.other_orders_details}</p>
                 </div>
               </div>

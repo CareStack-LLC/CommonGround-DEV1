@@ -23,7 +23,6 @@ export default function GrowthContent() {
 
   const fetchData = useCallback(async () => {
     try {
-      setLoading(true);
       const [g, e] = await Promise.all([
         adminAPI.getGrowthStats(days),
         adminAPI.getEngagementStats(days),
@@ -37,6 +36,7 @@ export default function GrowthContent() {
     }
   }, [days]);
 
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- fetch-on-mount/refetch; the loader only sets state after its first await
   useEffect(() => { fetchData(); }, [fetchData]);
 
   const calcTrend = (data?: { date: string; count: number }[]) => {
@@ -81,9 +81,9 @@ export default function GrowthContent() {
               </button>
             ))}
           </div>
-          <button onClick={fetchData} disabled={loading}
+          <button type="button" aria-label="Refresh" onClick={() => { setLoading(true); fetchData(); }} disabled={loading}
             className="p-2 rounded-lg bg-cg-slate/20 hover:bg-cg-slate/30 text-cg-slate-muted hover:text-white transition-colors disabled:opacity-50">
-            <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+            <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />
           </button>
         </div>
       </div>
@@ -144,7 +144,7 @@ export default function GrowthContent() {
                     }`}
                     style={{ height: `${height}%` }}
                   />
-                  <div className="absolute -top-10 left-1/2 -translate-x-1/2 bg-zinc-800 border border-zinc-700/60 text-white text-[10px] px-2.5 py-1.5 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-10 shadow-xl">
+                  <div className="absolute -top-10 left-1/2 -translate-x-1/2 bg-zinc-800 border border-zinc-700/60 text-white text-xs px-2.5 py-1.5 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-10 shadow-sm">
                     <div className="font-semibold">{d.count} {chartLabel}</div>
                     <div className="text-cg-slate-muted">{new Date(d.date).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}</div>
                   </div>
@@ -155,7 +155,7 @@ export default function GrowthContent() {
         )}
 
         {chartData.length > 0 && (
-          <div className="flex justify-between mt-2 text-[10px] text-cg-slate-strong">
+          <div className="flex justify-between mt-2 text-xs text-cg-slate-strong">
             <span>{new Date(chartData[0].date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</span>
             {chartData.length > 10 && (
               <span>{new Date(chartData[Math.floor(chartData.length / 2)].date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</span>
@@ -236,15 +236,15 @@ function SummaryCard({
     <div className="bg-cg-slate-deep/60 border border-cg-slate/20 rounded-xl p-4">
       <div className="flex items-center gap-2 mb-2">
         <Icon className={`w-4 h-4 ${colors[color]}`} />
-        <span className="text-[11px] text-muted-foreground">{label}</span>
+        <span className="text-xs text-muted-foreground">{label}</span>
       </div>
       <div className="flex items-end gap-2">
         <span className={`text-xl font-bold text-white ${isText ? 'text-base' : ''}`}>
           {typeof value === 'number' ? formatNumber(value) : value}
         </span>
         {trend !== undefined && trend !== 0 && (
-          <span className={`flex items-center text-[11px] font-medium mb-0.5 ${trend > 0 ? 'text-emerald-400' : 'text-red-400'}`}>
-            {trend > 0 ? <ArrowUpRight className="w-3 h-3" /> : <ArrowDownRight className="w-3 h-3" />}
+          <span className={`flex items-center text-xs font-medium mb-0.5 ${trend > 0 ? 'text-emerald-400' : 'text-red-400'}`}>
+            {trend > 0 ? <ArrowUpRight className="w-3 h-3" aria-hidden="true" /> : <ArrowDownRight className="w-3 h-3" aria-hidden="true" />}
             {Math.abs(trend)}%
           </span>
         )}
@@ -259,7 +259,7 @@ function FeatureRow({ label, value, icon: Icon }: {
   return (
     <div className="flex items-center justify-between py-2">
       <div className="flex items-center gap-2">
-        <Icon className="w-3.5 h-3.5 text-muted-foreground" />
+        <Icon className="w-3.5 h-3.5 text-muted-foreground" aria-hidden="true" />
         <span className="text-xs text-cg-slate-muted">{label}</span>
       </div>
       <span className="text-sm font-semibold text-white">

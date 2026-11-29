@@ -80,7 +80,7 @@ function classify(message: string): Classification {
 
   return {
     icon: AlertTriangle,
-    title: 'Something went wrong',
+    title: 'Something didn’t work. Try again.',
     body: 'An unexpected error occurred in the admin portal.',
     hint: message,
   };
@@ -106,7 +106,7 @@ export default function SuperAdminError({
   return (
     <div className="flex flex-col items-center justify-center py-20 px-4">
       <div className="bg-zinc-900/50 border border-zinc-800/60 rounded-xl p-8 max-w-md w-full text-center">
-        <Icon className="w-12 h-12 text-amber-500 mx-auto mb-4" />
+        <Icon className="w-12 h-12 text-amber-500 mx-auto mb-4" aria-hidden="true" />
         <h2 className="text-lg font-semibold text-zinc-200 mb-2">
           {info.title}
         </h2>
@@ -118,11 +118,11 @@ export default function SuperAdminError({
             {info.hint}
           </p>
         )}
-        <button
+        <button type="button"
           onClick={reset}
           className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-violet-600 hover:bg-violet-500 text-white text-sm font-medium transition-colors"
         >
-          <RefreshCw className="w-4 h-4" />
+          <RefreshCw className="w-4 h-4" aria-hidden="true" />
           Try Again
         </button>
       </div>

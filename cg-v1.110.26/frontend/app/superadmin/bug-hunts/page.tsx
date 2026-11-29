@@ -57,8 +57,6 @@ export default function BugHuntsPage() {
 
   const fetchCohorts = useCallback(async () => {
     try {
-      setLoading(true);
-      setError(null);
       const statusMap: Record<FilterTab, string | undefined> = {
         active: 'active',
         completed: 'completed',
@@ -67,12 +65,13 @@ export default function BugHuntsPage() {
       const data = await adminAPI.listBugHunts(statusMap[tab]);
       setCohorts(data);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load');
+      setError(err instanceof Error ? err.message : 'We couldn’t load. Try again.');
     } finally {
       setLoading(false);
     }
   }, [tab]);
 
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- fetch-on-mount/refetch; the loader only sets state after its first await
   useEffect(() => { fetchCohorts(); }, [fetchCohorts]);
 
   const activeCounts = {
@@ -86,24 +85,24 @@ export default function BugHuntsPage() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold text-white flex items-center gap-3">
-            <FlaskConical className="w-7 h-7 text-cg-sage" />
+            <FlaskConical className="w-7 h-7 text-cg-sage" aria-hidden="true" />
             Bug Hunt Cohorts
           </h1>
           <p className="text-sm text-muted-foreground mt-1">Organized QA testing sessions with generated test data</p>
         </div>
         <div className="flex items-center gap-3">
-          <button
-            onClick={() => fetchCohorts()}
+          <button aria-label="Refresh" type="button"
+            onClick={() => (() => { setLoading(true); setError(null); return fetchCohorts(); })()}
             className="p-2 rounded-lg hover:bg-cg-slate/20 transition-colors text-cg-slate-muted"
             title="Refresh"
           >
-            <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+            <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />
           </button>
           <button
             onClick={() => router.push('/superadmin/bug-hunts/new')}
             className="flex items-center gap-2 px-4 py-2 bg-cg-sage text-white rounded-lg hover:bg-cg-sage/80 transition-colors text-sm font-medium"
           >
-            <Plus className="w-4 h-4" />
+            <Plus className="w-4 h-4" aria-hidden="true" />
             New Bug Hunt
           </button>
         </div>
@@ -145,7 +144,7 @@ export default function BugHuntsPage() {
       {/* Empty state */}
       {!loading && !error && cohorts.length === 0 && (
         <div className="text-center py-16 bg-foreground/30 rounded-xl border border-cg-slate/20">
-          <FlaskConical className="w-12 h-12 text-cg-slate-strong mx-auto mb-4" />
+          <FlaskConical className="w-12 h-12 text-cg-slate-strong mx-auto mb-4" aria-hidden="true" />
           <h3 className="text-lg font-medium text-cg-slate-muted mb-2">No bug hunts yet</h3>
           <p className="text-sm text-muted-foreground mb-6">Create your first organized testing session</p>
           <button
@@ -170,14 +169,14 @@ export default function BugHuntsPage() {
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-3 mb-1.5">
                     <h3 className="text-white font-medium truncate">{cohort.name}</h3>
-                    <span className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full ${STATUS_COLORS[cohort.status] || STATUS_COLORS.draft}`}>
+                    <span className={`text-xs font-bold uppercase tracking-wider px-2 py-0.5 rounded-full ${STATUS_COLORS[cohort.status] || STATUS_COLORS.draft}`}>
                       {cohort.status}
                     </span>
-                    <span className={`text-[10px] font-medium px-2 py-0.5 rounded-full ${FEATURE_COLORS[cohort.target_feature] || FEATURE_COLORS.general}`}>
+                    <span className={`text-xs font-medium px-2 py-0.5 rounded-full ${FEATURE_COLORS[cohort.target_feature] || FEATURE_COLORS.general}`}>
                       {FEATURE_LABELS[cohort.target_feature] || cohort.target_feature}
                     </span>
                     {getDistinctVersions(cohort).map(v => (
-                      <span key={v} className={`text-[10px] font-medium px-2 py-0.5 rounded-full ${AGREEMENT_BADGE[v] || 'bg-zinc-700/50 text-zinc-400'}`}>
+                      <span key={v} className={`text-xs font-medium px-2 py-0.5 rounded-full ${AGREEMENT_BADGE[v] || 'bg-zinc-700/50 text-zinc-400'}`}>
                         {v.replace(/_/g, ' ')}
                       </span>
                     ))}
@@ -187,21 +186,21 @@ export default function BugHuntsPage() {
                   )}
                   <div className="flex items-center gap-4 text-xs text-muted-foreground">
                     <span className="flex items-center gap-1">
-                      <Users className="w-3 h-3" />
+                      <Users className="w-3 h-3" aria-hidden="true" />
                       {cohort.families_count ?? cohort.family_count} families
                     </span>
                     <span className="flex items-center gap-1">
-                      <Bug className="w-3 h-3" />
+                      <Bug className="w-3 h-3" aria-hidden="true" />
                       {cohort.bugs_count ?? 0} bugs
                     </span>
                     {cohort.checklist_progress !== undefined && (
                       <span className="flex items-center gap-1">
-                        <CheckCircle2 className="w-3 h-3" />
+                        <CheckCircle2 className="w-3 h-3" aria-hidden="true" />
                         {cohort.checklist_progress}% complete
                       </span>
                     )}
                     <span className="flex items-center gap-1">
-                      <Clock className="w-3 h-3" />
+                      <Clock className="w-3 h-3" aria-hidden="true" />
                       {new Date(cohort.created_at).toLocaleDateString()}
                     </span>
                   </div>
@@ -215,7 +214,7 @@ export default function BugHuntsPage() {
                       />
                     </div>
                   )}
-                  <ChevronRight className="w-5 h-5 text-cg-slate-strong group-hover:text-cg-slate-muted transition-colors" />
+                  <ChevronRight className="w-5 h-5 text-cg-slate-strong group-hover:text-cg-slate-muted transition-colors" aria-hidden="true" />
                 </div>
               </div>
             </button>

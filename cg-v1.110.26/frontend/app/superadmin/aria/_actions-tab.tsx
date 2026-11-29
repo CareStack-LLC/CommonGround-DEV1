@@ -42,7 +42,7 @@ export default function ActionsTab({ data }: { data: AriaInsights }) {
   return (
     <div className="space-y-4">
       {/* Sent Anyway Rate highlight */}
-      <div className="bg-gradient-to-r from-red-900/20 to-transparent border border-red-500/20 rounded-xl p-4 flex items-center justify-between">
+      <div className="bg-red-900/20 border border-red-500/20 rounded-xl p-4 flex items-center justify-between">
         <div>
           <div className="text-xs text-red-400 font-medium mb-0.5">Override Rate</div>
           <div className="text-sm text-cg-slate-muted">
@@ -154,7 +154,7 @@ export default function ActionsTab({ data }: { data: AriaInsights }) {
       {data.circle_data?.action_breakdown && Object.keys(data.circle_data.action_breakdown).length > 0 && (
         <div className="bg-cg-slate-deep/60 border border-cg-slate/20 rounded-xl p-5">
           <h2 className="text-sm font-semibold text-cg-slate-tint mb-4">
-            Circle (KidComs) Actions
+            Circle (KidSpace) Actions
           </h2>
           <div className="grid sm:grid-cols-2 lg:grid-cols-5 gap-3">
             {Object.entries(data.circle_data.action_breakdown).map(([action, count]) => (
@@ -168,7 +168,7 @@ export default function ActionsTab({ data }: { data: AriaInsights }) {
                 >
                   {count}
                 </div>
-                <div className="text-[11px] text-muted-foreground capitalize mt-0.5">
+                <div className="text-xs text-muted-foreground capitalize mt-0.5">
                   {action.replace(/_/g, ' ')}
                 </div>
               </div>

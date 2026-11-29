@@ -32,8 +32,8 @@ export function PageHeader({
       </div>
       <div className="flex items-center gap-3">
         {showLiveIndicator && (
-          <span className="flex items-center gap-1.5 text-[11px] text-cg-sage-light/80">
-            <Radio className="w-3 h-3 animate-pulse" />
+          <span className="flex items-center gap-1.5 text-xs text-cg-sage-light/80">
+            <Radio className="w-3 h-3 animate-pulse" aria-hidden="true" />
             Live — auto-refresh {liveInterval}
           </span>
         )}

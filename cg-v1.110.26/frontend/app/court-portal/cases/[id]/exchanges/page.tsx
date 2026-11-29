@@ -51,16 +51,8 @@ export default function ExchangeCompliancePage() {
     }
   }, [professional, isLoading, router]);
 
-  useEffect(() => {
-    if (professional && caseId) {
-      loadData();
-    }
-  }, [professional, caseId]);
-
   const loadData = async () => {
-    setIsLoadingData(true);
-    setError(null);
-
+    
     const headers: HeadersInit = token ? { Authorization: `Bearer ${token}` } : {};
 
     try {
@@ -71,12 +63,12 @@ export default function ExchangeCompliancePage() {
 
       if (!complianceRes.ok) {
         const errData = await complianceRes.json().catch(() => ({}));
-        throw new Error(errData.detail || "Failed to load compliance data");
+        throw new Error(errData.detail || "We couldn't load compliance data. Try again.");
       }
 
       if (!detailsRes.ok) {
         const errData = await detailsRes.json().catch(() => ({}));
-        throw new Error(errData.detail || "Failed to load exchange details");
+        throw new Error(errData.detail || "We couldn't load exchange details. Try again.");
       }
 
       const [complianceData, detailsData] = await Promise.all([
@@ -93,20 +85,27 @@ export default function ExchangeCompliancePage() {
       } else {
         setDetails(detailsData?.exchanges ?? []);
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error("Failed to load exchange data:", err);
-      setError(err.message || "Failed to load exchange compliance data");
+      setError((err instanceof Error && err.message) || "We couldn't load exchange compliance data. Try again.");
     } finally {
       setIsLoadingData(false);
     }
   };
+
+  useEffect(() => {
+    if (professional && caseId) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- fetch-on-mount; the loader only sets state after its first await
+      loadData();
+    }
+  }, [professional, caseId]);
 
   if (isLoading || !professional) {
     return (
       <div className="flex items-center justify-center h-64">
         <div className="text-center">
           <div className="animate-spin rounded-full h-10 w-10 border-2 border-cg-slate border-t-transparent mx-auto" />
-          <p className="mt-4 text-muted-foreground">Loading...</p>
+          <p role="status" className="mt-4 text-muted-foreground">Loading handoffs…</p>
         </div>
       </div>
     );
@@ -128,7 +127,7 @@ export default function ExchangeCompliancePage() {
     good: { label: "Good", color: "bg-cg-slate-subtle text-cg-slate-dark border-cg-slate-subtle", icon: "text-cg-slate" },
     needs_improvement: { label: "Needs Improvement", color: "bg-cg-amber-subtle text-cg-amber-dark border-cg-amber-subtle", icon: "text-cg-amber-dark" },
     concerning: { label: "Concerning", color: "bg-cg-error-subtle text-cg-error-dark border-cg-error-subtle", icon: "text-cg-error" },
-    no_data: { label: "No Data", color: "bg-gray-100 text-gray-800 border-gray-200", icon: "text-gray-600" },
+    no_data: { label: "No Data", color: "bg-muted text-foreground border-border", icon: "text-muted-foreground" },
   };
 
   const status = compliance?.overall_status || "no_data";
@@ -141,13 +140,13 @@ export default function ExchangeCompliancePage() {
         <div className="flex items-center gap-4">
           <Button variant="ghost" size="sm" asChild>
             <Link href={`/court-portal/cases/${caseId}`}>
-              <ChevronLeft className="h-4 w-4 mr-1" />
+              <ChevronLeft className="h-4 w-4 mr-1" aria-hidden="true" />
               Back
             </Link>
           </Button>
           <div>
             <h1 className="text-2xl font-bold text-foreground flex items-center gap-2">
-              <Navigation className="h-6 w-6 text-cg-slate" />
+              <Navigation className="h-6 w-6 text-cg-slate" aria-hidden="true" />
               Exchange GPS Verification
             </h1>
             <p className="text-muted-foreground">
@@ -175,7 +174,7 @@ export default function ExchangeCompliancePage() {
             status === "good" ? "border-cg-slate-subtle bg-cg-slate-subtle/50" :
             status === "needs_improvement" ? "border-cg-amber-subtle bg-cg-amber-subtle/50" :
             status === "concerning" ? "border-cg-error-subtle bg-cg-error-subtle/50" :
-            "border-gray-200 bg-gray-50/50"
+            "border-border bg-gray-50/50"
           }`}>
             <CardHeader className="pb-3">
               <div className="flex items-center justify-between">
@@ -185,7 +184,7 @@ export default function ExchangeCompliancePage() {
                     status === "good" ? "bg-cg-slate-subtle" :
                     status === "needs_improvement" ? "bg-cg-amber-subtle" :
                     status === "concerning" ? "bg-cg-error-subtle" :
-                    "bg-gray-100"
+                    "bg-muted"
                   }`}>
                     <Target className={`h-5 w-5 ${statusInfo.icon}`} />
                   </div>
@@ -211,25 +210,25 @@ export default function ExchangeCompliancePage() {
                 <MetricCard
                   label="Total Exchanges"
                   value={compliance.metrics.total_exchanges}
-                  icon={<Calendar className="h-4 w-4" />}
+                  icon={<Calendar className="h-4 w-4" aria-hidden="true" />}
                 />
                 <MetricCard
                   label="GPS Verified"
                   value={`${compliance.metrics.gps_verified_rate.toFixed(0)}%`}
-                  icon={<MapPin className="h-4 w-4" />}
+                  icon={<MapPin className="h-4 w-4" aria-hidden="true" />}
                   color="purple"
                 />
                 <MetricCard
                   label="Geofence Compliance"
                   value={`${compliance.metrics.geofence_compliance_rate.toFixed(0)}%`}
-                  icon={<Target className="h-4 w-4" />}
+                  icon={<Target className="h-4 w-4" aria-hidden="true" />}
                   color={compliance.metrics.geofence_compliance_rate >= 90 ? "green" :
                          compliance.metrics.geofence_compliance_rate >= 70 ? "blue" : "amber"}
                 />
                 <MetricCard
                   label="On-Time Rate"
                   value={`${compliance.metrics.on_time_rate.toFixed(0)}%`}
-                  icon={<Clock className="h-4 w-4" />}
+                  icon={<Clock className="h-4 w-4" aria-hidden="true" />}
                   color={compliance.metrics.on_time_rate >= 90 ? "green" :
                          compliance.metrics.on_time_rate >= 70 ? "blue" : "amber"}
                 />
@@ -242,25 +241,25 @@ export default function ExchangeCompliancePage() {
             <OutcomeCard
               label="Completed"
               count={compliance.metrics.completed}
-              icon={<CheckCircle className="h-5 w-5" />}
+              icon={<CheckCircle className="h-5 w-5" aria-hidden="true" />}
               color="green"
             />
             <OutcomeCard
               label="Missed"
               count={compliance.metrics.missed}
-              icon={<XCircle className="h-5 w-5" />}
+              icon={<XCircle className="h-5 w-5" aria-hidden="true" />}
               color="red"
             />
             <OutcomeCard
               label="One Party Only"
               count={compliance.metrics.one_party_only}
-              icon={<User className="h-5 w-5" />}
+              icon={<User className="h-5 w-5" aria-hidden="true" />}
               color="amber"
             />
             <OutcomeCard
               label="Disputed"
               count={compliance.metrics.disputed}
-              icon={<AlertCircle className="h-5 w-5" />}
+              icon={<AlertCircle className="h-5 w-5" aria-hidden="true" />}
               color="orange"
             />
           </div>
@@ -283,7 +282,7 @@ export default function ExchangeCompliancePage() {
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <Clock className="h-5 w-5 text-cg-slate" />
+                <Clock className="h-5 w-5 text-cg-slate" aria-hidden="true" />
                 Recent Exchange Instances
               </CardTitle>
               <CardDescription>
@@ -317,7 +316,7 @@ export default function ExchangeCompliancePage() {
             <Card>
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
-                  <MapPin className="h-5 w-5 text-cg-slate" />
+                  <MapPin className="h-5 w-5 text-cg-slate" aria-hidden="true" />
                   Exchange Details with GPS Data
                 </CardTitle>
                 <CardDescription>
@@ -338,7 +337,7 @@ export default function ExchangeCompliancePage() {
 
       {/* Privacy Notice */}
       <Alert className="bg-cg-slate-subtle border-cg-slate-subtle">
-        <MapPin className="h-4 w-4 text-cg-slate" />
+        <MapPin className="h-4 w-4 text-cg-slate" aria-hidden="true" />
         <AlertDescription className="text-foreground">
           <span className="font-medium">Privacy Notice:</span>{" "}
           <span className="text-cg-slate-dark">
@@ -433,18 +432,19 @@ function ParentMetricsCard({
   role: "petitioner" | "respondent";
   metrics: ParentExchangeMetrics;
 }) {
-  const roleColor = role === "petitioner" ? "indigo" : "purple";
+  // Static class names so Tailwind generates them (a `text-${color}-600` template is never compiled).
+  const roleColorClass = role === "petitioner" ? "text-cg-slate" : "text-cg-sage-dark";
 
   return (
     <Card>
       <CardHeader className="pb-3">
         <CardTitle className="text-lg flex items-center gap-2">
-          <User className={`h-5 w-5 text-${roleColor}-600`} />
+          <User className={`h-5 w-5 ${roleColorClass}`} aria-hidden="true" />
           {title}
         </CardTitle>
       </CardHeader>
       <CardContent>
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div className="text-center p-3 bg-secondary/50 rounded-lg">
             <div className="text-xl font-bold">{metrics.check_ins}</div>
             <div className="text-xs text-muted-foreground">Check-ins</div>
@@ -502,8 +502,11 @@ function ExchangeRow({
 
   return (
     <div
+      role="button"
+      tabIndex={0}
+      onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); (e.currentTarget as HTMLElement).click(); } }}
       onClick={onClick}
-      className="flex items-center justify-between p-3 rounded-lg bg-secondary/50 hover:bg-secondary cursor-pointer transition-colors"
+      className="flex items-center justify-between p-3 rounded-lg bg-secondary/50 hover:bg-secondary cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cg-sage"
     >
       <div className="flex items-center gap-3">
         <div className="text-center min-w-[50px]">
@@ -580,10 +583,10 @@ function StatusBadge({ status }: { status: string }) {
     one_party_present: { color: "bg-cg-amber-subtle text-cg-amber-dark", label: "One Party" },
     disputed: { color: "bg-cg-amber-subtle text-cg-amber-dark", label: "Disputed" },
     scheduled: { color: "bg-cg-slate-subtle text-cg-slate-dark", label: "Scheduled" },
-    cancelled: { color: "bg-gray-100 text-gray-800", label: "Cancelled" },
+    cancelled: { color: "bg-muted text-foreground", label: "Cancelled" },
   };
 
-  const { color, label } = config[status] || { color: "bg-gray-100 text-gray-800", label: status };
+  const { color, label } = config[status] || { color: "bg-muted text-foreground", label: status };
 
   return <Badge className={color}>{label}</Badge>;
 }
@@ -609,7 +612,7 @@ function ExchangeDetailCard({ detail }: { detail: ExchangeDetail }) {
 
           {detail.location.address && (
             <div className="flex items-center gap-2 text-sm text-muted-foreground mb-3">
-              <MapPin className="h-4 w-4" />
+              <MapPin className="h-4 w-4" aria-hidden="true" />
               {detail.location.address}
               {detail.location.geofence_radius_meters && (
                 <span className="text-xs">({detail.location.geofence_radius_meters}m geofence)</span>
@@ -618,7 +621,7 @@ function ExchangeDetailCard({ detail }: { detail: ExchangeDetail }) {
           )}
 
           {/* Parent GPS Data */}
-          <div className="grid grid-cols-2 gap-4 mt-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-4">
             <ParentGPSInfo label="From Parent" role={detail.from_parent.role} data={detail.from_parent} />
             <ParentGPSInfo label="To Parent" role={detail.to_parent.role} data={detail.to_parent} />
           </div>
@@ -677,7 +680,7 @@ function ParentGPSInfo({
         <div className="space-y-1 text-sm">
           {data.check_in_time && (
             <div className="flex items-center gap-1 text-muted-foreground">
-              <Clock className="h-3 w-3" />
+              <Clock className="h-3 w-3" aria-hidden="true" />
               {new Date(data.check_in_time).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}
             </div>
           )}
@@ -685,7 +688,7 @@ function ParentGPSInfo({
             <>
               {data.gps.in_geofence !== null && (
                 <div className={`flex items-center gap-1 ${data.gps.in_geofence ? "text-cg-sage-dark" : "text-cg-amber-dark"}`}>
-                  <Target className="h-3 w-3" />
+                  <Target className="h-3 w-3" aria-hidden="true" />
                   {data.gps.in_geofence ? "Within geofence" : "Outside geofence"}
                 </div>
               )}

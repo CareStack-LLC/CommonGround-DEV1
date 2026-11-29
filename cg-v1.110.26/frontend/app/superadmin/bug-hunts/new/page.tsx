@@ -41,7 +41,7 @@ export default function NewBugHuntPage() {
       });
       router.push(`/superadmin/bug-hunts/${cohort.id}`);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to create');
+      setError(err instanceof Error ? err.message : 'We couldn’t create. Try again.');
     } finally {
       setCreating(false);
     }
@@ -55,11 +55,11 @@ export default function NewBugHuntPage() {
           onClick={() => router.push('/superadmin/bug-hunts')}
           className="p-2 rounded-lg hover:bg-cg-slate/20 transition-colors text-cg-slate-muted"
         >
-          <ArrowLeft className="w-5 h-5" />
+          <ArrowLeft className="w-5 h-5" aria-hidden="true" />
         </button>
         <div>
           <h1 className="text-2xl font-bold text-white flex items-center gap-3">
-            <FlaskConical className="w-7 h-7 text-cg-sage" />
+            <FlaskConical className="w-7 h-7 text-cg-sage" aria-hidden="true" />
             New Bug Hunt
           </h1>
           <p className="text-sm text-muted-foreground mt-1">Set up a new organized testing session</p>
@@ -122,11 +122,11 @@ export default function NewBugHuntPage() {
 
         {/* Family Count */}
         <div>
-          <label className="block text-sm font-medium text-cg-slate-tint mb-1.5">
+          <label htmlFor="sa-bug-hunts-new-number-of-test-families" className="block text-sm font-medium text-cg-slate-tint mb-1.5">
             Number of Test Families
           </label>
           <div className="flex items-center gap-3">
-            <input
+            <input id="sa-bug-hunts-new-number-of-test-families"
               type="range"
               min={1}
               max={20}
@@ -144,13 +144,13 @@ export default function NewBugHuntPage() {
               Families auto-rotate through agreement types and subscription tiers:
             </p>
             <div className="flex flex-wrap gap-1.5 mt-1.5">
-              <span className="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-400">Good Faith</span>
-              <span className="text-[10px] px-1.5 py-0.5 rounded bg-blue-500/15 text-blue-400">Co-operative</span>
-              <span className="text-[10px] px-1.5 py-0.5 rounded bg-purple-500/15 text-purple-400">Comprehensive</span>
-              <span className="text-[10px] text-muted-foreground self-center mx-1">&times;</span>
-              <span className="text-[10px] px-1.5 py-0.5 rounded bg-zinc-600/30 text-zinc-400">Web Starter</span>
-              <span className="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-400">Plus</span>
-              <span className="text-[10px] px-1.5 py-0.5 rounded bg-rose-500/15 text-rose-400">Complete</span>
+              <span className="text-xs px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-400">Good Faith</span>
+              <span className="text-xs px-1.5 py-0.5 rounded bg-blue-500/15 text-blue-400">Co-operative</span>
+              <span className="text-xs px-1.5 py-0.5 rounded bg-purple-500/15 text-purple-400">Comprehensive</span>
+              <span className="text-xs text-muted-foreground self-center mx-1">&times;</span>
+              <span className="text-xs px-1.5 py-0.5 rounded bg-zinc-600/30 text-zinc-400">Web Starter</span>
+              <span className="text-xs px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-400">Plus</span>
+              <span className="text-xs px-1.5 py-0.5 rounded bg-rose-500/15 text-rose-400">Complete</span>
             </div>
           </div>
         </div>
@@ -160,10 +160,10 @@ export default function NewBugHuntPage() {
           <label className="block text-sm font-medium text-cg-slate-tint mb-1.5">
             Test Instructions <span className="text-muted-foreground font-normal">(optional)</span>
           </label>
-          <textarea
+          <textarea aria-label="Step-by-step instructions for testers"
             value={testInstructions}
             onChange={e => setTestInstructions(e.target.value)}
-            placeholder="Step-by-step instructions for testers..."
+            placeholder="Step-by-step instructions for testers"
             rows={4}
             className="w-full px-3 py-2 bg-foreground border border-cg-slate/30 rounded-lg text-white placeholder-cg-slate-strong focus:outline-none focus:border-cg-sage/50 text-sm resize-none font-mono surface-dark"
           />
@@ -178,12 +178,12 @@ export default function NewBugHuntPage() {
           >
             {creating ? (
               <>
-                <Loader2 className="w-4 h-4 animate-spin" />
+                <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
                 Creating...
               </>
             ) : (
               <>
-                <FlaskConical className="w-4 h-4" />
+                <FlaskConical className="w-4 h-4" aria-hidden="true" />
                 Create Bug Hunt
               </>
             )}

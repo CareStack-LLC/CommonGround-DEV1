@@ -118,7 +118,7 @@ export function UserHoverCard({ userId, children, disabled }: Props) {
   // Card content — separated so error/loading can share the frame
   const card = (
     <div
-      className="fixed z-[60] w-[288px] bg-cg-slate-deep border border-cg-slate/30 rounded-xl shadow-2xl p-4 surface-dark"
+      className="fixed z-[60] w-[288px] bg-cg-slate-deep border border-cg-slate/30 rounded-xl shadow-sm p-4 surface-dark"
       style={{ left: coords?.x ?? 0, top: coords?.y ?? 0 }}
       onPointerEnter={() => clearTimers()}
       onPointerLeave={onLeave}
@@ -129,7 +129,7 @@ export function UserHoverCard({ userId, children, disabled }: Props) {
       {status === 'error' && (
         <div>
           <div className="flex items-center gap-2 text-red-400 text-xs mb-2">
-            <AlertCircle className="w-3.5 h-3.5" />
+            <AlertCircle className="w-3.5 h-3.5" aria-hidden="true" />
             Unable to load profile
           </div>
           <Link
@@ -152,11 +152,11 @@ export function UserHoverCard({ userId, children, disabled }: Props) {
                   {data.first_name} {data.last_name}
                 </span>
                 {data.is_admin && (
-                  <Shield className="w-3 h-3 text-cg-sage flex-shrink-0" />
+                  <Shield className="w-3 h-3 text-cg-sage flex-shrink-0" aria-hidden="true" />
                 )}
               </div>
               <div className="flex items-center gap-1 text-xs text-muted-foreground truncate">
-                <Mail className="w-3 h-3 flex-shrink-0" />
+                <Mail className="w-3 h-3 flex-shrink-0" aria-hidden="true" />
                 <span className="truncate">{data.email}</span>
               </div>
             </div>
@@ -164,12 +164,12 @@ export function UserHoverCard({ userId, children, disabled }: Props) {
 
           <div className="flex items-center gap-2 mb-2">
             {data.profile?.subscription_tier && (
-              <span className="inline-flex px-2 py-0.5 rounded-full text-[10px] font-medium capitalize bg-cg-sage/15 text-cg-sage-light border border-cg-sage/20">
+              <span className="inline-flex px-2 py-0.5 rounded-full text-xs font-medium capitalize bg-cg-sage/15 text-cg-sage-light border border-cg-sage/20">
                 {data.profile.subscription_tier.replace(/_/g, ' ')}
               </span>
             )}
             <span
-              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium ${
+              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium ${
                 data.is_active
                   ? 'bg-emerald-500/15 text-emerald-400'
                   : 'bg-red-500/15 text-red-400'
@@ -182,11 +182,11 @@ export function UserHoverCard({ userId, children, disabled }: Props) {
 
           <div className="space-y-1.5 text-xs text-cg-slate-muted mb-3">
             <div className="flex items-center gap-1.5">
-              <Clock className="w-3 h-3 text-muted-foreground" />
+              <Clock className="w-3 h-3 text-muted-foreground" aria-hidden="true" />
               <span>Joined {timeAgo(data.created_at)}</span>
             </div>
             <div className="flex items-center gap-1.5">
-              <Clock className="w-3 h-3 text-muted-foreground" />
+              <Clock className="w-3 h-3 text-muted-foreground" aria-hidden="true" />
               <span>Last active {timeAgo(data.last_active || data.last_login)}</span>
             </div>
             {data.family_file_count > 0 && (

@@ -19,20 +19,19 @@ export default function PlatformControlsPage() {
   const [saving, setSaving] = useState(false);
 
   const load = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
+        try {
       const [f, a] = await Promise.all([adminAPI.listFeatureFlags(), adminAPI.listAnnouncements()]);
       setFlags(f.flags);
       setAnnouncements(a.announcements);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Failed to load');
+      setError(e instanceof Error ? e.message : 'We couldn’t load. Try again.');
     } finally {
       setLoading(false);
     }
   }, []);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- fetch-on-mount/refetch; the loader only sets state after its first await
     load();
   }, [load]);
 
@@ -42,7 +41,7 @@ export default function PlatformControlsPage() {
       await adminAPI.setFeatureFlag(flag.key, !flag.value);
       setFlags((prev) => prev.map((f) => (f.key === flag.key ? { ...f, value: !f.value, is_set: true } : f)));
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Failed to update flag');
+      setError(e instanceof Error ? e.message : 'We couldn’t update flag. Try again.');
     } finally {
       setBusyKey(null);
     }
@@ -57,9 +56,9 @@ export default function PlatformControlsPage() {
       setBody('');
       setLevel('info');
       setShowForm(false);
-      await load();
+      await (() => { setLoading(true); setError(null); return load(); })();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Failed to create');
+      setError(e instanceof Error ? e.message : 'We couldn’t create. Try again.');
     } finally {
       setSaving(false);
     }
@@ -76,7 +75,7 @@ export default function PlatformControlsPage() {
       });
       setAnnouncements((prev) => prev.map((x) => (x.id === a.id ? { ...x, is_active: !x.is_active } : x)));
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Failed to update');
+      setError(e instanceof Error ? e.message : 'We couldn’t update. Try again.');
     }
   };
 
@@ -84,14 +83,14 @@ export default function PlatformControlsPage() {
     <div className="p-6 max-w-5xl mx-auto space-y-6">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
-          <SlidersHorizontal className="h-7 w-7 text-slate-700" />
+          <SlidersHorizontal className="h-7 w-7 text-slate-700" aria-hidden="true" />
           <div>
             <h1 className="text-2xl font-bold text-slate-900">Platform Controls</h1>
             <p className="text-sm text-slate-500">Feature kill-switches and platform announcements.</p>
           </div>
         </div>
-        <button onClick={load} className="flex items-center gap-1.5 rounded-md bg-slate-900 px-3 py-1.5 text-sm text-white hover:bg-slate-800 surface-dark">
-          <RefreshCw className="h-4 w-4" /> Refresh
+        <button type="button" onClick={() => { setLoading(true); setError(null); load(); }} className="flex items-center gap-1.5 rounded-md bg-slate-900 px-3 py-1.5 text-sm text-white hover:bg-slate-800 surface-dark">
+          <RefreshCw className="h-4 w-4" aria-hidden="true" /> Refresh
         </button>
       </div>
 
@@ -127,18 +126,18 @@ export default function PlatformControlsPage() {
       {/* Announcements */}
       <div className="rounded-lg border border-slate-200 bg-white p-4">
         <div className="flex items-center justify-between mb-3">
-          <h2 className="font-semibold text-slate-900 flex items-center gap-2"><Megaphone className="h-5 w-5" /> Announcements</h2>
+          <h2 className="font-semibold text-slate-900 flex items-center gap-2"><Megaphone className="h-5 w-5" aria-hidden="true" /> Announcements</h2>
           <button onClick={() => setShowForm((v) => !v)} className="flex items-center gap-1 rounded-md border border-slate-300 px-3 py-1.5 text-sm hover:bg-slate-50">
-            <Plus className="h-4 w-4" /> New
+            <Plus className="h-4 w-4" aria-hidden="true" /> New
           </button>
         </div>
 
         {showForm && (
           <div className="mb-4 rounded-md border border-slate-200 bg-slate-50 p-3 space-y-2">
-            <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Title" className="w-full rounded-md border border-slate-300 px-3 py-1.5 text-sm" />
-            <textarea value={body} onChange={(e) => setBody(e.target.value)} placeholder="Message" rows={3} className="w-full rounded-md border border-slate-300 px-3 py-1.5 text-sm" />
+            <input aria-label="Title" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Title" className="w-full rounded-md border border-slate-300 px-3 py-1.5 text-sm" />
+            <textarea aria-label="Message" value={body} onChange={(e) => setBody(e.target.value)} placeholder="Message" rows={3} className="w-full rounded-md border border-slate-300 px-3 py-1.5 text-sm" />
             <div className="flex items-center gap-2">
-              <select value={level} onChange={(e) => setLevel(e.target.value)} className="rounded-md border border-slate-300 px-3 py-1.5 text-sm">
+              <select aria-label="Severity level" value={level} onChange={(e) => setLevel(e.target.value)} className="rounded-md border border-slate-300 px-3 py-1.5 text-sm">
                 <option value="info">Info</option>
                 <option value="warning">Warning</option>
                 <option value="critical">Critical</option>

@@ -87,16 +87,8 @@ export default function PaymentsPage() {
     }
   }, [professional, isLoading, router]);
 
-  useEffect(() => {
-    if (professional && caseId) {
-      loadPaymentData();
-    }
-  }, [professional, caseId]);
-
   const loadPaymentData = async () => {
     try {
-      setIsLoadingData(true);
-      setError(null);
 
       // Load obligations, balance, metrics, and ledger in parallel using court endpoints
       const headers: HeadersInit = token ? { Authorization: `Bearer ${token}` } : {};
@@ -129,16 +121,23 @@ export default function PaymentsPage() {
       }
     } catch (err) {
       console.error("Failed to load payment data:", err);
-      setError("Failed to load payment data");
+      setError("We couldn't load payment data. Try again.");
     } finally {
       setIsLoadingData(false);
     }
   };
 
+  useEffect(() => {
+    if (professional && caseId) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- fetch-on-mount; the loader only sets state after its first await
+      loadPaymentData();
+    }
+  }, [professional, caseId]);
+
   if (isLoading || !professional) {
     return (
       <div className="flex items-center justify-center h-64">
-        <div className="text-slate-500">Loading...</div>
+        <div role="status" className="text-muted-foreground">Loading payments…</div>
       </div>
     );
   }
@@ -146,7 +145,7 @@ export default function PaymentsPage() {
   if (isLoadingData) {
     return (
       <div className="flex items-center justify-center h-64">
-        <div className="text-slate-500">Loading payment data...</div>
+        <div className="text-muted-foreground">Loading payment data...</div>
       </div>
     );
   }
@@ -181,7 +180,7 @@ export default function PaymentsPage() {
       partially_funded: "bg-cg-slate-subtle text-cg-slate-dark",
       funded: "bg-cg-sage-subtle text-cg-sage-dark",
       verified: "bg-cg-slate-subtle text-cg-slate-dark",
-      completed: "bg-gray-100 text-gray-700",
+      completed: "bg-muted text-foreground",
       cancelled: "bg-cg-error-subtle text-cg-error-dark",
     };
     return (
@@ -216,7 +215,7 @@ export default function PaymentsPage() {
           <div className="flex items-center space-x-3">
             <Link
               href={`/court-portal/cases/${params.id}`}
-              className="text-slate-500 hover:text-slate-700"
+              className="text-muted-foreground hover:text-slate-700"
             >
               &larr; Back to Case
             </Link>
@@ -226,7 +225,7 @@ export default function PaymentsPage() {
             ClearFund obligation tracking and payment ledger
           </p>
         </div>
-        <Button variant="outline" onClick={() => loadPaymentData()}>
+        <Button variant="outline" onClick={() => { setIsLoadingData(true); setError(null); loadPaymentData(); }}>
           Refresh Data
         </Button>
       </div>
@@ -281,25 +280,25 @@ export default function PaymentsPage() {
                 <div className={`text-2xl font-bold ${complianceRate >= 80 ? "text-cg-sage-dark" : complianceRate >= 50 ? "text-cg-amber-dark" : "text-cg-error"}`}>
                   {complianceRate}%
                 </div>
-                <div className="text-xs text-slate-500">Compliance Rate</div>
+                <div className="text-xs text-muted-foreground">Compliance Rate</div>
               </CardContent>
             </Card>
             <Card>
               <CardContent className="p-4 text-center">
                 <div className="text-2xl font-bold text-cg-error">{overdueObligations.length}</div>
-                <div className="text-xs text-slate-500">Overdue</div>
+                <div className="text-xs text-muted-foreground">Overdue</div>
               </CardContent>
             </Card>
             <Card>
               <CardContent className="p-4 text-center">
                 <div className="text-2xl font-bold text-cg-amber-dark">{pendingObligations.length}</div>
-                <div className="text-xs text-slate-500">Pending Funding</div>
+                <div className="text-xs text-muted-foreground">Pending Funding</div>
               </CardContent>
             </Card>
             <Card>
               <CardContent className="p-4 text-center">
                 <div className="text-2xl font-bold text-cg-sage-dark">{completedObligations.length}</div>
-                <div className="text-xs text-slate-500">Completed</div>
+                <div className="text-xs text-muted-foreground">Completed</div>
               </CardContent>
             </Card>
           </div>
@@ -318,7 +317,7 @@ export default function PaymentsPage() {
                     <div className={`text-2xl font-bold mt-1 ${parseFloat(balance.petitioner_balance) >= 0 ? "text-cg-error" : "text-cg-sage-dark"}`}>
                       {formatCurrency(balance.petitioner_balance)}
                     </div>
-                    <div className="text-xs text-slate-500 mt-1">
+                    <div className="text-xs text-muted-foreground mt-1">
                       {parseFloat(balance.petitioner_balance) >= 0 ? "Owes" : "Owed"}
                     </div>
                   </div>
@@ -327,33 +326,33 @@ export default function PaymentsPage() {
                     <div className={`text-2xl font-bold mt-1 ${parseFloat(balance.respondent_balance) >= 0 ? "text-cg-error" : "text-cg-sage-dark"}`}>
                       {formatCurrency(balance.respondent_balance)}
                     </div>
-                    <div className="text-xs text-slate-500 mt-1">
+                    <div className="text-xs text-muted-foreground mt-1">
                       {parseFloat(balance.respondent_balance) >= 0 ? "Owes" : "Owed"}
                     </div>
                   </div>
-                  <div className="text-center p-4 bg-gray-50 rounded-lg">
-                    <div className="text-sm text-gray-600 font-medium">Net Balance</div>
+                  <div className="text-center p-4 bg-muted/50 rounded-lg">
+                    <div className="text-sm text-muted-foreground font-medium">Net Balance</div>
                     <div className="text-2xl font-bold mt-1 text-slate-900">
                       {formatCurrency(balance.net_balance)}
                     </div>
-                    <div className="text-xs text-slate-500 mt-1">Overall</div>
+                    <div className="text-xs text-muted-foreground mt-1">Overall</div>
                   </div>
                 </div>
                 <div className="mt-4 pt-4 border-t grid grid-cols-2 md:grid-cols-4 gap-4 text-center">
                   <div>
-                    <div className="text-sm text-slate-500">This Month</div>
+                    <div className="text-sm text-muted-foreground">This Month</div>
                     <div className="font-semibold">{formatCurrency(balance.total_this_month)}</div>
                   </div>
                   <div>
-                    <div className="text-sm text-slate-500">Total Overdue</div>
+                    <div className="text-sm text-muted-foreground">Total Overdue</div>
                     <div className="font-semibold text-cg-error">{formatCurrency(balance.total_overdue)}</div>
                   </div>
                   <div>
-                    <div className="text-sm text-slate-500">Open Obligations</div>
+                    <div className="text-sm text-muted-foreground">Open Obligations</div>
                     <div className="font-semibold">{balance.total_obligations_open}</div>
                   </div>
                   <div>
-                    <div className="text-sm text-slate-500">Completed</div>
+                    <div className="text-sm text-muted-foreground">Completed</div>
                     <div className="font-semibold">{balance.total_obligations_completed}</div>
                   </div>
                 </div>
@@ -378,14 +377,14 @@ export default function PaymentsPage() {
                         <span className="text-xl">{getCategoryIcon(ob.purpose_category)}</span>
                         <div>
                           <div className="font-medium text-slate-900">{ob.title}</div>
-                          <div className="text-sm text-slate-500">
+                          <div className="text-sm text-muted-foreground">
                             Due: {ob.due_date ? new Date(ob.due_date).toLocaleDateString() : "No due date"}
                           </div>
                         </div>
                       </div>
                       <div className="text-right">
                         <div className="font-semibold text-cg-error-dark">{formatCurrency(ob.total_amount)}</div>
-                        <div className="text-xs text-slate-500">
+                        <div className="text-xs text-muted-foreground">
                           Funded: {formatCurrency(ob.amount_funded)}
                         </div>
                       </div>
@@ -407,31 +406,31 @@ export default function PaymentsPage() {
                 <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-4">
                   <div className="text-center p-3 bg-cg-amber-subtle rounded-lg">
                     <div className="text-2xl font-bold text-cg-amber-dark">{metrics.total_open}</div>
-                    <div className="text-xs text-slate-500">Open</div>
+                    <div className="text-xs text-muted-foreground">Open</div>
                   </div>
                   <div className="text-center p-3 bg-cg-slate-subtle rounded-lg">
                     <div className="text-2xl font-bold text-cg-slate">{metrics.total_pending_funding}</div>
-                    <div className="text-xs text-slate-500">Pending</div>
+                    <div className="text-xs text-muted-foreground">Pending</div>
                   </div>
                   <div className="text-center p-3 bg-cg-sage-subtle rounded-lg">
                     <div className="text-2xl font-bold text-cg-sage-dark">{metrics.total_funded}</div>
-                    <div className="text-xs text-slate-500">Funded</div>
+                    <div className="text-xs text-muted-foreground">Funded</div>
                   </div>
                   <div className="text-center p-3 bg-cg-slate-subtle rounded-lg">
                     <div className="text-2xl font-bold text-cg-slate">{metrics.total_verified}</div>
-                    <div className="text-xs text-slate-500">Verified</div>
+                    <div className="text-xs text-muted-foreground">Verified</div>
                   </div>
-                  <div className="text-center p-3 bg-gray-50 rounded-lg">
-                    <div className="text-2xl font-bold text-gray-600">{metrics.total_completed}</div>
-                    <div className="text-xs text-slate-500">Completed</div>
+                  <div className="text-center p-3 bg-muted/50 rounded-lg">
+                    <div className="text-2xl font-bold text-muted-foreground">{metrics.total_completed}</div>
+                    <div className="text-xs text-muted-foreground">Completed</div>
                   </div>
                   <div className="text-center p-3 bg-cg-error-subtle rounded-lg">
                     <div className="text-2xl font-bold text-cg-error">{metrics.total_overdue}</div>
-                    <div className="text-xs text-slate-500">Overdue</div>
+                    <div className="text-xs text-muted-foreground">Overdue</div>
                   </div>
                   <div className="text-center p-3 bg-slate-100 rounded-lg">
                     <div className="text-2xl font-bold text-slate-600">{metrics.total_cancelled}</div>
-                    <div className="text-xs text-slate-500">Cancelled</div>
+                    <div className="text-xs text-muted-foreground">Cancelled</div>
                   </div>
                 </div>
               </CardContent>
@@ -449,7 +448,7 @@ export default function PaymentsPage() {
           </CardHeader>
           <CardContent>
             {obligations.length === 0 ? (
-              <div className="text-center py-8 text-slate-500">
+              <div className="text-center py-8 text-muted-foreground">
                 <span className="text-4xl">💰</span>
                 <p className="mt-4">No obligations found for this case</p>
               </div>
@@ -462,7 +461,7 @@ export default function PaymentsPage() {
                         <span className="text-2xl">{getCategoryIcon(ob.purpose_category)}</span>
                         <div>
                           <div className="font-medium text-slate-900">{ob.title}</div>
-                          <div className="text-sm text-slate-500 capitalize">
+                          <div className="text-sm text-muted-foreground capitalize">
                             {ob.purpose_category.replace("_", " ")}
                           </div>
                         </div>
@@ -474,24 +473,24 @@ export default function PaymentsPage() {
 
                     <div className="mt-4 grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
                       <div>
-                        <div className="text-slate-500">Total Amount</div>
+                        <div className="text-muted-foreground">Total Amount</div>
                         <div className="font-semibold">{formatCurrency(ob.total_amount)}</div>
                       </div>
                       <div>
-                        <div className="text-slate-500">Petitioner Share</div>
+                        <div className="text-muted-foreground">Petitioner Share</div>
                         <div className="font-semibold">{formatCurrency(ob.petitioner_share)}</div>
                       </div>
                       <div>
-                        <div className="text-slate-500">Respondent Share</div>
+                        <div className="text-muted-foreground">Respondent Share</div>
                         <div className="font-semibold">{formatCurrency(ob.respondent_share)}</div>
                       </div>
                       <div>
-                        <div className="text-slate-500">Amount Funded</div>
+                        <div className="text-muted-foreground">Amount Funded</div>
                         <div className="font-semibold text-cg-sage-dark">{formatCurrency(ob.amount_funded)}</div>
                       </div>
                     </div>
 
-                    <div className="mt-3 pt-3 border-t flex items-center justify-between text-xs text-slate-500">
+                    <div className="mt-3 pt-3 border-t flex items-center justify-between text-xs text-muted-foreground">
                       <div className="flex items-center gap-4">
                         {ob.due_date && (
                           <span>Due: {new Date(ob.due_date).toLocaleDateString()}</span>
@@ -509,11 +508,11 @@ export default function PaymentsPage() {
                     {/* Funding Progress Bar */}
                     {ob.status !== "completed" && ob.status !== "cancelled" && (
                       <div className="mt-3">
-                        <div className="flex justify-between text-xs text-slate-500 mb-1">
+                        <div className="flex justify-between text-xs text-muted-foreground mb-1">
                           <span>Funding Progress</span>
                           <span>{Math.round((parseFloat(ob.amount_funded) / parseFloat(ob.total_amount)) * 100)}%</span>
                         </div>
-                        <div className="w-full bg-gray-200 rounded-full h-2">
+                        <div className="w-full bg-muted rounded-full h-2">
                           <div
                             className="bg-cg-sage h-2 rounded-full transition-all"
                             style={{ width: `${Math.min((parseFloat(ob.amount_funded) / parseFloat(ob.total_amount)) * 100, 100)}%` }}
@@ -538,7 +537,7 @@ export default function PaymentsPage() {
           </CardHeader>
           <CardContent>
             {ledger.length === 0 ? (
-              <div className="text-center py-8 text-slate-500">
+              <div className="text-center py-8 text-muted-foreground">
                 <span className="text-4xl">📒</span>
                 <p className="mt-4">No transactions recorded yet</p>
               </div>
@@ -547,12 +546,12 @@ export default function PaymentsPage() {
                 <table className="w-full text-sm">
                   <thead>
                     <tr className="border-b">
-                      <th className="text-left py-3 px-4 font-medium text-slate-500">Date</th>
-                      <th className="text-left py-3 px-4 font-medium text-slate-500">Type</th>
-                      <th className="text-left py-3 px-4 font-medium text-slate-500">Description</th>
-                      <th className="text-right py-3 px-4 font-medium text-slate-500">Amount</th>
-                      <th className="text-right py-3 px-4 font-medium text-slate-500">Balance</th>
-                      <th className="text-center py-3 px-4 font-medium text-slate-500">Status</th>
+                      <th className="text-left py-3 px-4 font-medium text-muted-foreground">Date</th>
+                      <th className="text-left py-3 px-4 font-medium text-muted-foreground">Type</th>
+                      <th className="text-left py-3 px-4 font-medium text-muted-foreground">Description</th>
+                      <th className="text-right py-3 px-4 font-medium text-muted-foreground">Amount</th>
+                      <th className="text-right py-3 px-4 font-medium text-muted-foreground">Balance</th>
+                      <th className="text-center py-3 px-4 font-medium text-muted-foreground">Status</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -566,7 +565,7 @@ export default function PaymentsPage() {
                             entry.entry_type === "funding" ? "bg-cg-sage-subtle text-cg-sage-dark" :
                             entry.entry_type === "obligation" ? "bg-cg-slate-subtle text-cg-slate-dark" :
                             entry.entry_type === "prepayment" ? "bg-cg-slate-subtle text-cg-slate-dark" :
-                            "bg-gray-100 text-gray-700"
+                            "bg-muted text-foreground"
                           }`}>
                             {entry.entry_type.toUpperCase()}
                           </span>

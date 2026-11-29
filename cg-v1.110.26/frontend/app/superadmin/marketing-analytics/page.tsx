@@ -177,7 +177,7 @@ function IntegrationNotConnected({
   return (
     <div className="rounded-xl border border-amber-500/30 bg-amber-500/5 p-6">
       <div className="flex items-start gap-3">
-        <AlertTriangle className="w-5 h-5 mt-0.5 shrink-0 text-amber-400" />
+        <AlertTriangle className="w-5 h-5 mt-0.5 shrink-0 text-amber-400" aria-hidden="true" />
         <div className="flex-1">
           <p className="text-sm font-semibold text-white">{title}</p>
           <p className="text-xs text-amber-200/80 mt-1 leading-relaxed">{description}</p>
@@ -186,7 +186,7 @@ function IntegrationNotConnected({
               href={ctaHref}
               className="inline-flex items-center gap-1.5 mt-3 px-3 py-1.5 text-xs font-medium bg-amber-500/20 hover:bg-amber-500/30 text-amber-100 rounded-md border border-amber-500/40 transition-colors"
             >
-              <Link2 className="w-3 h-3" />
+              <Link2 className="w-3 h-3" aria-hidden="true" />
               {cta}
             </a>
           )}
@@ -205,17 +205,16 @@ function ContentTab() {
 
   const fetch_ = useCallback(async () => {
     try {
-      setLoading(true);
-      setError(null);
       const result = await adminAPI.getContentPerformance();
       setData(result);
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Failed to load content data');
+      setError(err instanceof Error ? err.message : 'We couldn’t load content data. Try again.');
     } finally {
       setLoading(false);
     }
   }, []);
 
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- fetch-on-mount/refetch; the loader only sets state after its first await
   useEffect(() => { fetch_(); }, [fetch_]);
 
   if (loading) return <SkeletonCards count={3} />;
@@ -248,16 +247,16 @@ function ContentTab() {
                 <tr className="border-b border-cg-slate/20">
                   <th className="text-left py-2 pr-4 text-muted-foreground font-medium">Title</th>
                   <th className="text-right py-2 px-3 text-muted-foreground font-medium">
-                    <span className="inline-flex items-center gap-1"><Eye className="w-3 h-3" />Views</span>
+                    <span className="inline-flex items-center gap-1"><Eye className="w-3 h-3" aria-hidden="true" />Views</span>
                   </th>
                   <th className="text-right py-2 px-3 text-muted-foreground font-medium">
-                    <span className="inline-flex items-center gap-1"><Clock className="w-3 h-3" />Avg Duration</span>
+                    <span className="inline-flex items-center gap-1"><Clock className="w-3 h-3" aria-hidden="true" />Avg Duration</span>
                   </th>
                   <th className="text-right py-2 px-3 text-muted-foreground font-medium">
-                    <span className="inline-flex items-center gap-1"><MousePointerClick className="w-3 h-3" />CTR</span>
+                    <span className="inline-flex items-center gap-1"><MousePointerClick className="w-3 h-3" aria-hidden="true" />CTR</span>
                   </th>
                   <th className="text-right py-2 pl-3 text-muted-foreground font-medium">
-                    <span className="inline-flex items-center gap-1"><ArrowRightLeft className="w-3 h-3" />Conversions</span>
+                    <span className="inline-flex items-center gap-1"><ArrowRightLeft className="w-3 h-3" aria-hidden="true" />Conversions</span>
                   </th>
                 </tr>
               </thead>
@@ -316,17 +315,16 @@ function SEOTab() {
 
   const fetch_ = useCallback(async () => {
     try {
-      setLoading(true);
-      setError(null);
       const result = await adminAPI.getSEOInsights();
       setData(result);
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Failed to load SEO data');
+      setError(err instanceof Error ? err.message : 'We couldn’t load SEO data. Try again.');
     } finally {
       setLoading(false);
     }
   }, []);
 
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- fetch-on-mount/refetch; the loader only sets state after its first await
   useEffect(() => { fetch_(); }, [fetch_]);
 
   if (loading) return <SkeletonCards count={3} />;
@@ -459,17 +457,16 @@ function SocialTab() {
 
   const fetch_ = useCallback(async () => {
     try {
-      setLoading(true);
-      setError(null);
       const result = await adminAPI.getSocialTracking();
       setData(result);
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Failed to load social data');
+      setError(err instanceof Error ? err.message : 'We couldn’t load social data. Try again.');
     } finally {
       setLoading(false);
     }
   }, []);
 
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- fetch-on-mount/refetch; the loader only sets state after its first await
   useEffect(() => { fetch_(); }, [fetch_]);
 
   if (loading) return <SkeletonCards count={4} />;
@@ -501,11 +498,11 @@ function SocialTab() {
                   <span className="text-sm font-semibold text-white capitalize">{p.platform}</span>
                 </div>
                 {p.connected ? (
-                  <span className="text-[10px] font-medium text-emerald-300 bg-emerald-500/10 border border-emerald-500/30 rounded px-1.5 py-0.5">
+                  <span className="text-xs font-medium text-emerald-300 bg-emerald-500/10 border border-emerald-500/30 rounded px-1.5 py-0.5">
                     live
                   </span>
                 ) : (
-                  <span className="text-[10px] font-medium text-muted-foreground bg-cg-ink/80 border border-cg-slate/20 rounded px-1.5 py-0.5">
+                  <span className="text-xs font-medium text-muted-foreground bg-cg-ink/80 border border-cg-slate/20 rounded px-1.5 py-0.5">
                     no data
                   </span>
                 )}
@@ -567,17 +564,16 @@ function AttributionTab() {
 
   const fetch_ = useCallback(async () => {
     try {
-      setLoading(true);
-      setError(null);
       const result = await adminAPI.getAttribution();
       setData(result);
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Failed to load attribution data');
+      setError(err instanceof Error ? err.message : 'We couldn’t load attribution data. Try again.');
     } finally {
       setLoading(false);
     }
   }, []);
 
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- fetch-on-mount/refetch; the loader only sets state after its first await
   useEffect(() => { fetch_(); }, [fetch_]);
 
   if (loading) return <SkeletonCards count={3} />;
@@ -705,7 +701,7 @@ function AIInsightsTab() {
       setData(result);
       setGenerated(true);
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Failed to generate insights');
+      setError(err instanceof Error ? err.message : 'We couldn’t generate insights. Try again.');
     } finally {
       setLoading(false);
     }
@@ -716,7 +712,7 @@ function AIInsightsTab() {
   if (!generated) {
     return (
       <Card className="flex flex-col items-center justify-center py-16">
-        <Sparkles className="w-10 h-10 text-cg-sage mb-4" />
+        <Sparkles className="w-10 h-10 text-cg-sage mb-4" aria-hidden="true" />
         <p className="text-cg-slate-tint text-sm mb-1">Generate AI-powered marketing insights</p>
         <p className="text-muted-foreground text-xs mb-6 max-w-md text-center">
           Analyze your marketing data to get content ideas, campaign suggestions, audience insights, and timing recommendations.
@@ -728,12 +724,12 @@ function AIInsightsTab() {
         >
           {loading ? (
             <>
-              <Loader2 className="w-4 h-4 animate-spin" />
+              <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
               Generating...
             </>
           ) : (
             <>
-              <Sparkles className="w-4 h-4" />
+              <Sparkles className="w-4 h-4" aria-hidden="true" />
               Generate Marketing Insights
             </>
           )}
@@ -745,7 +741,7 @@ function AIInsightsTab() {
   if (loading) {
     return (
       <Card className="flex flex-col items-center justify-center py-16">
-        <Loader2 className="w-8 h-8 text-cg-sage animate-spin mb-4" />
+        <Loader2 className="w-8 h-8 text-cg-sage animate-spin mb-4" aria-hidden="true" />
         <p className="text-cg-slate-tint text-sm">Analyzing your marketing data...</p>
         <p className="text-muted-foreground text-xs mt-1">This may take a moment</p>
       </Card>
@@ -776,12 +772,12 @@ function AIInsightsTab() {
             )}
           </div>
         )}
-        <button
+        <button type="button"
           onClick={generate}
           disabled={loading}
           className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-muted-foreground hover:text-white border border-cg-slate/30 hover:border-cg-slate/60 rounded-lg transition-colors disabled:opacity-50"
         >
-          <RefreshCw className={`w-3 h-3 ${loading ? 'animate-spin' : ''}`} />
+          <RefreshCw className={`w-3 h-3 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />
           Regenerate
         </button>
       </div>
@@ -789,7 +785,7 @@ function AIInsightsTab() {
       {/* Content Ideas */}
       <Card>
         <div className="flex items-center gap-2 mb-4">
-          <Lightbulb className="w-4 h-4 text-[#f59e0b]" />
+          <Lightbulb className="w-4 h-4 text-[#f59e0b]" aria-hidden="true" />
           <SectionTitle>Content Ideas</SectionTitle>
         </div>
         {contentIdeas.length === 0 ? (
@@ -809,7 +805,7 @@ function AIInsightsTab() {
       {/* Campaign Suggestions */}
       <Card>
         <div className="flex items-center gap-2 mb-4">
-          <Target className="w-4 h-4 text-[#3b82f6]" />
+          <Target className="w-4 h-4 text-[#3b82f6]" aria-hidden="true" />
           <SectionTitle>Campaign Suggestions</SectionTitle>
         </div>
         {campaignSuggestions.length === 0 ? (
@@ -832,7 +828,7 @@ function AIInsightsTab() {
       {/* Audience Insights */}
       <Card>
         <div className="flex items-center gap-2 mb-4">
-          <UserCheck className="w-4 h-4 text-[#8b5cf6]" />
+          <UserCheck className="w-4 h-4 text-[#8b5cf6]" aria-hidden="true" />
           <SectionTitle>Audience Insights</SectionTitle>
         </div>
         {audienceInsights.length === 0 ? (
@@ -852,7 +848,7 @@ function AIInsightsTab() {
       {/* Timing Recommendations */}
       <Card>
         <div className="flex items-center gap-2 mb-4">
-          <CalendarClock className="w-4 h-4 text-cg-sage" />
+          <CalendarClock className="w-4 h-4 text-cg-sage" aria-hidden="true" />
           <SectionTitle>Timing Recommendations</SectionTitle>
         </div>
         {timingRecs.length === 0 ? (
@@ -890,9 +886,9 @@ interface Ga4Status {
  */
 function ConnectGa4Card({ connectUrl, message }: { connectUrl?: string; message?: string }) {
   return (
-    <div className="rounded-xl border border-cg-slate/30 bg-gradient-to-br from-cg-slate-deep/80 to-cg-ink/60 p-8 max-w-2xl mx-auto text-center">
+    <div className="rounded-xl border border-cg-slate/30 bg-cg-slate-deep/80 p-8 max-w-2xl mx-auto text-center">
       <div className="inline-flex items-center justify-center w-14 h-14 rounded-full bg-cg-sage/10 border border-cg-sage/30 mb-4">
-        <PlugZap className="w-7 h-7 text-cg-sage" />
+        <PlugZap className="w-7 h-7 text-cg-sage" aria-hidden="true" />
       </div>
       <h2 className="text-lg font-semibold text-white mb-2">
         Connect Google Analytics 4
@@ -906,7 +902,7 @@ function ConnectGa4Card({ connectUrl, message }: { connectUrl?: string; message?
           href={connectUrl}
           className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-cg-sage hover:bg-[#2E8A6E] text-white text-sm font-semibold transition-colors"
         >
-          <Link2 className="w-4 h-4" />
+          <Link2 className="w-4 h-4" aria-hidden="true" />
           Connect GA4
         </a>
       ) : (
@@ -945,6 +941,7 @@ export default function MarketingAnalyticsPage() {
   }, []);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- fetch-on-mount/refetch; the loader only sets state after its first await
     loadGa4Status();
   }, [loadGa4Status]);
 
@@ -962,6 +959,7 @@ export default function MarketingAnalyticsPage() {
 
     if (err) {
       oauthHandled.current = true;
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time handling of the OAuth redirect query params
       setGa4Banner({ kind: 'error', msg: `Google OAuth failed: ${err}` });
       stripUrl();
       return;
@@ -1015,7 +1013,7 @@ export default function MarketingAnalyticsPage() {
 
       {ga4Loading ? (
         <div className="flex items-center gap-2 text-muted-foreground text-sm py-12 justify-center">
-          <Loader2 className="w-4 h-4 animate-spin" /> Checking GA4 connection…
+          <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> Checking GA4 connection…
         </div>
       ) : notConnected ? (
         <ConnectGa4Card connectUrl={ga4?.connect_url} message={ga4?.message} />

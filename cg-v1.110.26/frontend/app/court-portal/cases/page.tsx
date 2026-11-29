@@ -32,6 +32,16 @@ interface CourtCase {
   };
 }
 
+// Fields of /court/cases items used below.
+interface CourtCaseApi {
+  id: string;
+  case_name: string;
+  case_number?: string;
+  state?: string;
+  county?: string;
+  status: string;
+}
+
 export default function CasesListPage() {
   const router = useRouter();
   const { professional, token, setActiveGrant, isLoading } = useCourtAuth();
@@ -46,29 +56,21 @@ export default function CasesListPage() {
     }
   }, [professional, isLoading, router]);
 
-  useEffect(() => {
-    if (professional && token) {
-      loadCases();
-    }
-  }, [professional, token]);
-
   const loadCases = async () => {
     try {
-      setIsLoadingCases(true);
-      setError(null);
 
       const response = await fetch(`${API_BASE}/court/cases`, {
         headers: token ? { Authorization: `Bearer ${token}` } : {},
       });
 
       if (!response.ok) {
-        throw new Error("Failed to load cases");
+        throw new Error("We couldn't load cases. Try again.");
       }
 
       const data = await response.json();
 
       // Transform the API response to match our interface
-      const transformedCases = data.map((c: any) => ({
+      const transformedCases = data.map((c: CourtCaseApi) => ({
         id: c.id,
         case_name: c.case_name,
         case_number: c.case_number,
@@ -91,11 +93,18 @@ export default function CasesListPage() {
       setCases(transformedCases);
     } catch (err) {
       console.error("Failed to load cases:", err);
-      setError("Failed to load cases. Please try again.");
+      setError("We couldn't load cases. Try again.");
     } finally {
       setIsLoadingCases(false);
     }
   };
+
+  useEffect(() => {
+    if (professional && token) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- fetch-on-mount; the loader only sets state after its first await
+      loadCases();
+    }
+  }, [professional, token]);
 
   if (isLoading || !professional) {
     return (
@@ -140,7 +149,7 @@ export default function CasesListPage() {
         </div>
         <Link href="/court-portal/cases/new">
           <Button className="bg-cg-slate hover:bg-cg-slate-dark">
-            <Plus className="h-4 w-4 mr-2" />
+            <Plus className="h-4 w-4 mr-2" aria-hidden="true" />
             New Case
           </Button>
         </Link>
@@ -149,7 +158,7 @@ export default function CasesListPage() {
       {/* Error Display */}
       {error && (
         <Alert variant="destructive">
-          <AlertCircle className="h-4 w-4" />
+          <AlertCircle className="h-4 w-4" aria-hidden="true" />
           <AlertDescription>{error}</AlertDescription>
         </Alert>
       )}
@@ -157,7 +166,8 @@ export default function CasesListPage() {
       {/* Search */}
       <div className="max-w-md">
         <Input
-          placeholder="Search cases..."
+          aria-label="Search cases"
+          placeholder="Search cases"
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
         />
@@ -168,7 +178,7 @@ export default function CasesListPage() {
         {filteredCases.length === 0 ? (
           <Card>
             <CardContent className="p-8 text-center">
-              <FolderOpen className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+              <FolderOpen className="h-12 w-12 text-muted-foreground mx-auto mb-4" aria-hidden="true" />
               <p className="text-muted-foreground">
                 {searchQuery ? "No cases found matching your search" : "No cases with access grants found"}
               </p>

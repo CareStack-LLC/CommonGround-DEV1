@@ -121,7 +121,6 @@ export default function ActivityLogPage() {
   // --- Admin Actions fetch ---
   const fetchAdminLogs = useCallback(async () => {
     try {
-      setAdminLoading(true);
       const result = await adminAPI.getAuditLog({
         action: actionFilter || undefined,
         admin_email: adminEmailFilter || undefined,
@@ -137,8 +136,15 @@ export default function ActivityLogPage() {
     }
   }, [actionFilter, adminEmailFilter, adminPage]);
 
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- fetch-on-mount/refetch; the loader only sets state after its first await
   useEffect(() => { fetchAdminLogs(); }, [fetchAdminLogs]);
-  useEffect(() => { setAdminPage(0); }, [actionFilter, adminEmailFilter]);
+  // Reset paging when the filters change (adjusting state during render instead of an effect).
+  const adminFilterKey = `${actionFilter}|${adminEmailFilter}`;
+  const [prevAdminFilterKey, setPrevAdminFilterKey] = useState(adminFilterKey);
+  if (adminFilterKey !== prevAdminFilterKey) {
+    setPrevAdminFilterKey(adminFilterKey);
+    setAdminPage(0);
+  }
 
   // --- Platform Events fetch ---
   const fetchPlatformEvents = useCallback(async (currentPage?: number) => {
@@ -158,7 +164,7 @@ export default function ActivityLogPage() {
       setEvents(result.events || []);
       setPlatformTotal(result.total || 0);
     } catch (err: unknown) {
-      setPlatformError(err instanceof Error ? err.message : 'Failed to load audit events');
+      setPlatformError(err instanceof Error ? err.message : 'We couldn’t load audit events. Try again.');
     } finally {
       setPlatformLoading(false);
     }
@@ -167,6 +173,7 @@ export default function ActivityLogPage() {
   // Load platform data when tab is first switched to
   useEffect(() => {
     if (activeTab === 'platform' && !platformLoaded) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time lazy load the first time the tab opens
       setPlatformLoaded(true);
       fetchPlatformEvents();
     }
@@ -175,6 +182,7 @@ export default function ActivityLogPage() {
   // Refetch platform data on filter/page changes (only if already loaded)
   useEffect(() => {
     if (platformLoaded) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- refetch when filters or page change; the loader shows its own spinner
       fetchPlatformEvents();
     }
   }, [fetchPlatformEvents, platformLoaded]);
@@ -219,7 +227,7 @@ export default function ActivityLogPage() {
               : 'text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800/50'
           }`}
         >
-          <ScrollText className="w-4 h-4" />
+          <ScrollText className="w-4 h-4" aria-hidden="true" />
           Admin Actions
         </button>
         <button
@@ -230,7 +238,7 @@ export default function ActivityLogPage() {
               : 'text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800/50'
           }`}
         >
-          <Radio className="w-4 h-4" />
+          <Radio className="w-4 h-4" aria-hidden="true" />
           Platform Events
         </button>
       </div>
@@ -240,7 +248,7 @@ export default function ActivityLogPage() {
         <>
           {/* Filters */}
           <div className="flex flex-col sm:flex-row gap-3">
-            <select
+            <select aria-label="Filter by action"
               value={actionFilter}
               onChange={(e) => setActionFilter(e.target.value)}
               className="px-3 py-2.5 bg-zinc-900/80 border border-zinc-800/80 rounded-lg text-sm text-zinc-300 focus:outline-none focus:border-violet-500/50 appearance-none cursor-pointer"
@@ -248,10 +256,10 @@ export default function ActivityLogPage() {
               {ACTION_FILTERS.map(f => <option key={f.value} value={f.value}>{f.label}</option>)}
             </select>
             <div className="relative flex-1">
-              <UserIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />
-              <input
+              <UserIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" aria-hidden="true" />
+              <input aria-label="Filter by admin email"
                 type="text"
-                placeholder="Filter by admin email..."
+                placeholder="Filter by admin email"
                 value={adminEmailFilter}
                 onChange={(e) => setAdminEmailFilter(e.target.value)}
                 className="w-full pl-10 pr-4 py-2.5 bg-zinc-900/80 border border-zinc-800/80 rounded-lg text-sm text-zinc-200 placeholder:text-zinc-600 focus:outline-none focus:border-violet-500/50"
@@ -283,12 +291,12 @@ export default function ActivityLogPage() {
                     <tr key={log.id} className="hover:bg-zinc-800/20 transition-colors">
                       <td className="px-4 py-3 whitespace-nowrap">
                         <div className="flex items-center gap-1.5 text-xs text-zinc-500">
-                          <Clock className="w-3 h-3" />
+                          <Clock className="w-3 h-3" aria-hidden="true" />
                           {formatDate(log.created_at)}
                         </div>
                       </td>
                       <td className="px-4 py-3">
-                        <span className={`inline-flex px-2 py-0.5 rounded-full text-[11px] font-medium ${
+                        <span className={`inline-flex px-2 py-0.5 rounded-full text-xs font-medium ${
                           ACTION_COLORS[log.action] || 'bg-zinc-800 text-zinc-400'
                         }`}>
                           {formatAction(log.action)}
@@ -320,12 +328,12 @@ export default function ActivityLogPage() {
                 <div className="flex items-center gap-1">
                   <button aria-label="Previous" disabled={adminPage === 0} onClick={() => setAdminPage(adminPage - 1)}
                     className="p-1.5 rounded-lg hover:bg-zinc-800/60 disabled:opacity-30 disabled:cursor-not-allowed transition-colors">
-                    <ChevronLeft className="w-4 h-4" />
+                    <ChevronLeft className="w-4 h-4" aria-hidden="true" />
                   </button>
                   <span className="text-xs text-zinc-400 px-2">{adminPage + 1} / {adminTotalPages}</span>
                   <button aria-label="Next" disabled={adminPage >= adminTotalPages - 1} onClick={() => setAdminPage(adminPage + 1)}
                     className="p-1.5 rounded-lg hover:bg-zinc-800/60 disabled:opacity-30 disabled:cursor-not-allowed transition-colors">
-                    <ChevronRight className="w-4 h-4" />
+                    <ChevronRight className="w-4 h-4" aria-hidden="true" />
                   </button>
                 </div>
               </div>
@@ -350,12 +358,12 @@ export default function ActivityLogPage() {
               <Radio className={`w-3 h-3 ${autoRefresh ? 'animate-pulse' : ''}`} />
               {autoRefresh ? 'Auto-refresh ON' : 'Auto-refresh'}
             </button>
-            <button
+            <button type="button"
               onClick={() => fetchPlatformEvents()}
               disabled={platformLoading}
               className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-zinc-800/60 hover:bg-zinc-800 text-zinc-400 hover:text-zinc-200 text-xs font-medium transition-colors disabled:opacity-50"
             >
-              <RefreshCw className={`w-3.5 h-3.5 ${platformLoading ? 'animate-spin' : ''}`} />
+              <RefreshCw className={`w-3.5 h-3.5 ${platformLoading ? 'animate-spin' : ''}`} aria-hidden="true" />
               Refresh
             </button>
           </div>
@@ -365,8 +373,8 @@ export default function ActivityLogPage() {
             <div className="flex flex-wrap items-center gap-3">
               {/* Event Type Dropdown */}
               <div className="flex items-center gap-2">
-                <Filter className="w-3.5 h-3.5 text-zinc-500" />
-                <select
+                <Filter className="w-3.5 h-3.5 text-zinc-500" aria-hidden="true" />
+                <select aria-label="Event type"
                   value={eventType}
                   onChange={(e) => { setEventType(e.target.value); handlePlatformFilterChange(); }}
                   className="bg-zinc-800/80 border border-zinc-700/60 rounded-lg px-3 py-1.5 text-xs text-zinc-300 focus:outline-none focus:ring-1 focus:ring-violet-500/50 appearance-none cursor-pointer"
@@ -379,10 +387,10 @@ export default function ActivityLogPage() {
 
               {/* Email Search */}
               <div className="flex items-center gap-2 flex-1 min-w-[200px] max-w-sm">
-                <Search className="w-3.5 h-3.5 text-zinc-500" />
-                <input
+                <Search className="w-3.5 h-3.5 text-zinc-500" aria-hidden="true" />
+                <input aria-label="Search by email"
                   type="text"
-                  placeholder="Search by email..."
+                  placeholder="Search by email"
                   value={platformEmailSearch}
                   onChange={(e) => { setPlatformEmailSearch(e.target.value); handlePlatformFilterChange(); }}
                   className="flex-1 bg-zinc-800/80 border border-zinc-700/60 rounded-lg px-3 py-1.5 text-xs text-zinc-300 placeholder-zinc-600 focus:outline-none focus:ring-1 focus:ring-violet-500/50"
@@ -409,7 +417,7 @@ export default function ActivityLogPage() {
           {/* Error state */}
           {platformError && (
             <div className="flex flex-col items-center justify-center py-20">
-              <AlertTriangle className="w-10 h-10 text-amber-500 mb-3" />
+              <AlertTriangle className="w-10 h-10 text-amber-500 mb-3" aria-hidden="true" />
               <p className="text-zinc-400 mb-4">{platformError}</p>
               <button onClick={() => fetchPlatformEvents()} className="px-4 py-2 rounded-lg bg-violet-600 hover:bg-violet-500 text-white text-sm font-medium transition-colors">
                 Retry
@@ -445,7 +453,7 @@ export default function ActivityLogPage() {
                             })}
                           </td>
                           <td className="py-2.5 px-4">
-                            <span className={`inline-flex px-2 py-0.5 rounded-full text-[11px] font-medium border ${
+                            <span className={`inline-flex px-2 py-0.5 rounded-full text-xs font-medium border ${
                               EVENT_BADGE_COLORS[event.event_type] || DEFAULT_BADGE
                             }`}>
                               {event.event_type?.replace(/_/g, ' ')}
@@ -465,7 +473,7 @@ export default function ActivityLogPage() {
                 </div>
               ) : (
                 <div className="flex flex-col items-center justify-center py-16">
-                  <Filter className="w-8 h-8 text-zinc-700 mb-3" />
+                  <Filter className="w-8 h-8 text-zinc-700 mb-3" aria-hidden="true" />
                   <p className="text-zinc-500 text-sm">No events found matching your filters</p>
                 </div>
               )}
@@ -482,7 +490,7 @@ export default function ActivityLogPage() {
                       disabled={platformPage === 0}
                       className="p-1.5 rounded-lg hover:bg-zinc-800 text-zinc-400 hover:text-zinc-200 transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
                     >
-                      <ChevronLeft className="w-4 h-4" />
+                      <ChevronLeft className="w-4 h-4" aria-hidden="true" />
                     </button>
                     <span className="text-xs text-zinc-500 px-2">
                       Page {platformPage + 1} of {platformTotalPages}
@@ -492,7 +500,7 @@ export default function ActivityLogPage() {
                       disabled={platformPage >= platformTotalPages - 1}
                       className="p-1.5 rounded-lg hover:bg-zinc-800 text-zinc-400 hover:text-zinc-200 transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
                     >
-                      <ChevronRight className="w-4 h-4" />
+                      <ChevronRight className="w-4 h-4" aria-hidden="true" />
                     </button>
                   </div>
                 </div>

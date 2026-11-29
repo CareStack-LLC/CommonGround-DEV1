@@ -10,6 +10,7 @@ import {
   ListFilter, CheckCircle2, XCircle, MoreVertical, Copy, Clock,
 } from 'lucide-react';
 import { adminAPI, type LeadList, type Lead } from '@/lib/admin-api';
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 
 function Skeleton({ className = '' }: { className?: string }) {
   return <div className={`animate-pulse bg-cg-slate/20 rounded-lg ${className}`} />;
@@ -33,14 +34,14 @@ const SOURCE_COLORS: Record<string, string> = {
 };
 
 const SOURCE_ICONS: Record<string, React.ReactNode> = {
-  newsletter: <Mail className="w-4 h-4" />,
-  blog: <FileSpreadsheet className="w-4 h-4" />,
-  contact_form: <Globe className="w-4 h-4" />,
-  event: <Calendar className="w-4 h-4" />,
-  social: <Share2 className="w-4 h-4" />,
-  paid: <Megaphone className="w-4 h-4" />,
-  referral: <Gift className="w-4 h-4" />,
-  other: <Hash className="w-4 h-4" />,
+  newsletter: <Mail className="w-4 h-4" aria-hidden="true" />,
+  blog: <FileSpreadsheet className="w-4 h-4" aria-hidden="true" />,
+  contact_form: <Globe className="w-4 h-4" aria-hidden="true" />,
+  event: <Calendar className="w-4 h-4" aria-hidden="true" />,
+  social: <Share2 className="w-4 h-4" aria-hidden="true" />,
+  paid: <Megaphone className="w-4 h-4" aria-hidden="true" />,
+  referral: <Gift className="w-4 h-4" aria-hidden="true" />,
+  other: <Hash className="w-4 h-4" aria-hidden="true" />,
 };
 
 // Sales funnel stages (matches backend admin_leads.py _VALID_STAGES)
@@ -152,7 +153,7 @@ export default function LeadsContent() {
       );
       closeStageModal();
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Failed to update lead stage');
+      setError(err instanceof Error ? err.message : 'We couldn’t update lead stage. Try again.');
     } finally {
       setStageSaving(false);
     }
@@ -179,12 +180,10 @@ export default function LeadsContent() {
   // --- Pipeline fetch ---
   const fetchPipeline = useCallback(async () => {
     try {
-      setPipelineLoading(true);
-      setError(null);
       const data = await adminAPI.getLeadPipeline();
       setPipeline(data);
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Failed to load pipeline data');
+      setError(err instanceof Error ? err.message : 'We couldn’t load pipeline data. Try again.');
     } finally {
       setPipelineLoading(false);
     }
@@ -198,13 +197,14 @@ export default function LeadsContent() {
       const data = await adminAPI.getLeadLists();
       setLists(data);
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Failed to load lead lists');
+      setError(err instanceof Error ? err.message : 'We couldn’t load lead lists. Try again.');
     } finally {
       setListsLoading(false);
     }
   }, []);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- fetch-on-mount/refetch; the loader only sets state after its first await
     fetchPipeline();
     fetchLists();
   }, [fetchPipeline, fetchLists]);
@@ -218,7 +218,7 @@ export default function LeadsContent() {
       setMatchResult(result);
       setSuccess(`Matched ${result.matched} leads to users. ${result.total_unmatched} remain unmatched.`);
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Failed to match users');
+      setError(err instanceof Error ? err.message : 'We couldn’t match users. Try again.');
     } finally {
       setMatching(false);
     }
@@ -237,7 +237,7 @@ export default function LeadsContent() {
       setSuccess('List created successfully');
       await fetchLists();
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Failed to create list');
+      setError(err instanceof Error ? err.message : 'We couldn’t create list. Try again.');
     } finally {
       setCreating(false);
     }
@@ -252,7 +252,7 @@ export default function LeadsContent() {
       if (selectedList?.id === id) setSelectedList(null);
       await fetchLists();
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Failed to delete list');
+      setError(err instanceof Error ? err.message : 'We couldn’t delete list. Try again.');
     }
   };
 
@@ -263,7 +263,7 @@ export default function LeadsContent() {
       const data = await adminAPI.getLeadListDetail(id);
       setSelectedList(data);
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Failed to load list detail');
+      setError(err instanceof Error ? err.message : 'We couldn’t load list detail. Try again.');
     } finally {
       setLoadingDetail(false);
     }
@@ -277,7 +277,7 @@ export default function LeadsContent() {
       setSuccess('Synced to SendGrid');
       await fetchLists();
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Failed to sync to SendGrid');
+      setError(err instanceof Error ? err.message : 'We couldn’t sync to SendGrid. Try again.');
     } finally {
       setSyncing(null);
     }
@@ -296,7 +296,7 @@ export default function LeadsContent() {
       setSuccess('CSV imported successfully');
       await fetchLists();
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Failed to import CSV');
+      setError(err instanceof Error ? err.message : 'We couldn’t import CSV. Try again.');
     } finally {
       setImporting(false);
     }
@@ -324,7 +324,7 @@ export default function LeadsContent() {
       setShowAddLead(false);
       await fetchLists();
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Failed to add lead');
+      setError(err instanceof Error ? err.message : 'We couldn’t add lead. Try again.');
     } finally {
       setAddingLead(false);
     }
@@ -336,7 +336,7 @@ export default function LeadsContent() {
       <div className="space-y-6">
         <div className="flex items-center gap-3">
           <button aria-label="Back to lists" onClick={() => setSelectedList(null)} className="p-1.5 rounded-lg hover:bg-cg-slate/20 transition-colors">
-            <ChevronLeft className="w-5 h-5 text-cg-slate-muted" />
+            <ChevronLeft className="w-5 h-5 text-cg-slate-muted" aria-hidden="true" />
           </button>
           <div className="flex-1">
             <h1 className="text-xl font-bold text-white">{selectedList.name}</h1>
@@ -346,7 +346,7 @@ export default function LeadsContent() {
             onClick={() => { setImportListId(selectedList.id); setShowAddLead(true); }}
             className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-cg-sage hover:bg-cg-sage-light text-white text-sm font-medium transition-colors"
           >
-            <Plus className="w-4 h-4" /> Add Lead
+            <Plus className="w-4 h-4" aria-hidden="true" /> Add Lead
           </button>
           <button
             onClick={() => syncToSendGrid(selectedList.id)}
@@ -359,7 +359,7 @@ export default function LeadsContent() {
 
         {error && (
           <div role="alert" className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 flex items-center gap-3">
-            <AlertTriangle className="w-5 h-5 text-red-400 flex-shrink-0" />
+            <AlertTriangle className="w-5 h-5 text-red-400 flex-shrink-0" aria-hidden="true" />
             <p className="text-sm text-red-300">{error}</p>
           </div>
         )}
@@ -374,7 +374,7 @@ export default function LeadsContent() {
           <div className="bg-cg-slate-deep/60 border border-cg-slate/20 rounded-xl p-5">
             <div className="flex items-center justify-between mb-4">
               <h3 className="text-sm font-semibold text-cg-slate-tint">Add Lead</h3>
-              <button aria-label="Close" onClick={() => setShowAddLead(false)} className="text-muted-foreground hover:text-cg-slate-tint"><X className="w-4 h-4" /></button>
+              <button aria-label="Close" onClick={() => setShowAddLead(false)} className="text-muted-foreground hover:text-cg-slate-tint"><X className="w-4 h-4" aria-hidden="true" /></button>
             </div>
             <div className="grid grid-cols-2 gap-3">
               <input aria-label="Email" value={newLead.email} onChange={e => setNewLead({ ...newLead, email: e.target.value })} placeholder="Email *" className="col-span-2 px-3 py-2.5 bg-zinc-900/80 border border-cg-slate/20 rounded-lg text-sm text-white placeholder:text-cg-slate-strong focus:outline-none focus:border-violet-500/50" />
@@ -416,7 +416,7 @@ export default function LeadsContent() {
                   const stageMeta = STAGE_OPTIONS.find(s => s.value === stage);
                   const isClosed = stage === 'closed_won' || stage === 'closed_lost';
                   const isOpen = expandedLeadIds.has(lead.id);
-                  const stageNotes = (lead.metadata_json as any)?.stage_notes as Array<{ at?: string; stage?: string; reason?: string; note?: string; by?: string }> | undefined;
+                  const stageNotes = (lead.metadata_json as { stage_notes?: unknown } | null | undefined)?.stage_notes as Array<{ at?: string; stage?: string; reason?: string; note?: string; by?: string }> | undefined;
                   return (
                     <React.Fragment key={lead.id}>
                       <tr className={`transition-colors ${isOpen ? 'bg-cg-slate/10' : 'hover:bg-cg-slate/10'}`}>
@@ -426,27 +426,27 @@ export default function LeadsContent() {
                             title={isOpen ? 'Collapse' : 'Expand'}
                             className="p-1 rounded text-cg-slate-muted hover:text-white hover:bg-cg-slate/30 transition-colors"
                           >
-                            {isOpen ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />}
+                            {isOpen ? <ChevronDown className="w-3.5 h-3.5" aria-hidden="true" /> : <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />}
                           </button>
                         </td>
                         <td className="px-4 py-3 text-white">{lead.email}</td>
                         <td className="px-4 py-3 text-cg-slate-muted hidden md:table-cell">{[lead.first_name, lead.last_name].filter(Boolean).join(' ') || '\u2014'}</td>
                         <td className="px-4 py-3 text-cg-slate-muted hidden lg:table-cell">{lead.company || '\u2014'}</td>
                         <td className="px-4 py-3">
-                          <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium border ${SOURCE_COLORS[lead.source] || SOURCE_COLORS.other}`}>
+                          <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium border ${SOURCE_COLORS[lead.source] || SOURCE_COLORS.other}`}>
                             {lead.source}
                           </span>
                         </td>
                         <td className="px-4 py-3">
                           {stageMeta ? (
-                            <span className={`inline-flex px-2 py-0.5 rounded-full text-[11px] font-medium ${stageMeta.color}`}>
+                            <span className={`inline-flex px-2 py-0.5 rounded-full text-xs font-medium ${stageMeta.color}`}>
                               {stageMeta.label}
                               {stage === 'closed_lost' && lead.lost_reason && (
-                                <span className="ml-1 text-[10px] opacity-75">({lead.lost_reason.replace(/_/g, ' ')})</span>
+                                <span className="ml-1 text-xs opacity-75">({lead.lost_reason.replace(/_/g, ' ')})</span>
                               )}
                             </span>
                           ) : (
-                            <span className={`inline-flex px-2 py-0.5 rounded-full text-[11px] font-medium ${
+                            <span className={`inline-flex px-2 py-0.5 rounded-full text-xs font-medium ${
                               lead.status === 'active' ? 'bg-emerald-500/15 text-emerald-400' :
                               lead.status === 'bounced' ? 'bg-red-500/15 text-red-400' :
                               'bg-zinc-700/50 text-cg-slate-muted'
@@ -468,7 +468,7 @@ export default function LeadsContent() {
                                   title="Mark as Closed Won"
                                   className="p-1.5 rounded text-emerald-300 hover:bg-emerald-500/20 transition-colors"
                                 >
-                                  <CheckCircle2 className="w-4 h-4" />
+                                  <CheckCircle2 className="w-4 h-4" aria-hidden="true" />
                                 </button>
                                 <button aria-label="Mark as closed lost"
                                   onClick={() => {
@@ -480,7 +480,7 @@ export default function LeadsContent() {
                                   title="Mark as Closed Lost"
                                   className="p-1.5 rounded text-red-300 hover:bg-red-500/20 transition-colors"
                                 >
-                                  <XCircle className="w-4 h-4" />
+                                  <XCircle className="w-4 h-4" aria-hidden="true" />
                                 </button>
                               </>
                             )}
@@ -489,7 +489,7 @@ export default function LeadsContent() {
                               title="Change stage"
                               className="p-1.5 rounded text-cg-slate-muted hover:bg-cg-slate/30 hover:text-white transition-colors"
                             >
-                              <MoreVertical className="w-4 h-4" />
+                              <MoreVertical className="w-4 h-4" aria-hidden="true" />
                             </button>
                           </div>
                         </td>
@@ -499,7 +499,7 @@ export default function LeadsContent() {
                           <td colSpan={7} className="px-6 py-4">
                             <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
                               <div>
-                                <div className="text-[10px] uppercase tracking-wider text-muted-foreground mb-2">Attribution</div>
+                                <div className="text-xs uppercase tracking-wider text-muted-foreground mb-2">Attribution</div>
                                 <div className="space-y-1 text-cg-slate-tint">
                                   <div><span className="text-muted-foreground">utm_source:</span> <span className="font-mono">{lead.utm_source || '\u2014'}</span></div>
                                   <div><span className="text-muted-foreground">utm_medium:</span> <span className="font-mono">{lead.utm_medium || '\u2014'}</span></div>
@@ -507,7 +507,7 @@ export default function LeadsContent() {
                                 </div>
                               </div>
                               <div>
-                                <div className="text-[10px] uppercase tracking-wider text-muted-foreground mb-2">Timeline</div>
+                                <div className="text-xs uppercase tracking-wider text-muted-foreground mb-2">Timeline</div>
                                 <div className="space-y-1 text-cg-slate-tint">
                                   <div><span className="text-muted-foreground">Created:</span> {lead.created_at ? new Date(lead.created_at).toLocaleString() : '\u2014'}</div>
                                   <div><span className="text-muted-foreground">Converted:</span> {lead.converted_at ? new Date(lead.converted_at).toLocaleString() : '\u2014'}</div>
@@ -515,7 +515,7 @@ export default function LeadsContent() {
                                 </div>
                               </div>
                               <div>
-                                <div className="text-[10px] uppercase tracking-wider text-muted-foreground mb-2">Identifiers</div>
+                                <div className="text-xs uppercase tracking-wider text-muted-foreground mb-2">Identifiers</div>
                                 <div className="space-y-1 text-cg-slate-tint">
                                   <div className="flex items-center gap-2">
                                     <span className="text-muted-foreground">id:</span>
@@ -528,7 +528,7 @@ export default function LeadsContent() {
                                       title="Copy lead id"
                                       className="p-0.5 rounded text-cg-slate-muted hover:text-white hover:bg-cg-slate/30 transition-colors"
                                     >
-                                      <Copy className="w-3 h-3" />
+                                      <Copy className="w-3 h-3" aria-hidden="true" />
                                     </button>
                                   </div>
                                   {lead.converted_user_id && (
@@ -539,8 +539,8 @@ export default function LeadsContent() {
                             </div>
                             {stageNotes && stageNotes.length > 0 && (
                               <div className="mt-4 pt-3 border-t border-cg-slate/15">
-                                <div className="text-[10px] uppercase tracking-wider text-muted-foreground mb-2 flex items-center gap-1">
-                                  <Clock className="w-3 h-3" /> Stage history
+                                <div className="text-xs uppercase tracking-wider text-muted-foreground mb-2 flex items-center gap-1">
+                                  <Clock className="w-3 h-3" aria-hidden="true" /> Stage history
                                 </div>
                                 <div className="space-y-1">
                                   {stageNotes.map((n, i) => (
@@ -549,7 +549,7 @@ export default function LeadsContent() {
                                       <span className="capitalize text-cg-slate-muted">{(n.stage || '').replace(/_/g, ' ')}</span>
                                       {n.reason && <span className="text-amber-300/80">({n.reason.replace(/_/g, ' ')})</span>}
                                       {n.note && <span className="text-cg-slate-tint">— {n.note}</span>}
-                                      {n.by && <span className="text-muted-foreground ml-auto text-[10px]">by {n.by}</span>}
+                                      {n.by && <span className="text-muted-foreground ml-auto text-xs">by {n.by}</span>}
                                     </div>
                                   ))}
                                 </div>
@@ -568,25 +568,14 @@ export default function LeadsContent() {
 
         {/* Stage change modal — shared between "Close Won", "Close Lost", and "More" */}
         {stageLead && (
-          <div
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4"
-            onClick={closeStageModal}
-          >
-            <div
-              className="bg-cg-ink border border-cg-slate/30 rounded-xl p-6 w-full max-w-md shadow-2xl surface-dark"
-              onClick={(e) => e.stopPropagation()}
-            >
+          <Dialog open onOpenChange={(open) => { if (!open) closeStageModal(); }}>
+<DialogContent className="bg-cg-ink border border-cg-slate/30 rounded-xl p-6 w-full max-w-md shadow-sm surface-dark">
               <div className="flex items-start justify-between mb-4">
                 <div>
-                  <h3 className="text-base font-semibold text-white">Update Lead Stage</h3>
-                  <p className="text-xs text-cg-slate-muted mt-0.5 truncate max-w-[280px]">{stageLead.email}</p>
+                  <DialogTitle className="text-base font-semibold text-white">Update Lead Stage</DialogTitle>
+                  <DialogDescription className="text-xs text-cg-slate-muted mt-0.5 truncate max-w-[280px]">{stageLead.email}</DialogDescription>
                 </div>
-                <button aria-label="Close"
-                  onClick={closeStageModal}
-                  className="p-1 rounded text-cg-slate-muted hover:bg-cg-slate/30 hover:text-white transition-colors"
-                >
-                  <X className="w-4 h-4" />
-                </button>
+                
               </div>
 
               <div className="space-y-4">
@@ -614,7 +603,7 @@ export default function LeadsContent() {
                     <label className="block text-xs font-medium text-cg-slate-muted mb-2">
                       Lost Reason <span className="text-red-400">*</span>
                     </label>
-                    <select
+                    <select aria-label="Reason the lead was lost"
                       value={lostReason}
                       onChange={(e) => setLostReason(e.target.value)}
                       className="w-full bg-cg-slate-deep/80 border border-cg-slate/30 rounded px-3 py-2 text-sm text-white focus:outline-none focus:border-cg-sage"
@@ -653,12 +642,12 @@ export default function LeadsContent() {
                   disabled={stageSaving || (stageChoice === 'closed_lost' && !lostReason)}
                   className="px-4 py-2 rounded bg-cg-sage hover:bg-cg-sage-light text-white text-sm font-medium transition-colors disabled:opacity-50 inline-flex items-center gap-2"
                 >
-                  {stageSaving && <RefreshCw className="w-4 h-4 animate-spin" />}
+                  {stageSaving && <RefreshCw className="w-4 h-4 animate-spin" aria-hidden="true" />}
                   Save Stage
                 </button>
               </div>
-            </div>
-          </div>
+            </DialogContent>
+</Dialog>
         )}
       </div>
     );
@@ -666,9 +655,9 @@ export default function LeadsContent() {
 
   // --- Main tabbed view ---
   const tabs: { key: Tab; label: string; icon: React.ReactNode }[] = [
-    { key: 'pipeline', label: 'Pipeline', icon: <BarChart3 className="w-4 h-4" /> },
-    { key: 'lists', label: 'Lead Lists', icon: <ListFilter className="w-4 h-4" /> },
-    { key: 'import', label: 'Import', icon: <Upload className="w-4 h-4" /> },
+    { key: 'pipeline', label: 'Pipeline', icon: <BarChart3 className="w-4 h-4" aria-hidden="true" /> },
+    { key: 'lists', label: 'Lead Lists', icon: <ListFilter className="w-4 h-4" aria-hidden="true" /> },
+    { key: 'import', label: 'Import', icon: <Upload className="w-4 h-4" aria-hidden="true" /> },
   ];
 
   return (
@@ -702,15 +691,15 @@ export default function LeadsContent() {
       {/* Alerts */}
       {error && (
         <div role="alert" className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 flex items-center gap-3">
-          <AlertTriangle className="w-5 h-5 text-red-400 flex-shrink-0" />
+          <AlertTriangle className="w-5 h-5 text-red-400 flex-shrink-0" aria-hidden="true" />
           <p className="text-sm text-red-300">{error}</p>
-          <button aria-label="Dismiss" onClick={() => setError(null)} className="ml-auto text-red-400 hover:text-red-300"><X className="w-4 h-4" /></button>
+          <button aria-label="Dismiss" onClick={() => setError(null)} className="ml-auto text-red-400 hover:text-red-300"><X className="w-4 h-4" aria-hidden="true" /></button>
         </div>
       )}
       {success && (
         <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 flex items-center justify-between">
           <p className="text-sm text-emerald-300">{success}</p>
-          <button aria-label="Dismiss" onClick={() => setSuccess(null)} className="text-emerald-400 hover:text-emerald-300"><X className="w-4 h-4" /></button>
+          <button aria-label="Dismiss" onClick={() => setSuccess(null)} className="text-emerald-400 hover:text-emerald-300"><X className="w-4 h-4" aria-hidden="true" /></button>
         </div>
       )}
 
@@ -743,14 +732,14 @@ export default function LeadsContent() {
                         <div className="text-xs font-medium text-cg-slate-muted mt-1">{step.label}</div>
                       </div>
                       {idx < arr.length - 1 && (
-                        <ArrowRight className="w-5 h-5 text-cg-slate-strong flex-shrink-0" />
+                        <ArrowRight className="w-5 h-5 text-cg-slate-strong flex-shrink-0" aria-hidden="true" />
                       )}
                     </div>
                   ))}
                 </div>
                 {pipeline?.conversion_rate != null && (
                   <div className="mt-3 flex items-center gap-2">
-                    <TrendingUp className="w-4 h-4 text-emerald-400" />
+                    <TrendingUp className="w-4 h-4 text-emerald-400" aria-hidden="true" />
                     <span className="text-sm text-cg-slate-muted">Conversion rate:</span>
                     <span className="text-sm font-semibold text-emerald-400">{pipeline.conversion_rate.toFixed(1)}%</span>
                   </div>
@@ -821,7 +810,7 @@ export default function LeadsContent() {
                           <tr key={i} className="hover:bg-cg-slate/10 transition-colors">
                             <td className="px-4 py-3 text-white">{c.email}</td>
                             <td className="px-4 py-3">
-                              <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium border ${SOURCE_COLORS[c.source] || SOURCE_COLORS.other}`}>
+                              <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium border ${SOURCE_COLORS[c.source] || SOURCE_COLORS.other}`}>
                                 {c.source}
                               </span>
                             </td>
@@ -875,7 +864,7 @@ export default function LeadsContent() {
               onClick={() => setShowCreate(true)}
               className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-cg-sage hover:bg-cg-sage-light text-white text-sm font-medium transition-colors"
             >
-              <Plus className="w-4 h-4" /> Create List
+              <Plus className="w-4 h-4" aria-hidden="true" /> Create List
             </button>
           </div>
 
@@ -884,17 +873,17 @@ export default function LeadsContent() {
             <div className="bg-cg-slate-deep/60 border border-cg-slate/20 rounded-xl p-5">
               <div className="flex items-center justify-between mb-4">
                 <h3 className="text-sm font-semibold text-cg-slate-tint">Create Lead List</h3>
-                <button aria-label="Close" onClick={() => setShowCreate(false)} className="text-muted-foreground hover:text-cg-slate-tint"><X className="w-4 h-4" /></button>
+                <button aria-label="Close" onClick={() => setShowCreate(false)} className="text-muted-foreground hover:text-cg-slate-tint"><X className="w-4 h-4" aria-hidden="true" /></button>
               </div>
               <div className="space-y-3">
-                <input value={createName} onChange={e => setCreateName(e.target.value)} placeholder="List name *" className="w-full px-3 py-2.5 bg-zinc-900/80 border border-cg-slate/20 rounded-lg text-sm text-white placeholder:text-cg-slate-strong focus:outline-none focus:border-violet-500/50" />
-                <select value={createType} onChange={e => setCreateType(e.target.value)} className="w-full px-3 py-2.5 bg-zinc-900/80 border border-cg-slate/20 rounded-lg text-sm text-cg-slate-tint focus:outline-none focus:border-violet-500/50 appearance-none cursor-pointer">
+                <input aria-label="List name *" value={createName} onChange={e => setCreateName(e.target.value)} placeholder="List name *" className="w-full px-3 py-2.5 bg-zinc-900/80 border border-cg-slate/20 rounded-lg text-sm text-white placeholder:text-cg-slate-strong focus:outline-none focus:border-violet-500/50" />
+                <select aria-label="List type" value={createType} onChange={e => setCreateType(e.target.value)} className="w-full px-3 py-2.5 bg-zinc-900/80 border border-cg-slate/20 rounded-lg text-sm text-cg-slate-tint focus:outline-none focus:border-violet-500/50 appearance-none cursor-pointer">
                   <option value="prospect">Prospect</option>
                   <option value="customer">Customer</option>
                   <option value="partner">Partner</option>
                   <option value="other">Other</option>
                 </select>
-                <input value={createDesc} onChange={e => setCreateDesc(e.target.value)} placeholder="Description (optional)" className="w-full px-3 py-2.5 bg-zinc-900/80 border border-cg-slate/20 rounded-lg text-sm text-white placeholder:text-cg-slate-strong focus:outline-none focus:border-violet-500/50" />
+                <input aria-label="Description (optional)" value={createDesc} onChange={e => setCreateDesc(e.target.value)} placeholder="Description (optional)" className="w-full px-3 py-2.5 bg-zinc-900/80 border border-cg-slate/20 rounded-lg text-sm text-white placeholder:text-cg-slate-strong focus:outline-none focus:border-violet-500/50" />
                 <button onClick={createList} disabled={creating || !createName.trim()} className="px-4 py-2 rounded-lg bg-cg-sage hover:bg-cg-sage-light text-white text-sm font-medium transition-colors disabled:opacity-50">
                   {creating ? 'Creating...' : 'Create List'}
                 </button>
@@ -909,7 +898,7 @@ export default function LeadsContent() {
             </div>
           ) : lists.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-20">
-              <UserPlus className="w-12 h-12 text-[#3A5A6A] mb-4" />
+              <UserPlus className="w-12 h-12 text-[#3A5A6A] mb-4" aria-hidden="true" />
               <p className="text-muted-foreground text-sm">No lead lists yet. Create one to get started.</p>
             </div>
           ) : (
@@ -930,16 +919,16 @@ export default function LeadsContent() {
                     <tr key={list.id} className="hover:bg-cg-slate/10 transition-colors">
                       <td className="px-4 py-3">
                         <button onClick={() => viewList(list.id)} className="text-white font-medium hover:text-cg-sage-light transition-colors flex items-center gap-1.5">
-                          {list.name} <ExternalLink className="w-3 h-3 text-cg-slate-strong" />
+                          {list.name} <ExternalLink className="w-3 h-3 text-cg-slate-strong" aria-hidden="true" />
                         </button>
                         {list.description && <div className="text-xs text-cg-slate-strong truncate max-w-xs">{list.description}</div>}
                       </td>
                       <td className="px-4 py-3">
-                        <span className="inline-flex px-2 py-0.5 rounded-full text-[11px] font-medium bg-zinc-700/50 text-cg-slate-muted capitalize">{list.lead_type}</span>
+                        <span className="inline-flex px-2 py-0.5 rounded-full text-xs font-medium bg-zinc-700/50 text-cg-slate-muted capitalize">{list.lead_type}</span>
                       </td>
                       <td className="px-4 py-3 text-right text-cg-slate-tint font-medium">{list.lead_count}</td>
                       <td className="px-4 py-3 hidden md:table-cell">
-                        <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium ${
+                        <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium ${
                           list.sendgrid_list_id ? 'bg-emerald-500/15 text-emerald-400' : 'bg-zinc-700/50 text-muted-foreground'
                         }`}>
                           <span className={`w-1.5 h-1.5 rounded-full ${list.sendgrid_list_id ? 'bg-emerald-400' : 'bg-zinc-600'}`} />
@@ -956,7 +945,7 @@ export default function LeadsContent() {
                             className="p-1.5 rounded-lg hover:bg-cg-slate/20 text-muted-foreground hover:text-cg-slate-tint transition-colors"
                             title="View leads"
                           >
-                            <ExternalLink className="w-4 h-4" />
+                            <ExternalLink className="w-4 h-4" aria-hidden="true" />
                           </button>
                           <button
                             onClick={() => syncToSendGrid(list.id)}
@@ -971,7 +960,7 @@ export default function LeadsContent() {
                             className="p-1.5 rounded-lg hover:bg-cg-slate/20 text-muted-foreground hover:text-red-400 transition-colors"
                             title="Delete list"
                           >
-                            <Trash2 className="w-4 h-4" />
+                            <Trash2 className="w-4 h-4" aria-hidden="true" />
                           </button>
                         </div>
                       </td>
@@ -1001,7 +990,7 @@ export default function LeadsContent() {
                 </button>
               </div>
             ) : (
-              <select
+              <select aria-label="Import into list"
                 value={importListId}
                 onChange={e => setImportListId(e.target.value)}
                 className="w-full px-3 py-2.5 bg-zinc-900/80 border border-cg-slate/20 rounded-lg text-sm text-cg-slate-tint focus:outline-none focus:border-violet-500/50 appearance-none cursor-pointer"
@@ -1017,7 +1006,7 @@ export default function LeadsContent() {
           {/* Source Selection */}
           <div className="bg-cg-slate-deep/60 border border-cg-slate/20 rounded-xl p-5">
             <h2 className="text-sm font-semibold text-cg-slate-tint mb-3">Source</h2>
-            <select
+            <select aria-label="Import source"
               value={importSource}
               onChange={e => setImportSource(e.target.value)}
               className="w-full px-3 py-2.5 bg-zinc-900/80 border border-cg-slate/20 rounded-lg text-sm text-cg-slate-tint focus:outline-none focus:border-violet-500/50 appearance-none cursor-pointer"
@@ -1039,13 +1028,13 @@ export default function LeadsContent() {
                 dragOver ? 'border-violet-500/50 bg-violet-500/5' : 'border-cg-slate/20'
               } ${!importListId ? 'opacity-50 pointer-events-none' : ''}`}
             >
-              <Upload className="w-8 h-8 text-cg-slate-strong mx-auto mb-3" />
+              <Upload className="w-8 h-8 text-cg-slate-strong mx-auto mb-3" aria-hidden="true" />
               <p className="text-sm text-cg-slate-muted mb-2">
                 {importListId
                   ? 'Drag and drop a CSV file here, or click to browse'
                   : 'Select a list above before uploading'}
               </p>
-              <input
+              <input aria-label="Choose a CSV file"
                 ref={fileRef}
                 type="file"
                 accept=".csv"
@@ -1075,7 +1064,7 @@ export default function LeadsContent() {
                   disabled={!importListId}
                   className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-cg-sage hover:bg-cg-sage-light text-white text-sm font-medium transition-colors disabled:opacity-50"
                 >
-                  <Plus className="w-4 h-4" /> Add Lead
+                  <Plus className="w-4 h-4" aria-hidden="true" /> Add Lead
                 </button>
               )}
             </div>
@@ -1086,37 +1075,37 @@ export default function LeadsContent() {
                   <p className="text-xs text-amber-400">Select a target list above first.</p>
                 )}
                 <div className="grid grid-cols-2 gap-3">
-                  <input
+                  <input aria-label="Email *"
                     value={newLead.email}
                     onChange={e => setNewLead({ ...newLead, email: e.target.value })}
                     placeholder="Email *"
                     className="col-span-2 px-3 py-2.5 bg-zinc-900/80 border border-cg-slate/20 rounded-lg text-sm text-white placeholder:text-cg-slate-strong focus:outline-none focus:border-violet-500/50"
                   />
-                  <input
+                  <input aria-label="First name"
                     value={newLead.first_name}
                     onChange={e => setNewLead({ ...newLead, first_name: e.target.value })}
                     placeholder="First name"
                     className="px-3 py-2.5 bg-zinc-900/80 border border-cg-slate/20 rounded-lg text-sm text-white placeholder:text-cg-slate-strong focus:outline-none focus:border-violet-500/50"
                   />
-                  <input
+                  <input aria-label="Last name"
                     value={newLead.last_name}
                     onChange={e => setNewLead({ ...newLead, last_name: e.target.value })}
                     placeholder="Last name"
                     className="px-3 py-2.5 bg-zinc-900/80 border border-cg-slate/20 rounded-lg text-sm text-white placeholder:text-cg-slate-strong focus:outline-none focus:border-violet-500/50"
                   />
-                  <input
+                  <input aria-label="Company"
                     value={newLead.company}
                     onChange={e => setNewLead({ ...newLead, company: e.target.value })}
                     placeholder="Company"
                     className="px-3 py-2.5 bg-zinc-900/80 border border-cg-slate/20 rounded-lg text-sm text-white placeholder:text-cg-slate-strong focus:outline-none focus:border-violet-500/50"
                   />
-                  <input
+                  <input aria-label="Title"
                     value={newLead.title}
                     onChange={e => setNewLead({ ...newLead, title: e.target.value })}
                     placeholder="Title"
                     className="px-3 py-2.5 bg-zinc-900/80 border border-cg-slate/20 rounded-lg text-sm text-white placeholder:text-cg-slate-strong focus:outline-none focus:border-violet-500/50"
                   />
-                  <select
+                  <select aria-label="Lead source"
                     value={newLead.source}
                     onChange={e => setNewLead({ ...newLead, source: e.target.value })}
                     className="col-span-2 px-3 py-2.5 bg-zinc-900/80 border border-cg-slate/20 rounded-lg text-sm text-cg-slate-tint focus:outline-none focus:border-violet-500/50 appearance-none cursor-pointer"

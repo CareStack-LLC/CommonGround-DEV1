@@ -36,7 +36,7 @@ export function WaterfallChart({ items, title = 'MRR Movement', tooltip }: Water
           return (
             <div key={i} className="flex-1 flex flex-col items-center group relative">
               {/* Value label */}
-              <div className="text-[10px] font-medium mb-1 text-center whitespace-nowrap">
+              <div className="text-xs font-medium mb-1 text-center whitespace-nowrap">
                 <span className={
                   isTotal ? 'text-cg-slate-tint' :
                   isPositive ? 'text-emerald-400' : 'text-red-400'
@@ -58,12 +58,12 @@ export function WaterfallChart({ items, title = 'MRR Movement', tooltip }: Water
               />
 
               {/* Label */}
-              <div className="text-[10px] text-muted-foreground mt-1.5 text-center leading-tight whitespace-nowrap">
+              <div className="text-xs text-muted-foreground mt-1.5 text-center leading-tight whitespace-nowrap">
                 {item.label}
               </div>
 
               {/* Tooltip */}
-              <div className="absolute -top-10 left-1/2 -translate-x-1/2 bg-foreground text-white text-[10px] px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-10 shadow-lg surface-dark">
+              <div className="absolute -top-10 left-1/2 -translate-x-1/2 bg-foreground text-white text-xs px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-10 shadow-sm surface-dark">
                 {item.label}: {formatCurrency(item.value)}
               </div>
             </div>

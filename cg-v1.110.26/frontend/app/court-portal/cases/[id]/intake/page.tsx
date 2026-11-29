@@ -77,16 +77,8 @@ export default function IntakeManagementPage() {
     }
   }, [professional, isLoading, router]);
 
-  useEffect(() => {
-    if (professional && caseId) {
-      loadData();
-    }
-  }, [professional, caseId]);
-
   const loadData = async () => {
     try {
-      setLoadingSessions(true);
-      setError(null);
 
       // Load sessions and case info in parallel
       const [sessionsResponse, caseResponse] = await Promise.all([
@@ -130,11 +122,18 @@ export default function IntakeManagementPage() {
       }
     } catch (err) {
       console.error("Failed to load data:", err);
-      setError("Failed to load intake sessions");
+      setError("We couldn't load intake sessions. Try again.");
     } finally {
       setLoadingSessions(false);
     }
   };
+
+  useEffect(() => {
+    if (professional && caseId) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- fetch-on-mount; the loader only sets state after its first await
+      loadData();
+    }
+  }, [professional, caseId]);
 
   const createSession = async () => {
     if (!selectedParent || selectedForms.length === 0) return;
@@ -160,14 +159,15 @@ export default function IntakeManagementPage() {
       const data = await response.json();
 
       if (!response.ok) {
-        setError(data.detail || "Failed to create intake session");
+        setError(data.detail || "We couldn't create intake session. Try again.");
         return;
       }
 
       setNewSessionLink(data.intake_link);
+      setLoadingSessions(true); setError(null);
       loadData();
     } catch (err) {
-      setError("Failed to create intake session");
+      setError("We couldn't create intake session. Try again.");
     } finally {
       setCreating(false);
     }
@@ -178,7 +178,7 @@ export default function IntakeManagementPage() {
       await navigator.clipboard.writeText(link);
       alert("Link copied to clipboard!");
     } catch {
-      alert("Failed to copy link");
+      alert("We couldn't copy link. Try again.");
     }
   };
 
@@ -211,7 +211,7 @@ export default function IntakeManagementPage() {
   if (isLoading || !professional) {
     return (
       <div className="flex items-center justify-center h-64">
-        <Loader2 className="h-8 w-8 animate-spin text-cg-slate" />
+        <Loader2 className="h-8 w-8 animate-spin text-cg-slate" aria-hidden="true" />
       </div>
     );
   }
@@ -223,7 +223,7 @@ export default function IntakeManagementPage() {
         <div className="flex items-center gap-4">
           <Button variant="ghost" size="sm" asChild>
             <Link href={`/court-portal/cases/${caseId}`}>
-              <ArrowLeft className="h-4 w-4 mr-2" />
+              <ArrowLeft className="h-4 w-4 mr-2" aria-hidden="true" />
               Back to Case
             </Link>
           </Button>
@@ -235,7 +235,7 @@ export default function IntakeManagementPage() {
         <Dialog open={showNewForm} onOpenChange={setShowNewForm}>
           <DialogTrigger asChild>
             <Button>
-              <Plus className="h-4 w-4 mr-2" />
+              <Plus className="h-4 w-4 mr-2" aria-hidden="true" />
               New Intake Request
             </Button>
           </DialogTrigger>
@@ -248,12 +248,13 @@ export default function IntakeManagementPage() {
             </DialogHeader>
             <div className="space-y-4 py-4">
               <div className="space-y-2">
-                <Label>Select Parent</Label>
+                <Label htmlFor="cp-intake-parent">Parent</Label>
                 <Select
+                  id="cp-intake-parent"
                   value={selectedParent}
                   onChange={(e) => setSelectedParent(e.target.value)}
                 >
-                  <SelectOption value="">Choose parent...</SelectOption>
+                  <SelectOption value="">Choose a parent</SelectOption>
                   {parents.map((parent) => (
                     <SelectOption key={parent.id} value={parent.id}>
                       {parent.name} ({parent.role})
@@ -282,8 +283,9 @@ export default function IntakeManagementPage() {
               </div>
 
               <div className="space-y-2">
-                <Label>Link Expires In</Label>
+                <Label htmlFor="cp-intake-expires">Link expires in</Label>
                 <Select
+                  id="cp-intake-expires"
                   value={String(expiresInDays)}
                   onChange={(e) => setExpiresInDays(Number(e.target.value))}
                 >
@@ -303,15 +305,15 @@ export default function IntakeManagementPage() {
               {newSessionLink ? (
                 <div className="space-y-3">
                   <Alert className="bg-cg-sage-subtle border-cg-sage-subtle">
-                    <CheckCircle className="h-4 w-4 text-cg-sage-dark" />
+                    <CheckCircle className="h-4 w-4 text-cg-sage-dark" aria-hidden="true" />
                     <AlertDescription className="text-foreground">
-                      Intake session created! Send this link to the parent:
+                      Intake session created. Send this link to the parent:
                     </AlertDescription>
                   </Alert>
                   <div className="flex gap-2">
-                    <Input value={newSessionLink} readOnly className="text-sm" />
-                    <Button aria-label="Copy" size="sm" onClick={() => copyLink(newSessionLink)}>
-                      <Copy className="h-4 w-4" />
+                    <Input aria-label="Intake link" value={newSessionLink} readOnly className="text-sm" />
+                    <Button aria-label="Copy intake link" size="sm" onClick={() => copyLink(newSessionLink)}>
+                      <Copy className="h-4 w-4" aria-hidden="true" />
                     </Button>
                   </div>
                   <Button
@@ -334,12 +336,12 @@ export default function IntakeManagementPage() {
                 >
                   {creating ? (
                     <>
-                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
                       Creating...
                     </>
                   ) : (
                     <>
-                      <Send className="mr-2 h-4 w-4" />
+                      <Send className="mr-2 h-4 w-4" aria-hidden="true" />
                       Create Intake Link
                     </>
                   )}
@@ -352,7 +354,7 @@ export default function IntakeManagementPage() {
 
       {/* Info Banner */}
       <Alert className="bg-cg-slate-subtle border-cg-slate-subtle">
-        <MessageSquare className="h-4 w-4 text-cg-slate" />
+        <MessageSquare className="h-4 w-4 text-cg-slate" aria-hidden="true" />
         <AlertDescription className="text-cg-slate-dark">
           <strong>How it works:</strong> Create an intake link, send it to the parent, and ARIA will conduct
           a conversational interview. No confusing forms - just natural conversation that gets organized into
@@ -363,18 +365,18 @@ export default function IntakeManagementPage() {
       {/* Sessions List */}
       {loadingSessions ? (
         <div className="flex justify-center py-12">
-          <Loader2 className="h-8 w-8 animate-spin text-cg-slate" />
+          <Loader2 className="h-8 w-8 animate-spin text-cg-slate" aria-hidden="true" />
         </div>
       ) : sessions.length === 0 ? (
         <Card>
           <CardContent className="py-12 text-center">
-            <MessageSquare className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
+            <MessageSquare className="h-12 w-12 mx-auto text-muted-foreground mb-4" aria-hidden="true" />
             <h3 className="text-lg font-medium">No Intake Sessions</h3>
             <p className="text-muted-foreground mb-4">
               Create an intake request to get started
             </p>
             <Button onClick={() => setShowNewForm(true)}>
-              <Plus className="h-4 w-4 mr-2" />
+              <Plus className="h-4 w-4 mr-2" aria-hidden="true" />
               New Intake Request
             </Button>
           </CardContent>
@@ -382,7 +384,7 @@ export default function IntakeManagementPage() {
       ) : (
         <div className="grid gap-4">
           {sessions.map((session) => (
-            <Card key={session.id} className="hover:shadow-md transition-shadow">
+            <Card key={session.id} className="hover:border-cg-slate transition-shadow">
               <CardContent className="p-4">
                 <div className="flex items-start justify-between">
                   <div className="space-y-1">
@@ -391,28 +393,28 @@ export default function IntakeManagementPage() {
                       <StatusBadge status={session.status} />
                       {session.parent_confirmed && (
                         <Badge variant="outline" className="bg-cg-sage-subtle text-cg-sage-dark border-cg-sage-subtle">
-                          <CheckCircle className="h-3 w-3 mr-1" />
+                          <CheckCircle className="h-3 w-3 mr-1" aria-hidden="true" />
                           Confirmed
                         </Badge>
                       )}
                       {session.clarification_requested && (
                         <Badge variant="outline" className="bg-cg-amber-subtle text-cg-amber-dark border-cg-amber-subtle">
-                          <AlertCircle className="h-3 w-3 mr-1" />
+                          <AlertCircle className="h-3 w-3 mr-1" aria-hidden="true" />
                           Clarification Needed
                         </Badge>
                       )}
                     </div>
                     <div className="flex items-center gap-4 text-sm text-muted-foreground">
                       <span className="flex items-center gap-1">
-                        <FileText className="h-4 w-4" />
+                        <FileText className="h-4 w-4" aria-hidden="true" />
                         {session.target_forms.join(", ")}
                       </span>
                       <span className="flex items-center gap-1">
-                        <MessageSquare className="h-4 w-4" />
+                        <MessageSquare className="h-4 w-4" aria-hidden="true" />
                         {session.message_count} messages
                       </span>
                       <span className="flex items-center gap-1">
-                        <Clock className="h-4 w-4" />
+                        <Clock className="h-4 w-4" aria-hidden="true" />
                         Expires {new Date(session.access_link_expires_at).toLocaleDateString()}
                       </span>
                     </div>
@@ -423,7 +425,7 @@ export default function IntakeManagementPage() {
                       size="sm"
                       onClick={() => viewSessionDetail(session.id)}
                     >
-                      <Eye className="h-4 w-4 mr-1" />
+                      <Eye className="h-4 w-4 mr-1" aria-hidden="true" />
                       View
                     </Button>
                   </div>
@@ -439,7 +441,7 @@ export default function IntakeManagementPage() {
         <DialogContent className="sm:max-w-2xl max-h-[80vh] overflow-y-auto">
           {loadingDetail ? (
             <div className="flex justify-center py-8">
-              <Loader2 className="h-8 w-8 animate-spin" />
+              <Loader2 className="h-8 w-8 animate-spin" aria-hidden="true" />
             </div>
           ) : selectedSession && (
             <>
@@ -455,7 +457,7 @@ export default function IntakeManagementPage() {
 
               <div className="space-y-4">
                 {/* Status Info */}
-                <div className="grid grid-cols-2 gap-4 text-sm">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
                   <div>
                     <Label className="text-muted-foreground">Parent Confirmed</Label>
                     <p>{selectedSession.parent_confirmed ? "Yes" : "No"}</p>
@@ -470,7 +472,7 @@ export default function IntakeManagementPage() {
                 {selectedSession.aria_summary && (
                   <div className="space-y-2">
                     <Label>ARIA Summary</Label>
-                    <div className="bg-gray-50 rounded-lg p-4 text-sm whitespace-pre-wrap max-h-64 overflow-y-auto">
+                    <div className="bg-muted/50 rounded-lg p-4 text-sm whitespace-pre-wrap max-h-64 overflow-y-auto">
                       {selectedSession.aria_summary}
                     </div>
                   </div>
@@ -480,7 +482,7 @@ export default function IntakeManagementPage() {
                 {selectedSession.extracted_data && Object.keys(selectedSession.extracted_data).length > 0 && (
                   <div className="space-y-2">
                     <Label>Extracted Form Data</Label>
-                    <div className="bg-gray-50 rounded-lg p-4 text-sm max-h-48 overflow-y-auto">
+                    <div className="bg-muted/50 rounded-lg p-4 text-sm max-h-48 overflow-y-auto">
                       <pre className="text-xs">
                         {JSON.stringify(selectedSession.extracted_data, null, 2)}
                       </pre>
@@ -492,7 +494,7 @@ export default function IntakeManagementPage() {
                 <div className="flex gap-2 pt-4 border-t">
                   <Button variant="outline" className="flex-1" asChild>
                     <Link href={`/court-portal/cases/${caseId}/intake/${selectedSession.id}/transcript`}>
-                      <MessageSquare className="h-4 w-4 mr-2" />
+                      <MessageSquare className="h-4 w-4 mr-2" aria-hidden="true" />
                       View Transcript
                     </Link>
                   </Button>
@@ -501,7 +503,7 @@ export default function IntakeManagementPage() {
                       variant="outline"
                       onClick={() => copyLink(selectedSession.intake_link!)}
                     >
-                      <Copy className="h-4 w-4 mr-2" />
+                      <Copy className="h-4 w-4 mr-2" aria-hidden="true" />
                       Copy Link
                     </Button>
                   )}
@@ -517,11 +519,11 @@ export default function IntakeManagementPage() {
 
 function StatusBadge({ status }: { status: string }) {
   const config: Record<string, { label: string; variant: "default" | "secondary" | "outline" | "destructive"; className: string }> = {
-    pending: { label: "Pending", variant: "secondary", className: "bg-gray-100 text-gray-700" },
+    pending: { label: "Pending", variant: "secondary", className: "bg-muted text-foreground" },
     in_progress: { label: "In Progress", variant: "default", className: "bg-cg-slate-subtle text-cg-slate-dark" },
     completed: { label: "Completed", variant: "default", className: "bg-cg-sage-subtle text-cg-sage-dark" },
     expired: { label: "Expired", variant: "destructive", className: "bg-cg-error-subtle text-cg-error-dark" },
-    cancelled: { label: "Cancelled", variant: "secondary", className: "bg-gray-100 text-gray-500" },
+    cancelled: { label: "Cancelled", variant: "secondary", className: "bg-muted text-muted-foreground" },
   };
 
   const cfg = config[status] || { label: status, variant: "secondary" as const, className: "" };

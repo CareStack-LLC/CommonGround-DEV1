@@ -12,6 +12,7 @@ import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer, Legend } from 'recha
 import { adminAPI, type AdminUser, type UserSearchResult } from '@/lib/admin-api';
 import { getAccessToken, setAuthTokens } from '@/lib/api';
 import { ExportCsvButton, UserHoverCard } from '@/components/superadmin';
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 
 const TIERS = [
   { value: '', label: 'All tiers' },
@@ -28,7 +29,7 @@ const TIER_COLORS: Record<string, string> = {
   web_starter: 'bg-zinc-700/50 text-cg-slate-muted',
   plus: 'bg-blue-500/15 text-blue-400 border border-cg-slate/20',
   complete: 'bg-cg-sage/15 text-cg-sage border border-cg-sage/20',
-  professional_starter: 'bg-teal-500/15 text-teal-400 border border-teal-500/20',
+  professional_starter: 'bg-cg-sage/15 text-teal-400 border border-border/20',
   solo: 'bg-emerald-500/15 text-emerald-400 border border-cg-sage/20',
   small_firm: 'bg-amber-500/15 text-amber-400 border border-cg-amber/20',
   mid_size: 'bg-rose-500/15 text-rose-400 border border-rose-500/20',
@@ -203,7 +204,7 @@ export default function UsersContent() {
       // Redirect to the target user's dashboard
       router.push('/dashboard');
     } catch (err) {
-      alert(err instanceof Error ? err.message : 'Failed to start impersonation');
+      alert(err instanceof Error ? err.message : 'We couldn’t start impersonation. Try again.');
     } finally {
       setImpersonating(null);
     }
@@ -234,7 +235,13 @@ export default function UsersContent() {
     return () => clearTimeout(timer);
   }, [fetchUsers]);
 
-  useEffect(() => { setPage(0); }, [query, tier, statusFilter, sortBy, sortOrder]);
+  // Reset paging when the filters change (adjusting state during render instead of an effect).
+  const listFilterKey = `${query}|${tier}|${statusFilter}|${sortBy}|${sortOrder}`;
+  const [prevListFilterKey, setPrevListFilterKey] = useState(listFilterKey);
+  if (listFilterKey !== prevListFilterKey) {
+    setPrevListFilterKey(listFilterKey);
+    setPage(0);
+  }
 
   const totalPages = data ? Math.ceil(data.total / PAGE_SIZE) : 0;
   const summary = data?.summary;
@@ -261,7 +268,7 @@ export default function UsersContent() {
     <div className="space-y-5">
       <div>
         <h1 className="text-xl font-bold text-white">User Management</h1>
-        <p className="text-sm text-muted-foreground mt-0.5">{data ? `${(data.total ?? 0).toLocaleString()} total users` : 'Loading...'}</p>
+        <p className="text-sm text-muted-foreground mt-0.5">{data ? `${(data.total ?? 0).toLocaleString()} total users` : 'Loading…'}</p>
       </div>
 
       {/* Summary Cards */}
@@ -279,7 +286,7 @@ export default function UsersContent() {
       {tierPieData.length > 0 && (
         <div className="bg-cg-slate-deep/60 border border-cg-slate/20 rounded-xl p-5">
           <div className="flex items-center gap-2 mb-4">
-            <PieChartIcon className="w-4 h-4 text-cg-sage" />
+            <PieChartIcon className="w-4 h-4 text-cg-sage" aria-hidden="true" />
             <h2 className="text-sm font-semibold text-cg-slate-tint">Subscription Tier Distribution</h2>
           </div>
           <ResponsiveContainer width="100%" height={220}>
@@ -304,7 +311,7 @@ export default function UsersContent() {
                 verticalAlign="middle"
                 align="right"
                 layout="vertical"
-                formatter={(value: any) => <span className="text-cg-slate-muted text-xs capitalize">{value}</span>}
+                formatter={(value: string) => <span className="text-cg-slate-muted text-xs capitalize">{value}</span>}
               />
             </PieChart>
           </ResponsiveContainer>
@@ -314,24 +321,24 @@ export default function UsersContent() {
       {/* Filters */}
       <div className="flex flex-col sm:flex-row gap-3">
         <div className="relative flex-1">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-          <input
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" aria-hidden="true" />
+          <input aria-label="Search by name or email"
             type="text"
-            placeholder="Search by name or email..."
+            placeholder="Search by name or email"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             className="w-full pl-10 pr-4 py-2.5 bg-zinc-900/80 border border-cg-slate/20 rounded-lg text-sm text-white placeholder:text-cg-slate-strong focus:outline-none focus:border-violet-500/50 focus:ring-1 focus:ring-violet-500/20 transition-colors"
           />
         </div>
         <div className="flex gap-2 flex-wrap">
-          <select
+          <select aria-label="Subscription tier"
             value={tier}
             onChange={(e) => setTier(e.target.value)}
             className="px-3 py-2.5 bg-zinc-900/80 border border-cg-slate/20 rounded-lg text-sm text-cg-slate-tint focus:outline-none focus:border-violet-500/50 appearance-none cursor-pointer"
           >
             {TIERS.map(t => <option key={t.value} value={t.value}>{t.label}</option>)}
           </select>
-          <select
+          <select aria-label="Filter by status"
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
             className="px-3 py-2.5 bg-zinc-900/80 border border-cg-slate/20 rounded-lg text-sm text-cg-slate-tint focus:outline-none focus:border-violet-500/50 appearance-none cursor-pointer"
@@ -361,7 +368,7 @@ export default function UsersContent() {
       {selected.size > 0 && (
         <div className="flex items-center justify-between gap-3 px-4 py-3 bg-cg-sage/10 border border-cg-sage/30 rounded-lg">
           <div className="flex items-center gap-3">
-            <CheckSquare className="w-4 h-4 text-cg-sage" />
+            <CheckSquare className="w-4 h-4 text-cg-sage" aria-hidden="true" />
             <span className="text-sm text-white font-medium">
               {selected.size} user{selected.size === 1 ? '' : 's'} selected
             </span>
@@ -377,21 +384,21 @@ export default function UsersContent() {
               onClick={() => setBulkAction('suspend')}
               className="px-3 py-1.5 text-xs font-medium rounded border border-red-500/30 bg-red-500/10 text-red-300 hover:bg-red-500/20 transition-colors"
             >
-              <UserX className="w-3 h-3 inline mr-1" />
+              <UserX className="w-3 h-3 inline mr-1" aria-hidden="true" />
               Suspend
             </button>
             <button
               onClick={() => setBulkAction('reactivate')}
               className="px-3 py-1.5 text-xs font-medium rounded border border-emerald-500/30 bg-emerald-500/10 text-emerald-300 hover:bg-emerald-500/20 transition-colors"
             >
-              <UserCheck className="w-3 h-3 inline mr-1" />
+              <UserCheck className="w-3 h-3 inline mr-1" aria-hidden="true" />
               Reactivate
             </button>
             <button
               onClick={() => setBulkAction('tier')}
               className="px-3 py-1.5 text-xs font-medium rounded border border-violet-500/30 bg-violet-500/10 text-violet-300 hover:bg-violet-500/20 transition-colors"
             >
-              <UserCog className="w-3 h-3 inline mr-1" />
+              <UserCog className="w-3 h-3 inline mr-1" aria-hidden="true" />
               Change Tier
             </button>
           </div>
@@ -411,24 +418,24 @@ export default function UsersContent() {
                     title="Select all on this page"
                   >
                     {(data?.users && data.users.length > 0 && data.users.every(u => selected.has(u.id)))
-                      ? <CheckSquare className="w-4 h-4 text-cg-sage" />
-                      : <Square className="w-4 h-4" />}
+                      ? <CheckSquare className="w-4 h-4 text-cg-sage" aria-hidden="true" />
+                      : <Square className="w-4 h-4" aria-hidden="true" />}
                   </button>
                 </th>
                 <th className="text-left px-4 py-3 text-xs font-medium text-muted-foreground uppercase tracking-wider">
                   <button onClick={() => toggleSort('first_name')} className="flex items-center gap-1 hover:text-cg-slate-tint transition-colors">
-                    User <ArrowUpDown className="w-3 h-3" />
+                    User <ArrowUpDown className="w-3 h-3" aria-hidden="true" />
                   </button>
                 </th>
                 <th className="text-left px-4 py-3 text-xs font-medium text-muted-foreground uppercase tracking-wider">Tier</th>
                 <th className="text-left px-4 py-3 text-xs font-medium text-muted-foreground uppercase tracking-wider hidden lg:table-cell">
                   <button onClick={() => toggleSort('created_at')} className="flex items-center gap-1 hover:text-cg-slate-tint transition-colors">
-                    Joined <ArrowUpDown className="w-3 h-3" />
+                    Joined <ArrowUpDown className="w-3 h-3" aria-hidden="true" />
                   </button>
                 </th>
                 <th className="text-left px-4 py-3 text-xs font-medium text-muted-foreground uppercase tracking-wider hidden md:table-cell">
                   <button onClick={() => toggleSort('last_active')} className="flex items-center gap-1 hover:text-cg-slate-tint transition-colors">
-                    Last Active <ArrowUpDown className="w-3 h-3" />
+                    Last Active <ArrowUpDown className="w-3 h-3" aria-hidden="true" />
                   </button>
                 </th>
                 <th className="text-left px-4 py-3 text-xs font-medium text-muted-foreground uppercase tracking-wider">Status</th>
@@ -459,12 +466,15 @@ export default function UsersContent() {
                       title={user.is_admin ? 'Cannot bulk-select admin users' : 'Select'}
                     >
                       {selected.has(user.id)
-                        ? <CheckSquare className="w-4 h-4 text-cg-sage" />
+                        ? <CheckSquare className="w-4 h-4 text-cg-sage" aria-hidden="true" />
                         : <Square className={`w-4 h-4 ${user.is_admin ? 'opacity-30' : ''}`} />}
                     </button>
                   </td>
                   <td
-                    className="px-4 py-3 cursor-pointer"
+                    className="px-4 py-3 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cg-sage"
+                    role="button"
+                    tabIndex={0}
+                    onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); (e.currentTarget as HTMLElement).click(); } }}
                     onClick={() => router.push(`/superadmin/users/${user.id}`)}
                   >
                     <div className="flex items-center gap-3">
@@ -474,7 +484,7 @@ export default function UsersContent() {
                       <div className="min-w-0">
                         <div className="text-white font-medium truncate flex items-center gap-1.5">
                           {user.first_name} {user.last_name}
-                          {user.is_admin && <Shield className="w-3 h-3 text-cg-sage" />}
+                          {user.is_admin && <Shield className="w-3 h-3 text-cg-sage" aria-hidden="true" />}
                         </div>
                         <UserHoverCard userId={user.id}>
                           <span className="text-xs text-muted-foreground truncate">{user.email}</span>
@@ -483,30 +493,42 @@ export default function UsersContent() {
                     </div>
                   </td>
                   <td
-                    className="px-4 py-3 cursor-pointer"
+                    className="px-4 py-3 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cg-sage"
+                    role="button"
+                    tabIndex={0}
+                    onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); (e.currentTarget as HTMLElement).click(); } }}
                     onClick={() => router.push(`/superadmin/users/${user.id}`)}
                   >
-                    <span className={`inline-flex px-2 py-0.5 rounded-full text-[11px] font-medium capitalize ${TIER_COLORS[user.subscription_tier || ''] || 'bg-zinc-800 text-muted-foreground'}`}>
+                    <span className={`inline-flex px-2 py-0.5 rounded-full text-xs font-medium capitalize ${TIER_COLORS[user.subscription_tier || ''] || 'bg-zinc-800 text-muted-foreground'}`}>
                       {(user.subscription_tier || 'free').replace('_', ' ')}
                     </span>
                   </td>
                   <td
-                    className="px-4 py-3 hidden lg:table-cell text-muted-foreground text-xs cursor-pointer"
+                    className="px-4 py-3 hidden lg:table-cell text-muted-foreground text-xs cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cg-sage"
+                    role="button"
+                    tabIndex={0}
+                    onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); (e.currentTarget as HTMLElement).click(); } }}
                     onClick={() => router.push(`/superadmin/users/${user.id}`)}
                   >
                     {user.created_at ? new Date(user.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: '2-digit' }) : '\u2014'}
                   </td>
                   <td
-                    className="px-4 py-3 hidden md:table-cell text-muted-foreground text-xs cursor-pointer"
+                    className="px-4 py-3 hidden md:table-cell text-muted-foreground text-xs cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cg-sage"
+                    role="button"
+                    tabIndex={0}
+                    onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); (e.currentTarget as HTMLElement).click(); } }}
                     onClick={() => router.push(`/superadmin/users/${user.id}`)}
                   >
                     {timeAgo(user.last_active)}
                   </td>
                   <td
-                    className="px-4 py-3 cursor-pointer"
+                    className="px-4 py-3 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cg-sage"
+                    role="button"
+                    tabIndex={0}
+                    onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); (e.currentTarget as HTMLElement).click(); } }}
                     onClick={() => router.push(`/superadmin/users/${user.id}`)}
                   >
-                    <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium ${
+                    <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium ${
                       user.is_active ? 'bg-emerald-500/15 text-emerald-400' : 'bg-red-500/15 text-red-400'
                     }`}>
                       <span className={`w-1.5 h-1.5 rounded-full ${user.is_active ? 'bg-emerald-400' : 'bg-red-400'}`} />
@@ -523,8 +545,8 @@ export default function UsersContent() {
                           className="p-1.5 rounded text-cg-slate-muted hover:bg-cg-sage/20 hover:text-cg-sage transition-colors disabled:opacity-50"
                         >
                           {impersonating === user.id
-                            ? <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                            : <UserCog className="w-3.5 h-3.5" />}
+                            ? <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+                            : <UserCog className="w-3.5 h-3.5" aria-hidden="true" />}
                         </button>
                       )}
                       <button aria-label="Open user details"
@@ -532,7 +554,7 @@ export default function UsersContent() {
                         title="Open detail"
                         className="p-1.5 rounded text-cg-slate-strong hover:bg-cg-slate/30 hover:text-cg-slate-tint transition-colors"
                       >
-                        <Eye className="w-3.5 h-3.5" />
+                        <Eye className="w-3.5 h-3.5" aria-hidden="true" />
                       </button>
                     </div>
                   </td>
@@ -550,11 +572,11 @@ export default function UsersContent() {
             </span>
             <div className="flex items-center gap-1">
               <button aria-label="Previous" disabled={page === 0} onClick={() => setPage(page - 1)} className="p-1.5 rounded-lg hover:bg-cg-slate/20 disabled:opacity-30 disabled:cursor-not-allowed transition-colors">
-                <ChevronLeft className="w-4 h-4" />
+                <ChevronLeft className="w-4 h-4" aria-hidden="true" />
               </button>
               <span className="text-xs text-cg-slate-muted px-2">{page + 1} / {totalPages}</span>
               <button aria-label="Next" disabled={page >= totalPages - 1} onClick={() => setPage(page + 1)} className="p-1.5 rounded-lg hover:bg-cg-slate/20 disabled:opacity-30 disabled:cursor-not-allowed transition-colors">
-                <ChevronRight className="w-4 h-4" />
+                <ChevronRight className="w-4 h-4" aria-hidden="true" />
               </button>
             </div>
           </div>
@@ -563,31 +585,21 @@ export default function UsersContent() {
 
       {/* Bulk action confirmation modal */}
       {bulkAction && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4"
-          onClick={closeBulkModal}
-        >
-          <div
-            className="bg-cg-ink border border-cg-slate/30 rounded-xl p-6 w-full max-w-md shadow-2xl surface-dark"
-            onClick={(e) => e.stopPropagation()}
-          >
+        <Dialog open onOpenChange={(open) => { if (!open) closeBulkModal(); }}>
+<DialogContent className="bg-cg-ink border border-cg-slate/30 rounded-xl p-6 w-full max-w-md shadow-sm surface-dark">
             <div className="flex items-start justify-between mb-4">
-              <h3 className="text-base font-semibold text-white">
+              <DialogTitle className="text-base font-semibold text-white">
                 {bulkAction === 'suspend' && `Suspend ${selected.size} user${selected.size === 1 ? '' : 's'}`}
                 {bulkAction === 'reactivate' && `Reactivate ${selected.size} user${selected.size === 1 ? '' : 's'}`}
                 {bulkAction === 'tier' && `Change tier for ${selected.size} user${selected.size === 1 ? '' : 's'}`}
-              </h3>
-              <button aria-label="Close"
-                onClick={closeBulkModal}
-                className="p-1 rounded text-cg-slate-muted hover:bg-cg-slate/30 hover:text-white transition-colors"
-              >
-                <X className="w-4 h-4" />
-              </button>
+              </DialogTitle>
+<DialogDescription className="sr-only">Confirm the bulk action for the selected users.</DialogDescription>
+              
             </div>
 
             {bulkAction === 'suspend' && (
               <div className="flex items-start gap-2 px-3 py-2 mb-4 bg-red-500/10 border border-red-500/30 rounded text-xs text-red-300">
-                <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+                <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
                 <span>
                   Suspended users cannot log in. All existing sessions remain valid until expiry.
                 </span>
@@ -614,7 +626,7 @@ export default function UsersContent() {
                 Reason <span className="text-red-400">*</span>
                 <span className="ml-1 text-muted-foreground font-normal">(min 3 chars, recorded in audit log)</span>
               </label>
-              <textarea
+              <textarea aria-label="Why are you making this change?"
                 value={bulkReason}
                 onChange={(e) => setBulkReason(e.target.value)}
                 placeholder="Why are you making this change?"
@@ -633,12 +645,12 @@ export default function UsersContent() {
                   {bulkResult.succeeded} succeeded, {bulkResult.failed} failed.
                 </div>
                 {bulkResult.failures.slice(0, 3).map((f, i) => (
-                  <div key={i} className="text-[11px] opacity-80">
+                  <div key={i} className="text-xs opacity-80">
                     {f.user_id.slice(0, 8)}…: {f.error}
                   </div>
                 ))}
                 {bulkResult.failures.length > 3 && (
-                  <div className="text-[11px] opacity-60">
+                  <div className="text-xs opacity-60">
                     …and {bulkResult.failures.length - 3} more.
                   </div>
                 )}
@@ -658,12 +670,12 @@ export default function UsersContent() {
                 disabled={bulkRunning || bulkReason.trim().length < 3}
                 className="px-4 py-2 rounded bg-cg-sage hover:bg-cg-sage-light text-white text-sm font-medium transition-colors disabled:opacity-50 inline-flex items-center gap-2"
               >
-                {bulkRunning && <Loader2 className="w-4 h-4 animate-spin" />}
+                {bulkRunning && <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />}
                 Confirm
               </button>
             </div>
-          </div>
-        </div>
+          </DialogContent>
+</Dialog>
       )}
     </div>
   );
@@ -677,7 +689,7 @@ function SummaryCard({ icon: Icon, label, value, color }: {
     red: 'from-red-600/20 to-red-600/5 border-red-500/20',
     violet: 'from-cg-sage/20 to-cg-sage/5 border-cg-sage/20',
     blue: 'from-cg-slate/20 to-cg-slate/5 border-cg-slate/20',
-    teal: 'from-teal-600/20 to-teal-600/5 border-teal-500/20',
+    teal: 'from-teal-600/20 to-teal-600/5 border-border/20',
   };
   const iconColorMap: Record<string, string> = {
     emerald: 'text-emerald-400', red: 'text-red-400',
@@ -687,7 +699,7 @@ function SummaryCard({ icon: Icon, label, value, color }: {
     <div className={`bg-gradient-to-b ${colorMap[color]} border rounded-xl p-4`}>
       <Icon className={`w-4 h-4 ${iconColorMap[color]} mb-1.5`} />
       <div className="text-xl font-bold text-white tracking-tight">{value}</div>
-      <span className="text-[11px] text-muted-foreground">{label}</span>
+      <span className="text-xs text-muted-foreground">{label}</span>
     </div>
   );
 }

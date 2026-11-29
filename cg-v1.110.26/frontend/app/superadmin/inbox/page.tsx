@@ -50,7 +50,7 @@ const CATEGORY_CONFIG: Record<string, { color: string; icon: any; label: string 
   feedback: { color: 'bg-emerald-500/15 text-emerald-400 border-emerald-500/20', icon: MessageSquare, label: 'Feedback' },
   sales: { color: 'bg-cg-sage/15 text-cg-sage border-cg-sage/20', icon: TrendingUp, label: 'Sales' },
   legal: { color: 'bg-red-500/15 text-red-400 border-red-500/20', icon: Shield, label: 'Legal' },
-  partnership: { color: 'bg-teal-500/15 text-teal-400 border-teal-500/20', icon: Users, label: 'Partnership' },
+  partnership: { color: 'bg-cg-sage/15 text-teal-400 border-border/20', icon: Users, label: 'Partnership' },
   onboarding: { color: 'bg-cyan-500/15 text-cyan-400 border-cyan-500/20', icon: Zap, label: 'Onboarding' },
   notification: { color: 'bg-indigo-500/15 text-indigo-400 border-indigo-500/20', icon: Mail, label: 'Notification' },
   personal: { color: 'bg-pink-500/15 text-pink-400 border-pink-500/20', icon: Star, label: 'Personal' },
@@ -155,10 +155,10 @@ function KPICard({ label, value, icon: Icon, trend, color = 'text-white' }: {
       </div>
       <div>
         <div className={`text-lg font-bold ${color}`}>{value}</div>
-        <div className="text-[11px] text-muted-foreground">{label}</div>
+        <div className="text-xs text-muted-foreground">{label}</div>
       </div>
       {trend && (
-        <div className={`ml-auto text-[10px] font-medium px-1.5 py-0.5 rounded ${
+        <div className={`ml-auto text-xs font-medium px-1.5 py-0.5 rounded ${
           trend.startsWith('+') ? 'bg-emerald-500/10 text-emerald-400' : 'bg-red-500/10 text-red-400'
         }`}>
           {trend}
@@ -300,12 +300,12 @@ function ThreadMessage({ email, isLatest }: { email: MonitoredEmail; isLatest: b
               {email.from_name || email.from_email.split('@')[0]}
             </span>
             {isOutbound && (
-              <span className="text-[10px] px-1.5 py-0.5 rounded bg-cg-sage/10 text-cg-sage font-medium">Sent</span>
+              <span className="text-xs px-1.5 py-0.5 rounded bg-cg-sage/10 text-cg-sage font-medium">Sent</span>
             )}
             {bodyIsHtml && (
-              <span className="text-[10px] px-1.5 py-0.5 rounded bg-blue-500/10 text-blue-400 font-medium">HTML</span>
+              <span className="text-xs px-1.5 py-0.5 rounded bg-blue-500/10 text-blue-400 font-medium">HTML</span>
             )}
-            <span className="text-[10px] text-cg-slate-strong ml-auto">{formatFullDate(email.received_at)}</span>
+            <span className="text-xs text-cg-slate-strong ml-auto">{formatFullDate(email.received_at)}</span>
           </div>
           {!expanded && (
             <p className="text-xs text-muted-foreground truncate mt-0.5">
@@ -317,7 +317,7 @@ function ThreadMessage({ email, isLatest }: { email: MonitoredEmail; isLatest: b
           )}
         </div>
 
-        {expanded ? <ChevronDown className="w-4 h-4 text-cg-slate-strong" /> : <ChevronRight className="w-4 h-4 text-cg-slate-strong" />}
+        {expanded ? <ChevronDown className="w-4 h-4 text-cg-slate-strong" aria-hidden="true" /> : <ChevronRight className="w-4 h-4 text-cg-slate-strong" aria-hidden="true" />}
       </button>
 
       {/* Message Body */}
@@ -346,8 +346,8 @@ function ThreadMessage({ email, isLatest }: { email: MonitoredEmail; isLatest: b
           {email.ai_summary && (
             <div className="mt-3 ml-11 bg-violet-500/5 border border-violet-500/15 rounded-lg px-3 py-2">
               <div className="flex items-center gap-1.5 mb-1">
-                <Sparkles className="w-3 h-3 text-violet-400" />
-                <span className="text-[10px] font-semibold text-violet-300">AI Summary</span>
+                <Sparkles className="w-3 h-3 text-violet-400" aria-hidden="true" />
+                <span className="text-xs font-semibold text-violet-300">AI Summary</span>
               </div>
               <p className="text-xs text-cg-slate-tint">{email.ai_summary}</p>
             </div>
@@ -430,6 +430,12 @@ export default function InboxPage() {
   const gmailConnected = !!inboxStatus?.connected;
   const clientConfigured = inboxStatus?.client_configured !== false; // default true if absent
 
+  const showSuccessMsg = (msg: string) => {
+    setSuccess(msg);
+    if (successTimeout.current) clearTimeout(successTimeout.current);
+    successTimeout.current = setTimeout(() => setSuccess(null), 4000);
+  };
+
   // Handle OAuth callback
   useEffect(() => {
     const code = searchParams.get('oauth_code');
@@ -447,25 +453,17 @@ export default function InboxPage() {
           showSuccessMsg('Google account connected!');
           window.history.replaceState({}, '', '/superadmin/inbox');
         } catch (err: unknown) {
-          setError(err instanceof Error ? err.message : 'Failed to connect');
+          setError(err instanceof Error ? err.message : 'We couldn’t connect. Try again.');
           window.history.replaceState({}, '', '/superadmin/inbox');
         }
       })();
     }
   }, [searchParams]);
 
-  const showSuccessMsg = (msg: string) => {
-    setSuccess(msg);
-    if (successTimeout.current) clearTimeout(successTimeout.current);
-    successTimeout.current = setTimeout(() => setSuccess(null), 4000);
-  };
-
   // ── Data Fetching ──────────────────────────────────────────────────────
 
   const fetchEmails = useCallback(async () => {
     try {
-      setLoading(true);
-      setError(null);
       const [emailResult, statsResult] = await Promise.all([
         adminAPI.getEmails({
           category: categoryFilter || undefined,
@@ -478,7 +476,7 @@ export default function InboxPage() {
       setTotal(emailResult.total);
       setStats(statsResult);
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Failed to load emails');
+      setError(err instanceof Error ? err.message : 'We couldn’t load emails. Try again.');
     } finally {
       setLoading(false);
     }
@@ -488,9 +486,11 @@ export default function InboxPage() {
     // Only hit /admin/emails once Gmail is actually connected. Prevents
     // the polling loop from spamming when OAuth isn't done yet.
     if (statusLoaded && gmailConnected) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- fetch once Gmail is connected; the loader sets state after its first await
       fetchEmails();
     } else if (statusLoaded && !gmailConnected) {
       // Flush the loading spinner so the banner can render.
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- reacts to the Gmail status fetched above
       setLoading(false);
     }
   }, [fetchEmails, statusLoaded, gmailConnected]);
@@ -536,7 +536,7 @@ export default function InboxPage() {
       setError(null);
       await adminAPI.syncInbox();
       showSuccessMsg('Inbox synced successfully');
-      await fetchEmails();
+      await (() => { setLoading(true); setError(null); return fetchEmails(); })();
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Sync failed');
     } finally {
@@ -561,7 +561,7 @@ export default function InboxPage() {
         showSuccessMsg(
           `Re-routed ${result.updated} of ${result.checked} emails to their correct alias tab`,
         );
-        await fetchEmails();
+        await (() => { setLoading(true); setError(null); return fetchEmails(); })();
       }
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Backfill failed');
@@ -583,7 +583,7 @@ export default function InboxPage() {
       setCustomReply('');
       setShowReplyComposer(false);
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Failed to load email');
+      setError(err instanceof Error ? err.message : 'We couldn’t load email. Try again.');
     }
   };
 
@@ -598,7 +598,7 @@ export default function InboxPage() {
       setShowReplyComposer(true);
       showSuccessMsg(`AI reply generated (${result.thread_length} messages, via ${result.provider})`);
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Failed to generate reply');
+      setError(err instanceof Error ? err.message : 'We couldn’t generate reply. Try again.');
     } finally {
       setGeneratingReply(false);
     }
@@ -612,9 +612,9 @@ export default function InboxPage() {
       showSuccessMsg('Reply sent');
       setCustomReply('');
       setShowReplyComposer(false);
-      await fetchEmails();
+      await (() => { setLoading(true); setError(null); return fetchEmails(); })();
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Failed to send');
+      setError(err instanceof Error ? err.message : 'We couldn’t send. Try again.');
     } finally {
       setSendingReply(false);
     }
@@ -625,9 +625,9 @@ export default function InboxPage() {
     try {
       await adminAPI.approveDraft(selectedThread.latestEmail.id);
       showSuccessMsg('Draft approved & sent');
-      await fetchEmails();
+      await (() => { setLoading(true); setError(null); return fetchEmails(); })();
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Failed to approve');
+      setError(err instanceof Error ? err.message : 'We couldn’t approve. Try again.');
     }
   };
 
@@ -636,9 +636,9 @@ export default function InboxPage() {
     try {
       await adminAPI.rejectDraft(selectedThread.latestEmail.id);
       showSuccessMsg('Draft rejected');
-      await fetchEmails();
+      await (() => { setLoading(true); setError(null); return fetchEmails(); })();
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Failed to reject');
+      setError(err instanceof Error ? err.message : 'We couldn’t reject. Try again.');
     }
   };
 
@@ -689,7 +689,7 @@ export default function InboxPage() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-xl font-bold text-white flex items-center gap-2">
-            <Mail className="w-5 h-5 text-cg-sage" /> Command Inbox
+            <Mail className="w-5 h-5 text-cg-sage" aria-hidden="true" /> Command Inbox
           </h1>
           <p className="text-sm text-muted-foreground mt-0.5">
             {total} emails · {allThreads.length} threads ·{' '}
@@ -701,18 +701,18 @@ export default function InboxPage() {
             <Brain className={`w-3.5 h-3.5 ${analyzing ? 'animate-pulse' : ''}`} /> {analyzing ? 'Analyzing...' : 'AI Summary'}
           </button>
           <button onClick={connectGoogleOAuth} disabled={connectingOAuth || !clientConfigured} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-cg-slate/20 hover:bg-cg-slate/30 text-cg-slate-muted text-xs font-medium transition-colors disabled:opacity-50">
-            <Link className="w-3.5 h-3.5" /> Connect
+            <Link className="w-3.5 h-3.5" aria-hidden="true" /> Connect
           </button>
-          <button onClick={syncInbox} disabled={syncing || !gmailConnected} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-cg-sage hover:bg-cg-sage-light text-white text-xs font-medium transition-colors disabled:opacity-50">
-            <RefreshCw className={`w-3.5 h-3.5 ${syncing ? 'animate-spin' : ''}`} /> {syncing ? 'Syncing...' : 'Sync Now'}
+          <button type="button" onClick={syncInbox} disabled={syncing || !gmailConnected} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-cg-sage hover:bg-cg-sage-light text-white text-xs font-medium transition-colors disabled:opacity-50">
+            <RefreshCw className={`w-3.5 h-3.5 ${syncing ? 'animate-spin' : ''}`} aria-hidden="true" /> {syncing ? 'Syncing...' : 'Sync Now'}
           </button>
-          <button
+          <button type="button"
             onClick={backfillAliases}
             disabled={backfilling || !gmailConnected}
             title="Re-tag previously-synced emails with their real recipient alias (info@, partnerships@, etc.). Safe to run anytime."
             className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-cg-slate/15 hover:bg-cg-slate/25 text-cg-slate-muted text-xs font-medium transition-colors disabled:opacity-50"
           >
-            <RefreshCw className={`w-3.5 h-3.5 ${backfilling ? 'animate-spin' : ''}`} /> {backfilling ? 'Re-tagging...' : 'Fix alias tabs'}
+            <RefreshCw className={`w-3.5 h-3.5 ${backfilling ? 'animate-spin' : ''}`} aria-hidden="true" /> {backfilling ? 'Re-tagging...' : 'Fix alias tabs'}
           </button>
         </div>
       </div>
@@ -721,7 +721,7 @@ export default function InboxPage() {
       {statusLoaded && !gmailConnected && (
         !clientConfigured ? (
           <div className="flex items-start gap-3 px-4 py-3 rounded-lg border border-red-500/30 bg-red-500/10 text-red-100 text-sm">
-            <AlertTriangle className="w-4 h-4 mt-0.5 shrink-0 text-red-400" />
+            <AlertTriangle className="w-4 h-4 mt-0.5 shrink-0 text-red-400" aria-hidden="true" />
             <div className="flex-1">
               <p className="font-semibold">Gmail OAuth client isn&apos;t set up.</p>
               <p className="text-xs text-red-200/80 mt-1">
@@ -732,7 +732,7 @@ export default function InboxPage() {
           </div>
         ) : (
           <div className="flex items-start gap-3 px-4 py-3 rounded-lg border border-amber-500/30 bg-amber-500/10 text-amber-100 text-sm">
-            <AlertTriangle className="w-4 h-4 mt-0.5 shrink-0 text-amber-400" />
+            <AlertTriangle className="w-4 h-4 mt-0.5 shrink-0 text-amber-400" aria-hidden="true" />
             <div className="flex-1">
               <p className="font-semibold">Gmail isn&apos;t connected yet.</p>
               <p className="text-xs text-amber-200/80 mt-1">
@@ -762,7 +762,7 @@ export default function InboxPage() {
               : 'bg-cg-slate-deep/40 border-cg-slate/15 text-cg-slate-muted hover:border-cg-slate/30'
           }`}
         >
-          <Inbox className="w-3.5 h-3.5" /> All ({total})
+          <Inbox className="w-3.5 h-3.5" aria-hidden="true" /> All ({total})
         </button>
         {INBOX_ALIASES.map(({ alias, full, icon, label }) => {
           const count = emails.filter(e => e.to_email === full).length;
@@ -779,7 +779,7 @@ export default function InboxPage() {
                     : 'bg-cg-slate-deep/20 border-cg-slate/10 text-cg-slate-strong'
               }`}
             >
-              <span>{icon}</span> {label} {count > 0 && <span className="bg-cg-slate/30 px-1.5 py-0.5 rounded-full text-[10px]">{count}</span>}
+              <span>{icon}</span> {label} {count > 0 && <span className="bg-cg-slate/30 px-1.5 py-0.5 rounded-full text-xs">{count}</span>}
             </button>
           );
         })}
@@ -788,14 +788,14 @@ export default function InboxPage() {
       {/* ── Alerts ──────────────────────────────────────────────────────── */}
       {error && (
         <div role="alert" className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 flex items-center gap-3">
-          <AlertTriangle className="w-4 h-4 text-red-400 flex-shrink-0" />
+          <AlertTriangle className="w-4 h-4 text-red-400 flex-shrink-0" aria-hidden="true" />
           <p className="text-sm text-red-300 flex-1">{error}</p>
-          <button aria-label="Dismiss" onClick={() => setError(null)} className="text-red-400 hover:text-red-300"><X className="w-4 h-4" /></button>
+          <button aria-label="Dismiss" onClick={() => setError(null)} className="text-red-400 hover:text-red-300"><X className="w-4 h-4" aria-hidden="true" /></button>
         </div>
       )}
       {success && (
         <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-2.5 flex items-center gap-2">
-          <Check className="w-4 h-4 text-emerald-400" />
+          <Check className="w-4 h-4 text-emerald-400" aria-hidden="true" />
           <p className="text-sm text-emerald-300">{success}</p>
         </div>
       )}
@@ -805,11 +805,11 @@ export default function InboxPage() {
         <div className="bg-violet-500/5 border border-violet-500/20 rounded-xl p-5 space-y-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <Brain className="w-5 h-5 text-violet-400" />
+              <Brain className="w-5 h-5 text-violet-400" aria-hidden="true" />
               <h2 className="text-sm font-semibold text-violet-300">AI Inbox Intelligence</h2>
-              <span className="text-[10px] text-muted-foreground">{analysis.email_count} emails · via {analysis.provider}</span>
+              <span className="text-xs text-muted-foreground">{analysis.email_count} emails · via {analysis.provider}</span>
             </div>
-            <button aria-label="Close" onClick={() => setShowAnalysis(false)} className="text-muted-foreground hover:text-white"><X className="w-4 h-4" /></button>
+            <button aria-label="Close" onClick={() => setShowAnalysis(false)} className="text-muted-foreground hover:text-white"><X className="w-4 h-4" aria-hidden="true" /></button>
           </div>
           {analysis.analysis.summary && (
             <p className="text-sm text-cg-slate-tint leading-relaxed">{analysis.analysis.summary}</p>
@@ -820,7 +820,7 @@ export default function InboxPage() {
               <div className="space-y-1.5">
                 {analysis.analysis.action_items.map((item: any, i: number) => (
                   <div key={i} className="flex items-start gap-2 text-sm">
-                    <span className={`inline-flex px-1.5 py-0.5 rounded text-[10px] font-medium mt-0.5 ${
+                    <span className={`inline-flex px-1.5 py-0.5 rounded text-xs font-medium mt-0.5 ${
                       item.priority === 'high' ? 'bg-red-500/15 text-red-400' :
                       item.priority === 'medium' ? 'bg-amber-500/15 text-amber-400' :
                       'bg-zinc-700/50 text-cg-slate-muted'
@@ -837,7 +837,7 @@ export default function InboxPage() {
               <ul className="space-y-1">
                 {analysis.analysis.recommendations.map((r: string, i: number) => (
                   <li key={i} className="text-sm text-cg-slate-tint flex items-start gap-2">
-                    <Sparkles className="w-3.5 h-3.5 text-violet-400 mt-0.5 flex-shrink-0" /> {r}
+                    <Sparkles className="w-3.5 h-3.5 text-violet-400 mt-0.5 flex-shrink-0" aria-hidden="true" /> {r}
                   </li>
                 ))}
               </ul>
@@ -857,8 +857,8 @@ export default function InboxPage() {
               !categoryFilter ? 'bg-cg-slate/20 text-white' : 'text-cg-slate-muted hover:bg-cg-slate/10'
             }`}
           >
-            <Inbox className="w-3.5 h-3.5" /> All Mail
-            <span className="ml-auto text-[10px] bg-cg-slate/30 px-1.5 py-0.5 rounded-full">{total}</span>
+            <Inbox className="w-3.5 h-3.5" aria-hidden="true" /> All Mail
+            <span className="ml-auto text-xs bg-cg-slate/30 px-1.5 py-0.5 rounded-full">{total}</span>
           </button>
           {urgentCount > 0 && (
             <button
@@ -867,8 +867,8 @@ export default function InboxPage() {
                 urgentOnly ? 'bg-red-500/15 text-red-400' : 'text-red-400/70 hover:bg-red-500/10'
               }`}
             >
-              <Flame className="w-3.5 h-3.5" /> Urgent
-              <span className="ml-auto text-[10px] bg-red-500/20 px-1.5 py-0.5 rounded-full">{urgentCount}</span>
+              <Flame className="w-3.5 h-3.5" aria-hidden="true" /> Urgent
+              <span className="ml-auto text-xs bg-red-500/20 px-1.5 py-0.5 rounded-full">{urgentCount}</span>
             </button>
           )}
           <div className="h-px bg-cg-slate/15 my-2" />
@@ -885,8 +885,8 @@ export default function InboxPage() {
                     categoryFilter === cat ? `${cfg.color}` : 'text-cg-slate-muted hover:bg-cg-slate/10'
                   }`}
                 >
-                  <Icon className="w-3.5 h-3.5" /> {cfg.label}
-                  <span className="ml-auto text-[10px] opacity-60">{count}</span>
+                  <Icon className="w-3.5 h-3.5" aria-hidden="true" /> {cfg.label}
+                  <span className="ml-auto text-xs opacity-60">{count}</span>
                 </button>
               );
             })}
@@ -897,12 +897,12 @@ export default function InboxPage() {
           {/* Search */}
           <div className="px-3 py-2.5 border-b border-cg-slate/15">
             <div className="relative">
-              <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-cg-slate-strong" />
-              <input
+              <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-cg-slate-strong" aria-hidden="true" />
+              <input aria-label="Search threads"
                 type="text"
                 value={searchQuery}
                 onChange={e => setSearchQuery(e.target.value)}
-                placeholder="Search threads..."
+                placeholder="Search threads"
                 className="w-full pl-8 pr-3 py-1.5 bg-cg-slate-deep border border-cg-slate/15 rounded-lg text-xs text-white placeholder:text-cg-slate-strong focus:outline-none focus:border-cg-sage/30 surface-dark"
               />
             </div>
@@ -916,7 +916,7 @@ export default function InboxPage() {
               </div>
             ) : filteredThreads.length === 0 ? (
               <div className="flex flex-col items-center justify-center py-20 px-4">
-                <Inbox className="w-10 h-10 text-[#3A5A6A] mb-3" />
+                <Inbox className="w-10 h-10 text-[#3A5A6A] mb-3" aria-hidden="true" />
                 <p className="text-sm text-muted-foreground">No threads found</p>
               </div>
             ) : filteredThreads.map(thread => {
@@ -942,20 +942,20 @@ export default function InboxPage() {
                           {thread.latestEmail.from_name || thread.latestEmail.from_email.split('@')[0]}
                         </span>
                         {thread.emails.length > 1 && (
-                          <span className="text-[10px] text-muted-foreground bg-cg-slate/20 px-1.5 py-0.5 rounded-full flex-shrink-0">
+                          <span className="text-xs text-muted-foreground bg-cg-slate/20 px-1.5 py-0.5 rounded-full flex-shrink-0">
                             {thread.emails.length}
                           </span>
                         )}
-                        <span className="text-[10px] text-cg-slate-strong ml-auto flex-shrink-0">{formatEmailTime(thread.latestEmail.received_at)}</span>
+                        <span className="text-xs text-cg-slate-strong ml-auto flex-shrink-0">{formatEmailTime(thread.latestEmail.received_at)}</span>
                       </div>
                       <div className="text-xs text-cg-slate-muted truncate">{thread.subject}</div>
                       <div className="flex items-center gap-1.5 mt-1">
-                        {thread.hasUrgent && <Flame className="w-3 h-3 text-red-400" />}
+                        {thread.hasUrgent && <Flame className="w-3 h-3 text-red-400" aria-hidden="true" />}
                         {thread.hasPendingDraft && (
-                          <span className="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-400 font-medium">Draft</span>
+                          <span className="text-xs px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-400 font-medium">Draft</span>
                         )}
-                        <span className={`text-[10px] px-1.5 py-0.5 rounded font-medium ${cfg.color}`}>{cfg.label}</span>
-                        <span className="text-[10px] text-cg-slate-strong truncate">→ {thread.to_email.split('@')[0]}@</span>
+                        <span className={`text-xs px-1.5 py-0.5 rounded font-medium ${cfg.color}`}>{cfg.label}</span>
+                        <span className="text-xs text-cg-slate-strong truncate">→ {thread.to_email.split('@')[0]}@</span>
                       </div>
                     </div>
                   </div>
@@ -973,24 +973,24 @@ export default function InboxPage() {
               <div className="px-5 py-4 border-b border-cg-slate/15">
                 <div className="flex items-center gap-2 mb-2 flex-wrap">
                   {selectedThread.hasUrgent && (
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-red-500/15 text-red-400">
-                      <Flame className="w-3 h-3" /> Urgent
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-red-500/15 text-red-400">
+                      <Flame className="w-3 h-3" aria-hidden="true" /> Urgent
                     </span>
                   )}
                   {PRIORITY_COLORS[selectedThread.priority] && selectedThread.priority !== 'low' && (
-                    <span className={`inline-flex px-2 py-0.5 rounded-full text-[11px] font-medium ${
+                    <span className={`inline-flex px-2 py-0.5 rounded-full text-xs font-medium ${
                       selectedThread.priority === 'high' ? 'bg-red-500/15 text-red-400' : 'bg-amber-500/15 text-amber-400'
                     }`}>
                       {PRIORITY_COLORS[selectedThread.priority].label} Priority
                     </span>
                   )}
-                  <span className={`inline-flex px-2 py-0.5 rounded-full text-[11px] font-medium ${
+                  <span className={`inline-flex px-2 py-0.5 rounded-full text-xs font-medium ${
                     (CATEGORY_CONFIG[selectedThread.category] || CATEGORY_CONFIG.other).color
                   }`}>
                     {(CATEGORY_CONFIG[selectedThread.category] || CATEGORY_CONFIG.other).label}
                   </span>
                   {selectedThread.hasPendingDraft && (
-                    <span className="inline-flex px-2 py-0.5 rounded-full text-[11px] font-medium bg-amber-500/15 text-amber-400">Pending Draft</span>
+                    <span className="inline-flex px-2 py-0.5 rounded-full text-xs font-medium bg-amber-500/15 text-amber-400">Pending Draft</span>
                   )}
                 </div>
                 <h2 className="text-lg font-semibold text-white">{selectedThread.subject}</h2>
@@ -1014,23 +1014,23 @@ export default function InboxPage() {
                   <div className="bg-emerald-500/5 border border-cg-sage/25 rounded-xl p-4">
                     <div className="flex items-center gap-2 mb-3">
                       <div className="w-6 h-6 rounded-full bg-cg-sage/20 flex items-center justify-center">
-                        <Sparkles className="w-3.5 h-3.5 text-cg-sage" />
+                        <Sparkles className="w-3.5 h-3.5 text-cg-sage" aria-hidden="true" />
                       </div>
                       <span className="text-xs font-semibold text-cg-sage-light">AI Draft Reply</span>
-                      <span className="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-400 font-medium">Pending Review</span>
+                      <span className="text-xs px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-400 font-medium">Pending Review</span>
                     </div>
                     <p className="text-sm text-cg-slate-tint whitespace-pre-wrap leading-relaxed mb-4">
                       {selectedThread.latestEmail.ai_draft_response}
                     </p>
                     <div className="flex items-center gap-2">
                       <button onClick={approveDraft} className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-cg-sage hover:bg-cg-sage-light text-white text-xs font-medium transition-colors">
-                        <Send className="w-3.5 h-3.5" /> Approve & Send
+                        <Send className="w-3.5 h-3.5" aria-hidden="true" /> Approve & Send
                       </button>
                       <button onClick={() => { setCustomReply(selectedThread.latestEmail.ai_draft_response || ''); setShowReplyComposer(true); }} className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-cg-slate/20 hover:bg-cg-slate/30 text-cg-slate-muted text-xs font-medium transition-colors">
-                        <Eye className="w-3.5 h-3.5" /> Edit Before Sending
+                        <Eye className="w-3.5 h-3.5" aria-hidden="true" /> Edit Before Sending
                       </button>
                       <button onClick={rejectDraft} className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-red-500/10 hover:bg-red-500/20 text-red-400 text-xs font-medium transition-colors">
-                        <X className="w-3.5 h-3.5" /> Reject
+                        <X className="w-3.5 h-3.5" aria-hidden="true" /> Reject
                       </button>
                     </div>
                   </div>
@@ -1045,7 +1045,7 @@ export default function InboxPage() {
                       onClick={() => setShowReplyComposer(true)}
                       className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-cg-slate/20 hover:bg-cg-slate/30 text-cg-slate-tint text-xs font-medium transition-colors"
                     >
-                      <Reply className="w-3.5 h-3.5" /> Reply
+                      <Reply className="w-3.5 h-3.5" aria-hidden="true" /> Reply
                     </button>
                     <button
                       onClick={generateAIReply}
@@ -1064,32 +1064,32 @@ export default function InboxPage() {
                         <button
                           onClick={generateAIReply}
                           disabled={generatingReply}
-                          className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-cg-sage/15 hover:bg-cg-sage/25 text-cg-sage text-[11px] font-medium transition-colors disabled:opacity-50"
+                          className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-cg-sage/15 hover:bg-cg-sage/25 text-cg-sage text-xs font-medium transition-colors disabled:opacity-50"
                         >
                           <Sparkles className={`w-3 h-3 ${generatingReply ? 'animate-pulse' : ''}`} />
                           {generatingReply ? 'Generating...' : 'AI Generate'}
                         </button>
                         <button aria-label="Close" onClick={() => { setShowReplyComposer(false); setCustomReply(''); }} className="text-muted-foreground hover:text-white">
-                          <X className="w-4 h-4" />
+                          <X className="w-4 h-4" aria-hidden="true" />
                         </button>
                       </div>
                     </div>
-                    <input
+                    <input aria-label="AI instructions: e.g., be empathetic, mention refund policy"
                       type="text"
                       value={replyInstructions}
                       onChange={e => setReplyInstructions(e.target.value)}
-                      placeholder="AI instructions: e.g., be empathetic, mention refund policy..."
+                      placeholder="AI instructions: e.g., be empathetic, mention refund policy"
                       className="w-full px-3 py-1.5 bg-cg-slate-deep border border-cg-slate/15 rounded-lg text-xs text-cg-slate-tint placeholder:text-cg-slate-strong focus:outline-none focus:border-cg-sage/30 surface-dark"
                     />
-                    <textarea
+                    <textarea aria-label="Your reply or generate with AI"
                       value={customReply}
                       onChange={e => setCustomReply(e.target.value)}
-                      placeholder="Type your reply or generate with AI..."
+                      placeholder="Type your reply or generate with AI"
                       rows={4}
                       className="w-full px-3 py-2.5 bg-cg-slate-deep border border-cg-slate/15 rounded-lg text-sm text-white placeholder:text-cg-slate-strong focus:outline-none focus:border-cg-sage/40 resize-none surface-dark"
                     />
                     <div className="flex items-center justify-between">
-                      <span className="text-[10px] text-cg-slate-strong">CommonGround signature auto-attached</span>
+                      <span className="text-xs text-cg-slate-strong">CommonGround signature auto-attached</span>
                       <button
                         onClick={sendReply}
                         disabled={sendingReply || !customReply.trim()}
@@ -1106,7 +1106,7 @@ export default function InboxPage() {
           ) : (
             <div className="flex-1 flex flex-col items-center justify-center">
               <div className="w-16 h-16 rounded-2xl bg-cg-slate/10 flex items-center justify-center mb-4">
-                <Mail className="w-8 h-8 text-[#3A5A6A]" />
+                <Mail className="w-8 h-8 text-[#3A5A6A]" aria-hidden="true" />
               </div>
               <p className="text-muted-foreground text-sm font-medium">Select a thread to view conversation</p>
               <p className="text-cg-slate-strong text-xs mt-1">Messages are grouped by conversation thread</p>
