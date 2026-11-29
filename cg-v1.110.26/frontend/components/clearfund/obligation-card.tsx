@@ -34,21 +34,21 @@ interface ObligationCardProps {
 }
 
 const categoryIcons: Record<ObligationCategory, React.ReactNode> = {
-  medical: <Stethoscope className="h-5 w-5" />,
-  education: <GraduationCap className="h-5 w-5" />,
-  sports: <Volleyball className="h-5 w-5" />,
-  device: <Smartphone className="h-5 w-5" />,
-  camp: <Tent className="h-5 w-5" />,
-  clothing: <Shirt className="h-5 w-5" />,
-  transportation: <Car className="h-5 w-5" />,
-  child_support: <Heart className="h-5 w-5" />,
-  extracurricular: <Music className="h-5 w-5" />,
-  childcare: <Baby className="h-5 w-5" />,
-  other: <MoreHorizontal className="h-5 w-5" />,
+  medical: <Stethoscope className="h-5 w-5" aria-hidden="true" />,
+  education: <GraduationCap className="h-5 w-5" aria-hidden="true" />,
+  sports: <Volleyball className="h-5 w-5" aria-hidden="true" />,
+  device: <Smartphone className="h-5 w-5" aria-hidden="true" />,
+  camp: <Tent className="h-5 w-5" aria-hidden="true" />,
+  clothing: <Shirt className="h-5 w-5" aria-hidden="true" />,
+  transportation: <Car className="h-5 w-5" aria-hidden="true" />,
+  child_support: <Heart className="h-5 w-5" aria-hidden="true" />,
+  extracurricular: <Music className="h-5 w-5" aria-hidden="true" />,
+  childcare: <Baby className="h-5 w-5" aria-hidden="true" />,
+  other: <MoreHorizontal className="h-5 w-5" aria-hidden="true" />,
 };
 
 const categoryColors: Record<ObligationCategory, string> = {
-  medical: 'bg-cg-error-subtle text-cg-error-dark border-cg-error-subtle',
+  medical: 'bg-cg-slate-subtle text-cg-slate-dark border-cg-slate-subtle',
   education: 'bg-cg-slate-subtle text-cg-slate-dark border-cg-slate-subtle',
   sports: 'bg-cg-sage-subtle text-cg-sage-dark border-cg-sage-subtle',
   device: 'bg-cg-slate-subtle text-cg-slate-dark border-cg-slate-subtle',
@@ -62,16 +62,16 @@ const categoryColors: Record<ObligationCategory, string> = {
 };
 
 const statusConfig: Record<string, { label: string; className: string; icon: React.ReactNode }> = {
-  pending_approval: { label: 'Waiting for approval', className: 'bg-cg-amber-subtle text-cg-amber-dark', icon: <Clock className="h-3 w-3" /> },
-  declined: { label: 'Declined', className: 'bg-muted text-foreground', icon: <XCircle className="h-3 w-3" /> },
-  open: { label: 'Open', className: 'bg-cg-amber-subtle text-cg-amber-dark', icon: <Clock className="h-3 w-3" /> },
-  partially_funded: { label: 'Partially Funded', className: 'bg-cg-amber-subtle text-cg-amber-dark', icon: <Clock className="h-3 w-3" /> },
-  funded: { label: 'Funded', className: 'bg-cg-slate-subtle text-cg-slate-dark', icon: <CheckCircle className="h-3 w-3" /> },
-  pending_verification: { label: 'Pending Verification', className: 'bg-cg-slate-subtle text-cg-slate-dark', icon: <Clock className="h-3 w-3" /> },
-  verified: { label: 'Verified', className: 'bg-cg-sage-subtle text-foreground', icon: <CheckCircle className="h-3 w-3" /> },
-  completed: { label: 'Completed', className: 'bg-cg-sage-subtle text-foreground', icon: <CheckCircle className="h-3 w-3" /> },
-  expired: { label: 'Expired', className: 'bg-muted text-foreground', icon: <XCircle className="h-3 w-3" /> },
-  cancelled: { label: 'Cancelled', className: 'bg-cg-error-subtle text-cg-error-dark', icon: <XCircle className="h-3 w-3" /> },
+  pending_approval: { label: 'Waiting for approval', className: 'bg-cg-amber-subtle text-cg-amber-dark', icon: <Clock className="h-3.5 w-3.5" aria-hidden="true" /> },
+  declined: { label: 'Declined', className: 'bg-muted text-foreground', icon: <XCircle className="h-3.5 w-3.5" aria-hidden="true" /> },
+  open: { label: 'Open', className: 'bg-cg-amber-subtle text-cg-amber-dark', icon: <Clock className="h-3.5 w-3.5" aria-hidden="true" /> },
+  partially_funded: { label: 'Partly paid', className: 'bg-cg-amber-subtle text-cg-amber-dark', icon: <Clock className="h-3.5 w-3.5" aria-hidden="true" /> },
+  funded: { label: 'Paid', className: 'bg-cg-slate-subtle text-cg-slate-dark', icon: <CheckCircle className="h-3.5 w-3.5" aria-hidden="true" /> },
+  pending_verification: { label: 'Waiting for receipt', className: 'bg-cg-slate-subtle text-cg-slate-dark', icon: <Clock className="h-3.5 w-3.5" aria-hidden="true" /> },
+  verified: { label: 'Verified', className: 'bg-cg-sage-subtle text-foreground', icon: <CheckCircle className="h-3.5 w-3.5" aria-hidden="true" /> },
+  completed: { label: 'Completed', className: 'bg-cg-sage-subtle text-foreground', icon: <CheckCircle className="h-3.5 w-3.5" aria-hidden="true" /> },
+  expired: { label: 'Expired', className: 'bg-muted text-foreground', icon: <XCircle className="h-3.5 w-3.5" aria-hidden="true" /> },
+  cancelled: { label: 'Cancelled', className: 'bg-muted text-foreground', icon: <XCircle className="h-3.5 w-3.5" aria-hidden="true" /> },
 };
 
 function formatCurrency(amount: string | number): string {
@@ -101,7 +101,7 @@ export default function ObligationCard({
   const status = { ...(statusConfig[obligation.status] ?? {
     label: capitalizeFirst(obligation.status),
     className: 'bg-muted text-foreground',
-    icon: <Clock className="h-3 w-3" />,
+    icon: <Clock className="h-3.5 w-3.5" aria-hidden="true" />,
   }) };
   if (obligation.status === 'pending_approval' && currentUserId) {
     status.label = obligation.created_by === currentUserId
@@ -115,14 +115,32 @@ export default function ObligationCard({
   const needsFunding = canPay(obligation);
   const needsVerification = ['funded', 'pending_verification'].includes(obligation.status) && obligation.verification_required;
 
+  // The card wraps block content and its own action buttons, so it can't be a <button>;
+  // it gets button semantics and keyboard support instead.
+  const interactiveProps = onClick
+    ? {
+        role: 'button' as const,
+        tabIndex: 0,
+        'aria-label': `${obligation.title}, ${formatCurrency(obligation.total_amount)}, ${status.label}. Open expense`,
+        onClick,
+        onKeyDown: (e: React.KeyboardEvent<HTMLDivElement>) => {
+          if (e.target !== e.currentTarget) return;
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            onClick();
+          }
+        },
+      }
+    : {};
+
   return (
     <Card
-      className={`p-4 hover:shadow-md transition-shadow ${onClick ? 'cursor-pointer' : ''} ${obligation.is_overdue ? 'border-[#FCA5A5] bg-cg-error-subtle/50' : ''}`}
-      onClick={onClick}
+      className={`p-4 transition-colors ${onClick ? 'cursor-pointer hover:border-[var(--portal-primary)]/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--portal-primary)]' : ''} ${obligation.is_overdue ? 'border-cg-error/40 bg-cg-error-subtle/50' : ''}`}
+      {...interactiveProps}
     >
       <div className="flex flex-col sm:flex-row sm:items-start gap-4">
         {/* Category Icon */}
-        <div className={`p-3 rounded-lg ${categoryColor} border flex-shrink-0`}>
+        <div aria-hidden="true" className={`p-3 rounded-lg ${categoryColor} border flex-shrink-0 self-start`}>
           {categoryIcon}
         </div>
 
@@ -132,7 +150,7 @@ export default function ObligationCard({
             <div>
               <h3 className="font-semibold text-foreground truncate">{obligation.title}</h3>
               <div className="flex flex-wrap items-center gap-2 mt-1">
-                <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-medium ${status.className}`}>
+                <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-sm font-medium ${status.className}`}>
                   {status.icon}
                   {status.label}
                 </span>
@@ -140,18 +158,18 @@ export default function ObligationCard({
                   {capitalizeFirst(category)}
                 </span>
                 {obligation.is_overdue && (
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-medium bg-cg-error-subtle text-cg-error-dark">
-                    <AlertTriangle className="h-3 w-3" />
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-sm font-medium bg-cg-error-subtle text-cg-error-dark">
+                    <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
                     Overdue
                   </span>
                 )}
               </div>
             </div>
-            <div className="text-right">
-              <p className="text-lg font-bold text-foreground">
+            <div className="sm:text-right">
+              <p className="text-lg font-bold font-mono tabular-nums text-foreground">
                 {formatCurrency(obligation.total_amount)}
               </p>
-              <p className="text-xs text-muted-foreground">
+              <p className="text-sm text-muted-foreground">
                 {obligation.petitioner_percentage}/{100 - obligation.petitioner_percentage} split
               </p>
             </div>
@@ -174,8 +192,8 @@ export default function ObligationCard({
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mt-3">
             <div className="text-sm text-muted-foreground">
               {obligation.due_date ? (
-                <span className={obligation.is_overdue ? 'text-cg-error font-medium' : ''}>
-                  Due: {formatDate(obligation.due_date)}
+                <span className={obligation.is_overdue ? 'text-cg-error-dark font-medium' : ''}>
+                  Due {formatDate(obligation.due_date)}
                 </span>
               ) : (
                 <span>No due date</span>
@@ -189,7 +207,7 @@ export default function ObligationCard({
                     size="sm"
                     onClick={(e) => { e.stopPropagation(); onFund(); }}
                   >
-                    Fund
+                    Pay my share
                   </Button>
                 )}
                 {needsVerification && onVerify && (
@@ -198,7 +216,7 @@ export default function ObligationCard({
                     variant="outline"
                     onClick={(e) => { e.stopPropagation(); onVerify(); }}
                   >
-                    Verify
+                    Upload receipt
                   </Button>
                 )}
               </div>

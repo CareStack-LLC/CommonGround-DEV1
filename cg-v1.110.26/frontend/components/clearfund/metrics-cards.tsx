@@ -22,8 +22,8 @@ export default function MetricsCards({ metrics, balanceSummary, isLoading }: Met
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
         {[1, 2, 3, 4].map(i => (
           <Card key={i} className="p-4 animate-pulse">
-            <div className="h-4 bg-gray-200 rounded w-20 mb-2" />
-            <div className="h-8 bg-gray-200 rounded w-16" />
+            <div className="h-4 bg-muted rounded w-20 mb-2" />
+            <div className="h-8 bg-muted rounded w-16" />
           </Card>
         ))}
       </div>
@@ -40,13 +40,13 @@ export default function MetricsCards({ metrics, balanceSummary, isLoading }: Met
       {/* Balance Card */}
       <Card className="p-4">
         <div className="flex items-center gap-2 mb-2">
-          <DollarSign className="h-4 w-4 text-cg-sage-dark" />
-          <span className="text-sm text-gray-600">Balance</span>
+          <DollarSign className="h-4 w-4 text-cg-sage-dark" aria-hidden="true" />
+          <span className="text-sm text-muted-foreground">Balance</span>
         </div>
-        <p className={`text-2xl font-bold ${netBalance >= 0 ? 'text-cg-sage-dark' : 'text-cg-error'}`}>
-          {netBalance >= 0 ? '+' : ''}{formatCurrency(Math.abs(netBalance))}
+        <p className={`text-2xl font-bold font-mono ${netBalance > 0 ? 'text-cg-sage-dark' : netBalance < 0 ? 'text-cg-error' : 'text-foreground'}`}>
+          {netBalance > 0 ? '+' : ''}{formatCurrency(Math.abs(netBalance))}
         </p>
-        <p className="text-xs text-gray-500 mt-1">
+        <p className="text-sm text-muted-foreground mt-1">
           {netBalance > 0 ? 'Owed to you' : netBalance < 0 ? 'You owe' : 'All balanced'}
         </p>
       </Card>
@@ -54,41 +54,41 @@ export default function MetricsCards({ metrics, balanceSummary, isLoading }: Met
       {/* Pending Card */}
       <Card className="p-4">
         <div className="flex items-center gap-2 mb-2">
-          <Clock className="h-4 w-4 text-cg-amber-dark" />
-          <span className="text-sm text-gray-600">Pending</span>
+          <Clock className="h-4 w-4 text-cg-amber-dark" aria-hidden="true" />
+          <span className="text-sm text-muted-foreground">Pending</span>
         </div>
         <p className="text-2xl font-bold text-cg-amber-dark">
-          {metrics?.total_pending_funding || 0}
+          {(metrics?.total_open || 0) + (metrics?.total_pending_funding || 0)}
         </p>
-        <p className="text-xs text-gray-500 mt-1">
-          Awaiting funding
+        <p className="text-sm text-muted-foreground mt-1">
+          Waiting to be paid
         </p>
       </Card>
 
       {/* This Month Card */}
       <Card className="p-4">
         <div className="flex items-center gap-2 mb-2">
-          <CheckCircle className="h-4 w-4 text-cg-slate" />
-          <span className="text-sm text-gray-600">This Month</span>
+          <CheckCircle className="h-4 w-4 text-cg-slate" aria-hidden="true" />
+          <span className="text-sm text-muted-foreground">This month</span>
         </div>
         <p className="text-2xl font-bold text-cg-slate">
           {formatCurrency(balanceSummary?.total_this_month)}
         </p>
-        <p className="text-xs text-gray-500 mt-1">
-          Total obligations
+        <p className="text-sm text-muted-foreground mt-1">
+          Total expenses
         </p>
       </Card>
 
       {/* Overdue Card */}
       <Card className={`p-4 ${metrics && metrics.total_overdue > 0 ? 'bg-cg-error-subtle border-cg-error-subtle' : ''}`}>
         <div className="flex items-center gap-2 mb-2">
-          <AlertTriangle className={`h-4 w-4 ${metrics && metrics.total_overdue > 0 ? 'text-cg-error' : 'text-gray-400'}`} />
-          <span className="text-sm text-gray-600">Overdue</span>
+          <AlertTriangle aria-hidden="true" className={`h-4 w-4 ${metrics && metrics.total_overdue > 0 ? 'text-cg-error' : 'text-muted-foreground'}`} />
+          <span className="text-sm text-muted-foreground">Overdue</span>
         </div>
-        <p className={`text-2xl font-bold ${metrics && metrics.total_overdue > 0 ? 'text-cg-error' : 'text-gray-400'}`}>
+        <p className={`text-2xl font-bold ${metrics && metrics.total_overdue > 0 ? 'text-cg-error' : 'text-muted-foreground'}`}>
           {metrics?.total_overdue || 0}
         </p>
-        <p className="text-xs text-gray-500 mt-1">
+        <p className="text-sm text-muted-foreground mt-1">
           {metrics && metrics.total_overdue > 0
             ? formatCurrency(balanceSummary?.total_overdue)
             : 'None overdue'}
