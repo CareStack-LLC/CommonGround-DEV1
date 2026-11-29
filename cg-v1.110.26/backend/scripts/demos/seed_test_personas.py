@@ -11,7 +11,7 @@ Creates all 8 test personas from the CommonGround_Test_Personas spec:
 - P-3: Janelle Williams (GAL)
 - P-4: Diana Rivera (Mediator)
 
-Run with: python -m scripts.seed_test_personas
+Run from backend/: python -m scripts.demos.seed_test_personas
 """
 
 import asyncio
@@ -22,7 +22,7 @@ from datetime import date, datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).parent.parent))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))  # backend/
 
 from sqlalchemy import delete, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -32,7 +32,7 @@ from app.models.user import User
 from app.models.family_file import FamilyFile, QuickAccord, ConflictLevel
 from app.models.child import Child, ChildProfileStatus
 from app.models.agreement import Agreement, AgreementSection
-from app.models.message import Message, MessageFlag, MessageThread
+from app.models.message import Message, MessageFlag  # threads need a legacy case; family-file messages use none
 from app.models.clearfund import Obligation, ObligationFunding
 from app.models.custody_exchange import CustodyExchange, CustodyExchangeInstance
 from app.models.professional import (
@@ -42,6 +42,7 @@ from app.models.professional import (
 )
 from app.models.subscription import SubscriptionPlan
 from app.models.court import CourtEvent
+from app.models.case import Case
 
 
 # ──────────────────────────────────────────────
@@ -296,21 +297,9 @@ async def seed_all(session: AsyncSession):
     session.add(exch1)
 
     # Sample threatening message from Derek (ARIA should flag)
-    thread1_id = uid()
-    thread1 = MessageThread(
-        id=thread1_id,
-        case_id=None,
-        subject="Schedule Discussion",
-        thread_type="general",
-        participant_ids=json.dumps([rosa.id, derek.id]),
-        last_message_at=days_ago(2),
-        message_count=3,
-        created_at=days_ago(30), updated_at=days_ago(2),
-    )
-    session.add(thread1)
 
     msg_derek_threat = Message(
-        id=uid(), family_file_id=ff1_id, thread_id=thread1_id,
+        id=uid(), family_file_id=ff1_id, thread_id=None,
         sender_id=derek.id, recipient_id=rosa.id,
         content="I'm concerned about the pickup time. Can we discuss the schedule?",
         original_content="If you keep this up I'll make sure you regret it",
@@ -322,18 +311,22 @@ async def seed_all(session: AsyncSession):
 
     msg_flag = MessageFlag(
         id=uid(), message_id=msg_derek_threat.id,
-        flag_type="aria_intervention",
+        toxicity_score=0.92,
         severity="severe",
-        category="threatening",
-        description="Threatening language detected — message rewritten by ARIA",
-        flagged_by="aria",
-        created_at=days_ago(5), updated_at=days_ago(5),
+        categories=["threatening"],
+        original_content_hash="sample_hash_001_original",
+        suggested_content=msg_derek_threat.content,
+        user_action="accepted",
+        final_content_hash="sample_hash_001",
+        intervention_level=3,
+        intervention_message="Threatening language detected — message rewritten by ARIA",
+        created_at=days_ago(5),
     )
     session.add(msg_flag)
 
     # Rosa's normal message (should pass)
     msg_rosa_ok = Message(
-        id=uid(), family_file_id=ff1_id, thread_id=thread1_id,
+        id=uid(), family_file_id=ff1_id, thread_id=None,
         sender_id=rosa.id, recipient_id=derek.id,
         content="Carlos has a doctor's appointment Tuesday at 4pm. Can you confirm you'll have him back by 3:30?",
         content_hash="sample_hash_002",
@@ -409,25 +402,15 @@ async def seed_all(session: AsyncSession):
     session.add_all(agr2_sections)
 
     # Cooperative messages (all green)
-    thread2_id = uid()
-    thread2 = MessageThread(
-        id=thread2_id, case_id=None,
-        subject="Zoe Activities",
-        thread_type="general",
-        participant_ids=json.dumps([priya.id, liam.id]),
-        last_message_at=days_ago(1), message_count=2,
-        created_at=days_ago(30), updated_at=days_ago(1),
-    )
-    session.add(thread2)
     session.add(Message(
-        id=uid(), family_file_id=ff2_id, thread_id=thread2_id,
+        id=uid(), family_file_id=ff2_id, thread_id=None,
         sender_id=priya.id, recipient_id=liam.id,
         content="Zoe has a dance recital Saturday at 2pm. Are you coming? She'd love to have us both there.",
         content_hash="sample_hash_003", message_type="text", was_flagged=False,
         sent_at=days_ago(2), created_at=days_ago(2), updated_at=days_ago(2),
     ))
     session.add(Message(
-        id=uid(), family_file_id=ff2_id, thread_id=thread2_id,
+        id=uid(), family_file_id=ff2_id, thread_id=None,
         sender_id=liam.id, recipient_id=priya.id,
         content="Absolutely, I'll be there. Should I bring flowers?",
         content_hash="sample_hash_004", message_type="text", was_flagged=False,
@@ -599,13 +582,23 @@ async def seed_all(session: AsyncSession):
     session.add_all(agr4_sections)
 
     # Court event — hearing March 28
+    # Court events hang off a legacy Case; link one to F-4.
+    case4 = Case(
+        id=uid(), case_name="Delgado v. Delgado", state="CA", status="active",
+        require_joint_approval=True, allow_modifications=True,
+    )
+    session.add(case4)
+    await session.flush()
+    ff4.legacy_case_id = case4.id
+
     court_event = CourtEvent(
         id=uid(),
-        family_file_id=ff4_id,
+        case_id=case4.id,
         event_type="hearing",
         title="Relocation Modification Hearing — Delgado",
         description="Hearing on Eduardo's request to relocate to Seattle",
-        scheduled_at=datetime(2026, 3, 28, 9, 0),
+        event_date=date(2026, 3, 28),
+        start_time=datetime(2026, 3, 28, 9, 0).time(),
         location="San Diego Superior Court, Dept 24",
         created_by=sofia.id,
         created_at=days_ago(30), updated_at=now(),
@@ -654,7 +647,7 @@ async def seed_all(session: AsyncSession):
     # Chen firm membership
     session.add(FirmMembership(
         id=uid(), firm_id=chen_firm.id,
-        professional_id=chen_profile.id, user_id=chen_user.id,
+        professional_id=chen_profile.id,
         role=FirmRole.OWNER.value,
         status=MembershipStatus.ACTIVE.value,
         joined_at=days_ago(180),
@@ -745,7 +738,7 @@ async def seed_all(session: AsyncSession):
     # Firm memberships
     session.add(FirmMembership(
         id=uid(), firm_id=hbp_firm.id,
-        professional_id=holstrom_profile.id, user_id=holstrom_user.id,
+        professional_id=holstrom_profile.id,
         role=FirmRole.OWNER.value,
         status=MembershipStatus.ACTIVE.value,
         joined_at=days_ago(365),
@@ -753,7 +746,7 @@ async def seed_all(session: AsyncSession):
     ))
     session.add(FirmMembership(
         id=uid(), firm_id=hbp_firm.id,
-        professional_id=block_profile.id, user_id=block_user.id,
+        professional_id=block_profile.id,
         role=FirmRole.ATTORNEY.value,
         status=MembershipStatus.ACTIVE.value,
         joined_at=days_ago(200),
@@ -761,7 +754,7 @@ async def seed_all(session: AsyncSession):
     ))
     session.add(FirmMembership(
         id=uid(), firm_id=hbp_firm.id,
-        professional_id=parke_profile.id, user_id=parke_user.id,
+        professional_id=parke_profile.id,
         role=FirmRole.PARALEGAL.value,
         status=MembershipStatus.ACTIVE.value,
         joined_at=days_ago(200),
@@ -816,7 +809,7 @@ async def seed_all(session: AsyncSession):
 
     session.add(FirmMembership(
         id=uid(), firm_id=williams_firm.id,
-        professional_id=williams_profile.id, user_id=williams_user.id,
+        professional_id=williams_profile.id,
         role=FirmRole.OWNER.value,
         status=MembershipStatus.ACTIVE.value,
         joined_at=days_ago(60),
@@ -876,7 +869,7 @@ async def seed_all(session: AsyncSession):
 
     session.add(FirmMembership(
         id=uid(), firm_id=rivera_firm.id,
-        professional_id=rivera_profile.id, user_id=rivera_user.id,
+        professional_id=rivera_profile.id,
         role=FirmRole.OWNER.value,
         status=MembershipStatus.ACTIVE.value,
         joined_at=days_ago(90),
@@ -896,6 +889,26 @@ async def seed_all(session: AsyncSession):
         assigned_at=days_ago(30),
         created_at=days_ago(30), updated_at=now(),
     ))
+
+    await session.flush()
+
+    # ──────────────────────────────────────────
+    # KIDSPACE: child logins (replaces the prod-tied setup_kidscom_jayden.py)
+    # ──────────────────────────────────────────
+    from app.models.kidcoms import ChildUser, KidComsSettings
+    from app.services.my_circle import hash_pin
+
+    for fam_id, kid, username, pin in (
+        (ff2_id, zoe, "ZoeStar", "1234"),        # 4-digit PIN
+        (ff4_id, isabella, "BellaBee", "246810"),  # 6-digit PIN
+    ):
+        session.add(ChildUser(
+            id=uid(), child_id=kid.id, family_file_id=fam_id,
+            username=username, pin_hash=hash_pin(pin), avatar_id="lion",
+            is_active=True,
+        ))
+    for fam_id in (ff2_id, ff4_id):
+        session.add(KidComsSettings(id=uid(), family_file_id=fam_id))
 
     await session.flush()
     await session.commit()
@@ -932,6 +945,10 @@ async def seed_all(session: AsyncSession):
     Parents:  *@cg-qa.com / Test<First>#2026
     Pros:     *@cg-qa.com / Test<Last>#2026
     HBP Firm: TestHBP#2026
+    KidSpace: /my-circle/child?family=<F-2 id>  ZoeStar / 1234
+              /my-circle/child?family=<F-4 id>  BellaBee / 246810
+  NOTE: users get placeholder supabase_id values, so parent/pro web login
+  needs matching Supabase test users. Child PIN login works without Supabase.
 """)
 
 
