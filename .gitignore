@@ -87,3 +87,9 @@ out/
 
 # Claude Code local worktrees (must not be committed)
 .claude/worktrees/
+
+# Playwright output (frontend e2e + a11y/visual suite)
+cg-v1.110.26/frontend/test-results/
+cg-v1.110.26/frontend/playwright-report*/
+cg-v1.110.26/frontend/a11y-results/
+cg-v1.110.26/frontend/next-start.log

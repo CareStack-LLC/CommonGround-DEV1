@@ -73,3 +73,81 @@ jobs:
             echo "❌ Build failed - no .next directory"
             exit 1
           fi
+
+  # Separate job so an accessibility failure shows up on its own in the PR checks.
+  # Builds and serves the app with dummy public env (no backend, no Supabase),
+  # then runs axe on every public page at 375px and 1280px (e2e/a11y/axe.spec.ts).
+  # Blocking on serious/critical violations. The visual-regression step after it
+  # is non-blocking for now; see e2e/a11y/visual.spec.ts for updating baselines.
+  a11y:
+    name: Accessibility & visual
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ./cg-v1.110.26/frontend
+    env:
+      # Dummy values so pages render. 127.0.0.1 refuses fast, so API and
+      # Supabase calls fail quickly instead of hanging on DNS.
+      NEXT_PUBLIC_API_URL: http://127.0.0.1:8000/api/v1
+      NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: ci-dummy-anon-key
+      NEXT_PUBLIC_SITE_URL: http://localhost:3000
+      NEXT_TELEMETRY_DISABLED: '1'
+      E2E_BASE_URL: http://localhost:3000
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'pnpm'
+          cache-dependency-path: pnpm-lock.yaml
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Install Playwright Chromium
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Build application
+        run: pnpm run build
+
+      - name: Start application
+        run: |
+          nohup pnpm start > next-start.log 2>&1 &
+          npx --yes wait-on@8.0.1 --timeout 120000 http://localhost:3000
+
+      - name: Run accessibility gate (axe)
+        run: pnpm run a11y
+
+      - name: Run visual regression (non-blocking)
+        if: always()
+        continue-on-error: true
+        run: pnpm run visual
+
+      - name: Upload accessibility results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: a11y-results
+          path: |
+            cg-v1.110.26/frontend/a11y-results/
+            cg-v1.110.26/frontend/playwright-report-a11y/
+            cg-v1.110.26/frontend/playwright-report-visual/
+            cg-v1.110.26/frontend/next-start.log
+          retention-days: 14
+
+      - name: Upload visual diffs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: visual-diff
+          path: cg-v1.110.26/frontend/test-results/
+          if-no-files-found: ignore
+          retention-days: 14
