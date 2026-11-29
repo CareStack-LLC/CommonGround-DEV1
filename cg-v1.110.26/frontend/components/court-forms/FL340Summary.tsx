@@ -15,7 +15,6 @@ import {
   Scale,
   Calendar,
   LucideIcon,
-  XCircle,
   AlertCircle,
 } from 'lucide-react';
 
@@ -29,7 +28,7 @@ interface FL340Section {
 }
 
 const FL340_SECTIONS: FL340Section[] = [
-  { id: 'header', title: 'Case Information', icon: FileText, formItems: ['Header'], sectionIndex: 0 },
+  { id: 'header', title: 'Case information', icon: FileText, formItems: ['Header'], sectionIndex: 0 },
   { id: 'hearing', title: '1. Hearing Information', icon: Calendar, formItems: ['1'], sectionIndex: 1 },
   { id: 'attendance', title: 'Attendance', icon: Users, formItems: ['1a-c'], sectionIndex: 2 },
   { id: 'custody', title: '2. Custody & Visitation', icon: Users, formItems: ['2'], sectionIndex: 3 },
@@ -139,9 +138,9 @@ function getOrderBadge(
     return { label: 'Other', color: 'bg-cg-slate-subtle text-cg-slate-dark' };
   }
   if (notApplicable) {
-    return { label: 'N/A', color: 'bg-gray-100 text-gray-500' };
+    return { label: 'N/A', color: 'bg-muted text-muted-foreground' };
   }
-  return { label: 'Not Set', color: 'bg-cg-amber-subtle text-cg-amber-dark' };
+  return { label: 'Not set', color: 'bg-cg-amber-subtle text-cg-amber-dark' };
 }
 
 // Get section summary text
@@ -360,11 +359,11 @@ export default function FL340Summary({ formData, canEdit, onEditSection }: FL340
   return (
     <div className="space-y-6">
       {/* Progress Card */}
-      <Card className="border-cg-amber-subtle bg-gradient-to-br from-cg-amber-subtle to-white">
+      <Card className="border-cg-amber-subtle bg-cg-amber-subtle">
         <CardHeader>
           <div className="flex items-center gap-2">
-            <Scale className="h-5 w-5 text-cg-amber-dark" />
-            <CardTitle className="text-lg">FL-340 Summary</CardTitle>
+            <Scale className="h-5 w-5 text-cg-amber-dark" aria-hidden="true" />
+            <CardTitle className="text-lg">FL-340 summary</CardTitle>
           </div>
           <CardDescription>Findings and Order After Hearing</CardDescription>
         </CardHeader>
@@ -377,7 +376,7 @@ export default function FL340Summary({ formData, canEdit, onEditSection }: FL340
                 {completedSections} of {totalSections} sections ({completionPercentage}%)
               </span>
             </div>
-            <div className="h-2 bg-gray-200 rounded-full overflow-hidden">
+            <div className="h-2 bg-muted rounded-full overflow-hidden">
               <div
                 className="h-full bg-cg-amber-dark rounded-full transition-all duration-500"
                 style={{ width: `${completionPercentage}%` }}
@@ -387,7 +386,7 @@ export default function FL340Summary({ formData, canEdit, onEditSection }: FL340
 
           {/* Order Stats */}
           <div className="mb-4 p-3 bg-white rounded-lg border">
-            <div className="text-sm font-medium text-gray-700 mb-2">Order Summary</div>
+            <div className="text-sm font-medium text-foreground mb-2">Order Summary</div>
             <div className="flex gap-4 text-sm">
               <div className="flex items-center gap-2">
                 <div className="h-3 w-3 rounded-full bg-cg-sage" />
@@ -405,21 +404,21 @@ export default function FL340Summary({ formData, canEdit, onEditSection }: FL340
           </div>
 
           {/* Party Names */}
-          <div className="grid grid-cols-2 gap-4 text-sm">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
             <div>
-              <span className="text-gray-500">Petitioner:</span>{' '}
+              <span className="text-muted-foreground">Petitioner:</span>{' '}
               <span className="font-medium">{formData.petitioner_name || 'Not set'}</span>
             </div>
             <div>
-              <span className="text-gray-500">Respondent:</span>{' '}
+              <span className="text-muted-foreground">Respondent:</span>{' '}
               <span className="font-medium">{formData.respondent_name || 'Not set'}</span>
             </div>
             <div>
-              <span className="text-gray-500">Case:</span>{' '}
+              <span className="text-muted-foreground">Case:</span>{' '}
               <span className="font-medium">{formData.case_number || 'Not set'}</span>
             </div>
             <div>
-              <span className="text-gray-500">County:</span>{' '}
+              <span className="text-muted-foreground">County:</span>{' '}
               <span className="font-medium">{formData.court_county || 'Not set'}</span>
             </div>
           </div>
@@ -427,21 +426,21 @@ export default function FL340Summary({ formData, canEdit, onEditSection }: FL340
           {/* Hearing Info */}
           {formData.hearing_date && (
             <div className="mt-4 p-3 bg-white rounded-lg border">
-              <div className="text-sm font-medium text-gray-700 mb-2">Hearing Information</div>
+              <div className="text-sm font-medium text-foreground mb-2">Hearing Information</div>
               <div className="flex gap-4 text-sm">
                 <div>
-                  <span className="text-gray-500">Date:</span>{' '}
+                  <span className="text-muted-foreground">Date:</span>{' '}
                   <span className="font-medium">{new Date(formData.hearing_date).toLocaleDateString()}</span>
                 </div>
                 {formData.hearing_time && (
                   <div>
-                    <span className="text-gray-500">Time:</span>{' '}
+                    <span className="text-muted-foreground">Time:</span>{' '}
                     <span className="font-medium">{formData.hearing_time}</span>
                   </div>
                 )}
                 {formData.judge_name && (
                   <div>
-                    <span className="text-gray-500">Judge:</span>{' '}
+                    <span className="text-muted-foreground">Judge:</span>{' '}
                     <span className="font-medium">{formData.judge_name}</span>
                   </div>
                 )}
@@ -454,10 +453,10 @@ export default function FL340Summary({ formData, canEdit, onEditSection }: FL340
       {/* Section Cards */}
       <Card>
         <CardHeader>
-          <CardTitle>Form Sections</CardTitle>
+          <CardTitle>Form sections</CardTitle>
           <CardDescription>
             {canEdit
-              ? 'Click Edit to modify any section'
+              ? 'Select Edit to change a section'
               : 'This order has been entered and cannot be edited'}
           </CardDescription>
         </CardHeader>
@@ -486,31 +485,31 @@ export default function FL340Summary({ formData, canEdit, onEditSection }: FL340
                   className={`p-4 rounded-lg border transition-colors ${
                     isComplete
                       ? 'bg-cg-sage-subtle/50 border-cg-sage-subtle'
-                      : 'bg-gray-50/50 border-gray-200'
+                      : 'bg-muted/50 border-border'
                   }`}
                 >
                   <div className="flex items-start justify-between gap-4">
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2">
                         {isComplete ? (
-                          <CheckCircle className="h-4 w-4 text-cg-sage-dark flex-shrink-0" />
+                          <CheckCircle className="h-4 w-4 text-cg-sage-dark flex-shrink-0" aria-hidden="true" />
                         ) : (
-                          <div className="h-4 w-4 rounded-full border-2 border-gray-300 flex-shrink-0" />
+                          <span aria-hidden="true" className="h-4 w-4 rounded-full border-2 border-muted-foreground flex-shrink-0" />
                         )}
-                        <Icon className="h-4 w-4 text-gray-500 flex-shrink-0" />
-                        <h4 className="font-medium text-gray-900">{section.title}</h4>
+                        <Icon className="h-4 w-4 text-muted-foreground flex-shrink-0" aria-hidden="true" />
+                        <h4 className="font-medium text-foreground">{section.title}</h4>
                       </div>
                       {summary && (
-                        <p className="text-sm text-gray-600 mt-2 ml-10 line-clamp-2">{summary}</p>
+                        <p className="text-sm text-muted-foreground mt-2 ml-10 line-clamp-2">{summary}</p>
                       )}
                       {!summary && !isComplete && (
-                        <p className="text-sm text-gray-400 mt-2 ml-10 italic">Not yet completed</p>
+                        <p className="text-sm text-muted-foreground mt-2 ml-10 italic">Not yet completed</p>
                       )}
                     </div>
                     <div className="flex items-center gap-2 flex-shrink-0">
                       <Badge
                         variant="secondary"
-                        className="text-xs bg-gray-100 text-gray-600"
+                        className="text-sm bg-muted text-muted-foreground"
                       >
                         Item {section.formItems.join(', ')}
                       </Badge>
@@ -529,9 +528,10 @@ export default function FL340Summary({ formData, canEdit, onEditSection }: FL340
                           variant="outline"
                           size="sm"
                           onClick={() => onEditSection(section.sectionIndex)}
+                          aria-label={`Edit ${section.title}`}
                           className="ml-2"
                         >
-                          <Pencil className="h-3.5 w-3.5 mr-1" />
+                          <Pencil className="h-3.5 w-3.5 mr-1" aria-hidden="true" />
                           Edit
                         </Button>
                       )}
@@ -549,10 +549,10 @@ export default function FL340Summary({ formData, canEdit, onEditSection }: FL340
         <Card className="border-cg-slate-subtle bg-cg-slate-subtle">
           <CardContent className="pt-6">
             <div className="flex items-start gap-3">
-              <AlertCircle className="h-5 w-5 text-cg-slate mt-0.5" />
+              <AlertCircle className="h-5 w-5 text-cg-slate mt-0.5" aria-hidden="true" />
               <div>
                 <h3 className="font-medium text-foreground mb-1">
-                  Matter Rescheduled
+                  Matter rescheduled
                 </h3>
                 <p className="text-sm text-cg-slate-dark">
                   This matter has been rescheduled for further hearing on{' '}

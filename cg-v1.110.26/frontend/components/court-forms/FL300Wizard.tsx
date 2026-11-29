@@ -11,7 +11,6 @@ import { Badge } from '@/components/ui/badge';
 import {
   FileText,
   Users,
-  Scale,
   DollarSign,
   Home,
   Gavel,
@@ -26,6 +25,10 @@ import {
   HelpCircle,
   LucideIcon,
 } from 'lucide-react';
+import { fieldIds } from './form-a11y';
+
+// Stable ids that tie each visible label to its field.
+const a = fieldIds('fl300');
 
 // Types matching official FL-300 form (CA Judicial Council, Rev. July 1, 2025)
 interface FL300Child {
@@ -221,8 +224,8 @@ interface WizardSection {
 }
 
 const WIZARD_SECTIONS: WizardSection[] = [
-  { id: 'header', title: 'Case Information', icon: FileText, items: ['Header'] },
-  { id: 'request_type', title: 'Request Type', icon: HelpCircle, items: ['Request Type'] },
+  { id: 'header', title: 'Case information', icon: FileText, items: ['Header'] },
+  { id: 'request_type', title: 'Request type', icon: HelpCircle, items: ['Request Type'] },
   { id: 'restraining', title: '1. Restraining Orders', icon: Shield, items: ['1'] },
   { id: 'custody', title: '2. Child Custody/Visitation', icon: Users, items: ['2'] },
   { id: 'child_support', title: '3. Child Support', icon: DollarSign, items: ['3'] },
@@ -394,28 +397,36 @@ export default function FL300Wizard({
       {/* Progress Indicator */}
       <div className="bg-white rounded-lg border p-4">
         <div className="flex items-center justify-between mb-4">
-          <h2 className="text-lg font-semibold">FL-300 - Request for Order</h2>
+          <h2 className="text-lg font-semibold">FL-300 - Request for order</h2>
           <Badge variant="secondary">
             Section {currentSection + 1} of {WIZARD_SECTIONS.length}
           </Badge>
         </div>
-        <div className="flex gap-1">
-          {WIZARD_SECTIONS.map((section, idx) => (
-            <button
-              key={section.id}
-              onClick={() => setCurrentSection(idx)}
-              className={`flex-1 h-2 rounded-full transition-colors ${
+        <nav aria-label="Form sections">
+          <ol className="flex gap-1">
+            {WIZARD_SECTIONS.map((section, idx) => (
+              <li key={section.id} className="flex-1">
+                <button
+                  type="button"
+                  onClick={() => setCurrentSection(idx)}
+                  aria-current={idx === currentSection ? 'step' : undefined}
+                  aria-label={`Section ${idx + 1}: ${section.title}${idx < currentSection ? ' (visited)' : ''}`}
+                  title={section.title}
+                  className="flex w-full min-h-[44px] items-center"
+                >
+                  <span aria-hidden="true" className={`block w-full h-2 rounded-full transition-colors ${
                 idx === currentSection
                   ? 'bg-cg-slate'
                   : idx < currentSection
                   ? 'bg-cg-sage'
-                  : 'bg-gray-200'
-              }`}
-              title={section.title}
-            />
-          ))}
-        </div>
-        <div className="flex justify-between mt-2 text-xs text-gray-500">
+                  : 'bg-muted'
+              }`} />
+                </button>
+              </li>
+            ))}
+          </ol>
+        </nav>
+        <div className="flex justify-between mt-2 text-sm text-muted-foreground" aria-hidden="true">
           <span>Header</span>
           <span>{WIZARD_SECTIONS[currentSection].title}</span>
           <span>Review</span>
@@ -428,7 +439,7 @@ export default function FL300Wizard({
           <div className="flex items-center gap-3">
             {(() => {
               const Icon = WIZARD_SECTIONS[currentSection].icon;
-              return <Icon className="h-6 w-6 text-cg-slate" />;
+              return <Icon className="h-6 w-6 text-cg-slate" aria-hidden="true" />;
             })()}
             <div>
               <CardTitle>{WIZARD_SECTIONS[currentSection].title}</CardTitle>
@@ -442,10 +453,10 @@ export default function FL300Wizard({
       </Card>
 
       {/* Navigation */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           {onBack && (
-            <Button
+            <Button type="button"
               variant="outline"
               onClick={async () => {
                 await handleSave();
@@ -453,44 +464,44 @@ export default function FL300Wizard({
               }}
               disabled={isLoading}
             >
-              <ArrowLeft className="h-4 w-4 mr-2" />
-              Back to Summary
+              <ArrowLeft className="h-4 w-4 mr-2" aria-hidden="true" />
+              Back to summary
             </Button>
           )}
           {!onBack && (
-            <Button variant="outline" onClick={handlePrevious} disabled={currentSection === 0 || isLoading}>
-              <ChevronLeft className="h-4 w-4 mr-2" />
-              Previous
+            <Button type="button" variant="outline" onClick={handlePrevious} disabled={currentSection === 0 || isLoading}>
+              <ChevronLeft className="h-4 w-4 mr-2" aria-hidden="true" />
+              Previous section
             </Button>
           )}
         </div>
 
-        <Button variant="outline" onClick={handleSave} disabled={isSaving || isLoading}>
-          <Save className="h-4 w-4 mr-2" />
-          {isSaving ? 'Saving...' : 'Save Progress'}
+        <Button type="button" variant="outline" onClick={handleSave} disabled={isSaving || isLoading}>
+          <Save className="h-4 w-4 mr-2" aria-hidden="true" />
+          {isSaving ? 'Saving…' : 'Save progress'}
         </Button>
 
         <div className="flex items-center gap-2">
           {onBack ? (
-            <Button
+            <Button type="button"
               onClick={async () => {
                 await handleSave();
                 onBack();
               }}
               disabled={isLoading}
             >
-              <Check className="h-4 w-4 mr-2" />
-              Save & Return
+              <Check className="h-4 w-4 mr-2" aria-hidden="true" />
+              Save and return
             </Button>
           ) : currentSection === WIZARD_SECTIONS.length - 1 ? (
-            <Button onClick={handleSubmit} disabled={isLoading}>
-              <Check className="h-4 w-4 mr-2" />
-              Review & Submit
+            <Button type="button" onClick={handleSubmit} disabled={isLoading}>
+              <Check className="h-4 w-4 mr-2" aria-hidden="true" />
+              Review and submit
             </Button>
           ) : (
-            <Button onClick={handleNext} disabled={isLoading}>
-              Next
-              <ChevronRight className="h-4 w-4 ml-2" />
+            <Button type="button" onClick={handleNext} disabled={isLoading}>
+              Next section
+              <ChevronRight className="h-4 w-4 ml-2" aria-hidden="true" />
             </Button>
           )}
         </div>
@@ -511,19 +522,19 @@ function HeaderSection({
   return (
     <div className="space-y-6">
       <Alert className="bg-cg-slate-subtle border-cg-slate-subtle">
-        <FileText className="h-4 w-4" />
+        <FileText className="h-4 w-4" aria-hidden="true" />
         <AlertDescription>
           FL-300 is used to request court orders for child custody, visitation, support, and other family law matters.
         </AlertDescription>
       </Alert>
 
       <div>
-        <Label className="text-base font-medium">Who is filing this Request for Order?</Label>
-        <div className="mt-3 space-y-2">
+        <Label id="fl300-grp-1" className="text-base font-medium">Who is filing this request for Order?</Label>
+        <div role="radiogroup" aria-labelledby="fl300-grp-1" className="mt-3 space-y-2">
           {[
             { value: 'petitioner', label: 'Petitioner' },
             { value: 'respondent', label: 'Respondent' },
-            { value: 'other_parent_party', label: 'Other Parent/Party' },
+            { value: 'other_parent_party', label: 'Other parent/party' },
           ].map((option) => (
             <label key={option.value} className="flex items-center gap-2">
               <input
@@ -531,7 +542,7 @@ function HeaderSection({
                 name="filing_party"
                 value={option.value}
                 checked={formData.filing_party === option.value}
-                onChange={(e) => updateField('filing_party', e.target.value as any)}
+                onChange={(e) => updateField('filing_party', e.target.value as FL300FormData['filing_party'])}
                 className="h-4 w-4 text-cg-slate"
               />
               <span>{option.label}</span>
@@ -542,7 +553,7 @@ function HeaderSection({
 
       <div className="grid gap-4 md:grid-cols-2">
         <div>
-          <Label htmlFor="petitioner_name">Petitioner Name</Label>
+          <Label htmlFor="petitioner_name">Petitioner name</Label>
           <Input
             id="petitioner_name"
             value={formData.petitioner_name}
@@ -551,7 +562,7 @@ function HeaderSection({
           />
         </div>
         <div>
-          <Label htmlFor="respondent_name">Respondent Name</Label>
+          <Label htmlFor="respondent_name">Respondent name</Label>
           <Input
             id="respondent_name"
             value={formData.respondent_name}
@@ -560,7 +571,7 @@ function HeaderSection({
           />
         </div>
         <div>
-          <Label htmlFor="case_number">Case Number</Label>
+          <Label htmlFor="case_number">Case number</Label>
           <Input
             id="case_number"
             value={formData.case_number || ''}
@@ -569,7 +580,7 @@ function HeaderSection({
           />
         </div>
         <div>
-          <Label htmlFor="other_parent">Other Parent/Party (if applicable)</Label>
+          <Label htmlFor="other_parent">Other parent/party (if applicable)</Label>
           <Input
             id="other_parent"
             value={formData.other_parent_party_name || ''}
@@ -579,30 +590,30 @@ function HeaderSection({
         </div>
       </div>
 
-      <Card className="bg-gray-50">
+      <Card className="bg-muted/50">
         <CardHeader>
-          <CardTitle className="text-lg">Court Information</CardTitle>
+          <CardTitle className="text-lg">Court information</CardTitle>
         </CardHeader>
         <CardContent className="grid gap-4 md:grid-cols-2">
           <div>
-            <Label>County</Label>
-            <Input aria-label="County"
+            <Label htmlFor={a.id('court_county')}>County</Label>
+            <Input {...a.field('court_county')}
               value={formData.court_county || ''}
               onChange={(e) => updateField('court_county', e.target.value)}
               placeholder="e.g., Los Angeles"
             />
           </div>
           <div>
-            <Label>Branch Name</Label>
-            <Input aria-label="Branch Name"
+            <Label htmlFor={a.id('court_branch_name')}>Branch name</Label>
+            <Input {...a.field('court_branch_name')}
               value={formData.court_branch_name || ''}
               onChange={(e) => updateField('court_branch_name', e.target.value)}
               placeholder="e.g., Stanley Mosk Courthouse"
             />
           </div>
           <div className="md:col-span-2">
-            <Label>Court Street Address</Label>
-            <Input aria-label="Court Street Address"
+            <Label htmlFor={a.id('court_street_address')}>Court street address</Label>
+            <Input {...a.field('court_street_address')}
               value={formData.court_street_address || ''}
               onChange={(e) => updateField('court_street_address', e.target.value)}
               placeholder="Court address"
@@ -624,7 +635,7 @@ function RequestTypeSection({
   return (
     <div className="space-y-6">
       <Alert>
-        <HelpCircle className="h-4 w-4" />
+        <HelpCircle className="h-4 w-4" aria-hidden="true" />
         <AlertDescription>
           Select all the types of orders you are requesting from the court.
         </AlertDescription>
@@ -632,8 +643,8 @@ function RequestTypeSection({
 
       <div className="space-y-4">
         <div>
-          <Label className="text-base font-medium">This is a:</Label>
-          <div className="mt-3 space-y-2">
+          <Label id="fl300-grp-2" className="text-base font-medium">This is a:</Label>
+          <div role="group" aria-labelledby="fl300-grp-2" className="mt-3 space-y-2">
             <label className="flex items-center gap-2">
               <input
                 type="checkbox"
@@ -664,7 +675,7 @@ function RequestTypeSection({
           </div>
         </div>
 
-        <Card className="bg-gray-50">
+        <Card className="bg-muted/50">
           <CardHeader>
             <CardTitle className="text-lg">I am requesting the following orders:</CardTitle>
           </CardHeader>
@@ -731,9 +742,9 @@ function RequestTypeSection({
                 className="h-4 w-4 mt-1 text-cg-slate"
               />
               <div className="flex-1">
-                <span>Other</span>
+                <span id={a.id('request_other_specify-label')}>Other</span>
                 {formData.request_other && (
-                  <Input
+                  <Input {...a.field('request_other_specify')} aria-labelledby={a.id('request_other_specify-label')}
                     className="mt-2"
                     value={formData.request_other_specify || ''}
                     onChange={(e) => updateField('request_other_specify', e.target.value)}
@@ -768,7 +779,7 @@ function RestrainingSection({
   return (
     <div className="space-y-6">
       <Alert>
-        <Shield className="h-4 w-4" />
+        <Shield className="h-4 w-4" aria-hidden="true" />
         <AlertDescription>
           <strong>Item 1:</strong> Restraining Order Information. The court will want to know about any existing restraining orders.
         </AlertDescription>
@@ -785,11 +796,11 @@ function RestrainingSection({
       </label>
 
       {restrainingInfo.has_existing_orders && (
-        <Card className="bg-gray-50">
+        <Card className="bg-muted/50">
           <CardContent className="pt-6 space-y-4">
             <div>
-              <Label>Restraining orders are between (check all that apply):</Label>
-              <div className="mt-2 space-y-2">
+              <Label id="fl300-grp-3">Restraining orders are between (check all that apply):</Label>
+              <div role="group" aria-labelledby="fl300-grp-3" className="mt-2 space-y-2">
                 {['petitioner', 'respondent', 'other_parent_party'].map((party) => (
                   <label key={party} className="flex items-center gap-2">
                     <input
@@ -812,10 +823,12 @@ function RestrainingSection({
             </div>
 
             <div className="grid gap-4">
-              <div>
-                <Label>Criminal Protective Order</Label>
-                <div className="grid grid-cols-2 gap-2 mt-1">
-                  <Input
+              <fieldset>
+                <legend className="text-base font-medium">Criminal protective order</legend>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-1">
+                  <div>
+                  <Label htmlFor={a.id('criminal_order.county_state')} className="text-sm">County/state</Label>
+                  <Input {...a.field('criminal_order.county_state')}
                     placeholder="County/State"
                     value={restrainingInfo.criminal_order?.county_state || ''}
                     onChange={(e) =>
@@ -824,8 +837,11 @@ function RestrainingSection({
                       })
                     }
                   />
-                  <Input
-                    placeholder="Case Number"
+                  </div>
+                  <div>
+                  <Label htmlFor={a.id('criminal_order.case_number')} className="text-sm">Case number</Label>
+                  <Input {...a.field('criminal_order.case_number')}
+                    placeholder="Case number"
                     value={restrainingInfo.criminal_order?.case_number || ''}
                     onChange={(e) =>
                       updateRestrainingInfo({
@@ -833,13 +849,16 @@ function RestrainingSection({
                       })
                     }
                   />
+                  </div>
                 </div>
-              </div>
+              </fieldset>
 
-              <div>
-                <Label>Family Law Restraining Order</Label>
-                <div className="grid grid-cols-2 gap-2 mt-1">
-                  <Input
+              <fieldset>
+                <legend className="text-base font-medium">Family law restraining order</legend>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-1">
+                  <div>
+                  <Label htmlFor={a.id('family_order.county_state')} className="text-sm">County/state</Label>
+                  <Input {...a.field('family_order.county_state')}
                     placeholder="County/State"
                     value={restrainingInfo.family_order?.county_state || ''}
                     onChange={(e) =>
@@ -848,8 +867,11 @@ function RestrainingSection({
                       })
                     }
                   />
-                  <Input
-                    placeholder="Case Number"
+                  </div>
+                  <div>
+                  <Label htmlFor={a.id('family_order.case_number')} className="text-sm">Case number</Label>
+                  <Input {...a.field('family_order.case_number')}
+                    placeholder="Case number"
                     value={restrainingInfo.family_order?.case_number || ''}
                     onChange={(e) =>
                       updateRestrainingInfo({
@@ -857,13 +879,16 @@ function RestrainingSection({
                       })
                     }
                   />
+                  </div>
                 </div>
-              </div>
+              </fieldset>
 
-              <div>
-                <Label>Juvenile Protective Order</Label>
-                <div className="grid grid-cols-2 gap-2 mt-1">
-                  <Input
+              <fieldset>
+                <legend className="text-base font-medium">Juvenile protective order</legend>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-1">
+                  <div>
+                  <Label htmlFor={a.id('juvenile_order.county_state')} className="text-sm">County/state</Label>
+                  <Input {...a.field('juvenile_order.county_state')}
                     placeholder="County/State"
                     value={restrainingInfo.juvenile_order?.county_state || ''}
                     onChange={(e) =>
@@ -872,8 +897,11 @@ function RestrainingSection({
                       })
                     }
                   />
-                  <Input
-                    placeholder="Case Number"
+                  </div>
+                  <div>
+                  <Label htmlFor={a.id('juvenile_order.case_number')} className="text-sm">Case number</Label>
+                  <Input {...a.field('juvenile_order.case_number')}
+                    placeholder="Case number"
                     value={restrainingInfo.juvenile_order?.case_number || ''}
                     onChange={(e) =>
                       updateRestrainingInfo({
@@ -881,8 +909,9 @@ function RestrainingSection({
                       })
                     }
                   />
+                  </div>
                 </div>
-              </div>
+              </fieldset>
             </div>
           </CardContent>
         </Card>
@@ -909,7 +938,7 @@ function CustodySection({
   if (!formData.request_child_custody && !formData.request_child_visitation) {
     return (
       <Alert>
-        <Users className="h-4 w-4" />
+        <Users className="h-4 w-4" aria-hidden="true" />
         <AlertDescription>
           You did not request child custody or visitation orders. This section does not apply. Click "Next" to continue.
         </AlertDescription>
@@ -921,10 +950,10 @@ function CustodySection({
     updateField('children', [...formData.children, { name: '' }]);
   };
 
-  const updateChild = (index: number, field: keyof FL300Child, value: any) => {
+  const updateChild = (index: number, field: keyof FL300Child, value: FL300Child[keyof FL300Child]) => {
     const newChildren = [...formData.children];
     newChildren[index] = { ...newChildren[index], [field]: value };
-    if (field === 'date_of_birth' && value) {
+    if (field === 'date_of_birth' && typeof value === 'string' && value) {
       newChildren[index].age = calculateAge(value);
     }
     updateField('children', newChildren);
@@ -944,7 +973,7 @@ function CustodySection({
   return (
     <div className="space-y-6">
       <Alert>
-        <Users className="h-4 w-4" />
+        <Users className="h-4 w-4" aria-hidden="true" />
         <AlertDescription>
           <strong>Item 2:</strong> Child Custody and Visitation (Parenting Time). Specify the children and custody arrangements requested.
         </AlertDescription>
@@ -967,40 +996,40 @@ function CustodySection({
         </CardHeader>
         <CardContent className="space-y-4">
           {formData.children.map((child, index) => (
-            <Card key={index} className="bg-gray-50">
+            <Card key={index} className="bg-muted/50">
               <CardContent className="pt-4">
                 <div className="flex items-start justify-between mb-4">
                   <span className="font-medium">Child {index + 1}</span>
                   {formData.children.length > 0 && (
-                    <Button variant="ghost" size="sm" onClick={() => removeChild(index)}>
+                    <Button type="button" variant="ghost" size="sm" onClick={() => removeChild(index)}>
                       Remove
                     </Button>
                   )}
                 </div>
                 <div className="grid gap-4 md:grid-cols-4">
                   <div className="md:col-span-2">
-                    <Label>Child's Full Name</Label>
-                    <Input aria-label="Child's Full Name"
+                    <Label htmlFor={a.id(`child-${index}-name`)}>Child's full name</Label>
+                    <Input {...a.field(`child-${index}-name`)}
                       value={child.name}
                       onChange={(e) => updateChild(index, 'name', e.target.value)}
                       placeholder="Full legal name"
                     />
                   </div>
                   <div>
-                    <Label>Birthdate</Label>
-                    <Input aria-label="Birthdate"
+                    <Label htmlFor={a.id(`child-${index}-date_of_birth`)}>Birthdate</Label>
+                    <Input {...a.field(`child-${index}-date_of_birth`)}
                       type="date"
                       value={child.date_of_birth || ''}
                       onChange={(e) => updateChild(index, 'date_of_birth', e.target.value)}
                     />
                   </div>
                   <div>
-                    <Label>Age</Label>
-                    <Input aria-label="Age" value={child.age?.toString() || ''} disabled placeholder="Auto" />
+                    <Label htmlFor={a.id(`child-${index}-age`)}>Age</Label>
+                    <Input {...a.field(`child-${index}-age`)} value={child.age?.toString() || ''} disabled placeholder="Auto" />
                   </div>
                   <div>
-                    <Label>Physical Custody to</Label>
-                    <select aria-label="Physical Custody to"
+                    <Label htmlFor={a.id(`child-${index}-physical_custody_to`)}>Physical custody to</Label>
+                    <select {...a.field(`child-${index}-physical_custody_to`)}
                       value={child.physical_custody_to || ''}
                       onChange={(e) => updateChild(index, 'physical_custody_to', e.target.value)}
                       className="w-full h-9 rounded-md border px-3"
@@ -1012,8 +1041,8 @@ function CustodySection({
                     </select>
                   </div>
                   <div>
-                    <Label>Legal Custody to</Label>
-                    <select aria-label="Legal Custody to"
+                    <Label htmlFor={a.id(`child-${index}-legal_custody_to`)}>Legal custody to</Label>
+                    <select {...a.field(`child-${index}-legal_custody_to`)}
                       value={child.legal_custody_to || ''}
                       onChange={(e) => updateChild(index, 'legal_custody_to', e.target.value)}
                       className="w-full h-9 rounded-md border px-3"
@@ -1028,8 +1057,8 @@ function CustodySection({
               </CardContent>
             </Card>
           ))}
-          <Button variant="outline" onClick={addChild}>
-            + Add Child
+          <Button type="button" variant="outline" onClick={addChild}>
+            + Add child
           </Button>
         </CardContent>
       </Card>
@@ -1041,8 +1070,8 @@ function CustodySection({
         </CardHeader>
         <CardContent className="space-y-4">
           <div>
-            <Label>Orders are requested for:</Label>
-            <div className="mt-2 space-y-2">
+            <Label id="fl300-grp-4">Orders are requested for:</Label>
+            <div role="radiogroup" aria-labelledby="fl300-grp-4" className="mt-2 space-y-2">
               {['child_custody', 'visitation', 'both'].map((type) => (
                 <label key={type} className="flex items-center gap-2">
                   <input
@@ -1099,9 +1128,9 @@ function CustodySection({
               className="h-4 w-4 mt-1 text-cg-slate"
             />
             <div className="flex-1">
-              <span>Orders are as follows:</span>
+              <span id={a.id('custody_orders_specify-label')}>Orders are as follows:</span>
               {formData.custody_orders_as_follows && (
-                <Textarea
+                <Textarea {...a.field('custody_orders_specify')} aria-labelledby={a.id('custody_orders_specify-label')}
                   className="mt-2"
                   value={formData.custody_orders_specify || ''}
                   onChange={(e) => updateField('custody_orders_specify', e.target.value)}
@@ -1116,8 +1145,8 @@ function CustodySection({
 
       {/* Best Interest Reasons */}
       <div>
-        <Label>2c. The orders requested are in the best interest of the children because:</Label>
-        <Textarea aria-label="2c. The orders requested are in the best interest of the children because"
+        <Label htmlFor={a.id('custody_best_interest_reasons')}>2c. The orders requested are in the best interest of the children because:</Label>
+        <Textarea {...a.field('custody_best_interest_reasons')}
           value={formData.custody_best_interest_reasons || ''}
           onChange={(e) => updateField('custody_best_interest_reasons', e.target.value)}
           placeholder="Explain why the requested orders are in the children's best interest..."
@@ -1139,16 +1168,16 @@ function CustodySection({
           {formData.custody_is_change && (
             <div className="mt-3 grid gap-4 md:grid-cols-2">
               <div>
-                <Label>Current custody order date</Label>
-                <Input aria-label="Current custody order date"
+                <Label htmlFor={a.id('custody_change_custody_date')}>Current custody order date</Label>
+                <Input {...a.field('custody_change_custody_date')}
                   type="date"
                   value={formData.custody_change_custody_date || ''}
                   onChange={(e) => updateField('custody_change_custody_date', e.target.value)}
                 />
               </div>
               <div>
-                <Label>Current visitation order date</Label>
-                <Input aria-label="Current visitation order date"
+                <Label htmlFor={a.id('custody_change_visitation_date')}>Current visitation order date</Label>
+                <Input {...a.field('custody_change_visitation_date')}
                   type="date"
                   value={formData.custody_change_visitation_date || ''}
                   onChange={(e) => updateField('custody_change_visitation_date', e.target.value)}
@@ -1172,7 +1201,7 @@ function ChildSupportSection({
   if (!formData.request_child_support) {
     return (
       <Alert>
-        <DollarSign className="h-4 w-4" />
+        <DollarSign className="h-4 w-4" aria-hidden="true" />
         <AlertDescription>
           You did not request child support orders. This section does not apply. Click "Next" to continue.
         </AlertDescription>
@@ -1187,7 +1216,7 @@ function ChildSupportSection({
     ]);
   };
 
-  const updateSupportRequest = (index: number, field: keyof FL300ChildSupportRequest, value: any) => {
+  const updateSupportRequest = (index: number, field: keyof FL300ChildSupportRequest, value: FL300ChildSupportRequest[keyof FL300ChildSupportRequest]) => {
     const newRequests = [...formData.child_support_requests];
     newRequests[index] = { ...newRequests[index], [field]: value };
     updateField('child_support_requests', newRequests);
@@ -1200,7 +1229,7 @@ function ChildSupportSection({
   return (
     <div className="space-y-6">
       <Alert>
-        <DollarSign className="h-4 w-4" />
+        <DollarSign className="h-4 w-4" aria-hidden="true" />
         <AlertDescription>
           <strong>Item 3:</strong> Child Support. Specify support amounts for each child.
         </AlertDescription>
@@ -1213,26 +1242,26 @@ function ChildSupportSection({
         </CardHeader>
         <CardContent className="space-y-4">
           {formData.child_support_requests.map((request, index) => (
-            <Card key={index} className="bg-gray-50">
+            <Card key={index} className="bg-muted/50">
               <CardContent className="pt-4">
                 <div className="flex items-start justify-between mb-4">
                   <span className="font-medium">Child {index + 1}</span>
-                  <Button variant="ghost" size="sm" onClick={() => removeSupportRequest(index)}>
+                  <Button type="button" variant="ghost" size="sm" onClick={() => removeSupportRequest(index)}>
                     Remove
                   </Button>
                 </div>
                 <div className="grid gap-4 md:grid-cols-3">
                   <div>
-                    <Label>Child's Name</Label>
-                    <Input aria-label="Child's Name"
+                    <Label htmlFor={a.id(`request-${index}-child_name`)}>Child's name</Label>
+                    <Input {...a.field(`request-${index}-child_name`)}
                       value={request.child_name}
                       onChange={(e) => updateSupportRequest(index, 'child_name', e.target.value)}
                       placeholder="Name"
                     />
                   </div>
                   <div>
-                    <Label>Age</Label>
-                    <Input aria-label="Age"
+                    <Label htmlFor={a.id(`request-${index}-child_age`)}>Age</Label>
+                    <Input {...a.field(`request-${index}-child_age`)}
                       type="number"
                       value={request.child_age || ''}
                       onChange={(e) => updateSupportRequest(index, 'child_age', parseInt(e.target.value) || undefined)}
@@ -1240,8 +1269,8 @@ function ChildSupportSection({
                     />
                   </div>
                   <div>
-                    <Label>Monthly Amount</Label>
-                    <Input aria-label="Monthly Amount"
+                    <Label htmlFor={a.id(`request-${index}-monthly_amount_requested`)}>Monthly amount</Label>
+                    <Input {...a.field(`request-${index}-monthly_amount_requested`)}
                       type="number"
                       value={request.monthly_amount_requested || ''}
                       onChange={(e) =>
@@ -1264,8 +1293,8 @@ function ChildSupportSection({
               </CardContent>
             </Card>
           ))}
-          <Button variant="outline" onClick={addSupportRequest}>
-            + Add Child
+          <Button type="button" variant="outline" onClick={addSupportRequest}>
+            + Add child
           </Button>
         </CardContent>
       </Card>
@@ -1282,8 +1311,8 @@ function ChildSupportSection({
           <span className="font-medium">3b. Change current child support order</span>
           {formData.child_support_is_change && (
             <div className="mt-3">
-              <Label>Current order date</Label>
-              <Input aria-label="Current order date"
+              <Label htmlFor={a.id('child_support_change_date')}>Current order date</Label>
+              <Input {...a.field('child_support_change_date')}
                 type="date"
                 value={formData.child_support_change_date || ''}
                 onChange={(e) => updateField('child_support_change_date', e.target.value)}
@@ -1319,8 +1348,8 @@ function ChildSupportSection({
 
       {/* Reasons */}
       <div>
-        <Label>3d. Reasons for the child support request:</Label>
-        <Textarea aria-label="3d. Reasons for the child support request"
+        <Label htmlFor={a.id('child_support_reasons')}>3d. Reasons for the child support request:</Label>
+        <Textarea {...a.field('child_support_reasons')}
           value={formData.child_support_reasons || ''}
           onChange={(e) => updateField('child_support_reasons', e.target.value)}
           placeholder="Explain why the child support order is needed..."
@@ -1342,7 +1371,7 @@ function SpousalSupportSection({
   if (!formData.request_spousal_support) {
     return (
       <Alert>
-        <DollarSign className="h-4 w-4" />
+        <DollarSign className="h-4 w-4" aria-hidden="true" />
         <AlertDescription>
           You did not request spousal support orders. This section does not apply. Click "Next" to continue.
         </AlertDescription>
@@ -1353,7 +1382,7 @@ function SpousalSupportSection({
   return (
     <div className="space-y-6">
       <Alert>
-        <DollarSign className="h-4 w-4" />
+        <DollarSign className="h-4 w-4" aria-hidden="true" />
         <AlertDescription>
           <strong>Item 4:</strong> Spousal or Domestic Partner Support.
         </AlertDescription>
@@ -1361,10 +1390,10 @@ function SpousalSupportSection({
 
       {/* Support Amount */}
       <div>
-        <Label>4a. Monthly support amount requested:</Label>
+        <Label htmlFor={a.id('spousal_support_amount_monthly')}>4a. Monthly support amount requested:</Label>
         <div className="flex items-center gap-2 mt-2">
           <span>$</span>
-          <Input
+          <Input {...a.field('spousal_support_amount_monthly')}
             type="number"
             value={formData.spousal_support_amount_monthly || ''}
             onChange={(e) => updateField('spousal_support_amount_monthly', parseFloat(e.target.value) || undefined)}
@@ -1376,7 +1405,7 @@ function SpousalSupportSection({
       </div>
 
       {/* Change/End Current Order */}
-      <Card className="bg-gray-50">
+      <Card className="bg-muted/50">
         <CardHeader>
           <CardTitle className="text-lg">4b. Change or end current order</CardTitle>
         </CardHeader>
@@ -1402,16 +1431,16 @@ function SpousalSupportSection({
           {(formData.spousal_support_change || formData.spousal_support_end) && (
             <div className="grid gap-4 md:grid-cols-2">
               <div>
-                <Label>Current order date</Label>
-                <Input aria-label="Current order date"
+                <Label htmlFor={a.id('spousal_support_order_date')}>Current order date</Label>
+                <Input {...a.field('spousal_support_order_date')}
                   type="date"
                   value={formData.spousal_support_order_date || ''}
                   onChange={(e) => updateField('spousal_support_order_date', e.target.value)}
                 />
               </div>
               <div>
-                <Label>Current amount</Label>
-                <Input aria-label="Current amount"
+                <Label htmlFor={a.id('spousal_support_current_amount')}>Current amount</Label>
+                <Input {...a.field('spousal_support_current_amount')}
                   type="number"
                   value={formData.spousal_support_current_amount || ''}
                   onChange={(e) =>
@@ -1449,8 +1478,8 @@ function SpousalSupportSection({
 
       {/* Reasons */}
       <div>
-        <Label>4e. Reasons for the spousal support request:</Label>
-        <Textarea aria-label="4e. Reasons for the spousal support request"
+        <Label htmlFor={a.id('spousal_support_reasons')}>4e. Reasons for the spousal support request:</Label>
+        <Textarea {...a.field('spousal_support_reasons')}
           value={formData.spousal_support_reasons || ''}
           onChange={(e) => updateField('spousal_support_reasons', e.target.value)}
           placeholder="Explain why the spousal support order is needed..."
@@ -1472,7 +1501,7 @@ function PropertySection({
   if (!formData.request_property_control) {
     return (
       <Alert>
-        <Home className="h-4 w-4" />
+        <Home className="h-4 w-4" aria-hidden="true" />
         <AlertDescription>
           You did not request property control orders. This section does not apply. Click "Next" to continue.
         </AlertDescription>
@@ -1487,7 +1516,7 @@ function PropertySection({
     ]);
   };
 
-  const updateDebtPayment = (index: number, field: keyof FL300DebtPayment, value: any) => {
+  const updateDebtPayment = (index: number, field: keyof FL300DebtPayment, value: FL300DebtPayment[keyof FL300DebtPayment]) => {
     const newPayments = [...formData.property_debt_payments];
     newPayments[index] = { ...newPayments[index], [field]: value };
     updateField('property_debt_payments', newPayments);
@@ -1500,7 +1529,7 @@ function PropertySection({
   return (
     <div className="space-y-6">
       <Alert>
-        <Home className="h-4 w-4" />
+        <Home className="h-4 w-4" aria-hidden="true" />
         <AlertDescription>
           <strong>Item 5:</strong> Property Control. Request exclusive use of property or debt payment orders.
         </AlertDescription>
@@ -1523,8 +1552,8 @@ function PropertySection({
         </CardHeader>
         <CardContent className="space-y-4">
           <div>
-            <Label>Grant exclusive use to:</Label>
-            <div className="mt-2 space-y-2">
+            <Label id="fl300-grp-5">Grant exclusive use to:</Label>
+            <div role="radiogroup" aria-labelledby="fl300-grp-5" className="mt-2 space-y-2">
               {['petitioner', 'respondent', 'other_parent_party'].map((party) => (
                 <label key={party} className="flex items-center gap-2">
                   <input
@@ -1542,8 +1571,8 @@ function PropertySection({
           </div>
 
           <div>
-            <Label>Property type:</Label>
-            <div className="mt-2 space-y-2">
+            <Label id="fl300-grp-6">Property type:</Label>
+            <div role="radiogroup" aria-labelledby="fl300-grp-6" className="mt-2 space-y-2">
               {[
                 { value: 'own_buying', label: 'Property we own or are buying' },
                 { value: 'lease_rent', label: 'Property we lease or rent' },
@@ -1564,8 +1593,8 @@ function PropertySection({
           </div>
 
           <div>
-            <Label>Property description:</Label>
-            <Textarea aria-label="Property description"
+            <Label htmlFor={a.id('property_description')}>Property description:</Label>
+            <Textarea {...a.field('property_description')}
               value={formData.property_description || ''}
               onChange={(e) => updateField('property_description', e.target.value)}
               placeholder="Describe the property (address, description)..."
@@ -1583,34 +1612,34 @@ function PropertySection({
         </CardHeader>
         <CardContent className="space-y-4">
           {formData.property_debt_payments.map((payment, index) => (
-            <Card key={index} className="bg-gray-50">
+            <Card key={index} className="bg-muted/50">
               <CardContent className="pt-4">
                 <div className="flex items-start justify-between mb-4">
                   <span className="font-medium">Payment {index + 1}</span>
-                  <Button variant="ghost" size="sm" onClick={() => removeDebtPayment(index)}>
+                  <Button type="button" variant="ghost" size="sm" onClick={() => removeDebtPayment(index)}>
                     Remove
                   </Button>
                 </div>
                 <div className="grid gap-4 md:grid-cols-3">
                   <div>
-                    <Label>Pay to</Label>
-                    <Input aria-label="Pay to"
+                    <Label htmlFor={a.id(`payment-${index}-pay_to`)}>Pay to</Label>
+                    <Input {...a.field(`payment-${index}-pay_to`)}
                       value={payment.pay_to}
                       onChange={(e) => updateDebtPayment(index, 'pay_to', e.target.value)}
                       placeholder="Creditor name"
                     />
                   </div>
                   <div>
-                    <Label>For</Label>
-                    <Input aria-label="For"
+                    <Label htmlFor={a.id(`payment-${index}-for_description`)}>For</Label>
+                    <Input {...a.field(`payment-${index}-for_description`)}
                       value={payment.for_description}
                       onChange={(e) => updateDebtPayment(index, 'for_description', e.target.value)}
                       placeholder="Description"
                     />
                   </div>
                   <div>
-                    <Label>Amount</Label>
-                    <Input aria-label="Amount"
+                    <Label htmlFor={a.id(`payment-${index}-amount`)}>Amount</Label>
+                    <Input {...a.field(`payment-${index}-amount`)}
                       type="number"
                       value={payment.amount || ''}
                       onChange={(e) => updateDebtPayment(index, 'amount', parseFloat(e.target.value) || 0)}
@@ -1621,8 +1650,8 @@ function PropertySection({
               </CardContent>
             </Card>
           ))}
-          <Button variant="outline" onClick={addDebtPayment}>
-            + Add Debt Payment
+          <Button type="button" variant="outline" onClick={addDebtPayment}>
+            + Add debt payment
           </Button>
         </CardContent>
       </Card>
@@ -1639,8 +1668,8 @@ function PropertySection({
           <span className="font-medium">5c. Change current property order</span>
           {formData.property_is_change && (
             <div className="mt-3">
-              <Label>Current order date</Label>
-              <Input aria-label="Current order date"
+              <Label htmlFor={a.id('property_change_date')}>Current order date</Label>
+              <Input {...a.field('property_change_date')}
                 type="date"
                 value={formData.property_change_date || ''}
                 onChange={(e) => updateField('property_change_date', e.target.value)}
@@ -1653,8 +1682,8 @@ function PropertySection({
 
       {/* Reasons */}
       <div>
-        <Label>5d. Reasons for the property control request:</Label>
-        <Textarea aria-label="5d. Reasons for the property control request"
+        <Label htmlFor={a.id('property_reasons')}>5d. Reasons for the property control request:</Label>
+        <Textarea {...a.field('property_reasons')}
           value={formData.property_reasons || ''}
           onChange={(e) => updateField('property_reasons', e.target.value)}
           placeholder="Explain why the property control order is needed..."
@@ -1676,7 +1705,7 @@ function AttorneyFeesSection({
   if (!formData.request_attorney_fees) {
     return (
       <Alert>
-        <Gavel className="h-4 w-4" />
+        <Gavel className="h-4 w-4" aria-hidden="true" />
         <AlertDescription>
           You did not request attorney's fees. This section does not apply. Click "Next" to continue.
         </AlertDescription>
@@ -1687,17 +1716,17 @@ function AttorneyFeesSection({
   return (
     <div className="space-y-6">
       <Alert>
-        <Gavel className="h-4 w-4" />
+        <Gavel className="h-4 w-4" aria-hidden="true" />
         <AlertDescription>
           <strong>Item 6:</strong> Attorney's Fees and Costs. Request the other party pay your attorney's fees.
         </AlertDescription>
       </Alert>
 
       <div>
-        <Label>Amount of attorney's fees requested:</Label>
+        <Label htmlFor={a.id('attorney_fees_amount')}>Amount of attorney's fees requested:</Label>
         <div className="flex items-center gap-2 mt-2">
           <span>$</span>
-          <Input
+          <Input {...a.field('attorney_fees_amount')}
             type="number"
             value={formData.attorney_fees_amount || ''}
             onChange={(e) => updateField('attorney_fees_amount', parseFloat(e.target.value) || undefined)}
@@ -1751,7 +1780,7 @@ function OtherOrdersSection({
   return (
     <div className="space-y-6">
       <Alert>
-        <FileText className="h-4 w-4" />
+        <FileText className="h-4 w-4" aria-hidden="true" />
         <AlertDescription>
           <strong>Item 7:</strong> Other orders requested that are not covered in Items 1-6.
         </AlertDescription>
@@ -1769,8 +1798,8 @@ function OtherOrdersSection({
 
       {formData.other_orders_enabled && (
         <div>
-          <Label>Specify other orders requested:</Label>
-          <Textarea aria-label="Specify other orders requested"
+          <Label htmlFor={a.id('other_orders_specify')}>Specify other orders requested:</Label>
+          <Textarea {...a.field('other_orders_specify')}
             value={formData.other_orders_specify || ''}
             onChange={(e) => updateField('other_orders_specify', e.target.value)}
             placeholder="Describe any other orders you are requesting from the court..."
@@ -1802,7 +1831,7 @@ function UrgencySection({
   return (
     <div className="space-y-6">
       <Alert>
-        <Clock className="h-4 w-4" />
+        <Clock className="h-4 w-4" aria-hidden="true" />
         <AlertDescription>
           <strong>Item 8:</strong> Time for Service / Urgent Matters. Request shorter service time or earlier hearing.
         </AlertDescription>
@@ -1822,9 +1851,9 @@ function UrgencySection({
         <Card className="bg-cg-amber-subtle border-cg-amber-subtle">
           <CardContent className="pt-6 space-y-4">
             <div>
-              <Label>Number of days for service (instead of standard 16 court days):</Label>
+              <Label htmlFor={a.id('urgency_service_days')}>Number of days for service (instead of standard 16 court days):</Label>
               <div className="flex items-center gap-2 mt-2">
-                <Input
+                <Input {...a.field('urgency_service_days')}
                   type="number"
                   value={formData.urgency_service_days || ''}
                   onChange={(e) => updateField('urgency_service_days', parseInt(e.target.value) || undefined)}
@@ -1846,8 +1875,8 @@ function UrgencySection({
             </label>
 
             <div>
-              <Label>Reasons for urgency:</Label>
-              <Textarea aria-label="Reasons for urgency"
+              <Label htmlFor={a.id('urgency_reasons')}>Reasons for urgency:</Label>
+              <Textarea {...a.field('urgency_reasons')}
                 value={formData.urgency_reasons || ''}
                 onChange={(e) => updateField('urgency_reasons', e.target.value)}
                 placeholder="Explain why shortened time or earlier hearing is necessary. Include specific facts showing urgency or potential harm if standard time is used..."
@@ -1881,14 +1910,14 @@ function FactsSection({
   return (
     <div className="space-y-6">
       <Alert>
-        <AlertTriangle className="h-4 w-4" />
+        <AlertTriangle className="h-4 w-4" aria-hidden="true" />
         <AlertDescription>
           <strong>Item 9:</strong> Facts to support this request. Provide the facts and circumstances supporting your request.
         </AlertDescription>
       </Alert>
 
       <Alert className="bg-cg-amber-subtle border-cg-amber-subtle">
-        <AlertTriangle className="h-4 w-4 text-cg-amber-dark" />
+        <AlertTriangle className="h-4 w-4 text-cg-amber-dark" aria-hidden="true" />
         <AlertDescription className="text-cg-amber-dark">
           <strong>Important:</strong> This is your declaration under penalty of perjury. State only facts you know to be true.
           Include dates, names, and specific details that support your request.
@@ -1896,8 +1925,8 @@ function FactsSection({
       </Alert>
 
       <div>
-        <Label className="text-base font-medium">Facts to support the orders requested:</Label>
-        <Textarea aria-label="Facts to support the orders requested"
+        <Label htmlFor={a.id('facts_to_support')} className="text-base font-medium">Facts to support the orders requested:</Label>
+        <Textarea {...a.field('facts_to_support')}
           value={formData.facts_to_support || ''}
           onChange={(e) => updateField('facts_to_support', e.target.value)}
           placeholder="State the facts that support your request. Be specific:
@@ -1923,22 +1952,22 @@ Example: 'On January 15, 2025, respondent informed me that... Since that time, t
         </label>
       </div>
 
-      <Card className="bg-gray-50">
+      <Card className="bg-muted/50">
         <CardHeader>
           <CardTitle className="text-lg">Signature</CardTitle>
         </CardHeader>
         <CardContent className="grid gap-4 md:grid-cols-2">
           <div>
-            <Label>Date</Label>
-            <Input aria-label="Date"
+            <Label htmlFor={a.id('signature_date')}>Date</Label>
+            <Input {...a.field('signature_date')}
               type="date"
               value={formData.signature_date || ''}
               onChange={(e) => updateField('signature_date', e.target.value)}
             />
           </div>
           <div>
-            <Label>Print Name</Label>
-            <Input aria-label="Print Name"
+            <Label htmlFor={a.id('signatory_name')}>Print name</Label>
+            <Input {...a.field('signatory_name')}
               value={formData.signatory_name || ''}
               onChange={(e) => updateField('signatory_name', e.target.value)}
               placeholder="Your printed name"
@@ -1948,9 +1977,9 @@ Example: 'On January 15, 2025, respondent informed me that... Since that time, t
       </Card>
 
       <Alert className="bg-cg-sage-subtle border-cg-sage-subtle">
-        <Check className="h-4 w-4 text-cg-sage-dark" />
+        <Check className="h-4 w-4 text-cg-sage-dark" aria-hidden="true" />
         <AlertDescription className="text-foreground">
-          You have completed all sections of the FL-300. Click "Review & Submit" to review your entries before submission.
+          You have completed all sections of the FL-300. Click "Review and submit" to review your entries before submission.
         </AlertDescription>
       </Alert>
     </div>
