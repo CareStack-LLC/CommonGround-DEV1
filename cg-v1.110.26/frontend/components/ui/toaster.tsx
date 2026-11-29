@@ -20,6 +20,7 @@ export function Toaster() {
   // announce changes inside a region that already exists (WCAG 4.1.3).
   return (
     <div
+      role="status"
       aria-live="polite"
       aria-label="Notifications"
       className={cn(
