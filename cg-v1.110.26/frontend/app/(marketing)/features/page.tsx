@@ -446,16 +446,16 @@ export default function FeaturesPage() {
 
             {i === 2 && (
               <section className="py-20 px-6 bg-gradient-to-br from-[var(--portal-primary)] to-cg-slate text-white relative overflow-hidden">
-                <div className="absolute inset-0 opacity-10">
-                  <div className="absolute top-0 right-0 w-96 h-96 bg-white rounded-full blur-3xl" />
-                  <div className="absolute bottom-0 left-0 w-96 h-96 bg-cg-amber rounded-full blur-3xl" />
+                <div className="absolute inset-0" aria-hidden="true">
+                  <div className="absolute top-0 right-0 w-96 h-96 bg-white/10 rounded-full blur-3xl" />
+                  <div className="absolute bottom-0 left-0 w-96 h-96 bg-cg-amber/10 rounded-full blur-3xl" />
                 </div>
                 <div className="relative max-w-4xl mx-auto text-center">
                   <h2 className="text-3xl sm:text-4xl md:text-5xl font-serif mb-6 leading-tight tracking-tight">
                     Stop having the same argument{' '}
-                    <span className="text-cg-amber">every&nbsp;week</span>
+                    <span className="text-cg-amber-tint">every&nbsp;week</span>
                   </h2>
-                  <p className="text-lg sm:text-xl text-white/80 mb-8 leading-relaxed max-w-2xl mx-auto">
+                  <p className="text-lg sm:text-xl text-white mb-8 leading-relaxed max-w-2xl mx-auto">
                     Your agreement already says who has the kids and who pays what. Set it up once, and the schedule, reminders and splits follow from it.
                   </p>
                   <Link
@@ -465,7 +465,7 @@ export default function FeaturesPage() {
                     Get early access
                     <ArrowRight className="ml-2 h-5 w-5 group-hover:translate-x-1 transition-transform" />
                   </Link>
-                  <p className="mt-4 text-sm text-white/80">{RISK_REVERSAL}</p>
+                  <p className="mt-4 text-sm text-white">{RISK_REVERSAL}</p>
                 </div>
               </section>
             )}

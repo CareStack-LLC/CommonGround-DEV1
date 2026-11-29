@@ -452,6 +452,7 @@
   --cg-mist: #E0EFF8;
   --cg-amber: #A04A0A;
   --cg-amber-subtle: #FEF7ED;
+  --cg-amber-tint: #FBE3BF;
   --cg-success: #3DAA8A;
   --cg-success-subtle: #E8F4F0;
   --cg-warning: #F5A623;
@@ -1243,6 +1244,17 @@ body.child-portal.portal-transition * {
   --cg-amber: var(--cg-amber-bright);
   --cg-amber-dark: #E09520;
   --muted-foreground: #A9BFCB;
+}
+
+/* A light card (white / wash fill) nested inside a .surface-dark section:
+   restore the dark AA shades so its text and buttons don't inherit the
+   bright hues meant for the dark background. */
+.surface-light {
+  --cg-sage: #1C735B;
+  --cg-sage-light: #1F7A61;
+  --cg-amber: #A04A0A;
+  --cg-amber-dark: #7F3A0C;
+  --muted-foreground: #4E6775;
 }
 
 .cg-input:focus {

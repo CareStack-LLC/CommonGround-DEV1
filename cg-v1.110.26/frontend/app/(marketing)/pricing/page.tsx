@@ -457,15 +457,15 @@ export default function PricingPage() {
                   <th className="text-left py-4 px-6 font-semibold">Feature</th>
                   <th className="text-center py-4 px-4 font-semibold w-[110px]">
                     <div>Web Starter</div>
-                    <div className="text-xs font-normal text-white/60 mt-0.5">Free</div>
+                    <div className="text-xs font-normal text-white/80 mt-0.5">Free</div>
                   </th>
                   <th className="text-center py-4 px-4 font-semibold w-[110px] bg-cg-amber/20">
-                    <div className="text-cg-amber">Plus</div>
-                    <div className="text-xs font-normal text-white/60 mt-0.5">$17.99/mo</div>
+                    <div className="text-cg-amber-tint">Plus</div>
+                    <div className="text-xs font-normal text-white/80 mt-0.5">$17.99/mo</div>
                   </th>
                   <th className="text-center py-4 px-4 font-semibold w-[110px]">
                     <div>Complete</div>
-                    <div className="text-xs font-normal text-white/60 mt-0.5">$34.99/mo</div>
+                    <div className="text-xs font-normal text-white/80 mt-0.5">$34.99/mo</div>
                   </th>
                 </tr>
               </thead>
@@ -647,9 +647,9 @@ export default function PricingPage() {
 
       {/* Final CTA */}
       <section className="py-20 px-6 bg-gradient-to-br from-[var(--portal-primary)] to-[#234846] text-white relative overflow-hidden">
-        <div className="absolute inset-0 opacity-10">
-          <div className="absolute top-0 right-0 w-96 h-96 bg-white rounded-full blur-3xl" />
-          <div className="absolute bottom-0 left-0 w-96 h-96 bg-cg-amber rounded-full blur-3xl" />
+        <div className="absolute inset-0" aria-hidden="true">
+          <div className="absolute top-0 right-0 w-96 h-96 bg-white/10 rounded-full blur-3xl" />
+          <div className="absolute bottom-0 left-0 w-96 h-96 bg-cg-amber/10 rounded-full blur-3xl" />
         </div>
         <div className="relative max-w-4xl mx-auto text-center">
           <h2
@@ -658,7 +658,7 @@ export default function PricingPage() {
           >
             Your next message can be the calm one.
           </h2>
-          <p className="text-xl text-white/80 mb-10 max-w-2xl mx-auto">
+          <p className="text-xl text-white mb-10 max-w-2xl mx-auto">
             Join early access today. Start on the free plan, and add more only when you need it.
           </p>
           <Link
@@ -667,7 +667,7 @@ export default function PricingPage() {
           >
             {EARLY_ACCESS_LABEL}
           </Link>
-          <p className="mt-6 text-sm text-white/60">{RISK_REVERSAL}</p>
+          <p className="mt-6 text-sm text-white">{RISK_REVERSAL}</p>
         </div>
       </section>
     </div>
