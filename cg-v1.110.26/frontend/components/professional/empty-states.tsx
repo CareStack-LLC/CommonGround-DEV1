@@ -1,7 +1,7 @@
 "use client";
 
 import { Card, CardContent } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import Link from "next/link";
 import {
   FolderOpen,
@@ -10,10 +10,8 @@ import {
   FileText,
   Bell,
   Bot,
-  Users,
   Shield,
-  DollarSign,
-  Sparkles,
+  Clock,
 } from "lucide-react";
 
 interface EmptyStateProps {
@@ -37,24 +35,28 @@ export function EmptyState({
 }: EmptyStateProps) {
   const baseClasses =
     variant === "dashed"
-      ? "border-dashed border-2 border-slate-200 bg-slate-50/50"
+      ? "border-dashed border-2 border-border bg-muted"
       : variant === "minimal"
-      ? "border-slate-100 bg-white"
-      : "border-slate-200 bg-gradient-to-b from-white to-slate-50/50";
+      ? "border-border bg-card"
+      : "border-border bg-card";
 
   return (
     <Card className={baseClasses}>
       <CardContent className="py-16 text-center">
         <div className="flex flex-col items-center">
-          <div className="p-4 bg-slate-100 rounded-2xl mb-4">{icon}</div>
-          <h3 className="text-lg font-semibold text-slate-900 mb-2">{title}</h3>
-          <p className="text-sm text-slate-500 max-w-sm mb-6">{description}</p>
+          {icon && (
+            <div className="mb-4" aria-hidden="true">
+              {icon}
+            </div>
+          )}
+          <h3 className="text-lg font-semibold text-foreground mb-2">{title}</h3>
+          <p className="text-sm text-muted-foreground max-w-sm mb-6">{description}</p>
           {actionLabel && (actionHref || onAction) && (
             <>
               {actionHref ? (
-                <Button asChild variant="default">
-                  <Link href={actionHref}>{actionLabel}</Link>
-                </Button>
+                <Link href={actionHref} className={buttonVariants({ variant: "default" })}>
+                  {actionLabel}
+                </Link>
               ) : (
                 <Button onClick={onAction} variant="default">
                   {actionLabel}
@@ -68,14 +70,16 @@ export function EmptyState({
   );
 }
 
+const ICON_CLASS = "h-12 w-12 text-muted-foreground/50";
+
 // Pre-configured empty states for common scenarios
 export function NoCasesEmpty() {
   return (
     <EmptyState
-      icon={<FolderOpen className="h-12 w-12 text-slate-300" />}
-      title="No Cases Yet"
-      description="You haven't been assigned to any cases yet. Check your pending invitations or wait for new case assignments."
-      actionLabel="View Pending Invitations"
+      icon={<FolderOpen className={ICON_CLASS} />}
+      title="No cases yet"
+      description="Cases you are assigned to appear here. Check your pending invitations to accept a new case."
+      actionLabel="View pending invitations"
       actionHref="/professional/intake?tab=invitations"
     />
   );
@@ -84,9 +88,9 @@ export function NoCasesEmpty() {
 export function NoMessagesEmpty() {
   return (
     <EmptyState
-      icon={<MessageSquare className="h-12 w-12 text-slate-300" />}
-      title="No Messages"
-      description="You're all caught up! New messages from clients will appear here."
+      icon={<MessageSquare className={ICON_CLASS} />}
+      title="No messages"
+      description="New messages from clients appear here."
       variant="minimal"
     />
   );
@@ -95,9 +99,9 @@ export function NoMessagesEmpty() {
 export function NoEventsEmpty() {
   return (
     <EmptyState
-      icon={<Calendar className="h-12 w-12 text-slate-300" />}
-      title="No Upcoming Events"
-      description="There are no scheduled events in the next 7 days."
+      icon={<Calendar className={ICON_CLASS} />}
+      title="No upcoming events"
+      description="No events are scheduled in the next 7 days. Hearings, deadlines and meetings you add appear here."
       variant="minimal"
     />
   );
@@ -106,10 +110,10 @@ export function NoEventsEmpty() {
 export function NoReportsEmpty() {
   return (
     <EmptyState
-      icon={<FileText className="h-12 w-12 text-slate-300" />}
-      title="No Reports Generated Yet"
-      description="Generate your first court-ready compliance report to get started. All reports are cryptographically signed with SHA-256 verification."
-      actionLabel="Generate Report"
+      icon={<FileText className={ICON_CLASS} />}
+      title="No reports yet"
+      description="Compliance reports you generate appear here. Each report includes a SHA-256 hash so its contents can be checked later."
+      actionLabel="Generate a report"
       actionHref="/professional/reports"
     />
   );
@@ -118,9 +122,9 @@ export function NoReportsEmpty() {
 export function NoInvitationsEmpty() {
   return (
     <EmptyState
-      icon={<Bell className="h-12 w-12 text-slate-300" />}
-      title="No Pending Invitations"
-      description="Case invitations from parents will appear here when they request representation through the directory."
+      icon={<Bell className={ICON_CLASS} />}
+      title="No pending invitations"
+      description="When a parent invites you to a case through the directory, the invitation appears here."
       variant="dashed"
     />
   );
@@ -129,20 +133,20 @@ export function NoInvitationsEmpty() {
 export function NoIntakesEmpty() {
   return (
     <EmptyState
-      icon={<Bot className="h-12 w-12 text-slate-300" />}
-      title="No Intake Sessions"
-      description="Create your first ARIA-assisted intake session to onboard new clients efficiently."
-      actionLabel="New ARIA Intake"
+      icon={<Bot className={ICON_CLASS} />}
+      title="No intake sessions"
+      description="ARIA intake sessions you send to clients appear here."
+      actionLabel="Create ARIA intake"
       actionHref="/professional/intake/new"
     />
   );
 }
 
-export function NoDataEmpty({ message = "No data available for this period" }: { message?: string }) {
+export function NoDataEmpty({ message = "No data for this period." }: { message?: string }) {
   return (
     <EmptyState
-      icon={<Shield className="h-12 w-12 text-slate-300" />}
-      title="No Data Available"
+      icon={<Shield className={ICON_CLASS} />}
+      title="No data for this period"
       description={message}
       variant="minimal"
     />
@@ -150,15 +154,15 @@ export function NoDataEmpty({ message = "No data available for this period" }: {
 }
 
 export function ComingSoonEmpty({
-  title = "Coming Soon",
-  description = "This feature is currently in development and will be available soon.",
+  title = "Not available yet",
+  description = "This feature is in development.",
 }: {
   title?: string;
   description?: string;
 }) {
   return (
     <EmptyState
-      icon={<Sparkles className="h-12 w-12 text-[#9BCADF]" />}
+      icon={<Clock className={ICON_CLASS} />}
       title={title}
       description={description}
       variant="dashed"

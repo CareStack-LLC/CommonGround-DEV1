@@ -1,6 +1,5 @@
 "use client";
 
-import { useState, useRef, useEffect } from "react";
 import Link from "next/link";
 import {
     Plus,
@@ -12,31 +11,38 @@ import {
     ChevronDown,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuSeparator,
+    DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 
 const QUICK_CREATE_ITEMS = [
     {
         href: "/professional/cases/new",
-        label: "New Case",
+        label: "New case",
         description: "Open a new client case",
-        icon: <FolderOpen className="h-4 w-4 text-[var(--portal-primary)]" />,
+        icon: <FolderOpen className="h-4 w-4 text-[var(--portal-primary)]" aria-hidden="true" />,
     },
     {
         href: "/professional/intake/new",
-        label: "Send ARIA Intake",
-        description: "Email intake link to a client",
-        icon: <Bot className="h-4 w-4 text-cg-slate" />,
+        label: "Send ARIA intake",
+        description: "Email an intake link to a client",
+        icon: <Bot className="h-4 w-4 text-cg-slate" aria-hidden="true" />,
     },
     {
         href: "/professional/documents/ocr",
-        label: "Upload Court Order",
-        description: "OCR: Auto-extract & lock fields from court order",
-        icon: <Upload className="h-4 w-4 text-cg-slate" />,
+        label: "Upload court order",
+        description: "Read and lock the fields of a court order",
+        icon: <Upload className="h-4 w-4 text-cg-slate" aria-hidden="true" />,
     },
     {
         href: "/professional/calendar?new=1",
-        label: "Schedule Court Event",
-        description: "Add a hearing, deadline, or meeting",
-        icon: <Calendar className="h-4 w-4 text-cg-slate" />,
+        label: "Schedule court event",
+        description: "Add a hearing, deadline or meeting",
+        icon: <Calendar className="h-4 w-4 text-cg-slate" aria-hidden="true" />,
     },
 ];
 
@@ -45,76 +51,52 @@ interface QuickCreateMenuProps {
 }
 
 export function QuickCreateMenu({ onCreateTask }: QuickCreateMenuProps) {
-    const [open, setOpen] = useState(false);
-    const menuRef = useRef<HTMLDivElement>(null);
-
-    // Close on outside click
-    useEffect(() => {
-        const handler = (e: MouseEvent) => {
-            if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
-                setOpen(false);
-            }
-        };
-        document.addEventListener("mousedown", handler);
-        return () => document.removeEventListener("mousedown", handler);
-    }, []);
-
     return (
-        <div ref={menuRef} className="relative">
-            <Button
-                onClick={() => setOpen((p) => !p)}
-                className="bg-[var(--portal-primary)] hover:bg-[var(--portal-primary-hover)] text-white gap-2 shadow-sm"
-            >
-                <Plus className="h-4 w-4" />
-                Quick Create
-                <ChevronDown
-                    className={`h-3.5 w-3.5 transition-transform ${open ? "rotate-180" : ""}`}
-                />
-            </Button>
+        <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+                <Button className="gap-2 group">
+                    <Plus className="h-4 w-4" aria-hidden="true" />
+                    Create new
+                    <ChevronDown
+                        className="h-3.5 w-3.5 transition-transform group-data-[state=open]:rotate-180"
+                        aria-hidden="true"
+                    />
+                </Button>
+            </DropdownMenuTrigger>
 
-            {open && (
-                <div className="absolute right-0 top-full mt-2 w-64 bg-white border border-slate-200 rounded-xl shadow-xl z-50 overflow-hidden">
-                    <div className="p-2 space-y-0.5">
-                        {QUICK_CREATE_ITEMS.map((item) => (
-                            <Link
-                                key={item.href}
-                                href={item.href}
-                                onClick={() => setOpen(false)}
-                                className="flex items-start gap-3 p-3 rounded-lg hover:bg-slate-50 transition-colors group"
-                            >
-                                <div className="p-1.5 bg-slate-100 rounded-lg group-hover:bg-white transition-colors shrink-0 mt-0.5">
-                                    {item.icon}
-                                </div>
-                                <div>
-                                    <p className="text-sm font-semibold text-slate-800">{item.label}</p>
-                                    <p className="text-xs text-slate-500 mt-0.5">{item.description}</p>
-                                </div>
-                            </Link>
-                        ))}
+            <DropdownMenuContent align="end" className="w-64 p-2">
+                {QUICK_CREATE_ITEMS.map((item) => (
+                    <DropdownMenuItem key={item.href} asChild>
+                        <Link href={item.href} className="flex items-start gap-3 p-3 rounded-lg">
+                            <span className="shrink-0 mt-0.5">{item.icon}</span>
+                            <span>
+                                <span className="block text-sm font-semibold text-foreground">{item.label}</span>
+                                <span className="block text-sm text-muted-foreground mt-0.5">
+                                    {item.description}
+                                </span>
+                            </span>
+                        </Link>
+                    </DropdownMenuItem>
+                ))}
 
-                        {onCreateTask && (
-                            <>
-                                <div className="h-px bg-slate-100 mx-2 my-1" />
-                                <button
-                                    onClick={() => {
-                                        setOpen(false);
-                                        onCreateTask();
-                                    }}
-                                    className="w-full flex items-start gap-3 p-3 rounded-lg hover:bg-slate-50 transition-colors group text-left"
-                                >
-                                    <div className="p-1.5 bg-slate-100 rounded-lg group-hover:bg-white transition-colors shrink-0 mt-0.5">
-                                        <CheckSquare className="h-4 w-4 text-cg-sage-dark" />
-                                    </div>
-                                    <div>
-                                        <p className="text-sm font-semibold text-slate-800">Create Task</p>
-                                        <p className="text-xs text-slate-500 mt-0.5">Add a personal to-do item</p>
-                                    </div>
-                                </button>
-                            </>
-                        )}
-                    </div>
-                </div>
-            )}
-        </div>
+                {onCreateTask && (
+                    <>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem
+                            onSelect={() => onCreateTask()}
+                            className="flex items-start gap-3 p-3 rounded-lg"
+                        >
+                            <CheckSquare className="h-4 w-4 text-cg-sage-dark shrink-0 mt-0.5" aria-hidden="true" />
+                            <span>
+                                <span className="block text-sm font-semibold text-foreground">Create task</span>
+                                <span className="block text-sm text-muted-foreground mt-0.5">
+                                    Add a personal to-do item
+                                </span>
+                            </span>
+                        </DropdownMenuItem>
+                    </>
+                )}
+            </DropdownMenuContent>
+        </DropdownMenu>
     );
 }
