@@ -237,6 +237,28 @@ async def get_pending_invitations(
     }
 
 
+@router.get("/{family_file_id}/features")
+async def get_family_features(
+    family_file_id: str,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> dict:
+    """Which per-family features are on, so the app shows only what works.
+
+    Parents of the family only; anyone else gets 404 (no existence leak).
+    """
+    from sqlalchemy import select as _select
+    from app.models.family_file import FamilyFile
+    from app.services import feature_flags
+
+    fam = (
+        await db.execute(_select(FamilyFile).where(FamilyFile.id == family_file_id))
+    ).scalar_one_or_none()
+    if not fam or str(current_user.id) not in (str(fam.parent_a_id), str(fam.parent_b_id)):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Not found")
+    return {"family_file_id": family_file_id, "features": await feature_flags.flags_for(db, family_file_id)}
+
+
 @router.get("/{family_file_id}", response_model=FamilyFileDetail)
 async def get_family_file(
     family_file_id: str,
