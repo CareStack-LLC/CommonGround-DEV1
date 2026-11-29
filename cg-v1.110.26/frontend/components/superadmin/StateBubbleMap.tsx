@@ -52,7 +52,7 @@ export function StateBubbleMap({
         className="bg-cg-slate-deep/60 border border-cg-slate/20 rounded-xl p-8 flex flex-col items-center justify-center text-center gap-3"
         style={{ height }}
       >
-        <AlertTriangle className="w-6 h-6 text-amber-400" />
+        <AlertTriangle className="w-6 h-6 text-amber-400" aria-hidden="true" />
         <div className="text-sm text-cg-slate-tint font-medium">Mapbox token not configured</div>
         <p className="text-xs text-cg-slate-muted max-w-md">
           Set <code className="text-cg-sage-light">NEXT_PUBLIC_MAPBOX_TOKEN</code> in the frontend env
@@ -68,7 +68,7 @@ export function StateBubbleMap({
         className="bg-cg-slate-deep/60 border border-cg-slate/20 rounded-xl p-8 flex flex-col items-center justify-center text-center gap-3"
         style={{ height }}
       >
-        <MapPin className="w-6 h-6 text-muted-foreground opacity-60" />
+        <MapPin className="w-6 h-6 text-muted-foreground opacity-60" aria-hidden="true" />
         <div className="text-sm text-cg-slate-tint font-medium">No {label} mapped yet</div>
         <p className="text-xs text-cg-slate-muted max-w-md">
           {label} without a recognized state code don&apos;t appear on the map.
@@ -111,7 +111,7 @@ export function StateBubbleMap({
                 title={`${s.name}: ${count} ${label}`}
               >
                 <div
-                  className="rounded-full border-2 transition-transform group-hover:scale-125"
+                  className="rounded-full border-2 transition-transform"
                   style={{
                     width: radius * 2,
                     height: radius * 2,
@@ -119,7 +119,7 @@ export function StateBubbleMap({
                     borderColor: color,
                   }}
                 />
-                <div className="absolute left-1/2 -translate-x-1/2 -top-7 whitespace-nowrap bg-cg-ink/95 backdrop-blur-sm text-white text-[11px] font-medium px-2 py-0.5 rounded border border-cg-slate/30 pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity">
+                <div className="absolute left-1/2 -translate-x-1/2 -top-7 whitespace-nowrap bg-cg-ink/95 text-white text-xs font-medium px-2 py-0.5 rounded border border-cg-slate/30 pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity">
                   {s.name}: {count.toLocaleString()}
                 </div>
               </div>
@@ -129,7 +129,7 @@ export function StateBubbleMap({
       </Map>
 
       {/* Overlay stats */}
-      <div className="absolute top-3 left-3 bg-cg-ink/85 backdrop-blur-md border border-cg-slate/30 rounded-lg px-3 py-2 text-[11px]">
+      <div className="absolute top-3 left-3 bg-cg-ink/85 border border-cg-slate/30 rounded-lg px-3 py-2 text-xs">
         <div className="flex items-center gap-2 mb-0.5">
           <span className="inline-block w-2.5 h-2.5 rounded-full" style={{ backgroundColor: color }} />
           <span className="text-cg-slate-tint font-medium">

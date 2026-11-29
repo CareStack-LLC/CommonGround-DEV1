@@ -51,7 +51,7 @@ export function FunnelChart({ stages, title = 'Conversion Funnel', tooltip }: Fu
                 <div className="flex items-center gap-2">
                   <span className="text-xs font-medium text-cg-slate-tint">{formatNumber(stage.count)}</span>
                   {convRate && (
-                    <span className="text-[10px] text-muted-foreground">({convRate}%)</span>
+                    <span className="text-xs text-muted-foreground">({convRate}%)</span>
                   )}
                 </div>
               </div>
@@ -63,7 +63,7 @@ export function FunnelChart({ stages, title = 'Conversion Funnel', tooltip }: Fu
               </div>
               {convRate && (
                 <div className="flex justify-end mt-0.5">
-                  <span className="text-[10px] text-cg-slate-strong">
+                  <span className="text-xs text-cg-slate-strong">
                     {convRate}% from {stages[i - 1].name}
                   </span>
                 </div>

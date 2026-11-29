@@ -7,6 +7,7 @@ import {
   X, RefreshCw, CheckCircle, AlertTriangle, Star, Upload,
   Eye, EyeOff, Trophy, Clock, BookOpenCheck,
 } from 'lucide-react';
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
 
@@ -164,7 +165,6 @@ export default function MediaLibraryPage() {
 
   const fetchData = useCallback(async () => {
     try {
-      setLoading(true);
       setError('');
       const headers = { Authorization: `Bearer ${getToken()}` };
 
@@ -181,13 +181,14 @@ export default function MediaLibraryPage() {
       if (genresRes.ok) { const d = await genresRes.json(); setGenres(Array.isArray(d) ? d : d.genres || []); }
     } catch (err) {
       console.error('Failed to load media data:', err);
-      setError('Failed to load media data');
+      setError('We couldn’t load media data. Try again.');
     } finally {
       setLoading(false);
     }
   }, []);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- fetch-on-mount/refetch; the loader only sets state after its first await
     fetchData();
   }, [fetchData]);
 
@@ -246,7 +247,7 @@ export default function MediaLibraryPage() {
       if (!saved.poster_url && moviePosterFile) console.warn('[SuperAdmin] ⚠️ Poster file was attached but poster_url is null — upload may have failed');
       setShowMovieModal(false); resetMovieForm();
       showSuccess(editingMovie ? 'Movie updated' : 'Movie added');
-      await fetchData();
+      await (() => { setLoading(true); return fetchData(); })();
     } catch (err) {
       console.error('Save movie failed:', err);
     } finally {
@@ -261,7 +262,7 @@ export default function MediaLibraryPage() {
         method: 'DELETE', headers: { Authorization: `Bearer ${getToken()}` },
       });
       showSuccess('Movie deleted');
-      await fetchData();
+      await (() => { setLoading(true); return fetchData(); })();
     } catch (err) { console.error('Delete movie failed:', err); }
   };
 
@@ -320,7 +321,7 @@ export default function MediaLibraryPage() {
       if (!saved.cover_url && bookCoverFile) console.warn('[SuperAdmin] ⚠️ Cover file was attached but cover_url is null — upload may have failed');
       setShowBookModal(false); resetBookForm();
       showSuccess(editingBook ? 'Book updated' : 'Book added');
-      await fetchData();
+      await (() => { setLoading(true); return fetchData(); })();
     } catch (err) {
       console.error('[SuperAdmin] Save book failed:', err);
     } finally {
@@ -335,7 +336,7 @@ export default function MediaLibraryPage() {
         method: 'DELETE', headers: { Authorization: `Bearer ${getToken()}` },
       });
       showSuccess('Book deleted');
-      await fetchData();
+      await (() => { setLoading(true); return fetchData(); })();
     } catch (err) { console.error('Delete book failed:', err); }
   };
 
@@ -382,7 +383,7 @@ export default function MediaLibraryPage() {
       if (!saved.photo_url && authorPhotoFile) console.warn('[SuperAdmin] ⚠️ Photo was attached but photo_url is null');
       setShowAuthorModal(false); resetAuthorForm();
       showSuccess(editingAuthor ? 'Author updated' : 'Author added');
-      await fetchData();
+      await (() => { setLoading(true); return fetchData(); })();
     } catch (err) {
       console.error('[SuperAdmin] Save author failed:', err);
     } finally {
@@ -397,7 +398,7 @@ export default function MediaLibraryPage() {
         method: 'DELETE', headers: { Authorization: `Bearer ${getToken()}` },
       });
       showSuccess('Author deleted');
-      await fetchData();
+      await (() => { setLoading(true); return fetchData(); })();
     } catch (err) { console.error('Delete author failed:', err); }
   };
 
@@ -411,10 +412,10 @@ export default function MediaLibraryPage() {
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${getToken()}` },
         body: JSON.stringify({ name: newGenreName, emoji: newGenreEmoji || '🎬', description: newGenreDesc }),
       });
-      if (!res.ok) throw new Error('Failed to add genre');
+      if (!res.ok) throw new Error('We couldn’t add genre. Try again.');
       setNewGenreName(''); setNewGenreEmoji(''); setNewGenreDesc('');
       showSuccess('Genre added');
-      await fetchData();
+      await (() => { setLoading(true); return fetchData(); })();
     } catch (err) {
       console.error('Add genre failed:', err);
     } finally {
@@ -429,7 +430,7 @@ export default function MediaLibraryPage() {
         method: 'DELETE', headers: { Authorization: `Bearer ${getToken()}` },
       });
       showSuccess('Genre deleted');
-      await fetchData();
+      await (() => { setLoading(true); return fetchData(); })();
     } catch (err) { console.error('Delete genre failed:', err); }
   };
 
@@ -448,25 +449,25 @@ export default function MediaLibraryPage() {
           <h1 className="text-xl font-bold text-white">Media Library</h1>
           <p className="text-sm text-muted-foreground mt-0.5">Manage KidSpace movies, books, authors & genres</p>
         </div>
-        <button
-          onClick={fetchData}
+        <button type="button" aria-label="Refresh"
+          onClick={() => { setLoading(true); fetchData(); }}
           disabled={loading}
           className="p-2 rounded-lg bg-cg-slate/20 hover:bg-cg-slate/30 text-cg-slate-muted hover:text-white transition-colors disabled:opacity-50"
         >
-          <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+          <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />
         </button>
       </div>
 
       {successMessage && (
         <div className="bg-emerald-500/10 border border-cg-sage/20 rounded-xl px-4 py-3 flex items-center gap-2">
-          <CheckCircle className="w-4 h-4 text-emerald-400 flex-shrink-0" />
+          <CheckCircle className="w-4 h-4 text-emerald-400 flex-shrink-0" aria-hidden="true" />
           <span className="text-sm text-emerald-300">{successMessage}</span>
         </div>
       )}
 
       {error && (
         <div role="alert" className="bg-red-500/10 border border-red-500/20 rounded-xl px-4 py-3 flex items-center gap-2">
-          <AlertTriangle className="w-4 h-4 text-red-400 flex-shrink-0" />
+          <AlertTriangle className="w-4 h-4 text-red-400 flex-shrink-0" aria-hidden="true" />
           <span className="text-sm text-red-300">{error}</span>
         </div>
       )}
@@ -502,13 +503,13 @@ export default function MediaLibraryPage() {
             <div className="space-y-4">
               <div className="flex justify-end">
                 <button onClick={openMovieCreate} className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-cg-sage hover:bg-cg-sage-light text-white text-sm font-medium transition-colors">
-                  <Plus className="w-4 h-4" /> Add Movie
+                  <Plus className="w-4 h-4" aria-hidden="true" /> Add Movie
                 </button>
               </div>
 
               {movies.length === 0 ? (
                 <div className="bg-cg-slate-deep/60 border border-cg-slate/20 rounded-xl py-16 text-center">
-                  <Film className="w-10 h-10 text-[#3A5A6A] mx-auto mb-3" />
+                  <Film className="w-10 h-10 text-[#3A5A6A] mx-auto mb-3" aria-hidden="true" />
                   <p className="text-sm text-muted-foreground">No movies yet</p>
                 </div>
               ) : (
@@ -520,30 +521,30 @@ export default function MediaLibraryPage() {
                           <img src={movie.poster_url} alt={movie.title} className="w-full h-full object-cover" />
                         ) : (
                           <div className="w-full h-full flex items-center justify-center">
-                            <Film className="w-10 h-10 text-[#3A5A6A]" />
+                            <Film className="w-10 h-10 text-[#3A5A6A]" aria-hidden="true" />
                           </div>
                         )}
                         {topMovie && topMovie.id === movie.id && topMovie.view_count > 0 && (
-                          <div className="absolute top-2 left-2 flex items-center gap-1 px-2 py-1 rounded-full bg-amber-500/90 text-[11px] font-bold text-black">
-                            <Trophy className="w-3 h-3" /> Most Played
+                          <div className="absolute top-2 left-2 flex items-center gap-1 px-2 py-1 rounded-full bg-amber-500/90 text-xs font-bold text-black">
+                            <Trophy className="w-3 h-3" aria-hidden="true" /> Most Played
                           </div>
                         )}
                         <div className="absolute top-2 right-2 flex flex-col gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
                           <button aria-label="Edit" onClick={() => openMovieEdit(movie)} className="p-1.5 rounded-lg bg-black/60 text-white hover:bg-black/80 transition-colors">
-                            <Edit3 className="w-3.5 h-3.5" />
+                            <Edit3 className="w-3.5 h-3.5" aria-hidden="true" />
                           </button>
                           <button aria-label="Delete" onClick={() => handleDeleteMovie(movie.id)} className="p-1.5 rounded-lg bg-black/60 text-red-400 hover:bg-black/80 transition-colors">
-                            <Trash2 className="w-3.5 h-3.5" />
+                            <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                           </button>
                         </div>
                       </div>
                       <div className="p-3 space-y-1.5">
                         <h3 className="text-sm font-medium text-white line-clamp-1">{movie.title}</h3>
-                        <div className="flex items-center gap-3 text-[11px] text-muted-foreground">
-                          <span className="flex items-center gap-1"><Clock className="w-3 h-3" />{movie.duration}m</span>
-                          <span className="flex items-center gap-1"><Eye className="w-3 h-3" />{movie.view_count}</span>
+                        <div className="flex items-center gap-3 text-xs text-muted-foreground">
+                          <span className="flex items-center gap-1"><Clock className="w-3 h-3" aria-hidden="true" />{movie.duration}m</span>
+                          <span className="flex items-center gap-1"><Eye className="w-3 h-3" aria-hidden="true" />{movie.view_count}</span>
                         </div>
-                        <div className="flex items-center gap-1.5 text-[11px] text-cg-slate-strong">
+                        <div className="flex items-center gap-1.5 text-xs text-cg-slate-strong">
                           <span>{movie.total_minutes_watched} min watched</span>
                         </div>
                       </div>
@@ -559,13 +560,13 @@ export default function MediaLibraryPage() {
             <div className="space-y-4">
               <div className="flex justify-end">
                 <button onClick={openBookCreate} className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-cg-sage hover:bg-cg-sage-light text-white text-sm font-medium transition-colors">
-                  <Plus className="w-4 h-4" /> Add Book
+                  <Plus className="w-4 h-4" aria-hidden="true" /> Add Book
                 </button>
               </div>
 
               {books.length === 0 ? (
                 <div className="bg-cg-slate-deep/60 border border-cg-slate/20 rounded-xl py-16 text-center">
-                  <BookOpen className="w-10 h-10 text-[#3A5A6A] mx-auto mb-3" />
+                  <BookOpen className="w-10 h-10 text-[#3A5A6A] mx-auto mb-3" aria-hidden="true" />
                   <p className="text-sm text-muted-foreground">No books yet</p>
                 </div>
               ) : (
@@ -577,28 +578,28 @@ export default function MediaLibraryPage() {
                           <img src={book.cover_url} alt={book.title} className="w-full h-full object-cover" />
                         ) : (
                           <div className="w-full h-full flex items-center justify-center">
-                            <BookOpen className="w-10 h-10 text-[#3A5A6A]" />
+                            <BookOpen className="w-10 h-10 text-[#3A5A6A]" aria-hidden="true" />
                           </div>
                         )}
                         {topBook && topBook.id === book.id && topBook.read_count > 0 && (
-                          <div className="absolute top-2 left-2 flex items-center gap-1 px-2 py-1 rounded-full bg-amber-500/90 text-[11px] font-bold text-black">
-                            <Trophy className="w-3 h-3" /> Most Read
+                          <div className="absolute top-2 left-2 flex items-center gap-1 px-2 py-1 rounded-full bg-amber-500/90 text-xs font-bold text-black">
+                            <Trophy className="w-3 h-3" aria-hidden="true" /> Most Read
                           </div>
                         )}
                         <div className="absolute top-2 right-2 flex flex-col gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
                           <button aria-label="Edit" onClick={() => openBookEdit(book)} className="p-1.5 rounded-lg bg-black/60 text-white hover:bg-black/80 transition-colors">
-                            <Edit3 className="w-3.5 h-3.5" />
+                            <Edit3 className="w-3.5 h-3.5" aria-hidden="true" />
                           </button>
                           <button aria-label="Delete" onClick={() => handleDeleteBook(book.id)} className="p-1.5 rounded-lg bg-black/60 text-red-400 hover:bg-black/80 transition-colors">
-                            <Trash2 className="w-3.5 h-3.5" />
+                            <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                           </button>
                         </div>
                       </div>
                       <div className="p-3 space-y-1.5">
                         <h3 className="text-sm font-medium text-white line-clamp-1">{book.title}</h3>
-                        <p className="text-[11px] text-muted-foreground">{book.author_name || 'Unknown author'}</p>
-                        <div className="flex items-center gap-3 text-[11px] text-muted-foreground">
-                          <span className="flex items-center gap-1"><BookOpenCheck className="w-3 h-3" />{book.read_count} reads</span>
+                        <p className="text-xs text-muted-foreground">{book.author_name || 'Unknown author'}</p>
+                        <div className="flex items-center gap-3 text-xs text-muted-foreground">
+                          <span className="flex items-center gap-1"><BookOpenCheck className="w-3 h-3" aria-hidden="true" />{book.read_count} reads</span>
                           <span>{book.total_pages_turned} pages</span>
                         </div>
                       </div>
@@ -614,13 +615,13 @@ export default function MediaLibraryPage() {
             <div className="space-y-4">
               <div className="flex justify-end">
                 <button onClick={openAuthorCreate} className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-cg-sage hover:bg-cg-sage-light text-white text-sm font-medium transition-colors">
-                  <Plus className="w-4 h-4" /> Add Author
+                  <Plus className="w-4 h-4" aria-hidden="true" /> Add Author
                 </button>
               </div>
 
               {authors.length === 0 ? (
                 <div className="bg-cg-slate-deep/60 border border-cg-slate/20 rounded-xl py-16 text-center">
-                  <Users2 className="w-10 h-10 text-[#3A5A6A] mx-auto mb-3" />
+                  <Users2 className="w-10 h-10 text-[#3A5A6A] mx-auto mb-3" aria-hidden="true" />
                   <p className="text-sm text-muted-foreground">No authors yet</p>
                 </div>
               ) : (
@@ -640,8 +641,8 @@ export default function MediaLibraryPage() {
                         <div className="flex items-center gap-2">
                           <span className="text-sm font-medium text-white">{author.name}</span>
                           {author.is_featured && (
-                            <span className="flex items-center gap-1 text-[10px] px-1.5 py-0.5 rounded-full bg-amber-500/15 text-amber-400 font-medium">
-                              <Star className="w-3 h-3" /> Featured
+                            <span className="flex items-center gap-1 text-xs px-1.5 py-0.5 rounded-full bg-amber-500/15 text-amber-400 font-medium">
+                              <Star className="w-3 h-3" aria-hidden="true" /> Featured
                             </span>
                           )}
                         </div>
@@ -649,10 +650,10 @@ export default function MediaLibraryPage() {
                       </div>
                       <div className="flex items-center gap-1 flex-shrink-0">
                         <button aria-label="Edit" onClick={() => openAuthorEdit(author)} className="p-1.5 rounded-lg hover:bg-cg-slate/20 text-muted-foreground hover:text-cg-slate-tint transition-colors">
-                          <Edit3 className="w-3.5 h-3.5" />
+                          <Edit3 className="w-3.5 h-3.5" aria-hidden="true" />
                         </button>
                         <button aria-label="Delete" onClick={() => handleDeleteAuthor(author.id)} className="p-1.5 rounded-lg hover:bg-red-500/10 text-muted-foreground hover:text-red-400 transition-colors">
-                          <Trash2 className="w-3.5 h-3.5" />
+                          <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                         </button>
                       </div>
                     </div>
@@ -668,12 +669,12 @@ export default function MediaLibraryPage() {
 
       {/* ============ MOVIE MODAL ============ */}
       {showMovieModal && (
-        <div className="fixed inset-0 z-50 flex items-start justify-center pt-10 px-4">
-          <div className="fixed inset-0 bg-black/70" onClick={() => { setShowMovieModal(false); resetMovieForm(); }} />
-          <div className="relative w-full max-w-2xl bg-zinc-900 border border-cg-slate/20 rounded-xl p-6 space-y-4 max-h-[85vh] overflow-y-auto">
+        <Dialog open onOpenChange={(open) => { if (!open) { setShowMovieModal(false); resetMovieForm(); } }}>
+<DialogContent className="w-full max-w-2xl bg-zinc-900 border border-cg-slate/20 rounded-xl p-6 space-y-4 max-h-[85vh] overflow-y-auto">
             <div className="flex items-center justify-between">
-              <h2 className="text-lg font-semibold text-white">{editingMovie ? 'Edit Movie' : 'Add Movie'}</h2>
-              <button aria-label="Close" onClick={() => { setShowMovieModal(false); resetMovieForm(); }} className="text-muted-foreground hover:text-cg-slate-tint"><X className="w-5 h-5" /></button>
+              <DialogTitle className="text-lg font-semibold text-white">{editingMovie ? 'Edit Movie' : 'Add Movie'}</DialogTitle>
+<DialogDescription className="sr-only">Movie details shown in the KidSpace library.</DialogDescription>
+              
             </div>
 
             <div className="space-y-3">
@@ -692,14 +693,14 @@ export default function MediaLibraryPage() {
                     {MOVIE_GENRES.map(g => <option key={g.value} value={g.value}>{g.label}</option>)}
                   </select>
                 </div>
-                <div><label className={labelCls}>Trailer URL</label><input aria-label="Trailer URL" value={movieTrailerUrl} onChange={e => setMovieTrailerUrl(e.target.value)} placeholder="https://..." className={inputCls} /></div>
+                <div><label className={labelCls}>Trailer URL</label><input aria-label="Trailer URL" value={movieTrailerUrl} onChange={e => setMovieTrailerUrl(e.target.value)} placeholder="https://" className={inputCls} /></div>
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className={labelCls}>Video File (.mp4)</label>
                   <label className="flex items-center gap-2 px-3 py-2.5 bg-cg-slate/20 border border-zinc-700/60 rounded-lg cursor-pointer hover:border-zinc-600/60 transition-colors">
-                    <Upload className="w-4 h-4 text-muted-foreground" />
+                    <Upload className="w-4 h-4 text-muted-foreground" aria-hidden="true" />
                     <span className="text-sm text-cg-slate-muted truncate">{movieVideoFile ? movieVideoFile.name : 'Choose video...'}</span>
                     <input type="file" accept="video/mp4" className="hidden" onChange={e => setMovieVideoFile(e.target.files?.[0] || null)} />
                   </label>
@@ -707,7 +708,7 @@ export default function MediaLibraryPage() {
                 <div>
                   <label className={labelCls}>Poster Image</label>
                   <label className="flex items-center gap-2 px-3 py-2.5 bg-cg-slate/20 border border-zinc-700/60 rounded-lg cursor-pointer hover:border-zinc-600/60 transition-colors">
-                    <Upload className="w-4 h-4 text-muted-foreground" />
+                    <Upload className="w-4 h-4 text-muted-foreground" aria-hidden="true" />
                     <span className="text-sm text-cg-slate-muted truncate">{moviePosterFile ? moviePosterFile.name : 'Choose image...'}</span>
                     <input type="file" accept="image/*" className="hidden" onChange={e => setMoviePosterFile(e.target.files?.[0] || null)} />
                   </label>
@@ -729,22 +730,22 @@ export default function MediaLibraryPage() {
             <div className="flex justify-end gap-2 pt-2 border-t border-cg-slate/20">
               <button onClick={() => { setShowMovieModal(false); resetMovieForm(); }} className="px-4 py-2 rounded-lg text-sm text-cg-slate-muted hover:text-white hover:bg-cg-slate/20 transition-colors">Cancel</button>
               <button onClick={handleSaveMovie} disabled={saving || !movieTitle.trim()} className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-cg-sage hover:bg-cg-sage-light text-white text-sm font-medium transition-colors disabled:opacity-50">
-                {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle className="w-4 h-4" />}
+                {saving ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> : <CheckCircle className="w-4 h-4" aria-hidden="true" />}
                 {editingMovie ? 'Update Movie' : 'Add Movie'}
               </button>
             </div>
-          </div>
-        </div>
+          </DialogContent>
+</Dialog>
       )}
 
       {/* ============ BOOK MODAL ============ */}
       {showBookModal && (
-        <div className="fixed inset-0 z-50 flex items-start justify-center pt-10 px-4">
-          <div className="fixed inset-0 bg-black/70" onClick={() => { setShowBookModal(false); resetBookForm(); }} />
-          <div className="relative w-full max-w-2xl bg-zinc-900 border border-cg-slate/20 rounded-xl p-6 space-y-4 max-h-[85vh] overflow-y-auto">
+        <Dialog open onOpenChange={(open) => { if (!open) { setShowBookModal(false); resetBookForm(); } }}>
+<DialogContent className="w-full max-w-2xl bg-zinc-900 border border-cg-slate/20 rounded-xl p-6 space-y-4 max-h-[85vh] overflow-y-auto">
             <div className="flex items-center justify-between">
-              <h2 className="text-lg font-semibold text-white">{editingBook ? 'Edit Book' : 'Add Book'}</h2>
-              <button aria-label="Close" onClick={() => { setShowBookModal(false); resetBookForm(); }} className="text-muted-foreground hover:text-cg-slate-tint"><X className="w-5 h-5" /></button>
+              <DialogTitle className="text-lg font-semibold text-white">{editingBook ? 'Edit Book' : 'Add Book'}</DialogTitle>
+<DialogDescription className="sr-only">Book details shown in the KidSpace library.</DialogDescription>
+              
             </div>
 
             <div className="space-y-3">
@@ -774,7 +775,7 @@ export default function MediaLibraryPage() {
                 <div>
                   <label className={labelCls}>PDF File</label>
                   <label className="flex items-center gap-2 px-3 py-2.5 bg-cg-slate/20 border border-zinc-700/60 rounded-lg cursor-pointer hover:border-zinc-600/60 transition-colors">
-                    <Upload className="w-4 h-4 text-muted-foreground" />
+                    <Upload className="w-4 h-4 text-muted-foreground" aria-hidden="true" />
                     <span className="text-sm text-cg-slate-muted truncate">{bookPdfFile ? bookPdfFile.name : 'Choose PDF...'}</span>
                     <input type="file" accept=".pdf" className="hidden" onChange={e => setBookPdfFile(e.target.files?.[0] || null)} />
                   </label>
@@ -782,7 +783,7 @@ export default function MediaLibraryPage() {
                 <div>
                   <label className={labelCls}>Cover Image</label>
                   <label className="flex items-center gap-2 px-3 py-2.5 bg-cg-slate/20 border border-zinc-700/60 rounded-lg cursor-pointer hover:border-zinc-600/60 transition-colors">
-                    <Upload className="w-4 h-4 text-muted-foreground" />
+                    <Upload className="w-4 h-4 text-muted-foreground" aria-hidden="true" />
                     <span className="text-sm text-cg-slate-muted truncate">{bookCoverFile ? bookCoverFile.name : 'Choose image...'}</span>
                     <input type="file" accept="image/*" className="hidden" onChange={e => setBookCoverFile(e.target.files?.[0] || null)} />
                   </label>
@@ -804,31 +805,31 @@ export default function MediaLibraryPage() {
             <div className="flex justify-end gap-2 pt-2 border-t border-cg-slate/20">
               <button onClick={() => { setShowBookModal(false); resetBookForm(); }} className="px-4 py-2 rounded-lg text-sm text-cg-slate-muted hover:text-white hover:bg-cg-slate/20 transition-colors">Cancel</button>
               <button onClick={handleSaveBook} disabled={saving || !bookTitle.trim()} className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-cg-sage hover:bg-cg-sage-light text-white text-sm font-medium transition-colors disabled:opacity-50">
-                {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle className="w-4 h-4" />}
+                {saving ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> : <CheckCircle className="w-4 h-4" aria-hidden="true" />}
                 {editingBook ? 'Update Book' : 'Add Book'}
               </button>
             </div>
-          </div>
-        </div>
+          </DialogContent>
+</Dialog>
       )}
 
       {/* ============ AUTHOR MODAL ============ */}
       {showAuthorModal && (
-        <div className="fixed inset-0 z-50 flex items-start justify-center pt-10 px-4">
-          <div className="fixed inset-0 bg-black/70" onClick={() => { setShowAuthorModal(false); resetAuthorForm(); }} />
-          <div className="relative w-full max-w-lg bg-zinc-900 border border-cg-slate/20 rounded-xl p-6 space-y-4 max-h-[85vh] overflow-y-auto">
+        <Dialog open onOpenChange={(open) => { if (!open) { setShowAuthorModal(false); resetAuthorForm(); } }}>
+<DialogContent className="w-full max-w-lg bg-zinc-900 border border-cg-slate/20 rounded-xl p-6 space-y-4 max-h-[85vh] overflow-y-auto">
             <div className="flex items-center justify-between">
-              <h2 className="text-lg font-semibold text-white">{editingAuthor ? 'Edit Author' : 'Add Author'}</h2>
-              <button aria-label="Close" onClick={() => { setShowAuthorModal(false); resetAuthorForm(); }} className="text-muted-foreground hover:text-cg-slate-tint"><X className="w-5 h-5" /></button>
+              <DialogTitle className="text-lg font-semibold text-white">{editingAuthor ? 'Edit Author' : 'Add Author'}</DialogTitle>
+<DialogDescription className="sr-only">Author details for books in the KidSpace library.</DialogDescription>
+              
             </div>
 
             <div className="space-y-3">
               <div><label className={labelCls}>Name</label><input aria-label="Name" value={authorName} onChange={e => setAuthorName(e.target.value)} placeholder="Author name" className={inputCls} /></div>
-              <div><label className={labelCls}>Bio</label><textarea aria-label="Bio" value={authorBio} onChange={e => setAuthorBio(e.target.value)} placeholder="Author bio..." rows={4} className={`${inputCls} resize-y`} /></div>
+              <div><label className={labelCls}>Bio</label><textarea aria-label="Bio" value={authorBio} onChange={e => setAuthorBio(e.target.value)} placeholder="Author bio" rows={4} className={`${inputCls} resize-y`} /></div>
               <div>
                 <label className={labelCls}>Photo</label>
                 <label className="flex items-center gap-2 px-3 py-2.5 bg-cg-slate/20 border border-zinc-700/60 rounded-lg cursor-pointer hover:border-zinc-600/60 transition-colors">
-                  <Upload className="w-4 h-4 text-muted-foreground" />
+                  <Upload className="w-4 h-4 text-muted-foreground" aria-hidden="true" />
                   <span className="text-sm text-cg-slate-muted truncate">{authorPhotoFile ? authorPhotoFile.name : 'Choose photo...'}</span>
                   <input type="file" accept="image/*" className="hidden" onChange={e => setAuthorPhotoFile(e.target.files?.[0] || null)} />
                 </label>
@@ -849,12 +850,12 @@ export default function MediaLibraryPage() {
             <div className="flex justify-end gap-2 pt-2 border-t border-cg-slate/20">
               <button onClick={() => { setShowAuthorModal(false); resetAuthorForm(); }} className="px-4 py-2 rounded-lg text-sm text-cg-slate-muted hover:text-white hover:bg-cg-slate/20 transition-colors">Cancel</button>
               <button onClick={handleSaveAuthor} disabled={saving || !authorName.trim()} className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-cg-sage hover:bg-cg-sage-light text-white text-sm font-medium transition-colors disabled:opacity-50">
-                {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle className="w-4 h-4" />}
+                {saving ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> : <CheckCircle className="w-4 h-4" aria-hidden="true" />}
                 {editingAuthor ? 'Update Author' : 'Add Author'}
               </button>
             </div>
-          </div>
-        </div>
+          </DialogContent>
+</Dialog>
       )}
     </div>
   );

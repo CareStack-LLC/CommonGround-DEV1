@@ -269,7 +269,7 @@ function EffectivenessCard({
       <div className="flex items-center gap-1 mt-1">
         {trend !== 0 && (
           <span
-            className={`text-[11px] font-medium ${
+            className={`text-xs font-medium ${
               (good && trend > 0) || (!good && trend < 0)
                 ? 'text-emerald-400'
                 : 'text-red-400'
@@ -278,7 +278,7 @@ function EffectivenessCard({
             {trend > 0 ? '+' : ''}{trend.toFixed(1)}%
           </span>
         )}
-        <span className="text-[11px] text-muted-foreground">{trendLabel}</span>
+        <span className="text-xs text-muted-foreground">{trendLabel}</span>
       </div>
     </div>
   );

@@ -6,7 +6,9 @@ import {
   PenTool, Plus, Loader2, Trash2, Edit3, Eye, EyeOff,
   Sparkles, X, RefreshCw, CheckCircle, AlertTriangle,
   ChevronDown, ChevronRight, Copy, Facebook, Instagram, Linkedin, Mail, Video,
+  type LucideIcon,
 } from 'lucide-react';
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 
 // Use the same base URL as admin-api — strip /api/v1 suffix if present
 const _raw = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
@@ -21,7 +23,7 @@ const CATEGORIES = [
   'KidSpace',
 ];
 
-const PLATFORM_META: Record<string, { label: string; icon: any; color: string }> = {
+const PLATFORM_META: Record<string, { label: string; icon: LucideIcon; color: string }> = {
   facebook: { label: 'Facebook', icon: Facebook, color: 'text-blue-400' },
   instagram: { label: 'Instagram', icon: Instagram, color: 'text-pink-400' },
   tiktok: { label: 'TikTok', icon: Video, color: 'text-cyan-400' },
@@ -74,9 +76,9 @@ function CopyButton({ text, label }: { text: string; label?: string }) {
   return (
     <button
       onClick={handleCopy}
-      className="inline-flex items-center gap-1 px-2 py-1 rounded text-[11px] bg-cg-slate/20 hover:bg-zinc-700 text-cg-slate-muted hover:text-white transition-colors"
+      className="inline-flex items-center gap-1 px-2 py-1 rounded text-xs bg-cg-slate/20 hover:bg-zinc-700 text-cg-slate-muted hover:text-white transition-colors"
     >
-      {copied ? <CheckCircle className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3" />}
+      {copied ? <CheckCircle className="w-3 h-3 text-emerald-400" aria-hidden="true" /> : <Copy className="w-3 h-3" aria-hidden="true" />}
       {label || (copied ? 'Copied!' : 'Copy')}
     </button>
   );
@@ -112,7 +114,7 @@ function MarketingTabs({ content, imageUrl }: { content: MarketingContent[]; ima
                   : 'text-muted-foreground border-transparent hover:text-cg-slate-tint'
               }`}
             >
-              <Icon className="w-3.5 h-3.5" />
+              <Icon className="w-3.5 h-3.5" aria-hidden="true" />
               {meta.label}
             </button>
           );
@@ -125,7 +127,7 @@ function MarketingTabs({ content, imageUrl }: { content: MarketingContent[]; ima
           {/* Headline */}
           <div>
             <div className="flex items-center justify-between mb-1">
-              <span className="text-[11px] text-muted-foreground uppercase tracking-wider font-medium">Headline</span>
+              <span className="text-xs text-muted-foreground uppercase tracking-wider font-medium">Headline</span>
               <CopyButton text={active.headline} />
             </div>
             <p className="text-sm text-white font-medium">{active.headline}</p>
@@ -134,7 +136,7 @@ function MarketingTabs({ content, imageUrl }: { content: MarketingContent[]; ima
           {/* Body */}
           <div>
             <div className="flex items-center justify-between mb-1">
-              <span className="text-[11px] text-muted-foreground uppercase tracking-wider font-medium">Post Copy</span>
+              <span className="text-xs text-muted-foreground uppercase tracking-wider font-medium">Post Copy</span>
               <CopyButton text={active.body} />
             </div>
             <div className="bg-cg-slate/15 rounded-lg p-3 text-sm text-cg-slate-tint whitespace-pre-wrap max-h-48 overflow-y-auto">
@@ -146,7 +148,7 @@ function MarketingTabs({ content, imageUrl }: { content: MarketingContent[]; ima
           {active.hashtags.length > 0 && (
             <div>
               <div className="flex items-center justify-between mb-1">
-                <span className="text-[11px] text-muted-foreground uppercase tracking-wider font-medium">Hashtags</span>
+                <span className="text-xs text-muted-foreground uppercase tracking-wider font-medium">Hashtags</span>
                 <CopyButton text={active.hashtags.join(' ')} label="Copy All" />
               </div>
               <div className="flex flex-wrap gap-1.5">
@@ -164,7 +166,7 @@ function MarketingTabs({ content, imageUrl }: { content: MarketingContent[]; ima
 
           {/* CTA */}
           <div className="flex items-center gap-3">
-            <span className="text-[11px] text-muted-foreground uppercase tracking-wider font-medium">CTA:</span>
+            <span className="text-xs text-muted-foreground uppercase tracking-wider font-medium">CTA:</span>
             <span className="text-sm text-cg-sage font-medium">{active.cta_text}</span>
             <CopyButton text={active.cta_url} label="Copy Link" />
           </div>
@@ -202,7 +204,7 @@ export default function BlogPage() {
   const [seoTitle, setSeoTitle] = useState('');
   const [seoDescription, setSeoDescription] = useState('');
   const [featuredImageUrl, setFeaturedImageUrl] = useState('');
-  const [marketingContent, setMarketingContent] = useState<any[]>([]);
+  const [marketingContent, setMarketingContent] = useState<MarketingContent[]>([]);
 
   // AI generation state
   const [aiTopic, setAiTopic] = useState('');
@@ -213,7 +215,6 @@ export default function BlogPage() {
 
   const fetchPosts = useCallback(async () => {
     try {
-      setLoading(true);
       const res = await fetch(`${API_BASE}/api/v1/blog/admin/posts`, {
         headers: { Authorization: `Bearer ${getToken()}` },
       });
@@ -221,7 +222,7 @@ export default function BlogPage() {
         setError('Blog service is temporarily unavailable. Please try again in a few minutes.');
         return;
       }
-      if (!res.ok) throw new Error('Failed to fetch posts');
+      if (!res.ok) throw new Error('We couldn’t fetch posts. Try again.');
       const data = await res.json();
       setPosts(Array.isArray(data) ? data : data.posts || []);
     } catch (err) {
@@ -229,7 +230,7 @@ export default function BlogPage() {
       if (err instanceof TypeError && err.message === 'Failed to fetch') {
         setError('Unable to reach the blog service. This may be a temporary connectivity issue — please retry.');
       } else {
-        setError('Failed to load blog posts');
+        setError('We couldn’t load blog posts. Try again.');
       }
     } finally {
       setLoading(false);
@@ -237,6 +238,7 @@ export default function BlogPage() {
   }, []);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- fetch-on-mount/refetch; the loader only sets state after its first await
     fetchPosts();
   }, [fetchPosts]);
 
@@ -294,9 +296,9 @@ export default function BlogPage() {
       if (data.suggested_category) setCategory(data.suggested_category);
       if (data.featured_image_url) setFeaturedImageUrl(data.featured_image_url);
       if (data.marketing_content) setMarketingContent(data.marketing_content);
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('[Blog] AI generation failed:', err);
-      setError(err.message || 'AI generation failed. Please try again.');
+      setError((err instanceof Error && err.message) || 'AI generation failed. Please try again.');
       setTimeout(() => setError(''), 5000);
     } finally {
       setGenerating(false);
@@ -306,7 +308,7 @@ export default function BlogPage() {
   const handleSave = async (publish: boolean) => {
     try {
       setSaving(true);
-      const body: any = {
+      const body: Record<string, unknown> = {
         title, content, excerpt, category,
         seo_title: seoTitle,
         seo_description: seoDescription,
@@ -324,7 +326,7 @@ export default function BlogPage() {
           headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${getToken()}` },
           body: JSON.stringify(body),
         });
-        if (!res.ok) throw new Error('Failed to update post');
+        if (!res.ok) throw new Error('We couldn’t update post. Try again.');
 
         // If publishing, do it in a separate call
         if (publish && editingPost.status !== 'published') {
@@ -339,7 +341,7 @@ export default function BlogPage() {
           headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${getToken()}` },
           body: JSON.stringify(body),
         });
-        if (!res.ok) throw new Error('Failed to create post');
+        if (!res.ok) throw new Error('We couldn’t create post. Try again.');
 
         if (publish) {
           const created = await res.json();
@@ -354,13 +356,13 @@ export default function BlogPage() {
       resetForm();
       setSuccessMessage(editingPost ? 'Post updated successfully' : 'Post created with marketing content');
       setTimeout(() => setSuccessMessage(''), 4000);
-      await fetchPosts();
-    } catch (err: any) {
+      await (() => { setLoading(true); return fetchPosts(); })();
+    } catch (err: unknown) {
       console.error('[Blog] Save failed:', err);
-      if (err instanceof TypeError && err.message === 'Failed to fetch') {
+      if (err instanceof TypeError && (err instanceof Error ? err.message : String(err)) === 'Failed to fetch') {
         setError('Unable to reach the blog service. Your changes were not saved — please retry when the service is back.');
       } else {
-        setError(err.message || 'Failed to save post. Please try again.');
+        setError((err instanceof Error && err.message) || 'We couldn’t save post. Try again.');
       }
       setTimeout(() => setError(''), 8000);
     } finally {
@@ -376,13 +378,13 @@ export default function BlogPage() {
         method: 'DELETE',
         headers: { Authorization: `Bearer ${getToken()}` },
       });
-      if (!res.ok) throw new Error('Failed to delete post');
+      if (!res.ok) throw new Error('We couldn’t delete post. Try again.');
       setSuccessMessage('Post deleted');
       setTimeout(() => setSuccessMessage(''), 4000);
-      await fetchPosts();
-    } catch (err: any) {
+      await (() => { setLoading(true); return fetchPosts(); })();
+    } catch (err: unknown) {
       console.error('[Blog] Delete failed:', err);
-      setError(err.message || 'Failed to delete post.');
+      setError((err instanceof Error && err.message) || 'We couldn’t delete post. Try again.');
       setTimeout(() => setError(''), 5000);
     } finally {
       setDeleting(null);
@@ -397,8 +399,8 @@ export default function BlogPage() {
         method: 'POST',
         headers: { Authorization: `Bearer ${getToken()}` },
       });
-      if (!res.ok) throw new Error('Failed to toggle publish status');
-      await fetchPosts();
+      if (!res.ok) throw new Error('We couldn’t toggle publish status. Try again.');
+      await (() => { setLoading(true); return fetchPosts(); })();
     } catch (err) {
       console.error('Toggle publish failed:', err);
     } finally {
@@ -415,18 +417,18 @@ export default function BlogPage() {
           <p className="text-sm text-muted-foreground mt-0.5">Create blog posts with auto-generated social media marketing</p>
         </div>
         <div className="flex items-center gap-2">
-          <button
-            onClick={fetchPosts}
+          <button type="button" aria-label="Refresh"
+            onClick={() => { setLoading(true); fetchPosts(); }}
             disabled={loading}
             className="p-2 rounded-lg bg-cg-slate/20 hover:bg-cg-slate/30 text-cg-slate-muted hover:text-white transition-colors disabled:opacity-50"
           >
-            <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+            <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />
           </button>
           <button
             onClick={openCreate}
             className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-cg-sage hover:bg-cg-sage-light text-white text-sm font-medium transition-colors"
           >
-            <Plus className="w-4 h-4" />
+            <Plus className="w-4 h-4" aria-hidden="true" />
             New Post
           </button>
         </div>
@@ -435,47 +437,45 @@ export default function BlogPage() {
       {/* Messages */}
       {error && (
         <div role="alert" className="bg-red-500/10 border border-red-500/20 rounded-xl px-4 py-3 flex items-center gap-2">
-          <AlertTriangle className="w-4 h-4 text-red-400 flex-shrink-0" />
+          <AlertTriangle className="w-4 h-4 text-red-400 flex-shrink-0" aria-hidden="true" />
           <span className="text-sm text-red-300">{error}</span>
         </div>
       )}
       {successMessage && (
         <div className="bg-emerald-500/10 border border-cg-sage/20 rounded-xl px-4 py-3 flex items-center gap-2">
-          <CheckCircle className="w-4 h-4 text-emerald-400 flex-shrink-0" />
+          <CheckCircle className="w-4 h-4 text-emerald-400 flex-shrink-0" aria-hidden="true" />
           <span className="text-sm text-emerald-300">{successMessage}</span>
         </div>
       )}
 
       {/* Create/Edit Modal */}
       {showModal && (
-        <div className="fixed inset-0 z-50 flex items-start justify-center pt-10 px-4">
-          <div className="fixed inset-0 bg-black/70" onClick={() => { setShowModal(false); resetForm(); }} />
-          <div className="relative w-full max-w-3xl bg-zinc-900 border border-cg-slate/20 rounded-xl p-6 space-y-5 max-h-[85vh] overflow-y-auto">
+        <Dialog open onOpenChange={(open) => { if (!open) { setShowModal(false); resetForm(); } }}>
+<DialogContent className="w-full max-w-3xl bg-zinc-900 border border-cg-slate/20 rounded-xl p-6 space-y-5 max-h-[85vh] overflow-y-auto">
             <div className="flex items-center justify-between">
-              <h2 className="text-lg font-semibold text-white">
+              <DialogTitle className="text-lg font-semibold text-white">
                 {editingPost ? 'Edit Post' : 'Create New Post'}
-              </h2>
-              <button aria-label="Close" onClick={() => { setShowModal(false); resetForm(); }} className="text-muted-foreground hover:text-cg-slate-tint transition-colors">
-                <X className="w-5 h-5" />
-              </button>
+              </DialogTitle>
+<DialogDescription className="sr-only">Write a post, or generate one with AI, then save it as a draft or publish it.</DialogDescription>
+              
             </div>
 
             {/* AI Generation Section */}
             <div className="bg-violet-500/5 border border-cg-sage/20 rounded-lg p-4 space-y-3">
               <div className="flex items-center gap-2 text-sm font-medium text-cg-sage-light">
-                <Sparkles className="w-4 h-4" />
+                <Sparkles className="w-4 h-4" aria-hidden="true" />
                 Generate Blog + Marketing with AI
               </div>
               <p className="text-xs text-muted-foreground">Generates blog post, featured image, and marketing content for Facebook, Instagram, TikTok, LinkedIn, and Newsletter.</p>
               <div className="flex flex-col sm:flex-row gap-2">
-                <input
+                <input aria-label="A topic"
                   type="text"
                   value={aiTopic}
                   onChange={(e) => setAiTopic(e.target.value)}
-                  placeholder="Enter a topic..."
+                  placeholder="Enter a topic"
                   className="flex-1 px-3 py-2 bg-cg-slate/20 border border-zinc-700/60 rounded-lg text-sm text-white placeholder:text-cg-slate-strong focus:outline-none focus:border-violet-500/50"
                 />
-                <input
+                <input aria-label="Keywords (comma-separated)"
                   type="text"
                   value={aiKeywords}
                   onChange={(e) => setAiKeywords(e.target.value)}
@@ -487,7 +487,7 @@ export default function BlogPage() {
                   disabled={generating || !aiTopic.trim()}
                   className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-cg-sage hover:bg-cg-sage-light text-white text-sm font-medium transition-colors disabled:opacity-50 whitespace-nowrap"
                 >
-                  {generating ? <Loader2 className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />}
+                  {generating ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> : <Sparkles className="w-4 h-4" aria-hidden="true" />}
                   {generating ? 'Generating...' : 'Generate'}
                 </button>
               </div>
@@ -501,7 +501,7 @@ export default function BlogPage() {
                   type="text"
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
-                  placeholder="Post title..."
+                  placeholder="Post title"
                   className="w-full px-3 py-2 bg-cg-slate/20 border border-zinc-700/60 rounded-lg text-sm text-white placeholder:text-cg-slate-strong focus:outline-none focus:border-violet-500/50"
                 />
               </div>
@@ -511,7 +511,7 @@ export default function BlogPage() {
                 <textarea aria-label="Content"
                   value={content}
                   onChange={(e) => setContent(e.target.value)}
-                  placeholder="Write your blog post content..."
+                  placeholder="Write your blog post content"
                   rows={10}
                   className="w-full px-3 py-2 bg-cg-slate/20 border border-zinc-700/60 rounded-lg text-sm text-white placeholder:text-cg-slate-strong focus:outline-none focus:border-violet-500/50 resize-y"
                 />
@@ -522,7 +522,7 @@ export default function BlogPage() {
                 <textarea aria-label="Excerpt"
                   value={excerpt}
                   onChange={(e) => setExcerpt(e.target.value)}
-                  placeholder="Short excerpt or summary..."
+                  placeholder="Short excerpt or summary"
                   rows={2}
                   className="w-full px-3 py-2 bg-cg-slate/20 border border-zinc-700/60 rounded-lg text-sm text-white placeholder:text-cg-slate-strong focus:outline-none focus:border-violet-500/50 resize-y"
                 />
@@ -548,7 +548,7 @@ export default function BlogPage() {
                     type="text"
                     value={seoTitle}
                     onChange={(e) => setSeoTitle(e.target.value)}
-                    placeholder="SEO title..."
+                    placeholder="SEO title"
                     className="w-full px-3 py-2 bg-cg-slate/20 border border-zinc-700/60 rounded-lg text-sm text-white placeholder:text-cg-slate-strong focus:outline-none focus:border-violet-500/50"
                   />
                 </div>
@@ -558,7 +558,7 @@ export default function BlogPage() {
                     type="text"
                     value={seoDescription}
                     onChange={(e) => setSeoDescription(e.target.value)}
-                    placeholder="SEO description..."
+                    placeholder="SEO description"
                     className="w-full px-3 py-2 bg-cg-slate/20 border border-zinc-700/60 rounded-lg text-sm text-white placeholder:text-cg-slate-strong focus:outline-none focus:border-violet-500/50"
                   />
                 </div>
@@ -577,11 +577,11 @@ export default function BlogPage() {
                   />
                 </div>
               )}
-              <input
+              <input aria-label="Image URL (auto-generated with AI, or paste your own)"
                 type="text"
                 value={featuredImageUrl}
                 onChange={(e) => setFeaturedImageUrl(e.target.value)}
-                placeholder="Image URL (auto-generated with AI, or paste your own)..."
+                placeholder="Image URL (auto-generated with AI, or paste your own)"
                 className="w-full px-3 py-2 bg-cg-slate/20 border border-zinc-700/60 rounded-lg text-sm text-white placeholder:text-cg-slate-strong focus:outline-none focus:border-violet-500/50"
               />
               {!featuredImageUrl && (
@@ -614,7 +614,7 @@ export default function BlogPage() {
                 disabled={saving || !title.trim()}
                 className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-zinc-700 hover:bg-zinc-600 text-white text-sm font-medium transition-colors disabled:opacity-50"
               >
-                {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Edit3 className="w-4 h-4" />}
+                {saving ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> : <Edit3 className="w-4 h-4" aria-hidden="true" />}
                 Save as Draft
               </button>
               <button
@@ -622,12 +622,12 @@ export default function BlogPage() {
                 disabled={saving || !title.trim()}
                 className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-medium transition-colors disabled:opacity-50"
               >
-                {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Eye className="w-4 h-4" />}
+                {saving ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> : <Eye className="w-4 h-4" aria-hidden="true" />}
                 Publish
               </button>
             </div>
-          </div>
-        </div>
+          </DialogContent>
+</Dialog>
       )}
 
       {/* Blog Posts List */}
@@ -640,7 +640,7 @@ export default function BlogPage() {
           </div>
         ) : posts.length === 0 ? (
           <div className="py-16 text-center">
-            <PenTool className="w-10 h-10 text-[#3A5A6A] mx-auto mb-3" />
+            <PenTool className="w-10 h-10 text-[#3A5A6A] mx-auto mb-3" aria-hidden="true" />
             <p className="text-sm text-muted-foreground">No blog posts yet</p>
             <p className="text-xs text-cg-slate-strong mt-1">Create your first post to get started</p>
           </div>
@@ -654,15 +654,18 @@ export default function BlogPage() {
                 <div key={post.id}>
                   {/* Post row */}
                   <div
-                    className={`flex items-center px-5 py-3.5 hover:bg-cg-slate/10 transition-colors ${hasMarketing ? 'cursor-pointer' : ''}`}
+                    className={`flex items-center px-5 py-3.5 hover:bg-cg-slate/10 transition-colors ${hasMarketing ? 'cursor-pointer' : ''} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cg-sage`}
+                    role="button"
+                    tabIndex={0}
+                    onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); (e.currentTarget as HTMLElement).click(); } }}
                     onClick={() => hasMarketing && setExpandedPost(isExpanded ? null : post.id)}
                   >
                     {/* Expand icon */}
                     <div className="w-6 flex-shrink-0">
                       {hasMarketing ? (
                         isExpanded
-                          ? <ChevronDown className="w-4 h-4 text-muted-foreground" />
-                          : <ChevronRight className="w-4 h-4 text-muted-foreground" />
+                          ? <ChevronDown className="w-4 h-4 text-muted-foreground" aria-hidden="true" />
+                          : <ChevronRight className="w-4 h-4 text-muted-foreground" aria-hidden="true" />
                       ) : (
                         <span className="w-4 h-4" />
                       )}
@@ -679,7 +682,7 @@ export default function BlogPage() {
                             const Icon = meta.icon;
                             return <Icon key={mc.platform} className={`w-3 h-3 ${meta.color} opacity-60`} />;
                           })}
-                          <span className="text-[10px] text-cg-slate-strong">{post.marketing_content!.length} platforms</span>
+                          <span className="text-xs text-cg-slate-strong">{post.marketing_content!.length} platforms</span>
                         </div>
                       )}
                     </div>
@@ -691,7 +694,7 @@ export default function BlogPage() {
 
                     {/* Status */}
                     <div className="w-24 flex-shrink-0">
-                      <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium ${
+                      <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium ${
                         post.status === 'published'
                           ? 'bg-emerald-500/15 text-emerald-400'
                           : 'bg-zinc-500/15 text-cg-slate-muted'
@@ -714,11 +717,11 @@ export default function BlogPage() {
                         title={post.status === 'published' ? 'Unpublish' : 'Publish'}
                       >
                         {toggling === post.id ? (
-                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                          <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
                         ) : post.status === 'published' ? (
-                          <EyeOff className="w-3.5 h-3.5" />
+                          <EyeOff className="w-3.5 h-3.5" aria-hidden="true" />
                         ) : (
-                          <Eye className="w-3.5 h-3.5" />
+                          <Eye className="w-3.5 h-3.5" aria-hidden="true" />
                         )}
                       </button>
                       <button aria-label="Edit"
@@ -726,7 +729,7 @@ export default function BlogPage() {
                         className="p-1.5 rounded-lg hover:bg-cg-slate/20 text-muted-foreground hover:text-cg-slate-tint transition-colors"
                         title="Edit"
                       >
-                        <Edit3 className="w-3.5 h-3.5" />
+                        <Edit3 className="w-3.5 h-3.5" aria-hidden="true" />
                       </button>
                       <button aria-label="Delete"
                         onClick={() => handleDelete(post.id)}
@@ -735,9 +738,9 @@ export default function BlogPage() {
                         title="Delete"
                       >
                         {deleting === post.id ? (
-                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                          <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
                         ) : (
-                          <Trash2 className="w-3.5 h-3.5" />
+                          <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                         )}
                       </button>
                     </div>

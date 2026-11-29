@@ -35,7 +35,7 @@ export function TabBar({ tabs, activeTab, onTabChange, size = "md" }: TabBarProp
                 : "text-muted-foreground hover:text-white hover:bg-cg-slate/15"
             }`}
           >
-            {Icon && <Icon className="w-3.5 h-3.5" />}
+            {Icon && <Icon className="w-3.5 h-3.5" aria-hidden="true" />}
             {tab.label}
           </button>
         );

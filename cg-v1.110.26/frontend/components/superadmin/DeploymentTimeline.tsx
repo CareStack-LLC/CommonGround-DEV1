@@ -71,17 +71,17 @@ export function DeploymentTimeline({ deployments, loading }: DeploymentTimelineP
                     {deploy.environment}
                   </span>
                   <span className={`text-xs ${config.color} capitalize`}>{deploy.status.replace('_', ' ')}</span>
-                  <span className="text-[10px] text-cg-slate-strong ml-auto">{timeAgo(deploy.deployed_at)}</span>
+                  <span className="text-xs text-cg-slate-strong ml-auto">{timeAgo(deploy.deployed_at)}</span>
                 </div>
 
                 {deploy.commit_message && (
                   <div className="text-xs text-cg-slate-muted line-clamp-1 mb-1">{deploy.commit_message}</div>
                 )}
 
-                <div className="flex items-center gap-3 text-[10px] text-cg-slate-strong">
+                <div className="flex items-center gap-3 text-xs text-cg-slate-strong">
                   {deploy.commit_sha && (
                     <span className="flex items-center gap-1 font-mono">
-                      <GitCommit className="w-2.5 h-2.5" />
+                      <GitCommit className="w-2.5 h-2.5" aria-hidden="true" />
                       {deploy.commit_sha.slice(0, 7)}
                     </span>
                   )}

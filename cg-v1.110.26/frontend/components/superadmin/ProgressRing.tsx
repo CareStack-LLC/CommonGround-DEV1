@@ -65,7 +65,7 @@ export function ProgressRing({
       </div>
       <div className="text-center">
         <div className="text-xs font-medium text-cg-slate-muted">{label}</div>
-        {sublabel && <div className="text-[10px] text-cg-slate-strong">{sublabel}</div>}
+        {sublabel && <div className="text-xs text-cg-slate-strong">{sublabel}</div>}
       </div>
     </div>
   );

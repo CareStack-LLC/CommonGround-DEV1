@@ -4,6 +4,7 @@ import { useEffect, useState, useCallback } from 'react';
 import {
   MessageCircle, Users, TrendingUp, AlertTriangle,
   Mail, Search, ChevronLeft, RefreshCw, X, Settings, Save,
+  type LucideIcon,
 } from 'lucide-react';
 import {
   adminAPI,
@@ -11,15 +12,16 @@ import {
   type ChatbotSessionDetail,
   type ChatbotAdminStats,
 } from '@/lib/admin-api';
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 
 function StatCard({ label, value, icon: Icon, color }: {
-  label: string; value: string | number; icon: any; color: string;
+  label: string; value: string | number; icon: LucideIcon; color: string;
 }) {
   return (
     <div className="bg-cg-slate-deep/60 border border-zinc-800 rounded-xl p-4">
       <div className="flex items-center gap-3">
         <div className={`p-2 rounded-lg ${color}`}>
-          <Icon className="h-4 w-4" />
+          <Icon className="h-4 w-4" aria-hidden="true" />
         </div>
         <div>
           <p className="text-cg-slate-muted text-xs">{label}</p>
@@ -71,8 +73,6 @@ export default function ChatbotAdminPage() {
 
   const fetchData = useCallback(async () => {
     try {
-      setLoading(true);
-      setError(null);
 
       const [statsRes, sessionsRes] = await Promise.all([
         adminAPI.getChatbotStats(),
@@ -87,14 +87,15 @@ export default function ChatbotAdminPage() {
       setStats(statsRes);
       setSessions(sessionsRes.sessions);
       setTotal(sessionsRes.total);
-    } catch (err: any) {
-      setError(err.message || 'Failed to load chatbot data');
+    } catch (err: unknown) {
+      setError((err instanceof Error && err.message) || 'We couldn’t load chatbot data. Try again.');
     } finally {
       setLoading(false);
     }
   }, [statusFilter, searchQuery, page]);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- fetch-on-mount/refetch; the loader only sets state after its first await
     fetchData();
   }, [fetchData]);
 
@@ -116,6 +117,7 @@ export default function ChatbotAdminPage() {
   }, []);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- data load when the settings tab opens; the loader shows its own spinner
     if (activeTab === 'settings') loadSettings();
   }, [activeTab, loadSettings]);
 
@@ -129,8 +131,8 @@ export default function ChatbotAdminPage() {
       ]);
       setSettingsSaved(true);
       setTimeout(() => setSettingsSaved(false), 3000);
-    } catch (err: any) {
-      setError(err.message || 'Failed to save settings');
+    } catch (err: unknown) {
+      setError((err instanceof Error && err.message) || 'We couldn’t save settings. Try again.');
     } finally {
       setSettingsLoading(false);
     }
@@ -141,8 +143,8 @@ export default function ChatbotAdminPage() {
       setDetailLoading(true);
       const detail = await adminAPI.getChatbotSession(sessionId);
       setSelectedSession(detail);
-    } catch (err: any) {
-      setError(err.message || 'Failed to load session');
+    } catch (err: unknown) {
+      setError((err instanceof Error && err.message) || 'We couldn’t load session. Try again.');
     } finally {
       setDetailLoading(false);
     }
@@ -154,8 +156,8 @@ export default function ChatbotAdminPage() {
       setEmailSending(true);
       await adminAPI.emailChatbotTranscript(selectedSession.id);
       setSelectedSession({ ...selectedSession, transcript_emailed: true });
-    } catch (err: any) {
-      setError(err.message || 'Failed to send email');
+    } catch (err: unknown) {
+      setError((err instanceof Error && err.message) || 'We couldn’t send email. Try again.');
     } finally {
       setEmailSending(false);
     }
@@ -183,11 +185,11 @@ export default function ChatbotAdminPage() {
         </div>
         <div className="flex items-center gap-2">
           {activeTab === 'conversations' && (
-            <button
-              onClick={fetchData}
+            <button type="button"
+              onClick={() => { setLoading(true); setError(null); fetchData(); }}
               className="flex items-center gap-2 px-3 py-2 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-cg-slate-tint text-sm transition-colors"
             >
-              <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
+              <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />
               Refresh
             </button>
           )}
@@ -204,7 +206,7 @@ export default function ChatbotAdminPage() {
               : 'text-cg-slate-muted hover:text-white'
           }`}
         >
-          <MessageCircle className="h-4 w-4" />
+          <MessageCircle className="h-4 w-4" aria-hidden="true" />
           Conversations
         </button>
         <button
@@ -215,7 +217,7 @@ export default function ChatbotAdminPage() {
               : 'text-cg-slate-muted hover:text-white'
           }`}
         >
-          <Settings className="h-4 w-4" />
+          <Settings className="h-4 w-4" aria-hidden="true" />
           Settings
         </button>
       </div>
@@ -236,10 +238,10 @@ export default function ChatbotAdminPage() {
                 This controls how Aria responds. Edit to change personality, knowledge, and rules.
                 Leave empty to use the default built-in prompt.
               </p>
-              <textarea
+              <textarea aria-label="Leave empty to use default system prompt"
                 value={systemPrompt}
                 onChange={(e) => setSystemPrompt(e.target.value)}
-                placeholder="Leave empty to use default system prompt..."
+                placeholder="Leave empty to use default system prompt"
                 rows={12}
                 className="w-full px-4 py-3 bg-zinc-950 border border-zinc-800 rounded-lg text-white text-sm font-mono placeholder:text-cg-slate-strong outline-none focus:border-zinc-600 resize-y"
               />
@@ -251,7 +253,7 @@ export default function ChatbotAdminPage() {
                 Add current promotions, discounts, or special offers. Aria will mention these when relevant.
                 One per line works best.
               </p>
-              <textarea
+              <textarea aria-label="Active promotions"
                 value={activePromotions}
                 onChange={(e) => setActivePromotions(e.target.value)}
                 placeholder={"Example:\n- 30-day free trial of Plus plan for new signups\n- 20% off annual billing through March 2026\n- Free onboarding call for Professional plans"}
@@ -266,8 +268,8 @@ export default function ChatbotAdminPage() {
                 disabled={settingsLoading}
                 className="flex items-center gap-2 px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-sm disabled:opacity-50 transition-colors"
               >
-                <Save className="h-4 w-4" />
-                {settingsLoading ? 'Saving...' : 'Save Settings'}
+                <Save className="h-4 w-4" aria-hidden="true" />
+                {settingsLoading ? 'Saving…' : 'Save Settings'}
               </button>
               {settingsSaved && (
                 <span className="text-emerald-400 text-sm">Saved successfully!</span>
@@ -291,16 +293,16 @@ export default function ChatbotAdminPage() {
       {/* Filters */}
       {activeTab === 'conversations' && <div className="flex flex-wrap gap-3 items-center">
         <div className="relative flex-1 min-w-[200px] max-w-sm">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-          <input
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" aria-hidden="true" />
+          <input aria-label="Search by name or email"
             type="text"
-            placeholder="Search by name or email..."
+            placeholder="Search by name or email"
             value={searchQuery}
             onChange={(e) => { setSearchQuery(e.target.value); setPage(1); }}
             className="w-full pl-9 pr-3 py-2 bg-zinc-900 border border-zinc-800 rounded-lg text-white text-sm placeholder:text-cg-slate-strong outline-none focus:border-zinc-600"
           />
         </div>
-        <select
+        <select aria-label="Filter by status"
           value={statusFilter}
           onChange={(e) => { setStatusFilter(e.target.value); setPage(1); }}
           className="px-3 py-2 bg-zinc-900 border border-zinc-800 rounded-lg text-white text-sm outline-none focus:border-zinc-600"
@@ -345,8 +347,11 @@ export default function ChatbotAdminPage() {
                 sessions.map((s) => (
                   <tr
                     key={s.id}
+                    role="button"
+                    tabIndex={0}
+                    onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); (e.currentTarget as HTMLElement).click(); } }}
                     onClick={() => openDetail(s.id)}
-                    className="border-b border-zinc-800/50 hover:bg-cg-slate/10 cursor-pointer transition-colors"
+                    className="border-b border-zinc-800/50 hover:bg-cg-slate/10 cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cg-sage"
                   >
                     <td className="px-4 py-3 text-white">{s.visitor_name || 'Anonymous'}</td>
                     <td className="px-4 py-3 text-cg-slate-muted">{s.visitor_email || '—'}</td>
@@ -387,14 +392,10 @@ export default function ChatbotAdminPage() {
 
       {/* Detail Slide-over Panel */}
       {(selectedSession || detailLoading) && (
-        <div className="fixed inset-0 z-50 flex justify-end">
-          {/* Backdrop */}
-          <div
-            className="absolute inset-0 bg-black/50"
-            onClick={() => setSelectedSession(null)}
-          />
-          {/* Panel */}
-          <div className="relative w-full max-w-lg bg-zinc-950 border-l border-zinc-800 overflow-y-auto animate-in slide-in-from-right duration-300">
+        <Dialog open onOpenChange={(open) => { if (!open) setSelectedSession(null); }}>
+          <DialogContent className="left-auto right-0 top-0 h-full max-h-screen w-full max-w-lg translate-x-0 translate-y-0 rounded-none bg-zinc-950 border-0 border-l border-zinc-800 p-0 overflow-y-auto block">
+            <DialogTitle className="sr-only">Chat session details</DialogTitle>
+            <DialogDescription className="sr-only">Visitor details, conversation and lead status for the selected chat session.</DialogDescription>
             {detailLoading ? (
               <div className="p-6 space-y-4">
                 {Array.from({ length: 6 }).map((_, i) => (
@@ -413,12 +414,6 @@ export default function ChatbotAdminPage() {
                       {selectedSession.visitor.email || 'No email'} &middot; <StatusBadge status={selectedSession.status} />
                     </p>
                   </div>
-                  <button aria-label="Close"
-                    onClick={() => setSelectedSession(null)}
-                    className="p-2 rounded-lg hover:bg-cg-slate/30 text-cg-slate-muted"
-                  >
-                    <X className="h-5 w-5" />
-                  </button>
                 </div>
 
                 {/* Visitor Info */}
@@ -454,7 +449,7 @@ export default function ChatbotAdminPage() {
                     disabled={emailSending || selectedSession.transcript_emailed}
                     className="flex items-center gap-2 px-3 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-sm disabled:opacity-50 transition-colors"
                   >
-                    <Mail className="h-3.5 w-3.5" />
+                    <Mail className="h-3.5 w-3.5" aria-hidden="true" />
                     {selectedSession.transcript_emailed ? 'Emailed' : emailSending ? 'Sending...' : 'Email Transcript'}
                   </button>
                 </div>
@@ -474,15 +469,15 @@ export default function ChatbotAdminPage() {
                         }`}
                       >
                         <p>{msg.content}</p>
-                        <p className="text-cg-slate-strong text-[10px] mt-1">{formatTime(msg.created_at)}</p>
+                        <p className="text-cg-slate-strong text-xs mt-1">{formatTime(msg.created_at)}</p>
                       </div>
                     </div>
                   ))}
                 </div>
               </>
             ) : null}
-          </div>
-        </div>
+                    </DialogContent>
+        </Dialog>
       )}
       </>}
     </div>

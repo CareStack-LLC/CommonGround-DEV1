@@ -28,6 +28,7 @@ import {
 } from 'lucide-react';
 import { adminAPI, type AdminUser } from '@/lib/admin-api';
 import { flatNavItems, type NavItem } from '@/app/superadmin/_nav';
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 
 interface CommandPaletteProps {
   open: boolean;
@@ -106,28 +107,38 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
   const [highlightedIdx, setHighlightedIdx] = useState(0);
   const [recentPages, setRecentPages] = useState<RecentPage[]>([]);
 
-  // Reset + focus on open
+  // Reset when the palette opens (during render, not in an effect).
+  const [wasOpen, setWasOpen] = useState(open);
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    if (open) {
+      setQuery('');
+      setHighlightedIdx(0);
+      setUsers([]);
+      setRecentPages(readRecentPages());
+    }
+  }
+
+  // Load runbooks + focus on open
   useEffect(() => {
     if (!open) return;
-    setQuery('');
-    setHighlightedIdx(0);
-    setUsers([]);
-    setRecentPages(readRecentPages());
     // Load runbooks on first open (or refresh if TTL expired)
     loadRunbooks().then(setRunbooks);
     // Focus input shortly after mount so the modal has time to paint
     requestAnimationFrame(() => inputRef.current?.focus());
   }, [open]);
 
+  // A query too short to search clears user results (during render, not in an effect).
+  if (open && query.trim().length < 2 && (users.length > 0 || userLoading)) {
+    setUsers([]);
+    setUserLoading(false);
+  }
+
   // Debounced user search
   const searchCounterRef = useRef(0);
   useEffect(() => {
     if (!open) return;
-    if (query.trim().length < 2) {
-      setUsers([]);
-      setUserLoading(false);
-      return;
-    }
+    if (query.trim().length < 2) return;
     const myTurn = ++searchCounterRef.current;
     const handle = setTimeout(async () => {
       setUserLoading(true);
@@ -175,12 +186,11 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
     return [...pages, ...userResults, ...rbResults];
   }, [query, users, runbooks, recentPages]);
 
-  // Keep highlight valid as results change
-  useEffect(() => {
-    if (highlightedIdx >= results.length) {
-      setHighlightedIdx(Math.max(0, results.length - 1));
-    }
-  }, [results.length, highlightedIdx]);
+  // Keep highlight valid as results change (during render, not in an effect).
+  const maxIdx = Math.max(0, results.length - 1);
+  if (highlightedIdx > maxIdx) {
+    setHighlightedIdx(maxIdx);
+  }
 
   const activate = useCallback((r: Result) => {
     if (r.kind === 'page') {
@@ -235,7 +245,7 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
     if (items.length === 0) return null;
     return (
       <div className="mb-1">
-        <div className="px-3 py-1 text-[10px] uppercase tracking-wider text-muted-foreground font-semibold">
+        <div className="px-3 py-1 text-xs uppercase tracking-wider text-muted-foreground font-semibold">
           {label}
         </div>
         {items.map((r) => {
@@ -253,9 +263,9 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
               {iconKind === 'page' && r.kind === 'page' && (
                 <r.item.icon className="w-4 h-4 flex-shrink-0 text-muted-foreground" />
               )}
-              {iconKind === 'recent' && <Clock className="w-4 h-4 flex-shrink-0 text-muted-foreground" />}
-              {iconKind === 'user' && <UserCircle className="w-4 h-4 flex-shrink-0 text-muted-foreground" />}
-              {iconKind === 'runbook' && <BookOpen className="w-4 h-4 flex-shrink-0 text-muted-foreground" />}
+              {iconKind === 'recent' && <Clock className="w-4 h-4 flex-shrink-0 text-muted-foreground" aria-hidden="true" />}
+              {iconKind === 'user' && <UserCircle className="w-4 h-4 flex-shrink-0 text-muted-foreground" aria-hidden="true" />}
+              {iconKind === 'runbook' && <BookOpen className="w-4 h-4 flex-shrink-0 text-muted-foreground" aria-hidden="true" />}
               <span className="flex-1 min-w-0 truncate">
                 {r.kind === 'page' && r.item.label}
                 {r.kind === 'recent' && r.item.label}
@@ -283,19 +293,18 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
   };
 
   return (
-    <div
-      className="fixed inset-0 z-[70] flex items-start justify-center pt-24 px-4 bg-black/70 backdrop-blur-sm"
-      onClick={onClose}
-      onKeyDown={handleKeyDown}
-    >
-      <div
-        className="w-[600px] max-w-full bg-cg-slate-deep border border-cg-slate/30 rounded-xl shadow-2xl overflow-hidden surface-dark"
-        onClick={(e) => e.stopPropagation()}
+    <Dialog open onOpenChange={(open) => { if (!open) onClose(); }}>
+      <DialogContent
+        className="top-24 translate-y-0 w-[600px] max-w-[calc(100vw-2rem)] gap-0 p-0 bg-cg-slate-deep border border-cg-slate/30 rounded-xl shadow-sm overflow-hidden surface-dark block"
         onKeyDown={handleKeyDown}
       >
+        <DialogTitle className="sr-only">Command palette</DialogTitle>
+        <DialogDescription className="sr-only">
+          Search pages, users and runbooks. Use the arrow keys to move through results and Enter to open one.
+        </DialogDescription>
         <div className="flex items-center gap-3 px-4 py-3 border-b border-cg-slate/20">
-          <Search className="w-4 h-4 text-muted-foreground flex-shrink-0" />
-          <input
+          <Search className="w-4 h-4 text-muted-foreground flex-shrink-0" aria-hidden="true" />
+          <input aria-label="Search pages, users, runbooks"
             ref={inputRef}
             type="text"
             value={query}
@@ -307,21 +316,14 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
             className="flex-1 bg-transparent text-sm text-white placeholder:text-cg-slate-strong focus:outline-none"
           />
           {userLoading && (
-            <span className="text-[10px] text-muted-foreground">searching…</span>
+            <span className="text-xs text-muted-foreground">searching…</span>
           )}
-          <button aria-label="Close"
-            onClick={onClose}
-            className="p-1 text-muted-foreground hover:text-white transition-colors"
-            title="Close (Esc)"
-          >
-            <X className="w-4 h-4" />
-          </button>
         </div>
 
         <div className="max-h-[60vh] overflow-y-auto py-2 px-1">
           {!query && recentResults.length === 0 && (
             <div className="px-3 py-8 text-center text-xs text-muted-foreground">
-              <LayoutDashboard className="w-6 h-6 mx-auto mb-2 opacity-40" />
+              <LayoutDashboard className="w-6 h-6 mx-auto mb-2 opacity-40" aria-hidden="true" />
               Tip: <span className="font-mono text-cg-slate-muted">Cmd+K</span> from anywhere.
               Start typing to find pages, users, or runbooks.
             </div>
@@ -337,15 +339,15 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
           )}
         </div>
 
-        <div className="px-3 py-2 border-t border-cg-slate/20 flex items-center justify-between text-[10px] text-muted-foreground">
+        <div className="px-3 py-2 border-t border-cg-slate/20 flex items-center justify-between text-xs text-muted-foreground">
           <div className="flex items-center gap-3">
             <span><kbd className="font-mono bg-cg-ink border border-cg-slate/30 px-1 rounded surface-dark">↑↓</kbd> navigate</span>
             <span><kbd className="font-mono bg-cg-ink border border-cg-slate/30 px-1 rounded surface-dark">↵</kbd> open</span>
             <span><kbd className="font-mono bg-cg-ink border border-cg-slate/30 px-1 rounded surface-dark">esc</kbd> close</span>
           </div>
-          <span>{results.length} result{results.length === 1 ? '' : 's'}</span>
+          <span aria-live="polite">{results.length} result{results.length === 1 ? '' : 's'}</span>
         </div>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 }

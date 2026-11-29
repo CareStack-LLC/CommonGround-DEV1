@@ -35,7 +35,7 @@ export default function CategoriesTab({ data }: { data: AriaInsights }) {
                     </div>
                     <div className="h-2 bg-zinc-800 rounded-full overflow-hidden">
                       <div
-                        className="h-full rounded-full bg-teal-500 transition-all"
+                        className="h-full rounded-full bg-cg-sage transition-all"
                         style={{ width: `${pct}%` }}
                       />
                     </div>
@@ -87,7 +87,7 @@ export default function CategoriesTab({ data }: { data: AriaInsights }) {
       {data.circle_data?.categories?.length > 0 && (
         <div className="bg-cg-slate-deep/60 border border-cg-slate/20 rounded-xl p-5">
           <h2 className="text-sm font-semibold text-cg-slate-tint mb-4">
-            Circle (KidComs) Categories
+            Circle (KidSpace) Categories
           </h2>
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
             {data.circle_data.categories.map((cat) => (

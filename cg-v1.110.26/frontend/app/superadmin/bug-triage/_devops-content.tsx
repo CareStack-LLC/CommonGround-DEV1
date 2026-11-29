@@ -5,7 +5,7 @@ import {
   Rocket, GitBranch, Shield, TrendingUp, Clock, CheckCircle,
   AlertTriangle, Zap, Plus, RefreshCw, Brain,
 } from 'lucide-react';
-import { adminAPI } from '@/lib/admin-api';
+import { adminAPI, type SprintData, type DeploymentData } from '@/lib/admin-api';
 import {
   MetricCard, SkeletonCards, Skeleton, PageHeader, InfoTooltip,
   formatNumber, KanbanBoard, DeploymentTimeline, ProgressRing,
@@ -17,10 +17,34 @@ import {
 
 const RECHARTS_TOOLTIP = { backgroundColor: 'var(--foreground)', border: '1px solid var(--cg-slate)', borderRadius: 8, color: 'var(--cg-slate-tint)', fontSize: 12 };
 
+/* ── Response shapes (fields read here; the API client types these as any) ── */
+interface DevOpsVelocity {
+  avg_velocity?: number;
+  avg_completion?: number;
+  sprints?: { name: string; completed: number; planned: number }[];
+}
+interface RepairTrends {
+  mttr_hours?: number;
+  burn_rate?: number;
+  daily?: { date: string; opened: number; closed: number }[];
+}
+interface CodeQualitySnapshot {
+  date?: string;
+  test_coverage_pct?: number;
+  lint_errors?: number;
+  type_errors?: number;
+  vulnerability_count?: number;
+  bundle_size_kb?: number;
+}
+interface CodeQuality {
+  latest?: CodeQualitySnapshot;
+  trend?: CodeQualitySnapshot[];
+}
+
 /* ── Velocity Tab ── */
 export function VelocityContent() {
-  const [data, setData] = useState<any>(null);
-  const [trends, setTrends] = useState<any>(null);
+  const [data, setData] = useState<DevOpsVelocity | null>(null);
+  const [trends, setTrends] = useState<RepairTrends | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -42,7 +66,7 @@ export function VelocityContent() {
             <MetricCard icon={TrendingUp} label="Sprint Velocity" value={data?.avg_velocity ? `${data.avg_velocity} pts` : '—'} color="sage" tooltip="Average story points completed per sprint" />
             <MetricCard icon={CheckCircle} label="Completion Rate" value={data?.avg_completion ? `${data.avg_completion}%` : '—'} color="sky" tooltip="Percentage of sprint items completed" />
             <MetricCard icon={Clock} label="MTTR" value={trends?.mttr_hours ? `${trends.mttr_hours}h` : '—'} color="ocean" tooltip="Mean time to resolve bugs" />
-            <MetricCard icon={Zap} label="Bug Burn Rate" value={trends?.burn_rate ?? '—'} color={trends?.burn_rate < 0 ? 'sage' : 'coral'} tooltip="Net bugs opened vs closed per day" />
+            <MetricCard icon={Zap} label="Bug Burn Rate" value={trends?.burn_rate ?? '—'} color={(trends?.burn_rate ?? 0) < 0 ? 'sage' : 'coral'} tooltip="Net bugs opened vs closed per day" />
           </>
         )}
       </div>
@@ -86,7 +110,7 @@ export function VelocityContent() {
 
 /* ── Deployments Tab ── */
 export function DeploymentsContent() {
-  const [deployments, setDeployments] = useState<any[]>([]);
+  const [deployments, setDeployments] = useState<DeploymentData[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -124,7 +148,7 @@ export function DeploymentsContent() {
 
 /* ── Code Quality Tab ── */
 export function QualityContent() {
-  const [data, setData] = useState<any>(null);
+  const [data, setData] = useState<CodeQuality | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -148,7 +172,7 @@ export function QualityContent() {
           <ProgressRing value={latest?.test_coverage_pct ?? 0} label="Test Coverage" sublabel="% of code covered" />
           <ProgressRing value={latest?.lint_errors === 0 ? 100 : Math.max(100 - (latest?.lint_errors || 0) * 5, 0)} label="Lint Health" sublabel={`${latest?.lint_errors ?? 0} errors`} />
           <ProgressRing value={latest?.type_errors === 0 ? 100 : Math.max(100 - (latest?.type_errors || 0) * 5, 0)} label="Type Safety" sublabel={`${latest?.type_errors ?? 0} errors`} />
-          <ProgressRing value={latest?.vulnerability_count === 0 ? 100 : Math.max(100 - (latest?.vulnerability_count || 0) * 20, 0)} label="Security" sublabel={`${latest?.vulnerability_count ?? 0} vulns`} color={latest?.vulnerability_count > 0 ? 'var(--cg-error)' : undefined} />
+          <ProgressRing value={latest?.vulnerability_count === 0 ? 100 : Math.max(100 - (latest?.vulnerability_count || 0) * 20, 0)} label="Security" sublabel={`${latest?.vulnerability_count ?? 0} vulns`} color={(latest?.vulnerability_count ?? 0) > 0 ? 'var(--cg-error)' : undefined} />
         </div>
       </div>
 
@@ -188,8 +212,8 @@ export function QualityContent() {
 
 /* ── Sprints Kanban Tab ── */
 export function SprintsKanbanContent() {
-  const [sprints, setSprints] = useState<any[]>([]);
-  const [activeSprint, setActiveSprint] = useState<any>(null);
+  const [sprints, setSprints] = useState<SprintData[]>([]);
+  const [activeSprint, setActiveSprint] = useState<SprintData | null>(null);
   const [loading, setLoading] = useState(true);
   const [showCreate, setShowCreate] = useState(false);
   const [newSprintName, setNewSprintName] = useState('');
@@ -199,7 +223,7 @@ export function SprintsKanbanContent() {
     try {
       const data = await adminAPI.getSprints();
       setSprints(data?.sprints || []);
-      const active = (data?.sprints || []).find((s: any) => s.status === 'active');
+      const active = (data?.sprints || []).find((s) => s.status === 'active');
       if (active) setActiveSprint(active);
       else if ((data?.sprints || []).length > 0) setActiveSprint(data.sprints[0]);
     } catch {} finally {
@@ -207,6 +231,7 @@ export function SprintsKanbanContent() {
     }
   }, []);
 
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- fetch-on-mount/refetch; the loader only sets state after its first await
   useEffect(() => { fetchSprints(); }, [fetchSprints]);
 
   const handleStatusChange = async (itemId: string, newStatus: string) => {
@@ -248,7 +273,7 @@ export function SprintsKanbanContent() {
               }`}
             >
               {s.name}
-              <span className="ml-1 text-[10px] opacity-70">({s.status})</span>
+              <span className="ml-1 text-xs opacity-70">({s.status})</span>
             </button>
           ))}
         </div>
@@ -256,7 +281,7 @@ export function SprintsKanbanContent() {
           onClick={() => setShowCreate(!showCreate)}
           className="flex items-center gap-1 px-3 py-1.5 bg-cg-sage hover:bg-cg-sage/80 rounded-lg text-xs font-medium text-white transition-colors"
         >
-          <Plus className="w-3 h-3" /> New Sprint
+          <Plus className="w-3 h-3" aria-hidden="true" /> New Sprint
         </button>
       </div>
 

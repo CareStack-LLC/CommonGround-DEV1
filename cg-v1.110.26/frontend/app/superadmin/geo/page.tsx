@@ -43,17 +43,16 @@ export default function GeoPage() {
 
   const fetchData = useCallback(async () => {
     try {
-      setLoading(true);
-      setError(null);
       const result = await adminAPI.getGeoStats(exchangeDays, 1000);
       setData(result);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Failed to load geo stats');
+      setError(e instanceof Error ? e.message : 'We couldn’t load geo stats. Try again.');
     } finally {
       setLoading(false);
     }
   }, [exchangeDays]);
 
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- fetch-on-mount/refetch; the loader only sets state after its first await
   useEffect(() => { fetchData(); }, [fetchData]);
 
   return (
@@ -144,7 +143,7 @@ export default function GeoPage() {
                 label="check-ins"
                 height={520}
               />
-              <p className="text-[11px] text-muted-foreground">
+              <p className="text-xs text-muted-foreground">
                 Showing last {data?.exchange_window_days ?? exchangeDays} days of custody-exchange
                 GPS check-ins. Silent handoffs and manual check-ins without coordinates
                 aren&apos;t plotted.
@@ -171,7 +170,7 @@ function TopStatesTable({
   return (
     <div className="bg-cg-slate-deep/60 border border-cg-slate/20 rounded-xl p-4">
       <h3 className="text-sm font-semibold text-cg-slate-tint mb-3 flex items-center gap-2">
-        <Globe className="w-3.5 h-3.5 text-muted-foreground" />
+        <Globe className="w-3.5 h-3.5 text-muted-foreground" aria-hidden="true" />
         Top 10 states by {label}
       </h3>
       <div className="space-y-1.5">

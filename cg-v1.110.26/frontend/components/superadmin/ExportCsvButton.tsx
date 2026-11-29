@@ -84,14 +84,14 @@ export function ExportCsvButton({
         title="Download filtered rows as CSV"
       >
         {downloading ? (
-          <Loader2 className={size === 'sm' ? 'w-3.5 h-3.5 animate-spin' : 'w-4 h-4 animate-spin'} />
+          <Loader2 className={size === 'sm' ? 'w-3.5 h-3.5 animate-spin' : 'w-4 h-4 animate-spin'} aria-hidden="true" />
         ) : (
-          <Download className={size === 'sm' ? 'w-3.5 h-3.5' : 'w-4 h-4'} />
+          <Download className={size === 'sm' ? 'w-3.5 h-3.5' : 'w-4 h-4'} aria-hidden="true" />
         )}
         {label}
       </button>
       {error && (
-        <span className="text-[11px] text-red-400 mt-1 max-w-[240px]">{error}</span>
+        <span className="text-xs text-red-400 mt-1 max-w-[240px]">{error}</span>
       )}
     </div>
   );

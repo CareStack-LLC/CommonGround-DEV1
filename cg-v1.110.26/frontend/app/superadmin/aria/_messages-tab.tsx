@@ -10,7 +10,7 @@ function SeverityBadge({ severity }: { severity: string }) {
   const color = SEVERITY_COLORS[severity] || 'var(--cg-slate-muted)';
   return (
     <span
-      className="inline-flex px-2 py-0.5 rounded-full text-[11px] font-medium border"
+      className="inline-flex px-2 py-0.5 rounded-full text-xs font-medium border"
       style={{
         color,
         backgroundColor: `${color}15`,
@@ -26,7 +26,7 @@ function ActionBadge({ action }: { action: string }) {
   const color = ACTION_COLORS[action] || 'var(--cg-slate-muted)';
   return (
     <span
-      className="inline-flex px-2 py-0.5 rounded-full text-[11px] font-medium"
+      className="inline-flex px-2 py-0.5 rounded-full text-xs font-medium"
       style={{
         color,
         backgroundColor: `${color}15`,
@@ -49,7 +49,7 @@ function ToxicityBar({ score }: { score: number }) {
           style={{ width: `${pct}%`, backgroundColor: color }}
         />
       </div>
-      <span className="text-[11px] text-cg-slate-muted tabular-nums">{score.toFixed(2)}</span>
+      <span className="text-xs text-cg-slate-muted tabular-nums">{score.toFixed(2)}</span>
     </div>
   );
 }
@@ -159,13 +159,13 @@ export default function MessagesTab({
                         {(msg.categories || []).slice(0, 3).map((cat) => (
                           <span
                             key={cat}
-                            className="inline-flex px-1.5 py-0.5 rounded text-[10px] font-medium bg-cg-slate/20 text-cg-slate-muted capitalize"
+                            className="inline-flex px-1.5 py-0.5 rounded text-xs font-medium bg-cg-slate/20 text-cg-slate-muted capitalize"
                           >
                             {cat.replace(/_/g, ' ')}
                           </span>
                         ))}
                         {(msg.categories || []).length > 3 && (
-                          <span className="text-[10px] text-muted-foreground">
+                          <span className="text-xs text-muted-foreground">
                             +{msg.categories.length - 3}
                           </span>
                         )}
@@ -196,7 +196,7 @@ export default function MessagesTab({
                 disabled={loadingMore}
                 className="px-4 py-2 rounded-lg bg-cg-slate/20 hover:bg-cg-slate/30 text-cg-slate-muted hover:text-white text-xs font-medium transition-colors disabled:opacity-50"
               >
-                {loadingMore ? 'Loading...' : 'Load More'}
+                {loadingMore ? 'Loading…' : 'Load More'}
               </button>
             </div>
           )}

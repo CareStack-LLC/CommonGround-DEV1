@@ -18,6 +18,7 @@ import {
   InfoTooltip, CohortHeatmap, FunnelChart, WaterfallChart,
 } from '@/components/superadmin';
 import { AreaChart, Area, LineChart, Line, BarChart, Bar, PieChart, Pie, Cell, ResponsiveContainer, XAxis, YAxis, Tooltip, CartesianGrid } from 'recharts';
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 
 /* ── Dashboard Tab Views ────────────────────────────────────────────── */
 
@@ -40,17 +41,17 @@ function DashboardInner() {
   const [dashboard, setDashboard] = useState<DashboardData | null>(null);
   const [growth, setGrowth] = useState<GrowthStats | null>(null);
   const [health, setHealth] = useState<PlatformHealth | null>(null);
-  const [inboxStats, setInboxStats] = useState<any>(null);
-  const [bugStats, setBugStats] = useState<any>(null);
-  const [perfData, setPerfData] = useState<any>(null);
-  const [systemStatus, setSystemStatus] = useState<any>(null);
-  const [chatbotStats, setChatbotStats] = useState<any>(null);
+  const [inboxStats, setInboxStats] = useState<(Awaited<ReturnType<typeof adminAPI.getInboxStats>> & { urgent_pending?: number }) | null>(null);
+  const [bugStats, setBugStats] = useState<Awaited<ReturnType<typeof adminAPI.getCurrentBugs>> | null>(null);
+  const [perfData, setPerfData] = useState<(Omit<Awaited<ReturnType<typeof adminAPI.getPerformanceOverview>>, 'transactions'> & { transactions: (Awaited<ReturnType<typeof adminAPI.getPerformanceOverview>>['transactions'][number] & { transaction?: string })[] }) | null>(null);
+  const [systemStatus, setSystemStatus] = useState<Awaited<ReturnType<typeof adminAPI.getSystemStatus>> | null>(null);
+  const [chatbotStats, setChatbotStats] = useState<(Awaited<ReturnType<typeof adminAPI.getChatbotStats>> & { escalated_count?: number; avg_messages?: number; unique_visitors?: number }) | null>(null);
   const [revenueData, setRevenueData] = useState<RevenueMetrics | null>(null);
   const [execSummary, setExecSummary] = useState<ExecutiveSummary | null>(null);
-  const [cohortData, setCohortData] = useState<any>(null);
-  const [retentionCurve, setRetentionCurve] = useState<any>(null);
-  const [aiSummary, setAISummary] = useState<any>(null);
-  const [unitEcon, setUnitEcon] = useState<any>(null);
+  const [cohortData, setCohortData] = useState<Awaited<ReturnType<typeof adminAPI.getCohortAnalysis>> | null>(null);
+  const [retentionCurve, setRetentionCurve] = useState<Awaited<ReturnType<typeof adminAPI.getRetentionCurve>> | null>(null);
+  const [aiSummary, setAISummary] = useState<Awaited<ReturnType<typeof adminAPI.getAISummary>> | null>(null);
+  const [unitEcon, setUnitEcon] = useState<Awaited<ReturnType<typeof adminAPI.getUnitEconomics>> | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const refreshRef = useRef<NodeJS.Timeout | null>(null);
@@ -170,8 +171,6 @@ function DashboardInner() {
 
   const fetchData = useCallback(async () => {
     try {
-      setLoading(true);
-      setError(null);
       const [d, g, h, inbox, bugs, ai] = await Promise.all([
         adminAPI.getDashboard(),
         adminAPI.getGrowthStats(14),
@@ -201,13 +200,14 @@ function DashboardInner() {
         setChatbotStats(cs);
       }
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Failed to load dashboard');
+      setError(err instanceof Error ? err.message : 'We couldn’t load dashboard. Try again.');
     } finally {
       setLoading(false);
     }
   }, [activeTab]);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- fetch-on-mount/refetch; the loader only sets state after its first await
     fetchData();
     refreshRef.current = setInterval(fetchData, 30000);
     return () => { if (refreshRef.current) clearInterval(refreshRef.current); };
@@ -266,7 +266,7 @@ function DashboardInner() {
     <div className="space-y-6">
       <PageHeader
         title="Dashboard"
-        subtitle={dashboard ? `Updated ${timeAgo(dashboard.generated_at)}` : 'Loading...'}
+        subtitle={dashboard ? `Updated ${timeAgo(dashboard.generated_at)}` : 'Loading…'}
         onRefresh={fetchData}
         loading={loading}
         showLiveIndicator
@@ -277,7 +277,7 @@ function DashboardInner() {
               <div className="hidden md:flex items-center gap-0.5 p-0.5 rounded-lg bg-cg-ink/60 border border-cg-slate/20">
                 <button
                   onClick={() => setDensity('comfortable')}
-                  className={`px-2 py-0.5 text-[11px] font-medium rounded transition-colors ${
+                  className={`px-2 py-0.5 text-xs font-medium rounded transition-colors ${
                     density === 'comfortable'
                       ? 'bg-cg-slate/40 text-white'
                       : 'text-cg-slate-muted hover:text-white'
@@ -288,7 +288,7 @@ function DashboardInner() {
                 </button>
                 <button
                   onClick={() => setDensity('compact')}
-                  className={`px-2 py-0.5 text-[11px] font-medium rounded transition-colors ${
+                  className={`px-2 py-0.5 text-xs font-medium rounded transition-colors ${
                     density === 'compact'
                       ? 'bg-cg-slate/40 text-white'
                       : 'text-cg-slate-muted hover:text-white'
@@ -303,7 +303,7 @@ function DashboardInner() {
                 className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-cg-ink/60 border border-cg-slate/20 hover:border-cg-slate/50 text-xs text-cg-slate-muted hover:text-white transition-colors"
                 title="Customize dashboard"
               >
-                <Settings2 className="w-3.5 h-3.5" />
+                <Settings2 className="w-3.5 h-3.5" aria-hidden="true" />
                 <span className="hidden md:inline">Customize</span>
               </button>
             </div>
@@ -318,7 +318,7 @@ function DashboardInner() {
             ? 'bg-red-500/10 border-red-500/30 text-red-300'
             : 'bg-amber-500/10 border-amber-500/30 text-amber-300'
         }`}>
-          <AlertTriangle className="w-5 h-5 flex-shrink-0" />
+          <AlertTriangle className="w-5 h-5 flex-shrink-0" aria-hidden="true" />
           <span className="font-medium">Platform {health.status}</span>
           <span className="text-sm ml-2 opacity-80">
             {health.errors_24h} errors • {health.suspicious_24h} suspicious events
@@ -334,17 +334,17 @@ function DashboardInner() {
         <div className="space-y-6">
           {/* Executive Pulse — top of dashboard */}
           {isWidgetVisible('executive_pulse') && aiSummary?.summary && aiSummary.generated && (
-            <div className="bg-gradient-to-br from-cg-sage/10 via-cg-slate/5 to-transparent border border-cg-sage/20 rounded-2xl p-6">
+            <div className="bg-cg-sage/10 border border-cg-sage/20 rounded-2xl p-6">
               <div className="flex items-center gap-2.5 mb-4">
                 <div className="w-7 h-7 rounded-lg bg-cg-sage/15 flex items-center justify-center">
-                  <Brain className="w-4 h-4 text-cg-sage" />
+                  <Brain className="w-4 h-4 text-cg-sage" aria-hidden="true" />
                 </div>
                 <div>
                   <h2 className="text-sm font-bold text-cg-slate-tint tracking-tight">Executive Pulse</h2>
-                  <span className="text-[10px] text-cg-slate-strong">Platform overview</span>
+                  <span className="text-xs text-cg-slate-strong">Platform overview</span>
                 </div>
                 {aiSummary.generated_at && (
-                  <span className="text-[10px] text-cg-slate-strong ml-auto">{timeAgo(aiSummary.generated_at)}</span>
+                  <span className="text-xs text-cg-slate-strong ml-auto">{timeAgo(aiSummary.generated_at)}</span>
                 )}
               </div>
 
@@ -352,27 +352,27 @@ function DashboardInner() {
               {aiSummary.metrics && (
                 <div className="flex flex-wrap gap-2 mb-4">
                   <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-cg-sage/10 border border-cg-sage/15 text-xs font-medium text-cg-sage-light">
-                    <Users className="w-3 h-3" /> {formatNumber(aiSummary.metrics.total_users)} users
+                    <Users className="w-3 h-3" aria-hidden="true" /> {formatNumber(aiSummary.metrics.total_users)} users
                   </span>
                   <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-cg-slate/15 border border-cg-slate/20 text-xs font-medium text-cg-slate-light">
-                    <DollarSign className="w-3 h-3" /> {formatCurrency(aiSummary.metrics.mrr)} MRR
+                    <DollarSign className="w-3 h-3" aria-hidden="true" /> {formatCurrency(aiSummary.metrics.mrr)} MRR
                   </span>
                   <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-cg-sage/10 border border-cg-sage/15 text-xs font-medium text-cg-sage-light">
-                    <Activity className="w-3 h-3" /> {aiSummary.metrics.dau_mau_ratio ?? (aiSummary.metrics.mau > 0 ? Math.round(aiSummary.metrics.dau / aiSummary.metrics.mau * 100) : 0)}% DAU/MAU
+                    <Activity className="w-3 h-3" aria-hidden="true" /> {aiSummary.metrics.dau_mau_ratio ?? (aiSummary.metrics.mau > 0 ? Math.round(aiSummary.metrics.dau / aiSummary.metrics.mau * 100) : 0)}% DAU/MAU
                   </span>
                   {aiSummary.metrics.paying_users > 0 && (
                     <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-cg-amber/10 border border-cg-amber/15 text-xs font-medium text-cg-amber">
-                      <CreditCard className="w-3 h-3" /> {aiSummary.metrics.paying_users} paying
+                      <CreditCard className="w-3 h-3" aria-hidden="true" /> {aiSummary.metrics.paying_users} paying
                     </span>
                   )}
                   {aiSummary.metrics.messages_7d > 0 && (
                     <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-cg-slate/15 border border-cg-slate/20 text-xs font-medium text-cg-slate-light">
-                      <MessageSquare className="w-3 h-3" /> {formatNumber(aiSummary.metrics.messages_7d)} msgs (7d)
+                      <MessageSquare className="w-3 h-3" aria-hidden="true" /> {formatNumber(aiSummary.metrics.messages_7d)} msgs (7d)
                     </span>
                   )}
                   {aiSummary.metrics.active_family_files > 0 && (
                     <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-cg-sage/10 border border-cg-sage/15 text-xs font-medium text-cg-sage-light">
-                      <FileText className="w-3 h-3" /> {aiSummary.metrics.active_family_files} family files
+                      <FileText className="w-3 h-3" aria-hidden="true" /> {aiSummary.metrics.active_family_files} family files
                     </span>
                   )}
                 </div>
@@ -423,7 +423,7 @@ function DashboardInner() {
                   icon={MessageSquare} label="Messages (7d)" value={formatNumber(dashboard.engagement.messages_7d)}
                   sub={`${dashboard.engagement.aria_interventions_7d} ARIA flags`}
                   color="gold"
-                  tooltip="Total co-parent messages sent in the past 7 days"
+                  tooltip="Total parent-to-parent messages sent in the past 7 days"
                   density={density}
                 />
               </>
@@ -461,7 +461,7 @@ function DashboardInner() {
                   <InfoTooltip text="Daily new user registrations. Weekend days are shown lighter." />
                 </h2>
                 <button onClick={() => router.push('/superadmin/growth')} className="text-xs text-cg-sage hover:text-cg-sage-light flex items-center gap-1">
-                  View details <ExternalLink className="w-3 h-3" />
+                  View details <ExternalLink className="w-3 h-3" aria-hidden="true" />
                 </button>
               </div>
               {loading ? <Skeleton className="h-36" /> : growth && (
@@ -477,7 +477,7 @@ function DashboardInner() {
                             className={`w-full rounded-t transition-all ${isWeekend ? 'bg-cg-sage/25' : 'bg-cg-sage/60 group-hover:bg-cg-sage-light/80'}`}
                             style={{ height: `${height}%` }}
                           />
-                          <div className="absolute -top-8 left-1/2 -translate-x-1/2 bg-foreground text-white text-[10px] px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-10 shadow-lg surface-dark">
+                          <div className="absolute -top-8 left-1/2 -translate-x-1/2 bg-foreground text-white text-xs px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-10 shadow-sm surface-dark">
                             {d.count} users • {new Date(d.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
                           </div>
                         </div>
@@ -485,7 +485,7 @@ function DashboardInner() {
                     })}
                   </div>
                   {growth.daily_registrations?.length > 0 && (
-                    <div className="flex justify-between mt-2 text-[10px] text-cg-slate-strong">
+                    <div className="flex justify-between mt-2 text-xs text-cg-slate-strong">
                       <span>{new Date(growth.daily_registrations[0].date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</span>
                       <span>{new Date(growth.daily_registrations[growth.daily_registrations.length - 1].date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</span>
                     </div>
@@ -502,7 +502,7 @@ function DashboardInner() {
                   <InfoTooltip text="Subscription breakdown by tier as percentage of total users" />
                 </h2>
                 <button onClick={() => router.push('/superadmin/billing')} className="text-xs text-cg-sage hover:text-cg-sage-light flex items-center gap-1">
-                  Details <ExternalLink className="w-3 h-3" />
+                  Details <ExternalLink className="w-3 h-3" aria-hidden="true" />
                 </button>
               </div>
               {loading ? (
@@ -523,7 +523,7 @@ function DashboardInner() {
                             <span className="text-muted-foreground">{count as number} ({pct}%)</span>
                           </div>
                           <div className="h-1.5 bg-foreground rounded-full overflow-hidden surface-dark">
-                            <div className="h-full rounded-full bg-gradient-to-r from-cg-sage to-cg-sage-light transition-all duration-500" style={{ width: `${pct}%` }} />
+                            <div className="h-full rounded-full bg-cg-sage transition-all duration-500" style={{ width: `${pct}%` }} />
                           </div>
                         </div>
                       );
@@ -542,7 +542,7 @@ function DashboardInner() {
               <div className="flex items-center justify-between mb-4">
                 <h2 className="text-sm font-semibold text-cg-slate-tint">Recent Signups</h2>
                 <button onClick={() => router.push('/superadmin/users')} className="text-xs text-cg-sage hover:text-cg-sage-light flex items-center gap-1">
-                  All users <ExternalLink className="w-3 h-3" />
+                  All users <ExternalLink className="w-3 h-3" aria-hidden="true" />
                 </button>
               </div>
               {loading ? (
@@ -551,13 +551,13 @@ function DashboardInner() {
                 <div className="space-y-1">
                   {(dashboard?.recent_signups || []).map((s) => (
                     <div key={s.id} role="button" tabIndex={0} onClick={() => router.push(`/superadmin/users/${s.id}`)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); router.push(`/superadmin/users/${s.id}`); } }} className="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-cg-slate/15 cursor-pointer transition-colors">
-                      <div className="w-7 h-7 rounded-full bg-gradient-to-br from-cg-sage/40 to-cg-slate/40 flex items-center justify-center text-xs font-medium text-cg-sage-light">
+                      <div className="w-7 h-7 rounded-full bg-cg-sage/40 flex items-center justify-center text-xs font-medium text-cg-sage-light">
                         {s.name.split(' ').map((n: string) => n[0]).join('').slice(0, 2)}
                       </div>
                       <div className="flex-1 min-w-0">
                         <div className="text-sm text-cg-slate-tint truncate">{s.name}</div>
                       </div>
-                      <span className="text-[11px] text-cg-slate-strong whitespace-nowrap">{timeAgo(s.created_at)}</span>
+                      <span className="text-xs text-cg-slate-strong whitespace-nowrap">{timeAgo(s.created_at)}</span>
                     </div>
                   ))}
                 </div>
@@ -569,7 +569,7 @@ function DashboardInner() {
               <div className="flex items-center justify-between mb-4">
                 <h2 className="text-sm font-semibold text-cg-slate-tint">Admin Activity</h2>
                 <button onClick={() => router.push('/superadmin/users?tab=activity')} className="text-xs text-cg-sage hover:text-cg-sage-light flex items-center gap-1">
-                  Full log <ExternalLink className="w-3 h-3" />
+                  Full log <ExternalLink className="w-3 h-3" aria-hidden="true" />
                 </button>
               </div>
               {loading ? (
@@ -584,9 +584,9 @@ function DashboardInner() {
                           <span className="text-cg-slate-tint font-medium">{a.action.replace('admin:', '').replace(/_/g, ' ')}</span>
                           {a.user_email && <span className="text-cg-slate-strong ml-1">by {a.user_email.split('@')[0]}</span>}
                         </div>
-                        {a.description && <div className="text-[11px] text-cg-slate-strong mt-0.5 truncate">{a.description}</div>}
+                        {a.description && <div className="text-xs text-cg-slate-strong mt-0.5 truncate">{a.description}</div>}
                       </div>
-                      <span className="text-[11px] text-cg-slate-strong whitespace-nowrap flex-shrink-0">{timeAgo(a.created_at)}</span>
+                      <span className="text-xs text-cg-slate-strong whitespace-nowrap flex-shrink-0">{timeAgo(a.created_at)}</span>
                     </div>
                   ))}
                 </div>
@@ -615,7 +615,7 @@ function DashboardInner() {
               <>
                 <MetricCard icon={DollarSign} label="MRR" value={formatCurrency(revenueData.mrr)} sub={`${revenueData.mrr_growth_rate > 0 ? '+' : ''}${revenueData.mrr_growth_rate}% growth`} trend={revenueData.mrr_growth_rate} color="sage" tooltip="Monthly recurring revenue from all active subscriptions" />
                 <MetricCard icon={TrendingUp} label="ARR" value={formatCurrency(revenueData.arr)} color="ocean" tooltip="Annual run rate (MRR × 12)" />
-                <MetricCard icon={Activity} label="LTV:CAC" value={unitEcon?.ltv_cac_ratio ? `${unitEcon.ltv_cac_ratio}x` : '—'} color={unitEcon?.ltv_cac_ratio >= 3 ? 'sage' : 'gold'} tooltip="Customer lifetime value to acquisition cost ratio. 3x+ is healthy." />
+                <MetricCard icon={Activity} label="LTV:CAC" value={unitEcon?.ltv_cac_ratio ? `${unitEcon.ltv_cac_ratio}x` : '—'} color={(unitEcon?.ltv_cac_ratio ?? 0) >= 3 ? 'sage' : 'gold'} tooltip="Customer lifetime value to acquisition cost ratio. 3x+ is healthy." />
                 <MetricCard icon={AlertTriangle} label="At-Risk MRR" value={formatCurrency(revenueData.at_risk_mrr)} color={revenueData.at_risk_mrr > 0 ? 'coral' : 'neutral'} tooltip="Revenue from past-due subscriptions" />
               </>
             )}
@@ -651,7 +651,7 @@ function DashboardInner() {
                 <h2 className="text-sm font-semibold text-cg-slate-tint mb-4">Revenue by Tier <InfoTooltip text="Monthly revenue contribution by subscription tier" /></h2>
                 <ResponsiveContainer width="100%" height={200}>
                   <PieChart>
-                    <Pie data={Object.entries(revenueData.breakdown).map(([tier, data]: [string, any]) => ({ name: tier.replace('_', ' '), value: data.revenue }))} cx="50%" cy="50%" innerRadius={50} outerRadius={80} dataKey="value" label={(props: any) => `${props.name ?? ''} ${((props.percent ?? 0) * 100).toFixed(0)}%`}>
+                    <Pie data={Object.entries(revenueData.breakdown).map(([tier, data]) => ({ name: tier.replace('_', ' '), value: data.revenue }))} cx="50%" cy="50%" innerRadius={50} outerRadius={80} dataKey="value" label={(props: { name?: string; percent?: number }) => `${props.name ?? ''} ${((props.percent ?? 0) * 100).toFixed(0)}%`}>
                       {Object.keys(revenueData.breakdown).map((_, i) => (
                         <Cell key={i} fill={CHART_COLORS[i % CHART_COLORS.length]} />
                       ))}
@@ -677,7 +677,7 @@ function DashboardInner() {
                     <div key={item.label} className="flex items-center justify-between">
                       <div>
                         <span className="text-xs text-cg-slate-muted">{item.label}</span>
-                        <span className="text-[10px] text-cg-slate-strong ml-2">{item.desc}</span>
+                        <span className="text-xs text-cg-slate-strong ml-2">{item.desc}</span>
                       </div>
                       <span className="text-sm font-medium text-cg-slate-tint">{item.value}</span>
                     </div>
@@ -722,7 +722,7 @@ function DashboardInner() {
             <div className="bg-cg-slate-deep/60 border border-cg-slate/20 rounded-xl p-5">
               <h2 className="text-sm font-semibold text-cg-slate-tint mb-4">Retention Curve <InfoTooltip text="Percentage of users retained over days since signup" /></h2>
               <ResponsiveContainer width="100%" height={200}>
-                <LineChart data={retentionCurve.curve.filter((_: any, i: number) => i % 3 === 0 || i <= 7)}>
+                <LineChart data={retentionCurve.curve.filter((_, i: number) => i % 3 === 0 || i <= 7)}>
                   <CartesianGrid strokeDasharray="3 3" stroke="var(--cg-slate)" opacity={0.2} />
                   <XAxis dataKey="day" stroke="var(--cg-slate-strong)" tick={{ fill: 'var(--muted-foreground)', fontSize: 10 }} label={{ value: 'Days', position: 'insideBottom', offset: -5, fill: 'var(--muted-foreground)', fontSize: 10 }} />
                   <YAxis stroke="var(--cg-slate-strong)" tick={{ fill: 'var(--muted-foreground)', fontSize: 10 }} domain={[0, 100]} tickFormatter={(v) => `${v}%`} />
@@ -756,13 +756,13 @@ function DashboardInner() {
                   // sentry_triage_service.py — raw rate is already
                   // multiplied by 100 before serialization). Don't
                   // multiply again; the averaged value stays 0-100.
-                  value={`${((perfData.transactions || []).reduce((a: number, t: any) => a + (t.failure_rate || 0), 0) / Math.max((perfData.transactions || []).length, 1)).toFixed(1)}%`}
+                  value={`${((perfData.transactions || []).reduce((a: number, t) => a + (t.failure_rate || 0), 0) / Math.max((perfData.transactions || []).length, 1)).toFixed(1)}%`}
                   color="coral"
                   tooltip="Average failure rate across all API endpoints"
                 />
                 <MetricCard
                   icon={Server} label="Uptime"
-                  value={systemStatus ? `${Math.round((systemStatus.services?.filter((s: any) => s.status === 'operational').length / Math.max(systemStatus.services?.length, 1)) * 100)}%` : '—'}
+                  value={systemStatus ? `${Math.round((systemStatus.services?.filter((s) => s.status === 'operational').length / Math.max(systemStatus.services?.length, 1)) * 100)}%` : '—'}
                   color="sky"
                   tooltip="Percentage of services currently operational"
                 />
@@ -783,14 +783,14 @@ function DashboardInner() {
                 <InfoTooltip text="Real-time status of all backend services and integrations" />
               </h2>
               <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
-                {systemStatus.services.map((s: any) => (
+                {systemStatus.services.map((s) => (
                   <div key={s.name} className="flex items-center gap-2 px-3 py-2 rounded-lg bg-cg-slate/10 border border-cg-slate/15">
                     <div className={`w-2 h-2 rounded-full flex-shrink-0 ${
                       s.status === 'operational' ? 'bg-emerald-400 animate-pulse' :
                       s.status === 'degraded' ? 'bg-amber-400' : 'bg-red-400'
                     }`} />
                     <span className="text-xs text-cg-slate-muted truncate">{s.name}</span>
-                    {s.latency_ms && <span className="text-[10px] text-cg-slate-strong ml-auto">{s.latency_ms}ms</span>}
+                    {s.latency_ms && <span className="text-xs text-cg-slate-strong ml-auto">{s.latency_ms}ms</span>}
                   </div>
                 ))}
               </div>
@@ -816,9 +816,9 @@ function DashboardInner() {
                     </tr>
                   </thead>
                   <tbody>
-                    {perfData.transactions.slice(0, 10).map((t: any, i: number) => (
+                    {perfData.transactions.slice(0, 10).map((t, i: number) => (
                       <tr key={i} className="border-b border-cg-slate/10 hover:bg-cg-slate/10">
-                        <td className="py-2 text-cg-slate-tint font-mono text-xs truncate max-w-xs">{t.transaction}</td>
+                        <td className="py-2 text-cg-slate-tint font-mono text-xs truncate max-w-xs">{t.transaction ?? t.name}</td>
                         <td className="py-2 text-right text-cg-slate-muted">{t.count}</td>
                         <td className="py-2 text-right text-cg-slate-muted">{t.p75_ms}ms</td>
                         <td className={`py-2 text-right ${t.p95_ms > 1000 ? 'text-amber-400' : 'text-cg-slate-muted'}`}>{t.p95_ms}ms</td>
@@ -845,7 +845,7 @@ function DashboardInner() {
             />
             <MetricCard
               icon={AlertTriangle} label="Escalated" value={chatbotStats?.escalated_count ?? '—'}
-              color={chatbotStats?.escalated_count > 0 ? 'coral' : 'neutral'}
+              color={(chatbotStats?.escalated_count ?? 0) > 0 ? 'coral' : 'neutral'}
               tooltip="Conversations escalated to human support"
             />
             <MetricCard
@@ -855,7 +855,7 @@ function DashboardInner() {
             />
             <MetricCard
               icon={Mail} label="Unread Emails" value={inboxStats?.urgent_pending ?? '—'}
-              color={inboxStats?.urgent_pending > 0 ? 'gold' : 'neutral'}
+              color={(inboxStats?.urgent_pending ?? 0) > 0 ? 'gold' : 'neutral'}
               tooltip="Urgent emails awaiting response in the inbox"
             />
           </div>
@@ -866,7 +866,7 @@ function DashboardInner() {
               <div className="flex items-center justify-between mb-4">
                 <h2 className="text-sm font-semibold text-cg-slate-tint">Chatbot Overview</h2>
                 <button onClick={() => router.push('/superadmin/chatbot')} className="text-xs text-cg-sage hover:text-cg-sage-light flex items-center gap-1">
-                  Manage <ExternalLink className="w-3 h-3" />
+                  Manage <ExternalLink className="w-3 h-3" aria-hidden="true" />
                 </button>
               </div>
               {chatbotStats ? (
@@ -899,7 +899,7 @@ function DashboardInner() {
               <div className="flex items-center justify-between mb-4">
                 <h2 className="text-sm font-semibold text-cg-slate-tint">Inbox Summary</h2>
                 <button onClick={() => router.push('/superadmin/inbox')} className="text-xs text-cg-sage hover:text-cg-sage-light flex items-center gap-1">
-                  Open inbox <ExternalLink className="w-3 h-3" />
+                  Open inbox <ExternalLink className="w-3 h-3" aria-hidden="true" />
                 </button>
               </div>
               {inboxStats ? (
@@ -910,7 +910,7 @@ function DashboardInner() {
                   </div>
                   <div className="flex justify-between text-sm">
                     <span className="text-muted-foreground">Urgent</span>
-                    <span className={`${inboxStats.urgent_pending > 0 ? 'text-amber-400 font-medium' : 'text-cg-slate-tint'}`}>
+                    <span className={`${(inboxStats.urgent_pending ?? 0) > 0 ? 'text-amber-400 font-medium' : 'text-cg-slate-tint'}`}>
                       {inboxStats.urgent_pending ?? 0}
                     </span>
                   </div>
@@ -940,25 +940,14 @@ function DashboardInner() {
 
       {/* Customize dashboard modal (glance tab only) */}
       {customizeOpen && (
-        <div
-          className="fixed inset-0 z-[60] flex items-center justify-center bg-black/70 backdrop-blur-sm p-4"
-          onClick={() => setCustomizeOpen(false)}
-        >
-          <div
-            className="bg-cg-ink border border-cg-slate/30 rounded-xl p-6 w-full max-w-md shadow-2xl surface-dark"
-            onClick={(e) => e.stopPropagation()}
-          >
+        <Dialog open onOpenChange={(open) => { if (!open) { setCustomizeOpen(false); } }}>
+<DialogContent className="bg-cg-ink border border-cg-slate/30 rounded-xl p-6 w-full max-w-md shadow-sm surface-dark">
             <div className="flex items-start justify-between mb-4">
               <div>
-                <h3 className="text-base font-semibold text-white">Customize Dashboard</h3>
-                <p className="text-xs text-cg-slate-muted mt-0.5">Show, hide, or reorder glance-tab widgets.</p>
+                <DialogTitle className="text-base font-semibold text-white">Customize Dashboard</DialogTitle>
+                <DialogDescription className="text-xs text-cg-slate-muted mt-0.5">Show, hide, or reorder glance-tab widgets.</DialogDescription>
               </div>
-              <button aria-label="Close"
-                onClick={() => setCustomizeOpen(false)}
-                className="p-1 text-cg-slate-muted hover:text-white transition-colors"
-              >
-                <X className="w-4 h-4" />
-              </button>
+              
             </div>
 
             {/* Density */}
@@ -1000,20 +989,20 @@ function DashboardInner() {
                       onClick={() => toggleWidgetHidden(id)}
                       className={`flex items-center gap-2 flex-1 text-left ${visible ? 'text-white' : 'text-muted-foreground'}`}
                     >
-                      {visible ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
+                      {visible ? <Eye className="w-3.5 h-3.5" aria-hidden="true" /> : <EyeOff className="w-3.5 h-3.5" aria-hidden="true" />}
                       <span className="text-xs font-medium">{w.label}</span>
                     </button>
                     <div className="flex items-center gap-1">
                       <button
                         onClick={() => moveWidget(id, -1)}
-                        className="px-1.5 py-0.5 text-[10px] text-cg-slate-muted hover:text-white transition-colors"
+                        className="px-1.5 py-0.5 text-xs text-cg-slate-muted hover:text-white transition-colors"
                         title="Move up"
                       >
                         ↑
                       </button>
                       <button
                         onClick={() => moveWidget(id, 1)}
-                        className="px-1.5 py-0.5 text-[10px] text-cg-slate-muted hover:text-white transition-colors"
+                        className="px-1.5 py-0.5 text-xs text-cg-slate-muted hover:text-white transition-colors"
                         title="Move down"
                       >
                         ↓
@@ -1039,13 +1028,13 @@ function DashboardInner() {
               </button>
             </div>
 
-            <p className="text-[10px] text-muted-foreground mt-3">
+            <p className="text-xs text-muted-foreground mt-3">
               Note: reordering is best-effort — widgets render in the saved order
               when the page layout supports it. Changes persist to your admin
               profile + this browser.
             </p>
-          </div>
-        </div>
+          </DialogContent>
+</Dialog>
       )}
     </div>
   );
@@ -1057,12 +1046,12 @@ function QuickLink({ icon: Icon, label, badge, badgeColor, onClick }: {
 }) {
   return (
     <button onClick={onClick} className="bg-cg-slate-deep/60 border border-cg-slate/20 rounded-xl px-4 py-3 flex items-center gap-3 hover:bg-cg-slate/15 hover:border-zinc-700/60 transition-all text-left group">
-      <Icon className="w-4 h-4 text-muted-foreground group-hover:text-cg-sage transition-colors" />
+      <Icon className="w-4 h-4 text-muted-foreground group-hover:text-cg-sage transition-colors" aria-hidden="true" />
       <span className="text-sm text-cg-slate-muted group-hover:text-white transition-colors">{label}</span>
       {badge !== undefined && badge > 0 && (
         <span className={`text-xs font-medium ml-auto ${badgeColor || 'text-cg-slate-muted'}`}>{badge}</span>
       )}
-      <ArrowUpRight className="w-3.5 h-3.5 text-[#3A5A6A] group-hover:text-muted-foreground ml-auto transition-colors" />
+      <ArrowUpRight className="w-3.5 h-3.5 text-[#3A5A6A] group-hover:text-muted-foreground ml-auto transition-colors" aria-hidden="true" />
     </button>
   );
 }

@@ -75,24 +75,23 @@ export default function BillingContent() {
 
   const fetchData = useCallback(async () => {
     try {
-      setLoading(true);
-      setError(null);
       const [result, summaryResult, segResult] = await Promise.allSettled([
         adminAPI.getBillingOverview(),
         adminAPI.getAISummary(),
         adminAPI.getUserSegments(),
       ]);
       if (result.status === 'fulfilled') setData(result.value);
-      else throw new Error(result.reason?.message || 'Failed to load billing data');
-      if (summaryResult.status === 'fulfilled') setAISummary((summaryResult.value as any)?.summary || null);
+      else throw new Error(result.reason?.message || 'We couldn’t load billing data. Try again.');
+      if (summaryResult.status === 'fulfilled') setAISummary(summaryResult.value?.summary || null);
       if (segResult.status === 'fulfilled') setSegments(segResult.value);
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Failed to load billing data');
+      setError(err instanceof Error ? err.message : 'We couldn’t load billing data. Try again.');
     } finally {
       setLoading(false);
     }
   }, []);
 
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- fetch-on-mount/refetch; the loader only sets state after its first await
   useEffect(() => { fetchData(); }, [fetchData]);
 
   const handleSync = async (type: 'customers' | 'subscriptions' | 'full') => {
@@ -108,7 +107,7 @@ export default function BillingContent() {
         result = await adminAPI.syncStripeSubscriptions();
       }
       setSyncResult(result);
-      await fetchData();
+      await (() => { setLoading(true); setError(null); return fetchData(); })();
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Sync failed');
     } finally {
@@ -132,10 +131,10 @@ export default function BillingContent() {
     return (
       <div className="flex flex-col items-center justify-center py-24">
         <div className="w-16 h-16 rounded-2xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center mb-4">
-          <AlertTriangle className="w-7 h-7 text-amber-400" />
+          <AlertTriangle className="w-7 h-7 text-amber-400" aria-hidden="true" />
         </div>
         <p className="text-cg-slate-muted mb-5 text-sm">{error}</p>
-        <button onClick={fetchData} className="px-5 py-2.5 rounded-xl bg-cg-sage hover:bg-cg-sage-light text-white text-sm font-semibold transition-colors">
+        <button onClick={() => { setLoading(true); setError(null); fetchData(); }} className="px-5 py-2.5 rounded-xl bg-cg-sage hover:bg-cg-sage-light text-white text-sm font-semibold transition-colors">
           Retry
         </button>
       </div>
@@ -160,16 +159,16 @@ export default function BillingContent() {
           )}
           {stripeLive && !stripeAvailable && (
             <span className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-amber-500/10 border border-amber-500/20 text-xs text-amber-400 font-medium">
-              <AlertTriangle className="w-3 h-3" />
+              <AlertTriangle className="w-3 h-3" aria-hidden="true" />
               Stripe Offline
             </span>
           )}
-          <button
-            onClick={fetchData}
+          <button type="button"
+            onClick={() => { setLoading(true); setError(null); fetchData(); }}
             disabled={loading}
             className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-cg-slate-tint text-xs font-medium transition-all disabled:opacity-50"
           >
-            <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
+            <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />
             Refresh
           </button>
         </div>
@@ -177,9 +176,9 @@ export default function BillingContent() {
 
       {/* ═══ AI EXECUTIVE SNAPSHOT ═══ */}
       {aiSummary && aiSummary.length > 0 && (
-        <div className="rounded-2xl border border-cg-sage/15 bg-gradient-to-r from-cg-sage/5 via-transparent to-transparent p-5">
+        <div className="rounded-2xl border border-cg-sage/15 bg-cg-sage/5 p-5">
           <div className="flex items-center gap-2 mb-3">
-            <Zap className="w-4 h-4 text-cg-sage" />
+            <Zap className="w-4 h-4 text-cg-sage" aria-hidden="true" />
             <h2 className="text-sm font-bold text-cg-sage tracking-tight">AI Executive Snapshot</h2>
           </div>
           <ul className="space-y-1.5">
@@ -198,23 +197,23 @@ export default function BillingContent() {
         <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
           <div className="rounded-xl bg-white/[0.02] border border-white/[0.04] p-3 text-center">
             <div className="text-lg font-bold text-white">{segments.total}</div>
-            <div className="text-[10px] text-cg-slate-strong font-medium">Total Users</div>
+            <div className="text-xs text-cg-slate-strong font-medium">Total Users</div>
           </div>
           <div className="rounded-xl bg-white/[0.02] border border-white/[0.04] p-3 text-center">
             <div className="text-lg font-bold text-sky-400">{segments.parents}</div>
-            <div className="text-[10px] text-cg-slate-strong font-medium">Parents</div>
+            <div className="text-xs text-cg-slate-strong font-medium">Parents</div>
           </div>
           <div className="rounded-xl bg-white/[0.02] border border-white/[0.04] p-3 text-center">
             <div className="text-lg font-bold text-violet-400">{segments.professionals}</div>
-            <div className="text-[10px] text-cg-slate-strong font-medium">Professionals</div>
+            <div className="text-xs text-cg-slate-strong font-medium">Professionals</div>
           </div>
           <div className="rounded-xl bg-white/[0.02] border border-white/[0.04] p-3 text-center">
             <div className="text-lg font-bold text-amber-400">{segments.admins}</div>
-            <div className="text-[10px] text-cg-slate-strong font-medium">Admins</div>
+            <div className="text-xs text-cg-slate-strong font-medium">Admins</div>
           </div>
           <div className="rounded-xl bg-white/[0.02] border border-white/[0.04] p-3 text-center">
             <div className="text-lg font-bold text-muted-foreground">{segments.partner_staff}</div>
-            <div className="text-[10px] text-cg-slate-strong font-medium">Partner Staff</div>
+            <div className="text-xs text-cg-slate-strong font-medium">Partner Staff</div>
           </div>
         </div>
       )}
@@ -227,9 +226,9 @@ export default function BillingContent() {
       ) : data && (
         <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
           {/* MRR — Hero Card */}
-          <div className="relative overflow-hidden rounded-2xl border border-cg-sage/30 bg-gradient-to-br from-cg-sage/15 via-cg-slate-deep/80 to-cg-slate-deep/60 p-5">
+          <div className="relative overflow-hidden rounded-2xl border border-cg-sage/30 bg-cg-sage/15 p-5">
             <div className="absolute top-0 right-0 w-24 h-24 bg-cg-sage/5 rounded-full -translate-y-8 translate-x-8" />
-            <DollarSign className="w-5 h-5 text-cg-sage mb-3" />
+            <DollarSign className="w-5 h-5 text-cg-sage mb-3" aria-hidden="true" />
             <div className="text-3xl font-bold text-white tracking-tight">
               {data.verified_mrr != null ? fmt(data.verified_mrr) : fmt(data.estimated_mrr ?? data.total_mrr)}
             </div>
@@ -237,13 +236,13 @@ export default function BillingContent() {
               {data.verified_mrr != null ? 'Verified MRR' : 'Estimated MRR'}
             </div>
             {data.verified_mrr != null && data.estimated_mrr != null && Math.abs(data.verified_mrr - data.estimated_mrr) > 0.01 && (
-              <div className="text-[10px] text-amber-400/60 mt-1.5">DB: {fmt(data.estimated_mrr)}</div>
+              <div className="text-xs text-amber-400/60 mt-1.5">DB: {fmt(data.estimated_mrr)}</div>
             )}
           </div>
 
           {/* Active Subscribers */}
           <KPICard
-            icon={<Users className="w-5 h-5 text-sky-400" />}
+            icon={<Users className="w-5 h-5 text-sky-400" aria-hidden="true" />}
             value={stripeAvailable && stripeLive?.active_subscriptions != null
               ? stripeLive.active_subscriptions.toString()
               : totalConsumers.toLocaleString()}
@@ -252,10 +251,10 @@ export default function BillingContent() {
 
           {/* New Paid */}
           <KPICard
-            icon={<UserPlus className="w-5 h-5 text-emerald-400" />}
+            icon={<UserPlus className="w-5 h-5 text-emerald-400" aria-hidden="true" />}
             value={data.new_paid_30d.toString()}
             label="New Paid (30d)"
-            badge={data.new_paid_30d > 0 ? <ArrowUp className="w-3 h-3 text-emerald-400" /> : undefined}
+            badge={data.new_paid_30d > 0 ? <ArrowUp className="w-3 h-3 text-emerald-400" aria-hidden="true" /> : undefined}
           />
 
           {/* Past Due */}
@@ -268,10 +267,10 @@ export default function BillingContent() {
 
           {/* Cancelled */}
           <KPICard
-            icon={<UserMinus className="w-5 h-5 text-red-400" />}
+            icon={<UserMinus className="w-5 h-5 text-red-400" aria-hidden="true" />}
             value={data.cancelled_30d.toString()}
             label="Cancelled (30d)"
-            badge={data.cancelled_30d > 0 ? <ArrowDown className="w-3 h-3 text-red-400" /> : undefined}
+            badge={data.cancelled_30d > 0 ? <ArrowDown className="w-3 h-3 text-red-400" aria-hidden="true" /> : undefined}
           />
         </div>
       )}
@@ -281,7 +280,7 @@ export default function BillingContent() {
         <div className="grid lg:grid-cols-3 gap-6">
           {/* Revenue by Tier — 2 cols */}
           <div className="lg:col-span-2">
-            <Section title="Revenue by Tier" icon={<BarChart3 className="w-4 h-4 text-cg-sage" />}>
+            <Section title="Revenue by Tier" icon={<BarChart3 className="w-4 h-4 text-cg-sage" aria-hidden="true" />}>
               <div className="space-y-4">
                 {Object.entries(data.mrr_by_tier || {})
                   .filter(([, v]) => v.price > 0)
@@ -316,7 +315,7 @@ export default function BillingContent() {
                 <span className="text-xl font-bold text-white tabular-nums">{fmtExact(data.total_mrr)}</span>
               </div>
               {data.stripe_health && data.stripe_health.paid_no_stripe_sub > 0 && (
-                <p className="text-[10px] text-amber-400/60 mt-2">{data.stripe_health.paid_no_stripe_sub} subscriber(s) are DB-assigned only. MRR estimated.</p>
+                <p className="text-xs text-amber-400/60 mt-2">{data.stripe_health.paid_no_stripe_sub} subscriber(s) are DB-assigned only. MRR estimated.</p>
               )}
 
               {/* Revenue by Segment */}
@@ -325,14 +324,14 @@ export default function BillingContent() {
                   <h3 className="text-xs font-semibold text-cg-slate-muted uppercase tracking-wider mb-3">Revenue by Segment</h3>
                   <div className="grid grid-cols-2 gap-3">
                     <div className="rounded-xl bg-sky-400/5 border border-sky-400/10 p-4">
-                      <div className="text-[10px] text-sky-400/60 uppercase tracking-widest font-bold mb-1">Consumer</div>
+                      <div className="text-xs text-sky-400/60 uppercase tracking-widest font-bold mb-1">Consumer</div>
                       <div className="text-xl font-bold text-sky-400 tabular-nums">{fmtExact(data.mrr_by_segment.consumer || 0)}</div>
-                      <div className="text-[10px] text-cg-slate-strong mt-0.5">Parents on Plus/Complete</div>
+                      <div className="text-xs text-cg-slate-strong mt-0.5">Parents on Plus/Complete</div>
                     </div>
                     <div className="rounded-xl bg-violet-400/5 border border-violet-400/10 p-4">
-                      <div className="text-[10px] text-violet-400/60 uppercase tracking-widest font-bold mb-1">Professional</div>
+                      <div className="text-xs text-violet-400/60 uppercase tracking-widest font-bold mb-1">Professional</div>
                       <div className="text-xl font-bold text-violet-400 tabular-nums">{fmtExact(data.mrr_by_segment.professional || 0)}</div>
-                      <div className="text-[10px] text-cg-slate-strong mt-0.5">Attorneys/Mediators</div>
+                      <div className="text-xs text-cg-slate-strong mt-0.5">Attorneys/Mediators</div>
                     </div>
                   </div>
                 </div>
@@ -342,21 +341,21 @@ export default function BillingContent() {
 
           {/* Quick Metrics + Actions — 1 col */}
           <div className="space-y-6">
-            <Section title="Quick Metrics" icon={<Activity className="w-4 h-4 text-sky-400" />}>
+            <Section title="Quick Metrics" icon={<Activity className="w-4 h-4 text-sky-400" aria-hidden="true" />}>
               <div className="space-y-4">
-                <MetricRow icon={<Clock className="w-4 h-4 text-sky-400" />} label="Trial Users" value={data.trial_count?.toString() || '0'} color="text-sky-400" />
-                <MetricRow icon={<Percent className="w-4 h-4 text-emerald-400" />} label="Paid Conversion" value={`${conversionRate}%`} color="text-emerald-400" />
-                <MetricRow icon={<DollarSign className="w-4 h-4 text-cg-sage" />} label="ARPU (paid)" value={arpu > 0 ? fmtExact(arpu) : '—'} color="text-cg-sage" />
+                <MetricRow icon={<Clock className="w-4 h-4 text-sky-400" aria-hidden="true" />} label="Trial Users" value={data.trial_count?.toString() || '0'} color="text-sky-400" />
+                <MetricRow icon={<Percent className="w-4 h-4 text-emerald-400" aria-hidden="true" />} label="Paid Conversion" value={`${conversionRate}%`} color="text-emerald-400" />
+                <MetricRow icon={<DollarSign className="w-4 h-4 text-cg-sage" aria-hidden="true" />} label="ARPU (paid)" value={arpu > 0 ? fmtExact(arpu) : '—'} color="text-cg-sage" />
                 {stripeAvailable && stripeLive?.total_customers != null && (
-                  <MetricRow icon={<CreditCard className="w-4 h-4 text-violet-400" />} label="Stripe Customers" value={stripeLive.total_customers.toString()} color="text-violet-400" />
+                  <MetricRow icon={<CreditCard className="w-4 h-4 text-violet-400" aria-hidden="true" />} label="Stripe Customers" value={stripeLive.total_customers.toString()} color="text-violet-400" />
                 )}
               </div>
             </Section>
 
             <div className="space-y-2.5">
-              <button onClick={() => handleSync('full')} disabled={syncing !== null}
+              <button type="button" onClick={() => handleSync('full')} disabled={syncing !== null}
                 className="w-full flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-cg-sage/10 border border-cg-sage/20 text-sm text-cg-sage hover:text-white hover:bg-cg-sage/20 font-semibold transition-all disabled:opacity-40">
-                <RefreshCw className={`w-4 h-4 ${syncing === 'full' ? 'animate-spin' : ''}`} />
+                <RefreshCw className={`w-4 h-4 ${syncing === 'full' ? 'animate-spin' : ''}`} aria-hidden="true" />
                 {syncing === 'full' ? 'Full Sync Running...' : 'Full Stripe Sync'}
               </button>
               <div className="grid grid-cols-2 gap-2">
@@ -373,14 +372,14 @@ export default function BillingContent() {
               </div>
               <a href="https://dashboard.stripe.com" target="_blank" rel="noopener noreferrer"
                 className="flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-[#635BFF]/10 border border-[#635BFF]/20 text-sm text-[#A5A0FF] hover:text-white hover:bg-[#635BFF]/15 transition-all">
-                <CreditCard className="w-4 h-4" /> Stripe Dashboard <ExternalLink className="w-3 h-3" />
+                <CreditCard className="w-4 h-4" aria-hidden="true" /> Stripe Dashboard <ExternalLink className="w-3 h-3" aria-hidden="true" />
               </a>
             </div>
 
             {syncResult && (
               <div className="rounded-xl bg-emerald-500/5 border border-emerald-500/15 p-4">
                 <div className="flex items-center gap-2 mb-2">
-                  <CheckCircle className="w-4 h-4 text-emerald-400" />
+                  <CheckCircle className="w-4 h-4 text-emerald-400" aria-hidden="true" />
                   <span className="text-sm text-emerald-300 font-semibold">Sync Complete</span>
                 </div>
                 <div className="text-xs text-cg-slate-muted space-y-1">
@@ -391,7 +390,7 @@ export default function BillingContent() {
                     <div className="mt-2 p-2.5 bg-red-500/10 border border-red-500/15 rounded-lg">
                       <span className="text-red-400 font-medium">{syncResult.failed} failed</span>
                       {syncResult.errors?.slice(0, 3).map((e, i) => (
-                        <div key={i} className="text-[11px] text-red-300/70 mt-0.5">{e.email || e.user_id}: {e.error}</div>
+                        <div key={i} className="text-xs text-red-300/70 mt-0.5">{e.email || e.user_id}: {e.error}</div>
                       ))}
                     </div>
                   )}
@@ -406,10 +405,10 @@ export default function BillingContent() {
       {data?.stripe_health && (
         <CollapsibleSection
           title="Stripe Integration Health"
-          icon={<Shield className="w-4 h-4 text-violet-400" />}
+          icon={<Shield className="w-4 h-4 text-violet-400" aria-hidden="true" />}
           badge={data.stripe_health.paid_no_stripe_sub > 0
-            ? <span className="text-[10px] px-2 py-0.5 rounded-full bg-amber-400/10 text-amber-400 font-medium">{data.stripe_health.paid_no_stripe_sub} mismatch</span>
-            : <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-400/10 text-emerald-400 font-medium">Healthy</span>}
+            ? <span className="text-xs px-2 py-0.5 rounded-full bg-amber-400/10 text-amber-400 font-medium">{data.stripe_health.paid_no_stripe_sub} mismatch</span>
+            : <span className="text-xs px-2 py-0.5 rounded-full bg-emerald-400/10 text-emerald-400 font-medium">Healthy</span>}
           expanded={expandedSections.stripe}
           onToggle={() => toggle('stripe')}
         >
@@ -426,9 +425,9 @@ export default function BillingContent() {
               <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
                 {data.stripe_health.products_verified.map((prod) => (
                   <div key={prod.id} className="flex items-center gap-2 px-3 py-2.5 rounded-lg bg-white/[0.02] border border-white/[0.04]">
-                    {prod.found ? <CheckCircle className="w-3.5 h-3.5 text-emerald-400 flex-shrink-0" /> : <XCircle className="w-3.5 h-3.5 text-red-400 flex-shrink-0" />}
+                    {prod.found ? <CheckCircle className="w-3.5 h-3.5 text-emerald-400 flex-shrink-0" aria-hidden="true" /> : <XCircle className="w-3.5 h-3.5 text-red-400 flex-shrink-0" aria-hidden="true" />}
                     <span className="text-xs text-cg-slate-tint font-medium">{TIER_LABELS[prod.tier] || prod.tier}</span>
-                    {prod.found && <span className={`text-[10px] ml-auto ${prod.active ? 'text-emerald-400/50' : 'text-amber-400'}`}>{prod.active ? 'active' : 'inactive'}</span>}
+                    {prod.found && <span className={`text-xs ml-auto ${prod.active ? 'text-emerald-400/50' : 'text-amber-400'}`}>{prod.active ? 'active' : 'inactive'}</span>}
                   </div>
                 ))}
               </div>
@@ -437,7 +436,7 @@ export default function BillingContent() {
 
           {data.stripe_health.paid_no_stripe_sub > 0 && (
             <div className="mt-4 flex items-start gap-2.5 p-3.5 bg-amber-500/5 border border-amber-500/15 rounded-xl">
-              <AlertTriangle className="w-4 h-4 text-amber-400 flex-shrink-0 mt-0.5" />
+              <AlertTriangle className="w-4 h-4 text-amber-400 flex-shrink-0 mt-0.5" aria-hidden="true" />
               <span className="text-xs text-amber-300/70 leading-relaxed">
                 {data.stripe_health.paid_no_stripe_sub} user{data.stripe_health.paid_no_stripe_sub !== 1 ? 's' : ''} have
                 a paid tier but no Stripe subscription. Use &ldquo;Sync Subscriptions&rdquo; to reconcile.
@@ -451,8 +450,8 @@ export default function BillingContent() {
       {stripeAvailable && stripeLive?.recent_payments && stripeLive.recent_payments.length > 0 && (
         <CollapsibleSection
           title="Recent Payments"
-          icon={<CreditCard className="w-4 h-4 text-emerald-400" />}
-          badge={<span className="text-[10px] text-cg-slate-strong">{stripeLive.recent_payments.length} invoices</span>}
+          icon={<CreditCard className="w-4 h-4 text-emerald-400" aria-hidden="true" />}
+          badge={<span className="text-xs text-cg-slate-strong">{stripeLive.recent_payments.length} invoices</span>}
           expanded={expandedSections.payments}
           onToggle={() => toggle('payments')}
         >
@@ -460,11 +459,11 @@ export default function BillingContent() {
             <table className="w-full min-w-[600px]">
               <thead>
                 <tr className="border-b border-white/5">
-                  <th className="text-left pb-3 pl-5 text-[11px] text-cg-slate-strong font-semibold uppercase tracking-wider">Customer</th>
-                  <th className="text-left pb-3 text-[11px] text-cg-slate-strong font-semibold uppercase tracking-wider">Amount</th>
-                  <th className="text-left pb-3 text-[11px] text-cg-slate-strong font-semibold uppercase tracking-wider hidden md:table-cell">Description</th>
-                  <th className="text-left pb-3 text-[11px] text-cg-slate-strong font-semibold uppercase tracking-wider">Date</th>
-                  <th className="text-left pb-3 pr-5 text-[11px] text-cg-slate-strong font-semibold uppercase tracking-wider">Status</th>
+                  <th className="text-left pb-3 pl-5 text-xs text-cg-slate-strong font-semibold uppercase tracking-wider">Customer</th>
+                  <th className="text-left pb-3 text-xs text-cg-slate-strong font-semibold uppercase tracking-wider">Amount</th>
+                  <th className="text-left pb-3 text-xs text-cg-slate-strong font-semibold uppercase tracking-wider hidden md:table-cell">Description</th>
+                  <th className="text-left pb-3 text-xs text-cg-slate-strong font-semibold uppercase tracking-wider">Date</th>
+                  <th className="text-left pb-3 pr-5 text-xs text-cg-slate-strong font-semibold uppercase tracking-wider">Status</th>
                 </tr>
               </thead>
               <tbody>
@@ -475,8 +474,8 @@ export default function BillingContent() {
                     <td className="py-3.5 text-xs text-muted-foreground hidden md:table-cell max-w-48 truncate">{payment.description || '—'}</td>
                     <td className="py-3.5 text-xs text-muted-foreground">{fmtDateTime(payment.created)}</td>
                     <td className="py-3.5 pr-5">
-                      <span className="inline-flex items-center gap-1 text-[11px] text-emerald-400 bg-emerald-400/10 px-2 py-0.5 rounded-full font-medium">
-                        <CheckCircle className="w-3 h-3" /> paid
+                      <span className="inline-flex items-center gap-1 text-xs text-emerald-400 bg-emerald-400/10 px-2 py-0.5 rounded-full font-medium">
+                        <CheckCircle className="w-3 h-3" aria-hidden="true" /> paid
                       </span>
                     </td>
                   </tr>
@@ -491,7 +490,7 @@ export default function BillingContent() {
       {data && (
         <div className="grid lg:grid-cols-2 gap-6">
           {/* Subscriptions by Category */}
-          <Section title="Subscriptions by Category" icon={<Users className="w-4 h-4 text-sky-400" />}>
+          <Section title="Subscriptions by Category" icon={<Users className="w-4 h-4 text-sky-400" aria-hidden="true" />}>
             {(() => {
               const TIER_GROUPS = [
                 { label: 'Standard Plans', color: 'text-cg-sage', tiers: ['plus', 'complete'] },
@@ -514,7 +513,7 @@ export default function BillingContent() {
                     return (
                       <div key={group.label}>
                         <div className="flex items-center justify-between mb-3">
-                          <span className={`text-[11px] uppercase tracking-wider font-bold ${group.color}`}>{group.label}</span>
+                          <span className={`text-xs uppercase tracking-wider font-bold ${group.color}`}>{group.label}</span>
                           <span className="text-xs text-cg-slate-strong font-medium">{groupTotal} total</span>
                         </div>
                         <div className="space-y-2">
@@ -525,11 +524,11 @@ export default function BillingContent() {
                                 <div className="flex items-center gap-3">
                                   <div className="w-2 h-2 rounded-full" style={{ backgroundColor: TIER_COLORS[tier] || 'var(--muted-foreground)' }} />
                                   <span className="text-sm text-white font-medium">{TIER_LABELS[tier] || tier}</span>
-                                  {tierPrice > 0 && <span className="text-[11px] text-cg-slate-strong">${tierPrice}/mo</span>}
+                                  {tierPrice > 0 && <span className="text-xs text-cg-slate-strong">${tierPrice}/mo</span>}
                                 </div>
                                 <div className="flex items-center gap-3">
                                   {Object.entries(statuses).map(([status, count]) => (
-                                    <span key={status} className={`text-[11px] px-1.5 py-0.5 rounded ${STATUS_COLORS[status]?.bg || ''} ${STATUS_COLORS[status]?.text || 'text-muted-foreground'}`}>
+                                    <span key={status} className={`text-xs px-1.5 py-0.5 rounded ${STATUS_COLORS[status]?.bg || ''} ${STATUS_COLORS[status]?.text || 'text-muted-foreground'}`}>
                                       {count} {status}
                                     </span>
                                   ))}
@@ -550,7 +549,7 @@ export default function BillingContent() {
           {/* Valuation + Projections */}
           <div className="space-y-6">
             {data.valuation && Object.keys(data.valuation).length > 0 && (
-              <Section title="Valuation Metrics" icon={<TrendingUp className="w-4 h-4 text-cg-sage" />} badge={<span className="text-[10px] text-emerald-500/60">Live</span>}>
+              <Section title="Valuation Metrics" icon={<TrendingUp className="w-4 h-4 text-cg-sage" aria-hidden="true" />} badge={<span className="text-xs text-emerald-500/60">Live</span>}>
                 <div className="grid grid-cols-2 gap-3">
                   <ValuationCard label="LTV" value={fmt(data.valuation.ltv || 0)} sub={`${data.valuation.avg_lifetime_months || 0} mo avg`} />
                   <ValuationCard label="ARPU" value={fmtExact(data.valuation.arpu || 0)} sub="monthly per user" />
@@ -566,7 +565,7 @@ export default function BillingContent() {
             )}
 
             {data.total_mrr > 0 && (
-              <Section title="Revenue Projections" icon={<TrendingUp className="w-4 h-4 text-emerald-400" />}>
+              <Section title="Revenue Projections" icon={<TrendingUp className="w-4 h-4 text-emerald-400" aria-hidden="true" />}>
                 {(() => {
                   const monthlyGrowth = 0.05;
                   const projections = [
@@ -584,17 +583,17 @@ export default function BillingContent() {
                       <div className="grid grid-cols-3 gap-3">
                         {projections.map((p) => (
                           <div key={p.label} className="rounded-xl bg-white/[0.02] border border-white/[0.04] p-4 text-center">
-                            <div className="text-[10px] uppercase tracking-widest text-cg-slate-strong font-bold mb-2">{p.label}</div>
+                            <div className="text-xs uppercase tracking-widest text-cg-slate-strong font-bold mb-2">{p.label}</div>
                             <div className="text-lg font-bold text-white tabular-nums">{fmt(p.totalRevenue)}</div>
-                            <div className="text-[11px] text-cg-slate-strong mt-0.5">cumulative</div>
+                            <div className="text-xs text-cg-slate-strong mt-0.5">cumulative</div>
                             <div className="mt-2 pt-2 border-t border-white/5">
                               <div className="text-sm font-bold text-emerald-400 tabular-nums">{fmt(p.arr)}</div>
-                              <div className="text-[10px] text-cg-slate-strong">proj. ARR</div>
+                              <div className="text-xs text-cg-slate-strong">proj. ARR</div>
                             </div>
                           </div>
                         ))}
                       </div>
-                      <p className="text-[10px] text-cg-slate-strong mt-3">Based on {fmtExact(mrr)} MRR with 5% assumed monthly growth.</p>
+                      <p className="text-xs text-cg-slate-strong mt-3">Based on {fmtExact(mrr)} MRR with 5% assumed monthly growth.</p>
                     </>
                   );
                 })()}
@@ -606,7 +605,7 @@ export default function BillingContent() {
 
       {/* ═══ REFUNDS & DISPUTES ═══ */}
       {data?.refunds && (
-        <Section title="Refunds & Disputes" icon={<AlertTriangle className="w-4 h-4 text-amber-400" />}>
+        <Section title="Refunds & Disputes" icon={<AlertTriangle className="w-4 h-4 text-amber-400" aria-hidden="true" />}>
           <div className="grid grid-cols-3 gap-4 mb-5">
             <StatBox value={data.refunds.refund_count_30d.toString()} label="Refunds (30d)" alert={data.refunds.refund_count_30d > 0} />
             <StatBox value={fmtExact(data.refunds.total_refunded_30d)} label="Refunded Amount" alert={data.refunds.total_refunded_30d > 0} />
@@ -617,10 +616,10 @@ export default function BillingContent() {
               <table className="w-full min-w-[500px]">
                 <thead>
                   <tr className="border-b border-white/5">
-                    <th className="text-left pb-3 pl-5 text-[11px] text-cg-slate-strong font-semibold uppercase tracking-wider">Amount</th>
-                    <th className="text-left pb-3 text-[11px] text-cg-slate-strong font-semibold uppercase tracking-wider">Reason</th>
-                    <th className="text-left pb-3 text-[11px] text-cg-slate-strong font-semibold uppercase tracking-wider">Status</th>
-                    <th className="text-left pb-3 pr-5 text-[11px] text-cg-slate-strong font-semibold uppercase tracking-wider">Date</th>
+                    <th className="text-left pb-3 pl-5 text-xs text-cg-slate-strong font-semibold uppercase tracking-wider">Amount</th>
+                    <th className="text-left pb-3 text-xs text-cg-slate-strong font-semibold uppercase tracking-wider">Reason</th>
+                    <th className="text-left pb-3 text-xs text-cg-slate-strong font-semibold uppercase tracking-wider">Status</th>
+                    <th className="text-left pb-3 pr-5 text-xs text-cg-slate-strong font-semibold uppercase tracking-wider">Date</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -638,7 +637,7 @@ export default function BillingContent() {
           )}
           {data.refunds.recent_refunds?.length === 0 && data.refunds.dispute_count === 0 && (
             <div className="flex items-center justify-center gap-2 py-6 text-cg-slate-strong text-sm">
-              <CheckCircle className="w-4 h-4 text-emerald-400/40" /> No refunds or disputes. Looking good!
+              <CheckCircle className="w-4 h-4 text-emerald-400/40" aria-hidden="true" /> No refunds or disputes. Looking good!
             </div>
           )}
         </Section>
@@ -689,7 +688,7 @@ function CollapsibleSection({ title, icon, badge, expanded, onToggle, children }
         {icon}
         <h2 className="text-sm font-bold text-cg-slate-tint tracking-tight">{title}</h2>
         {badge && <div className="ml-auto mr-2">{badge}</div>}
-        {expanded ? <ChevronUp className="w-4 h-4 text-cg-slate-strong" /> : <ChevronDown className="w-4 h-4 text-cg-slate-strong" />}
+        {expanded ? <ChevronUp className="w-4 h-4 text-cg-slate-strong" aria-hidden="true" /> : <ChevronDown className="w-4 h-4 text-cg-slate-strong" aria-hidden="true" />}
       </button>
       {expanded && <div className="px-5 pb-5 -mt-1">{children}</div>}
     </div>
@@ -713,8 +712,8 @@ function StatBox({ value, label, sub, alert }: {
   return (
     <div className="rounded-xl bg-white/[0.02] border border-white/[0.04] p-4 text-center">
       <div className={`text-lg font-bold tabular-nums ${alert ? 'text-amber-400' : 'text-white'}`}>{value}</div>
-      <div className="text-[11px] text-cg-slate-strong font-medium mt-0.5">{label}</div>
-      {sub && <div className="text-[10px] text-cg-slate-strong mt-0.5">{sub}</div>}
+      <div className="text-xs text-cg-slate-strong font-medium mt-0.5">{label}</div>
+      {sub && <div className="text-xs text-cg-slate-strong mt-0.5">{sub}</div>}
     </div>
   );
 }
@@ -724,9 +723,9 @@ function ValuationCard({ label, value, sub, highlight }: {
 }) {
   return (
     <div className="rounded-xl bg-white/[0.02] border border-white/[0.04] p-4">
-      <div className="text-[10px] text-cg-slate-strong uppercase tracking-widest font-bold mb-1">{label}</div>
+      <div className="text-xs text-cg-slate-strong uppercase tracking-widest font-bold mb-1">{label}</div>
       <div className={`text-xl font-bold tabular-nums ${highlight ? 'text-emerald-400' : 'text-white'}`}>{value}</div>
-      <div className="text-[11px] text-cg-slate-strong mt-0.5">{sub}</div>
+      <div className="text-xs text-cg-slate-strong mt-0.5">{sub}</div>
     </div>
   );
 }

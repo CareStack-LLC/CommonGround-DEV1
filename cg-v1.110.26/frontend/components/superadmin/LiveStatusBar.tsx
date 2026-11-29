@@ -82,18 +82,18 @@ export function LiveStatusBar() {
   // these render "—". Hook point: extend the backend's platform-health
   // endpoint to surface those and replace the "—" below.
   return (
-    <div className="fixed bottom-0 left-0 right-0 z-30 h-9 bg-cg-ink/95 backdrop-blur-md border-t border-cg-slate/20 flex items-center px-4 text-xs">
+    <div className="fixed bottom-0 left-0 right-0 z-30 h-9 bg-cg-ink/95 border-t border-cg-slate/20 flex items-center px-4 text-xs">
       <div className="flex items-center gap-2 mr-4">
         <div className={`relative flex items-center justify-center w-2 h-2`}>
           <span className={`absolute inline-flex h-full w-full rounded-full ${healthColor} ${health?.status === 'healthy' ? 'animate-pulse' : ''} opacity-75`} />
           <span className={`relative inline-flex rounded-full h-1.5 w-1.5 ${healthColor}`} />
         </div>
-        <Radio className="w-3 h-3 text-cg-sage-light" />
+        <Radio className="w-3 h-3 text-cg-sage-light" aria-hidden="true" />
         <span className="text-cg-sage-light/90 font-medium">Live</span>
       </div>
 
       <div className="hidden sm:flex items-center gap-1.5 mr-4 text-cg-slate-muted">
-        <UsersIcon className="w-3 h-3" />
+        <UsersIcon className="w-3 h-3" aria-hidden="true" />
         <span>Online admins:</span>
         <span className="text-white font-medium">
           {health?.active_sessions ?? '—'}
@@ -101,7 +101,7 @@ export function LiveStatusBar() {
       </div>
 
       <div className="hidden md:flex items-center gap-1.5 mr-4 text-cg-slate-muted">
-        <Activity className="w-3 h-3" />
+        <Activity className="w-3 h-3" aria-hidden="true" />
         <span>Error rate (5m):</span>
         <span className="text-white font-medium">—</span>
         {/* Hook point: once backend exposes error_rate_5m_pct on PlatformHealth, render it here. */}
@@ -116,7 +116,7 @@ export function LiveStatusBar() {
       </div>
 
       <div className="hidden lg:flex items-center gap-1.5 mr-4 text-cg-slate-muted">
-        <Database className="w-3 h-3" />
+        <Database className="w-3 h-3" aria-hidden="true" />
         <span>DB latency:</span>
         <span className="text-white font-medium">—</span>
         {/* Hook point: once backend exposes db_latency_ms on PlatformHealth, render it here. */}
