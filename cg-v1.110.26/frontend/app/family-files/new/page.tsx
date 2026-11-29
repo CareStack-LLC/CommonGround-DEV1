@@ -3,8 +3,10 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { familyFilesAPI, FamilyFileCreate } from '@/lib/api';
+import { errorMessage } from '@/components/schedule-v2/format';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Button } from '@/components/ui/button';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { ProtectedRoute } from '@/components/protected-route';
 import { Navigation } from '@/components/navigation';
@@ -26,6 +28,9 @@ interface ChildInput {
   middle_name?: string;
   gender?: string;
 }
+
+const selectClass =
+  'w-full mt-1 h-11 rounded-xl border-2 border-border bg-card px-3 py-2 text-foreground font-medium focus:outline-none focus:ring-2 focus:ring-cg-sage focus:border-cg-sage';
 
 function NewFamilyFileContent() {
   const router = useRouter();
@@ -60,7 +65,7 @@ function NewFamilyFileContent() {
     setError(null);
 
     if (!title.trim()) {
-      setError('Please enter a title for your Family File');
+      setError('Enter a name for your Family File.');
       return;
     }
 
@@ -82,9 +87,9 @@ function NewFamilyFileContent() {
 
       const result = await familyFilesAPI.create(data);
       router.push(`/family-files/${result.id}`);
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Failed to create family file:', err);
-      setError(err.message || 'Failed to create Family File');
+      setError(errorMessage(err, "We couldn't create your Family File. Check your connection and try again."));
     } finally {
       setIsSubmitting(false);
     }
@@ -102,27 +107,28 @@ function NewFamilyFileContent() {
     <div className="max-w-2xl mx-auto space-y-6">
       {/* Header */}
       <div className="flex items-center gap-4">
-        <button aria-label="Back"
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          aria-label="Go back"
           onClick={() => router.back()}
-          className="w-10 h-10 rounded-lg hover:bg-muted flex items-center justify-center transition-colors"
         >
           <ArrowLeft className="h-5 w-5 text-muted-foreground" />
-        </button>
+        </Button>
         <div>
           <h1 className="text-3xl font-bold text-foreground flex items-center gap-3" style={{ fontFamily: 'var(--font-serif)' }}>
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[var(--portal-primary)]/10 to-[var(--portal-primary)]/5 flex items-center justify-center shadow-md">
-              <FolderHeart className="h-6 w-6 text-[var(--portal-primary)]" />
-            </div>
+            <FolderHeart className="h-6 w-6 text-cg-sage" />
             New Family File
           </h1>
           <p className="text-muted-foreground font-medium mt-1">
-            Create a new co-parenting arrangement
+            Set up a shared space for you and the other parent
           </p>
         </div>
       </div>
 
       {error && (
-        <Alert variant="destructive">
+        <Alert variant="destructive" role="alert">
           <AlertCircle className="h-4 w-4" />
           <AlertDescription>{error}</AlertDescription>
         </Alert>
@@ -130,34 +136,35 @@ function NewFamilyFileContent() {
 
       <form onSubmit={handleSubmit} className="space-y-6">
         {/* Basic Info */}
-        <div className="bg-card border-2 border-border rounded-2xl shadow-lg p-6">
+        <div className="bg-card border-2 border-border rounded-2xl p-6">
           <div className="mb-6">
-            <h2 className="text-xl font-bold text-foreground" style={{ fontFamily: 'var(--font-serif)' }}>Basic Information</h2>
+            <h2 className="text-xl font-bold text-foreground" style={{ fontFamily: 'var(--font-serif)' }}>Basic information</h2>
             <p className="text-sm text-muted-foreground font-medium mt-1">
               Give your Family File a name and set your role
             </p>
           </div>
           <div className="space-y-4">
             <div>
-              <Label htmlFor="title" className="text-sm font-medium text-foreground">Family File Title *</Label>
+              <Label htmlFor="title" className="text-sm font-medium text-foreground">Family File name *</Label>
               <Input
                 id="title"
                 placeholder="e.g., Smith Family - Emma & Jake"
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 required
+                aria-describedby="title-hint"
                 className="mt-1"
               />
-              <p className="text-xs text-muted-foreground font-medium mt-1">
-                A friendly name for your co-parenting arrangement
+              <p id="title-hint" className="text-sm text-muted-foreground font-medium mt-1">
+                A name you and the other parent will both recognize
               </p>
             </div>
 
             <div>
-              <Label htmlFor="parentARole" className="text-sm font-medium text-foreground">Your Role</Label>
+              <Label htmlFor="parentARole" className="text-sm font-medium text-foreground">Your role</Label>
               <select
                 id="parentARole"
-                className="w-full mt-1 rounded-lg border-2 border-border bg-card px-3 py-2 text-foreground font-medium focus:outline-none focus:ring-2 focus:ring-[var(--portal-primary)] focus:border-[var(--portal-primary)]"
+                className={selectClass}
                 value={parentARole}
                 onChange={(e) => setParentARole(e.target.value)}
               >
@@ -170,26 +177,24 @@ function NewFamilyFileContent() {
           </div>
         </div>
 
-        {/* Co-Parent Invitation */}
-        <div className="bg-card border-2 border-border rounded-2xl shadow-lg p-6">
+        {/* Other parent invitation */}
+        <div className="bg-card border-2 border-border rounded-2xl p-6">
           <div className="mb-6">
             <h2 className="text-xl font-bold text-foreground flex items-center gap-3" style={{ fontFamily: 'var(--font-serif)' }}>
-              <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[var(--portal-primary)]/10 to-[var(--portal-primary)]/5 flex items-center justify-center shadow-md">
-                <Mail className="h-5 w-5 text-[var(--portal-primary)]" />
-              </div>
-              Invite Co-Parent (Optional)
+              <Mail className="h-5 w-5 text-cg-sage" />
+              Invite the other parent (optional)
             </h2>
             <p className="text-sm text-muted-foreground font-medium mt-1">
-              Send an invitation to your co-parent to join this Family File
+              We&apos;ll email the other parent an invitation to join this Family File
             </p>
           </div>
           <div className="space-y-4">
             <div>
-              <Label htmlFor="parentBEmail" className="text-sm font-medium text-foreground">Co-Parent Email</Label>
+              <Label htmlFor="parentBEmail" className="text-sm font-medium text-foreground">The other parent&apos;s email</Label>
               <Input autoComplete="email"
                 id="parentBEmail"
                 type="email"
-                placeholder="coparent@example.com"
+                placeholder="name@example.com"
                 value={parentBEmail}
                 onChange={(e) => setParentBEmail(e.target.value)}
                 className="mt-1"
@@ -198,10 +203,10 @@ function NewFamilyFileContent() {
 
             {parentBEmail && (
               <div>
-                <Label htmlFor="parentBRole" className="text-sm font-medium text-foreground">Co-Parent Role</Label>
+                <Label htmlFor="parentBRole" className="text-sm font-medium text-foreground">The other parent&apos;s role</Label>
                 <select
                   id="parentBRole"
-                  className="w-full mt-1 rounded-lg border-2 border-border bg-card px-3 py-2 text-foreground font-medium focus:outline-none focus:ring-2 focus:ring-[var(--portal-primary)] focus:border-[var(--portal-primary)]"
+                  className={selectClass}
                   value={parentBRole}
                   onChange={(e) => setParentBRole(e.target.value)}
                 >
@@ -216,9 +221,9 @@ function NewFamilyFileContent() {
         </div>
 
         {/* Location */}
-        <div className="bg-card border-2 border-border rounded-2xl shadow-lg p-6">
+        <div className="bg-card border-2 border-border rounded-2xl p-6">
           <div className="mb-6">
-            <h2 className="text-xl font-bold text-foreground" style={{ fontFamily: 'var(--font-serif)' }}>Jurisdiction (Optional)</h2>
+            <h2 className="text-xl font-bold text-foreground" style={{ fontFamily: 'var(--font-serif)' }}>Jurisdiction (optional)</h2>
             <p className="text-sm text-muted-foreground font-medium mt-1">
               State and county for legal context
             </p>
@@ -228,11 +233,11 @@ function NewFamilyFileContent() {
               <Label htmlFor="state" className="text-sm font-medium text-foreground">State</Label>
               <select
                 id="state"
-                className="w-full mt-1 rounded-lg border-2 border-border bg-card px-3 py-2 text-foreground font-medium focus:outline-none focus:ring-2 focus:ring-[var(--portal-primary)] focus:border-[var(--portal-primary)]"
+                className={selectClass}
                 value={state}
                 onChange={(e) => setState(e.target.value)}
               >
-                <option value="">Select state...</option>
+                <option value="">Choose a state</option>
                 {states.map((s) => (
                   <option key={s} value={s}>{s}</option>
                 ))}
@@ -252,16 +257,14 @@ function NewFamilyFileContent() {
         </div>
 
         {/* Children */}
-        <div className="bg-card border-2 border-border rounded-2xl shadow-lg p-6">
+        <div className="bg-card border-2 border-border rounded-2xl p-6">
           <div className="mb-6">
             <h2 className="text-xl font-bold text-foreground flex items-center gap-3" style={{ fontFamily: 'var(--font-serif)' }}>
-              <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[var(--portal-primary)]/10 to-[var(--portal-primary)]/5 flex items-center justify-center shadow-md">
-                <Baby className="h-5 w-5 text-[var(--portal-primary)]" />
-              </div>
-              Children (Optional)
+              <Baby className="h-5 w-5 text-cg-sage" />
+              Children (optional)
             </h2>
             <p className="text-sm text-muted-foreground font-medium mt-1">
-              Add children now or later. Child profiles require both parents to approve.
+              Add children now or later. Both parents approve each child&apos;s profile.
             </p>
           </div>
           <div className="space-y-4">
@@ -269,18 +272,22 @@ function NewFamilyFileContent() {
               <div key={index} className="p-4 border-2 border-border rounded-xl bg-muted space-y-3">
                 <div className="flex justify-between items-center">
                   <span className="font-bold text-foreground">Child {index + 1}</span>
-                  <button aria-label="Delete"
+                  <Button
                     type="button"
+                    variant="ghost"
+                    size="icon"
+                    aria-label={`Remove child ${index + 1}`}
                     onClick={() => removeChild(index)}
-                    className="w-8 h-8 rounded-lg hover:bg-cg-error-subtle flex items-center justify-center transition-colors"
+                    className="hover:bg-cg-error-subtle"
                   >
                     <Trash2 className="h-4 w-4 text-cg-error" />
-                  </button>
+                  </Button>
                 </div>
                 <div className="grid gap-3 sm:grid-cols-2">
                   <div>
-                    <Label className="text-sm font-medium text-foreground">First Name *</Label>
-                    <Input aria-label="First Name"
+                    <Label htmlFor={`child-${index}-first`} className="text-sm font-medium text-foreground">First name *</Label>
+                    <Input
+                      id={`child-${index}-first`}
                       placeholder="First name"
                       value={child.first_name}
                       onChange={(e) => updateChild(index, 'first_name', e.target.value)}
@@ -288,8 +295,9 @@ function NewFamilyFileContent() {
                     />
                   </div>
                   <div>
-                    <Label className="text-sm font-medium text-foreground">Last Name *</Label>
-                    <Input aria-label="Last Name"
+                    <Label htmlFor={`child-${index}-last`} className="text-sm font-medium text-foreground">Last name *</Label>
+                    <Input
+                      id={`child-${index}-last`}
                       placeholder="Last name"
                       value={child.last_name}
                       onChange={(e) => updateChild(index, 'last_name', e.target.value)}
@@ -297,8 +305,9 @@ function NewFamilyFileContent() {
                     />
                   </div>
                   <div>
-                    <Label className="text-sm font-medium text-foreground">Date of Birth *</Label>
-                    <Input aria-label="Date of Birth"
+                    <Label htmlFor={`child-${index}-dob`} className="text-sm font-medium text-foreground">Date of birth *</Label>
+                    <Input
+                      id={`child-${index}-dob`}
                       type="date"
                       value={child.date_of_birth}
                       onChange={(e) => updateChild(index, 'date_of_birth', e.target.value)}
@@ -306,13 +315,14 @@ function NewFamilyFileContent() {
                     />
                   </div>
                   <div>
-                    <Label className="text-sm font-medium text-foreground">Gender</Label>
-                    <select aria-label="Gender"
-                      className="w-full mt-1 rounded-lg border-2 border-border bg-card px-3 py-2 text-foreground font-medium focus:outline-none focus:ring-2 focus:ring-[var(--portal-primary)] focus:border-[var(--portal-primary)]"
+                    <Label htmlFor={`child-${index}-gender`} className="text-sm font-medium text-foreground">Gender</Label>
+                    <select
+                      id={`child-${index}-gender`}
+                      className={selectClass}
                       value={child.gender || ''}
                       onChange={(e) => updateChild(index, 'gender', e.target.value)}
                     >
-                      <option value="">Select...</option>
+                      <option value="">Prefer not to say</option>
                       <option value="male">Male</option>
                       <option value="female">Female</option>
                       <option value="other">Other</option>
@@ -322,33 +332,21 @@ function NewFamilyFileContent() {
               </div>
             ))}
 
-            <button
-              type="button"
-              onClick={addChild}
-              className="cg-btn-secondary flex items-center gap-2 shadow-md hover:shadow-lg"
-            >
+            <Button type="button" variant="outline" onClick={addChild}>
               <Plus className="h-4 w-4" />
-              Add Child
-            </button>
+              Add a child
+            </Button>
           </div>
         </div>
 
         {/* Submit */}
         <div className="flex justify-end gap-3">
-          <button
-            type="button"
-            onClick={() => router.back()}
-            className="cg-btn-secondary shadow-md hover:shadow-lg"
-          >
+          <Button type="button" variant="outline" onClick={() => router.back()}>
             Cancel
-          </button>
-          <button
-            type="submit"
-            disabled={isSubmitting}
-            className="cg-btn-primary shadow-lg hover:shadow-xl disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            {isSubmitting ? 'Creating...' : 'Create Family File'}
-          </button>
+          </Button>
+          <Button type="submit" disabled={isSubmitting}>
+            {isSubmitting ? 'Creating your Family File…' : 'Create Family File'}
+          </Button>
         </div>
       </form>
     </div>

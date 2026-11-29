@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { useParams, useRouter } from 'next/navigation';
+import { useParams } from 'next/navigation';
 import {
   Settings,
   ChevronLeft,
@@ -23,14 +23,7 @@ import { kidcomsAPI, familyFilesAPI, KidComsSettings, KidComsSettingsUpdate } fr
 import { Navigation } from '@/components/navigation';
 import { ProtectedRoute } from '@/components/protected-route';
 import { PageContainer } from '@/components/layout';
-import {
-  CGCard,
-  CGCardHeader,
-  CGCardTitle,
-  CGCardContent,
-  CGButton,
-} from '@/components/cg';
-import { Sparkles } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 import { KidSpaceMediaControls } from '@/components/kidcoms/kidspace-media-controls';
 import Link from 'next/link';
 import { ChevronRight, ShieldCheck } from 'lucide-react';
@@ -38,7 +31,6 @@ import { useFamilyFeatures } from '@/hooks/use-family-features';
 
 export default function KidComsSettingsPage() {
   const params = useParams();
-  const router = useRouter();
   const familyFileId = params.id as string;
   const supervisionOn = useFamilyFeatures(familyFileId).isOn('supervised_visits');
 
@@ -49,29 +41,28 @@ export default function KidComsSettingsPage() {
   const [familyTitle, setFamilyTitle] = useState<string>('');
   const [settings, setSettings] = useState<KidComsSettings | null>(null);
 
-  useEffect(() => {
-    loadSettings();
-  }, [familyFileId]);
+  // State is only set in promise callbacks, so this can run from an effect.
+  const fetchSettings = () =>
+    Promise.all([kidcomsAPI.getSettings(familyFileId), familyFilesAPI.get(familyFileId)])
+      .then(([settingsData, familyData]) => {
+        setSettings(settingsData);
+        setFamilyTitle(familyData.title);
+      })
+      .catch((err: unknown) => {
+        console.error('Error loading settings:', err);
+        setError("We couldn't load KidSpace settings. Check your connection and try again.");
+      })
+      .finally(() => setIsLoading(false));
 
-  async function loadSettings() {
-    try {
-      setIsLoading(true);
-      setError(null);
-
-      const [settingsData, familyData] = await Promise.all([
-        kidcomsAPI.getSettings(familyFileId),
-        familyFilesAPI.get(familyFileId),
-      ]);
-
-      setSettings(settingsData);
-      setFamilyTitle(familyData.title);
-    } catch (err) {
-      console.error('Error loading settings:', err);
-      setError('Failed to load settings');
-    } finally {
-      setIsLoading(false);
-    }
+  function loadSettings() {
+    setIsLoading(true);
+    setError(null);
+    void fetchSettings();
   }
+
+  useEffect(() => {
+    void fetchSettings();
+  }, [familyFileId]);
 
   async function handleSave() {
     if (!settings) return;
@@ -99,10 +90,10 @@ export default function KidComsSettingsPage() {
 
       const updated = await kidcomsAPI.updateSettings(familyFileId, updateData);
       setSettings(updated);
-      setSuccess('Settings saved successfully');
+      setSuccess('Settings saved.');
     } catch (err) {
       console.error('Error saving settings:', err);
-      setError('Failed to save settings');
+      setError("We couldn't save your settings. Check your connection and try again.");
     } finally {
       setIsSaving(false);
     }
@@ -124,9 +115,9 @@ export default function KidComsSettingsPage() {
       <ProtectedRoute>
         <div className="min-h-screen bg-background pb-20 lg:pb-0">
           <Navigation />
-          <div className="flex flex-col items-center justify-center py-32">
-            <div className="w-14 h-14 border-3 border-cg-sage/20 border-t-cg-sage rounded-full animate-spin" />
-            <p className="mt-4 text-muted-foreground font-medium">Loading Settings...</p>
+          <div className="flex flex-col items-center justify-center py-32" role="status">
+            <div className="w-14 h-14 border-3 border-cg-sage/20 border-t-cg-sage rounded-full animate-spin" aria-hidden="true" />
+            <p className="mt-4 text-muted-foreground font-medium">Loading KidSpace settings…</p>
           </div>
         </div>
       </ProtectedRoute>
@@ -138,8 +129,11 @@ export default function KidComsSettingsPage() {
       <ProtectedRoute>
         <div className="min-h-screen bg-background pb-20 lg:pb-0">
           <Navigation />
-          <div className="flex flex-col items-center justify-center py-32">
-            <p className="text-muted-foreground font-medium">Failed to load settings</p>
+          <div className="flex flex-col items-center justify-center gap-4 py-32 px-4 text-center">
+            <p role="alert" className="text-foreground font-medium">
+              {error || "We couldn't load KidSpace settings. Check your connection and try again."}
+            </p>
+            <Button onClick={loadSettings}>Try again</Button>
           </div>
         </div>
       </ProtectedRoute>
@@ -154,58 +148,49 @@ export default function KidComsSettingsPage() {
         <PageContainer background="transparent">
           {/* Page Header */}
           <div className="flex items-start gap-4 mb-8">
-            <button aria-label="Back"
-              onClick={() => router.push(`/family-files/${familyFileId}/kidcoms`)}
-              className="w-10 h-10 rounded-lg hover:bg-muted flex items-center justify-center transition-colors mt-1"
+            <Link
+              href={`/family-files/${familyFileId}/kidcoms`}
+              aria-label="Back to KidSpace"
+              className="w-11 h-11 rounded-lg hover:bg-muted flex items-center justify-center transition-colors mt-1 flex-shrink-0"
             >
-              <ChevronLeft className="h-5 w-5 text-muted-foreground" />
-            </button>
+              <ChevronLeft className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
+            </Link>
             <div className="flex-1">
               <h1 className="text-3xl font-bold text-foreground flex items-center gap-3" style={{ fontFamily: 'var(--font-serif)' }}>
-                <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-cg-sage/10 to-cg-slate/5 flex items-center justify-center shadow-md">
-                  <Settings className="h-6 w-6 text-cg-sage" />
-                </div>
-                KidSpace Settings
+                <Settings className="h-6 w-6 text-cg-sage" aria-hidden="true" />
+                KidSpace settings
               </h1>
               <p className="text-muted-foreground font-medium mt-1">{familyTitle}</p>
             </div>
-            <button
-              onClick={handleSave}
-              disabled={isSaving}
-              className="cg-btn-primary flex items-center gap-2 shadow-lg hover:shadow-xl disabled:opacity-50 disabled:cursor-not-allowed"
-            >
+            <Button onClick={handleSave} disabled={isSaving}>
               {isSaving ? (
                 <>
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                  Saving...
+                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                  Saving settings…
                 </>
               ) : (
                 <>
-                  <Save className="h-4 w-4" />
-                  Save Changes
+                  <Save className="h-4 w-4" aria-hidden="true" />
+                  Save settings
                 </>
               )}
-            </button>
+            </Button>
           </div>
 
           {error && (
-            <div role="alert" className="mb-6 bg-cg-error-subtle dark:bg-cg-error-deep/30 border-2 border-cg-error-subtle dark:border-cg-error-dark/50 rounded-2xl p-4">
+            <div role="alert" className="mb-6 bg-cg-error-subtle border border-cg-error-subtle rounded-2xl p-4">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-lg bg-cg-error-subtle dark:bg-cg-error-deep/50 flex items-center justify-center flex-shrink-0">
-                  <XCircle className="h-5 w-5 text-cg-error dark:text-cg-error-light" />
-                </div>
-                <p className="text-cg-error-dark dark:text-[#FCA5A5] font-medium">{error}</p>
+                <XCircle className="h-5 w-5 text-cg-error flex-shrink-0" aria-hidden="true" />
+                <p className="text-cg-error-dark font-medium">{error}</p>
               </div>
             </div>
           )}
 
           {success && (
-            <div className="mb-6 bg-cg-sage-subtle dark:bg-foreground/30 border-2 border-cg-sage-subtle dark:border-foreground/50 rounded-2xl p-4">
+            <div role="status" className="mb-6 bg-cg-sage-subtle border border-cg-sage-subtle rounded-2xl p-4">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-lg bg-cg-sage-subtle dark:bg-foreground/50 flex items-center justify-center flex-shrink-0">
-                  <CheckCircle className="h-5 w-5 text-cg-sage-dark dark:text-cg-sage-light" />
-                </div>
-                <p className="text-cg-sage-dark dark:text-cg-sage-light font-medium">{success}</p>
+                <CheckCircle className="h-5 w-5 text-cg-sage-dark flex-shrink-0" aria-hidden="true" />
+                <p className="text-cg-sage-dark font-medium">{success}</p>
               </div>
             </div>
           )}
@@ -213,12 +198,10 @@ export default function KidComsSettingsPage() {
           <div className="space-y-6">
 
           {/* Circle Approval */}
-          <div className="bg-card border-2 border-border rounded-2xl shadow-lg p-6">
+          <div className="bg-card border border-border rounded-2xl p-6">
             <h2 className="text-lg font-bold text-foreground mb-2 flex items-center gap-2" style={{ fontFamily: 'var(--font-serif)' }}>
-              <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-cg-slate/10 to-cg-slate/5 flex items-center justify-center">
-                <Users className="h-4 w-4 text-cg-slate" />
-              </div>
-              Circle Approval
+              <Users className="h-5 w-5 text-cg-slate" aria-hidden="true" />
+              Circle approval
             </h2>
             <div>
               <p className="text-sm text-muted-foreground mb-4">
@@ -234,7 +217,7 @@ export default function KidComsSettingsPage() {
                     className="text-cg-sage"
                   />
                   <div>
-                    <p className="font-medium text-foreground">Both Parents Required</p>
+                    <p className="font-medium text-foreground">Both parents required</p>
                     <p className="text-sm text-muted-foreground">Both parents must approve each contact</p>
                   </div>
                 </label>
@@ -247,7 +230,7 @@ export default function KidComsSettingsPage() {
                     className="text-cg-sage"
                   />
                   <div>
-                    <p className="font-medium text-foreground">Either Parent</p>
+                    <p className="font-medium text-foreground">Either parent</p>
                     <p className="text-sm text-muted-foreground">One parent approval is sufficient</p>
                   </div>
                 </label>
@@ -256,12 +239,10 @@ export default function KidComsSettingsPage() {
           </div>
 
           {/* Features */}
-          <div className="bg-card border-2 border-border rounded-2xl shadow-lg p-6">
+          <div className="bg-card border border-border rounded-2xl p-6">
             <h2 className="text-lg font-bold text-foreground mb-2 flex items-center gap-2" style={{ fontFamily: 'var(--font-serif)' }}>
-              <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-cg-sage/10 to-cg-slate/5 flex items-center justify-center">
-                <Video className="h-4 w-4 text-cg-sage" />
-              </div>
-              Allowed Features
+              <Video className="h-5 w-5 text-cg-sage" aria-hidden="true" />
+              Allowed features
             </h2>
             <div>
               <p className="text-sm text-muted-foreground mb-4">
@@ -269,7 +250,7 @@ export default function KidComsSettingsPage() {
               </p>
               <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
                 {[
-                  { key: 'video', label: 'Video Calls', icon: Video },
+                  { key: 'video', label: 'Video calls', icon: Video },
                   { key: 'chat', label: 'Chat', icon: MessageCircle },
                   { key: 'theater', label: 'Theater', icon: Film },
                   { key: 'arcade', label: 'Arcade', icon: Gamepad2 },
@@ -287,9 +268,9 @@ export default function KidComsSettingsPage() {
                       type="checkbox"
                       checked={settings.allowed_features[key as keyof typeof settings.allowed_features]}
                       onChange={(e) => updateFeature(key as keyof typeof settings.allowed_features, e.target.checked)}
-                      className="text-cg-sage rounded"
+                      className="text-cg-sage rounded h-5 w-5"
                     />
-                    <Icon className="h-5 w-5 text-muted-foreground" />
+                    <Icon className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
                     <span className="font-medium text-foreground">{label}</span>
                   </label>
                 ))}
@@ -298,75 +279,77 @@ export default function KidComsSettingsPage() {
           </div>
 
           {/* Session Limits */}
-          <div className="bg-card border-2 border-border rounded-2xl shadow-lg p-6">
+          <div className="bg-card border border-border rounded-2xl p-6">
             <h2 className="text-lg font-bold text-foreground mb-2 flex items-center gap-2" style={{ fontFamily: 'var(--font-serif)' }}>
-              <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-cg-amber/10 to-cg-amber-dark/5 flex items-center justify-center">
-                <Clock className="h-4 w-4 text-cg-amber-dark" />
-              </div>
-              Session Limits
+              <Clock className="h-5 w-5 text-cg-amber-dark" aria-hidden="true" />
+              Session limits
             </h2>
             <div>
               <p className="text-sm text-muted-foreground mb-4">Set boundaries on how long and how often your child can use KidSpace each day</p>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                 <div>
-                  <label className="block text-sm font-medium text-foreground mb-2">
-                    Max Duration (minutes)
+                  <label htmlFor="max-duration" className="block text-sm font-medium text-foreground mb-2">
+                    Longest session (minutes)
                   </label>
-                  <input aria-label="Max Duration (minutes)"
+                  <input
+                    id="max-duration"
+                    aria-describedby="max-duration-hint"
                     type="number"
                     value={settings.max_session_duration_minutes}
                     onChange={(e) => setSettings({ ...settings, max_session_duration_minutes: parseInt(e.target.value) || 60 })}
                     min={15}
                     max={180}
-                    className="w-full px-3 py-2 bg-background border border-border rounded-lg focus:ring-2 focus:ring-cg-sage focus:border-transparent"
+                    className="w-full min-h-11 px-3 py-2 bg-background border border-border rounded-lg focus:ring-2 focus:ring-cg-sage focus:border-transparent"
                   />
-                  <p className="text-xs text-muted-foreground mt-1">How long each call or session can last</p>
+                  <p id="max-duration-hint" className="text-sm text-muted-foreground mt-1">How long each call or session can last</p>
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-foreground mb-2">
-                    Max Daily Sessions
+                  <label htmlFor="max-daily" className="block text-sm font-medium text-foreground mb-2">
+                    Sessions per day
                   </label>
-                  <input aria-label="Max Daily Sessions"
+                  <input
+                    id="max-daily"
+                    aria-describedby="max-daily-hint"
                     type="number"
                     value={settings.max_daily_sessions}
                     onChange={(e) => setSettings({ ...settings, max_daily_sessions: parseInt(e.target.value) || 5 })}
                     min={1}
                     max={20}
-                    className="w-full px-3 py-2 bg-background border border-border rounded-lg focus:ring-2 focus:ring-cg-sage focus:border-transparent"
+                    className="w-full min-h-11 px-3 py-2 bg-background border border-border rounded-lg focus:ring-2 focus:ring-cg-sage focus:border-transparent"
                   />
-                  <p className="text-xs text-muted-foreground mt-1">Total calls your child can make per day</p>
+                  <p id="max-daily-hint" className="text-sm text-muted-foreground mt-1">Total calls your child can make per day</p>
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-foreground mb-2">
-                    Max Participants
+                  <label htmlFor="max-participants" className="block text-sm font-medium text-foreground mb-2">
+                    People per call
                   </label>
-                  <input aria-label="Max Participants"
+                  <input
+                    id="max-participants"
+                    aria-describedby="max-participants-hint"
                     type="number"
                     value={settings.max_participants_per_session}
                     onChange={(e) => setSettings({ ...settings, max_participants_per_session: parseInt(e.target.value) || 4 })}
                     min={2}
                     max={10}
-                    className="w-full px-3 py-2 bg-background border border-border rounded-lg focus:ring-2 focus:ring-cg-sage focus:border-transparent"
+                    className="w-full min-h-11 px-3 py-2 bg-background border border-border rounded-lg focus:ring-2 focus:ring-cg-sage focus:border-transparent"
                   />
-                  <p className="text-xs text-muted-foreground mt-1">People who can join a single call</p>
+                  <p id="max-participants-hint" className="text-sm text-muted-foreground mt-1">People who can join a single call</p>
                 </div>
               </div>
             </div>
           </div>
 
           {/* Parental Controls */}
-          <div className="bg-card border-2 border-border rounded-2xl shadow-lg p-6">
+          <div className="bg-card border border-border rounded-2xl p-6">
             <h2 className="text-lg font-bold text-foreground mb-2 flex items-center gap-2" style={{ fontFamily: 'var(--font-serif)' }}>
-              <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-cg-sage/10 to-cg-sage-dark/5 flex items-center justify-center">
-                <Shield className="h-4 w-4 text-cg-sage-dark" />
-              </div>
-              Parental Controls
+              <Shield className="h-5 w-5 text-cg-sage-dark" aria-hidden="true" />
+              Parental controls
             </h2>
             <div>
               <div className="space-y-4">
-                <label className="flex items-center justify-between p-3 border border-border rounded-lg">
+                <label className="flex items-center justify-between gap-4 p-3 border border-border rounded-lg cursor-pointer">
                   <div>
-                    <p className="font-medium text-foreground">Allow Child to Initiate Calls</p>
+                    <p className="font-medium text-foreground">Let your child start calls</p>
                     <p className="text-sm text-muted-foreground">Children can start video calls themselves</p>
                   </div>
                   <input
@@ -376,9 +359,9 @@ export default function KidComsSettingsPage() {
                     className="text-cg-sage rounded h-5 w-5"
                   />
                 </label>
-                <label className="flex items-center justify-between p-3 border border-border rounded-lg">
+                <label className="flex items-center justify-between gap-4 p-3 border border-border rounded-lg cursor-pointer">
                   <div>
-                    <p className="font-medium text-foreground">Require Parent in Call</p>
+                    <p className="font-medium text-foreground">Require a parent in calls</p>
                     <p className="text-sm text-muted-foreground">A parent must be present during calls</p>
                   </div>
                   <input
@@ -388,9 +371,9 @@ export default function KidComsSettingsPage() {
                     className="text-cg-sage rounded h-5 w-5"
                   />
                 </label>
-                <label className="flex items-center justify-between p-3 border border-border rounded-lg">
+                <label className="flex items-center justify-between gap-4 p-3 border border-border rounded-lg cursor-pointer">
                   <div>
-                    <p className="font-medium text-foreground">Record Sessions</p>
+                    <p className="font-medium text-foreground">Record sessions</p>
                     <p className="text-sm text-muted-foreground">Automatically record all video sessions</p>
                   </div>
                   <input
@@ -405,18 +388,16 @@ export default function KidComsSettingsPage() {
           </div>
 
           {/* Notifications */}
-          <div className="bg-card border-2 border-border rounded-2xl shadow-lg p-6">
+          <div className="bg-card border border-border rounded-2xl p-6">
             <h2 className="text-lg font-bold text-foreground mb-2 flex items-center gap-2" style={{ fontFamily: 'var(--font-serif)' }}>
-              <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-teal-500/10 to-teal-600/5 flex items-center justify-center">
-                <Bell className="h-4 w-4 text-teal-600" />
-              </div>
+              <Bell className="h-5 w-5 text-cg-sage" aria-hidden="true" />
               Notifications
             </h2>
             <div>
               <div className="space-y-4">
-                <label className="flex items-center justify-between p-3 border border-border rounded-lg">
+                <label className="flex items-center justify-between gap-4 p-3 border border-border rounded-lg cursor-pointer">
                   <div>
-                    <p className="font-medium text-foreground">Session Started</p>
+                    <p className="font-medium text-foreground">Session started</p>
                     <p className="text-sm text-muted-foreground">Notify when a session begins</p>
                   </div>
                   <input
@@ -426,9 +407,9 @@ export default function KidComsSettingsPage() {
                     className="text-cg-sage rounded h-5 w-5"
                   />
                 </label>
-                <label className="flex items-center justify-between p-3 border border-border rounded-lg">
+                <label className="flex items-center justify-between gap-4 p-3 border border-border rounded-lg cursor-pointer">
                   <div>
-                    <p className="font-medium text-foreground">Session Ended</p>
+                    <p className="font-medium text-foreground">Session ended</p>
                     <p className="text-sm text-muted-foreground">Notify when a session ends</p>
                   </div>
                   <input
@@ -438,9 +419,9 @@ export default function KidComsSettingsPage() {
                     className="text-cg-sage rounded h-5 w-5"
                   />
                 </label>
-                <label className="flex items-center justify-between p-3 border border-border rounded-lg">
+                <label className="flex items-center justify-between gap-4 p-3 border border-border rounded-lg cursor-pointer">
                   <div>
-                    <p className="font-medium text-foreground">ARIA Flags</p>
+                    <p className="font-medium text-foreground">ARIA flags</p>
                     <p className="text-sm text-muted-foreground">Notify when ARIA flags a message</p>
                   </div>
                   <input

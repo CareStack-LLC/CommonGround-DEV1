@@ -2,23 +2,17 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { useAuth } from '@/lib/auth-context';
+import Link from 'next/link';
 import { familyFilesAPI, FamilyFile, FamilyFileInvitation } from '@/lib/api';
-import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Button } from '@/components/ui/button';
 import { ProtectedRoute } from '@/components/protected-route';
 import { Navigation } from '@/components/navigation';
 import { PageContainer } from '@/components/layout';
 import {
   CGCard,
-  CGCardHeader,
-  CGCardTitle,
-  CGCardDescription,
   CGCardContent,
-  CGButton,
   CGBadge,
-  CGPageHeader,
   CGEmptyState,
-  CGAvatar,
 } from '@/components/cg';
 import {
   Plus,
@@ -31,8 +25,6 @@ import {
   FileText,
   Zap,
   Scale,
-  ChevronRight,
-  Sparkles,
   MapPin,
 } from 'lucide-react';
 
@@ -41,8 +33,10 @@ import {
    Dashboard showing all family files with invitations
    ============================================================================= */
 
+const fetchFamilyFiles = () =>
+  Promise.all([familyFilesAPI.list(), familyFilesAPI.getInvitations()]);
+
 function FamilyFilesContent() {
-  const { user } = useAuth();
   const router = useRouter();
   const [familyFiles, setFamilyFiles] = useState<FamilyFile[]>([]);
   const [invitations, setInvitations] = useState<FamilyFileInvitation[]>([]);
@@ -50,37 +44,48 @@ function FamilyFilesContent() {
   const [error, setError] = useState<string | null>(null);
   const [isAccepting, setIsAccepting] = useState<string | null>(null);
 
-  useEffect(() => {
-    loadData();
-  }, []);
+  const applyData = ([filesResponse, invitationsResponse]: Awaited<ReturnType<typeof fetchFamilyFiles>>) => {
+    setFamilyFiles(filesResponse.items);
+    setInvitations(invitationsResponse.items);
+  };
+
+  const handleLoadError = (err: unknown) => {
+    console.error('Failed to load family files:', err);
+    setError("We couldn't load your Family Files. Check your connection and refresh the page.");
+  };
 
   const loadData = async () => {
     try {
-      setIsLoading(true);
-      setError(null);
-      const [filesResponse, invitationsResponse] = await Promise.all([
-        familyFilesAPI.list(),
-        familyFilesAPI.getInvitations(),
-      ]);
-      setFamilyFiles(filesResponse.items);
-      setInvitations(invitationsResponse.items);
-    } catch (err: any) {
-      console.error('Failed to load family files:', err);
-      setError(err.message || 'Failed to load family files');
+      applyData(await fetchFamilyFiles());
+    } catch (err: unknown) {
+      handleLoadError(err);
     } finally {
       setIsLoading(false);
     }
   };
 
+  useEffect(() => {
+    let alive = true;
+    fetchFamilyFiles()
+      .then((data) => alive && applyData(data))
+      .catch((err) => alive && handleLoadError(err))
+      .finally(() => alive && setIsLoading(false));
+    return () => {
+      alive = false;
+    };
+  }, []);
+
   const handleAcceptInvitation = async (id: string) => {
     try {
       setIsAccepting(id);
       await familyFilesAPI.acceptInvitation(id);
+      setIsLoading(true);
+      setError(null);
       await loadData();
       router.push(`/family-files/${id}`);
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Failed to accept invitation:', err);
-      setError(err.message || 'Failed to accept invitation');
+      setError("We couldn't accept this invitation. Try again, or ask the other parent to send a new one.");
     } finally {
       setIsAccepting(null);
     }
@@ -91,7 +96,7 @@ function FamilyFilesContent() {
       return (
         <CGBadge variant="slate">
           <Scale className="h-3 w-3 mr-1" />
-          Court Linked
+          Court linked
         </CGBadge>
       );
     }
@@ -104,7 +109,7 @@ function FamilyFilesContent() {
       );
     }
     return (
-      <CGBadge className="bg-[var(--portal-primary)]/10 text-[var(--portal-primary)] border-[var(--portal-primary)]/20">
+      <CGBadge className="bg-cg-sage-subtle text-cg-sage border-cg-sage/20">
         <CheckCircle className="h-3 w-3 mr-1" />
         Active
       </CGBadge>
@@ -132,9 +137,9 @@ function FamilyFilesContent() {
 
   if (isLoading) {
     return (
-      <div className="flex flex-col items-center justify-center py-20">
-        <div className="w-14 h-14 border-3 border-[var(--portal-primary)]/20 border-t-[var(--portal-primary)] rounded-full animate-spin" />
-        <p className="mt-4 text-muted-foreground font-medium">Loading your family files...</p>
+      <div className="flex flex-col items-center justify-center py-20" role="status">
+        <div className="w-14 h-14 border-3 border-cg-sage/20 border-t-cg-sage rounded-full animate-spin" aria-hidden="true" />
+        <p className="mt-4 text-muted-foreground font-medium">Loading your Family Files…</p>
       </div>
     );
   }
@@ -147,24 +152,23 @@ function FamilyFilesContent() {
           <p className="text-sm text-muted-foreground font-medium mb-1">{getGreeting()}</p>
           <h1 className="text-3xl font-bold text-foreground" style={{ fontFamily: 'var(--font-serif)' }}>Family Files</h1>
           <p className="text-muted-foreground font-medium mt-1">
-            Manage your co-parenting arrangements
+            Everything you share with the other parent, in one place
           </p>
         </div>
-        <button
-          onClick={() => router.push('/family-files/new')}
-          className="cg-btn-primary flex items-center gap-2 shadow-lg hover:shadow-xl transition-all duration-200"
-        >
-          <Plus className="h-4 w-4" />
-          New Family File
-        </button>
+        <Button asChild>
+          <Link href="/family-files/new">
+            <Plus className="h-4 w-4" />
+            New Family File
+          </Link>
+        </Button>
       </div>
 
       {/* Error */}
       {error && (
         <CGCard variant="default" className="border-cg-error/30 bg-cg-error-subtle">
           <CGCardContent className="py-4">
-            <div className="flex items-center gap-3">
-              <AlertCircle className="h-5 w-5 text-cg-error" />
+            <div className="flex items-center gap-3" role="alert">
+              <AlertCircle className="h-5 w-5 text-cg-error flex-shrink-0" />
               <p className="text-cg-error font-medium">{error}</p>
             </div>
           </CGCardContent>
@@ -175,22 +179,18 @@ function FamilyFilesContent() {
       {invitations.length > 0 && (
         <div className="space-y-4">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[var(--portal-primary)]/10 to-[var(--portal-primary)]/5 flex items-center justify-center shadow-md">
-              <Mail className="h-5 w-5 text-[var(--portal-primary)]" />
-            </div>
-            <h2 className="text-xl font-bold text-foreground" style={{ fontFamily: 'var(--font-serif)' }}>Pending Invitations</h2>
+            <Mail className="h-5 w-5 text-cg-sage" />
+            <h2 className="text-xl font-bold text-foreground" style={{ fontFamily: 'var(--font-serif)' }}>Pending invitations</h2>
           </div>
           <div className="space-y-3">
             {invitations.map((invitation) => (
               <div
                 key={invitation.id}
-                className="bg-card border-2 border-[var(--portal-primary)]/30 rounded-2xl shadow-lg hover:shadow-xl transition-all duration-200 p-6"
+                className="bg-card border-2 border-cg-sage/30 rounded-2xl p-6"
               >
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                   <div className="flex items-center gap-4">
-                    <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-[var(--portal-primary)]/10 to-[var(--portal-primary)]/5 flex items-center justify-center shadow-md">
-                      <FolderHeart className="h-6 w-6 text-[var(--portal-primary)]" />
-                    </div>
+                    <FolderHeart className="h-6 w-6 text-cg-sage flex-shrink-0" />
                     <div>
                       <h3 className="font-bold text-foreground">{invitation.title}</h3>
                       <p className="text-sm text-muted-foreground font-medium">
@@ -198,21 +198,21 @@ function FamilyFilesContent() {
                       </p>
                     </div>
                   </div>
-                    <button
-                      onClick={() => handleAcceptInvitation(invitation.id)}
-                      disabled={isAccepting === invitation.id}
-                      className="cg-btn-primary flex items-center gap-2 shadow-md hover:shadow-lg"
-                    >
-                      {isAccepting === invitation.id ? (
-                        <>
-                          <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white" />
-                          Joining...
-                        </>
-                      ) : (
-                        'Accept & Join'
-                      )}
-                    </button>
-                  </div>
+                  <Button
+                    type="button"
+                    onClick={() => handleAcceptInvitation(invitation.id)}
+                    disabled={isAccepting === invitation.id}
+                  >
+                    {isAccepting === invitation.id ? (
+                      <>
+                        <span className="animate-spin rounded-full h-4 w-4 border-b-2 border-white" aria-hidden="true" />
+                        Joining…
+                      </>
+                    ) : (
+                      'Accept and join'
+                    )}
+                  </Button>
+                </div>
               </div>
             ))}
           </div>
@@ -224,10 +224,10 @@ function FamilyFilesContent() {
         <CGCard variant="elevated" className="p-0">
           <CGEmptyState
             icon={<FolderHeart className="h-8 w-8" />}
-            title="No Family Files Yet"
-            description="Create your first Family File to start managing your co-parenting arrangement. You can invite your co-parent to join."
+            title="No Family Files yet"
+            description="Your Family Files will show up here. Create one to add your children, schedule and agreements, then invite the other parent to join."
             action={{
-              label: "Create Family File",
+              label: 'Create a Family File',
               onClick: () => router.push('/family-files/new'),
             }}
             size="lg"
@@ -236,27 +236,23 @@ function FamilyFilesContent() {
       ) : familyFiles.length > 0 && (
         <div className="space-y-4">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-muted to-muted/50 flex items-center justify-center shadow-md">
-              <FolderHeart className="h-5 w-5 text-muted-foreground" />
-            </div>
+            <FolderHeart className="h-5 w-5 text-muted-foreground" />
             <h2 className="text-xl font-bold text-foreground" style={{ fontFamily: 'var(--font-serif)' }}>Your Family Files</h2>
           </div>
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
             {familyFiles.map((file) => (
-              <div
+              <Link
                 key={file.id}
-                onClick={() => router.push(`/family-files/${file.id}`)}
-                className="bg-card border-2 border-border rounded-2xl shadow-lg hover:shadow-xl hover:border-[var(--portal-primary)]/30 hover:scale-[1.02] transition-all duration-300 cursor-pointer p-6"
+                href={`/family-files/${file.id}`}
+                className="block bg-card border-2 border-border rounded-2xl hover:border-cg-sage/40 transition-colors p-6 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cg-sage focus-visible:ring-offset-2"
               >
                 <div className="space-y-4">
                   <div className="flex items-start justify-between gap-2">
-                    <div className="flex items-center gap-3">
-                      <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-[var(--portal-primary)]/10 to-[var(--portal-primary)]/5 flex items-center justify-center flex-shrink-0 shadow-md">
-                        <FolderHeart className="h-6 w-6 text-[var(--portal-primary)]" />
-                      </div>
+                    <div className="flex items-center gap-3 min-w-0">
+                      <FolderHeart className="h-6 w-6 text-cg-sage flex-shrink-0" />
                       <div className="min-w-0">
                         <h3 className="text-lg font-bold text-foreground truncate" style={{ fontFamily: 'var(--font-serif)' }}>{file.title}</h3>
-                        <p className="text-xs text-muted-foreground font-medium">
+                        <p className="text-sm text-muted-foreground font-medium">
                           {file.family_file_number}
                         </p>
                       </div>
@@ -273,7 +269,7 @@ function FamilyFilesContent() {
                           <span className="text-muted-foreground"> & {getRoleName(file.parent_b_role)}</span>
                         )}
                         {!file.parent_b_id && file.parent_b_email && (
-                          <span className="text-cg-amber text-xs ml-1">(pending)</span>
+                          <span className="text-cg-amber ml-1">(invite pending)</span>
                         )}
                       </span>
                     </div>
@@ -291,25 +287,25 @@ function FamilyFilesContent() {
                     {/* Features */}
                     <div className="flex flex-wrap gap-2 pt-3 border-t border-border/50">
                       {file.has_court_case && (
-                        <div className="flex items-center gap-1.5 px-2 py-1 rounded-md bg-cg-slate-subtle text-cg-slate text-xs font-medium">
+                        <span className="flex items-center gap-1.5 px-2 py-1 rounded-md bg-cg-slate-subtle text-cg-slate text-sm font-medium">
                           <Scale className="h-3 w-3" />
                           Court
-                        </div>
+                        </span>
                       )}
                       {file.can_create_shared_care_agreement && (
-                        <div className="flex items-center gap-1.5 px-2 py-1 rounded-md bg-cg-slate-subtle text-cg-slate text-xs font-medium">
+                        <span className="flex items-center gap-1.5 px-2 py-1 rounded-md bg-cg-slate-subtle text-cg-slate text-sm font-medium">
                           <FileText className="h-3 w-3" />
                           SharedCare
-                        </div>
+                        </span>
                       )}
-                      <div className="flex items-center gap-1.5 px-2 py-1 rounded-md bg-cg-amber-subtle text-cg-amber text-xs font-medium">
+                      <span className="flex items-center gap-1.5 px-2 py-1 rounded-md bg-cg-amber-subtle text-cg-amber text-sm font-medium">
                         <Zap className="h-3 w-3" />
                         QuickAccord
-                      </div>
+                      </span>
                     </div>
                   </div>
                 </div>
-              </div>
+              </Link>
             ))}
           </div>
         </div>

@@ -9,7 +9,20 @@ import { PageContainer } from '@/components/layout';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { cubbieAPI, CubbieItem, childrenAPI, ChildProfile } from '@/lib/api';
-import { ChevronLeft, Plus, Package, MapPin, DollarSign, Loader2 } from 'lucide-react';
+import {
+  ChevronLeft,
+  Plus,
+  Package,
+  MapPin,
+  DollarSign,
+  Loader2,
+  Gamepad2,
+  BookOpen,
+  Trophy,
+  Pill,
+  Music,
+  type LucideIcon,
+} from 'lucide-react';
 
 const CATEGORY_LABELS: Record<string, string> = {
   electronics: 'Electronics',
@@ -20,20 +33,19 @@ const CATEGORY_LABELS: Record<string, string> = {
   other: 'Other',
 };
 
-const LOCATION_LABELS: Record<string, string> = {
-  parent_a: "Parent A's Home",
-  parent_b: "Parent B's Home",
-  child_traveling: 'Traveling with Child',
+const CATEGORY_ICONS: Record<string, LucideIcon> = {
+  electronics: Gamepad2,
+  school: BookOpen,
+  sports: Trophy,
+  medical: Pill,
+  musical: Music,
+  other: Package,
 };
 
-const CATEGORY_ICONS: Record<string, string> = {
-  electronics: '🎮',
-  school: '📚',
-  sports: '⚽',
-  medical: '💊',
-  musical: '🎸',
-  other: '📦',
-};
+function isAuthError(err: unknown): boolean {
+  const message = err instanceof Error ? err.message : '';
+  return message.includes('401') || message.includes('Unauthorized');
+}
 
 function ChildCubbiePageContent() {
   const params = useParams();
@@ -46,35 +58,39 @@ function ChildCubbiePageContent() {
   const [child, setChild] = useState<ChildProfile | null>(null);
   const [items, setItems] = useState<CubbieItem[]>([]);
 
-  useEffect(() => {
-    loadData();
-  }, [childId]);
-
-  const handleAuthError = (err: any) => {
-    if (err.message?.includes('401') || err.message?.includes('Unauthorized')) {
+  const handleAuthError = (err: unknown) => {
+    if (isAuthError(err)) {
       router.push('/login');
       return true;
     }
     return false;
   };
 
-  const loadData = async () => {
-    try {
-      setLoading(true);
-      setError(null);
-
+  // State is only set in promise callbacks, so this can run from an effect.
+  const fetchData = () =>
+    (async () => {
       const childData = await childrenAPI.get(childId);
       setChild(childData);
 
       const cubbieResponse = await cubbieAPI.listForChild(childId);
       setItems(cubbieResponse.items);
-    } catch (err: any) {
-      if (handleAuthError(err)) return;
-      setError(err.message || 'Failed to load cubbie items');
-    } finally {
-      setLoading(false);
-    }
+      setError(null);
+    })()
+      .catch((err: unknown) => {
+        if (handleAuthError(err)) return;
+        setError("We couldn't load the items in this cubbie. Check your connection and try again.");
+      })
+      .finally(() => setLoading(false));
+
+  const loadData = () => {
+    setLoading(true);
+    setError(null);
+    void fetchData();
   };
+
+  useEffect(() => {
+    void fetchData();
+  }, [childId]);
 
   const formatCurrency = (value: string | undefined) => {
     if (!value) return '-';
@@ -94,8 +110,9 @@ function ChildCubbiePageContent() {
       <div className="min-h-screen bg-background">
         <Navigation />
         <PageContainer className="pb-32">
-          <div className="flex items-center justify-center min-h-[400px]">
-            <Loader2 className="h-8 w-8 animate-spin text-cg-sage" />
+          <div className="flex flex-col items-center justify-center gap-3 min-h-[400px]" role="status">
+            <Loader2 className="h-8 w-8 animate-spin text-cg-sage" aria-hidden="true" />
+            <p className="text-muted-foreground font-medium">Loading cubbie items…</p>
           </div>
         </PageContainer>
       </div>
@@ -109,10 +126,10 @@ function ChildCubbiePageContent() {
         <PageContainer className="pb-32">
           <Card className="bg-card border-border">
             <CardContent className="pt-6">
-              <div className="text-center text-destructive">
-                <p>{error}</p>
-                <Button onClick={loadData} className="mt-4 bg-cg-sage hover:bg-cg-sage/90">
-                  Try Again
+              <div className="text-center">
+                <p role="alert" className="text-destructive">{error}</p>
+                <Button onClick={loadData} className="mt-4">
+                  Try again
                 </Button>
               </div>
             </CardContent>
@@ -127,67 +144,66 @@ function ChildCubbiePageContent() {
       <Navigation />
       <PageContainer className="pb-32">
         {/* Back Button */}
-        <button
-          onClick={() => router.push(`/family-files/${familyFileId}/children/${childId}`)}
-          className="flex items-center gap-1 text-sm text-muted-foreground hover:text-[var(--portal-primary)] transition-colors font-medium mb-6"
+        <Link
+          href={`/family-files/${familyFileId}/children/${childId}`}
+          className="inline-flex min-h-11 items-center gap-1 text-sm text-muted-foreground hover:text-[var(--portal-primary)] transition-colors font-medium mb-6"
         >
-          <ChevronLeft className="h-4 w-4" />
-          Back to {child?.first_name}'s Profile
-        </button>
+          <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+          Back to {child?.first_name}&apos;s profile
+        </Link>
 
         {/* Header */}
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-8">
           <div>
             <h1 className="text-2xl font-bold text-foreground sm:text-3xl" style={{ fontFamily: 'var(--font-serif)' }}>
-              {child?.first_name}'s Cubbie
+              {child?.first_name}&apos;s cubbie
             </h1>
             <p className="mt-1 text-muted-foreground font-medium">
               Track high-value items that travel with {child?.first_name}
             </p>
           </div>
-          <Button
-            onClick={() => router.push(`/family-files/${familyFileId}/children/${childId}/cubbie/new`)}
-            className="bg-gradient-to-r from-[var(--portal-primary)] to-cg-slate text-white hover:shadow-lg hover:scale-105 transition-all duration-200 rounded-xl"
-          >
-            <Plus className="h-4 w-4 mr-2" />
-            Add Item
+          <Button asChild>
+            <Link href={`/family-files/${familyFileId}/children/${childId}/cubbie/new`}>
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              Add item
+            </Link>
           </Button>
         </div>
 
         {/* Summary */}
         {items.length > 0 && (
-          <div className="bg-card rounded-2xl border-2 border-border shadow-lg mb-8 p-6">
+          <div className="bg-card rounded-2xl border border-border mb-8 p-6">
             <div className="grid grid-cols-3 gap-4 text-center">
               <div>
                 <div className="flex items-center justify-center gap-2 mb-2">
                   <div className="w-10 h-10 rounded-xl bg-cg-sage/10 flex items-center justify-center">
-                    <Package className="h-5 w-5 text-cg-sage" />
+                    <Package className="h-5 w-5 text-cg-sage" aria-hidden="true" />
                   </div>
                 </div>
                 <p className="text-2xl font-bold text-foreground">{items.length}</p>
-                <p className="text-muted-foreground text-xs font-semibold uppercase tracking-wide">Total Items</p>
+                <p className="text-muted-foreground text-sm font-semibold">Total items</p>
               </div>
               <div>
                 <div className="flex items-center justify-center gap-2 mb-2">
                   <div className="w-10 h-10 rounded-xl bg-cg-sage/10 flex items-center justify-center">
-                    <DollarSign className="h-5 w-5 text-cg-sage" />
+                    <DollarSign className="h-5 w-5 text-cg-sage" aria-hidden="true" />
                   </div>
                 </div>
                 <p className="text-2xl font-bold text-foreground">
                   {formatCurrency(totalValue.toString())}
                 </p>
-                <p className="text-muted-foreground text-xs font-semibold uppercase tracking-wide">Total Value</p>
+                <p className="text-muted-foreground text-sm font-semibold">Total value</p>
               </div>
               <div>
                 <div className="flex items-center justify-center gap-2 mb-2">
                   <div className="w-10 h-10 rounded-xl bg-cg-sage/10 flex items-center justify-center">
-                    <MapPin className="h-5 w-5 text-cg-sage" />
+                    <MapPin className="h-5 w-5 text-cg-sage" aria-hidden="true" />
                   </div>
                 </div>
                 <p className="text-2xl font-bold text-foreground">
                   {items.filter((i) => i.current_location === 'child_traveling').length}
                 </p>
-                <p className="text-muted-foreground text-xs font-semibold uppercase tracking-wide">Traveling</p>
+                <p className="text-muted-foreground text-sm font-semibold">Traveling</p>
               </div>
             </div>
           </div>
@@ -196,15 +212,17 @@ function ChildCubbiePageContent() {
         {/* Items Grid */}
         {items.length > 0 ? (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {items.map((item) => (
-              <div
+            {items.map((item) => {
+              const CategoryIcon = CATEGORY_ICONS[item.category] || Package;
+              return (
+              <Link
                 key={item.id}
-                className="bg-card rounded-2xl border-2 border-border shadow-md hover:shadow-xl hover:border-[var(--portal-primary)]/30 transition-all duration-300 cursor-pointer overflow-hidden group"
-                onClick={() => router.push(`/family-files/${familyFileId}/children/${childId}/cubbie/${item.id}`)}
+                href={`/family-files/${familyFileId}/children/${childId}/cubbie/${item.id}`}
+                className="block bg-card rounded-2xl border border-border hover:border-[var(--portal-primary)]/40 transition-colors overflow-hidden group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--portal-primary)] focus-visible:ring-offset-2"
               >
                 <div className="p-5">
                   {/* Item Photo */}
-                  <div className="aspect-square bg-muted rounded-xl mb-4 flex items-center justify-center overflow-hidden border border-border group-hover:scale-[1.02] transition-transform duration-300">
+                  <div className="aspect-square bg-muted rounded-xl mb-4 flex items-center justify-center overflow-hidden border border-border">
                     {item.photo_url ? (
                       <img
                         src={item.photo_url}
@@ -212,9 +230,7 @@ function ChildCubbiePageContent() {
                         className="w-full h-full object-cover"
                       />
                     ) : (
-                      <span className="text-5xl filter drop-shadow-sm">
-                        {CATEGORY_ICONS[item.category] || '📦'}
-                      </span>
+                      <CategoryIcon className="h-16 w-16 text-muted-foreground" aria-hidden="true" />
                     )}
                   </div>
 
@@ -229,7 +245,7 @@ function ChildCubbiePageContent() {
                       {formatCurrency(item.estimated_value)}
                     </span>
                     <span
-                      className={`text-[10px] uppercase tracking-wider font-bold px-2 py-1 rounded-full ${item.current_location === 'child_traveling'
+                      className={`text-xs font-bold px-2 py-1 rounded-full ${item.current_location === 'child_traveling'
                         ? 'bg-cg-amber-subtle text-cg-amber-dark'
                         : 'bg-muted text-muted-foreground'
                         }`}
@@ -238,26 +254,24 @@ function ChildCubbiePageContent() {
                     </span>
                   </div>
                 </div>
-              </div>
-            ))}
+              </Link>
+              );
+            })}
           </div>
         ) : (
-          <div className="bg-card rounded-2xl border-2 border-border shadow-lg p-10 text-center">
-            <div className="w-20 h-20 bg-gradient-to-br from-[var(--portal-primary)]/10 to-[var(--portal-primary)]/5 rounded-3xl flex items-center justify-center mx-auto mb-6 shadow-sm">
-              <Package className="h-10 w-10 text-[var(--portal-primary)]" />
-            </div>
+          <div className="bg-card rounded-2xl border border-border p-10 text-center">
+            <Package className="h-10 w-10 text-[var(--portal-primary)] mx-auto mb-6" aria-hidden="true" />
             <h3 className="text-xl font-bold text-foreground mb-2" style={{ fontFamily: 'var(--font-serif)' }}>
               No items registered for {child?.first_name} yet
             </h3>
             <p className="text-muted-foreground font-medium mb-8 max-w-md mx-auto">
-              Add high-value items like electronics, school laptops, tablets, or sports equipment to keep track of them.
+              Items you add here, like tablets, school laptops or sports gear, show up with where they are right now.
             </p>
-            <Button
-              onClick={() => router.push(`/family-files/${familyFileId}/children/${childId}/cubbie/new`)}
-              className="bg-gradient-to-r from-[var(--portal-primary)] to-cg-slate text-white px-8 py-6 rounded-2xl font-bold shadow-xl hover:shadow-2xl hover:scale-105 transition-all duration-300"
-            >
-              <Plus className="h-5 w-5 mr-2" />
-              Add First Item
+            <Button asChild size="lg">
+              <Link href={`/family-files/${familyFileId}/children/${childId}/cubbie/new`}>
+                <Plus className="h-5 w-5" aria-hidden="true" />
+                Add first item
+              </Link>
             </Button>
           </div>
         )}

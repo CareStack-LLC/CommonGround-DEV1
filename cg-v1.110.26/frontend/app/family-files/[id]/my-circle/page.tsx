@@ -23,7 +23,14 @@ import {
   Link2,
   ArrowLeft,
   Sparkles,
-  Home as HomeIcon,
+  Heart,
+  HeartHandshake,
+  User,
+  Smile,
+  Brain,
+  BookOpen,
+  Trophy,
+  type LucideIcon,
 } from 'lucide-react';
 import { myCircleAPI, familyFilesAPI, circleAPI, circleMessagesAPI, KidComsRoom, CirclePermission, FamilyFileChild, CircleContact, CircleMessageData, getAccessToken } from '@/lib/api';
 import { Navigation } from '@/components/navigation';
@@ -34,32 +41,54 @@ import { TierBadge } from '@/components/tier-badge';
 import { UpgradeBanner } from '@/components/upgrade-banner';
 import { Lock } from 'lucide-react';
 import { DeviceSetupDialog } from '@/components/kidcoms/device-setup-dialog';
+import Link from 'next/link';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import { Button } from '@/components/ui/button';
 
 interface PageParams {
   params: Promise<{ id: string }>;
 }
 
+// Room badges show the room number as text; colour only helps tell rooms apart.
 const ROOM_COLORS = [
-  'bg-cg-error-subtle dark:bg-cg-error-deep/30 border-[#FCA5A5] dark:border-cg-error-dark text-cg-error-dark dark:text-[#FCA5A5]',
-  'bg-cg-amber-subtle dark:bg-foreground/30 border-cg-amber dark:border-cg-amber-dark text-cg-amber-dark dark:text-cg-amber',
-  'bg-cg-amber-subtle dark:bg-foreground/30 border-cg-amber dark:border-cg-amber-dark text-cg-amber-dark dark:text-cg-amber',
-  'bg-cg-amber-subtle dark:bg-foreground/30 border-cg-amber dark:border-cg-amber-dark text-cg-amber-dark dark:text-cg-amber',
-  'bg-lime-100 dark:bg-lime-900/30 border-lime-300 dark:border-lime-700 text-lime-700 dark:text-lime-300',
-  'bg-cg-sage-subtle dark:bg-foreground/30 border-cg-sage-light dark:border-cg-sage-dark text-cg-sage-dark dark:text-cg-sage-light',
-  'bg-teal-100 dark:bg-teal-900/30 border-teal-300 dark:border-teal-700 text-teal-700 dark:text-teal-300',
-  'bg-cg-slate-subtle dark:bg-foreground/30 border-cg-slate-light dark:border-cg-slate-dark text-cg-slate-dark dark:text-cg-slate-light',
-  'bg-cg-slate-subtle dark:bg-foreground/30 border-cg-slate-light dark:border-cg-slate-dark text-cg-slate-dark dark:text-cg-slate-light',
-  'bg-cg-amber-subtle dark:bg-foreground/30 border-cg-amber dark:border-cg-amber-dark text-cg-amber-dark dark:text-cg-amber',
+  'bg-cg-sage-subtle border-cg-sage/30 text-cg-sage-dark',
+  'bg-cg-slate-subtle border-cg-slate/30 text-cg-slate-dark',
+  'bg-cg-amber-subtle border-cg-amber/30 text-cg-amber-dark',
 ];
+
+const RELATIONSHIP_ICONS: Record<string, LucideIcon> = {
+  grandparent: HeartHandshake,
+  aunt: User,
+  uncle: User,
+  cousin: User,
+  family_friend: Smile,
+  godparent: Heart,
+  step_parent: Heart,
+  sibling: User,
+  therapist: Brain,
+  tutor: BookOpen,
+  coach: Trophy,
+};
+
+function relationshipIcon(type: string): LucideIcon {
+  return RELATIONSHIP_ICONS[type] || Users;
+}
 
 const RELATIONSHIP_OPTIONS = [
   { value: 'grandparent', label: 'Grandparent' },
   { value: 'aunt', label: 'Aunt' },
   { value: 'uncle', label: 'Uncle' },
   { value: 'cousin', label: 'Cousin' },
-  { value: 'family_friend', label: 'Family Friend' },
+  { value: 'family_friend', label: 'Family friend' },
   { value: 'godparent', label: 'Godparent' },
-  { value: 'step_parent', label: 'Step Parent' },
+  { value: 'step_parent', label: 'Stepparent' },
   { value: 'sibling', label: 'Sibling' },
   { value: 'therapist', label: 'Therapist' },
   { value: 'tutor', label: 'Tutor' },
@@ -73,9 +102,9 @@ export default function MyCircleManagementPage({ params }: PageParams) {
       <ProtectedRoute>
         <div className="min-h-screen bg-background pb-20 lg:pb-0">
           <Navigation />
-          <div className="flex flex-col items-center justify-center py-32">
-            <div className="w-14 h-14 border-3 border-teal-500/20 border-t-teal-500 rounded-full animate-spin" />
-            <p className="mt-4 text-muted-foreground font-medium">Loading My Circle...</p>
+          <div className="flex flex-col items-center justify-center py-32" role="status">
+            <div className="w-14 h-14 border-3 border-cg-sage/20 border-t-cg-sage rounded-full animate-spin" aria-hidden="true" />
+            <p className="mt-4 text-muted-foreground font-medium">Loading your Circle…</p>
           </div>
         </div>
       </ProtectedRoute>
@@ -143,38 +172,39 @@ function MyCircleContent({ params }: PageParams) {
   const [childSetupAvatar, setChildSetupAvatar] = useState('lion');
   const [isSettingUpChild, setIsSettingUpChild] = useState(false);
 
-  useEffect(() => {
-    loadData();
-  }, [familyFileId]);
-
-  async function loadData() {
-    try {
-      setIsLoading(true);
-      const [roomList, childrenList, contactsList, permissionsList] = await Promise.all([
-        myCircleAPI.getRooms(familyFileId),
-        familyFilesAPI.getChildren(familyFileId),
-        circleAPI.list(familyFileId),
-        myCircleAPI.listPermissions(familyFileId).catch(() => ({ items: [], total: 0 })),
-      ]);
-      setRooms(roomList.items);
-      setChildren(childrenList.items);
-      setContacts(contactsList.items);
-      setPermissions(permissionsList.items);
-      // Pre-select first child if available
-      if (childrenList.items.length > 0 && !selectedChildId) {
-        setSelectedChildId(childrenList.items[0].id);
-      }
-    } catch (err) {
-      console.error('Error loading data:', err);
-      setError('Failed to load data');
-    } finally {
-      setIsLoading(false);
-    }
+  // Loads (or quietly refreshes) the page data. State is only set in promise
+  // callbacks, so this can run from an effect.
+  function loadData() {
+    return Promise.all([
+      myCircleAPI.getRooms(familyFileId),
+      familyFilesAPI.getChildren(familyFileId),
+      circleAPI.list(familyFileId),
+      myCircleAPI.listPermissions(familyFileId).catch(() => ({ items: [], total: 0 })),
+    ])
+      .then(([roomList, childrenList, contactsList, permissionsList]) => {
+        setRooms(roomList.items);
+        setChildren(childrenList.items);
+        setContacts(contactsList.items);
+        setPermissions(permissionsList.items);
+        // Pre-select first child if available
+        if (childrenList.items.length > 0 && !selectedChildId) {
+          setSelectedChildId(childrenList.items[0].id);
+        }
+      })
+      .catch((err: unknown) => {
+        console.error('Error loading data:', err);
+        setError("We couldn't load your Circle. Check your connection and refresh the page.");
+      })
+      .finally(() => setIsLoading(false));
   }
+
+  useEffect(() => {
+    void loadData();
+  }, [familyFileId]);
 
   async function handleSendInvite() {
     if (!inviteEmail || !inviteContactName) {
-      setError('Please fill in all required fields');
+      setError("Enter the contact's name and email address to send an invite.");
       return;
     }
 
@@ -198,7 +228,7 @@ function MyCircleContent({ params }: PageParams) {
       await loadData();
     } catch (err) {
       console.error('Error sending invite:', err);
-      setError(err instanceof Error ? err.message : 'Failed to send invitation');
+      setError(err instanceof Error && err.message ? err.message : "We couldn't send the invite. Check the email address and try again.");
     } finally {
       setIsInviting(false);
     }
@@ -240,7 +270,7 @@ function MyCircleContent({ params }: PageParams) {
       await loadData();
     } catch (err) {
       console.error('Error updating permission:', err);
-      setError(err instanceof Error ? err.message : 'Failed to update permissions');
+      setError(err instanceof Error && err.message ? err.message : "We couldn't save these permissions. Try again in a moment.");
     } finally {
       setIsSavingPermission(false);
     }
@@ -248,17 +278,17 @@ function MyCircleContent({ params }: PageParams) {
 
   async function handleSetupChildUser() {
     if (!selectedChildId) {
-      setError('Please select a child');
+      setError('Choose which child this account is for.');
       return;
     }
 
     if (!childSetupName || !childSetupPin) {
-      setError('Please enter a username and PIN');
+      setError('Enter a name and a PIN for your child.');
       return;
     }
 
     if (childSetupPin.length < 4) {
-      setError('PIN must be at least 4 digits');
+      setError('Use a PIN of at least 4 digits.');
       return;
     }
 
@@ -278,10 +308,10 @@ function MyCircleContent({ params }: PageParams) {
       setChildSetupPin('');
       setChildSetupAvatar('lion');
 
-      alert('Child account created! They can now log in with their name and PIN.');
+      alert('Child account created. Your child can now sign in with their name and PIN.');
     } catch (err) {
       console.error('Error setting up child:', err);
-      setError(err instanceof Error ? err.message : 'Failed to create child account');
+      setError(err instanceof Error && err.message ? err.message : "We couldn't create the child account. Try again in a moment.");
     } finally {
       setIsSettingUpChild(false);
     }
@@ -330,9 +360,9 @@ function MyCircleContent({ params }: PageParams) {
       await loadData();
       setShowEditContactModal(false);
       setEditingContact(null);
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Failed to update contact:', err);
-      setError(err.message || 'Failed to update contact');
+      setError(err instanceof Error && err.message ? err.message : "We couldn't save this contact. Try again in a moment.");
     } finally {
       setIsSavingContact(false);
     }
@@ -378,7 +408,7 @@ function MyCircleContent({ params }: PageParams) {
   function copyInviteLink(token: string) {
     const link = `${window.location.origin}/my-circle/accept-invite?token=${token}`;
     navigator.clipboard.writeText(link);
-    alert('Invite link copied to clipboard!');
+    alert('Invite link copied.');
   }
 
   const childLoginUrl = `${typeof window !== 'undefined' ? window.location.origin : ''}/my-circle/child?family=${familyFileId}`;
@@ -388,9 +418,9 @@ function MyCircleContent({ params }: PageParams) {
       <ProtectedRoute>
         <div className="min-h-screen bg-background pb-20 lg:pb-0">
           <Navigation />
-          <div className="flex flex-col items-center justify-center py-32">
-            <div className="w-14 h-14 border-3 border-teal-500/20 border-t-teal-500 rounded-full animate-spin" />
-            <p className="mt-4 text-muted-foreground font-medium">Loading My Circle...</p>
+          <div className="flex flex-col items-center justify-center py-32" role="status">
+            <div className="w-14 h-14 border-3 border-cg-sage/20 border-t-cg-sage rounded-full animate-spin" aria-hidden="true" />
+            <p className="mt-4 text-muted-foreground font-medium">Loading your Circle…</p>
           </div>
         </div>
       </ProtectedRoute>
@@ -405,35 +435,35 @@ function MyCircleContent({ params }: PageParams) {
           <div className="space-y-8">
             {/* Page Header */}
             <div className="flex items-start gap-4">
-              <button aria-label="Back"
+              <button
+                type="button"
+                aria-label="Go back"
                 onClick={() => router.back()}
-                className="w-10 h-10 rounded-lg hover:bg-muted flex items-center justify-center transition-colors mt-1"
+                className="w-11 h-11 rounded-lg hover:bg-muted flex items-center justify-center transition-colors mt-1 flex-shrink-0"
               >
-                <ArrowLeft className="h-5 w-5 text-muted-foreground" />
+                <ArrowLeft className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
               </button>
               <div>
                 <h1 className="text-3xl font-bold text-foreground flex items-center gap-3" style={{ fontFamily: 'var(--font-serif)' }}>
-                  <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-teal-500/10 to-teal-600/5 flex items-center justify-center shadow-md">
-                    <Users className="h-6 w-6 text-teal-600" />
-                  </div>
-                  My Circle
+                  <Users className="h-6 w-6 text-cg-sage" aria-hidden="true" />
+                  Circle
                 </h1>
                 <p className="text-muted-foreground font-medium mt-1">Manage trusted contacts who can communicate with your children</p>
               </div>
             </div>
 
             {error && (
-              <div role="alert" className="bg-cg-error-subtle border-2 border-cg-error-subtle rounded-2xl p-4">
+              <div role="alert" className="bg-cg-error-subtle border border-cg-error-subtle rounded-2xl p-4">
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-lg bg-cg-error-subtle flex items-center justify-center flex-shrink-0">
-                    <X className="h-5 w-5 text-cg-error" />
-                  </div>
+                  <X className="h-5 w-5 text-cg-error flex-shrink-0" aria-hidden="true" />
                   <p className="text-cg-error-dark font-medium flex-1">{error}</p>
-                  <button aria-label="Dismiss"
+                  <button
+                    type="button"
+                    aria-label="Dismiss message"
                     onClick={() => setError(null)}
-                    className="text-cg-error hover:text-cg-error-dark"
+                    className="w-11 h-11 flex items-center justify-center text-cg-error hover:text-cg-error-dark"
                   >
-                    <X className="h-4 w-4" />
+                    <X className="h-4 w-4" aria-hidden="true" />
                   </button>
                 </div>
               </div>
@@ -452,63 +482,58 @@ function MyCircleContent({ params }: PageParams) {
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               {contactLimitGate.canAddMore ? (
                 <button
+                  type="button"
                   onClick={() => setShowInviteModal(true)}
-                  className="bg-card border-2 border-border rounded-2xl shadow-lg hover:shadow-xl hover:border-teal-300 transition-all p-6 flex items-center gap-4 group"
+                  className="bg-card border border-border rounded-2xl hover:border-cg-sage/40 transition-colors p-6 flex items-center gap-4"
                 >
-                  <div className="p-3 bg-gradient-to-br from-teal-500/10 to-teal-600/5 rounded-xl group-hover:from-teal-500/20 group-hover:to-teal-600/10 transition-all">
-                    <UserPlus className="h-6 w-6 text-teal-600" />
-                  </div>
+                  <UserPlus className="h-6 w-6 text-cg-sage flex-shrink-0" aria-hidden="true" />
                   <div className="text-left">
-                    <h3 className="font-bold text-foreground">Invite Contact</h3>
+                    <h3 className="font-bold text-foreground">Invite a contact</h3>
                     <p className="text-sm text-muted-foreground">
                       {contactLimitGate.limit > 0
                         ? `${contacts.length}/${contactLimitGate.limit} contacts`
-                        : 'Add someone to your circle'}
+                        : 'Add someone to your Circle'}
                     </p>
                   </div>
                 </button>
               ) : (
-                <button
-                  onClick={() => router.push('/settings/billing')}
-                  className="bg-muted border-2 border-border rounded-2xl shadow-lg hover:shadow-xl transition-all p-6 flex items-center gap-4 group opacity-75"
+                <Link
+                  href="/settings/billing"
+                  className="bg-muted border border-border rounded-2xl hover:border-cg-sage/40 transition-colors p-6 flex items-center gap-4"
                 >
-                  <div className="p-3 bg-gradient-to-br from-slate-200/50 to-slate-300/30 rounded-xl">
-                    <Lock className="h-6 w-6 text-muted-foreground" />
-                  </div>
+                  <Lock className="h-6 w-6 text-muted-foreground flex-shrink-0" aria-hidden="true" />
                   <div className="text-left flex-1">
                     <div className="flex items-center gap-2">
-                      <h3 className="font-bold text-muted-foreground">Invite Contact</h3>
+                      <h3 className="font-bold text-foreground">Invite a contact</h3>
                       <TierBadge tier={contactLimitGate.limit === 0 ? 'plus' : 'complete'} size="sm" />
                     </div>
                     <p className="text-sm text-muted-foreground">
                       {contactLimitGate.limit === 0
-                        ? 'Upgrade to add contacts'
-                        : `Limit reached (${contacts.length}/${contactLimitGate.limit})`}
+                        ? 'Upgrade your plan to add contacts'
+                        : `Limit reached (${contacts.length}/${contactLimitGate.limit}). Upgrade to add more.`}
                     </p>
                   </div>
-                </button>
+                </Link>
               )}
 
               <button
+                type="button"
                 onClick={() => setShowChildSetupModal(true)}
-                className="bg-card border-2 border-border rounded-2xl shadow-lg hover:shadow-xl hover:border-cg-sage/40 transition-all p-6 flex items-center gap-4 group"
+                className="bg-card border border-border rounded-2xl hover:border-cg-sage/40 transition-colors p-6 flex items-center gap-4"
               >
-                <div className="p-3 bg-gradient-to-br from-cg-sage/10 to-cg-slate/5 rounded-xl group-hover:from-cg-sage/20 group-hover:to-cg-slate/10 transition-all">
-                  <Users className="h-6 w-6 text-cg-sage" />
-                </div>
+                <Users className="h-6 w-6 text-cg-sage flex-shrink-0" aria-hidden="true" />
                 <div className="text-left">
-                  <h3 className="font-bold text-foreground">Setup Child</h3>
-                  <p className="text-sm text-muted-foreground">Create child login account</p>
+                  <h3 className="font-bold text-foreground">Set up a child account</h3>
+                  <p className="text-sm text-muted-foreground">A name and PIN for KidSpace</p>
                 </div>
               </button>
 
               <button
+                type="button"
                 onClick={() => setShowDeviceSetup(true)}
-                className="bg-card border-2 border-border rounded-2xl shadow-lg hover:shadow-xl hover:border-border transition-all p-6 flex items-center gap-4 group"
+                className="bg-card border border-border rounded-2xl hover:border-cg-sage/40 transition-colors p-6 flex items-center gap-4"
               >
-                <div className="p-3 bg-gradient-to-br from-slate-500/10 to-slate-600/5 rounded-xl group-hover:from-slate-500/20 group-hover:to-slate-600/10 transition-all">
-                  <QrCode className="h-6 w-6 text-muted-foreground" />
-                </div>
+                <QrCode className="h-6 w-6 text-muted-foreground flex-shrink-0" aria-hidden="true" />
                 <div className="text-left">
                   <h3 className="font-bold text-foreground">Set up a child&apos;s device</h3>
                   <p className="text-sm text-muted-foreground">One-time code for their tablet</p>
@@ -525,26 +550,30 @@ function MyCircleContent({ params }: PageParams) {
             {/* Tab Switcher */}
             <div className="flex gap-1 bg-muted/50 rounded-xl p-1">
               <button
+                type="button"
                 onClick={() => setActiveTab('contacts')}
-                className={`flex-1 flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg text-sm font-semibold transition-all ${
+                aria-pressed={activeTab === 'contacts'}
+                className={`flex-1 min-h-11 flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg text-sm font-semibold transition-colors ${
                   activeTab === 'contacts'
                     ? 'bg-card text-foreground shadow-sm'
                     : 'text-muted-foreground hover:text-foreground'
                 }`}
               >
-                <Users className="h-4 w-4" />
+                <Users className="h-4 w-4" aria-hidden="true" />
                 Contacts
                 <span className="text-xs bg-muted px-1.5 py-0.5 rounded-full">{contacts.length}</span>
               </button>
               <button
+                type="button"
                 onClick={() => setActiveTab('messages')}
-                className={`flex-1 flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg text-sm font-semibold transition-all ${
+                aria-pressed={activeTab === 'messages'}
+                className={`flex-1 min-h-11 flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg text-sm font-semibold transition-colors ${
                   activeTab === 'messages'
                     ? 'bg-card text-foreground shadow-sm'
                     : 'text-muted-foreground hover:text-foreground'
                 }`}
               >
-                <MessageCircle className="h-4 w-4" />
+                <MessageCircle className="h-4 w-4" aria-hidden="true" />
                 Messages
               </button>
             </div>
@@ -553,7 +582,7 @@ function MyCircleContent({ params }: PageParams) {
             {activeTab === 'messages' && (
               <MessagesSection
                 familyFileId={familyFileId}
-                children={children}
+                childList={children}
                 contacts={contacts}
               />
             )}
@@ -562,52 +591,37 @@ function MyCircleContent({ params }: PageParams) {
             {activeTab === 'contacts' && (
             <div className="space-y-4">
               <div className="flex items-center justify-between">
-                <h2 className="text-2xl font-bold text-foreground" style={{ fontFamily: 'var(--font-serif)' }}>Circle Contacts</h2>
+                <h2 className="text-2xl font-bold text-foreground" style={{ fontFamily: 'var(--font-serif)' }}>Circle contacts</h2>
                 <span className="text-sm text-muted-foreground font-medium">{contacts.length} contact{contacts.length !== 1 ? 's' : ''}</span>
               </div>
 
               {contacts.length === 0 ? (
-                <div className="bg-card border-2 border-border rounded-2xl shadow-lg p-12 text-center">
-                  <div className="w-20 h-20 rounded-full bg-teal-50 flex items-center justify-center mx-auto mb-6">
-                    <Users className="h-10 w-10 text-teal-500" />
-                  </div>
-                  <h3 className="text-xl font-bold text-foreground mb-2" style={{ fontFamily: 'var(--font-serif)' }}>No contacts yet</h3>
-                  <p className="text-muted-foreground mb-6">Invite trusted people to your circle</p>
+                <div className="bg-card border border-border rounded-2xl p-12 text-center">
+                  <Users className="h-10 w-10 text-cg-sage mx-auto mb-6" aria-hidden="true" />
+                  <h3 className="text-xl font-bold text-foreground mb-2" style={{ fontFamily: 'var(--font-serif)' }}>No Circle contacts yet</h3>
+                  <p className="text-muted-foreground mb-6">
+                    Grandparents and other trusted adults you invite show up here once they accept.
+                  </p>
                   {contactLimitGate.canAddMore ? (
-                    <button
-                      onClick={() => setShowInviteModal(true)}
-                      className="cg-btn-primary flex items-center gap-2 mx-auto shadow-lg hover:shadow-xl"
-                    >
-                      <UserPlus className="h-4 w-4" />
-                      Invite Contact
-                    </button>
+                    <Button onClick={() => setShowInviteModal(true)} className="mx-auto">
+                      <UserPlus className="h-4 w-4" aria-hidden="true" />
+                      Invite a contact
+                    </Button>
                   ) : (
-                    <button
-                      onClick={() => router.push('/settings/billing')}
-                      className="flex items-center gap-2 mx-auto px-4 py-2 rounded-xl bg-muted text-muted-foreground hover:bg-muted transition-colors"
+                    <Link
+                      href="/settings/billing"
+                      className="inline-flex min-h-11 items-center gap-2 mx-auto px-4 py-2 rounded-xl bg-muted text-foreground hover:bg-muted/80 transition-colors"
                     >
-                      <Lock className="h-4 w-4" />
-                      Invite Contact
+                      <Lock className="h-4 w-4" aria-hidden="true" />
+                      Upgrade to invite contacts
                       <TierBadge tier="plus" size="sm" />
-                    </button>
+                    </Link>
                   )}
                 </div>
               ) : (
                 <div className="space-y-3">
                   {contacts.map((contact) => {
-                    const relationshipEmoji: Record<string, string> = {
-                      grandparent: '👴',
-                      aunt: '👩',
-                      uncle: '👨',
-                      cousin: '🧒',
-                      family_friend: '🤗',
-                      godparent: '💝',
-                      step_parent: '💕',
-                      sibling: '👦',
-                      therapist: '🧠',
-                      tutor: '📚',
-                      coach: '⚽',
-                    };
+                    const RelationshipIcon = relationshipIcon(contact.relationship_type);
 
                     // Get room info directly from contact's room_number
                     const contactRoom = contact.room_number
@@ -617,16 +631,16 @@ function MyCircleContent({ params }: PageParams) {
                     return (
                       <div
                         key={contact.id}
-                        className="bg-card border-2 border-border rounded-2xl shadow-lg hover:shadow-xl hover:border-teal-300 transition-all p-6"
+                        className="bg-card border border-border rounded-2xl p-4 sm:p-6"
                       >
-                        <div className="flex items-center gap-4">
+                        <div className="flex flex-wrap items-center gap-4">
                           {/* Avatar with Room Badge */}
                           <div className="relative">
-                            <div className="w-12 h-12 rounded-xl bg-cg-sage-subtle flex items-center justify-center text-2xl">
-                              {relationshipEmoji[contact.relationship_type] || '💜'}
+                            <div className="w-12 h-12 rounded-xl bg-cg-sage-subtle flex items-center justify-center" aria-hidden="true">
+                              <RelationshipIcon className="h-6 w-6 text-cg-sage-dark" />
                             </div>
                             {contactRoom && (
-                              <div className={`absolute -bottom-1 -right-1 w-5 h-5 rounded-full flex items-center justify-center text-xs font-bold ${
+                              <div aria-hidden="true" className={`absolute -bottom-1 -right-1 w-5 h-5 rounded-full border flex items-center justify-center text-xs font-bold ${
                                 ROOM_COLORS[(contactRoom.room_number - 1) % ROOM_COLORS.length]
                               }`}>
                                 {contactRoom.room_number}
@@ -642,7 +656,7 @@ function MyCircleContent({ params }: PageParams) {
                                 {contact.relationship_type.replace('_', ' ')}
                               </p>
                               {contactRoom && (
-                                <span className={`text-xs px-1.5 py-0.5 rounded ${
+                                <span className={`text-sm px-1.5 py-0.5 rounded border ${
                                   ROOM_COLORS[(contactRoom.room_number - 1) % ROOM_COLORS.length]
                                 }`}>
                                   Room {contactRoom.room_number}
@@ -654,9 +668,9 @@ function MyCircleContent({ params }: PageParams) {
                           {/* Status & Actions */}
                           <div className="flex items-center gap-2">
                             {/* Approval Status */}
-                            <div className={`px-2.5 py-1 rounded-full text-xs font-medium ${
+                            <div className={`px-2.5 py-1 rounded-full text-sm font-medium ${
                               contact.can_communicate
-                                ? 'bg-cg-success-subtle text-cg-success'
+                                ? 'bg-cg-sage-subtle text-cg-sage-dark'
                                 : contact.is_partially_approved
                                   ? 'bg-cg-amber-subtle text-cg-amber-dark'
                                   : 'bg-muted text-muted-foreground'
@@ -665,24 +679,26 @@ function MyCircleContent({ params }: PageParams) {
                                 ? 'Approved'
                                 : contact.is_partially_approved
                                   ? 'Pending'
-                                  : 'Not Approved'}
+                                  : 'Not approved'}
                             </div>
 
                             {/* Voice Call Button */}
                             <button
+                              type="button"
                               onClick={() => {
                                 // Navigate to KidSpace to initiate a call
                                 router.push(`/family-files/${familyFileId}/kidcoms`);
                               }}
                               disabled={!contact.can_communicate}
-                              className={`p-2 rounded-lg transition-colors ${
+                              aria-label={`Call ${contact.contact_name} from KidSpace`}
+                              className={`w-11 h-11 flex items-center justify-center rounded-lg transition-colors ${
                                 contact.can_communicate
                                   ? 'bg-cg-slate-subtle text-cg-slate hover:bg-cg-slate-subtle'
                                   : 'bg-muted text-muted-foreground cursor-not-allowed'
                               }`}
-                              title="Voice Call"
+                              title="Call from KidSpace"
                             >
-                              <Phone className="h-4 w-4" />
+                              <Phone className="h-4 w-4" aria-hidden="true" />
                             </button>
 
                             {/* Copy Invite Link Button */}
@@ -693,25 +709,31 @@ function MyCircleContent({ params }: PageParams) {
                                   ? `${window.location.origin}/my-circle/contact?email=${encodeURIComponent(contact.contact_email)}`
                                   : `${window.location.origin}/my-circle/contact`;
                                 navigator.clipboard.writeText(loginUrl);
-                                alert('Login link copied to clipboard!');
+                                alert('Sign-in link copied.');
                               }}
-                              className="p-2 text-cg-sage bg-cg-sage/10 hover:bg-cg-sage/20 rounded-lg transition-colors"
-                              title="Copy login link"
+                              type="button"
+                              aria-label={`Copy sign-in link for ${contact.contact_name}`}
+                              className="w-11 h-11 flex items-center justify-center text-cg-sage bg-cg-sage/10 hover:bg-cg-sage/20 rounded-lg transition-colors"
+                              title="Copy sign-in link"
                             >
-                              <Link2 className="h-4 w-4" />
+                              <Link2 className="h-4 w-4" aria-hidden="true" />
                             </button>
 
                             {/* Edit Contact Details */}
-                            <button aria-label="Edit"
+                            <button
+                              type="button"
+                              aria-label={`Edit ${contact.contact_name}'s name and photo`}
                               onClick={() => openEditContactModal(contact)}
-                              className="p-2 text-cg-amber bg-cg-amber/10 hover:bg-cg-amber/20 rounded-lg transition-colors"
+                              className="w-11 h-11 flex items-center justify-center text-cg-amber bg-cg-amber/10 hover:bg-cg-amber/20 rounded-lg transition-colors"
                               title="Edit contact name & photo"
                             >
-                              <Edit2 className="h-4 w-4" />
+                              <Edit2 className="h-4 w-4" aria-hidden="true" />
                             </button>
 
                             {/* Edit Permissions */}
                             <button
+                              type="button"
+                              aria-label={`Edit call permissions for ${contact.contact_name}`}
                               onClick={() => {
                                 // Find real permission for this contact
                                 const realPermission = permissions.find(
@@ -742,35 +764,37 @@ function MyCircleContent({ params }: PageParams) {
                                   openPermissionModal(defaultPermission);
                                 }
                               }}
-                              className="p-2 text-muted-foreground hover:text-foreground hover:bg-muted rounded-lg transition-colors"
+                              className="w-11 h-11 flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted rounded-lg transition-colors"
                               title="Edit call permissions"
                             >
-                              <Settings className="h-4 w-4" />
+                              <Settings className="h-4 w-4" aria-hidden="true" />
                             </button>
                           </div>
                         </div>
 
                         {/* Parent Approval Details */}
-                        <div className="mt-3 pt-3 border-t border-border flex items-center gap-4 text-xs text-muted-foreground">
+                        <div className="mt-3 pt-3 border-t border-border flex flex-wrap items-center gap-4 text-sm text-muted-foreground">
                           <span className="flex items-center gap-1">
                             {contact.approved_by_parent_a_at ? (
-                              <Check className="h-3 w-3 text-cg-success" />
+                              <Check className="h-3.5 w-3.5 text-cg-sage-dark" aria-hidden="true" />
                             ) : (
-                              <X className="h-3 w-3 text-muted-foreground" />
+                              <X className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
                             )}
                             Parent A
+                            <span className="sr-only">{contact.approved_by_parent_a_at ? 'approved' : 'has not approved yet'}</span>
                           </span>
                           <span className="flex items-center gap-1">
                             {contact.approved_by_parent_b_at ? (
-                              <Check className="h-3 w-3 text-cg-success" />
+                              <Check className="h-3.5 w-3.5 text-cg-sage-dark" aria-hidden="true" />
                             ) : (
-                              <X className="h-3 w-3 text-muted-foreground" />
+                              <X className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
                             )}
                             Parent B
+                            <span className="sr-only">{contact.approved_by_parent_b_at ? 'approved' : 'has not approved yet'}</span>
                           </span>
                           {contact.contact_email && (
-                            <span className="flex items-center gap-1 ml-auto">
-                              <Mail className="h-3 w-3" />
+                            <span className="flex items-center gap-1 sm:ml-auto min-w-0">
+                              <Mail className="h-3.5 w-3.5 flex-shrink-0" aria-hidden="true" />
                               {contact.contact_email}
                             </span>
                           )}
@@ -785,41 +809,61 @@ function MyCircleContent({ params }: PageParams) {
           </div>
         </PageContainer>
 
-        {/* Invite Modal */}
-        {showInviteModal && (
-          <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
-            <div className="bg-card rounded-2xl p-6 max-w-md w-full max-h-[90vh] overflow-y-auto shadow-xl">
-              {inviteSuccess ? (
-                <>
-                  <div className="text-center mb-6">
-                    <div className="w-16 h-16 bg-cg-success-subtle rounded-full flex items-center justify-center mx-auto mb-4">
-                      <Check className="h-8 w-8 text-cg-success" />
-                    </div>
-                    <h2 className="text-xl font-bold text-foreground">Invitation Sent!</h2>
-                    <p className="text-muted-foreground mt-1">
-                      An invitation has been sent to {inviteSuccess.email}
-                    </p>
-                  </div>
+        {/* Invite Dialog */}
+        <Dialog
+          open={showInviteModal}
+          onOpenChange={(open) => {
+            if (open) {
+              setShowInviteModal(true);
+              return;
+            }
+            setShowInviteModal(false);
+            if (inviteSuccess) {
+              setInviteSuccess(null);
+              setInviteEmail('');
+              setInviteContactName('');
+              setInviteRelationship('');
+            }
+          }}
+        >
+          <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto">
+            {inviteSuccess ? (
+              <>
+                <DialogHeader className="items-center text-center">
+                  <Check className="h-8 w-8 text-cg-sage-dark mb-2" aria-hidden="true" />
+                  <DialogTitle>Invite sent</DialogTitle>
+                  <DialogDescription>
+                    We sent an invite to {inviteSuccess.email}.
+                  </DialogDescription>
+                </DialogHeader>
 
-                  <div className="bg-muted/30 rounded-xl p-4 mb-4">
-                    <p className="text-sm text-muted-foreground mb-2">Or share this link directly:</p>
-                    <div className="flex gap-2">
-                      <input
-                        type="text"
-                        value={`${window.location.origin}/my-circle/accept-invite?token=${inviteSuccess.token}`}
-                        readOnly
-                        className="flex-1 px-3 py-2 bg-background border border-border rounded-lg text-sm"
-                      />
-                      <button aria-label="Copy"
-                        onClick={() => copyInviteLink(inviteSuccess.token)}
-                        className="px-3 py-2 bg-cg-sage text-white rounded-lg hover:bg-cg-sage/90"
-                      >
-                        <Copy className="h-4 w-4" />
-                      </button>
-                    </div>
+                <div className="bg-muted/30 rounded-xl p-4">
+                  <label htmlFor="circle-invite-link" className="block text-sm text-muted-foreground mb-2">
+                    Or share this link directly
+                  </label>
+                  <div className="flex gap-2">
+                    <input
+                      id="circle-invite-link"
+                      type="text"
+                      value={`${window.location.origin}/my-circle/accept-invite?token=${inviteSuccess.token}`}
+                      readOnly
+                      className="flex-1 min-w-0 min-h-11 px-3 py-2 bg-background border border-border rounded-lg text-sm"
+                    />
+                    <button
+                      type="button"
+                      aria-label="Copy invite link"
+                      onClick={() => copyInviteLink(inviteSuccess.token)}
+                      className="w-11 h-11 flex items-center justify-center bg-cg-sage text-white rounded-lg hover:bg-cg-sage-dark"
+                    >
+                      <Copy className="h-4 w-4" aria-hidden="true" />
+                    </button>
                   </div>
+                </div>
 
-                  <button
+                <DialogFooter>
+                  <Button
+                    variant="outline"
+                    className="w-full"
                     onClick={() => {
                       setShowInviteModal(false);
                       setInviteSuccess(null);
@@ -827,446 +871,459 @@ function MyCircleContent({ params }: PageParams) {
                       setInviteContactName('');
                       setInviteRelationship('');
                     }}
-                    className="w-full py-3 bg-muted text-foreground rounded-xl font-semibold hover:bg-muted/80 transition-colors"
                   >
                     Done
-                  </button>
-                </>
-              ) : (
-                <>
-                  <div className="flex items-center justify-between mb-6">
-                    <h2 className="text-xl font-bold text-foreground">Invite to Circle</h2>
-                    <button aria-label="Close"
-                      onClick={() => setShowInviteModal(false)}
-                      className="p-1 text-muted-foreground hover:text-foreground"
-                    >
-                      <X className="h-5 w-5" />
-                    </button>
+                  </Button>
+                </DialogFooter>
+              </>
+            ) : (
+              <>
+                <DialogHeader>
+                  <DialogTitle>Invite someone to your Circle</DialogTitle>
+                  <DialogDescription>
+                    They get an email with a link to accept. Both parents may need to approve them before they can call.
+                  </DialogDescription>
+                </DialogHeader>
+
+                {error && (
+                  <p role="alert" className="text-sm text-cg-error-dark bg-cg-error-subtle rounded-lg px-3 py-2">{error}</p>
+                )}
+
+                <div className="space-y-4">
+                  <div>
+                    <label htmlFor="circle-invite-name" className="block text-sm font-medium text-foreground mb-1">
+                      Contact name *
+                    </label>
+                    <input
+                      id="circle-invite-name"
+                      type="text"
+                      value={inviteContactName}
+                      onChange={(e) => setInviteContactName(e.target.value)}
+                      placeholder="e.g., Grandma Susan"
+                      className="w-full min-h-11 px-4 py-2 border border-border rounded-xl focus:ring-2 focus:ring-cg-sage focus:border-cg-sage bg-background text-foreground"
+                    />
                   </div>
 
-                  <div className="space-y-4">
-                    <div>
-                      <label className="block text-sm font-medium text-foreground mb-1">
-                        Contact Name *
-                      </label>
-                      <input aria-label="Contact Name"
-                        type="text"
-                        value={inviteContactName}
-                        onChange={(e) => setInviteContactName(e.target.value)}
-                        placeholder="e.g., Grandma Susan"
-                        className="w-full px-4 py-2 border border-border rounded-xl focus:ring-2 focus:ring-cg-sage focus:border-cg-sage bg-background text-foreground"
-                      />
-                    </div>
-
-                    <div>
-                      <label className="block text-sm font-medium text-foreground mb-1">
-                        Email Address *
-                      </label>
-                      <input autoComplete="email" aria-label="Email Address"
-                        type="email"
-                        value={inviteEmail}
-                        onChange={(e) => setInviteEmail(e.target.value)}
-                        placeholder="email@example.com"
-                        className="w-full px-4 py-2 border border-border rounded-xl focus:ring-2 focus:ring-cg-sage focus:border-cg-sage bg-background text-foreground"
-                      />
-                    </div>
-
-                    <div>
-                      <label className="block text-sm font-medium text-foreground mb-1">
-                        Relationship
-                      </label>
-                      <select aria-label="Relationship"
-                        value={inviteRelationship}
-                        onChange={(e) => setInviteRelationship(e.target.value)}
-                        className="w-full px-4 py-2 border border-border rounded-xl focus:ring-2 focus:ring-cg-sage focus:border-cg-sage bg-background text-foreground"
-                      >
-                        <option value="">Select relationship...</option>
-                        {RELATIONSHIP_OPTIONS.map((opt) => (
-                          <option key={opt.value} value={opt.value}>{opt.label}</option>
-                        ))}
-                      </select>
-                    </div>
-
-                    <div>
-                      <label className="block text-sm font-medium text-foreground mb-1">
-                        Room Number
-                      </label>
-                      <select aria-label="Room Number"
-                        value={inviteRoomNumber}
-                        onChange={(e) => setInviteRoomNumber(parseInt(e.target.value))}
-                        className="w-full px-4 py-2 border border-border rounded-xl focus:ring-2 focus:ring-cg-sage focus:border-cg-sage bg-background text-foreground"
-                      >
-                        {[3, 4, 5, 6, 7, 8, 9, 10].map((num) => {
-                          const room = rooms.find((r) => r.room_number === num);
-                          return (
-                            <option key={num} value={num} disabled={room?.is_assigned}>
-                              Room {num} {room?.is_assigned ? `(${room.room_name || 'Occupied'})` : '(Available)'}
-                            </option>
-                          );
-                        })}
-                      </select>
-                    </div>
+                  <div>
+                    <label htmlFor="circle-invite-email" className="block text-sm font-medium text-foreground mb-1">
+                      Email address *
+                    </label>
+                    <input
+                      id="circle-invite-email"
+                      autoComplete="email"
+                      type="email"
+                      value={inviteEmail}
+                      onChange={(e) => setInviteEmail(e.target.value)}
+                      placeholder="email@example.com"
+                      className="w-full min-h-11 px-4 py-2 border border-border rounded-xl focus:ring-2 focus:ring-cg-sage focus:border-cg-sage bg-background text-foreground"
+                    />
                   </div>
 
-                  <div className="flex gap-3 mt-6">
-                    <button
-                      onClick={() => setShowInviteModal(false)}
-                      className="flex-1 py-3 bg-muted text-foreground rounded-xl font-semibold hover:bg-muted/80 transition-colors"
+                  <div>
+                    <label htmlFor="circle-invite-relationship" className="block text-sm font-medium text-foreground mb-1">
+                      Relationship
+                    </label>
+                    <select
+                      id="circle-invite-relationship"
+                      value={inviteRelationship}
+                      onChange={(e) => setInviteRelationship(e.target.value)}
+                      className="w-full min-h-11 px-4 py-2 border border-border rounded-xl focus:ring-2 focus:ring-cg-sage focus:border-cg-sage bg-background text-foreground"
                     >
-                      Cancel
-                    </button>
-                    <button
-                      onClick={handleSendInvite}
-                      disabled={isInviting}
-                      className="flex-1 py-3 bg-cg-sage text-white rounded-xl font-semibold hover:bg-cg-sage/90 disabled:opacity-50 flex items-center justify-center gap-2 transition-colors"
-                    >
-                      {isInviting ? (
-                        <>
-                          <Loader2 className="h-5 w-5 animate-spin" />
-                          Sending...
-                        </>
-                      ) : (
-                        <>
-                          <Mail className="h-5 w-5" />
-                          Send Invite
-                        </>
-                      )}
-                    </button>
+                      <option value="">Choose a relationship…</option>
+                      {RELATIONSHIP_OPTIONS.map((opt) => (
+                        <option key={opt.value} value={opt.value}>{opt.label}</option>
+                      ))}
+                    </select>
                   </div>
-                </>
-              )}
-            </div>
-          </div>
-        )}
 
-        {/* Edit Contact Modal */}
-        {showEditContactModal && editingContact && (
-          <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
-            <div className="bg-card border-2 border-border rounded-2xl shadow-2xl w-full max-w-md p-6">
-              <div className="flex items-center justify-between mb-6">
-                <h3 className="text-lg font-bold text-foreground" style={{ fontFamily: 'var(--font-serif)' }}>Edit Contact</h3>
-                <button aria-label="Close" onClick={() => setShowEditContactModal(false)} className="p-1 hover:bg-muted rounded-lg"><X className="h-5 w-5 text-muted-foreground" /></button>
-              </div>
+                  <div>
+                    <label htmlFor="circle-invite-room" className="block text-sm font-medium text-foreground mb-1">
+                      Room number
+                    </label>
+                    <select
+                      id="circle-invite-room"
+                      value={inviteRoomNumber}
+                      onChange={(e) => setInviteRoomNumber(parseInt(e.target.value))}
+                      className="w-full min-h-11 px-4 py-2 border border-border rounded-xl focus:ring-2 focus:ring-cg-sage focus:border-cg-sage bg-background text-foreground"
+                    >
+                      {[3, 4, 5, 6, 7, 8, 9, 10].map((num) => {
+                        const room = rooms.find((r) => r.room_number === num);
+                        return (
+                          <option key={num} value={num} disabled={room?.is_assigned}>
+                            Room {num} {room?.is_assigned ? `(${room.room_name || 'Taken'})` : '(Available)'}
+                          </option>
+                        );
+                      })}
+                    </select>
+                  </div>
+                </div>
 
-              {/* Photo Upload */}
-              <div className="flex flex-col items-center mb-6">
-                <label className="cursor-pointer group">
-                  <div className="w-20 h-20 rounded-full bg-gradient-to-br from-cg-sage/20 to-cg-slate/20 flex items-center justify-center overflow-hidden border-2 border-border group-hover:border-cg-sage transition-colors">
-                    {editPhotoPreview ? (
-                      <img src={editPhotoPreview} alt="Contact" className="w-full h-full object-cover" />
+                <DialogFooter className="gap-3">
+                  <Button variant="outline" className="flex-1" onClick={() => setShowInviteModal(false)}>
+                    Cancel
+                  </Button>
+                  <Button className="flex-1" onClick={handleSendInvite} disabled={isInviting}>
+                    {isInviting ? (
+                      <>
+                        <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
+                        Sending invite…
+                      </>
                     ) : (
-                      <span className="text-2xl font-bold text-cg-sage">{editContactName.charAt(0).toUpperCase()}</span>
+                      <>
+                        <Mail className="h-5 w-5" aria-hidden="true" />
+                        Send invite
+                      </>
                     )}
-                  </div>
-                  <input
-                    type="file"
-                    accept="image/*"
-                    className="hidden"
-                    onChange={(e) => {
-                      const file = e.target.files?.[0];
-                      if (file) {
-                        setEditPhotoFile(file);
-                        setEditPhotoPreview(URL.createObjectURL(file));
-                      }
-                    }}
-                  />
-                </label>
-                <p className="text-xs text-muted-foreground mt-2">Click to change photo</p>
-              </div>
+                  </Button>
+                </DialogFooter>
+              </>
+            )}
+          </DialogContent>
+        </Dialog>
 
-              {/* Contact Name */}
-              <div className="space-y-1.5 mb-4">
-                <label className="text-sm font-medium text-foreground">Contact Name</label>
-                <input aria-label="Contact Name"
-                  type="text"
-                  value={editContactName}
-                  onChange={(e) => setEditContactName(e.target.value)}
-                  className="w-full px-4 py-2.5 border border-border rounded-xl bg-background text-foreground focus:ring-2 focus:ring-cg-sage focus:border-cg-sage transition-all"
-                  placeholder="Enter name..."
+        {/* Edit Contact Dialog */}
+        <Dialog
+          open={showEditContactModal && !!editingContact}
+          onOpenChange={(open) => {
+            if (!open) setShowEditContactModal(false);
+          }}
+        >
+          <DialogContent className="max-w-md">
+            <DialogHeader>
+              <DialogTitle>Edit contact</DialogTitle>
+              <DialogDescription>Change the name and photo your children see for this contact.</DialogDescription>
+            </DialogHeader>
+
+            {error && (
+              <p role="alert" className="text-sm text-cg-error-dark bg-cg-error-subtle rounded-lg px-3 py-2">{error}</p>
+            )}
+
+            {/* Photo Upload */}
+            <div className="flex flex-col items-center">
+              <label className="cursor-pointer group flex flex-col items-center gap-2 rounded-lg p-1 focus-within:ring-2 focus-within:ring-cg-sage">
+                <span className="w-20 h-20 rounded-full bg-cg-sage-subtle flex items-center justify-center overflow-hidden border-2 border-border group-hover:border-cg-sage transition-colors">
+                  {editPhotoPreview ? (
+                    <img src={editPhotoPreview} alt="" className="w-full h-full object-cover" />
+                  ) : (
+                    <span className="text-2xl font-bold text-cg-sage" aria-hidden="true">{editContactName.charAt(0).toUpperCase()}</span>
+                  )}
+                </span>
+                <span className="text-sm text-muted-foreground">Change photo</span>
+                <input
+                  type="file"
+                  accept="image/*"
+                  className="sr-only"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (file) {
+                      setEditPhotoFile(file);
+                      setEditPhotoPreview(URL.createObjectURL(file));
+                    }
+                  }}
                 />
-              </div>
-
-              {/* Relationship */}
-              <div className="space-y-1.5 mb-6">
-                <label className="text-sm font-medium text-foreground">Relationship</label>
-                <select aria-label="Relationship"
-                  value={editRelationship}
-                  onChange={(e) => setEditRelationship(e.target.value)}
-                  className="w-full px-4 py-2.5 border border-border rounded-xl bg-background text-foreground focus:ring-2 focus:ring-cg-sage focus:border-cg-sage transition-all"
-                >
-                  <option value="">Select relationship...</option>
-                  <option value="grandparent">Grandparent</option>
-                  <option value="aunt">Aunt</option>
-                  <option value="uncle">Uncle</option>
-                  <option value="sibling">Sibling</option>
-                  <option value="cousin">Cousin</option>
-                  <option value="family_friend">Family Friend</option>
-                  <option value="therapist">Therapist</option>
-                  <option value="tutor">Tutor</option>
-                  <option value="other">Other</option>
-                </select>
-              </div>
-
-              {/* Actions */}
-              <div className="flex gap-3">
-                <button
-                  onClick={() => setShowEditContactModal(false)}
-                  className="flex-1 py-2.5 border border-border rounded-xl font-medium text-foreground hover:bg-muted transition-colors"
-                >
-                  Cancel
-                </button>
-                <button
-                  onClick={handleSaveContactEdit}
-                  disabled={isSavingContact || !editContactName.trim()}
-                  className="flex-1 py-2.5 bg-cg-sage text-white rounded-xl font-semibold hover:bg-cg-sage-dark disabled:opacity-50 flex items-center justify-center gap-2 transition-colors"
-                >
-                  {isSavingContact ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
-                  {isSavingContact ? 'Saving...' : 'Save'}
-                </button>
-              </div>
+              </label>
             </div>
-          </div>
-        )}
 
-        {/* Permission Modal */}
-        {showPermissionModal && editingPermission && (
-          <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
-            <div className="bg-card rounded-2xl p-6 max-w-md w-full max-h-[90vh] overflow-y-auto shadow-xl">
-              <div className="flex items-center justify-between mb-6">
-                <h2 className="text-xl font-bold text-foreground">Edit Permissions</h2>
-                <button aria-label="Close"
-                  onClick={() => setShowPermissionModal(false)}
-                  className="p-1 text-muted-foreground hover:text-foreground"
-                >
-                  <X className="h-5 w-5" />
-                </button>
-              </div>
+            {/* Contact Name */}
+            <div className="space-y-1.5">
+              <label htmlFor="circle-edit-name" className="text-sm font-medium text-foreground">Contact name</label>
+              <input
+                id="circle-edit-name"
+                type="text"
+                value={editContactName}
+                onChange={(e) => setEditContactName(e.target.value)}
+                className="w-full min-h-11 px-4 py-2.5 border border-border rounded-xl bg-background text-foreground focus:ring-2 focus:ring-cg-sage focus:border-cg-sage transition-colors"
+                placeholder="Enter name…"
+              />
+            </div>
 
-              <div className="space-y-6">
-                {/* Communication Types */}
-                <div>
-                  <label className="block text-sm font-medium text-foreground mb-3">
-                    Communication Types
-                  </label>
-                  <div className="grid grid-cols-2 gap-3">
-                    {[
-                      { key: 'can_video_call', icon: Video, label: 'Video Calls', color: 'green' },
-                      { key: 'can_voice_call', icon: Phone, label: 'Voice Calls', color: 'blue' },
-                      { key: 'can_chat', icon: MessageCircle, label: 'Chat', color: 'emerald' },
-                      { key: 'can_theater', icon: Film, label: 'Watch Together', color: 'orange' },
-                    ].map(({ key, icon: Icon, label, color }) => (
+            {/* Relationship */}
+            <div className="space-y-1.5">
+              <label htmlFor="circle-edit-relationship" className="text-sm font-medium text-foreground">Relationship</label>
+              <select
+                id="circle-edit-relationship"
+                value={editRelationship}
+                onChange={(e) => setEditRelationship(e.target.value)}
+                className="w-full min-h-11 px-4 py-2.5 border border-border rounded-xl bg-background text-foreground focus:ring-2 focus:ring-cg-sage focus:border-cg-sage transition-colors"
+              >
+                <option value="">Choose a relationship…</option>
+                <option value="grandparent">Grandparent</option>
+                <option value="aunt">Aunt</option>
+                <option value="uncle">Uncle</option>
+                <option value="sibling">Sibling</option>
+                <option value="cousin">Cousin</option>
+                <option value="family_friend">Family friend</option>
+                <option value="therapist">Therapist</option>
+                <option value="tutor">Tutor</option>
+                <option value="other">Other</option>
+              </select>
+            </div>
+
+            {/* Actions */}
+            <DialogFooter className="gap-3">
+              <Button variant="outline" className="flex-1" onClick={() => setShowEditContactModal(false)}>
+                Cancel
+              </Button>
+              <Button
+                className="flex-1"
+                onClick={handleSaveContactEdit}
+                disabled={isSavingContact || !editContactName.trim()}
+              >
+                {isSavingContact ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Check className="h-4 w-4" aria-hidden="true" />}
+                {isSavingContact ? 'Saving contact…' : 'Save contact'}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+
+        {/* Permission Dialog */}
+        <Dialog
+          open={showPermissionModal && !!editingPermission}
+          onOpenChange={(open) => {
+            if (!open) setShowPermissionModal(false);
+          }}
+        >
+          <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto">
+            <DialogHeader>
+              <DialogTitle>Edit call permissions</DialogTitle>
+              <DialogDescription>Choose how and when this contact can reach your children.</DialogDescription>
+            </DialogHeader>
+
+            {error && (
+              <p role="alert" className="text-sm text-cg-error-dark bg-cg-error-subtle rounded-lg px-3 py-2">{error}</p>
+            )}
+
+            <div className="space-y-6">
+              {/* Communication Types */}
+              <div>
+                <p id="perm-types-label" className="block text-sm font-medium text-foreground mb-3">
+                  Ways to connect
+                </p>
+                <div className="grid grid-cols-2 gap-3" role="group" aria-labelledby="perm-types-label">
+                  {[
+                    { key: 'can_video_call', icon: Video, label: 'Video calls' },
+                    { key: 'can_voice_call', icon: Phone, label: 'Voice calls' },
+                    { key: 'can_chat', icon: MessageCircle, label: 'Chat' },
+                    { key: 'can_theater', icon: Film, label: 'Watch together' },
+                  ].map(({ key, icon: Icon, label }) => {
+                    const isOn = Boolean(permissionForm[key as keyof typeof permissionForm]);
+                    return (
                       <button
                         key={key}
+                        type="button"
+                        aria-pressed={isOn}
                         onClick={() => setPermissionForm((prev) => ({ ...prev, [key]: !prev[key as keyof typeof prev] }))}
-                        className={`flex items-center gap-2 p-3 rounded-xl border-2 transition-colors ${
-                          permissionForm[key as keyof typeof permissionForm]
-                            ? `bg-${color}-100 border-${color}-300 text-${color}-700`
+                        className={`flex min-h-11 items-center gap-2 p-3 rounded-xl border-2 transition-colors ${
+                          isOn
+                            ? 'bg-cg-sage-subtle border-cg-sage/40 text-cg-sage-dark'
                             : 'bg-muted/30 border-border text-muted-foreground'
                         }`}
                       >
-                        <Icon className="h-5 w-5" />
+                        <Icon className="h-5 w-5" aria-hidden="true" />
                         <span className="font-medium text-sm">{label}</span>
                       </button>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Time Restrictions */}
-                <div>
-                  <label className="block text-sm font-medium text-foreground mb-3">
-                    <Clock className="h-4 w-4 inline mr-1" />
-                    Allowed Hours (optional)
-                  </label>
-                  <div className="flex gap-3 items-center">
-                    <input
-                      type="time"
-                      value={permissionForm.allowed_hours_start}
-                      onChange={(e) => setPermissionForm((prev) => ({ ...prev, allowed_hours_start: e.target.value }))}
-                      className="flex-1 px-3 py-2 border border-border rounded-lg focus:ring-2 focus:ring-cg-sage bg-background text-foreground"
-                    />
-                    <span className="text-muted-foreground">to</span>
-                    <input
-                      type="time"
-                      value={permissionForm.allowed_hours_end}
-                      onChange={(e) => setPermissionForm((prev) => ({ ...prev, allowed_hours_end: e.target.value }))}
-                      className="flex-1 px-3 py-2 border border-border rounded-lg focus:ring-2 focus:ring-cg-sage bg-background text-foreground"
-                    />
-                  </div>
-                  <p className="text-xs text-muted-foreground mt-1">Leave blank for no time restriction</p>
-                </div>
-
-                {/* Day Restrictions */}
-                <div>
-                  <label className="block text-sm font-medium text-foreground mb-3">
-                    <Calendar className="h-4 w-4 inline mr-1" />
-                    Allowed Days (optional)
-                  </label>
-                  <div className="flex flex-wrap gap-2">
-                    {['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'].map((day) => (
-                      <button
-                        key={day}
-                        onClick={() => toggleDay(day)}
-                        className={`px-3 py-1.5 rounded-full text-sm font-medium transition-colors ${
-                          permissionForm.allowed_days.includes(day)
-                            ? 'bg-cg-sage-subtle text-cg-sage'
-                            : 'bg-muted text-muted-foreground'
-                        }`}
-                      >
-                        {day.slice(0, 3).toUpperCase()}
-                      </button>
-                    ))}
-                  </div>
-                  <p className="text-xs text-muted-foreground mt-1">Leave all unselected for no day restriction</p>
+                    );
+                  })}
                 </div>
               </div>
 
-              <div className="flex gap-3 mt-6">
-                <button
-                  onClick={() => setShowPermissionModal(false)}
-                  className="flex-1 py-3 bg-muted text-foreground rounded-xl font-semibold hover:bg-muted/80 transition-colors"
-                >
-                  Cancel
-                </button>
-                <button
-                  onClick={handleUpdatePermission}
-                  disabled={isSavingPermission}
-                  className="flex-1 py-3 bg-cg-sage text-white rounded-xl font-semibold hover:bg-cg-sage/90 disabled:opacity-50 flex items-center justify-center gap-2 transition-colors"
-                >
-                  {isSavingPermission ? (
-                    <>
-                      <Loader2 className="h-5 w-5 animate-spin" />
-                      Saving...
-                    </>
-                  ) : (
-                    'Save Changes'
-                  )}
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* Child Setup Modal */}
-        {showChildSetupModal && (
-          <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
-            <div className="bg-card rounded-2xl p-6 max-w-md w-full shadow-xl">
-              <div className="flex items-center justify-between mb-6">
-                <h2 className="text-xl font-bold text-foreground">Setup Child Account</h2>
-                <button aria-label="Close"
-                  onClick={() => setShowChildSetupModal(false)}
-                  className="p-1 text-muted-foreground hover:text-foreground"
-                >
-                  <X className="h-5 w-5" />
-                </button>
-              </div>
-
-              <div className="space-y-4">
-                <div>
-                  <label className="block text-sm font-medium text-foreground mb-1">
-                    Select Child
-                  </label>
-                  <select aria-label="Select Child"
-                    value={selectedChildId}
-                    onChange={(e) => setSelectedChildId(e.target.value)}
-                    className="w-full px-4 py-2 border border-border rounded-xl focus:ring-2 focus:ring-cg-sage focus:border-cg-sage bg-background text-foreground"
-                  >
-                    <option value="">Select a child...</option>
-                    {children.map((child) => (
-                      <option key={child.id} value={child.id}>
-                        {child.first_name} {child.last_name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-foreground mb-1">
-                    Child&apos;s Username
-                  </label>
-                  <input aria-label="Child&apos;s Username"
-                    type="text"
-                    value={childSetupName}
-                    onChange={(e) => setChildSetupName(e.target.value)}
-                    placeholder="e.g., Emma"
-                    className="w-full px-4 py-2 border border-border rounded-xl focus:ring-2 focus:ring-cg-sage focus:border-cg-sage bg-background text-foreground"
+              {/* Time Restrictions */}
+              <fieldset>
+                <legend className="block text-sm font-medium text-foreground mb-3">
+                  <Clock className="h-4 w-4 inline mr-1" aria-hidden="true" />
+                  Allowed hours (optional)
+                </legend>
+                <div className="flex gap-3 items-center">
+                  <label htmlFor="perm-start" className="sr-only">From</label>
+                  <input
+                    id="perm-start"
+                    type="time"
+                    value={permissionForm.allowed_hours_start}
+                    onChange={(e) => setPermissionForm((prev) => ({ ...prev, allowed_hours_start: e.target.value }))}
+                    aria-describedby="perm-hours-hint"
+                    className="flex-1 min-w-0 min-h-11 px-3 py-2 border border-border rounded-lg focus:ring-2 focus:ring-cg-sage bg-background text-foreground"
+                  />
+                  <span className="text-muted-foreground" aria-hidden="true">to</span>
+                  <label htmlFor="perm-end" className="sr-only">To</label>
+                  <input
+                    id="perm-end"
+                    type="time"
+                    value={permissionForm.allowed_hours_end}
+                    onChange={(e) => setPermissionForm((prev) => ({ ...prev, allowed_hours_end: e.target.value }))}
+                    aria-describedby="perm-hours-hint"
+                    className="flex-1 min-w-0 min-h-11 px-3 py-2 border border-border rounded-lg focus:ring-2 focus:ring-cg-sage bg-background text-foreground"
                   />
                 </div>
+                <p id="perm-hours-hint" className="text-sm text-muted-foreground mt-1">Leave blank to allow any time.</p>
+              </fieldset>
 
-                <div>
-                  <label className="block text-sm font-medium text-foreground mb-1">
-                    4-Digit PIN
-                  </label>
-                  <input aria-label="4-Digit PIN"
-                    type="password"
-                    maxLength={6}
-                    value={childSetupPin}
-                    onChange={(e) => setChildSetupPin(e.target.value.replace(/\D/g, ''))}
-                    placeholder="1234"
-                    className="w-full px-4 py-2 border border-border rounded-xl focus:ring-2 focus:ring-cg-sage focus:border-cg-sage bg-background text-foreground text-center text-2xl tracking-widest"
-                  />
-                  <p className="text-xs text-muted-foreground mt-1">Make it easy for your child to remember</p>
+              {/* Day Restrictions */}
+              <div>
+                <p id="perm-days-label" className="block text-sm font-medium text-foreground mb-3">
+                  <Calendar className="h-4 w-4 inline mr-1" aria-hidden="true" />
+                  Allowed days (optional)
+                </p>
+                <div className="flex flex-wrap gap-2" role="group" aria-labelledby="perm-days-label">
+                  {['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'].map((day) => (
+                    <button
+                      key={day}
+                      type="button"
+                      aria-pressed={permissionForm.allowed_days.includes(day)}
+                      aria-label={day.charAt(0).toUpperCase() + day.slice(1)}
+                      onClick={() => toggleDay(day)}
+                      className={`min-h-11 min-w-11 px-3 py-1.5 rounded-full text-sm font-medium transition-colors ${
+                        permissionForm.allowed_days.includes(day)
+                          ? 'bg-cg-sage-subtle text-cg-sage-dark'
+                          : 'bg-muted text-muted-foreground'
+                      }`}
+                    >
+                      {day.charAt(0).toUpperCase() + day.slice(1, 3)}
+                    </button>
+                  ))}
                 </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-foreground mb-2">
-                    Avatar
-                  </label>
-                  <div className="grid grid-cols-6 gap-2">
-                    {[
-                      { id: 'lion', emoji: '🦁' },
-                      { id: 'panda', emoji: '🐼' },
-                      { id: 'unicorn', emoji: '🦄' },
-                      { id: 'bear', emoji: '🐻' },
-                      { id: 'cat', emoji: '🐱' },
-                      { id: 'dog', emoji: '🐶' },
-                      { id: 'rabbit', emoji: '🐰' },
-                      { id: 'fox', emoji: '🦊' },
-                      { id: 'koala', emoji: '🐨' },
-                      { id: 'penguin', emoji: '🐧' },
-                      { id: 'monkey', emoji: '🐵' },
-                      { id: 'dragon', emoji: '🐉' },
-                    ].map((avatar) => (
-                      <button
-                        key={avatar.id}
-                        onClick={() => setChildSetupAvatar(avatar.id)}
-                        className={`p-2 text-2xl rounded-xl border-2 transition-colors ${
-                          childSetupAvatar === avatar.id
-                            ? 'border-cg-sage bg-cg-sage/10'
-                            : 'border-border hover:border-muted-foreground'
-                        }`}
-                      >
-                        {avatar.emoji}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              </div>
-
-              <div className="flex gap-3 mt-6">
-                <button
-                  onClick={() => setShowChildSetupModal(false)}
-                  className="flex-1 py-3 bg-muted text-foreground rounded-xl font-semibold hover:bg-muted/80 transition-colors"
-                >
-                  Cancel
-                </button>
-                <button
-                  onClick={handleSetupChildUser}
-                  disabled={isSettingUpChild}
-                  className="flex-1 py-3 bg-cg-sage text-white rounded-xl font-semibold hover:bg-cg-sage-dark disabled:opacity-50 flex items-center justify-center gap-2 transition-colors"
-                >
-                  {isSettingUpChild ? (
-                    <>
-                      <Loader2 className="h-5 w-5 animate-spin" />
-                      Creating...
-                    </>
-                  ) : (
-                    'Create Account'
-                  )}
-                </button>
+                <p className="text-sm text-muted-foreground mt-1">Leave all unselected to allow every day.</p>
               </div>
             </div>
-          </div>
-        )}
+
+            <DialogFooter className="gap-3">
+              <Button variant="outline" className="flex-1" onClick={() => setShowPermissionModal(false)}>
+                Cancel
+              </Button>
+              <Button className="flex-1" onClick={handleUpdatePermission} disabled={isSavingPermission}>
+                {isSavingPermission ? (
+                  <>
+                    <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
+                    Saving permissions…
+                  </>
+                ) : (
+                  'Save permissions'
+                )}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+
+        {/* Child Setup Dialog */}
+        <Dialog open={showChildSetupModal} onOpenChange={setShowChildSetupModal}>
+          <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto">
+            <DialogHeader>
+              <DialogTitle>Set up a child account</DialogTitle>
+              <DialogDescription>Your child signs in to KidSpace with this name, avatar and PIN.</DialogDescription>
+            </DialogHeader>
+
+            {error && (
+              <p role="alert" className="text-sm text-cg-error-dark bg-cg-error-subtle rounded-lg px-3 py-2">{error}</p>
+            )}
+
+            <div className="space-y-4">
+              <div>
+                <label htmlFor="child-setup-child" className="block text-sm font-medium text-foreground mb-1">
+                  Child
+                </label>
+                <select
+                  id="child-setup-child"
+                  value={selectedChildId}
+                  onChange={(e) => setSelectedChildId(e.target.value)}
+                  className="w-full min-h-11 px-4 py-2 border border-border rounded-xl focus:ring-2 focus:ring-cg-sage focus:border-cg-sage bg-background text-foreground"
+                >
+                  <option value="">Choose a child…</option>
+                  {children.map((child) => (
+                    <option key={child.id} value={child.id}>
+                      {child.first_name} {child.last_name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label htmlFor="child-setup-name" className="block text-sm font-medium text-foreground mb-1">
+                  Child&apos;s sign-in name
+                </label>
+                <input
+                  id="child-setup-name"
+                  type="text"
+                  value={childSetupName}
+                  onChange={(e) => setChildSetupName(e.target.value)}
+                  placeholder="e.g., Emma"
+                  className="w-full min-h-11 px-4 py-2 border border-border rounded-xl focus:ring-2 focus:ring-cg-sage focus:border-cg-sage bg-background text-foreground"
+                />
+              </div>
+
+              <div>
+                <label htmlFor="child-setup-pin" className="block text-sm font-medium text-foreground mb-1">
+                  PIN (4 to 6 digits)
+                </label>
+                <input
+                  id="child-setup-pin"
+                  type="password"
+                  inputMode="numeric"
+                  autoComplete="new-password"
+                  maxLength={6}
+                  value={childSetupPin}
+                  onChange={(e) => setChildSetupPin(e.target.value.replace(/\D/g, ''))}
+                  placeholder="1234"
+                  aria-describedby="child-setup-pin-hint"
+                  className="w-full min-h-11 px-4 py-2 border border-border rounded-xl focus:ring-2 focus:ring-cg-sage focus:border-cg-sage bg-background text-foreground text-center text-2xl tracking-widest"
+                />
+                <p id="child-setup-pin-hint" className="text-sm text-muted-foreground mt-1">Pick something easy for your child to remember.</p>
+              </div>
+
+              <div>
+                <p id="child-setup-avatar-label" className="block text-sm font-medium text-foreground mb-2">
+                  Avatar
+                </p>
+                {/* Emoji here are the avatar choices the child will see in KidSpace, not UI icons. */}
+                <div className="grid grid-cols-4 sm:grid-cols-6 gap-2" role="group" aria-labelledby="child-setup-avatar-label">
+                  {[
+                    { id: 'lion', emoji: '🦁' },
+                    { id: 'panda', emoji: '🐼' },
+                    { id: 'unicorn', emoji: '🦄' },
+                    { id: 'bear', emoji: '🐻' },
+                    { id: 'cat', emoji: '🐱' },
+                    { id: 'dog', emoji: '🐶' },
+                    { id: 'rabbit', emoji: '🐰' },
+                    { id: 'fox', emoji: '🦊' },
+                    { id: 'koala', emoji: '🐨' },
+                    { id: 'penguin', emoji: '🐧' },
+                    { id: 'monkey', emoji: '🐵' },
+                    { id: 'dragon', emoji: '🐉' },
+                  ].map((avatar) => (
+                    <button
+                      key={avatar.id}
+                      type="button"
+                      aria-label={avatar.id.charAt(0).toUpperCase() + avatar.id.slice(1)}
+                      aria-pressed={childSetupAvatar === avatar.id}
+                      onClick={() => setChildSetupAvatar(avatar.id)}
+                      className={`min-h-11 p-2 text-2xl rounded-xl border-2 transition-colors ${
+                        childSetupAvatar === avatar.id
+                          ? 'border-cg-sage bg-cg-sage/10'
+                          : 'border-border hover:border-muted-foreground'
+                      }`}
+                    >
+                      <span aria-hidden="true">{avatar.emoji}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            <DialogFooter className="gap-3">
+              <Button variant="outline" className="flex-1" onClick={() => setShowChildSetupModal(false)}>
+                Cancel
+              </Button>
+              <Button className="flex-1" onClick={handleSetupChildUser} disabled={isSettingUpChild}>
+                {isSettingUpChild ? (
+                  <>
+                    <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
+                    Creating account…
+                  </>
+                ) : (
+                  'Create account'
+                )}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
       </div>
     </ProtectedRoute>
   );
@@ -1275,7 +1332,7 @@ function MyCircleContent({ params }: PageParams) {
 // --- Messages Section Component ---
 interface MessagesSectionProps {
   familyFileId: string;
-  children: FamilyFileChild[];
+  childList: FamilyFileChild[];
   contacts: CircleContact[];
 }
 
@@ -1290,24 +1347,14 @@ interface ConversationPreview {
   senderName?: string;
 }
 
-function MessagesSection({ familyFileId, children: childrenList, contacts }: MessagesSectionProps) {
-  const router = useRouter();
+function MessagesSection({ familyFileId, childList: childrenList, contacts }: MessagesSectionProps) {
   const [conversations, setConversations] = useState<ConversationPreview[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const hasPairs = childrenList.length > 0 && contacts.length > 0;
 
-  useEffect(() => {
-    loadConversations();
-  }, [childrenList, contacts]);
-
-  async function loadConversations() {
-    if (childrenList.length === 0 || contacts.length === 0) {
-      setConversations([]);
-      setIsLoading(false);
-      return;
-    }
-
-    try {
-      setIsLoading(true);
+  // Builds the previews first and only sets state in promise callbacks, so this can run from an effect.
+  function loadConversations() {
+    return (async () => {
       const previews: ConversationPreview[] = [];
 
       // For each child-contact pair, try to fetch the most recent message
@@ -1351,13 +1398,19 @@ function MessagesSection({ familyFileId, children: childrenList, contacts }: Mes
         return 0;
       });
 
-      setConversations(previews);
-    } catch (err) {
-      console.error('Error loading conversations:', err);
-    } finally {
-      setIsLoading(false);
-    }
+      return previews;
+    })()
+      .then((previews) => setConversations(previews))
+      .catch((err: unknown) => {
+        console.error('Error loading conversations:', err);
+      })
+      .finally(() => setIsLoading(false));
   }
+
+  useEffect(() => {
+    if (!hasPairs) return;
+    void loadConversations();
+  }, [childrenList, contacts]);
 
   function formatTimeAgo(dateStr: string): string {
     const now = new Date();
@@ -1374,28 +1427,26 @@ function MessagesSection({ familyFileId, children: childrenList, contacts }: Mes
     return date.toLocaleDateString();
   }
 
-  if (isLoading) {
+  if (hasPairs && isLoading) {
     return (
-      <div className="flex flex-col items-center justify-center py-16">
-        <Loader2 className="h-8 w-8 animate-spin text-teal-500" />
-        <p className="mt-3 text-muted-foreground text-sm">Loading conversations...</p>
+      <div className="flex flex-col items-center justify-center py-16" role="status">
+        <Loader2 className="h-8 w-8 animate-spin text-cg-sage" aria-hidden="true" />
+        <p className="mt-3 text-muted-foreground text-sm">Loading conversations…</p>
       </div>
     );
   }
 
-  if (conversations.length === 0) {
+  if (!hasPairs || conversations.length === 0) {
     return (
-      <div className="bg-card border-2 border-border rounded-2xl shadow-lg p-12 text-center">
-        <div className="w-20 h-20 rounded-full bg-teal-50 dark:bg-teal-900/30 flex items-center justify-center mx-auto mb-6">
-          <MessageCircle className="h-10 w-10 text-teal-500" />
-        </div>
+      <div className="bg-card border border-border rounded-2xl p-12 text-center">
+        <MessageCircle className="h-10 w-10 text-cg-sage mx-auto mb-6" aria-hidden="true" />
         <h3 className="text-xl font-bold text-foreground mb-2" style={{ fontFamily: 'var(--font-serif)' }}>
           No conversations yet
         </h3>
         <p className="text-muted-foreground">
           {contacts.length === 0
-            ? 'Invite contacts to your circle to start messaging'
-            : 'Messages between your children and approved contacts will appear here'}
+            ? 'Messages between your children and their Circle show up here. Invite a contact to get started.'
+            : 'Messages between your children and approved contacts show up here.'}
         </p>
       </div>
     );
@@ -1414,17 +1465,18 @@ function MessagesSection({ familyFileId, children: childrenList, contacts }: Mes
 
       <div className="space-y-2">
         {conversations.map((convo) => (
-          <button
+          <Link
             key={`${convo.childId}-${convo.contactId}`}
-            onClick={() => router.push(`/family-files/${familyFileId}/my-circle/messages/${convo.childId}/${convo.contactId}`)}
-            className="w-full bg-card border-2 border-border rounded-2xl shadow-sm hover:shadow-lg hover:border-teal-300 transition-all p-4 text-left"
+            href={`/family-files/${familyFileId}/my-circle/messages/${convo.childId}/${convo.contactId}`}
+            className="block w-full bg-card border border-border rounded-2xl hover:border-cg-sage/40 transition-colors p-4 text-left"
           >
             <div className="flex items-center gap-3">
               {/* Avatar */}
-              <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-cg-sage/10 to-cg-slate/10 flex items-center justify-center text-lg flex-shrink-0">
-                {convo.contactRelationship === 'grandparent' ? '👴' :
-                 convo.contactRelationship === 'aunt' ? '👩' :
-                 convo.contactRelationship === 'uncle' ? '👨' : '💜'}
+              <div className="w-11 h-11 rounded-xl bg-cg-sage-subtle flex items-center justify-center flex-shrink-0" aria-hidden="true">
+                {(() => {
+                  const ConvoIcon = relationshipIcon(convo.contactRelationship);
+                  return <ConvoIcon className="h-5 w-5 text-cg-sage-dark" />;
+                })()}
               </div>
 
               {/* Info */}
@@ -1433,7 +1485,7 @@ function MessagesSection({ familyFileId, children: childrenList, contacts }: Mes
                   <h3 className="font-semibold text-foreground text-sm truncate">
                     {convo.contactName}
                   </h3>
-                  <span className="text-xs text-muted-foreground">
+                  <span className="text-sm text-muted-foreground">
                     &amp; {convo.childName}
                   </span>
                 </div>
@@ -1444,26 +1496,26 @@ function MessagesSection({ familyFileId, children: childrenList, contacts }: Mes
                   </p>
                 ) : (
                   <p className="text-sm text-muted-foreground italic mt-0.5">
-                    No messages yet — tap to start a conversation
+                    No messages yet. Open this conversation to send the first one.
                   </p>
                 )}
               </div>
 
               {/* Timestamp */}
               {convo.lastMessageAt && (
-                <span className="text-xs text-muted-foreground flex-shrink-0">
+                <span className="text-sm text-muted-foreground flex-shrink-0">
                   {formatTimeAgo(convo.lastMessageAt)}
                 </span>
               )}
             </div>
-          </button>
+          </Link>
         ))}
       </div>
 
       {/* ARIA Safety Note */}
       <div className="bg-muted/30 border border-border rounded-xl p-3 flex items-start gap-2">
-        <Sparkles className="h-4 w-4 text-teal-500 mt-0.5 flex-shrink-0" />
-        <p className="text-xs text-muted-foreground">
+        <Sparkles className="h-4 w-4 text-cg-sage mt-0.5 flex-shrink-0" aria-hidden="true" />
+        <p className="text-sm text-muted-foreground">
           All messages are monitored by <strong className="text-foreground">ARIA</strong> for child safety. You can view any conversation and send messages as a parent.
         </p>
       </div>
