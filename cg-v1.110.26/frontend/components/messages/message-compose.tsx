@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useRef } from 'react';
-import { messagesAPI, ARIAAnalysisResponse, MessageAttachment, InterventionAction } from '@/lib/api';
+import { messagesAPI, APIError, ARIAAnalysisResponse, Message, MessageAttachment, InterventionAction, SendMessageRequest } from '@/lib/api';
 import { ARIARewriteModal, type ARIARewritePayload } from './aria-rewrite-modal';
 import { trackFirstMessage } from '@/lib/analytics';
 import {
@@ -25,13 +25,26 @@ interface MessageComposeProps {
   familyFileId?: string;
   agreementId?: string;
   recipientId: string;
-  onMessageSent: (message?: any) => void;
+  onMessageSent: (message?: Message & { attachments?: MessageAttachment[] }) => void;
   ariaEnabled?: boolean;
   ariaMode?: 'off' | 'standard' | 'strict';
   onTyping?: () => void;
   onStopTyping?: () => void;
   /** Portal context — determines ARIA modal presentation */
   context?: 'parent' | 'child' | 'circle_contact';
+}
+
+/** Extra fields the backend accepts on send that aren't in the shared SendMessageRequest type. */
+type SendMessageWithAria = SendMessageRequest & {
+  aria_accepted_rewrite: boolean;
+  aria_rewrite_token?: string;
+};
+
+/** The backend may answer a send with a 202 rewrite suggestion instead of a saved message. */
+type SendResult = Message & Partial<ARIARewritePayload> & { aria_flagged?: boolean };
+
+function errorText(err: unknown, fallback: string): string {
+  return err instanceof Error && err.message ? err.message : fallback;
 }
 
 interface AttachmentFile {
@@ -93,13 +106,17 @@ export function MessageCompose({
     const files = Array.from(e.target.files || []);
     const MAX_SIZE = 150 * 1024 * 1024; // 150MB
 
+    const tooLarge: string[] = [];
     const validFiles = files.filter(file => {
       if (file.size > MAX_SIZE) {
-        alert(`${file.name} is too large. Maximum file size is 150MB.`);
+        tooLarge.push(file.name);
         return false;
       }
       return true;
     });
+    if (tooLarge.length > 0) {
+      setError(`${tooLarge.join(', ')} ${tooLarge.length === 1 ? 'is' : 'are'} over 150 MB. Choose a smaller file.`);
+    }
 
     const newAttachments: AttachmentFile[] = validFiles.map(file => ({
       id: Math.random().toString(36).substring(7),
@@ -139,8 +156,8 @@ export function MessageCompose({
       );
 
       return { success: true, attachment: uploadedAttachment };
-    } catch (error: any) {
-      const errorMessage = error?.message || 'Upload failed';
+    } catch (error: unknown) {
+      const errorMessage = errorText(error, 'Upload failed');
       console.error('Failed to upload attachment:', attachment.file.name, errorMessage, error);
 
       const isAriaBlock = errorMessage.includes('Image blocked by ARIA Safety Shield');
@@ -166,7 +183,7 @@ export function MessageCompose({
 
   const handleAnalyze = async () => {
     if (!message.trim()) {
-      setError('Please enter a message');
+      setError('Write a message first, then ARIA can check it.');
       return;
     }
 
@@ -177,7 +194,7 @@ export function MessageCompose({
       if (result.is_flagged) {
         setAriaRewritePayload({
           aria_flagged: true,
-          aria_mode: ariaMode as any,
+          aria_mode: ariaMode === 'strict' ? 'strict' : 'standard',
           original_message: message,
           suggested_rewrite: result.suggestion,
           explanation: result.explanation,
@@ -198,9 +215,9 @@ export function MessageCompose({
       } else {
         setAnalysis(result);
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Analysis failed:', err);
-      setError(err.message || 'Failed to analyze message');
+      setError("ARIA couldn't check this message right now. You can still send it, or try again in a moment.");
     } finally {
       setIsAnalyzing(false);
     }
@@ -226,7 +243,7 @@ export function MessageCompose({
         ? lastFlaggedMessage
         : (messageContent || '(Attachment)');
 
-      const newMessage = await messagesAPI.send({
+      const request: SendMessageWithAria = {
         case_id: caseId,
         family_file_id: familyFileId,
         agreement_id: agreementId,
@@ -236,17 +253,18 @@ export function MessageCompose({
         intervention_action: interventionAction,
         aria_accepted_rewrite: ariaAcceptedRewrite ?? false,
         ...(ariaRewriteToken ? { aria_rewrite_token: ariaRewriteToken } : {}),
-      } as any);
+      };
+      const newMessage: SendResult = await messagesAPI.send(request);
 
       // ARIA v2: backend may return 202 with a rewrite suggestion instead of saving
-      if ((newMessage as any)?.aria_flagged) {
+      if (newMessage?.aria_flagged) {
         setAriaRewritePayload(newMessage as unknown as ARIARewritePayload);
         setIsSending(false);
         return;
       }
 
       // Upload attachments if any
-      let uploadErrorMessages: string[] = [];
+      const uploadErrorMessages: string[] = [];
       const uploadedAttachments: MessageAttachment[] = [];
       let hasAriaBlock = false;
 
@@ -274,9 +292,9 @@ export function MessageCompose({
               if (reasonIndex !== -1 && r.error) {
                 reason = r.error.substring(reasonIndex! + 'Image blocked by ARIA Safety Shield:'.length).trim();
               }
-              uploadErrorMessages.push(`Failed to upload attachment: ${filename} Image blocked by ARIA Safety Shield: ${reason}`);
+              uploadErrorMessages.push(`ARIA didn't allow ${filename} (${reason}). Remove it or choose a different file.`);
             } else {
-              uploadErrorMessages.push(`Failed to upload ${filename}: ${r.error}`);
+              uploadErrorMessages.push(`We couldn't upload ${filename}. Try attaching it again.`);
             }
           }
         });
@@ -316,7 +334,7 @@ export function MessageCompose({
       // Show warning if some uploads failed (but message preserved)
       if (uploadErrorMessages.length > 0) {
         // If we are here, either it wasn't an ARIA block, or it had text content, or some attachments succeeded
-        setError(`Message sent, but issues occurred: ${uploadErrorMessages.join('; ')}`);
+        setError(`Message sent, but some attachments didn't go through. ${uploadErrorMessages.join(' ')}`);
       }
 
       // Construct final message with attachments for optimistic UI update
@@ -327,17 +345,18 @@ export function MessageCompose({
 
       trackFirstMessage();
       onMessageSent(finalMessage);
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Failed to send message:', err);
 
-      let errorMessage = 'Failed to send message';
-      if (err.status === 401) {
-        errorMessage = 'Authentication error. Please try logging in again.';
-      } else if (err.status === 422) {
-        errorMessage = 'Invalid message format. Please check your message.';
-      } else if (err.status === 403) {
-        errorMessage = 'You do not have permission to send messages in this case.';
-      } else if (err.message) {
+      const status = err instanceof APIError ? err.status : undefined;
+      let errorMessage = "We couldn't send your message. Check your connection and try again.";
+      if (status === 401) {
+        errorMessage = 'You were signed out. Sign in again, then resend your message.';
+      } else if (status === 422) {
+        errorMessage = "We couldn't send this message as written. Check it and try again.";
+      } else if (status === 403) {
+        errorMessage = "You can't send messages in this family file. Ask the other parent to check your access.";
+      } else if (err instanceof Error && err.message) {
         errorMessage = err.message;
       }
 
@@ -385,7 +404,7 @@ export function MessageCompose({
   const handleQuickSend = async () => {
     // Allow send if there's either a message or attachments
     if (!message.trim() && attachments.length === 0) {
-      setError('Please enter a message or attach a file');
+      setError('Write a message or attach a file to send.');
       return;
     }
 
@@ -406,12 +425,12 @@ export function MessageCompose({
       {/* Error Alert */}
       {error && (
         <div role="alert" className="flex items-center gap-3 p-4 bg-cg-error-subtle border border-cg-error/20 rounded-xl">
-          <AlertCircle className="h-5 w-5 text-cg-error flex-shrink-0" />
-          <p className="text-sm text-cg-error">{error}</p>
+          <AlertCircle className="h-5 w-5 text-cg-error flex-shrink-0" aria-hidden="true" />
+          <p className="text-sm text-cg-error-dark">{error}</p>
         </div>
       )}
 
-      {/* ARIA v2 Rewrite Modal (highest priority — shown instead of compose when flagged) */}
+      {/* ARIA v2 rewrite dialog. The compose form stays mounted behind it so focus can return to the draft. */}
       {ariaRewritePayload && (
         <ARIARewriteModal
           payload={ariaRewritePayload}
@@ -428,38 +447,35 @@ export function MessageCompose({
       )}
 
       {/* Compose Form */}
-      {!ariaRewritePayload && (
+      {(
         <div className="space-y-4">
           {/* ARIA Status Indicator */}
           {ariaEnabled && (
-            <div className="flex items-center gap-2 text-xs text-muted-foreground">
-              <div className="relative">
-                <Shield className="h-4 w-4 text-cg-amber" />
-                <div className="absolute -top-0.5 -right-0.5 w-2 h-2 bg-cg-success rounded-full" />
-              </div>
-              <span>ARIA Guardian active</span>
+            <div className="flex items-center gap-2 text-sm text-muted-foreground">
+              <Shield className="h-4 w-4 text-cg-sage" aria-hidden="true" />
+              <span>ARIA message coaching is on</span>
             </div>
           )}
 
           {/* Attachments Preview */}
           {attachments.length > 0 && (
-            <div className="flex flex-wrap gap-2 p-3 bg-muted rounded-lg border border-border">
+            <ul className="flex flex-wrap gap-2 p-3 bg-muted rounded-lg border border-border" aria-label="Attachments">
               {attachments.map(attachment => {
                 const FileIconComponent = getFileIcon(attachment.file.type);
                 return (
-                  <div
+                  <li
                     key={attachment.id}
-                    className="relative group bg-card border-2 border-border rounded-lg p-2 pr-8 hover:border-cg-sage transition-colors shadow-sm"
+                    className="relative bg-card border border-border rounded-lg p-2 pr-12"
                   >
                     <div className="flex items-center gap-2">
                       {attachment.preview ? (
                         <img
                           src={attachment.preview}
-                          alt={attachment.file.name}
+                          alt=""
                           className="w-12 h-12 object-cover rounded"
                         />
                       ) : (
-                        <div className="w-12 h-12 bg-muted rounded flex items-center justify-center">
+                        <div aria-hidden="true" className="w-12 h-12 bg-muted rounded flex items-center justify-center">
                           <FileIconComponent className="w-6 h-6 text-muted-foreground" />
                         </div>
                       )}
@@ -467,41 +483,45 @@ export function MessageCompose({
                         <p className="text-sm font-medium text-foreground truncate max-w-[150px]">
                           {attachment.file.name}
                         </p>
-                        <p className="text-xs text-muted-foreground">
+                        <p className="text-sm text-muted-foreground">
                           {formatFileSize(attachment.file.size)}
                         </p>
                         {attachment.uploading && (
-                          <p className="text-xs text-cg-slate flex items-center gap-1">
-                            <Loader2 className="w-3 h-3 animate-spin" />
-                            Uploading...
+                          <p className="text-sm text-cg-slate-dark flex items-center gap-1" role="status">
+                            <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+                            Uploading…
                           </p>
                         )}
                         {attachment.uploaded && (
-                          <p className="text-xs text-cg-sage-dark">Uploaded</p>
+                          <p className="text-sm text-cg-sage-dark">Uploaded</p>
                         )}
                         {attachment.error && (
-                          <p className="text-xs text-cg-error">{attachment.error}</p>
+                          <p className="text-sm text-cg-error-dark">{attachment.error}</p>
                         )}
                       </div>
                     </div>
                     {!attachment.uploading && !attachment.uploaded && (
-                      <button aria-label="Remove"
+                      <button
+                        aria-label={`Remove ${attachment.file.name}`}
                         type="button"
                         onClick={() => removeAttachment(attachment.id)}
-                        className="absolute top-1 right-1 p-1 bg-card border border-border rounded-full hover:bg-cg-error-subtle hover:border-[#FCA5A5] transition-colors"
+                        className="absolute top-0 right-0 inline-flex h-11 w-11 items-center justify-center rounded-full text-muted-foreground hover:text-cg-error transition-colors"
                       >
-                        <X className="w-3 h-3 text-muted-foreground hover:text-cg-error" />
+                        <X className="w-4 h-4" aria-hidden="true" />
                       </button>
                     )}
-                  </div>
+                  </li>
                 );
               })}
-            </div>
+            </ul>
           )}
 
           {/* Text Input */}
           <div className="relative">
+            <label htmlFor="message-compose-input" className="sr-only">Message</label>
             <textarea
+              id="message-compose-input"
+              aria-describedby="message-compose-count message-compose-help"
               value={message}
               onChange={(e) => {
                 setMessage(e.target.value);
@@ -510,21 +530,19 @@ export function MessageCompose({
               onBlur={onStopTyping}
               onKeyDown={handleKeyDown}
               placeholder="Type your message..."
-              className={`w-full cg-input min-h-[100px] max-h-[200px] pr-24 resize-none overflow-y-auto transition-all duration-300 ${isAnalyzing ? 'blur-sm opacity-50' : ''}`}
+              className={`w-full cg-input min-h-[100px] max-h-[200px] pr-36 pb-14 resize-none overflow-y-auto transition-opacity duration-300 ${isAnalyzing ? 'opacity-40' : ''}`}
               disabled={isSending || isAnalyzing}
             />
 
             {/* ARIA Mini-Guardian Splash (Analysis State) */}
             {isAnalyzing && (
-              <div className="absolute inset-0 z-10 flex items-center justify-center bg-card/50 backdrop-blur-[1px] rounded-xl">
-                <div className="flex flex-col items-center animate-in fade-in zoom-in duration-300">
-                  <div className="w-10 h-10 bg-gradient-to-br from-cg-sage/10 to-cg-sage/5 rounded-xl flex items-center justify-center shadow-sm mb-2">
-                    <Shield className="h-5 w-5 text-cg-sage animate-pulse" />
-                  </div>
-                  <h4 className="text-lg font-bold text-foreground" style={{ fontFamily: 'var(--font-serif)' }}>
-                    ARIA Checking...
-                  </h4>
-                  <div className="flex gap-1 mt-1">
+              <div className="absolute inset-0 z-10 flex items-center justify-center bg-card/70 rounded-xl" role="status">
+                <div className="flex flex-col items-center animate-in fade-in duration-300">
+                  <Shield className="h-6 w-6 text-cg-sage mb-2" aria-hidden="true" />
+                  <p className="text-lg font-bold text-foreground" style={{ fontFamily: 'var(--font-serif)' }}>
+                    ARIA is checking your message…
+                  </p>
+                  <div className="flex gap-1 mt-1" aria-hidden="true">
                     <div className="w-1.5 h-1.5 bg-cg-sage rounded-full animate-bounce" style={{ animationDelay: '0ms' }}></div>
                     <div className="w-1.5 h-1.5 bg-cg-sage rounded-full animate-bounce" style={{ animationDelay: '150ms' }}></div>
                     <div className="w-1.5 h-1.5 bg-cg-sage rounded-full animate-bounce" style={{ animationDelay: '300ms' }}></div>
@@ -534,32 +552,33 @@ export function MessageCompose({
             )}
 
             {/* Character Count */}
-            <div className={`absolute bottom-3 left-4 text-xs text-muted-foreground ${isAnalyzing ? 'opacity-0' : ''}`}>
-              {message.length} / 10,000
+            <div id="message-compose-count" className={`absolute bottom-3 left-4 text-sm text-muted-foreground ${isAnalyzing ? 'opacity-0' : ''}`}>
+              {message.length.toLocaleString()} of 10,000 characters
             </div>
 
             {/* Attachment & Send Buttons */}
-            <div className={`absolute bottom-3 right-3 flex gap-2 ${isAnalyzing ? 'opacity-0 pointer-events-none' : ''}`}>
+            <div className={`absolute bottom-2 right-2 flex gap-1 ${isAnalyzing ? 'opacity-0 pointer-events-none' : ''}`}>
               {/* Attachment Button */}
-              <button aria-label="Attach file"
+              <button aria-label="Attach a file"
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
                 disabled={isSending || isAnalyzing}
-                className="p-2 rounded-lg text-muted-foreground hover:text-cg-sage hover:bg-cg-sage/10 transition-smooth disabled:opacity-50 disabled:cursor-not-allowed"
-                title="Attach file"
+                className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-muted-foreground hover:text-cg-sage hover:bg-cg-sage/10 transition-smooth disabled:opacity-50 disabled:cursor-not-allowed"
+                title="Attach a file"
               >
-                <Paperclip className="h-5 w-5" />
+                <Paperclip className="h-5 w-5" aria-hidden="true" />
               </button>
 
               {/* Preview Button */}
               <button
+                aria-label="Check message with ARIA"
                 type="button"
                 onClick={handleAnalyze}
                 disabled={!message.trim() || isAnalyzing || isSending}
-                className="p-2 rounded-lg text-muted-foreground hover:text-cg-amber hover:bg-cg-amber-subtle transition-smooth disabled:opacity-50 disabled:cursor-not-allowed"
-                title="Preview with ARIA"
+                className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-muted-foreground hover:text-cg-amber-dark hover:bg-cg-amber-subtle transition-smooth disabled:opacity-50 disabled:cursor-not-allowed"
+                title="Check message with ARIA"
               >
-                <Sparkles className="h-5 w-5" />
+                <Sparkles className="h-5 w-5" aria-hidden="true" />
               </button>
 
               {/* Send Button */}
@@ -567,10 +586,10 @@ export function MessageCompose({
                 type="button"
                 onClick={handleQuickSend}
                 disabled={(!message.trim() && attachments.length === 0) || isAnalyzing || isSending}
-                className="p-2 rounded-lg bg-cg-sage text-white hover:bg-cg-sage-light transition-smooth disabled:opacity-50 disabled:cursor-not-allowed"
+                className="inline-flex h-11 w-11 items-center justify-center rounded-lg bg-cg-sage text-white hover:bg-cg-sage-dark transition-smooth disabled:opacity-50 disabled:cursor-not-allowed"
                 title="Send message"
               >
-                <Send className="h-5 w-5" />
+                <Send className="h-5 w-5" aria-hidden="true" />
               </button>
             </div>
 
@@ -582,29 +601,31 @@ export function MessageCompose({
               accept="image/*,video/*,audio/*,.pdf,.doc,.docx,.xls,.xlsx,.txt,.csv"
               onChange={handleFileSelect}
               className="hidden"
+              aria-hidden="true"
+              tabIndex={-1}
             />
           </div>
 
           {/* Analysis Result (Green - Message OK) */}
           {analysis && !analysis.is_flagged && (
-            <div className="flex items-center gap-3 p-3 bg-cg-success-subtle border border-cg-success/20 rounded-xl">
-              <CheckCircle className="h-5 w-5 text-cg-success flex-shrink-0" />
+            <div role="status" className="flex items-center gap-3 p-3 bg-cg-sage-subtle border border-border rounded-xl">
+              <CheckCircle className="h-5 w-5 text-cg-sage-dark flex-shrink-0" aria-hidden="true" />
               <div className="flex-1">
-                <p className="text-sm font-medium text-cg-success">Message looks good!</p>
-                <p className="text-xs text-cg-success/80">No conflict patterns detected.</p>
+                <p className="text-sm font-medium text-cg-sage-dark">Your message looks calm.</p>
+                <p className="text-sm text-foreground">ARIA didn&apos;t find anything likely to start an argument.</p>
               </div>
             </div>
           )}
 
           {/* Help Text */}
-          <div className="flex items-start gap-2 text-xs text-muted-foreground">
-            <Shield className="h-4 w-4 text-cg-sage flex-shrink-0 mt-0.5" />
+          <div className="flex items-start gap-2 text-sm text-muted-foreground">
+            <Shield className="h-4 w-4 text-cg-sage flex-shrink-0 mt-0.5" aria-hidden="true" />
             <div>
-              <p>
-                <span className="font-medium text-foreground/80">Tip:</span>{' '}
+              <p id="message-compose-help">
+                <span className="font-medium text-foreground">Tip:</span>{' '}
                 {ariaEnabled
-                  ? 'Press Enter to send. ARIA will automatically check your message.'
-                  : 'Click the sparkle icon to preview your message with ARIA.'}
+                  ? 'Press Enter to send, Shift+Enter for a new line. ARIA checks your message before it goes.'
+                  : 'Use the sparkle button to check your message with ARIA before you send it.'}
               </p>
             </div>
           </div>
