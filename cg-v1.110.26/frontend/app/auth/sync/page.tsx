@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
 import { authAPI, usersAPI, setAuthTokens } from '@/lib/api';
 import { Loader2 } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 
 /**
  * Auth Sync Page
@@ -19,7 +20,7 @@ import { Loader2 } from 'lucide-react';
 function AuthSyncContent() {
     const router = useRouter();
     const searchParams = useSearchParams();
-    const [status, setStatus] = useState('Setting up your account...');
+    const [status, setStatus] = useState('Setting up your account…');
     const [error, setError] = useState<string | null>(null);
 
     useEffect(() => {
@@ -32,18 +33,18 @@ function AuthSyncContent() {
 
         async function syncUser() {
             try {
-                setStatus('Verifying session...');
+                setStatus('Checking your sign-in…');
 
                 // Session should already be in cookies from the Route Handler
                 const { data: { session }, error: sessionError } = await supabase.auth.getSession();
 
                 if (sessionError) throw sessionError;
                 if (!session) {
-                    throw new Error('No session found after authentication. Please try again.');
+                    throw new Error("No session: we couldn't confirm your sign-in. Go back to sign in and try again.");
                 }
 
                 const { user } = session;
-                setStatus('Setting up your account...');
+                setStatus('Setting up your account…');
 
                 // Sync user with our backend
                 const response = await authAPI.oauthSync({
@@ -88,7 +89,7 @@ function AuthSyncContent() {
                     }
                 }
 
-                setStatus('Success! Redirecting...');
+                setStatus('Signed in. Taking you to CommonGround…');
                 await new Promise(resolve => setTimeout(resolve, 400));
                 // Full page navigation so AuthProvider re-initializes
                 // and picks up the newly-stored tokens from localStorage.
@@ -105,7 +106,7 @@ function AuthSyncContent() {
                 // and picks up the newly-stored tokens from localStorage.
                 window.location.href = next;
                 } else {
-                    setError(msg);
+                    setError("We couldn't confirm your sign-in. Go back to sign in and try again.");
                 }
             }
         }
@@ -115,29 +116,26 @@ function AuthSyncContent() {
 
     if (error) {
         return (
-            <div className="min-h-screen flex items-center justify-center bg-gray-50">
-                <div className="max-w-md w-full p-8 bg-white rounded-lg shadow-lg text-center">
-                    <h2 className="text-xl font-semibold text-gray-900 mb-2">Authentication Failed</h2>
-                    <p className="text-gray-600 mb-6">{error}</p>
-                    <button
-                        onClick={() => router.push('/login')}
-                        className="w-full px-4 py-2 bg-cg-slate text-white rounded-md hover:bg-cg-slate-dark transition-colors"
-                    >
-                        Return to Login
-                    </button>
+            <main className="min-h-screen flex items-center justify-center bg-background px-4">
+                <div className="max-w-md w-full p-8 bg-card border border-border rounded-2xl text-center">
+                    <h1 className="text-xl font-semibold text-foreground mb-2">Sign-in didn&apos;t finish</h1>
+                    <p role="alert" className="text-muted-foreground mb-6">{error}</p>
+                    <Button type="button" className="w-full" onClick={() => router.push('/login')}>
+                        Back to sign in
+                    </Button>
                 </div>
-            </div>
+            </main>
         );
     }
 
     return (
-        <div className="min-h-screen flex items-center justify-center bg-gray-50">
-            <div className="max-w-md w-full p-8 bg-white rounded-lg shadow-lg text-center">
-                <Loader2 className="mx-auto h-10 w-10 animate-spin text-cg-slate mb-4" />
-                <h2 className="text-xl font-semibold text-gray-900">{status}</h2>
-                <p className="mt-2 text-gray-600">Please wait while we complete your sign in.</p>
+        <main className="min-h-screen flex items-center justify-center bg-background px-4">
+            <div role="status" className="max-w-md w-full p-8 bg-card border border-border rounded-2xl text-center">
+                <Loader2 className="mx-auto h-10 w-10 animate-spin text-cg-sage mb-4" aria-hidden="true" />
+                <h1 className="text-xl font-semibold text-foreground">{status}</h1>
+                <p className="mt-2 text-muted-foreground">This only takes a moment.</p>
             </div>
-        </div>
+        </main>
     );
 }
 
@@ -145,8 +143,9 @@ export default function AuthSyncPage() {
     return (
         <Suspense
             fallback={
-                <div className="min-h-screen flex items-center justify-center bg-gray-50">
-                    <Loader2 className="h-10 w-10 animate-spin text-cg-slate" />
+                <div role="status" className="min-h-screen flex flex-col items-center justify-center gap-3 bg-background text-muted-foreground">
+                    <Loader2 className="h-10 w-10 animate-spin text-cg-sage" aria-hidden="true" />
+                    <span>Finishing sign-in…</span>
                 </div>
             }
         >

@@ -56,12 +56,6 @@ export default function ImpactBoard({ partner, metrics, isStaff = false }: Impac
 
     return (
         <div className="min-h-screen bg-gray-900 text-white font-sans selection:bg-cg-amber/30 surface-dark">
-            {/* Ambient Background */}
-            <div className="fixed inset-0 z-0 overflow-hidden pointer-events-none">
-                <div className="absolute top-0 left-0 w-[500px] h-[500px] bg-cg-amber/10 rounded-full blur-[120px] -translate-x-1/2 -translate-y-1/2" />
-                <div className="absolute bottom-0 right-0 w-[500px] h-[500px] bg-cg-slate/10 rounded-full blur-[120px] translate-x-1/2 translate-y-1/2" />
-            </div>
-
             <div className="relative z-10 max-w-7xl mx-auto px-6 py-12">
                 {/* Header */}
                 <header className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-16 animate-in fade-in slide-in-from-top-4 duration-700">
@@ -70,7 +64,7 @@ export default function ImpactBoard({ partner, metrics, isStaff = false }: Impac
                             <span className="px-3 py-1 rounded-full bg-cg-amber/10 border border-cg-amber/20 text-cg-amber text-xs font-medium tracking-wider uppercase">
                                 Impact Report
                             </span>
-                            <span className="text-gray-500 text-sm flex items-center gap-2">
+                            <span className="text-gray-400 text-sm flex items-center gap-2">
                                 <span className="relative flex h-2 w-2">
                                     <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-cg-sage-light opacity-75"></span>
                                     <span className="relative inline-flex rounded-full h-2 w-2 bg-cg-sage"></span>
@@ -80,7 +74,7 @@ export default function ImpactBoard({ partner, metrics, isStaff = false }: Impac
                         </div>
                         <h1 className="text-4xl md:text-5xl font-black tracking-tight mb-4">
                             Proof that calm support <br />
-                            <span className="text-transparent bg-clip-text bg-gradient-to-r from-cg-amber to-cg-amber">
+                            <span className="text-cg-amber">
                                 changes families.
                             </span>
                         </h1>
@@ -107,7 +101,7 @@ export default function ImpactBoard({ partner, metrics, isStaff = false }: Impac
                         )}
                         <Button
                             variant="outline"
-                            className="w-full sm:w-auto bg-white/5 hover:bg-white/10 text-white border border-white/10 backdrop-blur-sm"
+                            className="w-full sm:w-auto bg-gray-800 hover:bg-gray-700 text-white border border-gray-600"
                             onClick={() => window.print()}
                         >
                             <Share2 className="mr-2 h-4 w-4" />
@@ -122,10 +116,10 @@ export default function ImpactBoard({ partner, metrics, isStaff = false }: Impac
                     <Card className="bg-gray-800/40 border-gray-700/50 hover:bg-gray-800/60 transition-colors group">
                         <CardContent className="p-6">
                             <div className="flex items-center justify-between mb-4">
-                                <div className="h-10 w-10 rounded-lg bg-cg-amber/10 flex items-center justify-center group-hover:scale-110 transition-transform">
+                                <div className="h-10 w-10 rounded-lg bg-cg-amber/10 flex items-center justify-center">
                                     <Users className="h-5 w-5 text-cg-amber" />
                                 </div>
-                                <span className="text-xs font-mono text-gray-500">Goal: 100/Q2</span>
+                                <span className="text-xs font-mono text-gray-400">Goal: 100/Q2</span>
                             </div>
                             <h3 className="text-4xl font-black text-white mb-1">{fathersEnrolled}</h3>
                             <p className="text-sm font-bold text-gray-300 uppercase tracking-wide mb-3">Fathers Enrolled</p>
@@ -139,10 +133,10 @@ export default function ImpactBoard({ partner, metrics, isStaff = false }: Impac
                     <Card className="bg-gray-800/40 border-gray-700/50 hover:bg-gray-800/60 transition-colors group">
                         <CardContent className="p-6">
                             <div className="flex items-center justify-between mb-4">
-                                <div className="h-10 w-10 rounded-lg bg-cg-slate/10 flex items-center justify-center group-hover:scale-110 transition-transform">
+                                <div className="h-10 w-10 rounded-lg bg-cg-slate/10 flex items-center justify-center">
                                     <Zap className="h-5 w-5 text-cg-slate-light" />
                                 </div>
-                                <span className="text-xs font-mono text-gray-500">Active</span>
+                                <span className="text-xs font-mono text-gray-400">Active</span>
                             </div>
                             <h3 className="text-4xl font-black text-white mb-1">{codesDistributed}</h3>
                             <p className="text-sm font-bold text-gray-300 uppercase tracking-wide mb-3">Grant Codes Distributed</p>
@@ -156,10 +150,10 @@ export default function ImpactBoard({ partner, metrics, isStaff = false }: Impac
                     <Card className="bg-gray-800/40 border-gray-700/50 hover:bg-gray-800/60 transition-colors group">
                         <CardContent className="p-6">
                             <div className="flex items-center justify-between mb-4">
-                                <div className="h-10 w-10 rounded-lg bg-cg-sage/10 flex items-center justify-center group-hover:scale-110 transition-transform">
+                                <div className="h-10 w-10 rounded-lg bg-cg-sage/10 flex items-center justify-center">
                                     <Calendar className="h-5 w-5 text-cg-sage-light" />
                                 </div>
-                                <span className="text-xs font-mono text-gray-500">Logistics</span>
+                                <span className="text-xs font-mono text-gray-400">Logistics</span>
                             </div>
                             <h3 className="text-4xl font-black text-white mb-1">{metrics.schedules_created}</h3>
                             <p className="text-sm font-bold text-gray-300 uppercase tracking-wide mb-3">Schedules Built</p>
@@ -173,10 +167,10 @@ export default function ImpactBoard({ partner, metrics, isStaff = false }: Impac
                     <Card className="bg-gray-800/40 border-gray-700/50 hover:bg-gray-800/60 transition-colors group">
                         <CardContent className="p-6">
                             <div className="flex items-center justify-between mb-4">
-                                <div className="h-10 w-10 rounded-lg bg-cg-sage/10 flex items-center justify-center group-hover:scale-110 transition-transform">
+                                <div className="h-10 w-10 rounded-lg bg-cg-sage/10 flex items-center justify-center">
                                     <MessageSquare className="h-5 w-5 text-cg-sage-light" />
                                 </div>
-                                <span className="text-xs font-mono text-gray-500">Goal: 80%</span>
+                                <span className="text-xs font-mono text-gray-400">Goal: 80%</span>
                             </div>
                             <h3 className="text-4xl font-black text-white mb-1">{respectfulMessages}</h3>
                             <p className="text-sm font-bold text-gray-300 uppercase tracking-wide mb-3">Messages Kept Respectful</p>
@@ -190,10 +184,10 @@ export default function ImpactBoard({ partner, metrics, isStaff = false }: Impac
                     <Card className="bg-gray-800/40 border-gray-700/50 hover:bg-gray-800/60 transition-colors group">
                         <CardContent className="p-6">
                             <div className="flex items-center justify-between mb-4">
-                                <div className="h-10 w-10 rounded-lg bg-cg-slate/10 flex items-center justify-center group-hover:scale-110 transition-transform">
+                                <div className="h-10 w-10 rounded-lg bg-cg-slate/10 flex items-center justify-center">
                                     <TrendingUp className="h-5 w-5 text-cg-slate-light" />
                                 </div>
-                                <span className="text-xs font-mono text-gray-500">Target: 25%</span>
+                                <span className="text-xs font-mono text-gray-400">Target: 25%</span>
                             </div>
                             <h3 className="text-4xl font-black text-white mb-1">
                                 {conflictReduction > 0 ? `-${conflictReduction}%` : 'Tracking'}
@@ -283,12 +277,12 @@ export default function ImpactBoard({ partner, metrics, isStaff = false }: Impac
                     {/* Partnership & Trust */}
                     <div className="space-y-8">
                         {/* Hero Image Block */}
-                        <div className="relative aspect-video rounded-3xl overflow-hidden border border-gray-700 shadow-2xl group">
+                        <div className="relative aspect-video rounded-3xl overflow-hidden border border-gray-700">
                             <div className="absolute inset-0 bg-gradient-to-t from-gray-900 via-transparent to-transparent z-10 opacity-80 surface-dark" />
                             <img
                                 src="/assets/marketing/empowering_father_son.png"
                                 alt="Father and son moment"
-                                className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+                                className="absolute inset-0 w-full h-full object-cover"
                             />
                             <div className="absolute bottom-6 left-6 z-20 max-w-md">
                                 <h3 className="text-white font-bold text-2xl mb-2">Why Forever Forward × CommonGround works</h3>
@@ -299,7 +293,7 @@ export default function ImpactBoard({ partner, metrics, isStaff = false }: Impac
                         </div>
 
                         {/* Bridge Line */}
-                        <div className="flex items-center gap-4 py-4 px-6 bg-gradient-to-r from-cg-amber/10 to-transparent rounded-xl border-l-4 border-cg-amber">
+                        <div className="flex items-center gap-4 py-4 px-6 bg-gray-800 rounded-xl border-l-4 border-cg-amber">
                             <p className="text-lg font-bold text-cg-amber-subtle">
                                 Support builds the father. Structure protects the family system.
                             </p>
@@ -315,16 +309,15 @@ export default function ImpactBoard({ partner, metrics, isStaff = false }: Impac
                                 We report impact using aggregate signals and trends — not by exposing private family details. The goal is to prove what’s working while keeping families protected.
                             </p>
                             <div className="flex gap-3">
-                                <div className="px-3 py-1 rounded-md bg-gray-900 border border-gray-700 text-xs text-gray-500 font-mono surface-dark">Anonymous Aggregation</div>
-                                <div className="px-3 py-1 rounded-md bg-gray-900 border border-gray-700 text-xs text-gray-500 font-mono surface-dark">Privacy First</div>
+                                <div className="px-3 py-1 rounded-md bg-gray-900 border border-gray-700 text-xs text-gray-400 font-mono surface-dark">Anonymous Aggregation</div>
+                                <div className="px-3 py-1 rounded-md bg-gray-900 border border-gray-700 text-xs text-gray-400 font-mono surface-dark">Privacy First</div>
                             </div>
                         </div>
                     </div>
                 </div>
 
                 {/* Closing CTA */}
-                <div className="rounded-3xl bg-gradient-to-br from-gray-800 to-gray-900 border border-gray-700 p-12 text-center relative overflow-hidden">
-                    <div className="absolute inset-0 bg-gradient-to-br from-white/5 to-transparent" />
+                <div className="rounded-3xl bg-gray-800 border border-gray-700 p-12 text-center relative overflow-hidden">
                     <div className="relative z-10 max-w-3xl mx-auto">
                         <h2 className="text-3xl font-black text-white mb-4">Want your organization to create this kind of impact?</h2>
                         <p className="text-lg text-gray-400 mb-8 leading-relaxed">

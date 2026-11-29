@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" role="img" aria-label="Video poster coming soon">
+  <!-- Neutral placeholder. Colours: amber-subtle #FEF7ED, amber #A04A0A (frontend/DESIGN.md tokens). -->
+  <rect width="640" height="360" rx="24" fill="#FEF7ED"/>
+  <g fill="none" stroke="#A04A0A" stroke-width="12" stroke-linejoin="round" stroke-linecap="round">
+    <rect x="220" y="110" width="200" height="140" rx="16"/>
+    <path d="M260 110v140M380 110v140"/>
+    <path d="M305 155l35 25-35 25z" fill="#A04A0A"/>
+  </g>
+</svg>

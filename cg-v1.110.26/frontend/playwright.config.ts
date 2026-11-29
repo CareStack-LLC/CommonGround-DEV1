@@ -23,6 +23,8 @@ const E2E_BASE_URL = process.env.E2E_BASE_URL || "http://localhost:3000";
 
 export default defineConfig({
   testDir: "./e2e",
+  // Public-page a11y + visual suite has its own config (playwright.a11y.config.ts).
+  testIgnore: ["a11y/**"],
   fullyParallel: false, // orchestrated specs share DB state; keep serial
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,

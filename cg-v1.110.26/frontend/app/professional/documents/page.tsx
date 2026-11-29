@@ -1,13 +1,13 @@
 "use client";
 
-import { useState, useEffect, useCallback, useRef } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import {
-    FileText, Plus, Download, ScanLine, FolderOpen, Scale, FileCheck,
-    Search, Upload, Loader2, RefreshCw, Eye, Hash, Calendar,
-    MoreVertical, Trash2, FilePlus, Filter, X,
+    FileText, Download, ScanLine, FolderOpen, Scale, FileCheck,
+    Search, Upload, Loader2, RefreshCw, Eye, Hash,
+    MoreVertical, Trash2, FilePlus, X,
 } from "lucide-react";
-import { Card, CardHeader, CardTitle, CardContent, CardDescription } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -28,14 +28,25 @@ import { useToast } from "@/hooks/use-toast";
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
 const DOC_TYPES = [
-    { value: "all", label: "All Documents", icon: <FolderOpen className="h-4 w-4" /> },
-    { value: "court_order", label: "Court Orders", icon: <Scale className="h-4 w-4 text-blue-500" /> },
-    { value: "parenting_plan", label: "Parenting Plans", icon: <FileCheck className="h-4 w-4 text-cg-sage" /> },
-    { value: "agreement", label: "Agreements", icon: <FileText className="h-4 w-4 text-[#3D8DB0]" /> },
-    { value: "evidence", label: "Evidence", icon: <FileText className="h-4 w-4 text-cg-amber" /> },
-    { value: "financial", label: "Financial", icon: <FileText className="h-4 w-4 text-teal-500" /> },
-    { value: "other", label: "Other", icon: <FileText className="h-4 w-4 text-slate-400" /> },
+    { value: "all", label: "All documents", icon: <FolderOpen className="h-4 w-4" aria-hidden="true" /> },
+    { value: "court_order", label: "Court orders", icon: <Scale className="h-4 w-4" aria-hidden="true" /> },
+    { value: "parenting_plan", label: "Parenting plans", icon: <FileCheck className="h-4 w-4" aria-hidden="true" /> },
+    { value: "agreement", label: "Agreements", icon: <FileText className="h-4 w-4" aria-hidden="true" /> },
+    { value: "evidence", label: "Evidence", icon: <FileText className="h-4 w-4" aria-hidden="true" /> },
+    { value: "financial", label: "Financial", icon: <FileText className="h-4 w-4" aria-hidden="true" /> },
+    { value: "other", label: "Other", icon: <FileText className="h-4 w-4" aria-hidden="true" /> },
 ];
+
+async function requestDocs(token: string, typeFilter: string): Promise<Doc[] | null> {
+    const params = new URLSearchParams({ limit: "200" });
+    if (typeFilter !== "all") params.set("document_type", typeFilter);
+    const res = await fetch(`${API_BASE}/api/v1/professional/documents?${params}`, {
+        headers: { Authorization: `Bearer ${token}` },
+    });
+    if (!res.ok) return null;
+    const data = await res.json();
+    return Array.isArray(data) ? data : data.items || [];
+}
 
 interface Doc {
     id: string;
@@ -56,36 +67,35 @@ export default function ProfessionalDocumentsPage() {
     const { token } = useProfessionalAuth();
     const { toast } = useToast();
     const [docs, setDocs] = useState<Doc[]>([]);
-    const [isLoading, setIsLoading] = useState(true);
+    const [reloadTick, setReloadTick] = useState(0);
+    const [loadedKey, setLoadedKey] = useState<string | null>(null);
     const [searchQuery, setSearchQuery] = useState("");
     const [typeFilter, setTypeFilter] = useState("all");
     const [showUpload, setShowUpload] = useState(false);
     const [uploading, setUploading] = useState(false);
     const [uploadMeta, setUploadMeta] = useState({ document_type: "other", title: "" });
-    const fileRef = useRef<HTMLInputElement | null>(null);
     const [uploadFile, setUploadFile] = useState<File | null>(null);
 
-    const fetchDocs = useCallback(async () => {
-        if (!token) return;
-        setIsLoading(true);
-        try {
-            const params = new URLSearchParams({ limit: "200" });
-            if (typeFilter !== "all") params.set("document_type", typeFilter);
-            const res = await fetch(`${API_BASE}/api/v1/professional/documents?${params}`, {
-                headers: { Authorization: `Bearer ${token}` },
-            });
-            if (res.ok) {
-                const data = await res.json();
-                setDocs(Array.isArray(data) ? data : data.items || []);
-            }
-        } catch (e) {
-            console.error("Error fetching documents:", e);
-        } finally {
-            setIsLoading(false);
-        }
-    }, [token, typeFilter]);
+    // Loading is derived: true until the current filter (and reload) has been fetched.
+    const loadKey = `${typeFilter}-${reloadTick}`;
+    const isLoading = loadedKey !== loadKey;
+    const fetchDocs = () => setReloadTick((t) => t + 1);
 
-    useEffect(() => { fetchDocs(); }, [fetchDocs]);
+    useEffect(() => {
+        if (!token) return;
+        let alive = true;
+        requestDocs(token, typeFilter)
+            .then((data) => {
+                if (alive && data) setDocs(data);
+            })
+            .catch((e) => console.error("Error fetching documents:", e))
+            .finally(() => {
+                if (alive) setLoadedKey(loadKey);
+            });
+        return () => {
+            alive = false;
+        };
+    }, [token, typeFilter, loadKey]);
 
     const handleUpload = async () => {
         if (!token || !uploadFile) return;
@@ -100,14 +110,18 @@ export default function ProfessionalDocumentsPage() {
                 headers: { Authorization: `Bearer ${token}` },
                 body: form,
             });
-            if (!res.ok) throw new Error("Upload failed");
+            if (!res.ok) throw new Error("upload");
             toast({ title: "Document uploaded", description: `${uploadFile.name} added to your library.` });
             setShowUpload(false);
             setUploadFile(null);
             setUploadMeta({ document_type: "other", title: "" });
             fetchDocs();
-        } catch (e: any) {
-            toast({ title: "Upload failed", description: e.message, variant: "destructive" });
+        } catch {
+            toast({
+                title: "We couldn't upload this document",
+                description: "Check the file type and size, then try again.",
+                variant: "destructive",
+            });
         } finally {
             setUploading(false);
         }
@@ -122,9 +136,15 @@ export default function ProfessionalDocumentsPage() {
             if (res.ok) {
                 setDocs((prev) => prev.filter((d) => d.id !== docId));
                 toast({ title: "Document deleted" });
+            } else {
+                throw new Error("delete");
             }
-        } catch (e) {
-            toast({ title: "Delete failed", variant: "destructive" });
+        } catch {
+            toast({
+                title: "We couldn't delete this document",
+                description: "Try again. If it keeps happening, contact support.",
+                variant: "destructive",
+            });
         }
     };
 
@@ -136,7 +156,7 @@ export default function ProfessionalDocumentsPage() {
             const res = await fetch(`${API_BASE}/api/v1/professional/documents/export`, {
                 headers: { Authorization: `Bearer ${token}` },
             });
-            if (!res.ok) throw new Error(`Export failed (${res.status})`);
+            if (!res.ok) throw new Error("export");
             const blob = await res.blob();
             const url = URL.createObjectURL(blob);
             const disposition = res.headers.get("Content-Disposition") || "";
@@ -148,8 +168,12 @@ export default function ProfessionalDocumentsPage() {
             a.click();
             a.remove();
             URL.revokeObjectURL(url);
-        } catch (e) {
-            toast({ title: "Export failed", variant: "destructive" });
+        } catch {
+            toast({
+                title: "We couldn't export your documents",
+                description: "Check your connection and try again.",
+                variant: "destructive",
+            });
         }
     };
 
@@ -176,58 +200,58 @@ export default function ProfessionalDocumentsPage() {
         <div className="space-y-6">
 
             {/* Header */}
-            <div className="relative overflow-hidden rounded-sm bg-gradient-to-br from-foreground via-cg-slate to-cg-sage px-8 py-8 shadow-2xl border-2 border-foreground/40 surface-dark">
-                <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-cg-slate via-[#D4AF37] to-cg-slate" />
+            <div className="rounded-2xl bg-card px-8 py-8 border border-border">
                 <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                     <div className="flex items-start gap-5">
-                        <div className="p-4 bg-background border-2 border-foreground/20 rounded-sm shadow-xl shrink-0">
-                            <FileText className="h-8 w-8 text-foreground" strokeWidth={1.5} />
-                        </div>
+                        <FileText className="h-8 w-8 text-cg-sage shrink-0" strokeWidth={1.5} aria-hidden="true" />
                         <div>
-                            <h1 className="serif text-3xl lg:text-4xl font-bold text-white leading-tight tracking-tight">
-                                Document Library
+                            <h1 className="font-serif text-3xl lg:text-4xl text-foreground leading-tight tracking-tight">
+                                Document library
                             </h1>
-                            <p className="sans text-sm text-cg-sage-subtle mt-2">
-                                Central repository for all case documents — court orders, agreements, evidence.
+                            <p className="font-sans text-base text-muted-foreground mt-2">
+                                Court orders, agreements and evidence for all of your cases.
                             </p>
                         </div>
                     </div>
                     <div className="flex items-center gap-2 flex-wrap">
-                        <Button aria-label="Refresh" variant="outline" size="sm" onClick={fetchDocs} className="border-2 border-white/30 text-white hover:bg-white/10 sans">
-                            <RefreshCw className="h-4 w-4" />
+                        <Button aria-label="Refresh documents" variant="outline" size="icon" onClick={fetchDocs} className="font-sans">
+                            <RefreshCw className="h-4 w-4" aria-hidden="true" />
                         </Button>
-                        <Button variant="outline" size="sm" onClick={handleBatchExport} className="border-2 border-white/30 text-white hover:bg-white/10 sans">
-                            <Download className="h-4 w-4 mr-2" />
-                            Batch Export
+                        <Button variant="outline" onClick={handleBatchExport} className="font-sans">
+                            <Download className="h-4 w-4 mr-2" aria-hidden="true" />
+                            Export all documents
                         </Button>
-                        <Link href="/professional/documents/ocr">
-                            <Button variant="outline" size="sm" className="border-2 border-white/30 text-white hover:bg-white/10 sans">
-                                <ScanLine className="h-4 w-4 mr-2" />
-                                OCR Court Order
-                            </Button>
+                        <Link
+                            href="/professional/documents/ocr"
+                            className="inline-flex items-center justify-center gap-2 h-11 px-5 rounded-[var(--portal-radius-md)] border-2 border-[var(--portal-border)] text-base font-medium font-sans hover:bg-[var(--portal-surface)] transition-colors"
+                        >
+                            <ScanLine className="h-4 w-4" aria-hidden="true" />
+                            Scan a court order
                         </Link>
-                        <Button onClick={() => setShowUpload(true)} className="bg-white text-foreground hover:bg-background border-2 border-foreground/20 shadow-lg sans font-semibold">
-                            <Upload className="h-4 w-4 mr-2" />
-                            Upload
+                        <Button onClick={() => setShowUpload(true)} className="font-sans font-semibold">
+                            <Upload className="h-4 w-4 mr-2" aria-hidden="true" />
+                            Upload document
                         </Button>
                     </div>
                 </div>
             </div>
 
             {/* Type filter pills */}
-            <div className="flex items-center gap-2 flex-wrap">
+            <div className="flex items-center gap-2 flex-wrap" role="group" aria-label="Filter by document type">
                 {DOC_TYPES.map((t) => (
                     <button
+                        type="button"
                         key={t.value}
                         onClick={() => setTypeFilter(t.value)}
-                        className={`flex items-center gap-1.5 px-3 py-1.5 rounded-sm sans text-sm border-2 transition-all ${typeFilter === t.value
-                            ? "bg-foreground text-white border-foreground/40 shadow-md font-semibold"
-                            : "bg-gradient-to-br from-white via-background/20 to-white text-slate-900 border-foreground/20 hover:border-foreground/40 hover:shadow-sm"
+                        aria-pressed={typeFilter === t.value}
+                        className={`flex items-center gap-1.5 px-3 min-h-11 rounded-full font-sans text-sm border transition-colors ${typeFilter === t.value
+                            ? "bg-cg-sage text-white border-cg-sage font-semibold"
+                            : "bg-card text-foreground border-border hover:border-cg-sage/40"
                             }`}
                     >
                         {t.icon}
                         {t.label}
-                        <span className={`serif text-xs font-bold ${typeFilter === t.value ? "text-cg-sage-subtle" : "text-foreground/70"}`}>
+                        <span className={`font-mono text-xs font-bold ${typeFilter === t.value ? "text-white" : "text-muted-foreground"}`}>
                             {typeCounts[t.value] ?? 0}
                         </span>
                     </button>
@@ -235,67 +259,82 @@ export default function ProfessionalDocumentsPage() {
             </div>
 
             {/* Search */}
-            <div className="relative max-w-sm">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
-                <Input
-                    placeholder="Search documents, case numbers..."
-                    className="pl-9 border-slate-200"
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                />
-                {searchQuery && (
-                    <button aria-label="Clear" onClick={() => setSearchQuery("")} className="absolute right-3 top-1/2 -translate-y-1/2">
-                        <X className="h-4 w-4 text-slate-400 hover:text-slate-600" />
-                    </button>
-                )}
+            <div className="max-w-sm space-y-1.5">
+                <Label htmlFor="documents-search">Search documents</Label>
+                <div className="relative">
+                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" aria-hidden="true" />
+                    <Input
+                        id="documents-search"
+                        type="search"
+                        placeholder="Title, file name or case number"
+                        className="pl-9 pr-11 border-border"
+                        value={searchQuery}
+                        onChange={(e) => setSearchQuery(e.target.value)}
+                    />
+                    {searchQuery && (
+                        <button
+                            type="button"
+                            aria-label="Clear search"
+                            onClick={() => setSearchQuery("")}
+                            className="absolute right-0 top-1/2 -translate-y-1/2 inline-flex items-center justify-center h-11 w-11"
+                        >
+                            <X className="h-4 w-4 text-muted-foreground hover:text-foreground" aria-hidden="true" />
+                        </button>
+                    )}
+                </div>
             </div>
 
             {/* Document Grid */}
             {isLoading ? (
-                <div className="space-y-2">
-                    {[1, 2, 3, 4].map((i) => <div key={i} className="h-16 bg-slate-100 rounded-xl animate-pulse" />)}
+                <div className="space-y-2" role="status" aria-busy="true">
+                    <span className="sr-only">Loading your documents…</span>
+                    {[1, 2, 3, 4].map((i) => <div key={i} className="h-16 bg-muted rounded-xl animate-pulse" />)}
                 </div>
             ) : filtered.length === 0 ? (
-                <Card className="border-dashed border-slate-200 bg-slate-50">
+                <Card className="border-dashed border-border bg-background">
                     <CardContent className="py-16 text-center">
-                        <FilePlus className="h-10 w-10 mx-auto text-foreground/40 mb-3" />
-                        <p className="sans text-slate-600 mb-2">
-                            {searchQuery ? "No documents match your search." : "No documents yet."}
+                        <FilePlus className="h-10 w-10 mx-auto text-muted-foreground mb-3" aria-hidden="true" />
+                        <p className="font-sans text-muted-foreground mb-4">
+                            {searchQuery
+                                ? `No documents match "${searchQuery}". Try a different title, file name or case number.`
+                                : "No documents yet. Court orders, agreements and evidence you upload will appear here."}
                         </p>
-                        <Button onClick={() => setShowUpload(true)} className="bg-foreground hover:bg-cg-slate text-white border-2 border-foreground/40 sans font-semibold surface-dark">
-                            <Upload className="h-4 w-4 mr-2" />
-                            Upload your first document
+                        <Button onClick={() => setShowUpload(true)} className="font-sans font-semibold">
+                            <Upload className="h-4 w-4 mr-2" aria-hidden="true" />
+                            Upload a document
                         </Button>
                     </CardContent>
                 </Card>
             ) : (
-                <Card className="border-2 border-foreground/30 overflow-hidden bg-gradient-to-br from-white via-background/20 to-white shadow-lg relative">
-                    <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-foreground via-cg-sage to-foreground surface-dark"></div>
+                <Card className="border border-border overflow-hidden bg-card">
                     <table className="w-full text-sm">
-                        <thead className="bg-gradient-to-r from-background to-white border-b-2 border-foreground/10">
+                        <caption className="sr-only">
+                            {filtered.length} document{filtered.length !== 1 ? "s" : ""}
+                        </caption>
+                        <thead className="bg-background border-b border-border">
                             <tr>
-                                <th className="text-left px-4 py-3 text-slate-900 serif font-bold">Title</th>
-                                <th className="text-left px-4 py-3 text-slate-900 serif font-bold hidden md:table-cell">Type</th>
-                                <th className="text-left px-4 py-3 text-slate-900 serif font-bold hidden lg:table-cell">Case</th>
-                                <th className="text-left px-4 py-3 text-slate-900 serif font-bold hidden lg:table-cell">Size</th>
-                                <th className="text-left px-4 py-3 text-slate-900 serif font-bold hidden xl:table-cell">Date</th>
-                                <th className="px-4 py-3" />
+                                <th scope="col" className="text-left px-4 py-3 text-foreground font-semibold">Title</th>
+                                <th scope="col" className="text-left px-4 py-3 text-foreground font-semibold hidden md:table-cell">Type</th>
+                                <th scope="col" className="text-left px-4 py-3 text-foreground font-semibold hidden lg:table-cell">Case</th>
+                                <th scope="col" className="text-left px-4 py-3 text-foreground font-semibold hidden lg:table-cell">Size</th>
+                                <th scope="col" className="text-left px-4 py-3 text-foreground font-semibold hidden xl:table-cell">Uploaded</th>
+                                <th scope="col" className="px-4 py-3"><span className="sr-only">Actions</span></th>
                             </tr>
                         </thead>
-                        <tbody className="divide-y divide-foreground/10">
+                        <tbody className="divide-y divide-border">
                             {filtered.map((doc) => (
-                                <tr key={doc.id} className="hover:bg-slate-50/50 transition-colors group">
+                                <tr key={doc.id} className="hover:bg-background transition-colors group">
                                     <td className="px-4 py-3">
                                         <div className="flex items-center gap-3">
-                                            <div className="p-1.5 bg-background border-2 border-foreground/20 rounded-sm shrink-0">
-                                                <FileText className="h-4 w-4 text-foreground" />
-                                            </div>
+                                            <FileText className="h-4 w-4 text-foreground shrink-0" aria-hidden="true" />
                                             <div className="min-w-0">
-                                                <p className="serif font-bold text-slate-900 truncate">{doc.title || doc.filename}</p>
+                                                <p className="font-semibold text-foreground truncate">{doc.title || doc.filename}</p>
                                                 {doc.sha256_hash && (
-                                                    <div className="flex items-center gap-1 mt-0.5">
-                                                        <Hash className="h-3 w-3 text-slate-300" />
-                                                        <span className="text-[10px] text-slate-400 font-mono">{doc.sha256_hash.slice(0, 12)}…</span>
+                                                    <div className="flex items-center gap-1 mt-0.5" title={`SHA-256 ${doc.sha256_hash}`}>
+                                                        <Hash className="h-3 w-3 text-muted-foreground" aria-hidden="true" />
+                                                        <span className="text-xs text-muted-foreground font-mono">
+                                                            <span className="sr-only">SHA-256 </span>{doc.sha256_hash.slice(0, 12)}…
+                                                        </span>
                                                     </div>
                                                 )}
                                             </div>
@@ -310,61 +349,61 @@ export default function ProfessionalDocumentsPage() {
                                         {doc.family_file_id ? (
                                             <Link
                                                 href={`/professional/cases/${doc.family_file_id}`}
-                                                className="text-cg-slate hover:underline text-xs"
+                                                className="text-cg-slate hover:underline text-sm"
                                             >
                                                 {doc.family_file_number || doc.family_file_id.slice(0, 8)}
                                             </Link>
                                         ) : (
-                                            <span className="text-slate-400 text-xs">—</span>
+                                            <span className="text-muted-foreground text-sm">—</span>
                                         )}
                                     </td>
-                                    <td className="px-4 py-3 hidden lg:table-cell text-slate-400">
+                                    <td className="px-4 py-3 hidden lg:table-cell text-muted-foreground">
                                         {formatBytes(doc.file_size_bytes)}
                                     </td>
-                                    <td className="px-4 py-3 hidden xl:table-cell text-slate-400">
+                                    <td className="px-4 py-3 hidden xl:table-cell text-muted-foreground">
                                         {new Date(doc.uploaded_at).toLocaleDateString("en-US", {
-                                            month: "short", day: "numeric", year: "numeric",
+                                            month: "long", day: "numeric", year: "numeric",
                                         })}
                                     </td>
                                     <td className="px-4 py-3 text-right">
                                         <DropdownMenu>
                                             <DropdownMenuTrigger asChild>
-                                                <Button aria-label="More options" variant="ghost" size="sm">
-                                                    <MoreVertical className="h-4 w-4" />
+                                                <Button aria-label={`Actions for ${doc.title || doc.filename}`} variant="ghost" size="icon">
+                                                    <MoreVertical className="h-4 w-4" aria-hidden="true" />
                                                 </Button>
                                             </DropdownMenuTrigger>
                                             <DropdownMenuContent align="end">
                                                 {doc.url && (
                                                     <DropdownMenuItem asChild>
                                                         <a href={doc.url} target="_blank" rel="noopener noreferrer">
-                                                            <Eye className="h-4 w-4 mr-2" />
-                                                            View
+                                                            <Eye className="h-4 w-4 mr-2" aria-hidden="true" />
+                                                            View document
                                                         </a>
                                                     </DropdownMenuItem>
                                                 )}
                                                 {doc.url && (
                                                     <DropdownMenuItem asChild>
                                                         <a href={doc.url} download={doc.filename}>
-                                                            <Download className="h-4 w-4 mr-2" />
-                                                            Download
+                                                            <Download className="h-4 w-4 mr-2" aria-hidden="true" />
+                                                            Download document
                                                         </a>
                                                     </DropdownMenuItem>
                                                 )}
                                                 {doc.family_file_id && (
                                                     <DropdownMenuItem asChild>
                                                         <Link href={`/professional/cases/${doc.family_file_id}`}>
-                                                            <FolderOpen className="h-4 w-4 mr-2" />
-                                                            Open Case
+                                                            <FolderOpen className="h-4 w-4 mr-2" aria-hidden="true" />
+                                                            Open case
                                                         </Link>
                                                     </DropdownMenuItem>
                                                 )}
                                                 <DropdownMenuSeparator />
                                                 <DropdownMenuItem
-                                                    className="text-red-600"
+                                                    className="text-cg-error"
                                                     onClick={() => handleDelete(doc.id, doc.title || doc.filename)}
                                                 >
-                                                    <Trash2 className="h-4 w-4 mr-2" />
-                                                    Delete
+                                                    <Trash2 className="h-4 w-4 mr-2" aria-hidden="true" />
+                                                    Delete document
                                                 </DropdownMenuItem>
                                             </DropdownMenuContent>
                                         </DropdownMenu>
@@ -381,8 +420,8 @@ export default function ProfessionalDocumentsPage() {
                 <DialogContent className="sm:max-w-md">
                     <DialogHeader>
                         <DialogTitle className="flex items-center gap-2">
-                            <Upload className="h-5 w-5 text-[#3D8DB0]" />
-                            Upload Document
+                            <Upload className="h-5 w-5 text-cg-slate" aria-hidden="true" />
+                            Upload document
                         </DialogTitle>
                         <DialogDescription>
                             Upload a PDF, image, or document to your library.
@@ -390,12 +429,12 @@ export default function ProfessionalDocumentsPage() {
                     </DialogHeader>
                     <div className="space-y-4 py-2">
                         <div className="space-y-1.5">
-                            <Label>Document Type</Label>
+                            <Label htmlFor="upload-document-type">Document type</Label>
                             <Select
                                 value={uploadMeta.document_type}
                                 onValueChange={(v) => setUploadMeta((p) => ({ ...p, document_type: v }))}
                             >
-                                <SelectTrigger aria-label="Document Type">
+                                <SelectTrigger id="upload-document-type">
                                     <SelectValue />
                                 </SelectTrigger>
                                 <SelectContent>
@@ -406,41 +445,43 @@ export default function ProfessionalDocumentsPage() {
                             </Select>
                         </div>
                         <div className="space-y-1.5">
-                            <Label>Title (optional)</Label>
-                            <Input aria-label="Title (optional)"
-                                placeholder="Document title..."
+                            <Label htmlFor="upload-document-title">Title (optional)</Label>
+                            <Input
+                                id="upload-document-title"
+                                placeholder="Uses the file name if left blank"
                                 value={uploadMeta.title}
                                 onChange={(e) => setUploadMeta((p) => ({ ...p, title: e.target.value }))}
                             />
                         </div>
                         <div className="space-y-1.5">
-                            <Label>File *</Label>
-                            <div
-                                className={`border-2 border-dashed rounded-xl p-6 text-center cursor-pointer transition-colors ${uploadFile ? "border-[#9BCADF] bg-cg-slate-tint" : "border-slate-200 hover:border-slate-300"
+                            <span className="text-sm font-semibold" id="upload-document-file-label">File (required)</span>
+                            <label
+                                htmlFor="upload-document-file"
+                                className={`block border-2 border-dashed rounded-xl p-6 text-center cursor-pointer transition-colors focus-within:ring-2 focus-within:ring-cg-sage ${uploadFile ? "border-cg-slate/40 bg-cg-slate-tint" : "border-border hover:border-cg-slate/40"
                                     }`}
-                                onClick={() => fileRef.current?.click()}
                             >
                                 {uploadFile ? (
-                                    <div className="flex items-center justify-center gap-2 text-cg-slate-dark">
-                                        <FileText className="h-5 w-5" />
+                                    <span className="flex items-center justify-center gap-2 text-cg-slate-dark">
+                                        <FileText className="h-5 w-5" aria-hidden="true" />
                                         <span className="font-medium">{uploadFile.name}</span>
-                                        <span className="text-sm text-[#3D8DB0]">({formatBytes(uploadFile.size)})</span>
-                                    </div>
+                                        <span className="text-sm">({formatBytes(uploadFile.size)})</span>
+                                    </span>
                                 ) : (
-                                    <div className="text-slate-400">
-                                        <Upload className="h-8 w-8 mx-auto mb-2" />
-                                        <p className="text-sm">Click to choose file or drag & drop</p>
-                                        <p className="text-xs mt-1">PDF, DOCX, PNG, JPG up to 50MB</p>
-                                    </div>
+                                    <span className="block text-muted-foreground">
+                                        <Upload className="h-8 w-8 mx-auto mb-2" aria-hidden="true" />
+                                        <span className="block text-sm">Choose a file</span>
+                                        <span className="block text-sm mt-1">PDF, DOCX, PNG or JPG, up to 50 MB</span>
+                                    </span>
                                 )}
                                 <input
-                                    ref={fileRef}
+                                    id="upload-document-file"
+                                    aria-labelledby="upload-document-file-label"
                                     type="file"
-                                    className="hidden"
+                                    className="sr-only"
                                     accept=".pdf,.docx,.doc,.png,.jpg,.jpeg"
                                     onChange={(e) => setUploadFile(e.target.files?.[0] || null)}
                                 />
-                            </div>
+                            </label>
                         </div>
                     </div>
                     <DialogFooter>
@@ -450,23 +491,15 @@ export default function ProfessionalDocumentsPage() {
                         <Button
                             onClick={handleUpload}
                             disabled={!uploadFile || uploading}
-                            className="bg-cg-slate hover:bg-cg-slate-dark text-white gap-2"
+                            className="gap-2"
                         >
-                            {uploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
-                            {uploading ? "Uploading..." : "Upload"}
+                            {uploading ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Upload className="h-4 w-4" aria-hidden="true" />}
+                            {uploading ? "Uploading…" : "Upload document"}
                         </Button>
                     </DialogFooter>
                 </DialogContent>
             </Dialog>
 
-            <style>{`
-                .serif {
-                    font-family: var(--font-serif);
-                }
-                .sans {
-                    font-family: var(--font-sans);
-                }
-            `}</style>
         </div>
     );
 }

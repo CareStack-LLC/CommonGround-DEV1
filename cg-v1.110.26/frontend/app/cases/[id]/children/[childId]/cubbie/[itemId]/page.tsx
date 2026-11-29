@@ -2,7 +2,18 @@
 
 import { useEffect, useState, useRef } from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import { Button } from '@/components/ui/button';
+import Link from 'next/link';
+import type { LucideIcon } from 'lucide-react';
+import { BookOpen, Camera, Gamepad2, Guitar, Package, Pill, Trophy } from 'lucide-react';
+import { Button, buttonVariants } from '@/components/ui/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -27,25 +38,29 @@ const CATEGORY_LABELS: Record<string, string> = {
 };
 
 const LOCATION_LABELS: Record<string, string> = {
-  parent_a: "Parent A's Home",
-  parent_b: "Parent B's Home",
-  child_traveling: 'Traveling with Child',
+  parent_a: "Parent A's home",
+  parent_b: "Parent B's home",
+  child_traveling: 'Traveling with child',
 };
 
 const LOCATIONS: { value: ItemLocation; label: string }[] = [
-  { value: 'parent_a', label: "At Parent A's Home" },
-  { value: 'parent_b', label: "At Parent B's Home" },
-  { value: 'child_traveling', label: 'Traveling with Child' },
+  { value: 'parent_a', label: "At Parent A's home" },
+  { value: 'parent_b', label: "At Parent B's home" },
+  { value: 'child_traveling', label: 'Traveling with child' },
 ];
 
-const CATEGORY_ICONS: Record<string, string> = {
-  electronics: '🎮',
-  school: '📚',
-  sports: '⚽',
-  medical: '💊',
-  musical: '🎸',
-  other: '📦',
+const CATEGORY_ICONS: Record<string, LucideIcon> = {
+  electronics: Gamepad2,
+  school: BookOpen,
+  sports: Trophy,
+  medical: Pill,
+  musical: Guitar,
+  other: Package,
 };
+
+function errorText(err: unknown, fallback: string): string {
+  return err instanceof Error && err.message ? err.message : fallback;
+}
 
 export default function CubbieItemDetailPage() {
   const params = useParams();
@@ -77,10 +92,6 @@ export default function CubbieItemDetailPage() {
     current_location: 'parent_a' as ItemLocation,
   });
 
-  useEffect(() => {
-    loadData();
-  }, [itemId, childId]);
-
   const loadData = async () => {
     try {
       setLoading(true);
@@ -103,12 +114,20 @@ export default function CubbieItemDetailPage() {
         notes: itemData.notes || '',
         current_location: itemData.current_location as ItemLocation,
       });
-    } catch (err: any) {
-      setError(err.message || 'Failed to load item');
+    } catch (err: unknown) {
+      console.error('Failed to load item:', err);
+      setError("We couldn't load this item. Check your connection and try again.");
     } finally {
       setLoading(false);
     }
   };
+
+  useEffect(() => {
+    const run = async () => {
+      await loadData();
+    };
+    void run();
+  }, [itemId, childId]);
 
   const handleSave = async () => {
     if (!item) return;
@@ -128,10 +147,10 @@ export default function CubbieItemDetailPage() {
       });
       setItem(updated);
       setEditMode(false);
-      setSuccess('Item updated successfully!');
+      setSuccess('Item updated.');
       setTimeout(() => setSuccess(null), 3000);
-    } catch (err: any) {
-      setError(err.message || 'Failed to update item');
+    } catch (err: unknown) {
+      setError(errorText(err, "We couldn't save your changes. Check your connection and try again."));
     } finally {
       setSaving(false);
     }
@@ -145,11 +164,11 @@ export default function CubbieItemDetailPage() {
       setUploadingPhoto(true);
       setError(null);
       await cubbieAPI.uploadItemPhoto(item.id, file);
-      setSuccess('Photo uploaded successfully!');
+      setSuccess('Photo uploaded.');
       setTimeout(() => setSuccess(null), 3000);
       loadData(); // Reload to get new photo URL
-    } catch (err: any) {
-      setError(err.message || 'Failed to upload photo');
+    } catch (err: unknown) {
+      setError(errorText(err, "We couldn't upload the photo. Try a smaller image or try again."));
     } finally {
       setUploadingPhoto(false);
       if (fileInputRef.current) {
@@ -165,12 +184,14 @@ export default function CubbieItemDetailPage() {
       setDeleting(true);
       await cubbieAPI.deleteItem(item.id);
       router.push(`/cases/${caseId}/children/${childId}/cubbie`);
-    } catch (err: any) {
-      setError(err.message || 'Failed to remove item');
+    } catch (err: unknown) {
+      setError(errorText(err, "We couldn't remove this item. Try again in a moment."));
       setDeleting(false);
       setShowDeleteConfirm(false);
     }
   };
+
+  const CategoryIcon = (item && CATEGORY_ICONS[item.category]) || Package;
 
   const formatCurrency = (value: string | undefined) => {
     if (!value) return '-';
@@ -193,8 +214,9 @@ export default function CubbieItemDetailPage() {
   if (loading) {
     return (
       <div className="container mx-auto py-8 max-w-2xl">
-        <div className="flex items-center justify-center min-h-[400px]">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-gray-900" />
+        <div className="flex flex-col items-center justify-center gap-3 min-h-[400px]" role="status">
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-cg-sage" aria-hidden="true" />
+          <p className="text-muted-foreground">Loading item…</p>
         </div>
       </div>
     );
@@ -205,14 +227,14 @@ export default function CubbieItemDetailPage() {
       <div className="container mx-auto py-8 max-w-2xl">
         <Card>
           <CardContent className="pt-6">
-            <div className="text-center text-cg-error">
-              <p>{error || 'Item not found'}</p>
-              <Button
-                onClick={() => router.push(`/cases/${caseId}/children/${childId}/cubbie`)}
-                className="mt-4"
+            <div className="text-center text-cg-error-dark">
+              <p role="alert">{error || "We couldn't find this item. It may have been removed."}</p>
+              <Link
+                href={`/cases/${caseId}/children/${childId}/cubbie`}
+                className={buttonVariants({ className: 'mt-4' })}
               >
-                Back to Cubbie
-              </Button>
+                Back to cubbie
+              </Link>
             </div>
           </CardContent>
         </Card>
@@ -224,22 +246,22 @@ export default function CubbieItemDetailPage() {
     <div className="container mx-auto py-8 max-w-2xl">
       {/* Back Button */}
       <div className="mb-6">
-        <Button
-          variant="ghost"
-          onClick={() => router.push(`/cases/${caseId}/children/${childId}/cubbie`)}
+        <Link
+          href={`/cases/${caseId}/children/${childId}/cubbie`}
+          className={buttonVariants({ variant: 'ghost' })}
         >
-          ← Back to {child?.first_name}'s Cubbie
-        </Button>
+          <span aria-hidden="true">←</span> Back to {child?.first_name}&apos;s cubbie
+        </Link>
       </div>
 
       {/* Success/Error Messages */}
       {success && (
-        <div className="mb-4 p-3 bg-cg-sage-subtle border border-cg-sage-subtle rounded-md text-cg-sage-dark text-sm">
+        <div role="status" className="mb-4 p-3 bg-cg-sage-subtle border border-cg-sage-subtle rounded-md text-cg-sage-dark text-sm">
           {success}
         </div>
       )}
       {error && (
-        <div role="alert" className="mb-4 p-3 bg-cg-error-subtle border border-cg-error-subtle rounded-md text-cg-error text-sm">
+        <div role="alert" className="mb-4 p-3 bg-cg-error-subtle border border-cg-error-subtle rounded-md text-cg-error-dark text-sm">
           {error}
         </div>
       )}
@@ -256,14 +278,14 @@ export default function CubbieItemDetailPage() {
               {!editMode && (
                 <>
                   <Button variant="outline" onClick={() => setEditMode(true)}>
-                    Edit
+                    Edit item
                   </Button>
                   <Button
                     variant="outline"
                     onClick={() => setShowDeleteConfirm(true)}
-                    className="text-cg-error hover:text-cg-error-dark"
+                    className="text-cg-error-dark hover:text-cg-error-deep"
                   >
-                    Remove
+                    Remove item
                   </Button>
                 </>
               )}
@@ -276,39 +298,44 @@ export default function CubbieItemDetailPage() {
             <div className="space-y-4">
               {/* Photo */}
               <div className="space-y-2">
-                <Label>Photo</Label>
+                <p className="text-sm font-medium" id="item-photo-label">Photo</p>
                 <div className="flex items-start gap-4">
-                  <div
-                    className="w-32 h-32 bg-gray-100 rounded-lg flex items-center justify-center overflow-hidden cursor-pointer border-2 border-dashed border-gray-300 hover:border-gray-400"
+                  <button
+                    type="button"
+                    aria-label={item.photo_url ? 'Change item photo' : 'Add item photo'}
+                    disabled={uploadingPhoto}
+                    className="w-32 h-32 bg-muted rounded-lg flex items-center justify-center overflow-hidden cursor-pointer border-2 border-dashed border-border hover:border-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cg-sage"
                     onClick={() => fileInputRef.current?.click()}
                   >
                     {item.photo_url ? (
                       <img
                         src={item.photo_url}
-                        alt={item.name}
+                        alt=""
                         className="w-full h-full object-cover"
                       />
                     ) : (
-                      <div className="text-center p-2">
-                        <p className="text-2xl">📷</p>
-                        <p className="text-xs text-gray-500">Click to add</p>
-                      </div>
+                      <span className="text-center p-2">
+                        <Camera className="h-7 w-7 mx-auto text-muted-foreground" aria-hidden="true" />
+                        <span className="block text-sm text-muted-foreground">Add photo</span>
+                      </span>
                     )}
-                  </div>
+                  </button>
                   <input
                     ref={fileInputRef}
                     type="file"
                     accept="image/*"
                     onChange={handlePhotoUpload}
                     className="hidden"
+                    aria-labelledby="item-photo-label"
+                    tabIndex={-1}
                   />
-                  {uploadingPhoto && <span className="text-sm text-gray-500">Uploading...</span>}
+                  {uploadingPhoto && <span className="text-sm text-muted-foreground" role="status">Uploading photo…</span>}
                 </div>
               </div>
 
-              {/* Item Name */}
+              {/* Item name */}
               <div className="space-y-2">
-                <Label htmlFor="name">Item Name *</Label>
+                <Label htmlFor="name">Item name *</Label>
                 <Input
                   id="name"
                   value={formData.name}
@@ -324,7 +351,7 @@ export default function CubbieItemDetailPage() {
                   id="category"
                   value={formData.category}
                   onChange={(e) => setFormData({ ...formData, category: e.target.value as ItemCategory })}
-                  className="w-full p-2 border rounded-md"
+                  className="w-full h-11 px-3 border border-border rounded-md bg-card"
                 >
                   {CATEGORIES.map((cat) => (
                     <option key={cat.value} value={cat.value}>
@@ -341,13 +368,13 @@ export default function CubbieItemDetailPage() {
                   id="description"
                   value={formData.description}
                   onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                  className="w-full p-2 border rounded-md min-h-[80px]"
+                  className="w-full p-3 border border-border rounded-md bg-card min-h-[80px]"
                 />
               </div>
 
               {/* Estimated Value */}
               <div className="space-y-2">
-                <Label htmlFor="estimated_value">Estimated Value ($)</Label>
+                <Label htmlFor="estimated_value">Estimated value ($)</Label>
                 <Input
                   id="estimated_value"
                   type="number"
@@ -358,14 +385,14 @@ export default function CubbieItemDetailPage() {
                 />
               </div>
 
-              {/* Current Location */}
+              {/* Where is it now? */}
               <div className="space-y-2">
-                <Label htmlFor="current_location">Current Location *</Label>
+                <Label htmlFor="current_location">Where is it now? *</Label>
                 <select
                   id="current_location"
                   value={formData.current_location}
                   onChange={(e) => setFormData({ ...formData, current_location: e.target.value as ItemLocation })}
-                  className="w-full p-2 border rounded-md"
+                  className="w-full h-11 px-3 border border-border rounded-md bg-card"
                 >
                   {LOCATIONS.map((loc) => (
                     <option key={loc.value} value={loc.value}>
@@ -377,7 +404,7 @@ export default function CubbieItemDetailPage() {
 
               {/* Serial Number */}
               <div className="space-y-2">
-                <Label htmlFor="serial_number">Serial Number</Label>
+                <Label htmlFor="serial_number">Serial number</Label>
                 <Input
                   id="serial_number"
                   value={formData.serial_number}
@@ -387,7 +414,7 @@ export default function CubbieItemDetailPage() {
 
               {/* Purchase Date */}
               <div className="space-y-2">
-                <Label htmlFor="purchase_date">Purchase Date</Label>
+                <Label htmlFor="purchase_date">Purchase date</Label>
                 <Input
                   id="purchase_date"
                   type="date"
@@ -398,12 +425,12 @@ export default function CubbieItemDetailPage() {
 
               {/* Notes */}
               <div className="space-y-2">
-                <Label htmlFor="notes">Special Care Instructions</Label>
+                <Label htmlFor="notes">Special care instructions</Label>
                 <textarea
                   id="notes"
                   value={formData.notes}
                   onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
-                  className="w-full p-2 border rounded-md min-h-[80px]"
+                  className="w-full p-3 border border-border rounded-md bg-card min-h-[80px]"
                 />
               </div>
 
@@ -430,7 +457,7 @@ export default function CubbieItemDetailPage() {
                   Cancel
                 </Button>
                 <Button onClick={handleSave} disabled={saving}>
-                  {saving ? 'Saving...' : 'Save Changes'}
+                  {saving ? 'Saving changes…' : 'Save changes'}
                 </Button>
               </div>
             </div>
@@ -438,7 +465,7 @@ export default function CubbieItemDetailPage() {
             /* View Mode */
             <>
               {/* Photo */}
-              <div className="aspect-video bg-gray-100 rounded-lg flex items-center justify-center overflow-hidden">
+              <div className="aspect-video bg-muted rounded-lg flex items-center justify-center overflow-hidden">
                 {item.photo_url ? (
                   <img
                     src={item.photo_url}
@@ -446,9 +473,9 @@ export default function CubbieItemDetailPage() {
                     className="w-full h-full object-contain rounded-lg"
                   />
                 ) : (
-                  <div className="text-center text-gray-400">
-                    <p className="text-6xl mb-2">{CATEGORY_ICONS[item.category] || '📦'}</p>
-                    <p className="text-sm">No photo</p>
+                  <div className="text-center text-muted-foreground">
+                    <CategoryIcon className="h-16 w-16 mx-auto mb-2" aria-hidden="true" />
+                    <p className="text-sm">No photo yet</p>
                   </div>
                 )}
               </div>
@@ -459,7 +486,7 @@ export default function CubbieItemDetailPage() {
                   className={`text-sm px-4 py-2 rounded-full ${
                     item.current_location === 'child_traveling'
                       ? 'bg-cg-amber-subtle text-cg-amber-dark'
-                      : 'bg-gray-100 text-gray-800'
+                      : 'bg-muted text-foreground'
                   }`}
                 >
                   {LOCATION_LABELS[item.current_location]}
@@ -469,27 +496,27 @@ export default function CubbieItemDetailPage() {
               {/* Description */}
               {item.description && (
                 <div>
-                  <h3 className="font-medium text-gray-700 mb-1">Description</h3>
-                  <p className="text-gray-600">{item.description}</p>
+                  <h3 className="font-medium text-foreground mb-1">Description</h3>
+                  <p className="text-muted-foreground">{item.description}</p>
                 </div>
               )}
 
               {/* Details Grid */}
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <h3 className="font-medium text-gray-700 mb-1">Estimated Value</h3>
+                  <h3 className="font-medium text-foreground mb-1">Estimated value</h3>
                   <p className="text-lg font-semibold">{formatCurrency(item.estimated_value)}</p>
                 </div>
                 <div>
-                  <h3 className="font-medium text-gray-700 mb-1">Purchase Date</h3>
+                  <h3 className="font-medium text-foreground mb-1">Purchase date</h3>
                   <p>{formatDate(item.purchase_date)}</p>
                 </div>
                 <div>
-                  <h3 className="font-medium text-gray-700 mb-1">Serial Number</h3>
+                  <h3 className="font-medium text-foreground mb-1">Serial number</h3>
                   <p>{item.serial_number || '-'}</p>
                 </div>
                 <div>
-                  <h3 className="font-medium text-gray-700 mb-1">Added</h3>
+                  <h3 className="font-medium text-foreground mb-1">Added</h3>
                   <p>{formatDate(item.created_at)}</p>
                 </div>
               </div>
@@ -497,20 +524,22 @@ export default function CubbieItemDetailPage() {
               {/* Notes */}
               {item.notes && (
                 <div>
-                  <h3 className="font-medium text-gray-700 mb-1">Special Care Instructions</h3>
-                  <p className="text-gray-600 bg-gray-50 p-3 rounded-md">{item.notes}</p>
+                  <h3 className="font-medium text-foreground mb-1">Special care instructions</h3>
+                  <p className="text-muted-foreground bg-background p-3 rounded-md">{item.notes}</p>
                 </div>
               )}
 
-              {/* Quick Location Update */}
+              {/* Update where it is */}
               <div className="border-t pt-6">
-                <h3 className="font-medium text-gray-700 mb-3">Quick Location Update</h3>
+                <h3 className="font-medium text-foreground mb-3">Update where it is</h3>
                 <div className="flex gap-2 flex-wrap">
                   {LOCATIONS.map((loc) => (
                     <Button
                       key={loc.value}
                       variant={item.current_location === loc.value ? 'default' : 'outline'}
                       size="sm"
+                      aria-pressed={item.current_location === loc.value}
+                      className="min-h-11"
                       onClick={async () => {
                         if (item.current_location !== loc.value) {
                           try {
@@ -519,10 +548,10 @@ export default function CubbieItemDetailPage() {
                               current_location: loc.value,
                             });
                             setItem(updated);
-                            setSuccess('Location updated!');
+                            setSuccess('Location updated.');
                             setTimeout(() => setSuccess(null), 2000);
-                          } catch (err: any) {
-                            setError(err.message || 'Failed to update location');
+                          } catch (err: unknown) {
+                            setError(errorText(err, "We couldn't update the location. Try again in a moment."));
                           } finally {
                             setSaving(false);
                           }
@@ -538,7 +567,7 @@ export default function CubbieItemDetailPage() {
 
               {/* Last Location Update */}
               {item.last_location_update && (
-                <p className="text-xs text-gray-400">
+                <p className="text-sm text-muted-foreground">
                   Last location update: {formatDate(item.last_location_update)}
                 </p>
               )}
@@ -547,21 +576,21 @@ export default function CubbieItemDetailPage() {
         </CardContent>
       </Card>
 
-      {/* Delete Confirmation Modal */}
-      {showDeleteConfirm && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-          <Card className="max-w-md w-full mx-4">
-            <CardHeader>
-              <CardTitle>Remove Item?</CardTitle>
-              <CardDescription>
-                Are you sure you want to remove "{item.name}" from the cubbie?
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <p className="text-sm text-gray-500 mb-4">
-                This will deactivate the item. It can be restored later if needed.
-              </p>
-              <div className="flex gap-2 justify-end">
+      {/* Delete confirmation dialog */}
+      <Dialog
+        open={showDeleteConfirm}
+        onOpenChange={(open) => {
+          if (!deleting) setShowDeleteConfirm(open);
+        }}
+      >
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Remove this item?</DialogTitle>
+            <DialogDescription>
+              &ldquo;{item.name}&rdquo; will be removed from the cubbie. It can be restored later if needed.
+            </DialogDescription>
+          </DialogHeader>
+              <DialogFooter className="gap-2">
                 <Button
                   variant="outline"
                   onClick={() => setShowDeleteConfirm(false)}
@@ -574,13 +603,11 @@ export default function CubbieItemDetailPage() {
                   onClick={handleDelete}
                   disabled={deleting}
                 >
-                  {deleting ? 'Removing...' : 'Remove Item'}
+                  {deleting ? 'Removing item…' : 'Remove item'}
                 </Button>
-              </div>
-            </CardContent>
-          </Card>
-        </div>
-      )}
+              </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

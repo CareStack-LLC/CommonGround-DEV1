@@ -10,8 +10,8 @@
  */
 
 import { useEffect, useState } from 'react';
-import { useParams, useRouter, useSearchParams } from 'next/navigation';
-import Image from 'next/image';
+import { useParams, useSearchParams } from 'next/navigation';
+import Link from 'next/link';
 import { ArrowLeft, BookOpen, Users } from 'lucide-react';
 
 import { ProtectedRoute } from '@/components/protected-route';
@@ -31,7 +31,6 @@ interface ApiBook {
 }
 
 function LibraryContent() {
-  const router = useRouter();
   const params = useParams();
   const searchParams = useSearchParams();
   const familyFileId = params?.id as string;
@@ -57,7 +56,7 @@ function LibraryContent() {
         });
         setBooks(items);
       } catch {
-        if (!cancelled) setError('Could not load books.');
+        if (!cancelled) setError("We couldn't load the library. Check your connection and refresh the page.");
       }
     })();
     return () => {
@@ -65,9 +64,9 @@ function LibraryContent() {
     };
   }, []);
 
-  const openBook = (bookId: string) => {
+  const bookHref = (bookId: string) => {
     const qs = childId ? `?childId=${encodeURIComponent(childId)}` : '';
-    router.push(`/family-files/${familyFileId}/read/${bookId}${qs}`);
+    return `/family-files/${familyFileId}/read/${bookId}${qs}`;
   };
 
   return (
@@ -75,13 +74,13 @@ function LibraryContent() {
       <Navigation />
       <div className="max-w-5xl mx-auto px-4 py-6">
         <header className="flex items-center gap-3 mb-6">
-          <button
-            onClick={() => router.push(`/family-files/${familyFileId}`)}
-            className="p-2 rounded-xl hover:bg-muted"
-            aria-label="Back"
+          <Link
+            href={`/family-files/${familyFileId}`}
+            className="h-11 w-11 flex items-center justify-center rounded-xl hover:bg-muted"
+            aria-label="Back to Family File"
           >
             <ArrowLeft className="h-5 w-5 text-muted-foreground" />
-          </button>
+          </Link>
           <div>
             <h1
               className="text-2xl font-bold text-foreground"
@@ -97,39 +96,39 @@ function LibraryContent() {
 
         {!childId && (
           <div className="mb-4 p-4 rounded-xl bg-cg-amber-subtle border border-cg-amber-subtle text-sm text-foreground flex items-center gap-2">
-            <Users className="h-4 w-4" />
-            No child selected — opening a book here will read solo. Use the
-            family file page to start a co-read with a specific child.
+            <Users className="h-4 w-4 flex-shrink-0" />
+            No child selected, so books open for reading on your own. To read
+            with a child, start from that child on the Family File page.
           </div>
         )}
 
         {error ? (
-          <div className="p-6 rounded-xl bg-cg-error-subtle border border-cg-error-subtle text-cg-error-dark">
+          <div role="alert" className="p-6 rounded-xl bg-cg-error-subtle border border-cg-error-subtle text-cg-error-dark">
             {error}
           </div>
         ) : books === null ? (
-          <div className="py-16 text-center text-muted-foreground text-sm">
-            Loading books…
+          <div role="status" className="py-16 text-center text-muted-foreground text-sm">
+            Loading the library…
           </div>
         ) : books.length === 0 ? (
           <div className="py-16 text-center text-muted-foreground text-sm">
-            The library is empty. Ask an admin to seed KidSpace books.
+            No books yet. When KidSpace books are added, they show up here for you to read together.
           </div>
         ) : (
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
             {books.map((book) => (
-              <button
+              <Link
                 key={book.id}
-                onClick={() => openBook(book.id)}
-                className="text-left group bg-card border-2 border-border rounded-2xl overflow-hidden shadow hover:shadow-xl transition-all"
+                href={bookHref(book.id)}
+                className="block text-left bg-card border-2 border-border rounded-2xl overflow-hidden hover:border-cg-sage/40 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cg-sage focus-visible:ring-offset-2"
               >
                 <div className="relative w-full aspect-[2/3] bg-muted">
                   {book.cover_url ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
                       src={book.cover_url}
-                      alt={book.title}
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform"
+                      alt=""
+                      className="w-full h-full object-cover"
                     />
                   ) : (
                     <div className="w-full h-full flex items-center justify-center">
@@ -137,8 +136,8 @@ function LibraryContent() {
                     </div>
                   )}
                   {book.is_featured && (
-                    <div className="absolute top-2 left-2 px-2 py-0.5 rounded-full text-[10px] font-bold bg-cg-amber text-white">
-                      FEATURED
+                    <div className="absolute top-2 left-2 px-2 py-0.5 rounded-full text-xs font-bold bg-cg-amber text-white">
+                      Featured
                     </div>
                   )}
                 </div>
@@ -147,12 +146,12 @@ function LibraryContent() {
                     {book.title}
                   </h3>
                   {book.author_name && (
-                    <p className="text-xs text-muted-foreground truncate">
+                    <p className="text-sm text-muted-foreground truncate">
                       by {book.author_name}
                     </p>
                   )}
                 </div>
-              </button>
+              </Link>
             ))}
           </div>
         )}

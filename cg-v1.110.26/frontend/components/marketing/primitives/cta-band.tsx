@@ -40,7 +40,7 @@ const BG_STYLES: Record<
   gold: {
     section: 'bg-cg-amber-bright', // bright gold behind DARK text (5.9:1)
     headline: 'text-foreground',
-    subheadline: 'text-foreground/80',
+    subheadline: 'text-foreground',
     primary:
       'bg-foreground text-white hover:bg-cg-ink',
     secondary:

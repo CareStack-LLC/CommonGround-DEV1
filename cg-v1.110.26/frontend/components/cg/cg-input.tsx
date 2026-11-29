@@ -18,7 +18,9 @@ interface CGInputProps extends React.InputHTMLAttributes<HTMLInputElement> {
 
 const CGInput = React.forwardRef<HTMLInputElement, CGInputProps>(
   ({ className, label, error, hint, leftIcon, rightIcon, id, ...props }, ref) => {
-    const inputId = id || React.useId();
+    const generatedId = React.useId();
+    const inputId = id || generatedId;
+    const describedBy = error ? `${inputId}-error` : hint ? `${inputId}-hint` : undefined;
 
     return (
       <div className="w-full">
@@ -39,8 +41,10 @@ const CGInput = React.forwardRef<HTMLInputElement, CGInputProps>(
           <input
             ref={ref}
             id={inputId}
+            aria-invalid={error ? true : undefined}
+            aria-describedby={describedBy}
             className={cn(
-              'w-full bg-card border border-border rounded-xl px-4 py-3',
+              'w-full min-h-[44px] bg-card border border-border rounded-xl px-4 py-3',
               'text-foreground placeholder:text-muted-foreground',
               'transition-all duration-200',
               'focus:border-cg-sage focus:ring-2 focus:ring-cg-sage focus:outline-none',
@@ -59,10 +63,10 @@ const CGInput = React.forwardRef<HTMLInputElement, CGInputProps>(
           )}
         </div>
         {error && (
-          <p role="alert" className="mt-1.5 text-sm text-cg-error">{error}</p>
+          <p role="alert" id={`${inputId}-error`} className="mt-1.5 text-sm text-cg-error-dark">{error}</p>
         )}
         {hint && !error && (
-          <p className="mt-1.5 text-sm text-muted-foreground">{hint}</p>
+          <p id={`${inputId}-hint`} className="mt-1.5 text-sm text-muted-foreground">{hint}</p>
         )}
       </div>
     );
@@ -82,7 +86,9 @@ interface CGTextareaProps extends React.TextareaHTMLAttributes<HTMLTextAreaEleme
 
 const CGTextarea = React.forwardRef<HTMLTextAreaElement, CGTextareaProps>(
   ({ className, label, error, hint, id, ...props }, ref) => {
-    const textareaId = id || React.useId();
+    const generatedId = React.useId();
+    const textareaId = id || generatedId;
+    const describedBy = error ? `${textareaId}-error` : hint ? `${textareaId}-hint` : undefined;
 
     return (
       <div className="w-full">
@@ -97,8 +103,10 @@ const CGTextarea = React.forwardRef<HTMLTextAreaElement, CGTextareaProps>(
         <textarea
           ref={ref}
           id={textareaId}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={describedBy}
           className={cn(
-            'w-full bg-card border border-border rounded-xl px-4 py-3',
+            'w-full min-h-[44px] bg-card border border-border rounded-xl px-4 py-3',
             'text-foreground placeholder:text-muted-foreground',
             'transition-all duration-200 min-h-[120px] resize-y',
             'focus:border-cg-sage focus:ring-2 focus:ring-cg-sage focus:outline-none',
@@ -109,10 +117,10 @@ const CGTextarea = React.forwardRef<HTMLTextAreaElement, CGTextareaProps>(
           {...props}
         />
         {error && (
-          <p role="alert" className="mt-1.5 text-sm text-cg-error">{error}</p>
+          <p role="alert" id={`${textareaId}-error`} className="mt-1.5 text-sm text-cg-error-dark">{error}</p>
         )}
         {hint && !error && (
-          <p className="mt-1.5 text-sm text-muted-foreground">{hint}</p>
+          <p id={`${textareaId}-hint`} className="mt-1.5 text-sm text-muted-foreground">{hint}</p>
         )}
       </div>
     );

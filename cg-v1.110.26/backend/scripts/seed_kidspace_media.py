@@ -23,10 +23,20 @@ Usage:
   DATABASE_URL=postgresql+asyncpg://... \
   MUX_TOKEN_ID=...  MUX_TOKEN_SECRET=... \
   python scripts/seed_kidspace_media.py
+
+  # Import only owner-approved videos from the library draft instead of CATALOG:
+  python scripts/seed_kidspace_media.py --from-draft --approved-only [--draft PATH]
+
+NOTE: the Betty Boop and Popeye shorts that used to be in the built-in CATALOG
+were removed (trademarked characters, fights and scary scenes; see
+docs/content/KIDS_LIBRARY_DRAFT.md). To deactivate them in a database that was
+already seeded, run scripts/content/remove_unlicensed_media.py. The remaining
+CATALOG entry still needs a viewing pass. Prefer --from-draft.
 """
 
 from __future__ import annotations
 
+import argparse
 import asyncio
 import logging
 import os
@@ -60,47 +70,29 @@ class CatalogItem:
     age_max: int
     genre_name: str
     is_featured: bool = False
+    # Set for items imported from the library draft (not Archive.org).
+    direct_url: Optional[str] = None
+    direct_poster: Optional[str] = None
 
     @property
     def source_url(self) -> str:
+        if self.direct_url:
+            return self.direct_url
         return f"https://archive.org/download/{self.archive_item}/{self.archive_file}"
 
     @property
-    def poster_url(self) -> str:
+    def poster_url(self) -> Optional[str]:
+        if self.direct_url:
+            return self.direct_poster
         return f"https://archive.org/services/img/{self.archive_item}"
 
 
 # Curated list. Short durations, mild content, pre-1960 Fleischer / Famous
 # Studios / early Disney-adjacent public-domain animation.
 CATALOG: list[CatalogItem] = [
-    CatalogItem(
-        title="Betty Boop: Snow-White",
-        description=(
-            "Betty Boop stars in a surreal 1933 reimagining of Snow White "
-            "featuring Cab Calloway's 'St. James Infirmary Blues.' One of "
-            "the most acclaimed Fleischer shorts."
-        ),
-        archive_item="bb_snow_white",
-        archive_file="bb_snow_white_512kb.mp4",
-        duration_minutes=7,
-        age_min=5,
-        age_max=12,
-        genre_name="Classic Cartoons",
-        is_featured=True,
-    ),
-    CatalogItem(
-        title="Betty Boop: Minnie the Moocher",
-        description=(
-            "Betty Boop runs away from home and meets a ghostly Cab "
-            "Calloway-inspired walrus in this 1932 Fleischer musical short."
-        ),
-        archive_item="bb_minnie_the_moocher",
-        archive_file="bb_minnie_the_moocher_512kb.mp4",
-        duration_minutes=8,
-        age_min=5,
-        age_max=12,
-        genre_name="Classic Cartoons",
-    ),
+    # Betty Boop and Popeye shorts were removed (trademarked characters,
+    # scary scenes / fights). See docs/content/KIDS_LIBRARY_DRAFT.md and
+    # scripts/content/remove_unlicensed_media.py for existing databases.
     CatalogItem(
         title="Flip the Frog: Fiddlesticks",
         description=(
@@ -114,47 +106,33 @@ CATALOG: list[CatalogItem] = [
         age_max=10,
         genre_name="Classic Cartoons",
     ),
-    CatalogItem(
-        title="Popeye: I Don't Scare",
-        description=(
-            "Popeye and Bluto battle it out at a carnival haunted house in "
-            "this Famous Studios Popeye short. Spinach saves the day."
-        ),
-        archive_item="popeye_i_dont_scare",
-        archive_file="popeye_i_dont_scare_512kb.mp4",
-        duration_minutes=7,
-        age_min=5,
-        age_max=12,
-        genre_name="Adventure",
-    ),
-    CatalogItem(
-        title="Popeye: Big Bad Sinbad",
-        description=(
-            "Popeye tells his nephews a tall tale about the time he "
-            "tangled with Sindbad the Sailor. Swashbuckling fun."
-        ),
-        archive_item="popeye_big_bad_sinbad",
-        archive_file="popeye_big_bad_sinbad_512kb.mp4",
-        duration_minutes=8,
-        age_min=5,
-        age_max=12,
-        genre_name="Adventure",
-        is_featured=True,
-    ),
-    CatalogItem(
-        title="Popeye: Patriotic Popeye",
-        description=(
-            "Popeye's nephews play with fireworks on the Fourth of July — "
-            "Popeye keeps them out of trouble the hard way."
-        ),
-        archive_item="popeye_patriotic_popeye",
-        archive_file="popeye_patriotic_popeye_512kb.mp4",
-        duration_minutes=7,
-        age_min=5,
-        age_max=12,
-        genre_name="Adventure",
-    ),
 ]
+
+
+def catalog_from_draft(path: Optional[str] = None) -> list[CatalogItem]:
+    """Owner-approved videos from the library draft, as CatalogItems."""
+    from kidspace_draft import load_approved
+
+    items = []
+    for e in load_approved("video", path=path, approved_only=True):
+        genre = "Science" if e.source == "NASA" else (
+            "Animals" if e.source == "Wikimedia Commons" else "Short Films"
+        )
+        items.append(
+            CatalogItem(
+                title=e.title,
+                description=e.description_with_credit,
+                archive_item=e.id,  # used only for the Mux passthrough tag
+                archive_file="",
+                duration_minutes=max(1, round(e.minutes or 1)),
+                age_min=e.age_min,
+                age_max=e.age_max,
+                genre_name=genre,
+                direct_url=e.file_url,
+                direct_poster=e.poster_url,
+            )
+        )
+    return items
 
 
 async def _ensure_genre(
@@ -222,7 +200,7 @@ async def _ingest_one(
             source_url=item.source_url,
             playback_policy="public",
             video_quality="basic",
-            passthrough=f"seed:{item.archive_item}",
+            passthrough=f"seed:{item.archive_item}"[:255],
         )
     except mux_service.MuxError as exc:
         logger.error("    create failed: %s", exc)
@@ -268,7 +246,9 @@ async def _ingest_one(
             existing.age_min = item.age_min
             existing.age_max = item.age_max
             existing.genre_id = genre_id
-            existing.poster_url = item.poster_url
+            existing.poster_url = item.poster_url or (
+                f"https://image.mux.com/{ready.playback_id}/thumbnail.jpg"
+            )
             existing.video_url = item.source_url  # keep original for audit
             existing.is_featured = item.is_featured
             existing.is_visible = True
@@ -286,7 +266,8 @@ async def _ingest_one(
                     age_min=item.age_min,
                     age_max=item.age_max,
                     genre_id=genre_id,
-                    poster_url=item.poster_url,
+                    poster_url=item.poster_url
+                    or f"https://image.mux.com/{ready.playback_id}/thumbnail.jpg",
                     video_url=item.source_url,
                     is_featured=item.is_featured,
                     is_visible=True,
@@ -308,7 +289,26 @@ async def _ingest_one(
     return True
 
 
-async def main() -> int:
+def _parse_args(argv: Optional[list[str]] = None) -> argparse.Namespace:
+    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    ap.add_argument("--from-draft", action="store_true",
+                    help="import from scripts/content/kids_library_draft.json instead of CATALOG")
+    ap.add_argument("--approved-only", action="store_true",
+                    help="required with --from-draft: only entries with status 'approved'")
+    ap.add_argument("--draft", default=None, help="path to a draft JSON file")
+    args = ap.parse_args(argv)
+    if args.from_draft and not args.approved_only:
+        ap.error("--from-draft needs --approved-only")
+    return args
+
+
+async def main(argv: Optional[list[str]] = None) -> int:
+    args = _parse_args(argv)
+    catalog = catalog_from_draft(args.draft) if args.from_draft else CATALOG
+    if not catalog:
+        logger.info("Nothing to import (no approved videos with verified licences).")
+        return 0
+
     # Sanity — we need both a DB URL and Mux credentials.
     db_url = os.environ.get("DATABASE_URL") or settings.DATABASE_URL
     if not db_url:
@@ -337,10 +337,10 @@ async def main() -> int:
     # vs. ≈30 min if serialised).
     tasks = [
         _ingest_one(Session, item, genre_cache, genre_lock)
-        for item in CATALOG
+        for item in catalog
     ]
     results = await asyncio.gather(*tasks, return_exceptions=True)
-    for item, result in zip(CATALOG, results):
+    for item, result in zip(catalog, results):
         if isinstance(result, Exception):
             logger.error("  [exception] %s: %s", item.title, result)
             failures += 1

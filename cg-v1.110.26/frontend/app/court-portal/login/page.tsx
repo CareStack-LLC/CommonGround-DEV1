@@ -67,8 +67,8 @@ export default function CourtLoginPage() {
     try {
       await login(email, accessCode);
       router.push("/court-portal/dashboard");
-    } catch (err: any) {
-      setError(err.message || "Login failed. Make sure access code is 123456");
+    } catch (err: unknown) {
+      setError((err instanceof Error && err.message) || "Login failed. Make sure access code is 123456");
     } finally {
       setIsLoading(false);
     }
@@ -79,7 +79,7 @@ export default function CourtLoginPage() {
       <Card className="w-full max-w-md">
         <CardHeader className="text-center pb-2">
           <div className="mx-auto w-16 h-16 bg-cg-slate-subtle rounded-2xl flex items-center justify-center mb-4">
-            <Scale className="h-8 w-8 text-cg-slate" />
+            <Scale className="h-8 w-8 text-cg-slate" aria-hidden="true" />
           </div>
           <CardTitle className="text-2xl">MediatorMode</CardTitle>
           <CardDescription>
@@ -90,11 +90,11 @@ export default function CourtLoginPage() {
         <CardContent className="pt-4">
           {/* Step indicator */}
           <div className="flex items-center justify-center mb-6">
-            <StepIndicator step={1} current={step === "email"} complete={step !== "email"} label="Email" icon={<Mail className="h-3.5 w-3.5" />} />
+            <StepIndicator step={1} current={step === "email"} complete={step !== "email"} label="Email" icon={<Mail className="h-3.5 w-3.5" aria-hidden="true" />} />
             <div className="w-8 h-0.5 bg-border" />
-            <StepIndicator step={2} current={step === "verify"} complete={step === "mfa"} label="Verify" icon={<KeyRound className="h-3.5 w-3.5" />} />
+            <StepIndicator step={2} current={step === "verify"} complete={step === "mfa"} label="Verify" icon={<KeyRound className="h-3.5 w-3.5" aria-hidden="true" />} />
             <div className="w-8 h-0.5 bg-border" />
-            <StepIndicator step={3} current={step === "mfa"} complete={false} label="MFA" icon={<Shield className="h-3.5 w-3.5" />} />
+            <StepIndicator step={3} current={step === "mfa"} complete={false} label="MFA" icon={<Shield className="h-3.5 w-3.5" aria-hidden="true" />} />
           </div>
 
           {error && (
@@ -208,15 +208,15 @@ export default function CourtLoginPage() {
           <div className="mt-4 pt-4 border-t border-border">
             <div className="text-xs text-muted-foreground space-y-2">
               <p className="flex items-center gap-2">
-                <Lock className="h-3.5 w-3.5 text-cg-slate" />
+                <Lock className="h-3.5 w-3.5 text-cg-slate" aria-hidden="true" />
                 All access is logged and audited
               </p>
               <p className="flex items-center gap-2">
-                <Clock className="h-3.5 w-3.5 text-cg-slate" />
+                <Clock className="h-3.5 w-3.5 text-cg-slate" aria-hidden="true" />
                 Access is time-limited based on your role
               </p>
               <p className="flex items-center gap-2">
-                <FileText className="h-3.5 w-3.5 text-cg-slate" />
+                <FileText className="h-3.5 w-3.5 text-cg-slate" aria-hidden="true" />
                 Read-only access to case materials
               </p>
             </div>
@@ -251,7 +251,7 @@ function StepIndicator({
             : "bg-secondary text-muted-foreground"
         }`}
       >
-        {complete ? <CheckCircle className="h-4 w-4" /> : icon}
+        {complete ? <CheckCircle className="h-4 w-4" aria-hidden="true" /> : icon}
       </div>
       <span className="text-xs mt-1 text-muted-foreground">{label}</span>
     </div>

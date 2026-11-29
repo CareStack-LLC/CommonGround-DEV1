@@ -162,7 +162,7 @@ export default function CourtHelpPage() {
       <div className="flex items-center justify-center h-64">
         <div className="text-center">
           <div className="animate-spin rounded-full h-10 w-10 border-2 border-cg-slate border-t-transparent mx-auto" />
-          <p className="mt-4 text-muted-foreground">Loading...</p>
+          <p role="status" className="mt-4 text-muted-foreground">Loading help…</p>
         </div>
       </div>
     );
@@ -183,7 +183,7 @@ export default function CourtHelpPage() {
       {/* Header */}
       <div className="text-center">
         <div className="inline-flex p-3 bg-cg-slate-subtle rounded-full mb-4">
-          <HelpCircle className="h-8 w-8 text-cg-slate" />
+          <HelpCircle className="h-8 w-8 text-cg-slate" aria-hidden="true" />
         </div>
         <h1 className="text-2xl font-bold text-foreground">Help Center</h1>
         <p className="text-muted-foreground">
@@ -193,11 +193,12 @@ export default function CourtHelpPage() {
 
       {/* Search */}
       <div className="relative">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" aria-hidden="true" />
         <Input
+          aria-label="Search help articles"
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
-          placeholder="Search help articles..."
+          placeholder="Search help articles"
           className="pl-10"
         />
       </div>
@@ -205,22 +206,22 @@ export default function CourtHelpPage() {
       {/* Quick Links */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
         <QuickLink
-          icon={<Scale className="h-5 w-5" />}
+          icon={<Scale className="h-5 w-5" aria-hidden="true" />}
           label="Access Guidelines"
           href="#access"
         />
         <QuickLink
-          icon={<FileText className="h-5 w-5" />}
+          icon={<FileText className="h-5 w-5" aria-hidden="true" />}
           label="Report Guide"
           href="#reports"
         />
         <QuickLink
-          icon={<Bot className="h-5 w-5" />}
+          icon={<Bot className="h-5 w-5" aria-hidden="true" />}
           label="Using ARIA"
           href="#aria"
         />
         <QuickLink
-          icon={<MessageCircle className="h-5 w-5" />}
+          icon={<MessageCircle className="h-5 w-5" aria-hidden="true" />}
           label="Contact Support"
           href="#contact"
         />
@@ -234,7 +235,7 @@ export default function CourtHelpPage() {
           onClick={() => setSelectedCategory(null)}
           className={selectedCategory === null ? "bg-cg-slate hover:bg-cg-slate-dark" : ""}
         >
-          All Topics
+          All topics
         </Button>
         {categories.map((category) => (
           <Button
@@ -296,7 +297,7 @@ export default function CourtHelpPage() {
       <Card id="access">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <Shield className="h-5 w-5 text-cg-slate" />
+            <Shield className="h-5 w-5 text-cg-slate" aria-hidden="true" />
             Access Guidelines
           </CardTitle>
         </CardHeader>
@@ -305,22 +306,22 @@ export default function CourtHelpPage() {
             <GuidelineCard
               title="Read-Only Access"
               description="All court professional access is read-only. You can view but not modify case data."
-              icon={<Shield className="h-5 w-5" />}
+              icon={<Shield className="h-5 w-5" aria-hidden="true" />}
             />
             <GuidelineCard
               title="Logged Activity"
               description="Every action you take is logged with timestamps for audit compliance."
-              icon={<Clock className="h-5 w-5" />}
+              icon={<Clock className="h-5 w-5" aria-hidden="true" />}
             />
             <GuidelineCard
               title="Watermarked Exports"
               description="All document exports are watermarked with your identity and timestamp."
-              icon={<Download className="h-5 w-5" />}
+              icon={<Download className="h-5 w-5" aria-hidden="true" />}
             />
             <GuidelineCard
               title="Individual Accounts"
               description="Never share your login credentials. Each professional needs their own account."
-              icon={<Key className="h-5 w-5" />}
+              icon={<Key className="h-5 w-5" aria-hidden="true" />}
             />
           </div>
         </CardContent>
@@ -330,7 +331,7 @@ export default function CourtHelpPage() {
       <Card id="contact">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <MessageCircle className="h-5 w-5 text-cg-slate" />
+            <MessageCircle className="h-5 w-5 text-cg-slate" aria-hidden="true" />
             Contact Support
           </CardTitle>
           <CardDescription>
@@ -340,7 +341,7 @@ export default function CourtHelpPage() {
         <CardContent>
           <div className="grid md:grid-cols-2 gap-4">
             <div className="flex items-center gap-3 p-4 bg-secondary/50 rounded-lg">
-              <Mail className="h-5 w-5 text-cg-slate" />
+              <Mail className="h-5 w-5 text-cg-slate" aria-hidden="true" />
               <div>
                 <div className="font-medium">Email Support</div>
                 <a
@@ -352,7 +353,7 @@ export default function CourtHelpPage() {
               </div>
             </div>
             <div className="flex items-center gap-3 p-4 bg-secondary/50 rounded-lg">
-              <Phone className="h-5 w-5 text-cg-slate" />
+              <Phone className="h-5 w-5 text-cg-slate" aria-hidden="true" />
               <div>
                 <div className="font-medium">Phone Support</div>
                 <div className="text-sm text-muted-foreground">

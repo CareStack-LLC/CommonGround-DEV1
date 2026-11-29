@@ -15,7 +15,6 @@ function formatCurrency(amount: string | number): string {
 }
 
 export default function BalanceSummaryCard({ balance, className = '' }: BalanceSummaryCardProps) {
-  const netBalance = parseFloat(balance.net_balance);
   const petitionerOwes = parseFloat(balance.petitioner_owes_respondent);
   const respondentOwes = parseFloat(balance.respondent_owes_petitioner);
 
@@ -25,19 +24,19 @@ export default function BalanceSummaryCard({ balance, className = '' }: BalanceS
   return (
     <Card className={`p-6 ${className}`}>
       <div className="flex items-center gap-2 mb-4">
-        <Scale className="h-5 w-5 text-gray-600" />
-        <h3 className="font-semibold text-gray-900">Balance Summary</h3>
+        <Scale className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
+        <h3 className="font-semibold text-foreground">Balance summary</h3>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         {/* Petitioner Balance */}
-        <div className="p-4 bg-gray-50 rounded-lg">
-          <p className="text-sm text-gray-600 mb-1">Petitioner Balance</p>
+        <div className="p-4 bg-muted rounded-lg">
+          <p className="text-sm text-muted-foreground mb-1">Parent A balance</p>
           <p className={`text-xl font-bold ${parseFloat(balance.petitioner_balance) >= 0 ? 'text-cg-sage-dark' : 'text-cg-error'}`}>
             {formatCurrency(balance.petitioner_balance)}
           </p>
           {petitionerOwes > 0 && (
-            <p className="text-xs text-gray-500 mt-1 flex items-center gap-1">
+            <p className="text-sm text-muted-foreground mt-1 flex items-center gap-1">
               <ArrowRight className="h-3 w-3" />
               Owes {formatCurrency(petitionerOwes)}
             </p>
@@ -45,31 +44,31 @@ export default function BalanceSummaryCard({ balance, className = '' }: BalanceS
         </div>
 
         {/* Net Balance */}
-        <div className="p-4 bg-gray-50 rounded-lg flex flex-col items-center justify-center">
-          <p className="text-sm text-gray-600 mb-1">Net Balance</p>
+        <div className="p-4 bg-muted rounded-lg flex flex-col items-center justify-center">
+          <p className="text-sm text-muted-foreground mb-1">Net balance</p>
           <div className={`flex items-center gap-2 ${netOwed > 0 ? 'text-cg-amber-dark' : netOwed < 0 ? 'text-cg-slate' : 'text-cg-sage-dark'}`}>
             {netOwed > 0 ? (
-              <TrendingUp className="h-5 w-5" />
+              <TrendingUp className="h-5 w-5" aria-hidden="true" />
             ) : netOwed < 0 ? (
-              <TrendingDown className="h-5 w-5" />
+              <TrendingDown className="h-5 w-5" aria-hidden="true" />
             ) : (
-              <Scale className="h-5 w-5" />
+              <Scale className="h-5 w-5" aria-hidden="true" />
             )}
             <span className="text-xl font-bold">{formatCurrency(Math.abs(netOwed))}</span>
           </div>
-          <p className="text-xs text-gray-500 mt-1">
-            {netOwed > 0 ? 'Petitioner owes Respondent' : netOwed < 0 ? 'Respondent owes Petitioner' : 'All balanced'}
+          <p className="text-sm text-muted-foreground mt-1">
+            {netOwed > 0 ? 'Parent A owes Parent B' : netOwed < 0 ? 'Parent B owes Parent A' : 'All balanced'}
           </p>
         </div>
 
         {/* Respondent Balance */}
-        <div className="p-4 bg-gray-50 rounded-lg">
-          <p className="text-sm text-gray-600 mb-1">Respondent Balance</p>
+        <div className="p-4 bg-muted rounded-lg">
+          <p className="text-sm text-muted-foreground mb-1">Parent B balance</p>
           <p className={`text-xl font-bold ${parseFloat(balance.respondent_balance) >= 0 ? 'text-cg-sage-dark' : 'text-cg-error'}`}>
             {formatCurrency(balance.respondent_balance)}
           </p>
           {respondentOwes > 0 && (
-            <p className="text-xs text-gray-500 mt-1 flex items-center gap-1">
+            <p className="text-sm text-muted-foreground mt-1 flex items-center gap-1">
               <ArrowRight className="h-3 w-3" />
               Owes {formatCurrency(respondentOwes)}
             </p>
@@ -78,23 +77,23 @@ export default function BalanceSummaryCard({ balance, className = '' }: BalanceS
       </div>
 
       {/* Stats Row */}
-      <div className="flex flex-wrap gap-4 mt-4 pt-4 border-t border-gray-200">
+      <div className="flex flex-wrap gap-4 mt-4 pt-4 border-t border-border">
         <div className="flex items-center gap-2">
-          <span className="w-2 h-2 bg-cg-amber rounded-full" />
-          <span className="text-sm text-gray-600">{balance.total_obligations_open} Open</span>
+          <span aria-hidden="true" className="w-2 h-2 bg-cg-amber rounded-full" />
+          <span className="text-sm text-muted-foreground">{balance.total_obligations_open} Open</span>
         </div>
         <div className="flex items-center gap-2">
-          <span className="w-2 h-2 bg-cg-slate rounded-full" />
-          <span className="text-sm text-gray-600">{balance.total_obligations_funded} Funded</span>
+          <span aria-hidden="true" className="w-2 h-2 bg-cg-slate rounded-full" />
+          <span className="text-sm text-muted-foreground">{balance.total_obligations_funded} Paid</span>
         </div>
         <div className="flex items-center gap-2">
-          <span className="w-2 h-2 bg-cg-sage rounded-full" />
-          <span className="text-sm text-gray-600">{balance.total_obligations_completed} Completed</span>
+          <span aria-hidden="true" className="w-2 h-2 bg-cg-sage rounded-full" />
+          <span className="text-sm text-muted-foreground">{balance.total_obligations_completed} Completed</span>
         </div>
         {parseFloat(balance.total_this_month) > 0 && (
           <div className="flex items-center gap-2 ml-auto">
-            <span className="text-sm text-gray-600">This month:</span>
-            <span className="text-sm font-medium text-gray-900">{formatCurrency(balance.total_this_month)}</span>
+            <span className="text-sm text-muted-foreground">This month:</span>
+            <span className="text-sm font-medium text-foreground">{formatCurrency(balance.total_this_month)}</span>
           </div>
         )}
       </div>

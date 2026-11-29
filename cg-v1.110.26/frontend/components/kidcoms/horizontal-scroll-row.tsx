@@ -31,8 +31,8 @@ export function HorizontalScrollRow<T>({
       {/* Section Header */}
       <div className="flex items-center justify-between mb-4">
         <h2
-          className={cn('text-xl md:text-2xl font-bold', titleClassName)}
-          style={{ fontFamily: 'var(--font-kid-heading)', color: titleClassName ? undefined : 'var(--portal-text-heading, #fff)' }}
+          className={cn('text-2xl font-bold', titleClassName || 'text-kid-ink')}
+          style={{ fontFamily: 'var(--font-kid-heading)' }}
         >
           {title}
         </h2>
@@ -42,16 +42,16 @@ export function HorizontalScrollRow<T>({
           <button
             onClick={onViewAll}
             className={cn(
-              'flex items-center gap-1 text-sm font-semibold',
-              viewAllClassName || 'text-cg-slate-light hover:text-cg-sage-light',
+              'flex items-center gap-1 text-base font-bold',
+              viewAllClassName || 'text-kid-info hover:text-kid-ink',
               'transition-colors duration-200',
-              'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cg-slate-light focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950',
-              'rounded-lg px-2 py-1'
+              'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-kid-go focus-visible:ring-offset-2',
+              'rounded-kid'
             )}
             style={{ fontFamily: 'var(--font-kid-body)' }}
           >
-            View All
-            <ChevronRight className="w-4 h-4" />
+            See all
+            <ChevronRight className="w-5 h-5" aria-hidden="true" />
           </button>
         )}
       </div>
@@ -84,9 +84,9 @@ export function HorizontalScrollRow<T>({
         </div>
       ) : (
         // Empty State
-        <div className="flex items-center justify-center h-48 rounded-xl" style={{ background: 'var(--portal-surface, #0F172A)', border: '1px solid var(--portal-border, #1E293B)' }}>
-          <p className="text-sm" style={{ fontFamily: 'var(--font-kid-body)', color: 'var(--portal-muted, #64748B)' }}>
-            No items to display
+        <div className="flex items-center justify-center h-48 rounded-kid bg-kid-wash border border-kid-line">
+          <p className="text-base text-kid-muted" style={{ fontFamily: 'var(--font-kid-body)' }}>
+            Nothing here yet
           </p>
         </div>
       )}

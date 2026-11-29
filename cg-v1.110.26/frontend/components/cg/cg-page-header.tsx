@@ -66,15 +66,16 @@ export function CGPageHeader({
           <div className="flex items-center gap-3">
             {(backHref || onBack) && (
               <button
+                type="button"
                 onClick={handleBack}
-                className="p-2 -ml-2 text-muted-foreground hover:text-foreground hover:bg-muted rounded-xl transition-colors"
+                className="h-11 w-11 flex items-center justify-center -ml-2 text-muted-foreground hover:text-foreground hover:bg-muted rounded-xl transition-colors"
                 aria-label="Go back"
               >
-                <ChevronLeft className="h-5 w-5" />
+                <ChevronLeft className="h-5 w-5" aria-hidden="true" />
               </button>
             )}
             {icon && (
-              <div className="p-2.5 bg-cg-sage-subtle rounded-xl text-cg-sage">
+              <div className="text-cg-sage" aria-hidden="true">
                 {icon}
               </div>
             )}

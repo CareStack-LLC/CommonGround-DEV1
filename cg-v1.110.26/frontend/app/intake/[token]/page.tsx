@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
-import { useParams, useRouter } from "next/navigation";
+import { useParams } from "next/navigation";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -31,7 +31,6 @@ interface Message {
 
 export default function IntakePage() {
   const params = useParams();
-  const router = useRouter();
   const token = params.token as string;
 
   const [loading, setLoading] = useState(true);
@@ -57,30 +56,29 @@ export default function IntakePage() {
   }, [messages]);
 
   useEffect(() => {
-    validateAccess();
+    const validateAccess = async () => {
+      try {
+        const response = await fetch(`${API_BASE}/api/v1/intake/access/${token}`);
+        const data = await response.json();
+
+        if (!response.ok) {
+          setError(data.detail || "This intake link doesn't work. Ask the professional who sent it for a new link.");
+          return;
+        }
+
+        setAccessInfo(data);
+
+        if (!data.is_accessible) {
+          setError(data.message || "This intake isn't open right now. Ask the professional who sent it for a new link.");
+        }
+      } catch {
+        setError("We couldn't open this intake link. Check your connection and refresh the page.");
+      } finally {
+        setLoading(false);
+      }
+    };
+    void validateAccess();
   }, [token]);
-
-  const validateAccess = async () => {
-    try {
-      const response = await fetch(`${API_BASE}/api/v1/intake/access/${token}`);
-      const data = await response.json();
-
-      if (!response.ok) {
-        setError(data.detail || "Invalid intake link");
-        return;
-      }
-
-      setAccessInfo(data);
-
-      if (!data.is_accessible) {
-        setError(data.message || "This intake is not available");
-      }
-    } catch (err) {
-      setError("Failed to validate intake link");
-    } finally {
-      setLoading(false);
-    }
-  };
 
   const startIntake = async () => {
     if (!accessInfo) return;
@@ -94,7 +92,7 @@ export default function IntakePage() {
       const data = await response.json();
 
       if (!response.ok) {
-        setError(data.detail || "Failed to start intake");
+        setError(data.detail || "We couldn't start your intake. Refresh the page and try again.");
         return;
       }
 
@@ -104,8 +102,8 @@ export default function IntakePage() {
         timestamp: new Date().toISOString()
       }]);
       setStarted(true);
-    } catch (err) {
-      setError("Failed to start intake conversation");
+    } catch {
+      setError("We couldn't start your intake. Check your connection and try again.");
     } finally {
       setLoading(false);
     }
@@ -113,6 +111,7 @@ export default function IntakePage() {
 
   const sendMessage = async () => {
     if (!inputValue.trim() || !accessInfo || sending) return;
+    setError(null);
 
     const userMessage: Message = {
       role: "user",
@@ -134,7 +133,7 @@ export default function IntakePage() {
       const data = await response.json();
 
       if (!response.ok) {
-        setError(data.detail || "Failed to send message");
+        setError(data.detail || "We couldn't send your answer. Try sending it again.");
         return;
       }
 
@@ -147,14 +146,14 @@ export default function IntakePage() {
       if (data.is_complete) {
         setIsComplete(true);
       }
-    } catch (err) {
-      setError("Failed to send message");
+    } catch {
+      setError("We couldn't send your answer. Check your connection and try again.");
     } finally {
       setSending(false);
     }
   };
 
-  const handleKeyPress = (e: React.KeyboardEvent) => {
+  const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === "Enter" && !e.shiftKey) {
       e.preventDefault();
       sendMessage();
@@ -165,15 +164,18 @@ export default function IntakePage() {
     if (!accessInfo) return;
 
     setLoading(true);
+    setError(null);
     try {
       const response = await fetch(`${API_BASE}/api/v1/intake/access/${token}/summary`);
       const data = await response.json();
 
       if (response.ok) {
         setSummary(data.aria_summary);
+      } else {
+        setError("We couldn't load your summary. Try again in a moment.");
       }
-    } catch (err) {
-      console.error("Failed to load summary");
+    } catch {
+      setError("We couldn't load your summary. Check your connection and try again.");
     } finally {
       setLoading(false);
     }
@@ -183,6 +185,7 @@ export default function IntakePage() {
     if (!accessInfo) return;
 
     setConfirming(true);
+    setError(null);
     try {
       const response = await fetch(`${API_BASE}/api/v1/intake/access/${token}/confirm`, {
         method: "POST",
@@ -195,10 +198,10 @@ export default function IntakePage() {
       if (response.ok) {
         setConfirmed(true);
       } else {
-        setError(data.detail || "Failed to confirm intake");
+        setError(data.detail || "We couldn't submit your intake. Try again in a moment.");
       }
-    } catch (err) {
-      setError("Failed to confirm intake");
+    } catch {
+      setError("We couldn't submit your intake. Check your connection and try again.");
     } finally {
       setConfirming(false);
     }
@@ -206,10 +209,10 @@ export default function IntakePage() {
 
   if (loading && !started) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50">
+      <div role="status" className="min-h-screen flex items-center justify-center bg-background">
         <div className="text-center">
-          <Loader2 className="h-8 w-8 animate-spin mx-auto text-cg-slate" />
-          <p className="mt-2 text-gray-600">Loading intake...</p>
+          <Loader2 className="h-8 w-8 animate-spin mx-auto text-cg-slate" aria-hidden="true" />
+          <p className="mt-2 text-muted-foreground">Loading your intake…</p>
         </div>
       </div>
     );
@@ -217,12 +220,12 @@ export default function IntakePage() {
 
   if (error && !accessInfo?.is_accessible) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50 p-4">
+      <div className="min-h-screen flex items-center justify-center bg-background p-4">
         <Card className="max-w-md w-full">
           <CardContent className="pt-6 text-center">
-            <AlertCircle className="h-12 w-12 text-cg-error mx-auto mb-4" />
-            <h2 className="text-xl font-semibold text-gray-900 mb-2">Intake Not Available</h2>
-            <p className="text-gray-600">{error}</p>
+            <AlertCircle className="h-12 w-12 text-cg-error mx-auto mb-4" aria-hidden="true" />
+            <h1 className="text-xl font-semibold text-foreground mb-2">This intake isn&apos;t available</h1>
+            <p role="alert" className="text-muted-foreground">{error}</p>
           </CardContent>
         </Card>
       </div>
@@ -231,15 +234,15 @@ export default function IntakePage() {
 
   if (confirmed) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50 p-4">
+      <div className="min-h-screen flex items-center justify-center bg-background p-4">
         <Card className="max-w-md w-full">
           <CardContent className="pt-6 text-center">
-            <CheckCircle className="h-16 w-16 text-cg-sage mx-auto mb-4" />
-            <h2 className="text-2xl font-semibold text-gray-900 mb-2">Intake Complete!</h2>
-            <p className="text-gray-600 mb-4">
-              Thank you for completing your intake. Your information has been sent to {accessInfo?.professional_name} for review.
+            <CheckCircle className="h-16 w-16 text-cg-sage mx-auto mb-4" aria-hidden="true" />
+            <h1 className="text-2xl font-semibold text-foreground mb-2">Intake sent</h1>
+            <p className="text-muted-foreground mb-4">
+              Thank you. Your answers were sent to {accessInfo?.professional_name} for review.
             </p>
-            <p className="text-sm text-gray-500">
+            <p className="text-sm text-muted-foreground">
               You can close this window now.
             </p>
           </CardContent>
@@ -250,35 +253,35 @@ export default function IntakePage() {
 
   if (!started && accessInfo?.is_accessible) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50 p-4">
+      <div className="min-h-screen flex items-center justify-center bg-background p-4">
         <Card className="max-w-lg w-full">
           <CardHeader className="text-center">
             <div className="mx-auto mb-4 h-16 w-16 rounded-full bg-cg-slate-subtle flex items-center justify-center">
-              <MessageSquare className="h-8 w-8 text-cg-slate" />
+              <MessageSquare className="h-8 w-8 text-cg-slate" aria-hidden="true" />
             </div>
-            <CardTitle className="text-2xl">Legal Intake</CardTitle>
+            <CardTitle className="text-2xl">Legal intake</CardTitle>
             <CardDescription>
               {accessInfo.professional_name} has requested your information
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-6">
-            <div className="bg-gray-50 rounded-lg p-4 space-y-2">
+            <div className="bg-background rounded-lg p-4 space-y-2">
               <div className="flex justify-between">
-                <span className="text-gray-600">From:</span>
+                <span className="text-muted-foreground">From:</span>
                 <span className="font-medium">{accessInfo.professional_name}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-gray-600">Role:</span>
+                <span className="text-muted-foreground">Role:</span>
                 <span>{accessInfo.professional_role}</span>
               </div>
               {accessInfo.case_name && (
                 <div className="flex justify-between">
-                  <span className="text-gray-600">Case:</span>
+                  <span className="text-muted-foreground">Case:</span>
                   <span>{accessInfo.case_name}</span>
                 </div>
               )}
               <div className="flex justify-between items-start">
-                <span className="text-gray-600">Forms:</span>
+                <span className="text-muted-foreground">Forms:</span>
                 <div className="flex flex-wrap gap-1 justify-end">
                   {accessInfo.target_forms.map((form) => (
                     <Badge key={form} variant="outline">{form}</Badge>
@@ -288,12 +291,12 @@ export default function IntakePage() {
             </div>
 
             <div className="bg-cg-slate-subtle rounded-lg p-4">
-              <h3 className="font-medium text-foreground mb-2">How This Works</h3>
-              <ul className="text-sm text-cg-slate-dark space-y-1">
-                <li>• You&apos;ll have a conversation with ARIA, an AI assistant</li>
-                <li>• Answer questions in your own words - no forms to fill out</li>
-                <li>• Your answers will be organized for {accessInfo.professional_name}</li>
-                <li>• You&apos;ll review a summary before submitting</li>
+              <h3 className="font-medium text-foreground mb-2">How this works</h3>
+              <ul className="text-sm text-cg-slate-dark space-y-1 list-disc pl-5">
+                <li>You&apos;ll have a conversation with ARIA, an AI assistant</li>
+                <li>Answer questions in your own words, with no forms to fill out</li>
+                <li>Your answers will be organized for {accessInfo.professional_name}</li>
+                <li>You&apos;ll review a summary before submitting</li>
               </ul>
             </div>
 
@@ -304,7 +307,7 @@ export default function IntakePage() {
             </div>
 
             <Button onClick={startIntake} className="w-full" size="lg">
-              Begin Intake
+              Start intake
             </Button>
           </CardContent>
         </Card>
@@ -315,21 +318,21 @@ export default function IntakePage() {
   // Summary view
   if (summary !== null) {
     return (
-      <div className="min-h-screen bg-gray-50 py-8 px-4">
+      <div className="min-h-screen bg-background py-8 px-4">
         <div className="max-w-2xl mx-auto">
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <FileText className="h-5 w-5" />
-                Review Your Information
+                <FileText className="h-5 w-5" aria-hidden="true" />
+                Review your information
               </CardTitle>
               <CardDescription>
-                Please review this summary of your intake conversation
+                Check this summary of your intake conversation before you submit it.
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-6">
-              <div className="bg-gray-50 rounded-lg p-4 whitespace-pre-wrap text-sm">
-                {summary || "Summary being generated..."}
+              <div className="bg-background rounded-lg p-4 whitespace-pre-wrap text-sm">
+                {summary || "ARIA is still writing your summary…"}
               </div>
 
               <div className="bg-cg-amber-subtle rounded-lg p-4">
@@ -344,7 +347,7 @@ export default function IntakePage() {
                   onClick={() => setSummary(null)}
                   className="flex-1"
                 >
-                  Go Back
+                  Back to conversation
                 </Button>
                 <Button
                   onClick={confirmIntake}
@@ -353,14 +356,17 @@ export default function IntakePage() {
                 >
                   {confirming ? (
                     <>
-                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                      Confirming...
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
+                      Submitting intake…
                     </>
                   ) : (
-                    "Confirm & Submit"
+                    "Confirm and submit intake"
                   )}
                 </Button>
               </div>
+              {error && (
+                <p role="alert" className="text-sm text-cg-error">{error}</p>
+              )}
             </CardContent>
           </Card>
         </div>
@@ -370,13 +376,13 @@ export default function IntakePage() {
 
   // Chat interface
   return (
-    <div className="min-h-screen bg-gray-50 flex flex-col">
+    <div className="min-h-screen bg-background flex flex-col">
       {/* Header */}
-      <header className="bg-white border-b px-4 py-3">
+      <header className="bg-card border-b border-border px-4 py-3">
         <div className="max-w-3xl mx-auto flex items-center justify-between">
           <div>
-            <h1 className="font-semibold text-gray-900">ARIA Paralegal</h1>
-            <p className="text-sm text-gray-500">
+            <h1 className="font-semibold text-foreground">ARIA paralegal</h1>
+            <p className="text-sm text-muted-foreground">
               Intake for {accessInfo?.professional_name}
             </p>
           </div>
@@ -385,7 +391,7 @@ export default function IntakePage() {
       </header>
 
       {/* Messages */}
-      <div className="flex-1 overflow-y-auto px-4 py-6">
+      <div className="flex-1 overflow-y-auto px-4 py-6" aria-live="polite">
         <div className="max-w-3xl mx-auto space-y-4">
           {messages.map((message, index) => (
             <div
@@ -395,7 +401,7 @@ export default function IntakePage() {
               <div
                 className={`max-w-[80%] rounded-lg px-4 py-3 ${message.role === "user"
                     ? "bg-cg-slate text-white"
-                    : "bg-white border shadow-sm"
+                    : "bg-card border border-border"
                   }`}
               >
                 <p className="whitespace-pre-wrap">{message.content}</p>
@@ -405,8 +411,9 @@ export default function IntakePage() {
 
           {sending && (
             <div className="flex justify-start">
-              <div className="bg-white border rounded-lg px-4 py-3 shadow-sm">
-                <Loader2 className="h-5 w-5 animate-spin text-gray-400" />
+              <div role="status" className="bg-card border border-border rounded-lg px-4 py-3">
+                <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" aria-hidden="true" />
+                <span className="sr-only">ARIA is replying…</span>
               </div>
             </div>
           )}
@@ -418,20 +425,23 @@ export default function IntakePage() {
       {/* Completion banner */}
       {isComplete && (
         <div className="bg-cg-sage-subtle border-t border-cg-sage-subtle px-4 py-3">
-          <div className="max-w-3xl mx-auto flex items-center justify-between">
+          <div className="max-w-3xl mx-auto flex items-center justify-between gap-3">
             <p className="text-foreground">
-              <CheckCircle className="inline h-4 w-4 mr-1" />
+              <CheckCircle className="inline h-4 w-4 mr-1" aria-hidden="true" />
               It looks like we&apos;ve covered everything. Ready to review?
             </p>
             <Button size="sm" onClick={viewSummary}>
-              Review Summary
+              Review summary
             </Button>
           </div>
         </div>
       )}
 
       {/* Input */}
-      <div className="bg-white border-t px-4 py-4">
+      <div className="bg-card border-t border-border px-4 py-4">
+        {error && (
+          <p role="alert" className="max-w-3xl mx-auto mb-3 text-sm text-cg-error">{error}</p>
+        )}
         {messages.filter(m => m.role === "user").length >= 3 && !isComplete && (
           <div className="max-w-3xl mx-auto mb-3 flex justify-end">
             <Button
@@ -440,29 +450,33 @@ export default function IntakePage() {
               onClick={() => setIsComplete(true)}
               className="text-cg-sage-dark border-cg-sage-subtle hover:bg-cg-sage-subtle hover:text-cg-sage-dark"
             >
-              <CheckCircle className="h-3 w-3 mr-1" />
-              I'm done, review now
+              <CheckCircle className="h-4 w-4 mr-1" aria-hidden="true" />
+              I&apos;m done, review now
             </Button>
           </div>
         )}
+        <label htmlFor="intake-reply" className="max-w-3xl mx-auto block mb-1 text-sm font-medium text-foreground">
+          Your answer
+        </label>
         <div className="max-w-3xl mx-auto flex gap-2">
           <Input
+            id="intake-reply"
             value={inputValue}
             onChange={(e) => setInputValue(e.target.value)}
-            onKeyPress={handleKeyPress}
-            placeholder="Type your response..."
+            onKeyDown={handleKeyDown}
+            placeholder="Type your answer…"
             disabled={sending}
             className="flex-1"
           />
           <Button aria-label="Send message" onClick={sendMessage} disabled={sending || !inputValue.trim()}>
             {sending ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
+              <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
             ) : (
-              <Send className="h-4 w-4" />
+              <Send className="h-4 w-4" aria-hidden="true" />
             )}
           </Button>
         </div>
-        <p className="max-w-3xl mx-auto text-xs text-gray-500 mt-2 text-center">
+        <p className="max-w-3xl mx-auto text-sm text-muted-foreground mt-2 text-center">
           ARIA is an AI assistant. It does not provide legal advice.
         </p>
       </div>

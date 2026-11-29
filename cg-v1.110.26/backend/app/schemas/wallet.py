@@ -258,31 +258,29 @@ class ObligationFundingStatusResponse(BaseModel):
 # ============================================================================
 
 class ChildContributionCreate(BaseModel):
-    """Guest contribution to child wallet."""
+    """A parent funds their own child's wallet by card.
 
-    child_id: str = Field(..., description="Child to contribute to")
-    amount: Decimal = Field(..., gt=0, le=1000, description="Contribution amount ($0.01 - $1,000)")
-    contributor_name: str = Field(..., min_length=2, max_length=200, description="Contributor name")
-    contributor_email: str = Field(..., description="Email for receipt")
+    The server creates a PaymentIntent and returns its ``client_secret``; the
+    browser confirms it with Stripe Elements. The wallet is credited only by the
+    ``payment_intent.succeeded`` webhook, never by this request.
+    """
+
+    amount: Decimal = Field(
+        ..., ge=Decimal("1.00"), le=1000, decimal_places=2,
+        description="Contribution amount ($1.00 - $1,000.00)",
+    )
     purpose: Optional[str] = Field(None, max_length=500, description="What's this for?")
     message: Optional[str] = Field(None, max_length=1000, description="Personal message to child")
-    payment_method_id: str = Field(..., description="Stripe payment method ID")
-    idempotency_key: Optional[str] = Field(None, description="Idempotency key")
-    contributor_circle_contact_id: Optional[str] = Field(
-        None,
+    idempotency_key: str = Field(
+        ...,
+        min_length=8,
+        max_length=100,
+        pattern=r"^[A-Za-z0-9_-]+$",
         description=(
-            "Optional circle contact ID when contribution comes from a circle member "
-            "(e.g. a grandparent logged in as a circle contact). Must reference a "
-            "verified, active circle contact on the same family file as the child."
+            "Client attempt key (one per payment attempt). Retries and double "
+            "clicks with the same key return the same PaymentIntent."
         ),
     )
-
-    @field_validator("contributor_email")
-    @classmethod
-    def validate_email(cls, v: str) -> str:
-        if "@" not in v:
-            raise ValueError("Invalid email address")
-        return v.lower()
 
 
 class ChildContributionResponse(BaseModel):

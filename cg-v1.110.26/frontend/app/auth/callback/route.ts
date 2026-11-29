@@ -29,7 +29,8 @@ export async function GET(request: Request) {
 
     // OAuth provider returned an error
     if (errorParam) {
-        const errorMsg = encodeURIComponent(errorDescription || errorParam);
+        console.error('[auth/callback] provider error:', errorDescription || errorParam);
+        const errorMsg = encodeURIComponent("We couldn't sign you in with that account. Try again, or sign in with your email.");
         return NextResponse.redirect(`${origin}/login?error=${errorMsg}`);
     }
 
@@ -40,7 +41,7 @@ export async function GET(request: Request) {
         const { error } = await supabase.auth.verifyOtp({ token_hash: tokenHash, type });
         if (error) {
             console.error('[auth/callback] verifyOtp error:', error.message);
-            const errorMsg = encodeURIComponent(error.message);
+            const errorMsg = encodeURIComponent("That link didn't work. It may have expired. Sign in, or request a new link.");
             return NextResponse.redirect(`${origin}/login?error=${errorMsg}`);
         }
         // For password recovery, send to reset-password page
@@ -56,7 +57,7 @@ export async function GET(request: Request) {
         const { error } = await supabase.auth.exchangeCodeForSession(code);
         if (error) {
             console.error('[auth/callback] exchangeCodeForSession error:', error.message);
-            const errorMsg = encodeURIComponent(error.message);
+            const errorMsg = encodeURIComponent("We couldn't finish signing you in. Try again.");
             return NextResponse.redirect(`${origin}/login?error=${errorMsg}`);
         }
         // Session stored in cookies — hand off to client-side sync page
@@ -64,5 +65,5 @@ export async function GET(request: Request) {
     }
 
     // Neither code nor token_hash — something went wrong
-    return NextResponse.redirect(`${origin}/login?error=No+authorization+parameters+found`);
+    return NextResponse.redirect(`${origin}/login?error=${encodeURIComponent("We couldn't finish signing you in. Try again.")}`);
 }

@@ -66,7 +66,7 @@ export function PointMap({
         className="bg-cg-slate-deep/60 border border-cg-slate/20 rounded-xl p-8 flex flex-col items-center justify-center text-center gap-3"
         style={{ height }}
       >
-        <AlertTriangle className="w-6 h-6 text-amber-400" />
+        <AlertTriangle className="w-6 h-6 text-amber-400" aria-hidden="true" />
         <div className="text-sm text-cg-slate-tint font-medium">Mapbox token not configured</div>
         <p className="text-xs text-cg-slate-muted max-w-md">
           Set <code className="text-cg-sage-light">NEXT_PUBLIC_MAPBOX_TOKEN</code> in the frontend env
@@ -82,7 +82,7 @@ export function PointMap({
         className="bg-cg-slate-deep/60 border border-cg-slate/20 rounded-xl p-8 flex flex-col items-center justify-center text-center gap-3"
         style={{ height }}
       >
-        <MapPin className="w-6 h-6 text-muted-foreground opacity-60" />
+        <MapPin className="w-6 h-6 text-muted-foreground opacity-60" aria-hidden="true" />
         <div className="text-sm text-cg-slate-tint font-medium">No {label} recorded in this window</div>
         <p className="text-xs text-cg-slate-muted max-w-md">
           Check-ins without GPS coordinates (silent handoff, manual entry) aren&apos;t plotted here.
@@ -116,7 +116,7 @@ export function PointMap({
                 title={`${p.status || 'unknown'}${p.at ? ` — ${new Date(p.at).toLocaleDateString()}` : ''}`}
               >
                 <div
-                  className="rounded-full border transition-transform group-hover:scale-150"
+                  className="rounded-full border transition-transform"
                   style={{
                     width: 8,
                     height: 8,
@@ -131,7 +131,7 @@ export function PointMap({
       </Map>
 
       {/* Legend overlay */}
-      <div className="absolute top-3 left-3 bg-cg-ink/85 backdrop-blur-md border border-cg-slate/30 rounded-lg px-3 py-2 text-[11px]">
+      <div className="absolute top-3 left-3 bg-cg-ink/85 border border-cg-slate/30 rounded-lg px-3 py-2 text-xs">
         <div className="text-cg-slate-tint font-medium mb-1">
           {points.length.toLocaleString()} {label}
         </div>

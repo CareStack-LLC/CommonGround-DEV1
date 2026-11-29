@@ -128,7 +128,7 @@ function StatCard({
         <div>
           <p className={`text-xl font-mono font-bold ${statusColors[status]}`}>{value}</p>
           <p className="text-xs text-muted-foreground">{label}</p>
-          {subtext && <p className="text-[10px] text-muted-foreground mt-0.5">{subtext}</p>}
+          {subtext && <p className="text-xs text-muted-foreground mt-0.5">{subtext}</p>}
         </div>
       </div>
     </div>
@@ -219,22 +219,22 @@ function ComplianceCategory({
 function ControlBadge({ label, enabled, icon }: { label: string; enabled: boolean; icon: React.ReactNode }) {
   return (
     <div className={`flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-medium ${
-      enabled ? 'bg-cg-slate-subtle text-cg-slate-dark' : 'bg-slate-100 text-slate-500'
+      enabled ? 'bg-cg-slate-subtle text-cg-slate-dark' : 'bg-slate-100 text-muted-foreground'
     }`}>
       {icon}
       <span>{label}</span>
-      {enabled && <CheckCircle className="h-3 w-3" />}
+      {enabled && <CheckCircle className="h-3 w-3" aria-hidden="true" />}
     </div>
   );
 }
 
 function TimelineItem({ event }: { event: TimelineEvent }) {
   const typeConfig = {
-    exchange: { icon: <MapPin className="h-3.5 w-3.5" />, color: 'bg-cg-slate-subtle text-cg-slate' },
-    message: { icon: <MessageSquare className="h-3.5 w-3.5" />, color: 'bg-cg-slate-subtle text-cg-slate' },
-    payment: { icon: <DollarSign className="h-3.5 w-3.5" />, color: 'bg-cg-sage-subtle text-cg-sage-dark' },
-    event: { icon: <Calendar className="h-3.5 w-3.5" />, color: 'bg-cg-slate-subtle text-cg-slate' },
-    alert: { icon: <AlertTriangle className="h-3.5 w-3.5" />, color: 'bg-cg-amber-subtle text-cg-amber-dark' },
+    exchange: { icon: <MapPin className="h-3.5 w-3.5" aria-hidden="true" />, color: 'bg-cg-slate-subtle text-cg-slate' },
+    message: { icon: <MessageSquare className="h-3.5 w-3.5" aria-hidden="true" />, color: 'bg-cg-slate-subtle text-cg-slate' },
+    payment: { icon: <DollarSign className="h-3.5 w-3.5" aria-hidden="true" />, color: 'bg-cg-sage-subtle text-cg-sage-dark' },
+    event: { icon: <Calendar className="h-3.5 w-3.5" aria-hidden="true" />, color: 'bg-cg-slate-subtle text-cg-slate' },
+    alert: { icon: <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />, color: 'bg-cg-amber-subtle text-cg-amber-dark' },
   };
 
   const statusColors = {
@@ -254,11 +254,11 @@ function TimelineItem({ event }: { event: TimelineEvent }) {
       <div className="flex-1 min-w-0">
         <div className="flex items-start justify-between gap-2">
           <p className="text-xs font-medium text-foreground">{event.title}</p>
-          <span className="text-[10px] text-muted-foreground whitespace-nowrap font-mono">
+          <span className="text-xs text-muted-foreground whitespace-nowrap font-mono">
             {event.timestamp}
           </span>
         </div>
-        <p className="text-[11px] text-muted-foreground">{event.description}</p>
+        <p className="text-xs text-muted-foreground">{event.description}</p>
       </div>
     </div>
   );
@@ -291,7 +291,7 @@ function ActionCard({ title, description, href, icon }: { title: string; descrip
           <h4 className="text-sm font-medium text-foreground">{title}</h4>
           <p className="text-xs text-muted-foreground truncate">{description}</p>
         </div>
-        <ArrowRight className="h-4 w-4 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity" />
+        <ArrowRight className="h-4 w-4 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity" aria-hidden="true" />
       </div>
     </Link>
   );
@@ -320,16 +320,8 @@ export default function CaseDetailPage() {
     }
   }, [professional, isLoading, router]);
 
-  useEffect(() => {
-    if (professional && caseId) {
-      loadCaseData();
-    }
-  }, [professional, caseId]);
-
   const loadCaseData = async () => {
     try {
-      setIsLoadingData(true);
-      setError(null);
 
       const [casesResponse, settingsResponse, complianceResponse] = await Promise.all([
         fetch(`${API_BASE}/court/cases`, {
@@ -371,18 +363,25 @@ export default function CaseDetailPage() {
       ]);
     } catch (err) {
       console.error('Failed to load case data:', err);
-      setError('Failed to load case data');
+      setError('We couldn’t load case data. Try again.');
     } finally {
       setIsLoadingData(false);
     }
   };
+
+  useEffect(() => {
+    if (professional && caseId) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- fetch-on-mount; the loader only sets state after its first await
+      loadCaseData();
+    }
+  }, [professional, caseId]);
 
   if (isLoading || !professional) {
     return (
       <div className="flex items-center justify-center h-64">
         <div className="text-center">
           <div className="animate-spin rounded-full h-10 w-10 border-2 border-cg-slate border-t-transparent mx-auto" />
-          <p className="mt-4 text-muted-foreground">Loading...</p>
+          <p role="status" className="mt-4 text-muted-foreground">Loading case…</p>
         </div>
       </div>
     );
@@ -428,7 +427,7 @@ export default function CaseDetailPage() {
       {/* Error Display */}
       {error && (
         <div role="alert" className="bg-cg-error-subtle border border-cg-error/20 rounded-lg p-4 flex items-center gap-3">
-          <AlertTriangle className="h-5 w-5 text-cg-error" />
+          <AlertTriangle className="h-5 w-5 text-cg-error" aria-hidden="true" />
           <p className="text-sm text-cg-error">{error}</p>
         </div>
       )}
@@ -450,20 +449,20 @@ export default function CaseDetailPage() {
             )}
           </div>
           <p className="text-sm text-muted-foreground flex items-center gap-1.5">
-            <MapPin className="h-4 w-4" />
+            <MapPin className="h-4 w-4" aria-hidden="true" />
             {displayCounty && `${displayCounty} County, `}{displayState}
           </p>
         </div>
         <div className="flex items-center gap-3">
           <button className="flex items-center gap-2 px-3 py-2 text-sm bg-card border border-border rounded-lg hover:bg-slate-50 transition-colors">
-            <Download className="h-4 w-4" />
+            <Download className="h-4 w-4" aria-hidden="true" />
             Export
           </button>
           <Link
             href={`/court-portal/cases/${caseId}/reports`}
             className="flex items-center gap-2 px-4 py-2 text-sm bg-cg-slate text-white rounded-lg hover:bg-cg-slate-dark transition-colors"
           >
-            <FileBarChart className="h-4 w-4" />
+            <FileBarChart className="h-4 w-4" aria-hidden="true" />
             Generate Report
           </Link>
         </div>
@@ -471,15 +470,15 @@ export default function CaseDetailPage() {
 
       {/* Quick Nav */}
       <div className="flex gap-2 overflow-x-auto pb-2">
-        <NavPill href={`/court-portal/cases/${caseId}`} active icon={<Eye className="h-3.5 w-3.5" />}>Overview</NavPill>
-        <NavPill href={`/court-portal/cases/${caseId}/settings`} icon={<Settings className="h-3.5 w-3.5" />}>Settings</NavPill>
-        <NavPill href={`/court-portal/cases/${caseId}/forms`} icon={<Scale className="h-3.5 w-3.5" />}>Court Forms</NavPill>
-        <NavPill href={`/court-portal/cases/${caseId}/events`} icon={<Calendar className="h-3.5 w-3.5" />}>Hearings</NavPill>
-        <NavPill href={`/court-portal/cases/${caseId}/exchanges`} icon={<MapPin className="h-3.5 w-3.5" />}>Exchanges</NavPill>
-        <NavPill href={`/court-portal/cases/${caseId}/messages`} icon={<MessageSquare className="h-3.5 w-3.5" />}>Messages</NavPill>
-        <NavPill href={`/court-portal/cases/${caseId}/payments`} icon={<DollarSign className="h-3.5 w-3.5" />}>Payments</NavPill>
-        <NavPill href={`/court-portal/cases/${caseId}/items`} icon={<Package className="h-3.5 w-3.5" />}>Items</NavPill>
-        <NavPill href={`/court-portal/cases/${caseId}/reports`} icon={<FileBarChart className="h-3.5 w-3.5" />}>Reports</NavPill>
+        <NavPill href={`/court-portal/cases/${caseId}`} active icon={<Eye className="h-3.5 w-3.5" aria-hidden="true" />}>Overview</NavPill>
+        <NavPill href={`/court-portal/cases/${caseId}/settings`} icon={<Settings className="h-3.5 w-3.5" aria-hidden="true" />}>Settings</NavPill>
+        <NavPill href={`/court-portal/cases/${caseId}/forms`} icon={<Scale className="h-3.5 w-3.5" aria-hidden="true" />}>Court Forms</NavPill>
+        <NavPill href={`/court-portal/cases/${caseId}/events`} icon={<Calendar className="h-3.5 w-3.5" aria-hidden="true" />}>Hearings</NavPill>
+        <NavPill href={`/court-portal/cases/${caseId}/exchanges`} icon={<MapPin className="h-3.5 w-3.5" aria-hidden="true" />}>Exchanges</NavPill>
+        <NavPill href={`/court-portal/cases/${caseId}/messages`} icon={<MessageSquare className="h-3.5 w-3.5" aria-hidden="true" />}>Messages</NavPill>
+        <NavPill href={`/court-portal/cases/${caseId}/payments`} icon={<DollarSign className="h-3.5 w-3.5" aria-hidden="true" />}>Payments</NavPill>
+        <NavPill href={`/court-portal/cases/${caseId}/items`} icon={<Package className="h-3.5 w-3.5" aria-hidden="true" />}>Items</NavPill>
+        <NavPill href={`/court-portal/cases/${caseId}/reports`} icon={<FileBarChart className="h-3.5 w-3.5" aria-hidden="true" />}>Reports</NavPill>
       </div>
 
       {/* 3-Column Layout */}
@@ -490,7 +489,7 @@ export default function CaseDetailPage() {
           <div className="bg-card border border-border rounded-xl overflow-hidden">
             <div className="p-4 border-b border-border bg-slate-50/50">
               <div className="flex items-center gap-2">
-                <Activity className="h-4 w-4 text-cg-slate" />
+                <Activity className="h-4 w-4 text-cg-slate" aria-hidden="true" />
                 <h2 className="font-semibold text-foreground">Compliance Snapshot</h2>
               </div>
               {compliance && (
@@ -503,14 +502,14 @@ export default function CaseDetailPage() {
               {compliance && (
                 <>
                   <ComplianceGauge score={compliance.overall_score} status={compliance.overall_status} />
-                  <div className="grid grid-cols-2 gap-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <ComplianceCategory
                       title="Schedule"
                       status={compliance.schedule_compliance.status}
                       score={compliance.schedule_compliance.score}
                       metric={`${compliance.on_time_rate.toFixed(0)}% on-time`}
                       issues={compliance.schedule_compliance.issues}
-                      icon={<Calendar className="h-3.5 w-3.5" />}
+                      icon={<Calendar className="h-3.5 w-3.5" aria-hidden="true" />}
                     />
                     <ComplianceCategory
                       title="Communication"
@@ -518,7 +517,7 @@ export default function CaseDetailPage() {
                       score={compliance.communication_compliance.score}
                       metric={`${compliance.flagged_messages_count} flagged`}
                       issues={compliance.communication_compliance.issues}
-                      icon={<MessageSquare className="h-3.5 w-3.5" />}
+                      icon={<MessageSquare className="h-3.5 w-3.5" aria-hidden="true" />}
                     />
                     <ComplianceCategory
                       title="Financial"
@@ -526,7 +525,7 @@ export default function CaseDetailPage() {
                       score={compliance.financial_compliance.score}
                       metric={`${compliance.overdue_obligations} overdue`}
                       issues={compliance.financial_compliance.issues}
-                      icon={<DollarSign className="h-3.5 w-3.5" />}
+                      icon={<DollarSign className="h-3.5 w-3.5" aria-hidden="true" />}
                     />
                     <ComplianceCategory
                       title="Items"
@@ -534,7 +533,7 @@ export default function CaseDetailPage() {
                       score={compliance.item_compliance.score}
                       metric={`${compliance.disputed_items} disputed`}
                       issues={compliance.item_compliance.issues}
-                      icon={<Package className="h-3.5 w-3.5" />}
+                      icon={<Package className="h-3.5 w-3.5" aria-hidden="true" />}
                     />
                   </div>
                 </>
@@ -543,28 +542,28 @@ export default function CaseDetailPage() {
           </div>
 
           {/* Quick Stats */}
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <StatCard
               label="Total Exchanges"
               value={compliance?.total_exchanges || 0}
-              icon={<MapPin className="h-4 w-4" />}
+              icon={<MapPin className="h-4 w-4" aria-hidden="true" />}
             />
             <StatCard
               label="Active Controls"
               value={activeControlsCount}
-              icon={<Shield className="h-4 w-4" />}
+              icon={<Shield className="h-4 w-4" aria-hidden="true" />}
               status={activeControlsCount >= 3 ? 'success' : 'neutral'}
             />
             <StatCard
               label="ARIA Status"
               value={courtSettings.aria_enforcement_locked ? 'Locked' : 'Optional'}
-              icon={<Bot className="h-4 w-4" />}
+              icon={<Bot className="h-4 w-4" aria-hidden="true" />}
               status={courtSettings.aria_enforcement_locked ? 'success' : 'neutral'}
             />
             <StatCard
               label="Monitoring"
               value={courtSettings.investigation_mode ? 'Active' : 'Normal'}
-              icon={<Search className="h-4 w-4" />}
+              icon={<Search className="h-4 w-4" aria-hidden="true" />}
               status={courtSettings.investigation_mode ? 'warning' : 'neutral'}
             />
           </div>
@@ -576,7 +575,7 @@ export default function CaseDetailPage() {
             <div className="p-4 border-b border-border bg-slate-50/50">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <Zap className="h-4 w-4 text-cg-slate" />
+                  <Zap className="h-4 w-4 text-cg-slate" aria-hidden="true" />
                   <h2 className="font-semibold text-foreground">Reality Ledger</h2>
                 </div>
                 <Link
@@ -584,7 +583,7 @@ export default function CaseDetailPage() {
                   className="text-xs text-cg-slate hover:underline flex items-center gap-1"
                 >
                   View Full History
-                  <ExternalLink className="h-3 w-3" />
+                  <ExternalLink className="h-3 w-3" aria-hidden="true" />
                 </Link>
               </div>
             </div>
@@ -602,23 +601,23 @@ export default function CaseDetailPage() {
           <div className="bg-card border border-border rounded-xl overflow-hidden">
             <div className="p-4 border-b border-border bg-slate-50/50">
               <div className="flex items-center gap-2">
-                <Shield className="h-4 w-4 text-cg-slate" />
+                <Shield className="h-4 w-4 text-cg-slate" aria-hidden="true" />
                 <h2 className="font-semibold text-foreground">Court Controls</h2>
               </div>
             </div>
             <div className="p-4 space-y-2">
-              <ControlBadge label="GPS Check-ins" enabled={courtSettings.gps_checkins_required} icon={<MapPin className="h-3 w-3" />} />
-              <ControlBadge label="Supervised Exchanges" enabled={courtSettings.supervised_exchange_required} icon={<Eye className="h-3 w-3" />} />
-              <ControlBadge label="ARIA Locked" enabled={courtSettings.aria_enforcement_locked} icon={<Bot className="h-3 w-3" />} />
-              <ControlBadge label="In-App Only" enabled={courtSettings.in_app_communication_only} icon={<Smartphone className="h-3 w-3" />} />
-              <ControlBadge label="Agreement Locked" enabled={courtSettings.agreement_edits_locked} icon={<Lock className="h-3 w-3" />} />
+              <ControlBadge label="GPS Check-ins" enabled={courtSettings.gps_checkins_required} icon={<MapPin className="h-3 w-3" aria-hidden="true" />} />
+              <ControlBadge label="Supervised Exchanges" enabled={courtSettings.supervised_exchange_required} icon={<Eye className="h-3 w-3" aria-hidden="true" />} />
+              <ControlBadge label="ARIA Locked" enabled={courtSettings.aria_enforcement_locked} icon={<Bot className="h-3 w-3" aria-hidden="true" />} />
+              <ControlBadge label="In-App Only" enabled={courtSettings.in_app_communication_only} icon={<Smartphone className="h-3 w-3" aria-hidden="true" />} />
+              <ControlBadge label="Agreement Locked" enabled={courtSettings.agreement_edits_locked} icon={<Lock className="h-3 w-3" aria-hidden="true" />} />
               <div className="pt-2">
                 <Link
                   href={`/court-portal/cases/${caseId}/settings`}
                   className="text-xs text-cg-slate hover:underline flex items-center gap-1"
                 >
                   Manage Settings
-                  <ChevronRight className="h-3 w-3" />
+                  <ChevronRight className="h-3 w-3" aria-hidden="true" />
                 </Link>
               </div>
             </div>
@@ -634,25 +633,25 @@ export default function CaseDetailPage() {
                 title="ARIA Paralegal"
                 description="Send legal intake request"
                 href={`/court-portal/cases/${caseId}/intake`}
-                icon={<UserPlus className="h-4 w-4" />}
+                icon={<UserPlus className="h-4 w-4" aria-hidden="true" />}
               />
               <ActionCard
                 title="Court Forms"
                 description="Review FL-300, FL-311, FL-320"
                 href={`/court-portal/cases/${caseId}/forms`}
-                icon={<Scale className="h-4 w-4" />}
+                icon={<Scale className="h-4 w-4" aria-hidden="true" />}
               />
               <ActionCard
                 title="Communication Log"
                 description="Review all messages"
                 href={`/court-portal/cases/${caseId}/messages`}
-                icon={<MessageCircle className="h-4 w-4" />}
+                icon={<MessageCircle className="h-4 w-4" aria-hidden="true" />}
               />
               <ActionCard
                 title="Court Packet"
                 description="Generate evidence package"
                 href={`/court-portal/cases/${caseId}/reports`}
-                icon={<FileText className="h-4 w-4" />}
+                icon={<FileText className="h-4 w-4" aria-hidden="true" />}
               />
             </div>
           </div>
@@ -660,7 +659,7 @@ export default function CaseDetailPage() {
           {/* Info Notice */}
           <div className="bg-cg-slate-subtle border border-cg-slate-subtle rounded-xl p-4">
             <div className="flex items-start gap-3">
-              <Info className="h-4 w-4 text-cg-slate mt-0.5 flex-shrink-0" />
+              <Info className="h-4 w-4 text-cg-slate mt-0.5 flex-shrink-0" aria-hidden="true" />
               <div>
                 <p className="text-xs text-foreground font-medium">Detailed Metrics</p>
                 <p className="text-xs text-cg-slate-dark mt-1">

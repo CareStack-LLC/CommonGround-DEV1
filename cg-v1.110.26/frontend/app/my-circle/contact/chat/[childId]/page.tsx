@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useRouter, useParams } from 'next/navigation';
-import { ArrowLeft, Send, Shield, Loader2, AlertTriangle, Paperclip, X, FileText } from 'lucide-react';
+import { ArrowLeft, Send, Shield, Loader2, AlertTriangle, Paperclip, X, FileText, UserRound } from 'lucide-react';
 import { circleMessagesAPI, CircleMessageData, CircleARIAInterventionPayload } from '@/lib/api';
 import { ARIARewriteModal } from '@/components/messages/aria-rewrite-modal';
 import { useRealtimeCircleMessages } from '@/hooks/use-realtime-circle-messages';
@@ -63,8 +63,46 @@ export default function ContactChatPage() {
   });
 
   useEffect(() => {
-    loadChat();
-  }, [childId]);
+    // isLoading starts true; all state updates below happen after an await,
+    // which keeps setState out of the synchronous effect body.
+    async function loadChat() {
+      try {
+        // Get user data
+        const userStr = localStorage.getItem('circle_user');
+        if (!userStr) {
+          router.push('/my-circle/contact');
+          return;
+        }
+        const user = JSON.parse(userStr);
+
+        // Load conversations to get child name
+        const conversations = await circleMessagesAPI.getConversationsAsContact();
+        setContactId(user.contactId);
+        const conv = conversations.items.find((c) => c.child_id === childId);
+        if (conv) {
+          setChildName(conv.partner_name);
+        }
+
+        // Load messages
+        const result = await circleMessagesAPI.getConversationAsContact(childId);
+        // Reverse to show oldest first
+        setMessages(result.items.reverse());
+
+        // Mark unread messages as read
+        for (const msg of result.items) {
+          if (!msg.is_read && msg.recipient_id === user.contactId) {
+            circleMessagesAPI.markReadAsContact(msg.id).catch(console.error);
+          }
+        }
+      } catch (err) {
+        console.error('Error loading chat:', err);
+        setError("We couldn't load your messages. Check your connection and refresh the page.");
+      } finally {
+        setIsLoading(false);
+      }
+    }
+    void loadChat();
+  }, [childId, router]);
 
   useEffect(() => {
     scrollToBottom();
@@ -77,44 +115,7 @@ export default function ContactChatPage() {
     };
   }, [attachmentPreview]);
 
-  async function loadChat() {
-    try {
-      setIsLoading(true);
 
-      // Get user data
-      const userStr = localStorage.getItem('circle_user');
-      if (!userStr) {
-        router.push('/my-circle/contact');
-        return;
-      }
-      const user = JSON.parse(userStr);
-      setContactId(user.contactId);
-
-      // Load conversations to get child name
-      const conversations = await circleMessagesAPI.getConversationsAsContact();
-      const conv = conversations.items.find((c) => c.child_id === childId);
-      if (conv) {
-        setChildName(conv.partner_name);
-      }
-
-      // Load messages
-      const result = await circleMessagesAPI.getConversationAsContact(childId);
-      // Reverse to show oldest first
-      setMessages(result.items.reverse());
-
-      // Mark unread messages as read
-      for (const msg of result.items) {
-        if (!msg.is_read && msg.recipient_id === user.contactId) {
-          circleMessagesAPI.markReadAsContact(msg.id).catch(console.error);
-        }
-      }
-    } catch (err) {
-      console.error('Error loading chat:', err);
-      setError('Failed to load messages');
-    } finally {
-      setIsLoading(false);
-    }
-  }
 
   function handleFileSelect(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
@@ -122,12 +123,12 @@ export default function ContactChatPage() {
 
     const ext = '.' + file.name.split('.').pop()?.toLowerCase();
     if (!ALLOWED_EXTENSIONS.includes(ext)) {
-      setError(`File type not allowed. Accepted: ${ALLOWED_EXTENSIONS.join(', ')}`);
+      setError(`That file type can't be sent. Choose a photo (${ALLOWED_EXTENSIONS.join(', ')}).`);
       return;
     }
 
     if (file.size > MAX_FILE_SIZE) {
-      setError('File too large. Maximum size is 10 MB.');
+      setError('That photo is too large. Choose one under 10 MB.');
       return;
     }
 
@@ -205,7 +206,7 @@ export default function ContactChatPage() {
       scrollToBottom();
     } catch (err) {
       console.error('Error sending message:', err);
-      setError('Failed to send message. Please try again.');
+      setError("Your message wasn't sent. Check your connection and try again.");
       if (!overrideContent) setNewMessage(content);
     } finally {
       setIsSending(false);
@@ -245,53 +246,47 @@ export default function ContactChatPage() {
   return (
     <div className="h-screen flex flex-col bg-background">
       {/* Header */}
-      <header className="flex items-center gap-3 px-4 py-3 bg-card/80 backdrop-blur-sm border-b border-border sticky top-0 z-10">
+      <header className="flex items-center gap-3 px-4 py-3 bg-card border-b border-border sticky top-0 z-10">
         <button
+          type="button"
           onClick={() => router.push('/my-circle/contact/dashboard')}
-          className="p-2 rounded-xl hover:bg-muted transition-colors"
+          className="w-11 h-11 flex items-center justify-center rounded-xl hover:bg-muted transition-colors"
           aria-label="Back to dashboard"
         >
-          <ArrowLeft className="w-5 h-5 text-foreground" />
+          <ArrowLeft className="w-5 h-5 text-foreground" aria-hidden="true" />
         </button>
 
         <div className="flex items-center gap-3 flex-1 min-w-0">
-          <div className="w-10 h-10 rounded-full bg-gradient-to-br from-teal-400 to-cyan-400 flex items-center justify-center shadow-sm">
-            <span className="text-lg">🧒</span>
+          <div className="w-10 h-10 rounded-full bg-cg-sage-subtle flex items-center justify-center">
+            <UserRound className="w-5 h-5 text-cg-sage" aria-hidden="true" />
           </div>
           <div className="min-w-0">
-            <h1
-              className="font-bold text-foreground truncate"
-              style={{ fontFamily: 'var(--font-sans)' }}
-            >
+            <h1 className="font-bold text-foreground truncate">
               {childName || 'Chat'}
             </h1>
-            <div className="flex items-center gap-1 text-xs text-muted-foreground">
-              <Shield className="w-3 h-3 text-teal-500" />
-              <span style={{ fontFamily: 'var(--font-sans)' }}>ARIA monitored</span>
+            <div className="flex items-center gap-1 text-sm text-muted-foreground">
+              <Shield className="w-4 h-4 text-cg-sage" aria-hidden="true" />
+              <span>ARIA monitored</span>
             </div>
           </div>
         </div>
       </header>
 
       {/* Messages Area */}
-      <div className="flex-1 overflow-y-auto px-4 py-4 space-y-3">
+      <div className="flex-1 overflow-y-auto px-4 py-4 space-y-3" aria-live="polite">
         {isLoading ? (
-          <div className="flex items-center justify-center h-full">
-            <Loader2 className="w-8 h-8 animate-spin text-teal-500" />
+          <div role="status" className="flex items-center justify-center gap-2 h-full text-muted-foreground">
+            <Loader2 className="w-8 h-8 animate-spin text-cg-sage" aria-hidden="true" />
+            <span>Loading messages…</span>
           </div>
         ) : messages.length === 0 ? (
           <div className="flex flex-col items-center justify-center h-full text-center px-8">
-            <div className="w-16 h-16 rounded-full bg-teal-50 dark:bg-teal-900/30 flex items-center justify-center mb-4">
-              <Send className="w-8 h-8 text-teal-500" />
-            </div>
-            <p
-              className="text-foreground font-semibold mb-1"
-              style={{ fontFamily: 'var(--font-sans)' }}
-            >
-              Start a conversation
+            <Send className="w-8 h-8 text-cg-sage mb-4" aria-hidden="true" />
+            <p className="text-foreground font-semibold mb-1">
+              No messages yet
             </p>
-            <p className="text-sm text-muted-foreground" style={{ fontFamily: 'var(--font-sans)' }}>
-              Send a message to {childName || 'this child'}. All messages are monitored by ARIA for safety.
+            <p className="text-sm text-muted-foreground">
+              Messages with {childName || 'this child'} show up here. Send one below to say hello. ARIA checks every message for safety.
             </p>
           </div>
         ) : (
@@ -308,11 +303,12 @@ export default function ContactChatPage() {
 
       {/* Error Banner */}
       {error && (
-        <div role="alert" className="px-4 py-2 bg-red-50 dark:bg-red-950/50 border-t border-red-200 dark:border-red-800 text-sm text-red-600 dark:text-red-400 text-center">
-          {error}
+        <div role="alert" className="px-4 py-2 bg-cg-error-subtle border-t border-cg-error/30 text-sm text-cg-error flex items-center justify-center gap-2">
+          <span>{error}</span>
           <button
+            type="button"
             onClick={() => setError(null)}
-            className="ml-2 underline hover:no-underline"
+            className="min-h-11 px-2 underline hover:no-underline"
           >
             Dismiss
           </button>
@@ -321,7 +317,7 @@ export default function ContactChatPage() {
 
       {/* ARIA Intervention Modal */}
       {ariaIntervention && (
-        <div className="px-4 py-3 bg-card/95 border-t border-border">
+        <div className="px-4 py-3 bg-card border-t border-border">
           <ARIARewriteModal
             payload={{
               aria_flagged: true,
@@ -345,34 +341,42 @@ export default function ContactChatPage() {
 
       {/* Attachment Preview */}
       {attachmentPreview && (
-        <div className="px-4 py-2 bg-card/80 border-t border-border">
+        <div className="px-4 py-2 bg-card border-t border-border">
           <div className="relative inline-block">
             <img
               src={attachmentPreview}
-              alt="Attachment preview"
+              alt="Attachment ready to send"
               className="h-20 w-20 object-cover rounded-lg border border-border"
             />
             <button
+              type="button"
               onClick={clearAttachment}
-              className="absolute -top-2 -right-2 w-5 h-5 bg-red-500 rounded-full flex items-center justify-center hover:bg-red-600 transition-colors"
-              aria-label="Remove attachment"
+              className="absolute -top-3 -right-3 w-11 h-11 flex items-center justify-center"
+              aria-label="Remove photo"
             >
-              <X className="w-3 h-3 text-white" />
+              <span className="w-6 h-6 bg-cg-error rounded-full flex items-center justify-center hover:bg-cg-error-dark transition-colors">
+                <X className="w-4 h-4 text-white" aria-hidden="true" />
+              </span>
             </button>
           </div>
-          <p className="text-xs text-muted-foreground mt-1" style={{ fontFamily: 'var(--font-sans)' }}>
+          <p className="text-sm text-muted-foreground mt-1">
             {pendingAttachment?.name} ({((pendingAttachment?.size || 0) / 1024).toFixed(0)} KB)
           </p>
         </div>
       )}
 
       {/* Compose Area */}
-      <div className="px-4 py-3 bg-card/80 backdrop-blur-sm border-t border-border">
+      <div className="px-4 py-3 bg-card border-t border-border">
+        <label htmlFor="contact-child-message" className="block max-w-3xl mx-auto mb-1 text-sm font-medium text-foreground">
+          Message {childName || 'this child'}
+        </label>
         <div className="flex items-center gap-2 max-w-3xl mx-auto">
           {/* Hidden file input */}
           <input
             ref={fileInputRef}
             type="file"
+            aria-label="Choose a photo to send"
+            tabIndex={-1}
             accept="image/jpeg,image/png,image/gif,image/webp"
             onChange={handleFileSelect}
             className="hidden"
@@ -380,49 +384,51 @@ export default function ContactChatPage() {
 
           {/* Attachment button */}
           <button
+            type="button"
             onClick={() => fileInputRef.current?.click()}
             disabled={isSending}
-            className="p-3 rounded-xl hover:bg-muted transition-colors text-muted-foreground hover:text-teal-500"
-            aria-label="Attach image"
+            className="w-12 h-12 flex items-center justify-center rounded-xl hover:bg-muted transition-colors text-muted-foreground hover:text-cg-sage"
+            aria-label="Attach a photo"
           >
-            <Paperclip className="w-5 h-5" />
+            <Paperclip className="w-5 h-5" aria-hidden="true" />
           </button>
 
           <input
+            id="contact-child-message"
             ref={inputRef}
             type="text"
             value={newMessage}
             onChange={(e) => setNewMessage(e.target.value)}
             onKeyDown={handleKeyDown}
-            placeholder="Type a message..."
+            placeholder="Type a message…"
             maxLength={2000}
-            className="flex-1 px-4 py-3 bg-muted rounded-xl border border-border focus:ring-2 focus:ring-teal-500 focus:border-teal-500 outline-none transition-colors text-foreground placeholder:text-muted-foreground"
-            style={{ fontFamily: 'var(--font-sans)' }}
+            className="flex-1 min-h-11 px-4 py-3 bg-card rounded-xl border border-border focus:ring-2 focus:ring-cg-sage focus:border-cg-sage outline-none transition-colors text-foreground placeholder:text-muted-foreground"
             disabled={isSending}
           />
           <button
+            type="button"
             onClick={() => handleSend()}
             disabled={(!newMessage.trim() && !pendingAttachment) || isSending}
             className={cn(
-              'p-3 rounded-xl transition-all duration-200',
+              'w-12 h-12 flex items-center justify-center rounded-xl transition-colors',
               (newMessage.trim() || pendingAttachment)
-                ? 'bg-gradient-to-r from-teal-500 to-cyan-500 text-white shadow-md hover:shadow-lg hover:scale-105 active:scale-95'
+                ? 'bg-cg-sage text-white hover:bg-cg-sage-dark'
                 : 'bg-muted text-muted-foreground cursor-not-allowed',
             )}
-            aria-label="Send message"
+            aria-label={isUploading ? 'Uploading photo' : 'Send message'}
           >
             {isSending ? (
-              <Loader2 className="w-5 h-5 animate-spin" />
+              <Loader2 className="w-5 h-5 animate-spin" aria-hidden="true" />
             ) : (
-              <Send className="w-5 h-5" />
+              <Send className="w-5 h-5" aria-hidden="true" />
             )}
           </button>
         </div>
 
         {/* ARIA Shield */}
-        <div className="flex items-center justify-center gap-1.5 mt-2 text-xs text-muted-foreground">
-          <Shield className="w-3 h-3 text-teal-500" />
-          <span style={{ fontFamily: 'var(--font-sans)' }}>Messages monitored by ARIA for child safety</span>
+        <div className="flex items-center justify-center gap-1.5 mt-2 text-sm text-muted-foreground">
+          <Shield className="w-4 h-4 text-cg-sage" aria-hidden="true" />
+          <span>Messages monitored by ARIA for child safety</span>
         </div>
       </div>
     </div>
@@ -445,11 +451,11 @@ function MessageBubble({
   if (message.is_hidden) {
     return (
       <div className={cn('flex', isMine ? 'justify-end' : 'justify-start')}>
-        <div className="max-w-[75%] px-4 py-2.5 rounded-2xl bg-muted/50 border border-border">
-          <p className="text-sm text-muted-foreground italic" style={{ fontFamily: 'var(--font-sans)' }}>
+        <div className="max-w-[75%] px-4 py-2.5 rounded-2xl bg-muted border border-border">
+          <p className="text-sm text-muted-foreground italic">
             This message was filtered for safety
           </p>
-          <span className="text-[10px] text-muted-foreground mt-1 block">{time}</span>
+          <span className="text-xs text-muted-foreground mt-1 block">{time}</span>
         </div>
       </div>
     );
@@ -461,31 +467,33 @@ function MessageBubble({
         className={cn(
           'max-w-[75%] px-4 py-2.5 rounded-2xl',
           isMine
-            ? 'bg-gradient-to-r from-teal-500 to-cyan-500 text-white'
+            ? 'bg-cg-sage text-white'
             : 'bg-muted text-foreground',
         )}
       >
         {/* Sender name for received messages */}
         {!isMine && (
-          <p
-            className="text-xs font-semibold mb-0.5 opacity-70"
-            style={{ fontFamily: 'var(--font-sans)' }}
-          >
+          <p className="text-sm font-semibold mb-0.5 text-muted-foreground">
             {message.sender_name}
           </p>
         )}
 
         {/* Attachment display */}
         {message.attachment_url && message.attachment_type === 'image' && (
-          <div className="mb-2">
+          <a
+            href={message.attachment_url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="block mb-2"
+            aria-label={`Open ${message.attachment_name || 'photo'} in a new tab`}
+          >
             <img
               src={message.attachment_url}
-              alt={message.attachment_name || 'Image'}
-              className="rounded-lg max-w-full max-h-60 object-cover cursor-pointer"
-              onClick={() => window.open(message.attachment_url!, '_blank')}
+              alt={message.attachment_name || 'Photo'}
+              className="rounded-lg max-w-full max-h-60 object-cover"
               loading="lazy"
             />
-          </div>
+          </a>
         )}
 
         {message.attachment_url && message.attachment_type !== 'image' && (
@@ -495,16 +503,16 @@ function MessageBubble({
             rel="noopener noreferrer"
             className={cn(
               'flex items-center gap-2 mb-2 px-3 py-2 rounded-lg text-sm',
-              isMine ? 'bg-white/20 hover:bg-white/30' : 'bg-background hover:bg-muted',
+              isMine ? 'bg-cg-sage-dark hover:bg-cg-sage-deep' : 'bg-background hover:bg-muted',
             )}
           >
-            <FileText className="w-4 h-4 flex-shrink-0" />
+            <FileText className="w-4 h-4 flex-shrink-0" aria-hidden="true" />
             <span className="truncate">{message.attachment_name || 'File'}</span>
           </a>
         )}
 
         {message.content && (
-          <p className="text-sm leading-relaxed" style={{ fontFamily: 'var(--font-sans)' }}>
+          <p className="text-sm leading-relaxed">
             {message.content}
           </p>
         )}
@@ -512,12 +520,15 @@ function MessageBubble({
         <div className="flex items-center justify-end gap-1 mt-1">
           {/* ARIA flag indicator */}
           {message.aria_flagged && !message.is_hidden && (
-            <AlertTriangle className="w-3 h-3 text-amber-300" />
+            <>
+              <AlertTriangle className={cn('w-3.5 h-3.5', isMine ? 'text-white' : 'text-cg-amber')} aria-hidden="true" />
+              <span className="sr-only">Flagged by ARIA</span>
+            </>
           )}
           <span
             className={cn(
-              'text-[10px]',
-              isMine ? 'text-white/70' : 'text-muted-foreground',
+              'text-xs',
+              isMine ? 'text-white' : 'text-muted-foreground',
             )}
           >
             {time}

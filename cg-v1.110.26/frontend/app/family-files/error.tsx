@@ -1,6 +1,8 @@
 'use client';
 
 import { useEffect } from 'react';
+import Link from 'next/link';
+import { Button } from '@/components/ui/button';
 
 export default function Error({ error, reset }: { error: Error; reset: () => void }) {
   useEffect(() => {
@@ -8,13 +10,17 @@ export default function Error({ error, reset }: { error: Error; reset: () => voi
   }, [error]);
 
   return (
-    <div className="min-h-[60vh] flex items-center justify-center">
+    <div className="min-h-[60vh] flex items-center justify-center px-4">
       <div className="text-center max-w-md">
-        <h2 className="text-2xl font-semibold text-foreground mb-4">Something went wrong</h2>
-        <p className="text-gray-600 mb-6">We hit an unexpected issue. This has been reported to our team.</p>
-        <div className="flex gap-4 justify-center">
-          <button onClick={reset} className="px-6 py-3 bg-cg-sage text-white rounded-xl hover:bg-[#2D8A6A] transition-colors">Try Again</button>
-          <a href="/dashboard" className="px-6 py-3 bg-gray-100 text-foreground rounded-xl hover:bg-gray-200 transition-colors">Go to Dashboard</a>
+        <h2 className="text-2xl font-semibold text-foreground mb-4">We couldn&apos;t load this page</h2>
+        <p className="text-muted-foreground mb-6">
+          Something didn&apos;t work on our side and we&apos;ve been told about it. Try again, or go back to your dashboard.
+        </p>
+        <div className="flex flex-wrap gap-4 justify-center">
+          <Button type="button" onClick={reset}>Try again</Button>
+          <Button asChild variant="outline">
+            <Link href="/dashboard">Go to dashboard</Link>
+          </Button>
         </div>
       </div>
     </div>

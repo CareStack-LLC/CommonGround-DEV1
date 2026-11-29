@@ -1,23 +1,18 @@
 /* Professional Portal Micro-Interactions and Animations */
 
-/* Button Hover Lift */
+/* Button hover: tone change only (no lift, no large shadow — DESIGN.md flat surfaces) */
 .btn-lift {
-  @apply transition-all duration-200;
+  @apply transition-colors duration-200;
 }
 
-.btn-lift:hover {
-  transform: translateY(-0.125rem);
-  box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
-}
-
-/* Card Hover */
+/* Card hover: border tone only, with the portal whisper shadow */
 .card-hover {
-  @apply transition-all duration-300;
+  @apply transition-colors duration-200;
 }
 
 .card-hover:hover {
-  transform: translateY(-0.25rem);
-  box-shadow: 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);
+  border-color: var(--portal-border-hover, var(--border));
+  box-shadow: var(--portal-shadow-sm);
 }
 
 /* Badge Pulse Animation */
@@ -66,7 +61,7 @@
 }
 
 .skeleton-shimmer {
-  background: linear-gradient(to right, #f1f5f9 0%, #e2e8f0 20%, #f1f5f9 40%, #f1f5f9 100%);
+  background: linear-gradient(to right, var(--muted) 0%, var(--border) 20%, var(--muted) 40%, var(--muted) 100%);
   background-size: 1000px 100%;
   animation: shimmer 2s linear infinite;
 }
@@ -80,13 +75,9 @@
   @apply rotate-180;
 }
 
-/* Scale on Hover */
+/* Scale on Hover — scaling removed (DESIGN.md Don'ts); class kept so existing markup still works */
 .scale-hover {
-  @apply transition-transform duration-200;
-}
-
-.scale-hover:hover {
-  @apply scale-105;
+  @apply transition-colors duration-200;
 }
 
 /* Smooth Color Transition */

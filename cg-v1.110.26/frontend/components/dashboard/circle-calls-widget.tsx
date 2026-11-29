@@ -18,25 +18,28 @@ export default function CircleCallsWidget({ familyFileId, className }: CircleCal
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    loadRecentCalls();
+    let alive = true;
+    circleCallsAPI
+      .getCallHistory(familyFileId, { limit: 5 })
+      .then((callHistory) => {
+        if (!alive) return;
+        setCalls(callHistory);
+        setError(null);
+      })
+      .catch((err) => {
+        console.error('Failed to load circle calls:', err);
+        if (alive) setError("We couldn't load recent Circle calls. Refresh the page to try again.");
+      })
+      .finally(() => {
+        if (alive) setIsLoading(false);
+      });
+    return () => {
+      alive = false;
+    };
   }, [familyFileId]);
 
-  async function loadRecentCalls() {
-    try {
-      setIsLoading(true);
-      const callHistory = await circleCallsAPI.getCallHistory(familyFileId, { limit: 5 });
-      setCalls(callHistory);
-      setError(null);
-    } catch (err) {
-      console.error('Failed to load circle calls:', err);
-      setError('Unable to load call history');
-    } finally {
-      setIsLoading(false);
-    }
-  }
-
   function formatDuration(seconds?: number): string {
-    if (!seconds) return 'N/A';
+    if (!seconds) return '0s';
     const mins = Math.floor(seconds / 60);
     const secs = seconds % 60;
     if (mins === 0) return `${secs}s`;
@@ -70,14 +73,14 @@ export default function CircleCallsWidget({ familyFileId, className }: CircleCal
 
   if (isLoading) {
     return (
-      <div className={cn('bg-card rounded-2xl border border-border p-6', className)}>
+      <div className={cn('bg-card rounded-2xl border border-border p-6', className)} role="status" aria-label="Loading recent Circle calls">
         <div className="flex items-center justify-between mb-4">
           <h3 className="text-lg font-semibold text-foreground flex items-center gap-2">
-            <Phone className="h-5 w-5 text-cg-slate" />
-            Circle Calls
+            <Phone className="h-5 w-5 text-cg-slate" aria-hidden="true" />
+            Circle calls
           </h3>
         </div>
-        <div className="space-y-3">
+        <div className="space-y-3" aria-hidden="true">
           {[1, 2, 3].map((i) => (
             <div key={i} className="animate-pulse flex items-center gap-3 p-3 bg-muted rounded-xl">
               <div className="w-10 h-10 bg-muted rounded-full" />
@@ -97,12 +100,12 @@ export default function CircleCallsWidget({ familyFileId, className }: CircleCal
       <div className={cn('bg-card rounded-2xl border border-border p-6', className)}>
         <div className="flex items-center justify-between mb-4">
           <h3 className="text-lg font-semibold text-foreground flex items-center gap-2">
-            <Phone className="h-5 w-5 text-cg-slate" />
-            Circle Calls
+            <Phone className="h-5 w-5 text-cg-slate" aria-hidden="true" />
+            Circle calls
           </h3>
         </div>
         <div className="text-center py-6">
-          <p className="text-sm text-muted-foreground">{error}</p>
+          <p className="text-sm text-muted-foreground" role="alert">{error}</p>
         </div>
       </div>
     );
@@ -113,16 +116,14 @@ export default function CircleCallsWidget({ familyFileId, className }: CircleCal
       <div className={cn('bg-card rounded-2xl border border-border p-6', className)}>
         <div className="flex items-center justify-between mb-4">
           <h3 className="text-lg font-semibold text-foreground flex items-center gap-2">
-            <Phone className="h-5 w-5 text-cg-slate" />
-            Circle Calls
+            <Phone className="h-5 w-5 text-cg-slate" aria-hidden="true" />
+            Circle calls
           </h3>
         </div>
         <div className="text-center py-8">
-          <div className="w-16 h-16 rounded-full bg-cg-slate-subtle dark:bg-foreground/30 flex items-center justify-center mx-auto mb-3">
-            <Phone className="h-8 w-8 text-cg-slate-light" />
-          </div>
-          <p className="text-sm text-muted-foreground">No circle calls yet</p>
-          <p className="text-xs text-muted-foreground mt-1">Circle contacts can call your children</p>
+          <Phone className="h-8 w-8 text-cg-slate mx-auto mb-3" aria-hidden="true" />
+          <p className="text-sm text-foreground">No Circle calls yet</p>
+          <p className="text-sm text-muted-foreground mt-1">When an approved Circle contact calls your children, the call shows up here.</p>
         </div>
       </div>
     );
@@ -139,32 +140,33 @@ export default function CircleCallsWidget({ familyFileId, className }: CircleCal
       <div className="flex items-center justify-between mb-4">
         <div>
           <h3 className="text-lg font-semibold text-foreground flex items-center gap-2">
-            <Phone className="h-5 w-5 text-cg-slate" />
-            Circle Calls
+            <Phone className="h-5 w-5 text-cg-slate" aria-hidden="true" />
+            Circle calls
           </h3>
-          <p className="text-xs text-muted-foreground mt-0.5">
+          <p className="text-sm text-muted-foreground mt-0.5">
             {totalCalls} {totalCalls === 1 ? 'call' : 'calls'} • {formatDuration(totalDuration)} total
           </p>
         </div>
         <button
+          type="button"
           onClick={() => router.push(`/family-files/${familyFileId}/circle-calls`)}
-          className="text-sm text-cg-slate hover:text-cg-slate-dark font-medium flex items-center gap-1"
+          className="min-h-[44px] text-sm text-cg-slate hover:text-cg-slate-dark font-medium flex items-center gap-1"
         >
-          View All
-          <ChevronRight className="h-4 w-4" />
+          View all calls
+          <ChevronRight className="h-4 w-4" aria-hidden="true" />
         </button>
       </div>
 
       {/* Safety Notice if flags */}
       {flaggedCalls > 0 && (
         <div className="mb-4 p-3 bg-cg-amber-subtle dark:bg-foreground/20 border border-cg-amber-subtle dark:border-foreground/40 rounded-xl flex items-start gap-2">
-          <AlertTriangle className="h-4 w-4 text-cg-amber-dark dark:text-cg-amber mt-0.5 flex-shrink-0" />
+          <AlertTriangle className="h-4 w-4 text-cg-amber-dark dark:text-cg-amber mt-0.5 flex-shrink-0" aria-hidden="true" />
           <div className="flex-1">
             <p className="text-sm font-medium text-foreground dark:text-cg-amber">
               {flaggedCalls} {flaggedCalls === 1 ? 'call has' : 'calls have'} safety notices
             </p>
-            <p className="text-xs text-cg-amber-dark dark:text-cg-amber mt-0.5">
-              ARIA detected concerning content
+            <p className="text-sm text-cg-amber-dark dark:text-cg-amber mt-0.5">
+              ARIA noted something worth reviewing. Open the call to see the details.
             </p>
           </div>
         </div>
@@ -174,6 +176,7 @@ export default function CircleCallsWidget({ familyFileId, className }: CircleCal
       <div className="space-y-2">
         {calls.map((call) => (
           <button
+            type="button"
             key={call.id}
             onClick={() => router.push(`/family-files/${familyFileId}/circle-calls/${call.id}`)}
             className="w-full p-3 rounded-xl hover:bg-muted transition-colors border border-border hover:border-border"
@@ -185,9 +188,9 @@ export default function CircleCallsWidget({ familyFileId, className }: CircleCal
                 call.call_type === 'video' ? 'bg-cg-slate-subtle dark:bg-foreground/30' : 'bg-muted'
               )}>
                 {call.call_type === 'video' ? (
-                  <Video className="h-5 w-5 text-cg-slate" />
+                  <Video className="h-5 w-5 text-cg-slate" aria-hidden="true" />
                 ) : (
-                  <Phone className="h-5 w-5 text-muted-foreground" />
+                  <Phone className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
                 )}
               </div>
 
@@ -195,23 +198,24 @@ export default function CircleCallsWidget({ familyFileId, className }: CircleCal
               <div className="flex-1 min-w-0 text-left">
                 <div className="flex items-center gap-2">
                   <p className="font-medium text-foreground text-sm truncate">
-                    {call.circle_contact_name} → {call.child_name}
+                    {call.circle_contact_name} <span aria-hidden="true">→</span><span className="sr-only">called</span> {call.child_name}
                   </p>
                   {call.aria_intervention_count > 0 && (
                     <div className="flex items-center gap-1 px-1.5 py-0.5 bg-cg-amber-subtle dark:bg-foreground/30 rounded-full">
-                      <Shield className="h-3 w-3 text-cg-amber-dark dark:text-cg-amber" />
+                      <Shield className="h-3 w-3 text-cg-amber-dark dark:text-cg-amber" aria-hidden="true" />
                       <span className="text-xs font-medium text-cg-amber-dark dark:text-cg-amber">
                         {call.aria_intervention_count}
+                        <span className="sr-only"> safety notices</span>
                       </span>
                     </div>
                   )}
                 </div>
                 <div className="flex items-center gap-2 mt-1">
                   <span className="text-xs text-muted-foreground flex items-center gap-1">
-                    <Clock className="h-3 w-3" />
+                    <Clock className="h-3 w-3" aria-hidden="true" />
                     {formatDate(call.initiated_at)}
                   </span>
-                  {call.duration_seconds && (
+                  {(call.duration_seconds ?? 0) > 0 && (
                     <>
                       <span className="text-xs text-muted-foreground">•</span>
                       <span className="text-xs text-muted-foreground">
@@ -227,7 +231,11 @@ export default function CircleCallsWidget({ familyFileId, className }: CircleCal
                 'px-2 py-1 rounded-full text-xs font-medium flex-shrink-0',
                 getStatusColor(call.status, call.aria_intervention_count > 0)
               )}>
-                {call.aria_terminated_call ? 'Ended' : call.status === 'completed' ? 'Done' : call.status}
+                {call.aria_terminated_call
+                  ? 'Ended by ARIA'
+                  : call.status === 'completed'
+                    ? 'Completed'
+                    : call.status.charAt(0).toUpperCase() + call.status.slice(1)}
               </div>
             </div>
           </button>

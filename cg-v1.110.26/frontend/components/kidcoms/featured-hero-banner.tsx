@@ -60,8 +60,7 @@ export function FeaturedHeroBanner({
   return (
     <div
       className={cn(
-        'relative w-full rounded-2xl overflow-hidden',
-        'shadow-2xl',
+        'relative w-full rounded-kid overflow-hidden bg-kid-ink',
         'aspect-[3/4] sm:aspect-[16/9]',
         className
       )}
@@ -77,8 +76,8 @@ export function FeaturedHeroBanner({
             priority
             sizes="100vw"
           />
-          {/* Blur overlay for better text readability */}
-          <div className="absolute inset-0 bg-gradient-to-t from-black via-black/60 to-transparent" />
+          {/* Photo scrim so the white text stays readable */}
+          <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/50 to-transparent" />
         </>
       )}
 
@@ -87,15 +86,15 @@ export function FeaturedHeroBanner({
         <div className="max-w-2xl">
           {/* Badge */}
           <div className="flex items-center gap-2 mb-2">
-            <div className="px-3 py-1 bg-cg-slate-light rounded-full flex items-center gap-1.5">
-              <span className="text-white font-bold text-xs" style={{ fontFamily: 'var(--font-kid-heading)' }}>
+            <div className="px-3 py-1 bg-kid-info rounded-full flex items-center gap-1.5">
+              <span className="text-white font-bold text-base" style={{ fontFamily: 'var(--font-kid-heading)' }}>
                 {badge}
               </span>
             </div>
 
             {content.category && (
-              <div className="px-3 py-1 bg-white/20 backdrop-blur-sm rounded-full">
-                <span className="text-white font-semibold text-xs" style={{ fontFamily: 'var(--font-kid-body)' }}>
+              <div className="px-3 py-1 bg-kid-card rounded-full">
+                <span className="text-kid-ink font-semibold text-base" style={{ fontFamily: 'var(--font-kid-body)' }}>
                   {content.category}
                 </span>
               </div>
@@ -104,7 +103,7 @@ export function FeaturedHeroBanner({
 
           {/* Title */}
           <h2
-            className="text-2xl md:text-4xl lg:text-5xl font-black text-white mb-2 drop-shadow-2xl"
+            className="text-3xl md:text-4xl lg:text-5xl font-bold text-white mb-2"
             style={{ fontFamily: 'var(--font-kid-heading)' }}
           >
             {content.title}
@@ -124,20 +123,20 @@ export function FeaturedHeroBanner({
 
             {/* Duration or Pages */}
             {content.type === 'video' && content.duration && (
-              <span className="text-white/90 text-sm font-medium" style={{ fontFamily: 'var(--font-kid-body)' }}>
+              <span className="text-white text-base font-medium" style={{ fontFamily: 'var(--font-kid-body)' }}>
                 {formatDuration(content.duration)}
               </span>
             )}
 
             {content.type === 'book' && content.pages && (
-              <span className="text-white/90 text-sm font-medium" style={{ fontFamily: 'var(--font-kid-body)' }}>
+              <span className="text-white text-base font-medium" style={{ fontFamily: 'var(--font-kid-body)' }}>
                 {content.pages} pages
               </span>
             )}
 
             {/* Review Count */}
             {content.ratingCount && content.ratingCount > 0 && (
-              <span className="text-white/70 text-sm" style={{ fontFamily: 'var(--font-kid-body)' }}>
+              <span className="text-white/90 text-base" style={{ fontFamily: 'var(--font-kid-body)' }}>
                 ({content.ratingCount >= 1000 ? `${(content.ratingCount / 1000).toFixed(1)}k` : content.ratingCount} reviews)
               </span>
             )}
@@ -146,7 +145,7 @@ export function FeaturedHeroBanner({
           {/* Description */}
           {content.description && (
             <p
-              className="text-white/90 text-sm md:text-base mb-4 line-clamp-2 max-w-xl"
+              className="text-white text-base md:text-lg mb-4 line-clamp-2 max-w-xl"
               style={{ fontFamily: 'var(--font-kid-body)' }}
             >
               {content.description}
@@ -154,22 +153,20 @@ export function FeaturedHeroBanner({
           )}
 
           {/* Action Buttons */}
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
             {/* Primary CTA */}
             <button
               onClick={onPlay}
               className={cn(
-                'flex items-center gap-2 px-6 py-3 rounded-full',
-                'bg-white text-slate-900 font-bold',
-                'hover:bg-slate-100 active:scale-95',
-                'transition-all duration-200',
-                'shadow-xl hover:shadow-2xl',
-                'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-slate-900'
+                'kid-target flex items-center gap-2 px-6 rounded-kid',
+                'bg-kid-go text-white font-bold text-lg',
+                'hover:bg-kid-go-hover transition-colors',
+                'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-black'
               )}
               style={{ fontFamily: 'var(--font-kid-heading)' }}
             >
-              <Play className="w-5 h-5 fill-current" />
-              <span>{content.type === 'video' ? 'Watch Now' : 'Read Now'}</span>
+              <Play className="w-6 h-6 fill-current" aria-hidden="true" />
+              <span>{content.type === 'video' ? 'Watch' : 'Read'}</span>
             </button>
 
             {/* Watch Together CTA */}
@@ -177,16 +174,14 @@ export function FeaturedHeroBanner({
               <button
                 onClick={onWatchTogether}
                 className={cn(
-                  'flex items-center gap-2 px-6 py-3 rounded-full',
-                  'bg-cg-slate-light text-white font-bold',
-                  'hover:bg-cg-sage active:scale-95',
-                  'transition-all duration-200',
-                  'shadow-xl hover:shadow-cg-slate-light/20',
-                  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cg-slate-light focus-visible:ring-offset-2 focus-visible:ring-offset-slate-900'
+                  'kid-target flex items-center gap-2 px-6 rounded-kid',
+                  'bg-kid-info text-white font-bold text-lg',
+                  'hover:bg-kid-go transition-colors',
+                  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-black'
                 )}
                 style={{ fontFamily: 'var(--font-kid-heading)' }}
               >
-                <Users className="w-5 h-5" />
+                <Users className="w-6 h-6" aria-hidden="true" />
                 <span>Watch Together</span>
               </button>
             )}
@@ -195,16 +190,15 @@ export function FeaturedHeroBanner({
             <button
               onClick={onMoreInfo}
               className={cn(
-                'flex items-center gap-2 px-6 py-3 rounded-full',
-                'bg-white/20 backdrop-blur-sm text-white font-semibold',
-                'hover:bg-white/30 active:scale-95',
-                'transition-all duration-200',
-                'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-slate-900'
+                'kid-target flex items-center gap-2 px-6 rounded-kid',
+                'bg-kid-card text-kid-ink font-bold text-lg',
+                'hover:bg-kid-wash transition-colors',
+                'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-black'
               )}
               style={{ fontFamily: 'var(--font-kid-heading)' }}
             >
-              <Info className="w-5 h-5" />
-              <span>More Info</span>
+              <Info className="w-6 h-6" aria-hidden="true" />
+              <span>About it</span>
             </button>
           </div>
         </div>

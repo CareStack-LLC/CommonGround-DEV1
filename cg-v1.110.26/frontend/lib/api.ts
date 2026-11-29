@@ -19,6 +19,9 @@ if (!apiUrl.endsWith('/api/v1')) {
 const API_URL = apiUrl;
 const BASE_URL = API_URL.replace('/api/v1', '');
 
+/** API base including /api/v1, for the rare call that can't use fetchAPI (e.g. XHR uploads with progress). */
+export const API_BASE_URL = API_URL;
+
 /**
  * Get full URL for uploaded images
  * Handles relative paths like /uploads/children/photo.jpg
@@ -134,8 +137,9 @@ export async function fetchAPI<T>(
         errorData = 'Unknown error';
       }
 
-      // Log detailed error for debugging
-      console.error('API Error:', {
+      // Log detailed error for debugging. A `silent` 4xx is an expected
+      // state the caller handles (e.g. "no agreement yet" 404), so skip it.
+      if (!(silent && response.status < 500)) console.error('API Error:', {
         url,
         status: response.status,
         statusText: response.statusText,
@@ -932,6 +936,10 @@ export interface SendMessageRequest {
   thread_id?: string;
   message_type?: string;
   intervention_action?: InterventionAction;
+  /** Set when the sender sends ARIA's rewrite as-is. */
+  aria_accepted_rewrite?: boolean;
+  /** HMAC token the backend issued with that rewrite; proves the text is ARIA's. */
+  aria_rewrite_token?: string;
 }
 
 export interface MessageAttachment {
@@ -1481,14 +1489,16 @@ export const agreementsAPI = {
    * Get exchange schedule summary from the active agreement for a family file
    */
   async getExchangeSummary(familyFileId: string): Promise<ExchangeSummaryResponse> {
-    return fetchAPI<ExchangeSummaryResponse>(`/agreements/family-file/${familyFileId}/exchange-summary`);
+    // 404 = no active agreement yet; callers render that state.
+    return fetchAPI<ExchangeSummaryResponse>(`/agreements/family-file/${familyFileId}/exchange-summary`, { silent: true });
   },
 
   /**
    * Get financial summary from the active agreement for a family file
    */
   async getFinancialSummary(familyFileId: string): Promise<FinancialSummaryResponse> {
-    return fetchAPI<FinancialSummaryResponse>(`/agreements/family-file/${familyFileId}/financial-summary`);
+    // 404 = no active agreement yet; callers render that state.
+    return fetchAPI<FinancialSummaryResponse>(`/agreements/family-file/${familyFileId}/financial-summary`, { silent: true });
   },
 };
 
@@ -3173,25 +3183,37 @@ export interface ObligationPaymentResponse {
   message?: string;
 }
 
+/**
+ * A parent starts a card gift to their child's wallet. The server returns a
+ * PaymentIntent client_secret; the browser confirms it with Stripe Elements.
+ * The wallet is credited by the Stripe webhook, not by this request.
+ */
 export interface ChildContributionRequest {
   amount: number;
-  payment_method_id: string;
-  contributor_name: string;
-  contributor_email: string;
   purpose?: string;
   message?: string;
-  contributor_circle_contact_id?: string;
+  /** One key per payment attempt: retries and double clicks reuse the same PaymentIntent. */
+  idempotency_key: string;
 }
 
 export interface ChildContributionResponse {
-  contribution_id: string;
+  id: string;
+  child_wallet_id: string;
+  child_id: string;
+  contributor_name: string;
+  contributor_email: string;
   amount: string;
-  child_name: string;
+  fee_amount: string;
+  net_amount: string;
+  purpose?: string | null;
+  message?: string | null;
+  /** "pending" until the payment_intent.succeeded webhook credits it. */
   status: string;
-  payment_intent_id: string;
+  stripe_payment_intent_id: string;
   client_secret: string | null;
   requires_action: boolean;
-  message: string;
+  created_at: string;
+  completed_at?: string | null;
 }
 
 export interface OnboardingResponse {

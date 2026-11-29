@@ -3,9 +3,13 @@
 import { Suspense, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams, useRouter } from 'next/navigation';
-import { ArrowLeft, Loader2, KeyRound, CheckCircle2, Eye, EyeOff } from 'lucide-react';
+import { ArrowLeft, Loader2, KeyRound, CheckCircle2, Eye, EyeOff, AlertCircle } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
+
+const inputClass =
+  'w-full min-h-11 border border-border bg-card rounded-xl px-3 py-2.5 text-base text-foreground focus:border-cg-sage focus:ring-2 focus:ring-cg-sage/30 outline-none transition';
 
 function CircleResetPasswordInner() {
   const params = useSearchParams();
@@ -23,12 +27,12 @@ function CircleResetPasswordInner() {
     e.preventDefault();
     setMessage(null);
     if (password.length < 8) {
-      setMessage('Password must be at least 8 characters.');
+      setMessage('Your password is too short. Use at least 8 characters.');
       setStatus('error');
       return;
     }
     if (password !== confirm) {
-      setMessage('Passwords do not match.');
+      setMessage("The passwords don't match. Type the same password in both boxes.");
       setStatus('error');
       return;
     }
@@ -44,139 +48,148 @@ function CircleResetPasswordInner() {
         setTimeout(() => router.push('/my-circle/contact'), 2500);
       } else {
         const body = await res.json().catch(() => ({}));
-        setMessage(body?.detail || 'That link expired or is invalid. Please request a new one.');
+        setMessage(body?.detail || 'That link has expired or doesn’t work. Request a new reset link and try again.');
         setStatus('error');
       }
     } catch {
-      setMessage('Connection problem. Please try again.');
+      setMessage("We couldn't reach CommonGround. Check your connection and try again.");
       setStatus('error');
     }
   }
 
+  const errorId = status === 'error' && message ? 'circle-reset-error' : undefined;
+
   return (
-    <div className="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-[#E8F4F8] via-white to-border">
+    <main className="min-h-screen flex items-center justify-center p-4 bg-background">
       <div className="w-full max-w-md">
         <Link
           href="/my-circle/contact"
-          className="inline-flex items-center gap-2 text-sm font-semibold text-slate-600 hover:text-slate-900 mb-6 transition"
+          className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-muted-foreground hover:text-foreground mb-4 transition-colors"
         >
-          <ArrowLeft className="w-4 h-4" />
+          <ArrowLeft className="w-4 h-4" aria-hidden="true" />
           Back to sign in
         </Link>
 
-        <div className="bg-white rounded-3xl shadow-2xl border-2 border-slate-200 overflow-hidden">
-          <div className="bg-gradient-to-br from-cg-sage to-cg-slate text-white p-6">
+        <div className="bg-card rounded-2xl border border-border overflow-hidden">
+          <div className="bg-cg-sage-subtle border-b border-border p-6">
             <div className="flex items-center gap-3 mb-2">
-              <div className="p-2 bg-white/20 rounded-xl">
-                <KeyRound className="w-6 h-6" />
-              </div>
-              <h1 className="text-2xl font-bold" style={{ fontFamily: 'var(--font-serif)' }}>
+              <KeyRound className="w-6 h-6 text-cg-sage" aria-hidden="true" />
+              <h1 className="text-2xl font-bold text-foreground" style={{ fontFamily: 'var(--font-serif)' }}>
                 Set a new password
               </h1>
             </div>
-            <p className="text-white/90 text-sm leading-relaxed">
-              Choose something you'll remember. The reset link expires 30 minutes after it was sent.
+            <p className="text-muted-foreground text-sm leading-relaxed">
+              Choose something you&apos;ll remember. The reset link expires 30 minutes after it was sent.
             </p>
           </div>
 
           <div className="p-6">
             {missingToken ? (
               <div className="text-center space-y-3 py-4">
-                <p className="font-bold text-slate-900">This link is missing its token.</p>
-                <p className="text-sm text-slate-600">
+                <p className="font-bold text-foreground">This link is incomplete.</p>
+                <p className="text-sm text-muted-foreground">
                   Open the link directly from your reset email, or request a new one.
                 </p>
-                <Link
-                  href="/my-circle/forgot-password"
-                  className="inline-block mt-2 px-5 py-2.5 bg-cg-sage hover:bg-cg-slate text-white rounded-xl font-bold transition"
-                >
-                  Request a new link
-                </Link>
+                {/* Fixed: previously pointed at /my-circle/forgot-password, which doesn't exist. */}
+                <Button asChild className="mt-2">
+                  <Link href="/my-circle/contact/forgot-password">Request a new link</Link>
+                </Button>
               </div>
             ) : status === 'done' ? (
-              <div className="text-center space-y-3 py-4">
-                <div className="inline-flex w-14 h-14 items-center justify-center rounded-full bg-emerald-50">
-                  <CheckCircle2 className="w-8 h-8 text-emerald-600" />
+              <div role="status" className="text-center space-y-3 py-4">
+                <div className="inline-flex w-14 h-14 items-center justify-center rounded-full bg-cg-sage-subtle">
+                  <CheckCircle2 className="w-8 h-8 text-cg-sage" aria-hidden="true" />
                 </div>
-                <p className="font-bold text-lg text-slate-900" style={{ fontFamily: 'var(--font-serif)' }}>
+                <p className="font-bold text-lg text-foreground" style={{ fontFamily: 'var(--font-serif)' }}>
                   Password updated
                 </p>
-                <p className="text-sm text-slate-600">Taking you back to sign in…</p>
+                <p className="text-sm text-muted-foreground">Taking you back to sign in…</p>
               </div>
             ) : (
               <form onSubmit={onSubmit} className="space-y-4">
-                <label className="block">
-                  <span className="text-sm font-semibold text-slate-700 mb-1.5 block">
+                <div>
+                  <label htmlFor="circle-new-password" className="text-sm font-semibold text-foreground mb-1.5 block">
                     New password
-                  </span>
+                  </label>
                   <div className="relative">
                     <input
+                      id="circle-new-password"
                       type={show ? 'text' : 'password'}
+                      autoComplete="new-password"
                       required
                       minLength={8}
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       disabled={status === 'working'}
-                      className="w-full border-2 border-slate-200 rounded-xl p-3 pr-11 text-sm focus:border-cg-sage focus:ring-0 outline-none transition"
+                      aria-describedby={['circle-new-password-hint', errorId].filter(Boolean).join(' ')}
+                      className={`${inputClass} pr-12`}
                     />
                     <button
                       type="button"
                       onClick={() => setShow((v) => !v)}
                       aria-label={show ? 'Hide password' : 'Show password'}
-                      className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1.5 text-slate-500 hover:text-slate-900 rounded-lg hover:bg-slate-100 transition"
+                      className="absolute right-0 top-1/2 -translate-y-1/2 w-11 h-11 flex items-center justify-center text-muted-foreground hover:text-foreground rounded-lg transition-colors"
                     >
-                      {show ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                      {show ? <EyeOff className="w-5 h-5" aria-hidden="true" /> : <Eye className="w-5 h-5" aria-hidden="true" />}
                     </button>
                   </div>
-                  <p className="text-xs text-slate-500 mt-1">At least 8 characters.</p>
-                </label>
+                  <p id="circle-new-password-hint" className="text-sm text-muted-foreground mt-1">At least 8 characters.</p>
+                </div>
 
-                <label className="block">
-                  <span className="text-sm font-semibold text-slate-700 mb-1.5 block">
+                <div>
+                  <label htmlFor="circle-confirm-password" className="text-sm font-semibold text-foreground mb-1.5 block">
                     Confirm new password
-                  </span>
+                  </label>
                   <input
+                    id="circle-confirm-password"
                     type={show ? 'text' : 'password'}
+                    autoComplete="new-password"
                     required
                     minLength={8}
                     value={confirm}
                     onChange={(e) => setConfirm(e.target.value)}
                     disabled={status === 'working'}
-                    className="w-full border-2 border-slate-200 rounded-xl p-3 text-sm focus:border-cg-sage focus:ring-0 outline-none transition"
+                    aria-describedby={errorId}
+                    className={inputClass}
                   />
-                </label>
+                </div>
 
                 {status === 'error' && message && (
-                  <p className="text-sm text-rose-600 font-medium">{message}</p>
+                  <p id="circle-reset-error" role="alert" className="flex items-start gap-2 text-sm text-cg-error font-medium">
+                    <AlertCircle className="w-4 h-4 mt-0.5 shrink-0" aria-hidden="true" />
+                    {message}
+                  </p>
                 )}
 
-                <button
-                  type="submit"
-                  disabled={status === 'working'}
-                  className="w-full bg-gradient-to-r from-cg-sage to-cg-slate text-white font-bold py-3.5 rounded-xl shadow-lg hover:shadow-xl transition disabled:opacity-50 flex items-center justify-center gap-2"
-                  style={{ fontFamily: 'var(--font-serif)' }}
-                >
+                <Button type="submit" size="lg" disabled={status === 'working'} className="w-full">
                   {status === 'working' ? (
                     <>
-                      <Loader2 className="w-5 h-5 animate-spin" />
-                      Updating…
+                      <Loader2 className="w-5 h-5 animate-spin" aria-hidden="true" />
+                      Saving new password…
                     </>
                   ) : (
-                    'Update password'
+                    'Save new password'
                   )}
-                </button>
+                </Button>
               </form>
             )}
           </div>
         </div>
       </div>
-    </div>
+    </main>
   );
 }
 
 export default function CircleResetPasswordPage() {
   return (
-    <Suspense fallback={<div className="min-h-screen flex items-center justify-center"><Loader2 className="w-6 h-6 animate-spin text-slate-500" /></div>}>
+    <Suspense
+      fallback={
+        <div role="status" className="min-h-screen flex flex-col items-center justify-center gap-2 bg-background text-muted-foreground">
+          <Loader2 className="w-6 h-6 animate-spin text-cg-sage" aria-hidden="true" />
+          <span>Loading reset form…</span>
+        </div>
+      }
+    >
       <CircleResetPasswordInner />
     </Suspense>
   );

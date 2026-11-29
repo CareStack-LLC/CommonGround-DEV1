@@ -35,7 +35,7 @@ interface CourtFormSubmission {
   form_type: string;
   status: string;
   submission_source: string;
-  form_data: Record<string, any>;
+  form_data: Record<string, unknown>;
   pdf_url?: string;
   aria_assisted: boolean;
   court_notes?: string;
@@ -118,16 +118,8 @@ export default function CourtPortalFormsPage() {
     }
   }, [professional, isLoading, router]);
 
-  useEffect(() => {
-    if (professional && caseId) {
-      loadData();
-    }
-  }, [professional, caseId]);
-
   const loadData = async () => {
     try {
-      setIsLoadingData(true);
-      setError(null);
 
       const authToken = token || getCourtAuthToken();
       const headers: HeadersInit = authToken ? { Authorization: `Bearer ${authToken}` } : {};
@@ -152,18 +144,25 @@ export default function CourtPortalFormsPage() {
       }
     } catch (err) {
       console.error("Failed to load forms data:", err);
-      setError("Failed to load court forms data");
+      setError("We couldn't load court forms data. Try again.");
     } finally {
       setIsLoadingData(false);
     }
   };
+
+  useEffect(() => {
+    if (professional && caseId) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- fetch-on-mount; the loader only sets state after its first await
+      loadData();
+    }
+  }, [professional, caseId]);
 
   const getStatusBadge = (status: string) => {
     const config = STATUS_CONFIG[status] || STATUS_CONFIG.draft;
     const Icon = config.icon;
     return (
       <Badge variant={config.variant} className="flex items-center gap-1">
-        <Icon className="h-3 w-3" />
+        <Icon className="h-3 w-3" aria-hidden="true" />
         {config.label}
       </Badge>
     );
@@ -196,7 +195,7 @@ export default function CourtPortalFormsPage() {
       <div className="flex items-center justify-center h-64">
         <div className="text-center">
           <div className="animate-spin rounded-full h-10 w-10 border-2 border-cg-slate border-t-transparent mx-auto" />
-          <p className="mt-4 text-muted-foreground">Loading...</p>
+          <p role="status" className="mt-4 text-muted-foreground">Loading court forms…</p>
         </div>
       </div>
     );
@@ -208,7 +207,7 @@ export default function CourtPortalFormsPage() {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-foreground flex items-center gap-2">
-            <Scale className="h-6 w-6 text-cg-slate" />
+            <Scale className="h-6 w-6 text-cg-slate" aria-hidden="true" />
             Court Form Workflow
           </h1>
           <p className="text-muted-foreground">
@@ -221,13 +220,13 @@ export default function CourtPortalFormsPage() {
               variant="outline"
               onClick={() => router.push(`/court-portal/cases/${caseId}/forms/schedule-hearing`)}
             >
-              <Calendar className="h-4 w-4 mr-2" />
+              <Calendar className="h-4 w-4 mr-2" aria-hidden="true" />
               Schedule Hearing
             </Button>
           )}
           {canEnterOrder() && (
             <Button onClick={() => router.push(`/court-portal/cases/${caseId}/forms/enter-order`)}>
-              <Gavel className="h-4 w-4 mr-2" />
+              <Gavel className="h-4 w-4 mr-2" aria-hidden="true" />
               Enter Order (FL-340)
             </Button>
           )}
@@ -237,14 +236,14 @@ export default function CourtPortalFormsPage() {
       {/* Error Display */}
       {error && (
         <Alert variant="destructive">
-          <AlertCircle className="h-4 w-4" />
+          <AlertCircle className="h-4 w-4" aria-hidden="true" />
           <AlertDescription>{error}</AlertDescription>
         </Alert>
       )}
 
       {/* Progress Overview */}
       {progress && (
-        <Card className="bg-gradient-to-r from-cg-slate-subtle to-cg-slate-subtle border-cg-slate-subtle">
+        <Card className="bg-cg-slate-subtle border-cg-slate-subtle">
           <CardHeader>
             <CardTitle>Case Workflow Status</CardTitle>
             <CardDescription>
@@ -278,7 +277,7 @@ export default function CourtPortalFormsPage() {
 
             {progress.next_action && (
               <Alert className="mt-4 bg-white/70">
-                <AlertCircle className="h-4 w-4 text-cg-slate" />
+                <AlertCircle className="h-4 w-4 text-cg-slate" aria-hidden="true" />
                 <AlertDescription className="text-cg-slate-dark">
                   <strong>Next Step:</strong> {progress.next_action}
                 </AlertDescription>
@@ -293,7 +292,7 @@ export default function CourtPortalFormsPage() {
         <Card className="border-cg-amber-subtle bg-cg-amber-subtle/50">
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-foreground">
-              <Clock className="h-5 w-5" />
+              <Clock className="h-5 w-5" aria-hidden="true" />
               Forms Needing Review ({getFormsNeedingReview().length})
             </CardTitle>
           </CardHeader>
@@ -304,26 +303,29 @@ export default function CourtPortalFormsPage() {
                 return (
                   <div
                     key={form.id}
-                    className="flex items-center justify-between p-4 bg-white rounded-lg hover:shadow-md cursor-pointer transition-all"
+                    className="flex items-center justify-between p-4 bg-white rounded-lg hover:border-cg-slate cursor-pointer transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cg-sage"
+                    role="link"
+                    tabIndex={0}
+                    onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); (e.currentTarget as HTMLElement).click(); } }}
                     onClick={() => router.push(`/court-portal/cases/${caseId}/forms/${form.id}`)}
                   >
                     <div className="flex items-center gap-4">
                       <div className="h-12 w-12 bg-cg-amber-subtle rounded-lg flex items-center justify-center">
-                        <FileText className="h-6 w-6 text-cg-amber-dark" />
+                        <FileText className="h-6 w-6 text-cg-amber-dark" aria-hidden="true" />
                       </div>
                       <div>
                         <div className="flex items-center gap-2">
-                          <p className="font-medium text-gray-900">{form.form_type}</p>
+                          <p className="font-medium text-foreground">{form.form_type}</p>
                           {getStatusBadge(form.status)}
                         </div>
-                        <p className="text-sm text-gray-500">
+                        <p className="text-sm text-muted-foreground">
                           {formInfo?.name} • Submitted {formatDate(form.submitted_at || form.created_at)}
                         </p>
                       </div>
                     </div>
                     <Button size="sm">
                       Review
-                      <ChevronRight className="h-4 w-4 ml-1" />
+                      <ChevronRight className="h-4 w-4 ml-1" aria-hidden="true" />
                     </Button>
                   </div>
                 );
@@ -338,7 +340,7 @@ export default function CourtPortalFormsPage() {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <Calendar className="h-5 w-5 text-cg-slate" />
+              <Calendar className="h-5 w-5 text-cg-slate" aria-hidden="true" />
               Court Hearings
             </CardTitle>
           </CardHeader>
@@ -347,23 +349,23 @@ export default function CourtPortalFormsPage() {
               {hearings.map((hearing) => (
                 <div
                   key={hearing.id}
-                  className="flex items-center justify-between p-4 bg-gray-50 rounded-lg"
+                  className="flex items-center justify-between p-4 bg-muted/50 rounded-lg"
                 >
                   <div className="flex items-center gap-4">
                     <div className={`h-12 w-12 rounded-lg flex items-center justify-center ${
                       hearing.outcome ? "bg-cg-sage-subtle" : "bg-cg-slate-subtle"
                     }`}>
                       {hearing.outcome ? (
-                        <CheckCircle className="h-6 w-6 text-cg-sage-dark" />
+                        <CheckCircle className="h-6 w-6 text-cg-sage-dark" aria-hidden="true" />
                       ) : (
-                        <Calendar className="h-6 w-6 text-cg-slate" />
+                        <Calendar className="h-6 w-6 text-cg-slate" aria-hidden="true" />
                       )}
                     </div>
                     <div>
-                      <p className="font-medium text-gray-900">
+                      <p className="font-medium text-foreground">
                         {hearing.hearing_type.replace(/_/g, " ").replace(/\b\w/g, (l) => l.toUpperCase())}
                       </p>
-                      <p className="text-sm text-gray-500">
+                      <p className="text-sm text-muted-foreground">
                         {formatDate(hearing.scheduled_date)}
                         {hearing.scheduled_time && ` at ${hearing.scheduled_time}`}
                         {hearing.department && ` • Dept. ${hearing.department}`}
@@ -405,8 +407,8 @@ export default function CourtPortalFormsPage() {
             </div>
           ) : forms.length === 0 ? (
             <div className="text-center py-8">
-              <FileText className="h-12 w-12 mx-auto text-gray-300 mb-4" />
-              <p className="text-gray-500">No court forms have been filed for this case.</p>
+              <FileText className="h-12 w-12 mx-auto text-gray-300 mb-4" aria-hidden="true" />
+              <p className="text-muted-foreground">No court forms have been filed for this case.</p>
             </div>
           ) : (
             <div className="space-y-3">
@@ -416,7 +418,10 @@ export default function CourtPortalFormsPage() {
                 return (
                   <div
                     key={form.id}
-                    className="flex items-center justify-between p-4 bg-gray-50 rounded-lg hover:bg-gray-100 cursor-pointer transition-colors"
+                    className="flex items-center justify-between p-4 bg-muted/50 rounded-lg hover:bg-muted cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cg-sage"
+                    role="link"
+                    tabIndex={0}
+                    onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); (e.currentTarget as HTMLElement).click(); } }}
                     onClick={() => router.push(`/court-portal/cases/${caseId}/forms/${form.id}`)}
                   >
                     <div className="flex items-center gap-4">
@@ -427,7 +432,7 @@ export default function CourtPortalFormsPage() {
                           ? "bg-cg-error-subtle"
                           : config.actionable
                           ? "bg-cg-amber-subtle"
-                          : "bg-gray-100"
+                          : "bg-muted"
                       }`}>
                         <FileText className={`h-6 w-6 ${
                           form.status === "approved" || form.status === "entered"
@@ -436,28 +441,28 @@ export default function CourtPortalFormsPage() {
                             ? "text-cg-error"
                             : config.actionable
                             ? "text-cg-amber-dark"
-                            : "text-gray-600"
+                            : "text-muted-foreground"
                         }`} />
                       </div>
                       <div>
                         <div className="flex items-center gap-2">
-                          <p className="font-medium text-gray-900">{form.form_type}</p>
+                          <p className="font-medium text-foreground">{form.form_type}</p>
                           {getStatusBadge(form.status)}
                           {form.aria_assisted && (
                             <Badge variant="secondary" className="text-xs">ARIA</Badge>
                           )}
                         </div>
-                        <p className="text-sm text-gray-500">
+                        <p className="text-sm text-muted-foreground">
                           {formInfo?.name || form.form_type}
                         </p>
-                        <p className="text-xs text-gray-400">
+                        <p className="text-xs text-muted-foreground">
                           {form.submitted_at
                             ? `Submitted ${formatDate(form.submitted_at)}`
                             : `Created ${formatDate(form.created_at)}`}
                         </p>
                       </div>
                     </div>
-                    <ChevronRight className="h-5 w-5 text-gray-400" />
+                    <ChevronRight className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
                   </div>
                 );
               })}
@@ -484,15 +489,15 @@ function StatusIndicator({
     }`}>
       <div className="flex justify-center mb-1">
         {approved ? (
-          <CheckCircle className="h-5 w-5 text-cg-sage-dark" />
+          <CheckCircle className="h-5 w-5 text-cg-sage-dark" aria-hidden="true" />
         ) : active ? (
-          <FileCheck className="h-5 w-5 text-cg-slate" />
+          <FileCheck className="h-5 w-5 text-cg-slate" aria-hidden="true" />
         ) : (
-          <div className="h-5 w-5 rounded-full border-2 border-gray-300" />
+          <div className="h-5 w-5 rounded-full border-2 border-border" />
         )}
       </div>
       <p className={`text-xs font-medium ${
-        approved ? "text-cg-sage-dark" : active ? "text-cg-slate-dark" : "text-gray-500"
+        approved ? "text-cg-sage-dark" : active ? "text-cg-slate-dark" : "text-muted-foreground"
       }`}>
         {label}
       </p>

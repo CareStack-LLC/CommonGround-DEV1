@@ -55,14 +55,12 @@ export function StreamingMovieCard({
       <button
         onClick={onClick}
         className={cn(
-          'relative w-full rounded-lg overflow-hidden',
-          'transition-all duration-300 ease-out',
-          'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500 focus-visible:ring-offset-2',
-          'group-hover:scale-105 group-hover:shadow-2xl group-hover:shadow-red-500/20'
+          'relative w-full rounded-kid overflow-hidden bg-kid-card border border-kid-line',
+          'transition-colors duration-200 hover:border-kid-info'
         )}
       >
         {/* Poster Image - Portrait 2:3 ratio */}
-        <div className="relative aspect-[2/3]" style={{ background: 'var(--portal-surface, #1E293B)' }}>
+        <div className="relative aspect-[2/3] bg-kid-info-wash">
           {video.thumbnail ? (
             <Image
               src={video.thumbnail}
@@ -73,7 +71,7 @@ export function StreamingMovieCard({
             />
           ) : (
             <div className="absolute inset-0 flex items-center justify-center">
-              <Play className="w-16 h-16 text-slate-600" />
+              <Play className="w-16 h-16 text-kid-info" aria-hidden="true" />
             </div>
           )}
 
@@ -84,19 +82,17 @@ export function StreamingMovieCard({
             </div>
           )}
 
-          {/* Gradient Overlay - intensifies on hover */}
+          {/* Photo scrim, only while the play overlay shows, so its text stays legible */}
           <div className={cn(
-            'absolute inset-0 bg-gradient-to-t transition-opacity duration-300',
-            isHovered
-              ? 'from-black via-black/60 to-transparent opacity-90'
-              : 'from-black/80 via-black/20 to-transparent opacity-60'
+            'absolute inset-0 bg-black/50 transition-opacity duration-200',
+            isHovered ? 'opacity-100' : 'opacity-0'
           )} />
 
           {/* Progress Bar - Bottom */}
           {progress !== undefined && progress > 0 && (
-            <div className="absolute bottom-0 left-0 right-0 h-1 bg-white/20">
+            <div className="absolute bottom-0 left-0 right-0 h-2 bg-kid-line">
               <div
-                className="h-full bg-red-500 transition-all duration-300"
+                className="h-full bg-kid-info transition-all duration-300"
                 style={{ width: `${Math.min(progress, 100)}%` }}
               />
             </div>
@@ -109,7 +105,7 @@ export function StreamingMovieCard({
             isHovered ? 'opacity-100' : 'opacity-0'
           )}>
             {/* Large Play Button */}
-            <div className="w-16 h-16 rounded-full bg-red-500 flex items-center justify-center shadow-xl transform transition-transform duration-300 group-hover:scale-110">
+            <div className="w-16 h-16 rounded-full bg-kid-info flex items-center justify-center">
               <Play className="w-8 h-8 text-white ml-1" fill="currentColor" />
             </div>
 
@@ -120,23 +116,23 @@ export function StreamingMovieCard({
                   e.stopPropagation();
                   onWatchTogether();
                 }}
-                className="px-4 py-2 rounded-full bg-white/20 backdrop-blur-md border border-white/30 text-white text-xs font-bold hover:bg-white/40 transition-all flex items-center gap-1.5"
+                className="px-4 py-2 rounded-full bg-kid-go hover:bg-kid-go-hover text-white text-base font-bold transition-colors flex items-center gap-1.5"
                 style={{ fontFamily: 'var(--font-kid-heading)' }}
               >
-                <Users className="w-3.5 h-3.5" />
+                <Users className="w-5 h-5" aria-hidden="true" />
                 Watch Together
               </button>
             )}
 
             {/* Quick Info */}
             <div className="text-center px-4">
-              <div className="text-white font-bold text-sm mb-1" style={{ fontFamily: 'var(--font-kid-heading)' }}>
+              <div className="text-white font-bold text-base mb-1" style={{ fontFamily: 'var(--font-kid-heading)' }}>
                 {video.title}
               </div>
               {video.duration && (
-                <div className="flex items-center justify-center gap-1.5 text-white/90 text-xs">
-                  <Clock className="w-3 h-3" />
-                  <span style={{ fontFamily: 'var(--font-mono)' }}>{video.duration}</span>
+                <div className="flex items-center justify-center gap-1.5 text-white text-base">
+                  <Clock className="w-4 h-4" aria-hidden="true" />
+                  <span style={{ fontFamily: 'var(--font-kid-body)' }}>{video.duration}</span>
                 </div>
               )}
             </div>
@@ -144,22 +140,22 @@ export function StreamingMovieCard({
         </div>
 
         {/* Info Section - Below Poster */}
-        <div className="p-3" style={{ background: 'var(--portal-surface, #0F172A)' }}>
+        <div className="p-3 bg-kid-card text-left">
           {/* Title */}
-          <h3 className="font-bold text-sm line-clamp-1 mb-1" style={{ fontFamily: 'var(--font-kid-heading)', color: 'var(--portal-text-heading, #fff)' }}>
+          <h3 className="font-bold text-base text-kid-ink line-clamp-1 mb-1" style={{ fontFamily: 'var(--font-kid-heading)' }}>
             {video.title}
           </h3>
 
           {/* Metadata Row */}
-          <div className="flex items-center gap-2 text-xs mb-2" style={{ color: 'var(--portal-muted, #94A3B8)' }}>
+          <div className="flex items-center gap-2 text-base text-kid-muted mb-2">
             {video.duration && (
               <>
-                <span className="font-mono">{video.duration}</span>
+                <span>{video.duration}</span>
                 {video.ageRange && <span>•</span>}
               </>
             )}
             {video.ageRange && (
-              <span className="px-1.5 py-0.5 rounded font-medium" style={{ background: 'var(--portal-surface-elevated, #334155)', color: 'var(--portal-text, #E2E8F0)' }}>
+              <span className="px-2 py-0.5 rounded-full font-medium bg-kid-wash text-kid-ink">
                 {video.ageRange}
               </span>
             )}
@@ -167,19 +163,19 @@ export function StreamingMovieCard({
 
           {/* Description */}
           {video.description && (
-            <p className="text-xs line-clamp-2 leading-relaxed" style={{ fontFamily: 'var(--font-kid-body)', color: 'var(--portal-muted, #94A3B8)' }}>
+            <p className="text-base text-kid-muted line-clamp-2" style={{ fontFamily: 'var(--font-kid-body)' }}>
               {video.description}
             </p>
           )}
 
           {/* Progress Indicator Text */}
           {progress !== undefined && progress > 0 && (
-            <div className="mt-2 pt-2" style={{ borderTop: '1px solid var(--portal-border, #334155)' }}>
-              <div className="flex items-center justify-between text-xs">
-                <span style={{ fontFamily: 'var(--font-kid-body)', color: 'var(--portal-muted, #94A3B8)' }}>
-                  {progress >= 90 ? 'Watched' : 'Continue watching'}
+            <div className="mt-2 pt-2 border-t border-kid-line">
+              <div className="flex items-center justify-between text-base">
+                <span className="text-kid-muted" style={{ fontFamily: 'var(--font-kid-body)' }}>
+                  {progress >= 90 ? 'Watched' : 'Keep watching'}
                 </span>
-                <span className="text-red-400 font-bold font-mono">
+                <span className="text-kid-info font-bold">
                   {Math.round(progress)}%
                 </span>
               </div>

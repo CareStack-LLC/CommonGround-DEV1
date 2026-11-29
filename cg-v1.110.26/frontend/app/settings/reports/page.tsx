@@ -51,15 +51,15 @@ import { TierBadge } from '@/components/tier-badge';
 const selfServiceReports = [
   {
     id: 'custody_time_report',
-    title: 'Custody Time Report',
-    description: 'Beautiful branded report with parenting time split, exchange compliance, and custody statistics.',
+    title: 'Custody time report',
+    description: 'Parenting time split, handoff on-time record, and custody statistics in a branded PDF.',
     icon: Clock,
     reportType: 'custody_time', // New branded report
     sections: ['parenting_time', 'compliance_summary'],
   },
   {
     id: 'communication_summary',
-    title: 'Communication Summary',
+    title: 'Communication summary',
     description: 'Export of all messages exchanged, including ARIA intervention suggestions and response times.',
     icon: MessageSquare,
     reportType: 'communication', // Coming soon
@@ -67,7 +67,7 @@ const selfServiceReports = [
   },
   {
     id: 'expense_summary',
-    title: 'Expense Summary',
+    title: 'Expense summary',
     description: 'Complete record of shared expenses, payment history, and financial compliance.',
     icon: DollarSign,
     reportType: 'expense', // Coming soon
@@ -75,15 +75,15 @@ const selfServiceReports = [
   },
   {
     id: 'schedule_history',
-    title: 'Schedule & Events History',
-    description: 'Calendar events, custody exchanges, and schedule modifications.',
+    title: 'Schedule and events history',
+    description: 'Calendar events, handoffs, and schedule changes.',
     icon: Calendar,
     reportType: 'schedule',
     sections: ['parenting_time', 'agreement_overview'],
   },
   {
     id: 'kidspace_communication',
-    title: 'KidSpace Communication Report',
+    title: 'KidSpace communication report',
     description: 'Summary of KidSpace sessions, circle contact activity, schedule compliance, and ARIA flags.',
     icon: Users,
     reportType: 'kidspace_communication',
@@ -95,13 +95,13 @@ const selfServiceReports = [
 const professionalReports = [
   {
     id: 'court_investigation_package',
-    title: 'Court Investigation Package',
+    title: 'Court investigation package',
     description: 'Comprehensive documentation package with all records, compliance metrics, and chain of custody verification. Court-ready format with SHA-256 integrity hashes.',
     price: 149,
     icon: Gavel,
     features: [
       'Complete message history with context',
-      'Full custody exchange records with GPS',
+      'Full handoff records with GPS check-ins',
       'Financial compliance documentation',
       'ARIA intervention analysis',
       'Notarized chain of custody certificate',
@@ -110,7 +110,7 @@ const professionalReports = [
   },
   {
     id: 'communication_analysis',
-    title: 'Communication Analysis Report',
+    title: 'Communication analysis report',
     description: 'In-depth analysis of communication patterns, tone assessment, and ARIA intervention outcomes.',
     price: 79,
     icon: MessageSquare,
@@ -124,8 +124,8 @@ const professionalReports = [
   },
   {
     id: 'financial_compliance_report',
-    title: 'Financial Compliance Report',
-    description: 'Detailed expense tracking, payment history, and financial obligation compliance analysis.',
+    title: 'Financial compliance report',
+    description: 'Detailed expense tracking, payment history, and shared-expense compliance analysis.',
     price: 79,
     icon: DollarSign,
     features: [
@@ -138,12 +138,12 @@ const professionalReports = [
   },
   {
     id: 'custody_compliance_report',
-    title: 'Custody Compliance Report',
-    description: 'Exchange-by-exchange analysis with GPS verification data and timeliness metrics.',
+    title: 'Custody compliance report',
+    description: 'Handoff-by-handoff analysis with GPS check-in data and timeliness metrics.',
     price: 99,
     icon: ClipboardList,
     features: [
-      'Exchange history with GPS coordinates',
+      'Handoff history with GPS coordinates',
       'Check-in/check-out timestamps',
       'Compliance scoring by parent',
       'Pattern analysis',
@@ -152,7 +152,7 @@ const professionalReports = [
   },
   {
     id: 'kidspace_court_communication',
-    title: 'KidSpace Court Communication Report',
+    title: 'KidSpace court communication report',
     description: 'Court-ready KidSpace communication analysis with full session logs, ARIA flags, and SHA-256 verification.',
     price: 79,
     icon: Users,
@@ -198,7 +198,7 @@ export default function ReportsSettingsPage() {
         }
       } catch (err) {
         console.error('Failed to load family files:', err);
-        setError('Failed to load your family files. Please try again.');
+        setError("We couldn't load your family files. Refresh the page to try again.");
       } finally {
         setIsLoading(false);
       }
@@ -210,7 +210,7 @@ export default function ReportsSettingsPage() {
   // Generate self-service report
   const handleGenerateReport = async (reportId: string, reportType: string) => {
     if (!selectedFamilyFile) {
-      setError('Please select a family file first.');
+      setError('Choose a family file first.');
       return;
     }
 
@@ -239,9 +239,9 @@ export default function ReportsSettingsPage() {
       if (!response.ok) {
         const errorData = await response.json().catch(() => ({}));
         if (response.status === 501) {
-          throw new Error('This report type is coming soon!');
+          throw new Error("This report isn't available yet. Check back soon.");
         }
-        throw new Error(errorData.detail || 'Failed to generate report');
+        throw new Error(errorData.detail || "We couldn't create this report. Try again.");
       }
 
       // Download the PDF directly
@@ -257,9 +257,13 @@ export default function ReportsSettingsPage() {
 
       setShowSuccess(reportId);
       setTimeout(() => setShowSuccess(null), 5000);
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Failed to generate report:', err);
-      setError(err.message || 'Failed to generate report. Please try again.');
+      setError(
+        err instanceof Error && err.message
+          ? err.message
+          : "We couldn't create this report. Try again."
+      );
     } finally {
       setGeneratingReport(null);
     }
@@ -268,7 +272,7 @@ export default function ReportsSettingsPage() {
   // Request professional report
   const handleRequestProfessionalReport = async (reportId: string, price: number) => {
     if (!selectedFamilyFile) {
-      setError('Please select a family file first.');
+      setError('Choose a family file first.');
       return;
     }
 
@@ -300,14 +304,14 @@ export default function ReportsSettingsPage() {
 
       if (!response.ok) {
         const errorData = await response.json().catch(() => ({}));
-        throw new Error(errorData.detail || 'Failed to submit request');
+        throw new Error(errorData.detail || "We couldn't send your request. Try again.");
       }
 
       const data = await response.json();
 
       // If there's a Stripe checkout URL, redirect
       if (data.checkout_url) {
-        window.location.href = data.checkout_url;
+        window.location.assign(data.checkout_url);
       } else {
         setShowSuccess(reportId);
         setShowRequestForm(null);
@@ -319,9 +323,13 @@ export default function ReportsSettingsPage() {
         });
         setTimeout(() => setShowSuccess(null), 5000);
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Failed to request report:', err);
-      setError(err.message || 'Failed to submit request. Please try again.');
+      setError(
+        err instanceof Error && err.message
+          ? err.message
+          : "We couldn't send your request. Try again."
+      );
     } finally {
       setRequestingReport(null);
     }
@@ -331,8 +339,8 @@ export default function ReportsSettingsPage() {
     return (
       <div className="flex items-center justify-center h-[60vh]">
         <div className="text-center">
-          <div className="w-14 h-14 border-3 border-[var(--portal-primary)]/20 border-t-[var(--portal-primary)] rounded-full animate-spin mx-auto" />
-          <p className="mt-4 text-muted-foreground font-medium">Loading reports...</p>
+          <div className="w-14 h-14 border-3 border-[var(--portal-primary)]/20 border-t-[var(--portal-primary)] rounded-full animate-spin mx-auto" aria-hidden="true" />
+          <p className="mt-4 text-muted-foreground font-medium" role="status">Loading your reports…</p>
         </div>
       </div>
     );
@@ -343,19 +351,17 @@ export default function ReportsSettingsPage() {
     return (
       <div className="space-y-6">
         <div className="flex items-center gap-3">
-          <div className="w-12 h-12 bg-muted rounded-2xl flex items-center justify-center shadow-md">
-            <FileText className="w-6 h-6 text-muted-foreground" />
-          </div>
+          <FileText className="w-6 h-6 text-muted-foreground" aria-hidden="true" />
           <div>
-            <h2 className="text-xl font-semibold text-muted-foreground" style={{ fontFamily: 'var(--font-serif)' }}>
-              Reports & Documentation
+            <h2 className="text-xl font-semibold text-foreground" style={{ fontFamily: 'var(--font-serif)' }}>
+              Reports and documentation
             </h2>
             <p className="text-sm text-muted-foreground">Download PDF reports and documentation</p>
           </div>
         </div>
         <LockedFeatureCard
           feature="pdf_summaries"
-          title="PDF Reports"
+          title="PDF reports"
           description="Download professional PDF reports including custody time summaries, communication logs, expense records, and schedule history. Generate court-ready documentation with SHA-256 verification."
           icon={FileText}
           requiredTier="plus"
@@ -368,12 +374,10 @@ export default function ReportsSettingsPage() {
     <div className="space-y-6">
       {/* Page Header - matches app design system */}
       <div className="flex items-center gap-3">
-        <div className="w-12 h-12 bg-gradient-to-br from-[var(--portal-primary)]/10 to-[var(--portal-primary)]/5 rounded-2xl flex items-center justify-center shadow-md">
-          <FileText className="w-6 h-6 text-[var(--portal-primary)]" />
-        </div>
+        <FileText className="w-6 h-6 text-[var(--portal-primary)]" aria-hidden="true" />
         <div>
           <h2 className="text-xl font-semibold text-foreground" style={{ fontFamily: 'var(--font-serif)' }}>
-            Reports & Documentation
+            Reports and documentation
           </h2>
           <p className="text-sm text-muted-foreground font-medium">
             Generate reports and request professional documentation for legal proceedings
@@ -383,28 +387,27 @@ export default function ReportsSettingsPage() {
 
       {/* Error Alert */}
       {error && (
-        <Alert variant="destructive" className="rounded-2xl shadow-lg">
-          <AlertTriangle className="h-4 w-4" />
+        <Alert variant="destructive" role="alert" className="rounded-2xl">
+          <AlertTriangle className="h-4 w-4" aria-hidden="true" />
           <AlertDescription>{error}</AlertDescription>
         </Alert>
       )}
 
       {/* Family File Selector */}
       {familyFiles.length > 0 && (
-        <Card className="border-2 border-border rounded-2xl shadow-lg">
+        <Card className="border-2 border-border rounded-2xl">
           <CardHeader className="pb-4">
-            <CardTitle className="flex items-center gap-3 text-lg font-bold" style={{ fontFamily: 'var(--font-serif)' }}>
-              <div className="p-2 bg-gradient-to-br from-[var(--portal-primary)]/10 to-[var(--portal-primary)]/5 rounded-xl shadow-md">
-                <FileCheck className="h-5 w-5 text-[var(--portal-primary)]" />
-              </div>
-              Select Family File
+            <CardTitle id="report-family-file-label" className="flex items-center gap-3 text-lg font-bold" style={{ fontFamily: 'var(--font-serif)' }}>
+              <FileCheck className="h-5 w-5 text-[var(--portal-primary)]" aria-hidden="true" />
+              Choose a family file
             </CardTitle>
           </CardHeader>
           <CardContent>
             <select
+              aria-labelledby="report-family-file-label"
               value={selectedFamilyFile}
               onChange={(e) => setSelectedFamilyFile(e.target.value)}
-              className="flex h-10 w-full max-w-md rounded-lg border-2 border-border bg-card px-3 py-2 text-sm font-medium ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--portal-primary)]"
+              className="flex h-11 w-full max-w-md rounded-lg border-2 border-border bg-card px-3 py-2 text-sm font-medium ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--portal-primary)]"
             >
               {familyFiles.map((ff) => (
                 <option key={ff.id} value={ff.id}>
@@ -417,9 +420,9 @@ export default function ReportsSettingsPage() {
       )}
 
       {familyFiles.length === 0 && (
-        <Alert className="rounded-2xl shadow-lg">
+        <Alert className="rounded-2xl">
           <AlertDescription className="font-medium">
-            You don't have any family files yet. Reports will be available once you create or join a family file.
+            You don&apos;t have any family files yet. Once you create or join one, its reports show up here.
           </AlertDescription>
         </Alert>
       )}
@@ -427,13 +430,11 @@ export default function ReportsSettingsPage() {
       {/* Self-Service Reports Section */}
       <div>
         <div className="flex items-center gap-3 mb-4">
-          <div className="p-2 bg-gradient-to-br from-cg-sage/10 to-cg-sage-dark/5 rounded-xl shadow-md">
-            <Download className="h-5 w-5 text-cg-sage-dark" />
-          </div>
+          <Download className="h-5 w-5 text-cg-sage-dark" aria-hidden="true" />
           <h3 className="text-xl font-bold text-foreground" style={{ fontFamily: 'var(--font-serif)' }}>
-            Self-Service Reports
+            Self-service reports
           </h3>
-          <span className="text-xs bg-cg-sage/10 text-cg-sage-dark font-bold px-3 py-1 rounded-full shadow-sm">
+          <span className="text-xs bg-cg-sage/10 text-cg-sage-dark font-bold px-3 py-1 rounded-full">
             Free
           </span>
         </div>
@@ -448,20 +449,18 @@ export default function ReportsSettingsPage() {
             const isSuccess = showSuccess === report.id;
 
             return (
-              <Card key={report.id} className="relative border-2 border-border rounded-2xl shadow-lg hover:shadow-xl hover:border-[var(--portal-primary)]/30 transition-all duration-300">
+              <Card key={report.id} className="relative border-2 border-border rounded-2xl hover:border-[var(--portal-primary)]/30 transition-all duration-300">
                 {isSuccess && (
                   <div className="absolute inset-0 bg-cg-sage/10 rounded-2xl flex items-center justify-center z-10">
-                    <div className="bg-white dark:bg-gray-900 rounded-2xl p-4 shadow-xl flex items-center gap-2">
-                      <CheckCircle className="h-5 w-5 text-cg-sage-dark" />
-                      <span className="font-bold text-cg-sage-dark">Downloaded!</span>
+                    <div className="bg-card border-2 border-border rounded-2xl p-4 flex items-center gap-2" role="status">
+                      <CheckCircle className="h-5 w-5 text-cg-sage-dark" aria-hidden="true" />
+                      <span className="font-bold text-cg-sage-dark">Report downloaded</span>
                     </div>
                   </div>
                 )}
                 <CardHeader className="pb-4">
                   <CardTitle className="text-lg flex items-center gap-3 font-bold" style={{ fontFamily: 'var(--font-serif)' }}>
-                    <div className="p-2 bg-gradient-to-br from-cg-slate/10 to-cg-slate/5 rounded-xl shadow-md">
-                      <Icon className="h-5 w-5 text-cg-slate" />
-                    </div>
+                    <Icon className="h-5 w-5 text-cg-slate" aria-hidden="true" />
                     {report.title}
                   </CardTitle>
                 </CardHeader>
@@ -477,15 +476,16 @@ export default function ReportsSettingsPage() {
                     onClick={() => handleGenerateReport(report.id, report.reportType)}
                     disabled={isGenerating || !selectedFamilyFile}
                     className="w-full border-2"
+                    aria-label={isGenerating ? undefined : `Download ${report.title} PDF`}
                   >
                     {isGenerating ? (
                       <>
-                        <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                        Generating...
+                        <Loader2 className="h-4 w-4 mr-2 animate-spin" aria-hidden="true" />
+                        Creating report…
                       </>
                     ) : (
                       <>
-                        <Download className="h-4 w-4 mr-2" />
+                        <Download className="h-4 w-4 mr-2" aria-hidden="true" />
                         Download PDF
                       </>
                     )}
@@ -503,18 +503,16 @@ export default function ReportsSettingsPage() {
       {/* Professional Reports Section */}
       <div>
         <div className="flex items-center gap-3 mb-4">
-          <div className="p-2 bg-gradient-to-br from-cg-amber/10 to-cg-amber-dark/5 rounded-xl shadow-md">
-            <Scale className="h-5 w-5 text-cg-amber-dark" />
-          </div>
+          <Scale className="h-5 w-5 text-cg-amber-dark" aria-hidden="true" />
           <h3 className="text-xl font-bold text-foreground" style={{ fontFamily: 'var(--font-serif)' }}>
-            Professional Investigation Reports
+            Professional investigation reports
           </h3>
         </div>
         <p className="text-sm text-muted-foreground font-medium mb-2">
           Court-ready documentation prepared by our team. Includes expert analysis, chain of custody verification, and branded formatting.
         </p>
-        <p className="text-xs text-muted-foreground font-medium mb-4">
-          Reports are typically delivered within 3-5 business days. Rush delivery available.
+        <p className="text-sm text-muted-foreground font-medium mb-4">
+          Reports are usually delivered within 3–5 business days. Rush delivery is available.
         </p>
 
         <div className="grid gap-4">
@@ -525,21 +523,19 @@ export default function ReportsSettingsPage() {
             const showForm = showRequestForm === report.id;
 
             return (
-              <Card key={report.id} className="relative border-2 border-border rounded-2xl shadow-lg hover:shadow-xl hover:border-cg-amber-dark/30 transition-all duration-300">
+              <Card key={report.id} className="relative border-2 border-border rounded-2xl hover:border-cg-amber-dark/30 transition-all duration-300">
                 {isSuccess && (
                   <div className="absolute inset-0 bg-cg-sage/10 rounded-2xl flex items-center justify-center z-10">
-                    <div className="bg-white dark:bg-gray-900 rounded-2xl p-4 shadow-xl flex items-center gap-2">
-                      <CheckCircle className="h-5 w-5 text-cg-sage-dark" />
-                      <span className="font-bold text-cg-sage-dark">Request submitted!</span>
+                    <div className="bg-card border-2 border-border rounded-2xl p-4 flex items-center gap-2" role="status">
+                      <CheckCircle className="h-5 w-5 text-cg-sage-dark" aria-hidden="true" />
+                      <span className="font-bold text-cg-sage-dark">Request sent</span>
                     </div>
                   </div>
                 )}
                 <CardHeader className="pb-4">
                   <div className="flex items-start justify-between">
                     <div className="flex items-start gap-3">
-                      <div className="p-3 rounded-2xl bg-gradient-to-br from-cg-amber/10 to-cg-amber-dark/5 shadow-md">
-                        <Icon className="h-6 w-6 text-cg-amber-dark" />
-                      </div>
+                      <Icon className="h-6 w-6 text-cg-amber-dark flex-shrink-0" aria-hidden="true" />
                       <div>
                         <CardTitle className="text-lg font-bold" style={{ fontFamily: 'var(--font-serif)' }}>
                           {report.title}
@@ -562,7 +558,7 @@ export default function ReportsSettingsPage() {
                     <ul className="grid gap-2 text-sm text-muted-foreground">
                       {report.features.map((feature, idx) => (
                         <li key={idx} className="flex items-center gap-2 font-medium">
-                          <CheckCircle className="h-4 w-4 text-cg-sage-dark flex-shrink-0" />
+                          <CheckCircle className="h-4 w-4 text-cg-sage-dark flex-shrink-0" aria-hidden="true" />
                           {feature}
                         </li>
                       ))}
@@ -578,7 +574,7 @@ export default function ReportsSettingsPage() {
                         </Label>
                         <Textarea
                           id={`description-${report.id}`}
-                          placeholder="Describe your situation and what specific documentation you need..."
+                          placeholder="Describe your situation and the documentation you need"
                           value={requestFormData.description}
                           onChange={(e) =>
                             setRequestFormData((prev) => ({
@@ -593,7 +589,7 @@ export default function ReportsSettingsPage() {
                       <div className="grid gap-4 sm:grid-cols-2">
                         <div className="space-y-2">
                           <Label htmlFor={`dateStart-${report.id}`}>
-                            Date Range Start (optional)
+                            Start date (optional)
                           </Label>
                           <Input
                             id={`dateStart-${report.id}`}
@@ -609,7 +605,7 @@ export default function ReportsSettingsPage() {
                         </div>
                         <div className="space-y-2">
                           <Label htmlFor={`dateEnd-${report.id}`}>
-                            Date Range End (optional)
+                            End date (optional)
                           </Label>
                           <Input
                             id={`dateEnd-${report.id}`}
@@ -626,7 +622,7 @@ export default function ReportsSettingsPage() {
                       </div>
 
                       <div className="space-y-2">
-                        <Label htmlFor={`urgency-${report.id}`}>Delivery Speed</Label>
+                        <Label htmlFor={`urgency-${report.id}`}>Delivery speed</Label>
                         <select
                           id={`urgency-${report.id}`}
                           value={requestFormData.urgency}
@@ -636,7 +632,7 @@ export default function ReportsSettingsPage() {
                               urgency: e.target.value,
                             }))
                           }
-                          className="flex h-10 w-full rounded-lg border border-input bg-background px-3 py-2 text-sm"
+                          className="flex h-11 w-full rounded-lg border border-input bg-background px-3 py-2 text-sm"
                         >
                           <option value="standard">Standard (3-5 business days)</option>
                           <option value="rush">Rush (+$50, 1-2 business days)</option>
@@ -650,7 +646,7 @@ export default function ReportsSettingsPage() {
                           onClick={() => setShowRequestForm(null)}
                           className="flex-1"
                         >
-                          Cancel
+                          Cancel request
                         </Button>
                         <Button
                           onClick={() => {
@@ -670,13 +666,13 @@ export default function ReportsSettingsPage() {
                         >
                           {isRequesting ? (
                             <>
-                              <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                              Processing...
+                              <Loader2 className="h-4 w-4 mr-2 animate-spin" aria-hidden="true" />
+                              Starting checkout…
                             </>
                           ) : (
                             <>
-                              Proceed to Payment
-                              <ExternalLink className="h-4 w-4 ml-2" />
+                              Continue to payment
+                              <ExternalLink className="h-4 w-4 ml-2" aria-hidden="true" />
                             </>
                           )}
                         </Button>
@@ -691,7 +687,7 @@ export default function ReportsSettingsPage() {
                       disabled={!selectedFamilyFile}
                       className="w-full bg-cg-amber hover:bg-cg-amber/90"
                     >
-                      Request Report
+                      Request this report
                     </Button>
                   </CardFooter>
                 )}
@@ -702,22 +698,20 @@ export default function ReportsSettingsPage() {
       </div>
 
       {/* Help Section */}
-      <Card className="bg-muted border-2 border-border rounded-2xl shadow-lg">
+      <Card className="bg-muted border-2 border-border rounded-2xl">
         <CardHeader className="pb-4">
           <CardTitle className="text-lg flex items-center gap-3 font-bold" style={{ fontFamily: 'var(--font-serif)' }}>
-            <div className="p-2 bg-gradient-to-br from-[var(--portal-primary)]/10 to-[var(--portal-primary)]/5 rounded-xl shadow-md">
-              <Shield className="h-5 w-5 text-[var(--portal-primary)]" />
-            </div>
-            About Our Reports
+            <Shield className="h-5 w-5 text-[var(--portal-primary)]" aria-hidden="true" />
+            About our reports
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-3 text-sm text-muted-foreground font-medium">
           <p>
-            <strong className="text-foreground">Self-Service Reports</strong> are generated automatically from your CommonGround data.
-            They're perfect for personal records, attorney meetings, or mediation sessions.
+            <strong className="text-foreground">Self-service reports</strong> are generated automatically from your CommonGround data.
+            They work well for personal records, attorney meetings, or mediation sessions.
           </p>
           <p>
-            <strong className="text-foreground">Professional Investigation Reports</strong> are prepared by our documentation team.
+            <strong className="text-foreground">Professional investigation reports</strong> are prepared by our documentation team.
             They include expert analysis, are formatted for court submission, and come with a
             chain of custody certificate verifying data integrity.
           </p>
@@ -730,10 +724,10 @@ export default function ReportsSettingsPage() {
               target="_blank"
               rel="noopener noreferrer"
             >
-              commonground.app/verify
+              find-commonground.com/verify
             </a>
           </p>
-          <p className="text-xs">
+          <p>
             Questions? Contact us at{' '}
             <a
               href="mailto:reports@find-commonground.com"

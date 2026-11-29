@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
 import {
@@ -11,27 +11,23 @@ import {
   FileText,
   Scale,
   Filter,
-  ChevronDown,
-  AlertTriangle,
-  CheckCircle2,
-  XCircle,
   Bot,
   Download,
   RefreshCw,
 } from "lucide-react";
-import { Card, CardHeader, CardTitle, CardContent, CardDescription } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuCheckboxItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { useProfessionalAuth } from "../../../layout";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+
+interface TimelineEventMetadata {
+  sender?: string;
+  location?: string;
+  intervention_type?: string;
+  [key: string]: unknown;
+}
 
 interface TimelineEvent {
   id: string;
@@ -39,7 +35,7 @@ interface TimelineEvent {
   title: string;
   description?: string;
   timestamp: string;
-  metadata?: Record<string, any>;
+  metadata?: TimelineEventMetadata;
   severity?: string;
   status?: string;
 }
@@ -54,11 +50,11 @@ interface TimelineSummary {
 }
 
 const EVENT_TYPES = [
-  { value: "message", label: "Messages", icon: MessageSquare, color: "purple" },
-  { value: "exchange", label: "Exchanges", icon: Calendar, color: "amber" },
-  { value: "agreement", label: "Agreement", icon: FileText, color: "slate" },
-  { value: "court", label: "Court Events", icon: Scale, color: "blue" },
-  { value: "aria", label: "ARIA Flags", icon: Bot, color: "emerald" },
+  { value: "message", label: "Messages", icon: MessageSquare },
+  { value: "exchange", label: "Handoffs", icon: Calendar },
+  { value: "agreement", label: "Agreement", icon: FileText },
+  { value: "court", label: "Court events", icon: Scale },
+  { value: "aria", label: "ARIA flags", icon: Bot },
 ];
 
 export default function CaseTimelinePage() {
@@ -69,36 +65,32 @@ export default function CaseTimelinePage() {
 
   const [events, setEvents] = useState<TimelineEvent[]>([]);
   const [summary, setSummary] = useState<TimelineSummary | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
   const [selectedTypes, setSelectedTypes] = useState<string[]>(
     searchParams.get("types")?.split(",") || []
   );
-  const [dateRange, setDateRange] = useState<string>("30d");
 
-  useEffect(() => {
-    fetchTimeline();
-  }, [familyFileId, token, selectedTypes, dateRange]);
+  // Loading is derived from which request last finished, so the effect never
+  // sets state synchronously.
+  const requestKey = `${familyFileId}|${token ?? ""}|${selectedTypes.join(",")}`;
+  const [loadedKey, setLoadedKey] = useState<string | null>(null);
+  const isLoading = loadedKey !== requestKey;
 
-  const fetchTimeline = async () => {
-    if (!token || !familyFileId) return;
+  const fetchTimeline = useCallback(() => {
+    if (!token || !familyFileId) return Promise.resolve();
+    const key = `${familyFileId}|${token}|${selectedTypes.join(",")}`;
+    const headers = { Authorization: `Bearer ${token}` };
 
-    setIsLoading(true);
-    try {
+    return (async () => {
       // Build query params
       const queryParams = new URLSearchParams();
-      if (selectedTypes.length > 0) {
-        selectedTypes.forEach((t) => queryParams.append("event_types", t));
-      }
+      selectedTypes.forEach((t) => queryParams.append("event_types", t));
       queryParams.append("limit", "100");
 
       // Fetch timeline events
       const response = await fetch(
         `${API_BASE}/api/v1/professional/cases/${familyFileId}/timeline?${queryParams.toString()}`,
-        {
-          headers: { Authorization: `Bearer ${token}` },
-        }
+        { headers }
       );
-
       if (response.ok) {
         const data = await response.json();
         setEvents(data.events || []);
@@ -107,55 +99,26 @@ export default function CaseTimelinePage() {
       // Fetch summary
       const summaryResponse = await fetch(
         `${API_BASE}/api/v1/professional/cases/${familyFileId}/timeline/summary`,
-        {
-          headers: { Authorization: `Bearer ${token}` },
-        }
+        { headers }
       );
-
       if (summaryResponse.ok) {
-        const summaryData = await summaryResponse.json();
-        setSummary(summaryData);
+        setSummary(await summaryResponse.json());
       }
-    } catch (error) {
-      console.error("Error fetching timeline:", error);
-    } finally {
-      setIsLoading(false);
-    }
-  };
+    })()
+      .catch((error) => {
+        console.error("Error fetching timeline:", error);
+      })
+      .then(() => setLoadedKey(key));
+  }, [familyFileId, token, selectedTypes]);
+
+  useEffect(() => {
+    fetchTimeline();
+  }, [fetchTimeline]);
 
   const toggleEventType = (type: string) => {
     setSelectedTypes((prev) =>
       prev.includes(type) ? prev.filter((t) => t !== type) : [...prev, type]
     );
-  };
-
-  const getEventIcon = (type: string) => {
-    const eventType = EVENT_TYPES.find((e) => e.value === type);
-    if (!eventType) return <Clock className="h-4 w-4" />;
-    const Icon = eventType.icon;
-    return <Icon className="h-4 w-4" />;
-  };
-
-  const getEventColor = (type: string) => {
-    const colorMap: Record<string, string> = {
-      message: "bg-cg-slate-subtle text-cg-slate border-cg-slate-tint",
-      exchange: "bg-cg-amber-subtle text-cg-amber-dark border-cg-amber-tint",
-      agreement: "bg-slate-100 text-slate-600 border-slate-200",
-      court: "bg-blue-100 text-blue-600 border-blue-200",
-      aria: "bg-cg-sage-subtle text-cg-sage-dark border-cg-sage-tint",
-    };
-    return colorMap[type] || "bg-gray-100 text-gray-600 border-gray-200";
-  };
-
-  const formatTimestamp = (timestamp: string) => {
-    const date = new Date(timestamp);
-    return date.toLocaleString("en-US", {
-      month: "short",
-      day: "numeric",
-      year: "numeric",
-      hour: "numeric",
-      minute: "2-digit",
-    });
   };
 
   const groupEventsByDate = (events: TimelineEvent[]) => {
@@ -177,82 +140,81 @@ export default function CaseTimelinePage() {
 
   return (
     <div className="space-y-6">
-
-      {/* Back Link */}
+      {/* Back link */}
       <Link
         href={`/professional/cases/${familyFileId}`}
-        className="inline-flex items-center gap-2 text-sm sans text-foreground hover:text-cg-slate font-semibold"
+        className="inline-flex items-center gap-2 min-h-11 text-sm font-sans text-foreground hover:text-cg-slate font-semibold"
       >
-        <ArrowLeft className="h-4 w-4" />
-        Back to Case
+        <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+        Back to case file
       </Link>
 
       {/* Header */}
-      <div className="relative overflow-hidden rounded-sm bg-gradient-to-br from-foreground via-cg-slate to-foreground px-8 py-8 shadow-2xl border-2 border-foreground/40 surface-dark">
-        <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-cg-slate via-[#C8A951] to-cg-slate" />
+      <div className="rounded-[var(--portal-radius-md)] bg-card border border-slate-200 border-t-[3px] border-t-foreground px-8 py-8">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="flex items-start gap-5">
-            <div className="p-4 bg-background border-2 border-foreground/20 rounded-sm shadow-xl shrink-0">
-              <Clock className="h-8 w-8 text-foreground" strokeWidth={1.5} />
-            </div>
+            <Clock className="h-8 w-8 text-foreground shrink-0 mt-1" strokeWidth={1.5} aria-hidden="true" />
             <div>
-              <h1 className="serif text-3xl lg:text-4xl font-bold text-white leading-tight tracking-tight">
-                Case Timeline
+              <h1 className="font-serif text-3xl lg:text-4xl font-bold text-foreground leading-tight tracking-tight">
+                Case timeline
               </h1>
-              <p className="sans text-sm text-cg-sage-subtle mt-2">
-                Chronological view of all case events
+              <p className="font-sans text-sm text-muted-foreground mt-2">
+                Every recorded case event, newest first, grouped by date.
               </p>
             </div>
           </div>
 
           <div className="flex items-center gap-2">
-            <Button variant="outline" size="sm" onClick={fetchTimeline} className="border-2 border-white/30 text-white hover:bg-white/10 sans">
-              <RefreshCw className="h-4 w-4 mr-2" />
-              Refresh
+            <Button variant="outline" onClick={fetchTimeline} className="font-sans">
+              <RefreshCw className="h-4 w-4 mr-2" aria-hidden="true" />
+              Refresh timeline
             </Button>
-            <Button variant="outline" size="sm" className="border-2 border-white/30 text-white hover:bg-white/10 sans">
-              <Download className="h-4 w-4 mr-2" />
-              Export
-            </Button>
+            <Link
+              href={`/professional/cases/${familyFileId}/exports`}
+              className={buttonVariants({ variant: "outline", className: "font-sans" })}
+            >
+              <Download className="h-4 w-4 mr-2" aria-hidden="true" />
+              Export court package
+            </Link>
           </div>
         </div>
       </div>
 
-      {/* Summary Stats */}
+      {/* Summary stats (each one filters the timeline) */}
       {summary && (
-        <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
+        <div className="grid grid-cols-2 md:grid-cols-5 gap-3" role="group" aria-label="Event counts. Select one to filter the timeline.">
           <SummaryCard
-            label="Total Events"
+            label="Total events"
             value={summary.total_events}
-            icon={<Clock className="h-4 w-4" />}
+            icon={<Clock className="h-4 w-4" aria-hidden="true" />}
             active={selectedTypes.length === 0}
             onClick={() => setSelectedTypes([])}
           />
           <SummaryCard
             label="Messages"
             value={summary.messages}
-            icon={<MessageSquare className="h-4 w-4" />}
+            icon={<MessageSquare className="h-4 w-4" aria-hidden="true" />}
             active={selectedTypes.includes("message")}
             onClick={() => toggleEventType("message")}
           />
           <SummaryCard
-            label="Exchanges"
+            label="Handoffs"
             value={summary.exchanges}
-            icon={<Calendar className="h-4 w-4" />}
+            icon={<Calendar className="h-4 w-4" aria-hidden="true" />}
             active={selectedTypes.includes("exchange")}
             onClick={() => toggleEventType("exchange")}
           />
           <SummaryCard
-            label="Court Events"
+            label="Court events"
             value={summary.court_events}
-            icon={<Scale className="h-4 w-4" />}
+            icon={<Scale className="h-4 w-4" aria-hidden="true" />}
             active={selectedTypes.includes("court")}
             onClick={() => toggleEventType("court")}
           />
           <SummaryCard
-            label="ARIA Flags"
+            label="ARIA flags"
             value={summary.aria_interventions}
-            icon={<Bot className="h-4 w-4" />}
+            icon={<Bot className="h-4 w-4" aria-hidden="true" />}
             active={selectedTypes.includes("aria")}
             onClick={() => toggleEventType("aria")}
           />
@@ -260,32 +222,34 @@ export default function CaseTimelinePage() {
       )}
 
       {/* Filters */}
-      <Card className="border-2 border-foreground/30 bg-gradient-to-br from-white via-background/20 to-white shadow-sm">
+      <Card className="border border-slate-200 bg-card">
         <CardContent className="py-3">
-          <div className="flex flex-wrap items-center gap-4">
+          <div className="flex flex-wrap items-center gap-4" role="group" aria-labelledby="timeline-filter-label">
             <div className="flex items-center gap-2">
-              <Filter className="h-4 w-4 text-foreground" />
-              <span className="sans text-sm font-semibold text-slate-900">Filter by type:</span>
+              <Filter className="h-4 w-4 text-foreground" aria-hidden="true" />
+              <span id="timeline-filter-label" className="font-sans text-sm font-semibold text-slate-900">Filter by type:</span>
             </div>
             <div className="flex flex-wrap gap-2">
-              {EVENT_TYPES.map((type) => (
-                <Button
-                  key={type.value}
-                  variant={selectedTypes.includes(type.value) ? "default" : "outline"}
-                  size="sm"
-                  onClick={() => toggleEventType(type.value)}
-                  className={selectedTypes.includes(type.value) ? "bg-foreground hover:bg-cg-slate text-white border-2 border-foreground/40 sans font-semibold" : "border-2 border-slate-300 sans hover:border-foreground/40 hover:bg-background"}
-                >
-                  <type.icon className="h-3.5 w-3.5 mr-1.5" />
-                  {type.label}
-                </Button>
-              ))}
+              {EVENT_TYPES.map((type) => {
+                const isActive = selectedTypes.includes(type.value);
+                return (
+                  <Button
+                    key={type.value}
+                    variant={isActive ? "default" : "outline"}
+                    onClick={() => toggleEventType(type.value)}
+                    aria-pressed={isActive}
+                    className={isActive ? "bg-foreground hover:bg-cg-slate text-white font-sans font-semibold" : "font-sans"}
+                  >
+                    <type.icon className="h-4 w-4 mr-1.5" aria-hidden="true" />
+                    {type.label}
+                  </Button>
+                );
+              })}
               {selectedTypes.length > 0 && (
                 <Button
                   variant="ghost"
-                  size="sm"
                   onClick={() => setSelectedTypes([])}
-                  className="sans text-slate-600 hover:text-foreground"
+                  className="font-sans text-slate-600 hover:text-foreground"
                 >
                   Clear filters
                 </Button>
@@ -297,51 +261,57 @@ export default function CaseTimelinePage() {
 
       {/* Timeline */}
       {isLoading ? (
-        <div className="flex items-center justify-center py-12">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-cg-sage-dark" />
+        <div className="flex items-center justify-center gap-3 py-12" role="status">
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-cg-sage-dark" aria-hidden="true" />
+          <span className="font-sans text-sm text-muted-foreground">Loading the case timeline…</span>
         </div>
       ) : events.length > 0 ? (
         <div className="space-y-6">
           {Object.entries(groupedEvents).map(([date, dateEvents]) => (
-            <div key={date}>
-              <div className="sticky top-0 z-10 bg-gradient-to-r from-background to-white/95 backdrop-blur py-2 mb-3 border-b-2 border-foreground/20">
-                <h3 className="serif text-sm font-bold text-foreground">{date}</h3>
+            <section key={date} aria-label={date}>
+              <div className="sticky top-0 z-10 bg-background py-2 mb-3 border-b-2 border-foreground/20">
+                <h2 className="font-serif text-sm font-bold text-foreground">
+                  {date} · {dateEvents.length} event{dateEvents.length === 1 ? "" : "s"}
+                </h2>
               </div>
               <div className="space-y-3">
                 {dateEvents.map((event) => (
                   <TimelineEventCard key={event.id} event={event} />
                 ))}
               </div>
-            </div>
+            </section>
           ))}
         </div>
       ) : (
-        <Card className="border-2 border-foreground/30 bg-gradient-to-br from-white via-background/20 to-white shadow-sm">
+        <Card className="border border-slate-200 bg-card">
           <CardContent className="py-12 text-center">
-            <Clock className="h-12 w-12 mx-auto text-foreground/40 mb-4" />
-            <h3 className="serif text-lg font-bold text-slate-900 mb-2">No events found</h3>
-            <p className="sans text-slate-600">
-              {selectedTypes.length > 0
-                ? "Try adjusting your filters"
-                : "No timeline events recorded yet"}
-            </p>
+            <Clock className="h-12 w-12 mx-auto text-muted-foreground mb-4" aria-hidden="true" />
+            {selectedTypes.length > 0 ? (
+              <>
+                <h2 className="font-serif text-lg font-bold text-slate-900 mb-2">No events match these filters</h2>
+                <p className="font-sans text-slate-600 mb-5">
+                  Events of the selected types appear here once they are recorded.
+                </p>
+                <Button variant="outline" onClick={() => setSelectedTypes([])}>
+                  Clear filters
+                </Button>
+              </>
+            ) : (
+              <>
+                <h2 className="font-serif text-lg font-bold text-slate-900 mb-2">No events recorded yet</h2>
+                <p className="font-sans text-slate-600">
+                  Messages, handoffs, agreement changes and court events appear here as the family records them.
+                </p>
+              </>
+            )}
           </CardContent>
         </Card>
       )}
-
-      <style>{`
-        .serif {
-          font-family: var(--font-serif);
-        }
-        .sans {
-          font-family: var(--font-sans);
-        }
-      `}</style>
     </div>
   );
 }
 
-// Summary Card Component
+// Summary card: shows a count and toggles the matching filter
 function SummaryCard({
   label,
   value,
@@ -357,46 +327,48 @@ function SummaryCard({
 }) {
   return (
     <button
+      type="button"
       onClick={onClick}
-      className={`p-3 rounded-sm border-2 text-left transition-all ${
+      aria-pressed={active}
+      className={`p-3 min-h-11 rounded-[var(--portal-radius-sm)] border-2 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cg-sage focus-visible:ring-offset-2 ${
         active
-          ? "bg-background border-foreground/40 ring-2 ring-cg-sage/20 shadow-md"
-          : "bg-gradient-to-br from-white via-background/20 to-white border-foreground/20 hover:border-foreground/40 hover:shadow-sm"
+          ? "bg-cg-sage-subtle border-foreground/40"
+          : "bg-card border-slate-200 hover:border-foreground/40"
       }`}
     >
       <div className="flex items-center justify-between mb-1">
         <span className={active ? "text-foreground" : "text-slate-600"}>
           {icon}
         </span>
-        <span className={`serif text-xl font-bold ${active ? "text-foreground" : "text-slate-900"}`}>{value}</span>
+        <span className="font-serif text-xl font-bold text-slate-900">{value}</span>
       </div>
-      <p className={`sans text-xs ${active ? "text-foreground/70" : "text-slate-600"}`}>{label}</p>
+      <p className={`font-sans text-xs ${active ? "text-foreground" : "text-slate-600"}`}>{label}</p>
     </button>
   );
 }
 
-// Timeline Event Card Component
+// Timeline event card
 function TimelineEventCard({ event }: { event: TimelineEvent }) {
   const getEventIcon = (type: string) => {
     const iconMap: Record<string, React.ReactNode> = {
-      message: <MessageSquare className="h-4 w-4" />,
-      exchange: <Calendar className="h-4 w-4" />,
-      agreement: <FileText className="h-4 w-4" />,
-      court: <Scale className="h-4 w-4" />,
-      aria: <Bot className="h-4 w-4" />,
+      message: <MessageSquare className="h-4 w-4" aria-hidden="true" />,
+      exchange: <Calendar className="h-4 w-4" aria-hidden="true" />,
+      agreement: <FileText className="h-4 w-4" aria-hidden="true" />,
+      court: <Scale className="h-4 w-4" aria-hidden="true" />,
+      aria: <Bot className="h-4 w-4" aria-hidden="true" />,
     };
-    return iconMap[type] || <Clock className="h-4 w-4" />;
+    return iconMap[type] || <Clock className="h-4 w-4" aria-hidden="true" />;
   };
 
   const getEventColorClasses = (type: string) => {
     const colorMap: Record<string, string> = {
-      message: "bg-cg-slate-tint text-[#163A50] border-2 border-[#163A50]/20",
-      exchange: "bg-background text-foreground border-2 border-foreground/20",
-      agreement: "bg-slate-50 text-slate-900 border-2 border-slate-900/20",
-      court: "bg-blue-50 text-blue-900 border-2 border-blue-900/20",
-      aria: "bg-cg-sage-subtle text-cg-sage-deep border-2 border-cg-sage-deep/20",
+      message: "text-cg-slate",
+      exchange: "text-foreground",
+      agreement: "text-slate-700",
+      court: "text-cg-slate-dark",
+      aria: "text-cg-sage-deep",
     };
-    return colorMap[type] || "bg-gray-50 text-gray-900 border-2 border-gray-900/20";
+    return colorMap[type] || "text-slate-700";
   };
 
   const getStatusBadge = (status?: string) => {
@@ -418,12 +390,14 @@ function TimelineEventCard({ event }: { event: TimelineEvent }) {
     });
   };
 
+  const meta = event.metadata;
+
   return (
-    <Card className="border-2 border-foreground/30 bg-gradient-to-br from-white via-background/20 to-white hover:shadow-lg transition-shadow">
+    <Card className="border border-slate-200 bg-card">
       <CardContent className="py-4">
         <div className="flex items-start gap-4">
           {/* Icon */}
-          <div className={`p-2.5 rounded-sm shrink-0 shadow-sm ${getEventColorClasses(event.event_type)}`}>
+          <div className={`pt-0.5 shrink-0 ${getEventColorClasses(event.event_type)}`}>
             {getEventIcon(event.event_type)}
           </div>
 
@@ -431,37 +405,37 @@ function TimelineEventCard({ event }: { event: TimelineEvent }) {
           <div className="flex-1 min-w-0">
             <div className="flex items-start justify-between gap-2">
               <div>
-                <h4 className="serif font-bold text-slate-900">{event.title}</h4>
+                <h3 className="font-serif font-bold text-slate-900">{event.title}</h3>
                 {event.description && (
-                  <p className="sans text-sm text-slate-600 mt-0.5 line-clamp-2">
+                  <p className="font-sans text-sm text-slate-600 mt-0.5 line-clamp-2">
                     {event.description}
                   </p>
                 )}
               </div>
               <div className="flex items-center gap-2 shrink-0">
                 {getStatusBadge(event.status)}
-                <span className="sans text-xs text-slate-600">
+                <time dateTime={event.timestamp} className="font-sans text-xs text-slate-600">
                   {formatTime(event.timestamp)}
-                </span>
+                </time>
               </div>
             </div>
 
             {/* Metadata */}
-            {event.metadata && Object.keys(event.metadata).length > 0 && (
+            {meta && Object.keys(meta).length > 0 && (
               <div className="mt-2 flex flex-wrap gap-2">
-                {event.metadata.sender && (
-                  <Badge className="sans text-xs bg-background text-foreground border-2 border-foreground/30">
-                    From: {event.metadata.sender}
+                {meta.sender && (
+                  <Badge className="font-sans text-xs bg-background text-foreground border border-foreground/30">
+                    From: {meta.sender}
                   </Badge>
                 )}
-                {event.metadata.location && (
-                  <Badge className="sans text-xs bg-slate-50 text-slate-900 border-2 border-slate-900/30">
-                    {event.metadata.location}
+                {meta.location && (
+                  <Badge className="font-sans text-xs bg-slate-50 text-slate-900 border border-slate-900/30">
+                    {meta.location}
                   </Badge>
                 )}
-                {event.metadata.intervention_type && (
-                  <Badge className="sans text-xs bg-cg-sage-subtle text-cg-sage-deep border-2 border-cg-sage-deep/30">
-                    {event.metadata.intervention_type}
+                {meta.intervention_type && (
+                  <Badge className="font-sans text-xs bg-cg-sage-subtle text-cg-sage-deep border border-cg-sage-deep/30">
+                    {meta.intervention_type.replace(/_/g, " ")}
                   </Badge>
                 )}
               </div>

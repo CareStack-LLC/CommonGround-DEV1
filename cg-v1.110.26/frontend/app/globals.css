@@ -134,6 +134,25 @@
   --color-cg-pattern-subtle: var(--cg-pattern-subtle);
   --color-cg-time-signal: var(--cg-time-signal);
   --color-cg-time-signal-subtle: var(--cg-time-signal-subtle);
+
+  /* KidSpace (values live under .child-portal) — bg-kid-cream, text-kid-ink, … */
+  --color-kid-cream: var(--kid-cream);
+  --color-kid-wash: var(--kid-wash);
+  --color-kid-card: var(--kid-card);
+  --color-kid-ink: var(--kid-ink);
+  --color-kid-muted: var(--kid-muted);
+  --color-kid-go: var(--kid-go);
+  --color-kid-go-hover: var(--kid-go-hover);
+  --color-kid-go-wash: var(--kid-go-wash);
+  --color-kid-info: var(--kid-info);
+  --color-kid-info-wash: var(--kid-info-wash);
+  --color-kid-warm: var(--kid-warm);
+  --color-kid-warm-hover: var(--kid-warm-hover);
+  --color-kid-help: var(--kid-help);
+  --color-kid-help-wash: var(--kid-help-wash);
+  --color-kid-deco: var(--kid-deco);
+  --color-kid-line: var(--kid-line);
+  --radius-kid: 1.5rem;
 }
 
 /* ============================================================================
@@ -433,6 +452,7 @@
   --cg-mist: #E0EFF8;
   --cg-amber: #A04A0A;
   --cg-amber-subtle: #FEF7ED;
+  --cg-amber-tint: #FBE3BF;
   --cg-success: #3DAA8A;
   --cg-success-subtle: #E8F4F0;
   --cg-warning: #F5A623;
@@ -564,108 +584,122 @@
   --portal-font-body: var(--font-atkinson), system-ui, sans-serif;
 }
 
-/* Child Portal - "Modern Pre-Teen App" */
+/* ============================================================================
+   KIDSPACE — "own look, light and warm"
+   A sibling of the main brand for children 3–12. Same hues (sage, slate, amber),
+   warmer surfaces, Andika type, flat 24px tiles. Light only: there is no dark
+   KidSpace palette, and KidSpaceThemeProvider never writes .dark to <html>.
+
+   Roles
+     cream / wash / card  — backgrounds (cream page, amber-wash tiles, white cards)
+     go    (sage)         — the "go" colour: primary actions, success, "yours"
+     info  (slate)        — information, secondary actions, links
+     warm  (amber)        — warm accent text and fills that need AA
+     help  (red)          — SOS / safety only
+     deco  (amber-bright) — DECORATION ONLY (stars, dots, illustration). Never
+                            text, never behind white text.
+
+   Contrast (WCAG 2.1 relative luminance; text needs >= 4.5:1)
+     kid-ink   #1E3A4A on cream #FFFAF2 11.49 | wash #FEF3E2 10.88 | card #FFFFFF 11.94
+                         go-wash #E8F4F0 10.59 | info-wash #E0EFF8 10.16 | help-wash #FDECEC 10.45
+     kid-muted #4E6775 on cream 5.74 | wash 5.43 | card 5.96 | go-wash 5.29 | info-wash 5.08 | help-wash 5.22
+     kid-go    #1C735B on cream 5.53 | wash 5.24 | card 5.75 | go-wash 5.10
+     kid-info  #2D6A8F on cream 5.66 | wash 5.36 | card 5.88 | info-wash 5.01
+     kid-warm  #A04A0A on cream 5.81 | wash 5.50 | card 6.04
+     kid-help  #B42318 on cream 6.33 | wash 5.99 | card 6.57 | help-wash 5.76
+     white #FFFFFF on kid-go 5.75 | kid-go-hover #16614C 7.37 | kid-info 5.88
+                      kid-warm 6.04 | kid-warm-hover #7F3A0C 8.36 | kid-help 6.57
+     kid-ink on kid-deco #F5A623 5.89 (allowed for a dark label on a gold sticker;
+                      white on kid-deco is NOT allowed)
+   ============================================================================ */
 .child-portal {
-  /* Colors - CommonGround brand palette (unified across all portals) */
-  --portal-primary: #1C735B; /* Calm Teal - brand primary */
-  --portal-primary-hover: #16614C;
-  --portal-primary-light: #1F7A61; /* Soft Teal - light accent */
-  --portal-secondary: #2D6A8F; /* Ocean Blue - brand secondary */
-  --portal-secondary-light: #4BA8C8; /* Sky Blue - lighter blue */
-  --portal-accent: #A04A0A; /* Child Gold - warmth accent */
-  --portal-accent-hover: #7F3A0C;
-  --portal-background: #F4F8F7; /* Brand soft white */
-  --portal-surface: #FFFFFF;
-  --portal-surface-elevated: #FFFFFF;
-  --portal-border: #D6ECE8; /* Brand teal-tinted border */
-  --portal-border-hover: #C2DDD7;
-  --portal-text: #1E3A4A; /* Brand deep navy */
-  --portal-text-light: #5A7A8A; /* Muted navy */
-  --portal-text-heading: #1E3A4A; /* Brand deep navy */
+  /* KidSpace tokens */
+  --kid-cream: #FFFAF2;      /* page background */
+  --kid-wash: #FEF3E2;       /* amber-wash tile */
+  --kid-card: #FFFFFF;       /* card / input */
+  --kid-ink: #1E3A4A;        /* all text and headings */
+  --kid-muted: #4E6775;      /* secondary text */
+  --kid-go: #1C735B;         /* sage — go / primary */
+  --kid-go-hover: #16614C;
+  --kid-go-wash: #E8F4F0;
+  --kid-info: #2D6A8F;       /* slate — info */
+  --kid-info-wash: #E0EFF8;
+  --kid-warm: #A04A0A;       /* amber AA shade */
+  --kid-warm-hover: #7F3A0C;
+  --kid-help: #B42318;       /* SOS / safety only */
+  --kid-help-wash: #FDECEC;
+  --kid-deco: #F5A623;       /* amber-bright — decoration only */
+  --kid-line: #F0DFC4;       /* warm hairline border (non-text) */
+  --kid-focus: #1C735B;
 
-  /* Feature-specific colors — brand-aligned */
-  --kid-cyan: #4BA8C8; /* Sky Blue - brand accent */
-  --kid-teal: #3DAA8A; /* Calm Teal - brand primary */
-  --kid-movies: #2D6A8F; /* Ocean Blue - cinema feel */
-  --kid-books: #F5A623; /* Child Gold - warm, inviting */
-  --kid-games: #3DAA8A; /* Calm Teal - playful brand */
-  --kid-calls: #5BC4A0; /* Soft Teal - communication */
-  --kid-people: #2D6A8F; /* Ocean Blue - social */
-  --kid-calendar: #4BA8C8; /* Sky Blue - organization */
+  /* Portal variables mapped onto the KidSpace palette, so shared components
+     that read --portal-* come out warm and light. */
+  --portal-primary: var(--kid-go);
+  --portal-primary-hover: var(--kid-go-hover);
+  --portal-primary-light: #1F7A61;
+  --portal-secondary: var(--kid-info);
+  --portal-secondary-light: #4BA8C8;
+  --portal-accent: var(--kid-warm);
+  --portal-accent-hover: var(--kid-warm-hover);
+  --portal-background: var(--kid-cream);
+  --portal-surface: var(--kid-card);
+  --portal-surface-elevated: var(--kid-card);
+  --portal-border: var(--kid-line);
+  --portal-border-hover: #E4CBA3;
+  --portal-text: var(--kid-ink);
+  --portal-text-light: var(--kid-muted);
+  --portal-text-heading: var(--kid-ink);
 
-  /* Shadows - Subtle, modern */
-  --portal-shadow-sm: 0 1px 3px rgba(13, 27, 36, 0.06);
-  --portal-shadow-md: 0 4px 8px rgba(13, 27, 36, 0.08);
-  --portal-shadow-lg: 0 8px 16px rgba(13, 27, 36, 0.1);
-  --portal-shadow-xl: 0 16px 24px rgba(13, 27, 36, 0.12);
+  /* Feature hues — AA text shades only (bright hues are decoration) */
+  --kid-cyan: var(--kid-info);
+  --kid-teal: var(--kid-go);
+  --kid-movies: var(--kid-info);
+  --kid-books: var(--kid-warm);
+  --kid-games: var(--kid-go);
+  --kid-calls: var(--kid-go);
+  --kid-people: var(--kid-info);
+  --kid-calendar: var(--kid-info);
 
-  /* Border Radii - Modern, not overly round */
-  --portal-radius-sm: 0.5rem;
-  --portal-radius-md: 0.75rem;
-  --portal-radius-lg: 1rem;
-  --portal-radius-xl: 1.25rem;
+  /* Flat: hairline borders, whisper shadows only for menus and dialogs */
+  --portal-shadow-sm: 0 1px 2px rgba(30, 58, 74, 0.05);
+  --portal-shadow-md: 0 2px 6px rgba(30, 58, 74, 0.06);
+  --portal-shadow-lg: 0 6px 16px rgba(30, 58, 74, 0.08);
+  --portal-shadow-xl: 0 12px 24px rgba(30, 58, 74, 0.10);
+
+  /* Kid tiles are 24px */
+  --portal-radius-sm: 0.75rem;
+  --portal-radius-md: 1rem;
+  --portal-radius-lg: 1.5rem;
+  --portal-radius-xl: 1.5rem;
   --portal-radius-full: 9999px;
 
-  /* Spacing - Streamlined */
   --portal-spacing-section: 2rem;
   --portal-spacing-card: 1.5rem;
   --portal-spacing-element: 1rem;
 
-  /* Typography - Modern font stack */
-  --portal-font-heading: var(--font-andika), var(--font-atkinson), system-ui, sans-serif;
-  --portal-font-body: var(--font-andika), var(--font-atkinson), system-ui, sans-serif;
-  --portal-font-mono: var(--font-dm-mono), 'DM Mono', 'SF Mono', monospace;
-  --portal-font-display: var(--font-fraunces), Georgia, serif;
-  --portal-font-size-base: 1rem;
-  --portal-line-height: 1.6;
+  /* Andika everywhere a child reads */
+  --portal-font-heading: var(--font-kid-heading);
+  --portal-font-body: var(--font-kid-body);
+  --portal-font-mono: var(--font-kid-mono);
+  --portal-font-display: var(--font-kid-heading);
+  --portal-font-size-base: 1.125rem; /* 18px body */
+  --portal-line-height: 1.5;
 
-  /* Extended — for KidSpace theme migration */
-  --portal-surface-dim: rgba(244, 248, 247, 0.6);
-  --portal-surface-hover: #E8F4F0;
-  --portal-muted: #5A7A8A;
-  --portal-card-hover: rgba(61, 170, 138, 0.06);
-  --portal-gradient-start: #3DAA8A;
-  --portal-gradient-end: #2D6A8F;
-  --portal-input-bg: #F4F8F7;
-  --portal-input-border: #D6ECE8;
-  --portal-overlay: rgba(0, 0, 0, 0.5);
-  --portal-divider: #D6ECE8;
-}
+  --portal-surface-dim: var(--kid-wash);
+  --portal-surface-hover: var(--kid-wash);
+  --portal-muted: var(--kid-muted);
+  --portal-card-hover: var(--kid-wash);
+  --portal-gradient-start: var(--kid-go);  /* legacy; gradients are not used */
+  --portal-gradient-end: var(--kid-go);
+  --portal-input-bg: var(--kid-card);
+  --portal-input-border: #E4CBA3;
+  --portal-overlay: rgba(30, 58, 74, 0.55);
+  --portal-divider: var(--kid-line);
 
-/* Child Portal - Dark Mode — CommonGround brand dark palette */
-.dark .child-portal {
-  --portal-primary: #5BC4A0; /* Soft Teal - brand light teal */
-  --portal-primary-hover: #3DAA8A;
-  --portal-primary-light: #5BC4A0;
-  --portal-secondary: #4BA8C8; /* Sky Blue - brand lighter blue */
-  --portal-secondary-light: #2D6A8F;
-  --portal-accent: #F5A623; /* Child Gold */
-  --portal-accent-hover: #F5A623;
-  --portal-background: #0D1B24; /* Brand dark bg */
-  --portal-surface: #1E3A4A; /* Brand dark navy */
-  --portal-surface-elevated: #2A4D5E; /* Elevated dark navy */
-  --portal-border: #2A4D5E; /* Dark border */
-  --portal-border-hover: #3A6070; /* Hover border */
-  --portal-text: #CBD8E0; /* Brand light text */
-  --portal-text-light: #8BA8B8; /* Muted light text */
-  --portal-text-heading: #F4F8F7; /* Brand soft white */
-
-  --portal-shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.3);
-  --portal-shadow-md: 0 4px 8px rgba(0, 0, 0, 0.4);
-  --portal-shadow-lg: 0 8px 16px rgba(0, 0, 0, 0.5);
-  --portal-shadow-xl: 0 16px 24px rgba(0, 0, 0, 0.6);
-
-  /* Extended — dark mode overrides */
-  --portal-surface-dim: rgba(30, 58, 74, 0.4);
-  --portal-surface-hover: #2A4D5E;
-  --portal-muted: #8BA8B8;
-  --portal-card-hover: rgba(61, 170, 138, 0.08);
-  --portal-gradient-start: #5BC4A0;
-  --portal-gradient-end: #4BA8C8;
-  --portal-input-bg: #1E3A4A;
-  --portal-input-border: #3A6070;
-  --portal-overlay: rgba(0, 0, 0, 0.7);
-  --portal-divider: #2A4D5E;
+  background-color: var(--kid-cream);
+  color: var(--kid-ink);
+  font-family: var(--font-kid-body);
+  color-scheme: light;
 }
 
 /* SuperAdmin Portal - "Dark Command Center" */
@@ -749,6 +783,8 @@
 
 /* ============================================================================
    CHILD PORTAL ANIMATIONS
+   Small and calm: a 4px hop, a 3deg wiggle, a 6px drift. Nothing pulses on
+   hover. Every animation switches off under prefers-reduced-motion.
    ============================================================================ */
 
 @keyframes child-bounce {
@@ -756,7 +792,7 @@
     transform: translateY(0);
   }
   50% {
-    transform: translateY(-10px);
+    transform: translateY(-4px);
   }
 }
 
@@ -764,23 +800,11 @@
   0%, 100% {
     transform: rotate(0deg);
   }
-  25% {
-    transform: rotate(-5deg);
+  33% {
+    transform: rotate(-3deg);
   }
-  50% {
-    transform: rotate(5deg);
-  }
-  75% {
-    transform: rotate(-5deg);
-  }
-}
-
-@keyframes child-scale-pulse {
-  0%, 100% {
-    transform: scale(1);
-  }
-  50% {
-    transform: scale(1.05);
+  66% {
+    transform: rotate(3deg);
   }
 }
 
@@ -789,76 +813,88 @@
     transform: translateY(0px);
   }
   50% {
-    transform: translateY(-20px);
-  }
-}
-
-@keyframes child-rainbow-glow {
-  0% {
-    box-shadow: 0 0 20px rgba(147, 51, 234, 0.3);
-  }
-  33% {
-    box-shadow: 0 0 20px rgba(56, 189, 248, 0.3);
-  }
-  66% {
-    box-shadow: 0 0 20px rgba(192, 132, 252, 0.3);
-  }
-  100% {
-    box-shadow: 0 0 20px rgba(147, 51, 234, 0.3);
+    transform: translateY(-6px);
   }
 }
 
 /* Apply animations only in child portal */
 .child-portal .animate-bounce-fun {
-  animation: child-bounce 1s ease-in-out infinite;
+  animation: child-bounce 1.6s ease-in-out 2;
 }
 
 .child-portal .animate-wiggle {
-  animation: child-wiggle 0.5s ease-in-out;
+  animation: child-wiggle 0.4s ease-in-out;
 }
 
 .child-portal .hover-wiggle:hover {
-  animation: child-wiggle 0.5s ease-in-out;
+  animation: child-wiggle 0.4s ease-in-out;
 }
 
 .child-portal .animate-float {
-  animation: child-float 3s ease-in-out infinite;
+  animation: child-float 4s ease-in-out infinite;
 }
 
+/* Legacy class: was a cycling purple/blue glow. Now a still, warm ring. */
 .child-portal .animate-rainbow-glow {
-  animation: child-rainbow-glow 3s ease-in-out infinite;
+  box-shadow: 0 0 0 3px var(--kid-wash);
 }
 
-.child-portal button:hover,
-.child-portal .interactive-element:hover {
-  animation: child-scale-pulse 0.3s ease-in-out;
+/* Pressing a button gives a small, quick "squish" instead of a hover pulse */
+.child-portal button:active:not(:disabled),
+.child-portal a[role="button"]:active,
+.child-portal .interactive-element:active {
+  transform: scale(0.97);
 }
 
-/* Larger touch targets for child portal (WCAG AAA) */
-.child-portal button,
-.child-portal a[role="button"],
-.child-portal .interactive-element {
+.child-portal :focus-visible {
+  outline: 3px solid var(--kid-focus);
+  outline-offset: 2px;
+}
+
+/* Touch targets: 48px minimum everywhere, 64px for main kid actions.
+   Third-party widgets (Excalidraw in the whiteboard) keep their own sizing. */
+.child-portal button:not(.excalidraw *),
+.child-portal a[role="button"]:not(.excalidraw *),
+.child-portal .interactive-element:not(.excalidraw *) {
   min-height: 48px;
   min-width: 48px;
   padding: 1rem 1.5rem;
 }
 
+.child-portal .kid-target {
+  min-height: 64px;
+  min-width: 64px;
+}
+
 /* Enhanced typography for child portal */
 .child-portal {
   font-size: var(--portal-font-size-base, 1.125rem);
-  line-height: var(--portal-line-height, 1.8);
+  line-height: var(--portal-line-height, 1.5);
+}
+
+/* 16px floor: nothing a child reads is smaller than 1rem */
+.child-portal .text-xs,
+.child-portal .text-sm,
+.child-portal .text-\[10px\],
+.child-portal .text-\[11px\],
+.child-portal .text-\[12px\],
+.child-portal .text-\[13px\],
+.child-portal .text-\[14px\],
+.child-portal .text-\[15px\] {
+  font-size: 1rem;
+  line-height: 1.5rem;
 }
 
 .child-portal h1 {
-  font-size: 2.5rem;
+  font-size: 2.25rem;
 }
 
 .child-portal h2 {
-  font-size: 2rem;
+  font-size: 1.75rem;
 }
 
 .child-portal h3 {
-  font-size: 1.75rem;
+  font-size: 1.375rem;
 }
 
 /* ============================================================================
@@ -889,10 +925,31 @@ body.child-portal.portal-transition * {
   body.portal-transition *,
   .child-portal .animate-bounce-fun,
   .child-portal .animate-wiggle,
-  .child-portal .animate-float,
-  .child-portal .animate-rainbow-glow {
+  .child-portal .hover-wiggle:hover,
+  .child-portal .animate-float {
     animation: none !important;
     transition: none !important;
+  }
+
+  /* KidSpace: also stop Tailwind's built-in motion and the press squish */
+  .child-portal .animate-bounce,
+  .child-portal .animate-pulse,
+  .child-portal .animate-ping,
+  .child-portal [class*="animate-"]:not(.animate-spin) {
+    animation: none !important;
+  }
+
+  .child-portal *,
+  .child-portal *::before,
+  .child-portal *::after {
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .child-portal button:active:not(:disabled),
+  .child-portal a[role="button"]:active,
+  .child-portal .interactive-element:active {
+    transform: none;
   }
 }
 
@@ -1187,6 +1244,17 @@ body.child-portal.portal-transition * {
   --cg-amber: var(--cg-amber-bright);
   --cg-amber-dark: #E09520;
   --muted-foreground: #A9BFCB;
+}
+
+/* A light card (white / wash fill) nested inside a .surface-dark section:
+   restore the dark AA shades so its text and buttons don't inherit the
+   bright hues meant for the dark background. */
+.surface-light {
+  --cg-sage: #1C735B;
+  --cg-sage-light: #1F7A61;
+  --cg-amber: #A04A0A;
+  --cg-amber-dark: #7F3A0C;
+  --muted-foreground: #4E6775;
 }
 
 .cg-input:focus {

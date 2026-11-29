@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import { adminAPI } from '@/lib/admin-api';
 import { PageHeader, ErrorState, SkeletonCards } from '@/components/superadmin';
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 
 interface RunbookStep {
   title: string;
@@ -72,8 +73,6 @@ export default function RunbookPage() {
 
   const fetchData = useCallback(async () => {
     try {
-      setLoading(true);
-      setError(null);
       const result = await adminAPI.listRunbooks(categoryFilter || undefined);
       setRunbooks(result);
       // Keep deep-link selection if the id is in the returned list
@@ -83,13 +82,14 @@ export default function RunbookPage() {
         setSelectedId(result[0].id);
       }
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Failed to load runbooks');
+      setError(e instanceof Error ? e.message : 'We couldn’t load runbooks. Try again.');
     } finally {
       setLoading(false);
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [categoryFilter, deepLinkId]);
 
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- fetch-on-mount/refetch; the loader only sets state after its first await
   useEffect(() => { fetchData(); }, [fetchData]);
 
   const selected = useMemo(
@@ -108,7 +108,7 @@ export default function RunbookPage() {
     try {
       await adminAPI.deleteRunbook(rb.id);
       if (selectedId === rb.id) setSelectedId(null);
-      await fetchData();
+      await (() => { setLoading(true); setError(null); return fetchData(); })();
     } catch (e) {
       alert(e instanceof Error ? e.message : 'Delete failed');
     }
@@ -126,7 +126,7 @@ export default function RunbookPage() {
             onClick={() => { setCreating(true); setEditing(null); }}
             className="inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-cg-sage hover:bg-cg-sage-light text-white text-sm font-medium transition-colors"
           >
-            <Plus className="w-4 h-4" />
+            <Plus className="w-4 h-4" aria-hidden="true" />
             New Runbook
           </button>
         }
@@ -139,8 +139,8 @@ export default function RunbookPage() {
           {/* Sidebar */}
           <div className="bg-cg-slate-deep/60 border border-cg-slate/20 rounded-xl p-3 space-y-2 lg:max-h-[calc(100vh-12rem)] lg:overflow-y-auto">
             <div className="flex items-center gap-2">
-              <Filter className="w-3.5 h-3.5 text-muted-foreground" />
-              <select
+              <Filter className="w-3.5 h-3.5 text-muted-foreground" aria-hidden="true" />
+              <select aria-label="Filter by category"
                 value={categoryFilter}
                 onChange={(e) => setCategoryFilter(e.target.value)}
                 className="flex-1 bg-cg-ink/60 border border-cg-slate/30 rounded px-2 py-1.5 text-xs text-cg-slate-tint focus:outline-none focus:border-cg-sage"
@@ -174,14 +174,14 @@ export default function RunbookPage() {
                     }`}
                   >
                     <div className="flex items-center gap-1.5 mb-1">
-                      <span className={`inline-flex px-1.5 py-0.5 rounded text-[10px] font-medium border ${CATEGORY_COLORS[r.category] || CATEGORY_COLORS.other}`}>
+                      <span className={`inline-flex px-1.5 py-0.5 rounded text-xs font-medium border ${CATEGORY_COLORS[r.category] || CATEGORY_COLORS.other}`}>
                         {r.category}
                       </span>
-                      {!r.enabled && <span className="text-[10px] text-muted-foreground">disabled</span>}
+                      {!r.enabled && <span className="text-xs text-muted-foreground">disabled</span>}
                     </div>
                     <div className="text-sm font-medium text-white">{r.title}</div>
                     {r.summary && (
-                      <div className="text-[11px] text-muted-foreground mt-0.5 line-clamp-2">
+                      <div className="text-xs text-muted-foreground mt-0.5 line-clamp-2">
                         {r.summary}
                       </div>
                     )}
@@ -195,7 +195,7 @@ export default function RunbookPage() {
           <div className="bg-cg-slate-deep/60 border border-cg-slate/20 rounded-xl p-6">
             {!selected ? (
               <div className="flex flex-col items-center justify-center py-20 text-muted-foreground">
-                <BookOpen className="w-10 h-10 mb-3 opacity-40" />
+                <BookOpen className="w-10 h-10 mb-3 opacity-40" aria-hidden="true" />
                 <p className="text-sm">Select a runbook to view its steps</p>
               </div>
             ) : (
@@ -203,11 +203,11 @@ export default function RunbookPage() {
                 <div className="flex items-start justify-between gap-4 mb-4">
                   <div>
                     <div className="flex items-center gap-2 mb-1">
-                      <span className={`inline-flex px-2 py-0.5 rounded text-[11px] font-medium border ${CATEGORY_COLORS[selected.category] || CATEGORY_COLORS.other}`}>
+                      <span className={`inline-flex px-2 py-0.5 rounded text-xs font-medium border ${CATEGORY_COLORS[selected.category] || CATEGORY_COLORS.other}`}>
                         {selected.category}
                       </span>
                       {selected.tags.map((t) => (
-                        <span key={t} className="inline-flex px-1.5 py-0.5 rounded text-[10px] font-medium bg-cg-slate/20 text-cg-slate-muted">
+                        <span key={t} className="inline-flex px-1.5 py-0.5 rounded text-xs font-medium bg-cg-slate/20 text-cg-slate-muted">
                           {t}
                         </span>
                       ))}
@@ -223,14 +223,14 @@ export default function RunbookPage() {
                       title="Edit"
                       className="p-2 rounded text-cg-slate-muted hover:bg-cg-slate/30 hover:text-white transition-colors"
                     >
-                      <Edit3 className="w-4 h-4" />
+                      <Edit3 className="w-4 h-4" aria-hidden="true" />
                     </button>
                     <button aria-label="Delete"
                       onClick={() => handleDelete(selected)}
                       title="Delete"
                       className="p-2 rounded text-red-300 hover:bg-red-500/20 transition-colors"
                     >
-                      <Trash2 className="w-4 h-4" />
+                      <Trash2 className="w-4 h-4" aria-hidden="true" />
                     </button>
                   </div>
                 </div>
@@ -259,7 +259,7 @@ export default function RunbookPage() {
                             )}
                             {step.expected_outcome && (
                               <div className="mt-2 pt-2 border-t border-cg-slate/15">
-                                <span className="text-[11px] text-muted-foreground uppercase tracking-wider">Expected: </span>
+                                <span className="text-xs text-muted-foreground uppercase tracking-wider">Expected: </span>
                                 <span className="text-xs text-emerald-300">{step.expected_outcome}</span>
                               </div>
                             )}
@@ -291,6 +291,7 @@ export default function RunbookPage() {
             setCreating(false);
             setEditing(null);
             setSelectedId(saved.id);
+            setLoading(true); setError(null);
             fetchData();
           }}
         />
@@ -369,18 +370,14 @@ function RunbookModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4" onClick={onClose}>
-      <div
-        className="bg-cg-ink border border-cg-slate/30 rounded-xl p-6 w-full max-w-2xl shadow-2xl max-h-[90vh] overflow-y-auto surface-dark"
-        onClick={(e) => e.stopPropagation()}
-      >
+    <Dialog open onOpenChange={(open) => { if (!open) onClose(); }}>
+<DialogContent className="bg-cg-ink border border-cg-slate/30 rounded-xl p-6 w-full max-w-2xl shadow-sm max-h-[90vh] overflow-y-auto surface-dark">
         <div className="flex items-start justify-between mb-4">
-          <h3 className="text-base font-semibold text-white">
+          <DialogTitle className="text-base font-semibold text-white">
             {runbook ? 'Edit Runbook' : 'New Runbook'}
-          </h3>
-          <button aria-label="Close" onClick={onClose} className="p-1 text-cg-slate-muted hover:text-white transition-colors">
-            <X className="w-4 h-4" />
-          </button>
+          </DialogTitle>
+<DialogDescription className="sr-only">Set the runbook title, category and steps.</DialogDescription>
+          
         </div>
 
         <div className="space-y-4">
@@ -437,7 +434,7 @@ function RunbookModal({
                 onClick={addStep}
                 className="text-xs text-cg-sage hover:text-cg-sage-light inline-flex items-center gap-1"
               >
-                <Plus className="w-3 h-3" />
+                <Plus className="w-3 h-3" aria-hidden="true" />
                 Add step
               </button>
             </div>
@@ -448,43 +445,43 @@ function RunbookModal({
                   className="bg-cg-slate-deep/40 border border-cg-slate/20 rounded p-3 space-y-2"
                 >
                   <div className="flex items-center gap-2">
-                    <span className="text-[11px] text-muted-foreground font-medium">Step {i + 1}</span>
+                    <span className="text-xs text-muted-foreground font-medium">Step {i + 1}</span>
                     <div className="flex-1" />
                     <button
                       onClick={() => moveStep(i, -1)}
                       disabled={i === 0}
-                      className="text-[11px] text-cg-slate-muted hover:text-white disabled:opacity-30 transition-colors"
+                      className="text-xs text-cg-slate-muted hover:text-white disabled:opacity-30 transition-colors"
                     >
                       ↑
                     </button>
                     <button
                       onClick={() => moveStep(i, 1)}
                       disabled={i === steps.length - 1}
-                      className="text-[11px] text-cg-slate-muted hover:text-white disabled:opacity-30 transition-colors"
+                      className="text-xs text-cg-slate-muted hover:text-white disabled:opacity-30 transition-colors"
                     >
                       ↓
                     </button>
                     <button aria-label="Delete"
                       onClick={() => removeStep(i)}
-                      className="text-[11px] text-red-400 hover:text-red-300 transition-colors"
+                      className="text-xs text-red-400 hover:text-red-300 transition-colors"
                     >
-                      <Trash2 className="w-3 h-3" />
+                      <Trash2 className="w-3 h-3" aria-hidden="true" />
                     </button>
                   </div>
-                  <input
+                  <input aria-label="Step title"
                     value={step.title}
                     onChange={(e) => updateStep(i, { title: e.target.value })}
                     placeholder="Step title"
                     className="w-full bg-cg-ink/60 border border-cg-slate/20 rounded px-2 py-1.5 text-sm text-white placeholder:text-cg-slate-strong focus:outline-none focus:border-cg-sage"
                   />
-                  <textarea
+                  <textarea aria-label="What to do (markdown supported). Use SQL snippets / CLI commands as needed."
                     value={step.body}
                     onChange={(e) => updateStep(i, { body: e.target.value })}
                     rows={3}
                     placeholder="What to do (markdown supported). Use SQL snippets / CLI commands as needed."
                     className="w-full bg-cg-ink/60 border border-cg-slate/20 rounded px-2 py-1.5 text-sm text-white placeholder:text-cg-slate-strong focus:outline-none focus:border-cg-sage resize-none font-mono"
                   />
-                  <input
+                  <input aria-label="Expected outcome (optional)"
                     value={step.expected_outcome || ''}
                     onChange={(e) => updateStep(i, { expected_outcome: e.target.value })}
                     placeholder="Expected outcome (optional)"
@@ -536,11 +533,11 @@ function RunbookModal({
             disabled={saving || !title.trim()}
             className="px-4 py-2 rounded bg-cg-sage hover:bg-cg-sage-light text-white text-sm font-medium transition-colors disabled:opacity-50 inline-flex items-center gap-2"
           >
-            {saving && <Loader2 className="w-4 h-4 animate-spin" />}
+            {saving && <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />}
             {runbook ? 'Save' : 'Create'}
           </button>
         </div>
-      </div>
-    </div>
+      </DialogContent>
+</Dialog>
   );
 }

@@ -204,7 +204,7 @@ export function HowItWorksContent() {
                     {/* Number & Icon */}
                     <div className="flex items-center gap-4">
                       <span
-                        className="text-6xl font-serif text-gray-100 group-hover:text-[var(--portal-primary)]/20 transition-colors"
+                        className="text-6xl font-serif text-[var(--portal-primary)]/75 group-hover:text-[var(--portal-primary)] transition-colors"
                         style={{ fontFamily: 'var(--font-serif)' }}
                         aria-hidden="true"
                       >

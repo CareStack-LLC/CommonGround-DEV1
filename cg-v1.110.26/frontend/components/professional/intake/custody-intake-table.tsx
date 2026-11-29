@@ -9,7 +9,6 @@ import {
     CheckCircle2,
     Clock,
     XCircle,
-    Send,
     Eye,
     ExternalLink,
     Trash2,
@@ -32,7 +31,7 @@ import {
     DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 
@@ -65,7 +64,7 @@ const STATUS_CONFIG: Record<string, { label: string; color: string; icon: React.
         icon: <Clock className="h-3.5 w-3.5" />,
     },
     active: {
-        label: "In Progress",
+        label: "In progress",
         color: "bg-cg-slate-subtle text-cg-slate-dark border-cg-slate-subtle",
         icon: <Eye className="h-3.5 w-3.5" />,
     },
@@ -81,7 +80,7 @@ const STATUS_CONFIG: Record<string, { label: string; color: string; icon: React.
     },
     cancelled: {
         label: "Cancelled",
-        color: "bg-slate-50 text-slate-600 border-slate-200",
+        color: "bg-muted text-muted-foreground border-border",
         icon: <XCircle className="h-3.5 w-3.5" />,
     },
     expired: {
@@ -103,8 +102,8 @@ export function CustodyIntakeTable({ data, isLoading, onRefresh }: CustodyIntake
 
     const formatDate = (dateString: string) => {
         try {
-            return format(new Date(dateString), "MMM d, yyyy");
-        } catch (e) {
+            return format(new Date(dateString), "MMMM d, yyyy");
+        } catch {
             return dateString;
         }
     };
@@ -147,15 +146,28 @@ export function CustodyIntakeTable({ data, isLoading, onRefresh }: CustodyIntake
 
     if (data.length === 0) {
         return (
-            <div className="flex flex-col items-center justify-center p-8 border rounded-md bg-slate-50 text-center">
-                <p className="text-muted-foreground mb-2">No intake sessions found.</p>
-                <Button variant="outline" onClick={onRefresh}>Refresh</Button>
+            <div className="flex flex-col items-center justify-center p-8 border rounded-md bg-muted text-center">
+                <p className="font-semibold text-foreground mb-1">No intake sessions to show</p>
+                <p className="text-sm text-muted-foreground mb-4 max-w-md">
+                    When you send a client an ARIA intake, it appears here with its status.
+                </p>
+                <div className="flex flex-wrap items-center justify-center gap-2">
+                    <Link href="/professional/intake/new" className={buttonVariants({ variant: "default" })}>
+                        Create ARIA intake
+                    </Link>
+                    {onRefresh && (
+                        <Button variant="outline" onClick={onRefresh}>Refresh list</Button>
+                    )}
+                </div>
             </div>
         );
     }
 
     return (
         <div className="rounded-md border">
+            <p className="sr-only" aria-live="polite">
+                {copiedId ? "Intake link copied." : ""}
+            </p>
             <Table>
                 <TableHeader>
                     <TableRow>
@@ -200,12 +212,12 @@ export function CustodyIntakeTable({ data, isLoading, onRefresh }: CustodyIntake
                                 </TableCell>
                                 <TableCell className="text-right">
                                     <div className="flex items-center justify-end gap-2">
-                                        <Button aria-label="Copy"
+                                        <Button
+                                            aria-label={`Copy intake link for ${row.client_name}`}
                                             variant="ghost"
                                             size="icon"
-                                            className="h-8 w-8"
                                             onClick={() => copyLink(row.access_token, row.id)}
-                                            title="Copy Link"
+                                            title="Copy intake link"
                                         >
                                             {copiedId === row.id ? (
                                                 <CheckCircle2 className="h-4 w-4 text-cg-sage-dark" />
@@ -216,22 +228,22 @@ export function CustodyIntakeTable({ data, isLoading, onRefresh }: CustodyIntake
 
                                         <DropdownMenu>
                                             <DropdownMenuTrigger asChild>
-                                                <Button variant="ghost" className="h-8 w-8 p-0">
-                                                    <span className="sr-only">Open menu</span>
+                                                <Button variant="ghost" size="icon">
+                                                    <span className="sr-only">Open actions for {row.client_name}</span>
                                                     <MoreHorizontal className="h-4 w-4" />
                                                 </Button>
                                             </DropdownMenuTrigger>
                                             <DropdownMenuContent align="end">
                                                 <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                                                <Link href={`/professional/intake/${row.id}`}>
-                                                    <DropdownMenuItem>
+                                                <DropdownMenuItem asChild>
+                                                    <Link href={`/professional/intake/${row.id}`}>
                                                         <Eye className="mr-2 h-4 w-4" />
-                                                        View Details
-                                                    </DropdownMenuItem>
-                                                </Link>
+                                                        View session details
+                                                    </Link>
+                                                </DropdownMenuItem>
                                                 <DropdownMenuItem onClick={() => window.open(`/intake/${row.access_token}`, '_blank')}>
                                                     <ExternalLink className="mr-2 h-4 w-4" />
-                                                    Preview Form
+                                                    Preview intake form
                                                 </DropdownMenuItem>
                                                 <DropdownMenuSeparator />
                                                 <DropdownMenuItem
@@ -239,7 +251,7 @@ export function CustodyIntakeTable({ data, isLoading, onRefresh }: CustodyIntake
                                                     disabled={row.status === 'completed' || row.status === 'cancelled'}
                                                 >
                                                     <Trash2 className="mr-2 h-4 w-4" />
-                                                    Cancel Session
+                                                    Cancel session
                                                 </DropdownMenuItem>
                                             </DropdownMenuContent>
                                         </DropdownMenu>

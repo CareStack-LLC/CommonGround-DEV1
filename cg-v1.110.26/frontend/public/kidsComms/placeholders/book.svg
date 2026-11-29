@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 600" role="img" aria-label="Book cover coming soon">
+  <!-- Neutral placeholder. Colours: amber-subtle #FEF7ED, amber #A04A0A (frontend/DESIGN.md tokens). -->
+  <rect width="400" height="600" rx="24" fill="#FEF7ED"/>
+  <g fill="none" stroke="#A04A0A" stroke-width="12" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M200 250c-30-22-70-30-110-30v170c40 0 80 8 110 30 30-22 70-30 110-30V220c-40 0-80 8-110 30z"/>
+    <path d="M200 250v170"/>
+  </g>
+</svg>

@@ -1,14 +1,21 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useAuth } from '@/lib/auth-context';
 import { casesAPI, Case } from '@/lib/api';
-import { Button } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Alert, AlertDescription } from '@/components/ui/alert';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import { ProtectedRoute } from '@/components/protected-route';
 import { Navigation } from '@/components/navigation';
 import { PageContainer, EmptyState } from '@/components/layout';
@@ -26,27 +33,43 @@ function CasesListContent() {
   const [isAccepting, setIsAccepting] = useState(false);
   const [acceptError, setAcceptError] = useState<string | null>(null);
 
-  useEffect(() => {
-    loadCases();
-  }, []);
-
-  const loadCases = async () => {
+  // Fetches without touching loading state synchronously, so it can run from an effect.
+  const fetchCases = useCallback(async () => {
     try {
-      setIsLoading(true);
-      setError(null);
       const data = await casesAPI.list();
       setCases(data);
-    } catch (err: any) {
+      setError(null);
+    } catch (err: unknown) {
       console.error('Failed to load cases:', err);
-      setError(err.message || 'Failed to load cases');
+      setError("We couldn't load your cases. Check your connection and try again.");
     } finally {
       setIsLoading(false);
     }
+  }, []);
+
+  const loadCases = async () => {
+    setIsLoading(true);
+    setError(null);
+    await fetchCases();
+  };
+
+  useEffect(() => {
+    const run = async () => {
+      await fetchCases();
+    };
+    void run();
+  }, [fetchCases]);
+
+  const closeInvitationDialog = () => {
+    setShowInvitationModal(false);
+    setSelectedCaseForInvitation(null);
+    setInvitationCode('');
+    setAcceptError(null);
   };
 
   const handleAcceptInvitation = async () => {
     if (!selectedCaseForInvitation || !invitationCode.trim()) {
-      setAcceptError('Please enter the invitation code');
+      setAcceptError('Enter the invitation code the other parent sent you.');
       return;
     }
 
@@ -66,9 +89,13 @@ function CasesListContent() {
 
       // Show success message or navigate to case
       router.push(`/cases/${selectedCaseForInvitation.id}`);
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Failed to accept invitation:', err);
-      setAcceptError(err.message || 'Failed to accept invitation. Please check the code and try again.');
+      setAcceptError(
+        err instanceof Error && err.message
+          ? err.message
+          : "We couldn't accept this invitation. Check the code and try again."
+      );
     } finally {
       setIsAccepting(false);
     }
@@ -124,18 +151,16 @@ function CasesListContent() {
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div>
               <h1 className="text-2xl sm:text-3xl font-bold text-foreground flex items-center gap-2">
-                <Briefcase className="h-8 w-8 text-cg-primary" />
-                My Cases
+                <Briefcase className="h-8 w-8 text-cg-sage" aria-hidden="true" />
+                My cases
               </h1>
               <p className="text-muted-foreground mt-1">
-                Manage your co-parenting cases and invitations
+                Your cases and invitations from the other parent
               </p>
             </div>
-            <Link href="/cases/new">
-              <Button className="flex items-center gap-2">
-                <Plus className="h-5 w-5" />
-                Create New Case
-              </Button>
+            <Link href="/cases/new" className={buttonVariants({ className: 'flex items-center gap-2' })}>
+              <Plus className="h-5 w-5" aria-hidden="true" />
+              Create case
             </Link>
           </div>
         </PageContainer>
@@ -144,21 +169,21 @@ function CasesListContent() {
       <PageContainer className="py-8">
         {/* Loading State */}
         {isLoading && (
-          <div className="text-center py-12">
+          <div className="text-center py-12" role="status">
             <div className="animate-spin rounded-full h-10 w-10 border-2 border-primary border-t-transparent mx-auto" />
-            <p className="mt-4 text-muted-foreground">Loading cases...</p>
+            <p className="mt-4 text-muted-foreground">Loading your cases…</p>
           </div>
         )}
 
         {/* Error State */}
         {error && (
           <Alert variant="destructive" className="mb-6">
-            <AlertCircle className="h-4 w-4" />
+            <AlertCircle className="h-4 w-4" aria-hidden="true" />
             <AlertDescription>
               <div className="flex items-center justify-between">
                 <span>{error}</span>
                 <Button variant="outline" size="sm" onClick={loadCases}>
-                  Try Again
+                  Try again
                 </Button>
               </div>
             </AlertDescription>
@@ -168,30 +193,30 @@ function CasesListContent() {
         {/* Invitations Section - Side by Side */}
         {!isLoading && !error && (sentInvitations.length > 0 || receivedInvitations.length > 0) && (
           <div className="mb-8">
-            <h2 className="text-xl font-semibold text-foreground mb-6">Pending Invitations</h2>
+            <h2 className="text-xl font-semibold text-foreground mb-6">Pending invitations</h2>
             <div className="grid gap-6 md:grid-cols-2">
               {/* Left: Sent Invitations */}
               <div>
                 <div className="flex items-center gap-2 mb-3">
-                  <Send className="h-5 w-5 text-cg-primary" />
-                  <h3 className="text-lg font-semibold text-foreground">Invitations Sent</h3>
+                  <Send className="h-5 w-5 text-cg-sage" aria-hidden="true" />
+                  <h3 className="text-lg font-semibold text-foreground">Invitations sent</h3>
                 </div>
                 <p className="text-sm text-muted-foreground mb-4">Cases you created</p>
                 {sentInvitations.length > 0 ? (
                   <div className="space-y-3">
                     {sentInvitations.map((caseItem) => (
-                      <Card key={caseItem.id} className="border-cg-primary/20 bg-cg-primary-subtle">
+                      <Card key={caseItem.id} className="border-cg-sage/20 bg-cg-sage-subtle">
                         <CardContent className="py-4">
                           <div className="flex items-start justify-between">
                             <div className="flex-1">
                               <h4 className="font-semibold text-foreground mb-1">{caseItem.case_name}</h4>
-                              <p className="text-xs text-muted-foreground flex items-center gap-1">
-                                <MapPin className="h-3 w-3" />
+                              <p className="text-sm text-muted-foreground flex items-center gap-1">
+                                <MapPin className="h-4 w-4" aria-hidden="true" />
                                 {caseItem.state}
                               </p>
-                              <p className="text-xs text-cg-primary mt-1 flex items-center gap-1">
-                                <Clock className="h-3 w-3" />
-                                Waiting for other parent
+                              <p className="text-sm text-cg-sage mt-1 flex items-center gap-1">
+                                <Clock className="h-4 w-4" aria-hidden="true" />
+                                Waiting for the other parent to join
                               </p>
                             </div>
                             <Button
@@ -199,7 +224,7 @@ function CasesListContent() {
                               size="sm"
                               onClick={() => router.push(`/cases/${caseItem.id}`)}
                             >
-                              View
+                              View case
                             </Button>
                           </div>
                         </CardContent>
@@ -209,7 +234,7 @@ function CasesListContent() {
                 ) : (
                   <Card>
                     <CardContent className="py-8 text-center">
-                      <p className="text-sm text-muted-foreground">No sent invitations</p>
+                      <p className="text-sm text-muted-foreground">No invitations sent. Cases you create show up here until the other parent joins.</p>
                     </CardContent>
                   </Card>
                 )}
@@ -218,10 +243,10 @@ function CasesListContent() {
               {/* Right: Received Invitations */}
               <div>
                 <div className="flex items-center gap-2 mb-3">
-                  <Mail className="h-5 w-5 text-cg-warning" />
-                  <h3 className="text-lg font-semibold text-foreground">Invitations Received</h3>
+                  <Mail className="h-5 w-5 text-cg-amber" aria-hidden="true" />
+                  <h3 className="text-lg font-semibold text-foreground">Invitations received</h3>
                 </div>
-                <p className="text-sm text-muted-foreground mb-4">Enter code to join</p>
+                <p className="text-sm text-muted-foreground mb-4">Enter the code to join</p>
                 {receivedInvitations.length > 0 ? (
                   <div className="space-y-3">
                     {receivedInvitations.map((caseItem) => (
@@ -230,11 +255,11 @@ function CasesListContent() {
                           <div className="flex items-start justify-between">
                             <div className="flex-1">
                               <h4 className="font-semibold text-foreground mb-1">{caseItem.case_name}</h4>
-                              <p className="text-xs text-muted-foreground flex items-center gap-1">
-                                <MapPin className="h-3 w-3" />
+                              <p className="text-sm text-muted-foreground flex items-center gap-1">
+                                <MapPin className="h-4 w-4" aria-hidden="true" />
                                 {caseItem.state}
                               </p>
-                              <p className="text-xs text-cg-warning mt-1">Need invitation code</p>
+                              <p className="text-sm text-cg-amber mt-1">Needs the invitation code</p>
                             </div>
                             <Button
                               size="sm"
@@ -244,7 +269,7 @@ function CasesListContent() {
                                 setAcceptError(null);
                               }}
                             >
-                              Accept
+                              Enter code
                             </Button>
                           </div>
                         </CardContent>
@@ -254,7 +279,7 @@ function CasesListContent() {
                 ) : (
                   <Card>
                     <CardContent className="py-8 text-center">
-                      <p className="text-sm text-muted-foreground">No received invitations</p>
+                      <p className="text-sm text-muted-foreground">No invitations received. When the other parent invites you, it shows up here.</p>
                     </CardContent>
                   </Card>
                 )}
@@ -270,9 +295,9 @@ function CasesListContent() {
               <EmptyState
                 icon={Briefcase}
                 title="No cases yet"
-                description="Create your first case to start managing your co-parenting arrangement"
+                description="Your cases will show up here. Create one to invite the other parent."
                 action={{
-                  label: "Create Your First Case",
+                  label: "Create case",
                   onClick: () => router.push('/cases/new')
                 }}
               />
@@ -284,13 +309,13 @@ function CasesListContent() {
         {!isLoading && !error && activeCases.length > 0 && (
           <div className="mb-8">
             <div className="flex items-center gap-2 mb-3">
-              <CheckCircle className="h-5 w-5 text-cg-success" />
-              <h2 className="text-xl font-semibold text-foreground">Active Cases</h2>
+              <CheckCircle className="h-5 w-5 text-cg-sage" aria-hidden="true" />
+              <h2 className="text-xl font-semibold text-foreground">Active cases</h2>
             </div>
             <p className="text-sm text-muted-foreground mb-4">Cases where both parents have joined</p>
             <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
               {activeCases.map((caseItem) => (
-                <Card key={caseItem.id} className="hover:shadow-lg transition-smooth cursor-pointer group" onClick={() => router.push(`/cases/${caseItem.id}`)}>
+                <Card key={caseItem.id}>
                   <CardHeader>
                     <div className="flex items-start justify-between">
                       <div className="flex-1">
@@ -307,7 +332,7 @@ function CasesListContent() {
                     </div>
                     <CardDescription className="mt-2">
                       <div className="flex items-center gap-2">
-                        <MapPin className="h-4 w-4 text-muted-foreground" />
+                        <MapPin className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
                         <span className="text-sm">{caseItem.state}</span>
                       </div>
                     </CardDescription>
@@ -320,12 +345,9 @@ function CasesListContent() {
                       )}
                     </div>
                     <div className="mt-4 pt-4 border-t border-border">
-                      <Button variant="outline" className="w-full" onClick={(e) => {
-                        e.stopPropagation();
-                        router.push(`/cases/${caseItem.id}`);
-                      }}>
-                        View Details
-                      </Button>
+                      <Link href={`/cases/${caseItem.id}`} className={buttonVariants({ variant: 'outline', className: 'w-full' })}>
+                      View case details
+                    </Link>
                     </div>
                   </CardContent>
                 </Card>
@@ -338,7 +360,7 @@ function CasesListContent() {
         {!isLoading && !error && cases.length > 0 && sentInvitations.length === 0 && receivedInvitations.length === 0 && activeCases.length === 0 && (
           <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
             {cases.map((caseItem) => (
-              <Card key={caseItem.id} className="hover:shadow-lg transition-smooth cursor-pointer group" onClick={() => router.push(`/cases/${caseItem.id}`)}>
+              <Card key={caseItem.id}>
                 <CardHeader>
                   <div className="flex items-start justify-between">
                     <div className="flex-1">
@@ -355,7 +377,7 @@ function CasesListContent() {
                   </div>
                   <CardDescription className="mt-2">
                     <div className="flex items-center gap-2">
-                      <MapPin className="h-4 w-4 text-muted-foreground" />
+                      <MapPin className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
                       <span className="text-sm">{caseItem.state}</span>
                     </div>
                   </CardDescription>
@@ -368,12 +390,9 @@ function CasesListContent() {
                     )}
                   </div>
                   <div className="mt-4 pt-4 border-t border-border">
-                    <Button variant="outline" className="w-full" onClick={(e) => {
-                      e.stopPropagation();
-                      router.push(`/cases/${caseItem.id}`);
-                    }}>
-                      View Details
-                    </Button>
+                    <Link href={`/cases/${caseItem.id}`} className={buttonVariants({ variant: 'outline', className: 'w-full' })}>
+                      View case details
+                    </Link>
                   </div>
                 </CardContent>
               </Card>
@@ -381,83 +400,81 @@ function CasesListContent() {
           </div>
         )}
 
-        {/* Invitation Modal */}
-        {showInvitationModal && selectedCaseForInvitation && (
-          <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-            <Card className="w-full max-w-md">
-              <CardHeader>
-                <CardTitle>Accept Case Invitation</CardTitle>
-                <CardDescription>
-                  Enter the invitation code to join: {selectedCaseForInvitation.case_name}
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-4">
-                  <div>
-                    <label htmlFor="invitation-code" className="block text-sm font-medium text-foreground mb-2">
-                      Invitation Code
-                    </label>
-                    <input
-                      id="invitation-code"
-                      type="text"
-                      value={invitationCode}
-                      onChange={(e) => setInvitationCode(e.target.value)}
-                      onKeyPress={(e) => {
-                        if (e.key === 'Enter') {
-                          handleAcceptInvitation();
-                        }
-                      }}
-                      placeholder="Paste your invitation code here"
-                      className="w-full px-3 py-2 border border-border rounded-xl bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-cg-primary"
-                      disabled={isAccepting}
-                      autoFocus
-                    />
-                    <p className="text-xs text-muted-foreground mt-1">
-                      The invitation code was sent to you by the other parent
-                    </p>
-                  </div>
+        {/* Invitation dialog */}
+        <Dialog
+          open={showInvitationModal && !!selectedCaseForInvitation}
+          onOpenChange={(open) => {
+            if (!open && !isAccepting) closeInvitationDialog();
+          }}
+        >
+          <DialogContent className="max-w-md">
+            <DialogHeader>
+              <DialogTitle>Accept case invitation</DialogTitle>
+              <DialogDescription>
+                Enter the invitation code to join {selectedCaseForInvitation?.case_name}.
+              </DialogDescription>
+            </DialogHeader>
+            <form
+              className="space-y-4"
+              onSubmit={(e) => {
+                e.preventDefault();
+                void handleAcceptInvitation();
+              }}
+            >
+              <div>
+                <label htmlFor="invitation-code" className="block text-sm font-medium text-foreground mb-2">
+                  Invitation code
+                </label>
+                <input
+                  id="invitation-code"
+                  type="text"
+                  value={invitationCode}
+                  onChange={(e) => setInvitationCode(e.target.value)}
+                  placeholder="Paste your invitation code here"
+                  aria-describedby="invitation-code-hint"
+                  className="w-full h-11 px-3 py-2 border border-border rounded-xl bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-cg-sage"
+                  disabled={isAccepting}
+                />
+                <p id="invitation-code-hint" className="text-sm text-muted-foreground mt-1">
+                  The other parent sent you this code.
+                </p>
+              </div>
 
-                  {acceptError && (
-                    <Alert variant="destructive">
-                      <AlertCircle className="h-4 w-4" />
-                      <AlertDescription>{acceptError}</AlertDescription>
-                    </Alert>
+              {acceptError && (
+                <Alert variant="destructive" role="alert">
+                  <AlertCircle className="h-4 w-4" aria-hidden="true" />
+                  <AlertDescription>{acceptError}</AlertDescription>
+                </Alert>
+              )}
+
+              <div className="flex gap-3">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={closeInvitationDialog}
+                  disabled={isAccepting}
+                  className="flex-1"
+                >
+                  Cancel
+                </Button>
+                <Button
+                  type="submit"
+                  disabled={isAccepting || !invitationCode.trim()}
+                  className="flex-1"
+                >
+                  {isAccepting ? (
+                    <>
+                      <div className="animate-spin rounded-full h-4 w-4 border-2 border-white border-t-transparent mr-2" aria-hidden="true"></div>
+                      Accepting…
+                    </>
+                  ) : (
+                    'Accept invitation'
                   )}
-
-                  <div className="flex gap-3">
-                    <Button
-                      variant="outline"
-                      onClick={() => {
-                        setShowInvitationModal(false);
-                        setSelectedCaseForInvitation(null);
-                        setInvitationCode('');
-                        setAcceptError(null);
-                      }}
-                      disabled={isAccepting}
-                      className="flex-1"
-                    >
-                      Cancel
-                    </Button>
-                    <Button
-                      onClick={handleAcceptInvitation}
-                      disabled={isAccepting || !invitationCode.trim()}
-                      className="flex-1"
-                    >
-                      {isAccepting ? (
-                        <>
-                          <div className="animate-spin rounded-full h-4 w-4 border-2 border-white border-t-transparent mr-2"></div>
-                          Accepting...
-                        </>
-                      ) : (
-                        'Accept Invitation'
-                      )}
-                    </Button>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-          </div>
-        )}
+                </Button>
+              </div>
+            </form>
+          </DialogContent>
+        </Dialog>
       </PageContainer>
     </div>
   );

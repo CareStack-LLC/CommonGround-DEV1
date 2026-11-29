@@ -1,13 +1,12 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import {
   ArrowLeft,
   Shield,
   RefreshCw,
-  Calendar,
   DollarSign,
   MessageSquare,
   CheckCircle2,
@@ -15,7 +14,6 @@ import {
   Clock,
   AlertTriangle,
   TrendingUp,
-  TrendingDown,
   MapPin,
   ArrowRightLeft,
   FileText,
@@ -26,7 +24,6 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { Card, CardHeader, CardTitle, CardContent, CardDescription } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -99,52 +96,87 @@ export default function CompliancePage() {
   const [dashboard, setDashboard] = useState<ComplianceDashboard | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [periodDays, setPeriodDays] = useState("30");
+  const [loadError, setLoadError] = useState(false);
+
+  // Pure request; state is applied in promise callbacks so the effect never
+  // sets state synchronously.
+  const requestCompliance = useCallback(async (): Promise<ComplianceDashboard> => {
+    const response = await fetch(
+      `${API_BASE}/api/v1/professional/cases/${familyFileId}/compliance?days=${periodDays}`,
+      {
+        headers: { Authorization: `Bearer ${token}` },
+      }
+    );
+    if (!response.ok) throw new Error(`Compliance request failed: ${response.status}`);
+    return response.json();
+  }, [token, familyFileId, periodDays]);
 
   useEffect(() => {
-    fetchCompliance();
-  }, [familyFileId, token, periodDays]);
-
-  const fetchCompliance = async () => {
     if (!token || !familyFileId) return;
-
-    setIsLoading(true);
-    try {
-      const response = await fetch(
-        `${API_BASE}/api/v1/professional/cases/${familyFileId}/compliance?days=${periodDays}`,
-        {
-          headers: { Authorization: `Bearer ${token}` },
-        }
-      );
-
-      if (response.ok) {
-        const data = await response.json();
+    let alive = true;
+    requestCompliance()
+      .then((data) => {
+        if (!alive) return;
         setDashboard(data);
-      }
-    } catch (error) {
-      console.error("Error fetching compliance:", error);
-    } finally {
-      setIsLoading(false);
-    }
+        setLoadError(false);
+      })
+      .catch((error) => {
+        console.error("Error fetching compliance:", error);
+        if (alive) setLoadError(true);
+      })
+      .finally(() => {
+        if (alive) setIsLoading(false);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [requestCompliance, token, familyFileId]);
+
+  const fetchCompliance = () => {
+    if (!token || !familyFileId) return;
+    setIsLoading(true);
+    setLoadError(false);
+    requestCompliance()
+      .then((data) => {
+        setDashboard(data);
+        setLoadError(false);
+      })
+      .catch((error) => {
+        console.error("Error fetching compliance:", error);
+        setLoadError(true);
+      })
+      .finally(() => setIsLoading(false));
+  };
+
+  const changePeriod = (value: string) => {
+    setIsLoading(true);
+    setLoadError(false);
+    setPeriodDays(value);
   };
 
   const getScoreColor = (score: number) => {
     if (score >= 80) return "text-cg-sage-dark";
     if (score >= 60) return "text-cg-amber-dark";
-    return "text-red-600";
+    return "text-cg-error";
   };
 
   const getScoreBgColor = (score: number) => {
     if (score >= 80) return "bg-cg-sage-subtle";
     if (score >= 60) return "bg-cg-amber-subtle";
-    return "bg-red-100";
+    return "bg-cg-error-subtle";
   };
 
   const formatCurrency = (amount: number) => {
+    // Clamp tiny negatives so the page never shows "-$0.00".
+    const safe = Math.abs(amount) < 0.005 ? 0 : amount;
     return new Intl.NumberFormat("en-US", {
       style: "currency",
       currency: "USD",
-    }).format(amount);
+    }).format(safe);
   };
+
+  // Share of a total as a percentage; 0 when the total is 0 (avoids NaN in progress bars).
+  const pct = (part: number, total: number) => (total > 0 ? (part / total) * 100 : 0);
 
   return (
     <div className="space-y-6">
@@ -153,46 +185,62 @@ export default function CompliancePage() {
         href={`/professional/cases/${familyFileId}`}
         className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
       >
-        <ArrowLeft className="h-4 w-4" />
-        Back to Case
+        <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+        Back to case
       </Link>
 
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-foreground flex items-center gap-3">
-            <div className="p-2 bg-cg-sage-subtle text-cg-sage-dark rounded-lg">
-              <Shield className="h-6 w-6" />
-            </div>
-            Compliance Dashboard
+            <Shield className="h-6 w-6 text-cg-sage" aria-hidden="true" />
+            Compliance dashboard
           </h1>
           <p className="text-muted-foreground mt-1">
-            Track agreement adherence and parenting plan compliance
+            Handoff, expense and message records measured against the parenting plan
           </p>
         </div>
-        <div className="flex items-center gap-2">
-          <Select value={periodDays} onValueChange={setPeriodDays}>
-            <SelectTrigger className="w-[140px]">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="7">Last 7 days</SelectItem>
-              <SelectItem value="30">Last 30 days</SelectItem>
-              <SelectItem value="90">Last 90 days</SelectItem>
-              <SelectItem value="365">Last year</SelectItem>
-            </SelectContent>
-          </Select>
-          <Button variant="outline" size="sm" onClick={fetchCompliance}>
-            <RefreshCw className="h-4 w-4 mr-2" />
-            Refresh
+        <div className="flex items-end gap-2">
+          <div>
+            <label htmlFor="compliance-period" className="block text-sm font-medium text-foreground mb-1.5">
+              Period
+            </label>
+            <Select value={periodDays} onValueChange={changePeriod}>
+              <SelectTrigger id="compliance-period" className="w-[160px]">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="7">Last 7 days</SelectItem>
+                <SelectItem value="30">Last 30 days</SelectItem>
+                <SelectItem value="90">Last 90 days</SelectItem>
+                <SelectItem value="365">Last 365 days</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          <Button variant="outline" onClick={fetchCompliance}>
+            <RefreshCw className="h-4 w-4" aria-hidden="true" />
+            Refresh data
           </Button>
         </div>
       </div>
 
       {isLoading ? (
-        <div className="flex items-center justify-center py-12">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-cg-sage-dark" />
+        <div className="flex items-center justify-center gap-3 py-12 text-muted-foreground" role="status">
+          <Loader2 className="h-6 w-6 animate-spin text-cg-sage" aria-hidden="true" />
+          Loading compliance data…
         </div>
+      ) : loadError ? (
+        <Card>
+          <CardContent className="py-12 text-center" role="alert">
+            <AlertTriangle className="h-10 w-10 mx-auto text-cg-error mb-4" aria-hidden="true" />
+            <h3 className="text-lg font-medium text-foreground mb-2">We couldn&apos;t load compliance data</h3>
+            <p className="text-muted-foreground mb-4">Check your connection, then try again.</p>
+            <Button variant="outline" onClick={fetchCompliance}>
+              <RefreshCw className="h-4 w-4" aria-hidden="true" />
+              Try again
+            </Button>
+          </CardContent>
+        </Card>
       ) : dashboard ? (
         <>
           {/* Health Gauge */}
@@ -202,11 +250,11 @@ export default function CompliancePage() {
           />
 
           {/* Overall Score Card (keep for additional details) */}
-          <Card className="bg-gradient-to-br from-cg-sage-subtle to-teal-50 border-cg-sage-tint">
+          <Card className="bg-cg-sage-subtle border-cg-sage-tint">
             <CardContent className="pt-6">
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-sm text-muted-foreground">Overall Compliance Score</p>
+                  <p className="text-sm text-muted-foreground">Overall compliance score</p>
                   <div className="flex items-baseline gap-2 mt-1">
                     <span className={`text-5xl font-bold ${getScoreColor(dashboard.overall_score)}`}>
                       {dashboard.overall_score}
@@ -214,16 +262,16 @@ export default function CompliancePage() {
                     <span className="text-2xl text-muted-foreground">/ 100</span>
                   </div>
                   <p className="text-sm text-muted-foreground mt-2">
-                    Based on last {dashboard.period_days} days of activity
+                    Based on the last {dashboard.period_days} days of activity
                   </p>
                 </div>
                 <div className={`p-6 rounded-full ${getScoreBgColor(dashboard.overall_score)}`}>
                   {dashboard.overall_score >= 80 ? (
-                    <CheckCircle2 className={`h-12 w-12 ${getScoreColor(dashboard.overall_score)}`} />
+                    <CheckCircle2 className={`h-12 w-12 ${getScoreColor(dashboard.overall_score)}`} aria-hidden="true" />
                   ) : dashboard.overall_score >= 60 ? (
-                    <AlertTriangle className={`h-12 w-12 ${getScoreColor(dashboard.overall_score)}`} />
+                    <AlertTriangle className={`h-12 w-12 ${getScoreColor(dashboard.overall_score)}`} aria-hidden="true" />
                   ) : (
-                    <XCircle className={`h-12 w-12 ${getScoreColor(dashboard.overall_score)}`} />
+                    <XCircle className={`h-12 w-12 ${getScoreColor(dashboard.overall_score)}`} aria-hidden="true" />
                   )}
                 </div>
               </div>
@@ -234,15 +282,15 @@ export default function CompliancePage() {
           <Tabs defaultValue="exchanges" className="space-y-4">
             <TabsList className="grid w-full grid-cols-3">
               <TabsTrigger value="exchanges" className="flex items-center gap-2">
-                <ArrowRightLeft className="h-4 w-4" />
-                Exchanges
+                <ArrowRightLeft className="h-4 w-4" aria-hidden="true" />
+                Handoffs
               </TabsTrigger>
               <TabsTrigger value="financial" className="flex items-center gap-2">
-                <DollarSign className="h-4 w-4" />
-                Financial
+                <DollarSign className="h-4 w-4" aria-hidden="true" />
+                Expenses
               </TabsTrigger>
               <TabsTrigger value="communication" className="flex items-center gap-2">
-                <MessageSquare className="h-4 w-4" />
+                <MessageSquare className="h-4 w-4" aria-hidden="true" />
                 Communication
               </TabsTrigger>
             </TabsList>
@@ -262,25 +310,25 @@ export default function CompliancePage() {
               <div className="grid md:grid-cols-4 gap-4">
                 {/* Rates are 0-100 on the wire per ADR-001 — no more * 100. */}
                 <MetricCard
-                  label="On-Time Rate"
+                  label="On-time rate"
                   value={`${dashboard.exchange_compliance.on_time_rate.toFixed(0)}%`}
                   icon={<Clock className="h-5 w-5" />}
                   color={dashboard.exchange_compliance.on_time_rate >= 80 ? "green" : "amber"}
                 />
                 <MetricCard
-                  label="GPS Verified"
+                  label="GPS-confirmed check-ins"
                   value={`${dashboard.exchange_compliance.gps_verified_rate.toFixed(0)}%`}
                   icon={<MapPin className="h-5 w-5" />}
                   color="blue"
                 />
                 <MetricCard
-                  label="Avg Delay"
+                  label="Average delay"
                   value={`${dashboard.exchange_compliance.avg_delay_minutes} min`}
                   icon={<Clock className="h-5 w-5" />}
-                  color={dashboard.exchange_compliance.avg_delay_minutes <= 10 ? "green" : "red"}
+                  color={dashboard.exchange_compliance.avg_delay_minutes <= 10 ? "green" : "amber"}
                 />
                 <MetricCard
-                  label="Total Exchanges"
+                  label="Total handoffs"
                   value={dashboard.exchange_compliance.total_exchanges.toString()}
                   icon={<ArrowRightLeft className="h-5 w-5" />}
                   color="slate"
@@ -289,7 +337,7 @@ export default function CompliancePage() {
 
               <Card>
                 <CardHeader>
-                  <CardTitle className="text-base">Exchange Breakdown</CardTitle>
+                  <CardTitle className="text-base">Handoff breakdown</CardTitle>
                 </CardHeader>
                 <CardContent>
                   <div className="space-y-4">
@@ -297,17 +345,13 @@ export default function CompliancePage() {
                       <div className="flex-1">
                         <div className="flex items-center justify-between mb-1">
                           <span className="text-sm flex items-center gap-2">
-                            <CheckCircle2 className="h-4 w-4 text-cg-sage" />
-                            On Time
+                            <CheckCircle2 className="h-4 w-4 text-cg-sage" aria-hidden="true" />
+                            On time
                           </span>
                           <span className="font-medium">{dashboard.exchange_compliance.completed_on_time}</span>
                         </div>
                         <Progress
-                          value={
-                            (dashboard.exchange_compliance.completed_on_time /
-                              dashboard.exchange_compliance.total_exchanges) *
-                            100
-                          }
+                          value={pct(dashboard.exchange_compliance.completed_on_time, dashboard.exchange_compliance.total_exchanges)}
                           className="h-2"
                         />
                       </div>
@@ -316,17 +360,13 @@ export default function CompliancePage() {
                       <div className="flex-1">
                         <div className="flex items-center justify-between mb-1">
                           <span className="text-sm flex items-center gap-2">
-                            <Clock className="h-4 w-4 text-cg-amber" />
+                            <Clock className="h-4 w-4 text-cg-amber" aria-hidden="true" />
                             Late
                           </span>
                           <span className="font-medium">{dashboard.exchange_compliance.completed_late}</span>
                         </div>
                         <Progress
-                          value={
-                            (dashboard.exchange_compliance.completed_late /
-                              dashboard.exchange_compliance.total_exchanges) *
-                            100
-                          }
+                          value={pct(dashboard.exchange_compliance.completed_late, dashboard.exchange_compliance.total_exchanges)}
                           className="h-2 [&>div]:bg-cg-amber"
                         />
                       </div>
@@ -335,18 +375,14 @@ export default function CompliancePage() {
                       <div className="flex-1">
                         <div className="flex items-center justify-between mb-1">
                           <span className="text-sm flex items-center gap-2">
-                            <XCircle className="h-4 w-4 text-red-500" />
+                            <XCircle className="h-4 w-4 text-cg-error" aria-hidden="true" />
                             Missed
                           </span>
                           <span className="font-medium">{dashboard.exchange_compliance.missed}</span>
                         </div>
                         <Progress
-                          value={
-                            (dashboard.exchange_compliance.missed /
-                              dashboard.exchange_compliance.total_exchanges) *
-                            100
-                          }
-                          className="h-2 [&>div]:bg-red-500"
+                          value={pct(dashboard.exchange_compliance.missed, dashboard.exchange_compliance.total_exchanges)}
+                          className="h-2 [&>div]:bg-cg-error"
                         />
                       </div>
                     </div>
@@ -359,13 +395,11 @@ export default function CompliancePage() {
                 <ParentComplianceCard
                   title="Parent A"
                   data={dashboard.exchange_compliance.by_parent.parent_a}
-                  type="exchange"
                   color="blue"
                 />
                 <ParentComplianceCard
                   title="Parent B"
                   data={dashboard.exchange_compliance.by_parent.parent_b}
-                  type="exchange"
                   color="purple"
                 />
               </div>
@@ -375,13 +409,13 @@ export default function CompliancePage() {
             <TabsContent value="financial" className="space-y-4">
               <div className="grid md:grid-cols-4 gap-4">
                 <MetricCard
-                  label="Payment Rate"
+                  label="Payment rate"
                   value={`${dashboard.financial_compliance.payment_rate.toFixed(0)}%`}
                   icon={<CheckCircle2 className="h-5 w-5" />}
                   color={dashboard.financial_compliance.payment_rate >= 90 ? "green" : "amber"}
                 />
                 <MetricCard
-                  label="Total Paid"
+                  label="Total paid"
                   value={formatCurrency(dashboard.financial_compliance.total_amount_paid)}
                   icon={<DollarSign className="h-5 w-5" />}
                   color="green"
@@ -389,16 +423,19 @@ export default function CompliancePage() {
                 <MetricCard
                   label="Outstanding"
                   value={formatCurrency(
-                    dashboard.financial_compliance.total_amount_due -
-                    dashboard.financial_compliance.total_amount_paid
+                    Math.max(
+                      0,
+                      dashboard.financial_compliance.total_amount_due -
+                        dashboard.financial_compliance.total_amount_paid
+                    )
                   )}
                   icon={<DollarSign className="h-5 w-5" />}
                   color={
-                    dashboard.financial_compliance.outstanding > 0 ? "red" : "green"
+                    dashboard.financial_compliance.outstanding > 0 ? "amber" : "green"
                   }
                 />
                 <MetricCard
-                  label="Total Obligations"
+                  label="Shared expenses"
                   value={dashboard.financial_compliance.total_obligations.toString()}
                   icon={<FileText className="h-5 w-5" />}
                   color="slate"
@@ -407,7 +444,7 @@ export default function CompliancePage() {
 
               <Card>
                 <CardHeader>
-                  <CardTitle className="text-base">Payment Status</CardTitle>
+                  <CardTitle className="text-base">Payment status</CardTitle>
                 </CardHeader>
                 <CardContent>
                   <div className="space-y-4">
@@ -415,17 +452,13 @@ export default function CompliancePage() {
                       <div className="flex-1">
                         <div className="flex items-center justify-between mb-1">
                           <span className="text-sm flex items-center gap-2">
-                            <CheckCircle2 className="h-4 w-4 text-cg-sage" />
-                            Paid On Time
+                            <CheckCircle2 className="h-4 w-4 text-cg-sage" aria-hidden="true" />
+                            Paid on time
                           </span>
                           <span className="font-medium">{dashboard.financial_compliance.paid_on_time}</span>
                         </div>
                         <Progress
-                          value={
-                            (dashboard.financial_compliance.paid_on_time /
-                              dashboard.financial_compliance.total_obligations) *
-                            100
-                          }
+                          value={pct(dashboard.financial_compliance.paid_on_time, dashboard.financial_compliance.total_obligations)}
                           className="h-2"
                         />
                       </div>
@@ -434,17 +467,13 @@ export default function CompliancePage() {
                       <div className="flex-1">
                         <div className="flex items-center justify-between mb-1">
                           <span className="text-sm flex items-center gap-2">
-                            <Clock className="h-4 w-4 text-cg-amber" />
-                            Paid Late
+                            <Clock className="h-4 w-4 text-cg-amber" aria-hidden="true" />
+                            Paid late
                           </span>
                           <span className="font-medium">{dashboard.financial_compliance.paid_late}</span>
                         </div>
                         <Progress
-                          value={
-                            (dashboard.financial_compliance.paid_late /
-                              dashboard.financial_compliance.total_obligations) *
-                            100
-                          }
+                          value={pct(dashboard.financial_compliance.paid_late, dashboard.financial_compliance.total_obligations)}
                           className="h-2 [&>div]:bg-cg-amber"
                         />
                       </div>
@@ -453,18 +482,14 @@ export default function CompliancePage() {
                       <div className="flex-1">
                         <div className="flex items-center justify-between mb-1">
                           <span className="text-sm flex items-center gap-2">
-                            <XCircle className="h-4 w-4 text-red-500" />
+                            <XCircle className="h-4 w-4 text-cg-error" aria-hidden="true" />
                             Outstanding
                           </span>
                           <span className="font-medium">{dashboard.financial_compliance.outstanding}</span>
                         </div>
                         <Progress
-                          value={
-                            (dashboard.financial_compliance.outstanding /
-                              dashboard.financial_compliance.total_obligations) *
-                            100
-                          }
-                          className="h-2 [&>div]:bg-red-500"
+                          value={pct(dashboard.financial_compliance.outstanding, dashboard.financial_compliance.total_obligations)}
+                          className="h-2 [&>div]:bg-cg-error"
                         />
                       </div>
                     </div>
@@ -477,21 +502,21 @@ export default function CompliancePage() {
                 <Card>
                   <CardHeader className="pb-2">
                     <CardTitle className="text-sm flex items-center gap-2">
-                      <div className="h-3 w-3 rounded-full bg-blue-500" />
+                      <span className="h-3 w-3 rounded-full bg-cg-slate" aria-hidden="true" />
                       Parent A
                     </CardTitle>
                   </CardHeader>
                   <CardContent>
                     <div className="flex justify-between">
                       <div>
-                        <p className="text-xs text-muted-foreground">Paid</p>
+                        <p className="text-sm text-muted-foreground">Paid</p>
                         <p className="text-lg font-bold text-cg-sage-dark">
                           {dashboard.financial_compliance.by_parent.parent_a.paid}
                         </p>
                       </div>
                       <div>
-                        <p className="text-xs text-muted-foreground">Outstanding</p>
-                        <p className="text-lg font-bold text-red-600">
+                        <p className="text-sm text-muted-foreground">Outstanding</p>
+                        <p className="text-lg font-bold text-cg-error">
                           {dashboard.financial_compliance.by_parent.parent_a.outstanding}
                         </p>
                       </div>
@@ -501,21 +526,21 @@ export default function CompliancePage() {
                 <Card>
                   <CardHeader className="pb-2">
                     <CardTitle className="text-sm flex items-center gap-2">
-                      <div className="h-3 w-3 rounded-full bg-[#3D8DB0]" />
+                      <span className="h-3 w-3 rounded-full bg-cg-sage" aria-hidden="true" />
                       Parent B
                     </CardTitle>
                   </CardHeader>
                   <CardContent>
                     <div className="flex justify-between">
                       <div>
-                        <p className="text-xs text-muted-foreground">Paid</p>
+                        <p className="text-sm text-muted-foreground">Paid</p>
                         <p className="text-lg font-bold text-cg-sage-dark">
                           {dashboard.financial_compliance.by_parent.parent_b.paid}
                         </p>
                       </div>
                       <div>
-                        <p className="text-xs text-muted-foreground">Outstanding</p>
-                        <p className="text-lg font-bold text-red-600">
+                        <p className="text-sm text-muted-foreground">Outstanding</p>
+                        <p className="text-lg font-bold text-cg-error">
                           {dashboard.financial_compliance.by_parent.parent_b.outstanding}
                         </p>
                       </div>
@@ -529,25 +554,25 @@ export default function CompliancePage() {
             <TabsContent value="communication" className="space-y-4">
               <div className="grid md:grid-cols-4 gap-4">
                 <MetricCard
-                  label="Good Faith Score"
+                  label="Good-faith score"
                   value={`${dashboard.communication_compliance.good_faith_score.toFixed(0)}%`}
                   icon={<TrendingUp className="h-5 w-5" />}
                   color={dashboard.communication_compliance.good_faith_score >= 70 ? "green" : "amber"}
                 />
                 <MetricCard
-                  label="Intervention Rate"
+                  label="ARIA intervention rate"
                   value={`${dashboard.communication_compliance.intervention_rate.toFixed(1)}%`}
                   icon={<AlertTriangle className="h-5 w-5" />}
-                  color={dashboard.communication_compliance.intervention_rate <= 10 ? "green" : "red"}
+                  color={dashboard.communication_compliance.intervention_rate <= 10 ? "green" : "amber"}
                 />
                 <MetricCard
-                  label="Avg Response Time"
+                  label="Average response time"
                   value={`${dashboard.communication_compliance.avg_response_time_hours.toFixed(1)}h`}
                   icon={<Clock className="h-5 w-5" />}
                   color={dashboard.communication_compliance.avg_response_time_hours <= 24 ? "green" : "amber"}
                 />
                 <MetricCard
-                  label="Total Messages"
+                  label="Total messages"
                   value={dashboard.communication_compliance.total_messages.toString()}
                   icon={<MessageSquare className="h-5 w-5" />}
                   color="slate"
@@ -556,12 +581,12 @@ export default function CompliancePage() {
 
               <Card>
                 <CardHeader>
-                  <CardTitle className="text-base">Communication Quality</CardTitle>
+                  <CardTitle className="text-base">Communication quality</CardTitle>
                 </CardHeader>
                 <CardContent>
                   <div className="flex items-center gap-8">
                     <div className="flex-1">
-                      <p className="text-sm text-muted-foreground mb-2">Good Faith Score</p>
+                      <p className="text-sm text-muted-foreground mb-2">Good-faith score</p>
                       <Progress
                         value={dashboard.communication_compliance.good_faith_score}
                         className="h-3"
@@ -585,14 +610,14 @@ export default function CompliancePage() {
                 <Card>
                   <CardHeader className="pb-2">
                     <CardTitle className="text-sm flex items-center gap-2">
-                      <div className="h-3 w-3 rounded-full bg-blue-500" />
+                      <span className="h-3 w-3 rounded-full bg-cg-slate" aria-hidden="true" />
                       Parent A
                     </CardTitle>
                   </CardHeader>
                   <CardContent>
                     <div className="space-y-3">
                       <div className="flex justify-between">
-                        <span className="text-sm text-muted-foreground">Messages Sent</span>
+                        <span className="text-sm text-muted-foreground">Messages sent</span>
                         <span className="font-medium">
                           {dashboard.communication_compliance.by_parent.parent_a.messages}
                         </span>
@@ -604,7 +629,7 @@ export default function CompliancePage() {
                         </span>
                       </div>
                       <div className="flex justify-between">
-                        <span className="text-sm text-muted-foreground">Flag Rate</span>
+                        <span className="text-sm text-muted-foreground">Flag rate</span>
                         <span className="font-medium">
                           {dashboard.communication_compliance.by_parent.parent_a.messages > 0
                             ? (
@@ -622,14 +647,14 @@ export default function CompliancePage() {
                 <Card>
                   <CardHeader className="pb-2">
                     <CardTitle className="text-sm flex items-center gap-2">
-                      <div className="h-3 w-3 rounded-full bg-[#3D8DB0]" />
+                      <span className="h-3 w-3 rounded-full bg-cg-sage" aria-hidden="true" />
                       Parent B
                     </CardTitle>
                   </CardHeader>
                   <CardContent>
                     <div className="space-y-3">
                       <div className="flex justify-between">
-                        <span className="text-sm text-muted-foreground">Messages Sent</span>
+                        <span className="text-sm text-muted-foreground">Messages sent</span>
                         <span className="font-medium">
                           {dashboard.communication_compliance.by_parent.parent_b.messages}
                         </span>
@@ -641,7 +666,7 @@ export default function CompliancePage() {
                         </span>
                       </div>
                       <div className="flex justify-between">
-                        <span className="text-sm text-muted-foreground">Flag Rate</span>
+                        <span className="text-sm text-muted-foreground">Flag rate</span>
                         <span className="font-medium">
                           {dashboard.communication_compliance.by_parent.parent_b.messages > 0
                             ? (
@@ -666,11 +691,16 @@ export default function CompliancePage() {
       ) : (
         <Card>
           <CardContent className="py-12 text-center">
-            <Shield className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
-            <h3 className="text-lg font-medium text-foreground mb-2">No compliance data</h3>
-            <p className="text-muted-foreground">
-              Compliance metrics will appear once there is case activity to analyze.
+            <Shield className="h-12 w-12 mx-auto text-muted-foreground mb-4" aria-hidden="true" />
+            <h3 className="text-lg font-medium text-foreground mb-2">No compliance data for this period</h3>
+            <p className="text-muted-foreground mb-4">
+              Handoff, expense and message metrics appear here once the family has activity in the selected period.
             </p>
+            {periodDays !== "365" && (
+              <Button variant="outline" onClick={() => changePeriod("365")}>
+                Show the last 365 days
+              </Button>
+            )}
           </CardContent>
         </Card>
       )}
@@ -691,11 +721,11 @@ function MetricCard({
   color: "green" | "amber" | "red" | "blue" | "slate";
 }) {
   const colorClasses = {
-    green: "bg-cg-sage-subtle text-cg-sage-dark",
-    amber: "bg-cg-amber-subtle text-cg-amber-dark",
-    red: "bg-red-100 text-red-600",
-    blue: "bg-blue-100 text-blue-600",
-    slate: "bg-slate-100 text-slate-600",
+    green: "text-cg-sage",
+    amber: "text-cg-amber",
+    red: "text-cg-error",
+    blue: "text-cg-slate",
+    slate: "text-muted-foreground",
   };
 
   return (
@@ -703,10 +733,10 @@ function MetricCard({
       <CardContent className="pt-4">
         <div className="flex items-center justify-between">
           <div>
-            <p className="text-xs text-muted-foreground">{label}</p>
+            <p className="text-sm text-muted-foreground">{label}</p>
             <p className="text-xl font-bold mt-1">{value}</p>
           </div>
-          <div className={`p-2 rounded-lg ${colorClasses[color]}`}>{icon}</div>
+          <span className={colorClasses[color]} aria-hidden="true">{icon}</span>
         </div>
       </CardContent>
     </Card>
@@ -717,12 +747,10 @@ function MetricCard({
 function ParentComplianceCard({
   title,
   data,
-  type,
   color,
 }: {
   title: string;
   data: { on_time: number; late: number; missed: number };
-  type: "exchange";
   color: "blue" | "purple";
 }) {
   const total = data.on_time + data.late + data.missed;
@@ -732,14 +760,14 @@ function ParentComplianceCard({
     <Card>
       <CardHeader className="pb-2">
         <CardTitle className="text-sm flex items-center gap-2">
-          <div className={`h-3 w-3 rounded-full ${color === "blue" ? "bg-blue-500" : "bg-[#3D8DB0]"}`} />
+          <span className={`h-3 w-3 rounded-full ${color === "blue" ? "bg-cg-slate" : "bg-cg-sage"}`} aria-hidden="true" />
           {title}
         </CardTitle>
       </CardHeader>
       <CardContent>
         <div className="space-y-3">
           <div className="flex justify-between items-center">
-            <span className="text-sm text-muted-foreground">On-Time Rate</span>
+            <span className="text-sm text-muted-foreground">On-time rate</span>
             <span className={`font-bold ${onTimeRate >= 80 ? "text-cg-sage-dark" : "text-cg-amber-dark"}`}>
               {onTimeRate.toFixed(0)}%
             </span>
@@ -747,15 +775,15 @@ function ParentComplianceCard({
           <div className="grid grid-cols-3 gap-2 text-center">
             <div className="p-2 bg-cg-sage-subtle rounded">
               <p className="text-lg font-bold text-cg-sage-dark">{data.on_time}</p>
-              <p className="text-xs text-muted-foreground">On Time</p>
+              <p className="text-sm text-muted-foreground">On time</p>
             </div>
             <div className="p-2 bg-cg-amber-subtle rounded">
               <p className="text-lg font-bold text-cg-amber-dark">{data.late}</p>
-              <p className="text-xs text-muted-foreground">Late</p>
+              <p className="text-sm text-muted-foreground">Late</p>
             </div>
-            <div className="p-2 bg-red-50 rounded">
-              <p className="text-lg font-bold text-red-600">{data.missed}</p>
-              <p className="text-xs text-muted-foreground">Missed</p>
+            <div className="p-2 bg-cg-error-subtle rounded">
+              <p className="text-lg font-bold text-cg-error">{data.missed}</p>
+              <p className="text-sm text-muted-foreground">Missed</p>
             </div>
           </div>
         </div>
@@ -841,55 +869,51 @@ function ReportGenerationSection({
   };
 
   return (
-    <Card className="border-cg-sage-tint bg-gradient-to-br from-cg-sage-subtle/30 to-teal-50/30">
+    <Card className="border-cg-sage-tint">
       <CardHeader>
         <CardTitle className="text-base flex items-center gap-2">
-          <FileText className="h-4 w-4 text-cg-sage-dark" />
-          Generate Compliance Report
+          <FileText className="h-4 w-4 text-cg-sage-dark" aria-hidden="true" />
+          Generate compliance report
         </CardTitle>
         <CardDescription>
-          Export a court-ready compliance report with SHA-256 verification hash
+          Export a compliance report with a SHA-256 hash that confirms the file has not changed since it was generated
         </CardDescription>
       </CardHeader>
       <CardContent>
         <div className="flex flex-wrap items-end gap-3">
           <div>
-            <label className="text-xs font-medium text-slate-600 block mb-1.5">
-              Export Format
+            <label htmlFor="compliance-export-format" className="text-sm font-medium text-foreground block mb-1.5">
+              Export format
             </label>
             <Select value={exportFormat} onValueChange={setExportFormat}>
-              <SelectTrigger aria-label="Export Format" className="w-[140px] bg-white">
+              <SelectTrigger id="compliance-export-format" className="w-[160px] bg-white">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="pdf">PDF Report</SelectItem>
-                <SelectItem value="csv">CSV Export</SelectItem>
-                <SelectItem value="json">JSON Data</SelectItem>
+                <SelectItem value="pdf">PDF report</SelectItem>
+                <SelectItem value="csv">CSV export</SelectItem>
+                <SelectItem value="json">JSON data</SelectItem>
               </SelectContent>
             </Select>
           </div>
-          <Button
-            onClick={generateReport}
-            disabled={isGenerating}
-            className="bg-cg-sage-dark hover:bg-cg-sage-dark text-white"
-          >
+          <Button onClick={generateReport} disabled={isGenerating}>
             {isGenerating ? (
-              <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+              <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
             ) : (
-              <BarChart3 className="h-4 w-4 mr-2" />
+              <BarChart3 className="h-4 w-4" aria-hidden="true" />
             )}
-            {isGenerating ? "Generating..." : "Generate Report"}
+            {isGenerating ? "Generating report…" : "Generate report"}
           </Button>
 
           {generatedReportId && (
             <>
-              <Button variant="outline" onClick={trackDownload} className="border-cg-sage-tint">
-                <Download className="h-4 w-4 mr-2" />
-                Download ({downloadCount})
+              <Button variant="outline" onClick={trackDownload}>
+                <Download className="h-4 w-4" aria-hidden="true" />
+                Download report ({downloadCount})
               </Button>
-              <Button variant="outline" onClick={verifyReport} className="border-slate-200">
-                <ShieldCheck className="h-4 w-4 mr-2" />
-                Verify
+              <Button variant="outline" onClick={verifyReport}>
+                <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+                Verify report
               </Button>
             </>
           )}
@@ -899,19 +923,16 @@ function ReportGenerationSection({
         {verificationHash && (
           <div className="mt-4 p-3 bg-white border border-cg-sage-subtle rounded-lg">
             <div className="flex items-center gap-2 mb-1.5">
-              <Hash className="h-3.5 w-3.5 text-cg-sage-dark" />
-              <span className="text-xs font-semibold text-slate-700">
-                SHA-256 Verification Hash
+              <Hash className="h-3.5 w-3.5 text-cg-sage-dark" aria-hidden="true" />
+              <span className="text-sm font-semibold text-foreground">
+                SHA-256 verification hash
               </span>
-              <Badge variant="outline" className="text-[10px]">
-                Tamper-proof
-              </Badge>
             </div>
-            <code className="text-xs text-slate-500 font-mono break-all leading-relaxed">
+            <code className="text-sm text-muted-foreground font-mono break-all leading-relaxed">
               {verificationHash}
             </code>
             {downloadCount > 0 && (
-              <p className="text-xs text-muted-foreground mt-2">
+              <p className="text-sm text-muted-foreground mt-2">
                 Downloaded {downloadCount} time{downloadCount !== 1 ? "s" : ""}
               </p>
             )}

@@ -121,11 +121,11 @@ export default function RequestAccessPage() {
         }, 2000);
       } else {
         const error = await response.json();
-        setSubmitError(error.detail || "Failed to submit access request");
+        setSubmitError(error.detail || "We couldn't submit access request. Try again.");
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error("Submit failed:", err);
-      setSubmitError(err.message || "Failed to submit request");
+      setSubmitError((err instanceof Error && err.message) || "We couldn't submit request. Try again.");
     } finally {
       setIsSubmitting(false);
     }
@@ -136,7 +136,7 @@ export default function RequestAccessPage() {
       <div className="flex items-center justify-center h-64">
         <div className="text-center">
           <div className="animate-spin rounded-full h-10 w-10 border-2 border-cg-slate border-t-transparent mx-auto" />
-          <p className="mt-4 text-muted-foreground">Loading...</p>
+          <p role="status" className="mt-4 text-muted-foreground">Loading…</p>
         </div>
       </div>
     );
@@ -159,7 +159,7 @@ export default function RequestAccessPage() {
       {/* Back Link */}
       <Link href="/court-portal/dashboard">
         <Button variant="ghost" size="sm">
-          <ArrowLeft className="h-4 w-4 mr-2" />
+          <ArrowLeft className="h-4 w-4 mr-2" aria-hidden="true" />
           Back to Dashboard
         </Button>
       </Link>
@@ -167,7 +167,7 @@ export default function RequestAccessPage() {
       {/* Header */}
       <div>
         <h1 className="text-2xl font-bold text-foreground flex items-center gap-2">
-          <FileSearch className="h-6 w-6 text-cg-slate" />
+          <FileSearch className="h-6 w-6 text-cg-slate" aria-hidden="true" />
           Request Case Access
         </h1>
         <p className="text-muted-foreground mt-1">
@@ -178,7 +178,7 @@ export default function RequestAccessPage() {
       {/* Success State */}
       {submitSuccess && (
         <Alert className="bg-cg-success/10 border-cg-success/20">
-          <CheckCircle className="h-4 w-4 text-cg-success" />
+          <CheckCircle className="h-4 w-4 text-cg-success" aria-hidden="true" />
           <AlertDescription className="text-cg-success font-medium">
             Access request submitted successfully! The case participants will be notified.
             Redirecting to dashboard...
@@ -192,7 +192,7 @@ export default function RequestAccessPage() {
           <Card>
             <CardHeader>
               <CardTitle className="text-lg flex items-center gap-2">
-                <Search className="h-5 w-5" />
+                <Search className="h-5 w-5" aria-hidden="true" />
                 Find a Case
               </CardTitle>
               <CardDescription>
@@ -203,6 +203,7 @@ export default function RequestAccessPage() {
               <form onSubmit={handleSearch} className="flex gap-3">
                 <div className="flex-1">
                   <Input
+                    aria-label="Case name or number"
                     placeholder="e.g., Smith v. Smith or FC-2025-00123"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
@@ -216,7 +217,7 @@ export default function RequestAccessPage() {
                     </>
                   ) : (
                     <>
-                      <Search className="h-4 w-4 mr-2" />
+                      <Search className="h-4 w-4 mr-2" aria-hidden="true" />
                       Search
                     </>
                   )}
@@ -228,7 +229,7 @@ export default function RequestAccessPage() {
                 <div className="mt-4">
                   {searchResults.length === 0 ? (
                     <div className="text-center py-6 text-muted-foreground">
-                      <Scale className="h-8 w-8 mx-auto mb-2 opacity-50" />
+                      <Scale className="h-8 w-8 mx-auto mb-2 opacity-50" aria-hidden="true" />
                       <p>No cases found matching "{searchQuery}"</p>
                       <p className="text-xs mt-1">Try a different search term</p>
                     </div>
@@ -273,7 +274,7 @@ export default function RequestAccessPage() {
             <Card className="border-cg-slate-subtle">
               <CardHeader>
                 <CardTitle className="text-lg flex items-center gap-2">
-                  <Shield className="h-5 w-5 text-cg-slate" />
+                  <Shield className="h-5 w-5 text-cg-slate" aria-hidden="true" />
                   Request Access to {selectedCase.case_name}
                 </CardTitle>
                 <CardDescription>
@@ -333,7 +334,7 @@ export default function RequestAccessPage() {
                     <Label htmlFor="notes">Notes (optional)</Label>
                     <textarea
                       id="notes"
-                      placeholder="Any additional information for the case participants..."
+                      placeholder="Any additional information for the case participants"
                       value={notes}
                       onChange={(e) => setNotes(e.target.value)}
                       className="mt-1 w-full min-h-[80px] rounded-md border border-input bg-background px-3 py-2 text-sm"
@@ -342,7 +343,7 @@ export default function RequestAccessPage() {
 
                   {submitError && (
                     <Alert variant="destructive">
-                      <AlertCircle className="h-4 w-4" />
+                      <AlertCircle className="h-4 w-4" aria-hidden="true" />
                       <AlertDescription>{submitError}</AlertDescription>
                     </Alert>
                   )}
@@ -350,7 +351,7 @@ export default function RequestAccessPage() {
                   {/* Info box */}
                   <div className="p-3 bg-cg-slate-subtle rounded-lg text-sm text-cg-slate-dark">
                     <div className="flex items-start gap-2">
-                      <Clock className="h-4 w-4 mt-0.5 flex-shrink-0" />
+                      <Clock className="h-4 w-4 mt-0.5 flex-shrink-0" aria-hidden="true" />
                       <div>
                         <p className="font-medium">What happens next?</p>
                         <ul className="mt-1 text-cg-slate-dark text-xs space-y-1">
@@ -383,7 +384,7 @@ export default function RequestAccessPage() {
                         </>
                       ) : (
                         <>
-                          <Send className="h-4 w-4 mr-2" />
+                          <Send className="h-4 w-4 mr-2" aria-hidden="true" />
                           Submit Request
                         </>
                       )}
@@ -398,7 +399,7 @@ export default function RequestAccessPage() {
           <Card className="bg-secondary/30">
             <CardContent className="p-4">
               <div className="flex items-start gap-3">
-                <Shield className="h-5 w-5 text-cg-slate mt-0.5" />
+                <Shield className="h-5 w-5 text-cg-slate mt-0.5" aria-hidden="true" />
                 <div className="text-sm text-muted-foreground">
                   <p className="font-medium text-foreground">About Access Requests</p>
                   <ul className="mt-2 space-y-1.5">

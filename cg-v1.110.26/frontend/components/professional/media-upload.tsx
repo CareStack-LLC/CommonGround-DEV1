@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { Upload, X, Image as ImageIcon } from "lucide-react";
+import { useId, useState } from "react";
+import { Upload, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 
@@ -20,24 +20,27 @@ export function MediaUpload({
   onChange,
   onUpload,
   aspectRatio = "square",
-  placeholder = "Upload Image",
+  placeholder = "Upload image",
 }: MediaUploadProps) {
   const [isUploading, setIsUploading] = useState(false);
   const [error, setError] = useState("");
+  const inputId = useId();
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    // Reset so choosing the same file again (after removing it) still fires onChange.
+    e.target.value = "";
     if (!file) return;
 
     // Validate file type
     if (!file.type.startsWith("image/")) {
-      setError("Please upload an image file");
+      setError("That file isn't an image. Choose a PNG or JPG file.");
       return;
     }
 
     // Validate file size (max 5MB)
     if (file.size > 5 * 1024 * 1024) {
-      setError("File size must be less than 5MB");
+      setError("That image is larger than 5 MB. Choose a smaller file.");
       return;
     }
 
@@ -48,7 +51,7 @@ export function MediaUpload({
       const uploadedUrl = await onUpload(file);
       onChange(uploadedUrl);
     } catch (err) {
-      setError("Upload failed. Please try again.");
+      setError("We couldn't upload this image. Try again in a moment.");
       console.error("Upload error:", err);
     } finally {
       setIsUploading(false);
@@ -74,46 +77,55 @@ export function MediaUpload({
 
   return (
     <div className="space-y-2">
-      {label && <Label className="text-slate-700 font-semibold">{label}</Label>}
+      {label && (
+        <Label htmlFor={value ? undefined : inputId} className="text-foreground font-semibold">
+          {label}
+        </Label>
+      )}
 
-      <div className={`relative ${getAspectRatioClass()} w-full max-w-md rounded-lg border-2 border-dashed border-slate-300 overflow-hidden`}>
+      <div className={`relative ${getAspectRatioClass()} w-full max-w-md rounded-lg border-2 border-dashed border-border overflow-hidden focus-within:ring-2 focus-within:ring-cg-sage focus-within:ring-offset-2`}>
         {value ? (
           <>
             <img
               src={value.startsWith("http") ? value : `${process.env.NEXT_PUBLIC_API_URL || ""}${value}`}
-              alt="Preview"
+              alt={label ? `${label} preview` : "Uploaded image preview"}
               className="w-full h-full object-cover"
             />
-            <Button aria-label="Remove"
+            <Button
+              aria-label={label ? `Remove ${label.toLowerCase()}` : "Remove image"}
               type="button"
-              variant="destructive"
-              size="sm"
-              className="absolute top-2 right-2 h-8 w-8 p-0"
+              variant="outline"
+              size="icon"
+              className="absolute top-2 right-2 bg-card"
               onClick={handleRemove}
             >
-              <X className="h-4 w-4" />
+              <X className="h-4 w-4" aria-hidden="true" />
             </Button>
           </>
         ) : (
-          <label className="flex flex-col items-center justify-center w-full h-full cursor-pointer hover:bg-slate-50 transition-colors">
+          <label
+            htmlFor={inputId}
+            className="flex flex-col items-center justify-center w-full h-full cursor-pointer hover:bg-muted transition-colors"
+          >
             <input
+              id={inputId}
               type="file"
-              className="hidden"
+              className="sr-only"
               accept="image/*"
               onChange={handleFileChange}
               disabled={isUploading}
             />
             <div className="flex flex-col items-center justify-center p-6 text-center">
               {isUploading ? (
-                <>
-                  <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-teal-600 mb-3" />
-                  <p className="text-sm text-slate-500">Uploading...</p>
-                </>
+                <div role="status" className="flex flex-col items-center">
+                  <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-cg-sage mb-3" aria-hidden="true" />
+                  <p className="text-sm text-muted-foreground">Uploading image…</p>
+                </div>
               ) : (
                 <>
-                  <Upload className="h-10 w-10 text-slate-400 mb-3" />
-                  <p className="text-sm font-medium text-slate-700">{placeholder}</p>
-                  <p className="text-xs text-slate-500 mt-1">PNG, JPG up to 5MB</p>
+                  <Upload className="h-10 w-10 text-muted-foreground mb-3" aria-hidden="true" />
+                  <p className="text-sm font-medium text-foreground">{placeholder}</p>
+                  <p className="text-sm text-muted-foreground mt-1">PNG or JPG, up to 5 MB</p>
                 </>
               )}
             </div>

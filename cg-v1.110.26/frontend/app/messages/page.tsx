@@ -11,20 +11,24 @@ import { useRealtimePresence } from '@/hooks/use-realtime-presence';
 import { OnlineDot } from '@/components/presence-indicator';
 import { ProtectedRoute } from '@/components/protected-route';
 import { Navigation } from '@/components/navigation';
-import { PageContainer } from '@/components/layout';
 import { MessageCompose } from '@/components/messages/message-compose';
 import { ARIAReplySuggestion } from '@/components/messages/aria-reply-suggestion';
+import { Button, buttonVariants } from '@/components/ui/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import {
   MessageSquare,
   Shield,
   Send,
-  MoreVertical,
   Phone,
   Video,
-  Info,
   ChevronLeft,
   ArrowLeft,
-  Clock,
   CheckCheck,
   AlertTriangle,
   Sparkles,
@@ -33,85 +37,64 @@ import {
   Plus,
   Music,
   ThumbsUp,
-  Lock,
   Scale,
-  Eye,
   X,
   Heart,
 } from 'lucide-react';
 
-// Welcome Disclaimer Modal
-function WelcomeDisclaimer({ onAccept }: { onAccept: () => void }) {
+// Welcome disclaimer (Radix dialog). Closing it any way counts as having read it.
+function WelcomeDisclaimer({ open, onAccept }: { open: boolean; onAccept: () => void }) {
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
-      <div className="bg-card rounded-3xl shadow-2xl max-w-lg w-full overflow-hidden animate-in fade-in zoom-in duration-300">
-        {/* Header */}
-        <div className="bg-gradient-to-br from-[var(--portal-primary)] to-cg-slate p-6 text-center">
-          <div className="w-16 h-16 bg-white/20 rounded-2xl flex items-center justify-center mx-auto mb-4">
-            <Shield className="w-8 h-8 text-white" />
-          </div>
-          <h2 className="text-2xl font-bold text-white" style={{ fontFamily: 'var(--font-serif)' }}>
-            Before You Begin
-          </h2>
-          <p className="text-white/80 mt-1 text-sm font-medium">
-            A quick note about how messaging works here
+    <Dialog open={open} onOpenChange={(next) => { if (!next) onAccept(); }}>
+      <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
+        <DialogHeader className="text-center sm:text-center">
+          <Shield className="w-8 h-8 text-[var(--portal-primary)] mx-auto mb-2" aria-hidden="true" />
+          <DialogTitle className="text-2xl font-bold" style={{ fontFamily: 'var(--font-serif)' }}>
+            Before you begin
+          </DialogTitle>
+          <DialogDescription className="text-base">
+            CommonGround helps you and the other parent talk with less conflict and more clarity, for your kids.
+          </DialogDescription>
+        </DialogHeader>
+
+        {/* Key Points */}
+        <ul className="space-y-3">
+          <li className="flex items-start gap-3 p-3 bg-muted rounded-xl">
+            <Sparkles className="w-5 h-5 text-[var(--portal-primary)] flex-shrink-0 mt-0.5" aria-hidden="true" />
+            <div>
+              <p className="font-semibold text-foreground text-sm">ARIA suggests; you decide</p>
+              <p className="text-sm text-muted-foreground">ARIA reads your message before it sends and may suggest a calmer way to say the same thing. You choose what to send.</p>
+            </div>
+          </li>
+
+          <li className="flex items-start gap-3 p-3 bg-muted rounded-xl">
+            <Scale className="w-5 h-5 text-[var(--portal-primary)] flex-shrink-0 mt-0.5" aria-hidden="true" />
+            <div>
+              <p className="font-semibold text-foreground text-sm">Everything is on the record</p>
+              <p className="text-sm text-muted-foreground">Every message is encrypted, timestamped and kept. Judges, attorneys and assigned professionals can review it. Once sent, a message can&apos;t be deleted.</p>
+            </div>
+          </li>
+
+          <li className="flex items-start gap-3 p-3 bg-cg-amber-subtle rounded-xl border border-border">
+            <AlertTriangle className="w-5 h-5 text-cg-amber-dark flex-shrink-0 mt-0.5" aria-hidden="true" />
+            <div>
+              <p className="font-semibold text-foreground text-sm">Write as if a judge is reading</p>
+              <p className="text-sm text-muted-foreground">One might be. Keep it about your kids, keep it respectful, and let ARIA help when things feel heated.</p>
+            </div>
+          </li>
+        </ul>
+
+        {/* Footer */}
+        <div className="pt-4 border-t border-border">
+          <Button onClick={onAccept} className="w-full">
+            Start messaging
+          </Button>
+          <p className="text-sm text-muted-foreground text-center mt-3">
+            By continuing, you agree to communicate respectfully through CommonGround.
           </p>
         </div>
-
-        {/* Content */}
-        <div className="p-6 space-y-4">
-          <p className="text-foreground text-center font-medium leading-relaxed">
-            CommonGround is here to help you and your co-parent communicate with less conflict and more clarity — for your children.
-          </p>
-
-          {/* Key Points */}
-          <div className="space-y-3">
-            <div className="flex items-start gap-3 p-3 bg-muted rounded-xl">
-              <div className="w-10 h-10 bg-[var(--portal-primary)]/10 rounded-xl flex items-center justify-center flex-shrink-0">
-                <Sparkles className="w-5 h-5 text-[var(--portal-primary)]" />
-              </div>
-              <div>
-                <p className="font-semibold text-foreground text-sm">ARIA Is On Your Side</p>
-                <p className="text-xs text-muted-foreground">Our AI reads your messages before they send and may suggest a calmer way to say the same thing. It's not censorship — it's a second pair of eyes helping you put your best foot forward.</p>
-              </div>
-            </div>
-
-            <div className="flex items-start gap-3 p-3 bg-muted rounded-xl">
-              <div className="w-10 h-10 bg-[var(--portal-primary)]/10 rounded-xl flex items-center justify-center flex-shrink-0">
-                <Scale className="w-5 h-5 text-[var(--portal-primary)]" />
-              </div>
-              <div>
-                <p className="font-semibold text-foreground text-sm">Everything Is On the Record</p>
-                <p className="text-xs text-muted-foreground">Every message is encrypted, timestamped, and permanently stored. This record can be reviewed by judges, attorneys, and assigned professionals. Once sent, it cannot be deleted or taken back.</p>
-              </div>
-            </div>
-
-            <div className="flex items-start gap-3 p-3 bg-cg-warning-subtle rounded-xl border border-cg-warning/20">
-              <div className="w-10 h-10 bg-cg-warning/10 rounded-xl flex items-center justify-center flex-shrink-0">
-                <AlertTriangle className="w-5 h-5 text-cg-warning" />
-              </div>
-              <div>
-                <p className="font-semibold text-foreground text-sm">Write Like a Judge Is Reading</p>
-                <p className="text-xs text-muted-foreground">Because one might be. Keep it focused on your kids, keep it respectful, and let ARIA help when things feel heated.</p>
-              </div>
-            </div>
-          </div>
-
-          {/* Footer */}
-          <div className="pt-4 border-t border-border">
-            <button
-              onClick={onAccept}
-              className="w-full py-3 px-6 bg-gradient-to-r from-[var(--portal-primary)] to-cg-slate text-white font-bold rounded-xl hover:shadow-lg transition-all duration-300"
-            >
-              I Understand, Let's Go
-            </button>
-            <p className="text-xs text-muted-foreground text-center mt-3">
-              By continuing, you agree to communicate respectfully through CommonGround.
-            </p>
-          </div>
-        </div>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 }
 
@@ -121,24 +104,19 @@ interface FamilyFileWithAgreements {
 }
 
 /**
- * Messages - ARIA-Protected Co-Parenting Chat
+ * Messages between the two parents, with ARIA message coaching.
  *
- * Design Philosophy: Safe space for communication
- * - User bubbles: Teal
- * - Partner bubbles: Neutral Grey
- * - ARIA Guardian: Glowing amber presence
+ * - Your bubbles: sage. The other parent's: white with a hairline border.
+ * - The message list is role="log" so new messages are announced politely.
  */
 
-// ARIA Guardian indicator component
+// ARIA indicator
 function ARIAGuardianBadge() {
   return (
-    <div className="flex items-center gap-1.5 sm:gap-2 px-2 py-1.5 sm:px-3 sm:py-2 bg-gradient-to-r from-cg-amber/10 to-cg-amber-dark/5 border border-cg-amber/20 rounded-xl shadow-md">
-      <div className="relative">
-        <div className="w-2 h-2 bg-cg-amber rounded-full" />
-        <div className="absolute inset-0 w-2 h-2 bg-cg-amber rounded-full animate-ping opacity-50" />
-      </div>
-      <span className="text-xs font-bold text-cg-amber-dark hidden sm:inline">ARIA Protected</span>
-      <span className="text-xs font-bold text-cg-amber-dark sm:hidden">ARIA</span>
+    <div className="flex items-center gap-1.5 sm:gap-2 px-2 py-1.5 sm:px-3 sm:py-2 bg-cg-amber-subtle border border-border rounded-xl">
+      <Shield className="w-3.5 h-3.5 text-cg-amber-dark" aria-hidden="true" />
+      <span className="text-sm font-bold text-cg-amber-dark hidden sm:inline">ARIA coaching on</span>
+      <span className="text-sm font-bold text-cg-amber-dark sm:hidden">ARIA</span>
     </div>
   );
 }
@@ -170,34 +148,35 @@ function MessageBubble({
     <div className={`flex gap-2 sm:gap-3 ${isOwn ? 'flex-row-reverse' : ''}`}>
       {/* Avatar */}
       {showAvatar && (
-        <div className={`w-8 h-8 sm:w-9 sm:h-9 rounded-full flex items-center justify-center flex-shrink-0 shadow-md ${isOwn ? 'bg-gradient-to-br from-[var(--portal-primary)] to-cg-slate' : 'bg-muted-foreground'
+        <div aria-hidden="true" className={`w-8 h-8 sm:w-9 sm:h-9 rounded-full flex items-center justify-center flex-shrink-0 ${isOwn ? 'bg-[var(--portal-primary)]' : 'bg-muted-foreground'
           }`}>
           <span className="text-xs font-bold text-white">
             {isOwn ? 'You' : (userName?.charAt(0) || 'P')}
           </span>
         </div>
       )}
-      {!showAvatar && <div className="w-8 sm:w-9" />}
+      {!showAvatar && <div className="w-8 sm:w-9" aria-hidden="true" />}
 
       {/* Bubble */}
       <div className={`max-w-[80%] sm:max-w-[75%] ${isOwn ? 'items-end' : 'items-start'}`}>
         <div className={`relative group ${isOwn
-          ? 'bg-gradient-to-br from-[var(--portal-primary)] to-cg-slate text-white px-3 py-2.5 sm:px-4 sm:py-3 rounded-2xl shadow-lg'
-          : 'bg-card text-foreground px-3 py-2.5 sm:px-4 sm:py-3 rounded-2xl shadow-lg border-2 border-border'
+          ? 'bg-[var(--portal-primary)] text-white px-3 py-2.5 sm:px-4 sm:py-3 rounded-2xl'
+          : 'bg-card text-foreground px-3 py-2.5 sm:px-4 sm:py-3 rounded-2xl border border-border'
           }`}>
+          <span className="sr-only">{isOwn ? 'You said: ' : `${userName ?? 'The other parent'} said: `}</span>
           {/* ARIA Review Badge */}
           {message.was_flagged && (
             <div className={`flex items-center gap-1.5 mb-2 pb-2 border-b ${isOwn ? 'border-white/20' : 'border-border'
               }`}>
-              <Sparkles className="h-3 w-3 text-cg-amber" />
-              <span className={`text-xs ${isOwn ? 'text-white/70' : 'text-muted-foreground'}`}>
+              <Sparkles className={`h-3.5 w-3.5 ${isOwn ? 'text-white' : 'text-cg-amber-dark'}`} aria-hidden="true" />
+              <span className={`text-sm ${isOwn ? 'text-white' : 'text-muted-foreground'}`}>
                 Reviewed by ARIA
               </span>
             </div>
           )}
 
           {/* Message Content */}
-          <p className="text-sm leading-relaxed whitespace-pre-wrap break-words">
+          <p className="text-base leading-relaxed whitespace-pre-wrap break-words">
             {message.content}
           </p>
 
@@ -233,15 +212,15 @@ function MessageBubble({
                         }`}
                     >
                       {attachment.file_category === 'video' ? (
-                        <Video className="w-5 h-5 flex-shrink-0" />
+                        <Video className="w-5 h-5 flex-shrink-0" aria-hidden="true" />
                       ) : attachment.file_category === 'audio' ? (
-                        <Music className="w-5 h-5 flex-shrink-0" />
+                        <Music className="w-5 h-5 flex-shrink-0" aria-hidden="true" />
                       ) : (
-                        <FileText className="w-5 h-5 flex-shrink-0" />
+                        <FileText className="w-5 h-5 flex-shrink-0" aria-hidden="true" />
                       )}
                       <div className="flex-1 min-w-0">
                         <p className="text-sm font-medium truncate">{attachment.file_name}</p>
-                        <p className={`text-xs ${isOwn ? 'text-white/70' : 'text-muted-foreground'}`}>
+                        <p className={`text-sm ${isOwn ? 'text-white' : 'text-muted-foreground'}`}>
                           {(attachment.file_size / 1024 / 1024).toFixed(1)} MB
                         </p>
                       </div>
@@ -256,13 +235,13 @@ function MessageBubble({
           {message.original_content && (
             <details className={`mt-2 pt-2 border-t ${isOwn ? 'border-white/20' : 'border-border'
               }`}>
-              <summary className={`text-xs cursor-pointer ${isOwn ? 'text-white/60' : 'text-muted-foreground'
+              <summary className={`text-sm cursor-pointer min-h-11 flex items-center ${isOwn ? 'text-white' : 'text-muted-foreground'
                 }`}>
                 View original
               </summary>
-              <p className={`text-xs mt-1 italic ${isOwn ? 'text-white/50' : 'text-muted-foreground'
+              <p className={`text-sm mt-1 italic ${isOwn ? 'text-white' : 'text-muted-foreground'
                 }`}>
-                "{message.original_content}"
+                &ldquo;{message.original_content}&rdquo;
               </p>
             </details>
           )}
@@ -271,32 +250,38 @@ function MessageBubble({
           {canAcknowledge && (
             <div className="mt-2 pt-2 border-t border-border">
               <button
+                type="button"
                 onClick={() => onAcknowledge(message.id!)}
                 disabled={isAcknowledging}
-                className="flex items-center gap-1.5 text-xs font-medium text-[var(--portal-primary)] hover:text-[var(--portal-primary)]/80 transition-colors disabled:opacity-50"
+                className="min-h-11 flex items-center gap-1.5 text-sm font-medium text-[var(--portal-primary)] hover:underline transition-colors disabled:opacity-50"
               >
-                <ThumbsUp className="h-3.5 w-3.5" />
-                {isAcknowledging ? 'Acknowledging...' : 'Acknowledge'}
+                <ThumbsUp className="h-4 w-4" aria-hidden="true" />
+                {isAcknowledging ? 'Acknowledging…' : 'Acknowledge message'}
               </button>
             </div>
           )}
         </div>
 
         {/* Timestamp and Status */}
-        <div className={`flex items-center gap-1.5 mt-1 text-xs text-muted-foreground ${isOwn ? 'justify-end' : 'justify-start'
+        <div className={`flex items-center gap-1.5 mt-1 text-sm text-muted-foreground ${isOwn ? 'justify-end' : 'justify-start'
           }`}>
-          <span>{formatTime(message.sent_at)}</span>
+          <time dateTime={message.sent_at}>{formatTime(message.sent_at)}</time>
           {isOwn && message.acknowledged_at && (
             <div className="flex items-center gap-1 text-cg-sage-dark">
-              <ThumbsUp className="h-3 w-3" />
-              <span className="text-xs font-medium">Acknowledged</span>
+              <ThumbsUp className="h-3.5 w-3.5" aria-hidden="true" />
+              <span className="text-sm font-medium">Acknowledged</span>
             </div>
           )}
-          {isOwn && !message.acknowledged_at && <CheckCheck className="h-3 w-3 text-[var(--portal-primary)]" />}
+          {isOwn && !message.acknowledged_at && (
+            <>
+              <CheckCheck className="h-3.5 w-3.5 text-[var(--portal-primary)]" aria-hidden="true" />
+              <span className="sr-only">Sent</span>
+            </>
+          )}
           {!isOwn && message.acknowledged_at && (
             <div className="flex items-center gap-1 text-cg-sage-dark">
-              <ThumbsUp className="h-3 w-3" />
-              <span className="text-xs font-medium">Acknowledged</span>
+              <ThumbsUp className="h-3.5 w-3.5" aria-hidden="true" />
+              <span className="text-sm font-medium">Acknowledged</span>
             </div>
           )}
         </div>
@@ -309,23 +294,19 @@ function MessageBubble({
 function EmptyChatState({ onCompose }: { onCompose: () => void }) {
   return (
     <div className="flex-1 flex flex-col items-center justify-center p-4 sm:p-8 text-center">
-      <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-gradient-to-br from-[var(--portal-primary)]/10 to-[var(--portal-primary)]/5 flex items-center justify-center mb-4 sm:mb-6 shadow-lg">
+      <div aria-hidden="true" className="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-cg-sage-subtle flex items-center justify-center mb-4 sm:mb-6">
         <Shield className="h-8 w-8 sm:h-10 sm:w-10 text-[var(--portal-primary)]" />
       </div>
       <h3 className="text-lg sm:text-xl font-bold text-foreground mb-2" style={{ fontFamily: 'var(--font-serif)' }}>
-        Messages
+        No messages yet
       </h3>
       <p className="text-sm sm:text-base text-muted-foreground font-medium max-w-sm mb-4 sm:mb-6">
-        This is a safe space for co-parenting communication. ARIA Guardian monitors conversations
-        to help maintain a constructive tone.
+        Messages between you and the other parent show up here. ARIA checks each one before it sends and may suggest a calmer way to say it.
       </p>
-      <button
-        onClick={onCompose}
-        className="cg-btn-primary flex items-center gap-2 text-sm sm:text-base px-4 py-2 sm:px-6 sm:py-3"
-      >
-        <Send className="h-4 w-4" />
-        Start Conversation
-      </button>
+      <Button onClick={onCompose}>
+        <Send className="h-4 w-4" aria-hidden="true" />
+        Write the first message
+      </Button>
     </div>
   );
 }
@@ -349,26 +330,24 @@ function ChatHeader({
   onInitiateCall?: (callType: 'video' | 'audio') => void;
 }) {
   return (
-    <div className="bg-card border-b-2 border-border flex-shrink-0 shadow-md">
+    <div className="bg-card border-b border-border flex-shrink-0">
       <div className="flex items-center justify-between p-3 sm:p-4 gap-2">
         <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
           {/* Mobile back button - more prominent */}
           {onBack && (
             <button
+              type="button"
               onClick={onBack}
-              className="lg:hidden p-2 -ml-1 rounded-xl bg-muted hover:bg-[var(--portal-primary)]/10 border border-border transition-all duration-200 flex-shrink-0"
+              className="lg:hidden inline-flex h-11 w-11 items-center justify-center -ml-1 rounded-xl bg-muted hover:bg-[var(--portal-primary)]/10 border border-border transition-colors flex-shrink-0"
               aria-label="Back to conversations"
             >
-              <ChevronLeft className="h-5 w-5 text-[var(--portal-primary)]" />
+              <ChevronLeft className="h-5 w-5 text-[var(--portal-primary)]" aria-hidden="true" />
             </button>
           )}
-          {/* Tappable header area on mobile to go back */}
-          <button
-            onClick={onBack}
-            className="lg:pointer-events-none flex items-center gap-2 sm:gap-3 min-w-0 flex-1 text-left"
-          >
-            <div className="relative w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-gradient-to-br from-[var(--portal-primary)]/10 to-[var(--portal-primary)]/5 flex items-center justify-center flex-shrink-0 shadow-md">
-              <Users className="h-5 w-5 text-[var(--portal-primary)]" />
+          {/* Header details (the back button above is the keyboard-reachable way back) */}
+          <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1 text-left">
+            <div className="relative w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-cg-sage-subtle flex items-center justify-center flex-shrink-0">
+              <Users className="h-5 w-5 text-[var(--portal-primary)]" aria-hidden="true" />
               {/* Online status indicator */}
               <div className="absolute -bottom-0.5 -right-0.5">
                 <OnlineDot isOnline={isCoParentOnline || false} size="sm" />
@@ -377,42 +356,45 @@ function ChatHeader({
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2">
                 <h2 className="text-base sm:text-lg font-bold text-foreground truncate" style={{ fontFamily: 'var(--font-serif)' }}>{familyFileName}</h2>
-                {isCoParentOnline && (
-                  <span className="text-xs text-cg-sage-dark font-medium hidden sm:inline">Online</span>
+                {isCoParentOnline ? (
+                  <span className="text-sm text-cg-sage-dark font-medium">Online</span>
+                ) : (
+                  <span className="sr-only">The other parent is offline</span>
                 )}
               </div>
-              <div className="flex items-center gap-1">
-                <p className="text-xs text-muted-foreground truncate font-medium">{agreementTitle}</p>
-                <ChevronLeft className="h-3 w-3 text-muted-foreground lg:hidden rotate-180" />
-              </div>
+              <p className="text-sm text-muted-foreground truncate font-medium">{agreementTitle}</p>
             </div>
-          </button>
+          </div>
         </div>
         <div className="flex items-center gap-2 flex-shrink-0">
           {/* Call Buttons */}
           {familyFileId && onInitiateCall && (
             <>
               <button
+                type="button"
                 onClick={() => onInitiateCall('audio')}
                 disabled={!parentBJoined}
-                className={`p-2 rounded-xl border-2 transition-all duration-200 shadow-sm ${parentBJoined
+                aria-label={parentBJoined ? 'Start an audio call' : 'Audio call (available once both parents have joined)'}
+                className={`inline-flex h-11 w-11 items-center justify-center rounded-xl border transition-colors ${parentBJoined
                   ? 'bg-card border-border hover:border-[var(--portal-primary)] hover:bg-[var(--portal-primary)]/5 cursor-pointer'
-                  : 'bg-muted border-border opacity-50 cursor-not-allowed'
+                  : 'bg-muted border-border opacity-60 cursor-not-allowed'
                   }`}
-                title={parentBJoined ? "Audio call" : "Both parents must join before calling"}
+                title={parentBJoined ? 'Start an audio call' : 'Both parents must join before calling'}
               >
-                <Phone className={`h-5 w-5 ${parentBJoined ? 'text-[var(--portal-primary)]' : 'text-muted-foreground'}`} />
+                <Phone className={`h-5 w-5 ${parentBJoined ? 'text-[var(--portal-primary)]' : 'text-muted-foreground'}`} aria-hidden="true" />
               </button>
               <button
+                type="button"
                 onClick={() => onInitiateCall('video')}
                 disabled={!parentBJoined}
-                className={`p-2 rounded-xl border-2 transition-all duration-200 shadow-sm ${parentBJoined
+                aria-label={parentBJoined ? 'Start a video call' : 'Video call (available once both parents have joined)'}
+                className={`inline-flex h-11 w-11 items-center justify-center rounded-xl border transition-colors ${parentBJoined
                   ? 'bg-card border-border hover:border-[var(--portal-primary)] hover:bg-[var(--portal-primary)]/5 cursor-pointer'
-                  : 'bg-muted border-border opacity-50 cursor-not-allowed'
+                  : 'bg-muted border-border opacity-60 cursor-not-allowed'
                   }`}
-                title={parentBJoined ? "Video call" : "Both parents must join before calling"}
+                title={parentBJoined ? 'Start a video call' : 'Both parents must join before calling'}
               >
-                <Video className={`h-5 w-5 ${parentBJoined ? 'text-[var(--portal-primary)]' : 'text-muted-foreground'}`} />
+                <Video className={`h-5 w-5 ${parentBJoined ? 'text-[var(--portal-primary)]' : 'text-muted-foreground'}`} aria-hidden="true" />
               </button>
             </>
           )}
@@ -441,11 +423,11 @@ function ConversationSelector({
   isLoading: boolean;
   currentUserId?: string;
 }) {
-  // Helper to get co-parent info
+  // Helper to get the other parent's info
   const getCoParentInfo = (ff: FamilyFile | FamilyFileDetail) => {
     const isParentA = ff.parent_a_id === currentUserId;
     const coParentInfo = isParentA ? ff.parent_b_info : ff.parent_a_info;
-    const coParentName = coParentInfo?.first_name || (isParentA ? 'Co-Parent' : 'Co-Parent');
+    const coParentName = coParentInfo?.first_name || 'The other parent';
     const coParentInitial = coParentName.charAt(0).toUpperCase();
     return { coParentName, coParentInitial, coParentInfo };
   };
@@ -457,10 +439,10 @@ function ConversationSelector({
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center py-12">
+      <div className="flex items-center justify-center py-12" role="status">
         <div className="flex flex-col items-center gap-3">
-          <div className="w-10 h-10 border-3 border-[var(--portal-primary)]/20 border-t-[var(--portal-primary)] rounded-full animate-spin" />
-          <p className="text-sm text-muted-foreground font-medium">Loading conversations...</p>
+          <div aria-hidden="true" className="w-10 h-10 border-3 border-[var(--portal-primary)]/20 border-t-[var(--portal-primary)] rounded-full animate-spin" />
+          <p className="text-sm text-muted-foreground font-medium">Loading conversations…</p>
         </div>
       </div>
     );
@@ -469,15 +451,15 @@ function ConversationSelector({
   if (familyFilesWithAgreements.length === 0) {
     return (
       <div className="text-center py-8 px-4">
-        <div className="w-16 h-16 rounded-full bg-[var(--portal-primary)]/10 flex items-center justify-center mx-auto mb-4">
+        <div aria-hidden="true" className="w-16 h-16 rounded-full bg-[var(--portal-primary)]/10 flex items-center justify-center mx-auto mb-4">
           <Users className="h-8 w-8 text-[var(--portal-primary)]" />
         </div>
-        <h3 className="font-semibold text-foreground mb-2" style={{ fontFamily: 'var(--font-serif)' }}>No Family Files</h3>
+        <h3 className="font-semibold text-foreground mb-2" style={{ fontFamily: 'var(--font-serif)' }}>No conversations yet</h3>
         <p className="text-sm text-muted-foreground mb-4">
-          Create a family file to start messaging
+          Your conversation with the other parent shows up here once you have a family file.
         </p>
-        <Link href="/family-files/new" className="cg-btn-primary text-sm py-2 px-4">
-          Create Family File
+        <Link href="/family-files/new" className={buttonVariants({ size: 'sm' })}>
+          Create a family file
         </Link>
       </div>
     );
@@ -495,6 +477,8 @@ function ConversationSelector({
           <div key={item.familyFile.id}>
             {/* Main conversation thread item - looks like phone messages */}
             <button
+              type="button"
+              aria-current={isSelected ? 'true' : undefined}
               onClick={() => {
                 if (hasAgreements && activeAgreement) {
                   onSelectAgreement(activeAgreement, item.familyFile);
@@ -502,16 +486,16 @@ function ConversationSelector({
                   onSelectFamilyFile(item.familyFile);
                 }
               }}
-              className={`w-full text-left p-4 transition-all duration-200 ${isSelected
+              className={`w-full text-left p-4 transition-colors ${isSelected
                 ? 'bg-[var(--portal-primary)]/5'
                 : 'hover:bg-muted active:bg-muted'
                 }`}
             >
               <div className="flex items-center gap-3">
                 {/* Avatar with initial */}
-                <div className={`w-12 h-12 rounded-full flex items-center justify-center flex-shrink-0 text-lg font-bold ${isSelected
+                <div aria-hidden="true" className={`w-12 h-12 rounded-full flex items-center justify-center flex-shrink-0 text-lg font-bold ${isSelected
                   ? 'bg-[var(--portal-primary)] text-white'
-                  : 'bg-gradient-to-br from-muted to-muted text-muted-foreground'
+                  : 'bg-muted text-muted-foreground'
                   }`}>
                   {coParentInitial}
                 </div>
@@ -523,11 +507,12 @@ function ConversationSelector({
                       {coParentName}
                     </p>
                     {/* Timestamp placeholder - would show last message time */}
-                    <span className="text-xs text-muted-foreground flex-shrink-0">
+                    <span className="text-sm text-muted-foreground flex-shrink-0">
                       {item.agreements.length > 0 ? (
                         <span className="flex items-center gap-1">
-                          <FileText className="w-3 h-3" />
+                          <FileText className="w-3.5 h-3.5" aria-hidden="true" />
                           {item.agreements.length}
+                          <span className="sr-only">{item.agreements.length === 1 ? 'agreement' : 'agreements'}</span>
                         </span>
                       ) : null}
                     </span>
@@ -535,37 +520,39 @@ function ConversationSelector({
                   <p className="text-sm text-muted-foreground truncate font-medium">
                     {item.familyFile.title}
                   </p>
-                  <p className="text-xs text-muted-foreground truncate mt-0.5">
+                  <p className="text-sm text-muted-foreground truncate mt-0.5">
                     {hasAgreements
                       ? `${activeAgreement?.title || 'Agreement'} • ${activeAgreement?.status === 'approved' || activeAgreement?.status === 'active' ? 'Active' : activeAgreement?.status}`
-                      : 'No agreements yet - tap to create'
+                      : 'No agreements yet. Select to create one.'
                     }
                   </p>
                 </div>
 
                 {/* Chevron */}
-                <ChevronLeft className="w-5 h-5 text-muted-foreground flex-shrink-0 rotate-180" />
+                <ChevronLeft className="w-5 h-5 text-muted-foreground flex-shrink-0 rotate-180" aria-hidden="true" />
               </div>
             </button>
 
             {/* Expanded agreements list when selected and multiple agreements */}
             {isSelected && item.agreements.length > 1 && (
               <div className="bg-muted border-t border-border py-2 px-4">
-                <p className="text-xs text-muted-foreground font-medium mb-2 px-2">Select Agreement</p>
-                <div className="space-y-1">
+                <p id={`agreements-${item.familyFile.id}`} className="text-sm text-muted-foreground font-medium mb-2 px-2">Choose an agreement</p>
+                <div className="space-y-1" role="group" aria-labelledby={`agreements-${item.familyFile.id}`}>
                   {item.agreements.map((agreement) => (
                     <button
                       key={agreement.id}
+                      type="button"
+                      aria-pressed={selectedAgreement?.id === agreement.id}
                       onClick={() => onSelectAgreement(agreement, item.familyFile)}
-                      className={`w-full text-left p-3 rounded-xl transition-all duration-200 flex items-center gap-3 ${selectedAgreement?.id === agreement.id
-                        ? 'bg-[var(--portal-primary)] text-white shadow-md'
+                      className={`w-full text-left p-3 rounded-xl transition-colors flex items-center gap-3 ${selectedAgreement?.id === agreement.id
+                        ? 'bg-[var(--portal-primary)] text-white'
                         : 'bg-card hover:bg-muted text-foreground border border-border'
                         }`}
                     >
-                      <FileText className="h-4 w-4 flex-shrink-0" />
+                      <FileText className="h-4 w-4 flex-shrink-0" aria-hidden="true" />
                       <div className="flex-1 min-w-0">
                         <p className="text-sm font-semibold truncate">{agreement.title}</p>
-                        <span className={`text-xs ${selectedAgreement?.id === agreement.id ? 'text-white/80' : 'text-muted-foreground'
+                        <span className={`text-sm ${selectedAgreement?.id === agreement.id ? 'text-white' : 'text-muted-foreground'
                           }`}>
                           {agreement.status === 'approved' || agreement.status === 'active' ? 'Active' : agreement.status}
                         </span>
@@ -583,10 +570,10 @@ function ConversationSelector({
                   <p className="text-sm text-muted-foreground mb-2">Create an agreement to start messaging</p>
                   <Link
                     href={`/agreements?familyFileId=${item.familyFile.id}`}
-                    className="inline-flex items-center gap-2 px-4 py-2 bg-[var(--portal-primary)] text-white text-sm font-semibold rounded-xl hover:bg-[var(--portal-primary)]/90 transition-colors"
+                    className={buttonVariants({ size: 'sm' })}
                   >
-                    <Plus className="w-4 h-4" />
-                    Create Agreement
+                    <Plus className="w-4 h-4" aria-hidden="true" />
+                    Create an agreement
                   </Link>
                 </div>
               </div>
@@ -600,9 +587,45 @@ function ConversationSelector({
 
 
 
+async function fetchFamilyFilesWithAgreements(): Promise<FamilyFileWithAgreements[]> {
+  const familyFilesResponse = await familyFilesAPI.list();
+  const familyFiles = familyFilesResponse.items || [];
+  const filesWithAgreements: FamilyFileWithAgreements[] = [];
+  for (const ff of familyFiles) {
+    try {
+      const agreementsResponse = await agreementsAPI.listForFamilyFile(ff.id);
+      filesWithAgreements.push({ familyFile: ff, agreements: agreementsResponse.items || [] });
+    } catch (err) {
+      console.error(`Failed to load agreements for family file ${ff.id}:`, err);
+      filesWithAgreements.push({ familyFile: ff, agreements: [] });
+    }
+  }
+  return filesWithAgreements;
+}
+
+/** Fetch by family file so messages sent from mobile (no agreement_id) are included, then mark them read. */
+async function fetchConversation(familyFileId: string | undefined, agreementId: string): Promise<Message[]> {
+  const data = familyFileId
+    ? await messagesAPI.listByFamilyFile(familyFileId)
+    : await messagesAPI.listByAgreement(agreementId);
+  if (familyFileId) {
+    try {
+      await messagesAPI.markAsRead(familyFileId);
+    } catch {
+      // Not marking as read is harmless; the list still shows.
+    }
+  }
+  return data;
+}
+
+interface ReplySuggestionPayload {
+  message_id?: string;
+  suggestions?: unknown;
+}
+
 // Parent ↔ Child messaging shortcut — shows a quick-link to the kids inbox
 // with a summary of unread messages from children. This is visually distinct
-// from the co-parent conversations below.
+// from the conversations with the other parent below.
 function ChildThreadsShortcut() {
   const [threads, setThreads] = useState<ParentChildThreadSummary[]>([]);
   const [loaded, setLoaded] = useState(false);
@@ -634,22 +657,22 @@ function ChildThreadsShortcut() {
         href="/messages/child"
         className="flex items-center gap-3 p-4 hover:bg-[var(--portal-primary)]/5 transition-colors"
       >
-        <div className="relative w-12 h-12 rounded-full bg-gradient-to-br from-cg-amber/20 to-cg-amber-dark/10 flex items-center justify-center flex-shrink-0 shadow-sm">
-          <Heart className="h-5 w-5 text-cg-amber-dark" />
+        <div className="relative w-12 h-12 rounded-full bg-cg-amber-subtle flex items-center justify-center flex-shrink-0">
+          <Heart className="h-5 w-5 text-cg-amber-dark" aria-hidden="true" />
           {totalUnread > 0 && (
-            <span className="absolute -top-1 -right-1 min-w-[22px] h-[22px] px-1.5 rounded-full bg-cg-error text-white text-xs font-bold flex items-center justify-center shadow-md">
+            <span aria-hidden="true" className="absolute -top-1 -right-1 min-w-[22px] h-[22px] px-1.5 rounded-full bg-cg-error text-white text-xs font-bold flex items-center justify-center">
               {totalUnread > 99 ? '99+' : totalUnread}
             </span>
           )}
         </div>
         <div className="flex-1 min-w-0">
           <p className="font-bold text-foreground truncate">Messages with your kids</p>
-          <p className="text-xs text-muted-foreground truncate mt-0.5">
+          <p className="text-sm text-muted-foreground truncate mt-0.5">
             {threads.length} {threads.length === 1 ? 'child thread' : 'child threads'}
             {totalUnread > 0 ? ` · ${totalUnread} unread` : ''}
           </p>
         </div>
-        <ChevronLeft className="w-5 h-5 text-muted-foreground flex-shrink-0 rotate-180" />
+        <ChevronLeft className="w-5 h-5 text-muted-foreground flex-shrink-0 rotate-180" aria-hidden="true" />
       </Link>
     </div>
   );
@@ -697,11 +720,13 @@ function MessagesContent() {
   }, [user?.id]);
 
   // ARIA v2: handle incoming reply suggestion WebSocket events
-  const handleARIAReplySuggestions = useCallback((payload: any) => {
-    if (payload?.message_id && Array.isArray(payload?.suggestions)) {
+  const handleARIAReplySuggestions = useCallback((payload: ReplySuggestionPayload) => {
+    const messageId = payload?.message_id;
+    const suggestions = payload?.suggestions;
+    if (messageId && Array.isArray(suggestions)) {
       setReplySuggestions((prev) => ({
         ...prev,
-        [payload.message_id]: payload.suggestions,
+        [messageId]: suggestions.filter((s): s is string => typeof s === 'string'),
       }));
     }
   }, []);
@@ -749,69 +774,63 @@ function MessagesContent() {
     }
   }, [messages]);
 
-  useEffect(() => {
-    loadFamilyFilesAndAgreements();
+  // Open one agreement's conversation. Only called from handlers and promise callbacks.
+  const openAgreement = useCallback((agreement: Agreement, familyFile: FamilyFile | FamilyFileDetail | null) => {
+    if (familyFile) {
+      setSelectedFamilyFile(familyFile);
+    }
+    setSelectedAgreement(agreement);
+    setShowCompose(false);
+    setShowSidebar(false); // Hide sidebar on mobile when selecting
+    setIsLoadingMessages(true);
+    setError(null);
+    fetchConversation(familyFile?.id, agreement.id)
+      .then(setMessages)
+      .catch((err: unknown) => {
+        console.error('Failed to load messages:', err);
+        setError("We couldn't load your messages. Check your connection and try again.");
+      })
+      .finally(() => setIsLoadingMessages(false));
   }, []);
 
+  // Load family files once (and again if the ?agreement= link changes), then open
+  // the linked agreement, or the first family file that has one.
   useEffect(() => {
-    if (familyFilesWithAgreements.length > 0 && agreementIdParam) {
-      for (const item of familyFilesWithAgreements) {
-        const agreement = item.agreements.find(a => a.id === agreementIdParam);
-        if (agreement) {
-          setSelectedFamilyFile(item.familyFile);
-          handleSelectAgreement(agreement, item.familyFile);
-          break;
+    let alive = true;
+    fetchFamilyFilesWithAgreements()
+      .then((filesWithAgreements) => {
+        if (!alive) return;
+        setFamilyFilesWithAgreements(filesWithAgreements);
+        if (filesWithAgreements.length === 0) return;
+
+        if (agreementIdParam) {
+          for (const item of filesWithAgreements) {
+            const agreement = item.agreements.find(a => a.id === agreementIdParam);
+            if (agreement) {
+              openAgreement(agreement, item.familyFile);
+              return;
+            }
+          }
         }
-      }
-    }
-  }, [agreementIdParam, familyFilesWithAgreements]);
 
-  const loadFamilyFilesAndAgreements = async () => {
-    try {
-      setIsLoadingFamilyFiles(true);
-      setError(null);
-
-      const familyFilesResponse = await familyFilesAPI.list();
-      const familyFiles = familyFilesResponse.items || [];
-
-      const filesWithAgreements: FamilyFileWithAgreements[] = [];
-
-      for (const ff of familyFiles) {
-        try {
-          const agreementsResponse = await agreementsAPI.listForFamilyFile(ff.id);
-          filesWithAgreements.push({
-            familyFile: ff,
-            agreements: agreementsResponse.items || [],
-          });
-        } catch (err) {
-          console.error(`Failed to load agreements for family file ${ff.id}:`, err);
-          filesWithAgreements.push({
-            familyFile: ff,
-            agreements: [],
-          });
-        }
-      }
-
-      setFamilyFilesWithAgreements(filesWithAgreements);
-
-      if (filesWithAgreements.length > 0 && !selectedFamilyFile) {
         const firstWithAgreements = filesWithAgreements.find(f => f.agreements.length > 0);
         if (firstWithAgreements) {
-          setSelectedFamilyFile(firstWithAgreements.familyFile);
-          if (firstWithAgreements.agreements.length > 0) {
-            handleSelectAgreement(firstWithAgreements.agreements[0], firstWithAgreements.familyFile);
-          }
+          openAgreement(firstWithAgreements.agreements[0], firstWithAgreements.familyFile);
         } else {
           setSelectedFamilyFile(filesWithAgreements[0].familyFile);
         }
-      }
-    } catch (err: any) {
-      console.error('Failed to load family files:', err);
-      setError(err.message || 'Failed to load family files');
-    } finally {
-      setIsLoadingFamilyFiles(false);
-    }
-  };
+      })
+      .catch((err: unknown) => {
+        console.error('Failed to load family files:', err);
+        if (alive) setError("We couldn't load your conversations. Check your connection and try again.");
+      })
+      .finally(() => {
+        if (alive) setIsLoadingFamilyFiles(false);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [agreementIdParam, openAgreement]);
 
   const handleSelectFamilyFile = (familyFile: FamilyFile | FamilyFileDetail) => {
     setSelectedFamilyFile(familyFile);
@@ -820,69 +839,13 @@ function MessagesContent() {
     setShowCompose(false);
   };
 
-  const handleSelectAgreement = async (agreement: Agreement, familyFile?: FamilyFile | FamilyFileDetail) => {
-    const fileToUse = familyFile || selectedFamilyFile;
-    if (familyFile) {
-      setSelectedFamilyFile(familyFile);
-    }
-    setSelectedAgreement(agreement);
-    setShowCompose(false);
-    setShowSidebar(false); // Hide sidebar on mobile when selecting
-
-    // Load messages - fetch by family file to include all messages (including those from mobile)
-    try {
-      setIsLoadingMessages(true);
-      setError(null);
-      const familyFileIdToUse = fileToUse?.id;
-      const data = familyFileIdToUse
-        ? await messagesAPI.listByFamilyFile(familyFileIdToUse)
-        : await messagesAPI.listByAgreement(agreement.id);
-      setMessages(data);
-
-      // Mark messages as read when viewing them
-      if (fileToUse?.id) {
-        try {
-          await messagesAPI.markAsRead(fileToUse.id);
-        } catch (markErr) {
-          // console.log('Could not mark messages as read:', markErr);
-        }
-      }
-    } catch (err: any) {
-      console.error('Failed to load messages:', err);
-      setError(err.message || 'Failed to load messages');
-    } finally {
-      setIsLoadingMessages(false);
-    }
+  const handleSelectAgreement = (agreement: Agreement, familyFile?: FamilyFile | FamilyFileDetail) => {
+    openAgreement(agreement, familyFile || selectedFamilyFile);
   };
 
-  const loadMessages = async (agreementId: string) => {
-    try {
-      setIsLoadingMessages(true);
-      setError(null);
-      // Fetch by family file to include all messages (including those from mobile without agreement_id)
-      const data = selectedFamilyFile?.id
-        ? await messagesAPI.listByFamilyFile(selectedFamilyFile.id)
-        : await messagesAPI.listByAgreement(agreementId);
-      setMessages(data);
-
-      // Mark messages as read when viewing them
-      if (selectedFamilyFile?.id) {
-        try {
-          await messagesAPI.markAsRead(selectedFamilyFile.id);
-        } catch (markErr) {
-          // console.log('Could not mark messages as read:', markErr);
-        }
-      }
-    } catch (err: any) {
-      console.error('Failed to load messages:', err);
-      setError(err.message || 'Failed to load messages');
-    } finally {
-      setIsLoadingMessages(false);
-    }
-  };
-
-  const handleMessageSent = (newMessage?: any) => {
+  const handleMessageSent = (newMessage?: Message) => {
     setShowCompose(false);
+    setComposePreFill(undefined);
     if (newMessage) {
       // Optimistically add the message to the list
       setMessages((prev) => {
@@ -896,7 +859,9 @@ function MessagesContent() {
         }
       }, 100);
     } else if (selectedAgreement) {
-      loadMessages(selectedAgreement.id);
+      fetchConversation(selectedFamilyFile?.id, selectedAgreement.id)
+        .then(setMessages)
+        .catch(() => setError("We couldn't refresh your messages. Check your connection and try again."));
     }
   };
 
@@ -911,14 +876,14 @@ function MessagesContent() {
 
   const handleInitiateCall = async (callType: 'video' | 'audio') => {
     if (!selectedFamilyFile?.id) {
-      alert('Please select a conversation first');
+      setError('Choose a conversation first, then start the call.');
       return;
     }
 
     // Check if both parents have joined
     const familyFileDetail = selectedFamilyFile as FamilyFileDetail;
     if (!familyFileDetail.parent_b_id || !familyFileDetail.parent_b_joined_at) {
-      alert('Both parents must join the family file before calling is enabled. Only messaging is available until both parents have joined.');
+      setError('Calls open once both parents have joined the family file. Until then, you can send messages.');
       return;
     }
 
@@ -930,19 +895,19 @@ function MessagesContent() {
       );
     } catch (error) {
       console.error('Failed to initiate call:', error);
-      alert('Failed to initiate call. Please try again.');
+      setError("We couldn't start the call. Try again in a moment.");
       setIsStartingCall(false);
     }
   };
 
   const getOtherParentName = () => {
-    if (!selectedFamilyFile || !user) return 'Co-Parent';
+    if (!selectedFamilyFile || !user) return 'The other parent';
     if (selectedFamilyFile.parent_a_id === user.id) {
       const info = selectedFamilyFile.parent_b_info;
-      return info?.first_name ? `${info.first_name} ${info.last_name || ''}`.trim() : 'Co-Parent';
+      return info?.first_name ? `${info.first_name} ${info.last_name || ''}`.trim() : 'The other parent';
     } else {
       const info = selectedFamilyFile.parent_a_info;
-      return info?.first_name ? `${info.first_name} ${info.last_name || ''}`.trim() : 'Co-Parent';
+      return info?.first_name ? `${info.first_name} ${info.last_name || ''}`.trim() : 'The other parent';
     }
   };
 
@@ -959,9 +924,9 @@ function MessagesContent() {
             : msg
         )
       );
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Failed to acknowledge message:', err);
-      setError(err.message || 'Failed to acknowledge message');
+      setError("We couldn't acknowledge this message. Try again in a moment.");
     } finally {
       setAcknowledgingMessageId(null);
     }
@@ -975,31 +940,27 @@ function MessagesContent() {
         {/* Height: fills remaining space after nav, minus bottom nav on mobile */}
         <div className="flex h-full pb-[5rem] lg:pb-0">
           {/* Sidebar - Conversations */}
-          <aside className={`
+          <aside aria-label="Conversations" className={`
             ${showSidebar ? 'flex' : 'hidden lg:flex'}
-            w-full lg:w-80 flex-col border-r-2 border-border bg-card shadow-sm
+            w-full lg:w-80 flex-col border-r border-border bg-card
             absolute top-0 left-0 right-0 bottom-20 lg:relative lg:inset-auto lg:bottom-auto z-20 lg:z-auto
           `}>
             {/* Sidebar Header */}
-            <div className="p-4 border-b-2 border-border bg-card">
+            <div className="p-4 border-b border-border bg-card">
               <div className="flex items-center gap-3">
                 <button
+                  type="button"
                   onClick={() => router.back()}
-                  className="p-2 -ml-2 rounded-xl hover:bg-[var(--portal-primary)]/10 transition-all duration-200 flex-shrink-0"
+                  className="inline-flex h-11 w-11 items-center justify-center -ml-2 rounded-xl hover:bg-[var(--portal-primary)]/10 transition-colors flex-shrink-0"
                   aria-label="Go back"
                 >
-                  <ArrowLeft className="h-5 w-5 text-muted-foreground" />
+                  <ArrowLeft className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
                 </button>
                 <div className="flex items-center gap-2 flex-1">
-                  <div className="p-2 bg-gradient-to-br from-[var(--portal-primary)]/10 to-[var(--portal-primary)]/5 rounded-xl shadow-sm">
-                    <MessageSquare className="h-5 w-5 text-[var(--portal-primary)]" />
-                  </div>
-                  <div>
-                    <h1 className="text-xl font-bold text-foreground" style={{ fontFamily: 'var(--font-serif)' }}>
-                      Comms
-                    </h1>
-                    <p className="text-xs text-muted-foreground font-medium">Messages</p>
-                  </div>
+                  <MessageSquare className="h-5 w-5 text-[var(--portal-primary)]" aria-hidden="true" />
+                  <h1 className="text-xl font-bold text-foreground" style={{ fontFamily: 'var(--font-serif)' }}>
+                    Messages
+                  </h1>
                 </div>
               </div>
             </div>
@@ -1027,24 +988,24 @@ function MessagesContent() {
             {!selectedAgreement ? (
               /* No Agreement Selected */
               <div className="flex-1 flex flex-col items-center justify-center p-8 text-center">
-                <div className="w-24 h-24 rounded-full bg-[var(--portal-primary)]/10 flex items-center justify-center mb-6">
+                <div aria-hidden="true" className="w-24 h-24 rounded-full bg-[var(--portal-primary)]/10 flex items-center justify-center mb-6">
                   <Shield className="h-12 w-12 text-[var(--portal-primary)]" />
                 </div>
                 <h2 className="text-2xl font-semibold text-foreground mb-3" style={{ fontFamily: 'var(--font-serif)' }}>
-                  Welcome to Messages
+                  Messages
                 </h2>
+                {error && (
+                  <p role="alert" className="text-cg-error-dark max-w-md mb-4">{error}</p>
+                )}
                 <p className="text-muted-foreground max-w-md mb-2">
-                  A safe space for co-parenting communication, protected by ARIA Guardian.
+                  Talk with the other parent here. ARIA checks each message and may suggest a calmer way to say it.
                 </p>
                 <p className="text-sm text-muted-foreground max-w-md mb-6">
-                  Select a family file and agreement from the sidebar to start messaging.
+                  Choose a family file and agreement to see your conversation.
                 </p>
-                <button
-                  onClick={() => setShowSidebar(true)}
-                  className="lg:hidden cg-btn-primary"
-                >
-                  Select Conversation
-                </button>
+                <Button onClick={() => setShowSidebar(true)} className="lg:hidden">
+                  Choose a conversation
+                </Button>
               </div>
             ) : (
               /* Chat View */
@@ -1060,11 +1021,34 @@ function MessagesContent() {
                   onInitiateCall={handleInitiateCall}
                 />
 
-                {/* Messages Area */}
-                <div className="flex-1 overflow-y-auto p-3 sm:p-4 space-y-3 sm:space-y-4">
+                {error && (
+                  <div role="alert" className="mx-3 mt-3 sm:mx-4 flex items-center gap-2 p-3 rounded-xl bg-cg-error-subtle border border-cg-error/20">
+                    <AlertTriangle className="h-4 w-4 text-cg-error flex-shrink-0" aria-hidden="true" />
+                    <p className="flex-1 text-sm text-cg-error-dark">{error}</p>
+                    <button
+                      type="button"
+                      onClick={() => setError(null)}
+                      aria-label="Dismiss error"
+                      className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-cg-error hover:bg-card/60"
+                    >
+                      <X className="h-4 w-4" aria-hidden="true" />
+                    </button>
+                  </div>
+                )}
+
+                {/* Messages Area: role="log" announces new messages politely */}
+                <div
+                  className="flex-1 overflow-y-auto p-3 sm:p-4 space-y-3 sm:space-y-4"
+                  role="log"
+                  aria-live="polite"
+                  aria-relevant="additions"
+                  aria-label={`Messages with ${getOtherParentName()}`}
+                  aria-busy={isLoadingMessages}
+                >
                   {isLoadingMessages ? (
                     <div className="flex items-center justify-center h-full">
-                      <div className="w-10 h-10 border-3 border-[var(--portal-primary)]/20 border-t-[var(--portal-primary)] rounded-full animate-spin" />
+                      <div aria-hidden="true" className="w-10 h-10 border-3 border-[var(--portal-primary)]/20 border-t-[var(--portal-primary)] rounded-full animate-spin" />
+                      <span className="sr-only">Loading messages…</span>
                     </div>
                   ) : messages.length === 0 ? (
                     <EmptyChatState onCompose={() => setShowCompose(true)} />
@@ -1072,12 +1056,10 @@ function MessagesContent() {
                     <>
                       {/* ARIA Welcome Message */}
                       <div className="flex justify-center mb-4 sm:mb-6">
-                        <div className="bg-gradient-to-r from-cg-amber/10 to-cg-amber-dark/5 border-2 border-cg-amber/20 rounded-2xl px-3 py-3 sm:px-5 sm:py-4 flex items-center gap-2 sm:gap-3 max-w-md shadow-lg">
-                          <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-br from-cg-amber/20 to-cg-amber-dark/10 flex items-center justify-center flex-shrink-0 shadow-md">
-                            <Sparkles className="h-4 w-4 sm:h-5 sm:w-5 text-cg-amber-dark" />
-                          </div>
-                          <p className="text-xs sm:text-sm font-bold text-foreground leading-relaxed">
-                            ARIA Guardian is monitoring this conversation to help maintain a constructive tone.
+                        <div className="bg-cg-amber-subtle border border-border rounded-2xl px-3 py-3 sm:px-5 sm:py-4 flex items-center gap-2 sm:gap-3 max-w-md">
+                          <Sparkles className="h-5 w-5 text-cg-amber-dark flex-shrink-0" aria-hidden="true" />
+                          <p className="text-sm font-bold text-foreground leading-relaxed">
+                            ARIA checks messages in this conversation and may suggest calmer wording.
                           </p>
                         </div>
                       </div>
@@ -1094,7 +1076,7 @@ function MessagesContent() {
                               message={message}
                               isOwn={isOwn}
                               showAvatar={showAvatar}
-                              userName={isOwn ? undefined : 'Co-Parent'}
+                              userName={isOwn ? undefined : getOtherParentName()}
                               onAcknowledge={handleAcknowledgeMessage}
                               isAcknowledging={acknowledgingMessageId === message.id}
                             />
@@ -1116,11 +1098,12 @@ function MessagesContent() {
                       {/* Typing Indicator */}
                       {isPartnerTyping && (
                         <div className="flex gap-3">
-                          <div className="w-8 h-8 rounded-full bg-cg-slate flex items-center justify-center flex-shrink-0">
-                            <span className="text-xs font-medium text-white">P</span>
+                          <div aria-hidden="true" className="w-8 h-8 rounded-full bg-cg-slate flex items-center justify-center flex-shrink-0">
+                            <span className="text-xs font-medium text-white">{getOtherParentName().charAt(0)}</span>
                           </div>
                           <div className="chat-bubble-other">
-                            <div className="flex items-center gap-1">
+                            <span className="sr-only">{getOtherParentName()} is typing…</span>
+                            <div className="flex items-center gap-1" aria-hidden="true">
                               <div className="w-2 h-2 bg-muted-foreground rounded-full animate-bounce" style={{ animationDelay: '0ms' }} />
                               <div className="w-2 h-2 bg-muted-foreground rounded-full animate-bounce" style={{ animationDelay: '150ms' }} />
                               <div className="w-2 h-2 bg-muted-foreground rounded-full animate-bounce" style={{ animationDelay: '300ms' }} />
@@ -1136,9 +1119,11 @@ function MessagesContent() {
 
                 {/* Compose Area */}
                 {showCompose ? (
-                  <div className="border-t-2 border-border p-3 sm:p-4 bg-card shrink-0 min-h-0 max-h-[45vh] overflow-y-auto shadow-inner">
+                  <div className="border-t border-border p-3 sm:p-4 bg-card shrink-0 min-h-0 max-h-[45vh] overflow-y-auto">
                     {getOtherParentId() ? (
                       <MessageCompose
+                        key={composePreFill ?? 'compose'}
+                        initialMessage={composePreFill}
                         caseId={selectedAgreement.case_id || undefined}
                         familyFileId={selectedFamilyFile?.id}
                         agreementId={selectedAgreement.id}
@@ -1150,39 +1135,44 @@ function MessagesContent() {
                         onStopTyping={stopTyping}
                       />
                     ) : (
-                      <div className="bg-cg-amber-subtle border-2 border-cg-amber-subtle rounded-2xl p-3 sm:p-4 flex items-center gap-2 sm:gap-3 shadow-md">
-                        <AlertTriangle className="h-5 w-5 text-cg-amber-dark flex-shrink-0" />
+                      <div className="bg-cg-amber-subtle border border-border rounded-2xl p-3 sm:p-4 flex items-center gap-2 sm:gap-3">
+                        <AlertTriangle className="h-5 w-5 text-cg-amber-dark flex-shrink-0" aria-hidden="true" />
                         <div>
-                          <p className="font-bold text-foreground text-sm sm:text-base">Waiting for co-parent</p>
-                          <p className="text-xs sm:text-sm text-muted-foreground font-medium">
+                          <p className="font-bold text-foreground text-sm sm:text-base">Waiting for the other parent</p>
+                          <p className="text-sm text-muted-foreground font-medium">
                             The other parent needs to join before you can exchange messages.
                           </p>
                         </div>
                       </div>
                     )}
                     <button
-                      onClick={() => setShowCompose(false)}
-                      className="mt-3 text-sm text-muted-foreground hover:text-foreground font-medium transition-colors"
+                      type="button"
+                      onClick={() => {
+                        setShowCompose(false);
+                        setComposePreFill(undefined);
+                      }}
+                      className="mt-3 min-h-11 text-sm text-muted-foreground hover:text-foreground font-medium transition-colors"
                     >
-                      Cancel
+                      Close message box
                     </button>
                   </div>
                 ) : (
                   /* Quick Compose Button */
-                  <div className="border-t-2 border-border p-3 sm:p-4 bg-card flex-shrink-0 shadow-inner">
+                  <div className="border-t border-border p-3 sm:p-4 bg-card flex-shrink-0">
                     <button
+                      type="button"
                       onClick={() => setShowCompose(true)}
                       disabled={!getOtherParentId()}
-                      className={`w-full flex items-center gap-2 sm:gap-3 p-3 sm:p-3.5 rounded-xl border-2 transition-all duration-200 ${getOtherParentId()
-                        ? 'border-border hover:border-[var(--portal-primary)] hover:bg-[var(--portal-primary)]/5 cursor-pointer shadow-md hover:shadow-lg'
+                      className={`w-full flex items-center gap-2 sm:gap-3 p-3 sm:p-3.5 rounded-xl border transition-colors ${getOtherParentId()
+                        ? 'border-border hover:border-[var(--portal-primary)] hover:bg-[var(--portal-primary)]/5 cursor-pointer'
                         : 'border-border bg-muted cursor-not-allowed opacity-60'
                         }`}
                     >
-                      <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-gradient-to-br from-[var(--portal-primary)]/10 to-[var(--portal-primary)]/5 flex items-center justify-center shadow-sm">
+                      <span aria-hidden="true" className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-cg-sage-subtle flex items-center justify-center">
                         <Send className="h-4 w-4 text-[var(--portal-primary)]" />
-                      </div>
+                      </span>
                       <span className="text-sm sm:text-base text-muted-foreground font-medium">
-                        {getOtherParentId() ? 'Write a message...' : 'Waiting for co-parent to join'}
+                        {getOtherParentId() ? 'Write a message' : 'Waiting for the other parent to join'}
                       </span>
                     </button>
                   </div>
@@ -1194,9 +1184,7 @@ function MessagesContent() {
       </div>
 
       {/* Welcome Disclaimer Modal */}
-      {showDisclaimer && (
-        <WelcomeDisclaimer onAccept={handleAcceptDisclaimer} />
-      )}
+      <WelcomeDisclaimer open={showDisclaimer} onAccept={handleAcceptDisclaimer} />
     </div>
   );
 }

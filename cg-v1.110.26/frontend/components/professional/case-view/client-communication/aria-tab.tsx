@@ -42,7 +42,7 @@ interface ARIASettings {
     auto_rewrite: boolean;
     notify_on_flag: boolean;
     blocked_topics: string[];
-    custom_rules: Record<string, any>;
+    custom_rules: Record<string, unknown>;
 }
 
 /**
@@ -78,108 +78,110 @@ const SENSITIVITY_LEVELS = [
     { value: "high", label: "High", description: "Catch subtle issues early" },
 ];
 
+interface AriaTabData {
+    settings: ARIASettings | null;
+    metrics: ARIAMetrics | null;
+    interventions: ARIAIntervention[];
+}
+
+async function loadAriaData(familyFileId: string, token: string): Promise<AriaTabData> {
+    const headers = { Authorization: `Bearer ${token}` };
+    const data: AriaTabData = { settings: null, metrics: null, interventions: [] };
+    try {
+        const settingsResponse = await fetch(`${API_BASE}/api/v1/professional/cases/${familyFileId}/aria`, { headers });
+        if (settingsResponse.ok) data.settings = await settingsResponse.json();
+
+        const metricsResponse = await fetch(`${API_BASE}/api/v1/professional/cases/${familyFileId}/aria/metrics`, { headers });
+        if (metricsResponse.ok) data.metrics = await metricsResponse.json();
+
+        const interventionsResponse = await fetch(
+            `${API_BASE}/api/v1/professional/cases/${familyFileId}/aria/interventions?limit=10`,
+            { headers }
+        );
+        if (interventionsResponse.ok) {
+            const interventionsData = await interventionsResponse.json();
+            data.interventions = interventionsData.items || [];
+        }
+    } catch (error) {
+        console.error("Error fetching ARIA data:", error);
+    }
+    return data;
+}
+
+function humanize(value: string): string {
+    const text = value.replace(/_/g, " ").trim();
+    return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+function formatFullDateTime(value: string): string {
+    const d = new Date(value);
+    if (Number.isNaN(d.getTime())) return "Date not recorded";
+    return d.toLocaleString("en-US", { month: "long", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" });
+}
+
 export function AriaTab({ familyFileId, token }: { familyFileId: string, token: string }) {
-    const [settings, setSettings] = useState<ARIASettings | null>(null);
-    const [metrics, setMetrics] = useState<ARIAMetrics | null>(null);
-    const [interventions, setInterventions] = useState<ARIAIntervention[]>([]);
-    const [isLoading, setIsLoading] = useState(true);
+    const [data, setData] = useState<AriaTabData>({ settings: null, metrics: null, interventions: [] });
+    const [reloadCount, setReloadCount] = useState(0);
+    const [loadedKey, setLoadedKey] = useState<string | null>(null);
+    const requestKey = `${familyFileId}:${token}:${reloadCount}`;
+    const isLoading = loadedKey !== requestKey;
+    const { settings, metrics, interventions } = data;
 
     useEffect(() => {
-        fetchARIAData();
-    }, [familyFileId, token]);
-
-    const fetchARIAData = async () => {
         if (!token || !familyFileId) return;
-
-        setIsLoading(true);
-        try {
-            // Fetch settings
-            const settingsResponse = await fetch(
-                `${API_BASE}/api/v1/professional/cases/${familyFileId}/aria`,
-                {
-                    headers: { Authorization: `Bearer ${token}` },
-                }
-            );
-
-            if (settingsResponse.ok) {
-                const data = await settingsResponse.json();
-                setSettings(data);
-            }
-
-            // Fetch metrics
-            const metricsResponse = await fetch(
-                `${API_BASE}/api/v1/professional/cases/${familyFileId}/aria/metrics`,
-                {
-                    headers: { Authorization: `Bearer ${token}` },
-                }
-            );
-
-            if (metricsResponse.ok) {
-                const metricsData = await metricsResponse.json();
-                setMetrics(metricsData);
-            }
-
-            // Fetch recent interventions
-            const interventionsResponse = await fetch(
-                `${API_BASE}/api/v1/professional/cases/${familyFileId}/aria/interventions?limit=10`,
-                {
-                    headers: { Authorization: `Bearer ${token}` },
-                }
-            );
-
-            if (interventionsResponse.ok) {
-                const interventionsData = await interventionsResponse.json();
-                setInterventions(interventionsData.items || []);
-            }
-        } catch (error) {
-            console.error("Error fetching ARIA data:", error);
-        } finally {
-            setIsLoading(false);
-        }
-    };
+        let cancelled = false;
+        loadAriaData(familyFileId, token).then((result) => {
+            if (cancelled) return;
+            setData(result);
+            setLoadedKey(requestKey);
+        });
+        return () => {
+            cancelled = true;
+        };
+    }, [familyFileId, token, requestKey]);
 
     const getTrendIcon = (trend: string) => {
-        if (trend === "improving") return <TrendingDown className="h-4 w-4 text-cg-sage" />;
-        if (trend === "declining") return <TrendingUp className="h-4 w-4 text-cg-error" />;
-        return <Minus className="h-4 w-4 text-muted-foreground" />;
+        if (trend === "improving") return <TrendingDown className="h-4 w-4 text-cg-sage" aria-hidden="true" />;
+        if (trend === "declining") return <TrendingUp className="h-4 w-4 text-cg-amber" aria-hidden="true" />;
+        return <Minus className="h-4 w-4 text-muted-foreground" aria-hidden="true" />;
     };
 
     const getGoodFaithColor = (score: number) => {
         if (score >= 80) return "text-cg-sage-dark";
-        if (score >= 60) return "text-cg-amber-dark";
-        return "text-cg-error";
+        return "text-cg-amber-dark";
     };
 
     if (isLoading) {
         return (
-            <div className="flex items-center justify-center py-12">
-                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-cg-sage-dark" />
+            <div className="flex items-center justify-center gap-3 py-12" role="status">
+                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-cg-sage-dark" aria-hidden="true" />
+                <span className="text-sm text-muted-foreground">Loading ARIA settings and metrics…</span>
             </div>
         );
     }
 
     return (
-        <div className="space-y-6 animate-in fade-in slide-in-from-bottom-2 duration-300">
+        <div className="space-y-6">
             {/* Header */}
             <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                 <div>
-                    <h1 className="text-xl font-bold text-foreground flex items-center gap-2">
-                        <Bot className="h-5 w-5 text-cg-sage-dark" />
-                        ARIA Control Panel
-                    </h1>
+                    <h3 className="text-xl font-bold text-foreground flex items-center gap-2">
+                        <Bot className="h-5 w-5 text-cg-sage-dark" aria-hidden="true" />
+                        ARIA settings
+                    </h3>
                     <p className="text-sm text-muted-foreground">
-                        Manage AI intervention settings and view safety metrics
+                        Message coaching settings and metrics for this case
                     </p>
                 </div>
 
                 <div className="flex items-center gap-2">
                     <Badge variant="outline" className="mr-2 gap-1">
-                        <Lock className="h-3 w-3" />
+                        <Lock className="h-3 w-3" aria-hidden="true" />
                         Read-only
                     </Badge>
-                    <Button variant="outline" size="sm" onClick={fetchARIAData}>
-                        <RefreshCw className="h-4 w-4 mr-2" />
-                        Refresh
+                    <Button type="button" variant="outline" onClick={() => setReloadCount((n) => n + 1)}>
+                        <RefreshCw className="h-4 w-4" aria-hidden="true" />
+                        Refresh ARIA data
                     </Button>
                 </div>
             </div>
@@ -190,35 +192,34 @@ export function AriaTab({ familyFileId, token }: { familyFileId: string, token: 
             {metrics && (
                 <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
                     <MetricCard
-                        label="Messages Analyzed"
+                        label="Messages reviewed"
                         value={metrics.total_messages ?? 0}
-                        icon={<MessageSquare className="h-5 w-5" />}
+                        icon={<MessageSquare className="h-5 w-5" aria-hidden="true" />}
                     />
                     <MetricCard
-                        label="Flagged Messages"
+                        label="Flagged messages"
                         value={metrics.flagged_messages ?? 0}
                         subtitle={`${(metrics.flag_rate ?? 0).toFixed(1)}% flag rate`}
-                        icon={<AlertTriangle className="h-5 w-5" />}
+                        icon={<AlertTriangle className="h-5 w-5" aria-hidden="true" />}
                     />
                     <MetricCard
-                        label="Coaching Acceptance"
+                        label="Suggestions accepted"
                         value={
                             metrics.v2_coaching_acceptance_rate != null
                                 ? `${Math.round(metrics.v2_coaching_acceptance_rate * 100)}%`
                                 : '—'
                         }
-                        icon={<CheckCircle2 className="h-5 w-5" />}
-                        trend={metrics.sentiment_trend}
+                        icon={<CheckCircle2 className="h-5 w-5" aria-hidden="true" />}
                     />
                     <MetricCard
-                        label="Trend"
-                        value={metrics.sentiment_trend === "improving" ? "Improving" : metrics.sentiment_trend === "declining" ? "Needs Attention" : "Stable"}
+                        label="Sentiment trend"
+                        value={metrics.sentiment_trend === "improving" ? "Improving" : metrics.sentiment_trend === "declining" ? "Declining" : "Stable"}
                         icon={getTrendIcon(metrics.sentiment_trend)}
                         valueColor={
                             metrics.sentiment_trend === "improving"
                                 ? "text-cg-sage-dark"
                                 : metrics.sentiment_trend === "declining"
-                                    ? "text-cg-error"
+                                    ? "text-cg-amber-dark"
                                     : "text-muted-foreground"
                         }
                     />
@@ -233,8 +234,8 @@ export function AriaTab({ familyFileId, token }: { familyFileId: string, token: 
                 <Card>
                     <CardHeader>
                         <CardTitle className="text-base flex items-center gap-2">
-                            <Shield className="h-5 w-5 text-cg-sage-dark" />
-                            Good Faith Score
+                            <Shield className="h-5 w-5 text-cg-sage-dark" aria-hidden="true" />
+                            Good-faith score
                         </CardTitle>
                         <CardDescription>
                             Case-level communication quality over the last {metrics.period_days ?? 30} days
@@ -245,17 +246,20 @@ export function AriaTab({ familyFileId, token }: { familyFileId: string, token: 
                             <div className="flex items-center justify-between">
                                 <span className="text-sm font-medium">Overall</span>
                                 <span className={`text-3xl font-bold ${getGoodFaithColor(metrics.good_faith_score)}`}>
-                                    {Math.round(metrics.good_faith_score)}%
+                                    {Math.round(metrics.good_faith_score)} of 100
                                 </span>
                             </div>
-                            <div className="h-2 bg-muted rounded-full overflow-hidden">
+                            <div
+                                className="h-2 bg-muted rounded-full overflow-hidden"
+                                role="meter"
+                                aria-label="Good-faith score"
+                                aria-valuenow={Math.round(metrics.good_faith_score)}
+                                aria-valuemin={0}
+                                aria-valuemax={100}
+                            >
                                 <div
-                                    className={`h-full rounded-full transition-all ${
-                                        metrics.good_faith_score >= 80
-                                            ? "bg-cg-sage"
-                                            : metrics.good_faith_score >= 60
-                                                ? "bg-cg-amber"
-                                                : "bg-cg-error"
+                                    className={`h-full rounded-full ${
+                                        metrics.good_faith_score >= 80 ? "bg-cg-sage" : "bg-cg-amber"
                                     }`}
                                     style={{ width: `${metrics.good_faith_score}%` }}
                                 />
@@ -270,18 +274,18 @@ export function AriaTab({ familyFileId, token }: { familyFileId: string, token: 
                 <Card>
                     <CardHeader>
                         <CardTitle className="text-base flex items-center gap-2">
-                            <Settings className="h-5 w-5" />
-                            ARIA Settings
+                            <Settings className="h-5 w-5" aria-hidden="true" />
+                            Settings for this case
                         </CardTitle>
                         <CardDescription>
-                            Configure how ARIA monitors and intervenes in communications
+                            How ARIA reviews messages on this case
                         </CardDescription>
                     </CardHeader>
                     <CardContent className="space-y-6">
                         {/* Read-only notice: ARIA (incl. child-safety monitoring)
                             is controlled only by the parents and by court order. */}
                         <div className="flex items-start gap-2 rounded-md border border-cg-amber-tint bg-cg-amber-subtle p-3 text-sm text-cg-amber-deep">
-                            <Lock className="h-4 w-4 mt-0.5 shrink-0" />
+                            <Lock className="h-4 w-4 mt-0.5 shrink-0" aria-hidden="true" />
                             <p>
                                 These settings are <span className="font-semibold">read-only</span> for
                                 professionals. ARIA — including child-safety monitoring — is controlled
@@ -294,10 +298,10 @@ export function AriaTab({ familyFileId, token }: { familyFileId: string, token: 
                         <div className="flex items-center justify-between">
                             <div className="space-y-0.5">
                                 <Label htmlFor="aria-enabled" className="font-medium">
-                                    Enable ARIA Monitoring
+                                    ARIA message review
                                 </Label>
                                 <p className="text-sm text-muted-foreground">
-                                    When enabled, ARIA analyzes all messages for potential issues
+                                    When on, ARIA reviews every message before it is sent
                                 </p>
                             </div>
                             <Switch
@@ -311,9 +315,9 @@ export function AriaTab({ familyFileId, token }: { familyFileId: string, token: 
                             <>
                                 {/* Sensitivity Level */}
                                 <div className="space-y-3">
-                                    <Label className="font-medium">Sensitivity Level</Label>
+                                    <Label htmlFor="aria-tab-sensitivity" className="font-medium">Sensitivity level</Label>
                                     <Select value={settings.sensitivity_level} disabled>
-                                        <SelectTrigger aria-label="Sensitivity Level">
+                                        <SelectTrigger id="aria-tab-sensitivity">
                                             <SelectValue />
                                         </SelectTrigger>
                                         <SelectContent>
@@ -335,10 +339,10 @@ export function AriaTab({ familyFileId, token }: { familyFileId: string, token: 
                                 <div className="flex items-center justify-between">
                                     <div className="space-y-0.5">
                                         <Label htmlFor="auto-rewrite" className="font-medium">
-                                            Auto-Suggest Rewrites
+                                            Suggest rewrites
                                         </Label>
                                         <p className="text-sm text-muted-foreground">
-                                            Automatically suggest alternative wording for flagged messages
+                                            Suggest calmer wording for flagged messages
                                         </p>
                                     </div>
                                     <Switch
@@ -352,7 +356,7 @@ export function AriaTab({ familyFileId, token }: { familyFileId: string, token: 
                                 <div className="flex items-center justify-between">
                                     <div className="space-y-0.5">
                                         <Label htmlFor="notify-flag" className="font-medium">
-                                            Notify on Intervention
+                                            Notify on flag
                                         </Label>
                                         <p className="text-sm text-muted-foreground">
                                             Receive alerts when ARIA flags a message
@@ -378,10 +382,12 @@ export function AriaTab({ familyFileId, token }: { familyFileId: string, token: 
             <Card>
                 <CardHeader>
                     <CardTitle className="text-base flex items-center gap-2">
-                        <AlertTriangle className="h-5 w-5 text-cg-amber" />
-                        Recent Interventions
+                        <AlertTriangle className="h-5 w-5 text-cg-amber" aria-hidden="true" />
+                        Recent interventions
                     </CardTitle>
-                    <CardDescription>Latest ARIA flags and suggestions</CardDescription>
+                    <CardDescription>
+                        The {interventions.length} most recent ARIA {interventions.length === 1 ? "flag" : "flags"} and suggestions
+                    </CardDescription>
                 </CardHeader>
                 <CardContent>
                     {interventions.length > 0 ? (
@@ -398,20 +404,18 @@ export function AriaTab({ familyFileId, token }: { familyFileId: string, token: 
                                                 variant={
                                                     intervention.action_taken === "accepted"
                                                         ? "success"
-                                                        : intervention.action_taken === "rejected"
-                                                            ? "error"
-                                                            : "secondary"
+                                                        : "secondary"
                                                 }
                                                 className="shrink-0"
                                             >
-                                                {intervention.action_taken}
+                                                {humanize(intervention.action_taken)}
                                             </Badge>
                                             <div className="min-w-0">
-                                                <p className="font-medium text-sm capitalize">
-                                                    {intervention.intervention_type.replace(/_/g, " ")}
+                                                <p className="font-medium text-sm">
+                                                    {humanize(intervention.intervention_type)}
                                                 </p>
-                                                <p className="text-xs text-muted-foreground">
-                                                    {new Date(intervention.created_at).toLocaleString()} •{" "}
+                                                <p className="text-sm text-muted-foreground">
+                                                    {formatFullDateTime(intervention.created_at)} •{" "}
                                                     {intervention.sender_role === "parent_a" ? "Parent A" : "Parent B"}
                                                 </p>
                                             </div>
@@ -419,20 +423,20 @@ export function AriaTab({ familyFileId, token }: { familyFileId: string, token: 
                                     </AccordionTrigger>
                                     <AccordionContent className="pb-4">
                                         <div className="space-y-3 pt-2">
-                                            <div className="p-3 bg-cg-error-subtle border border-cg-error-subtle rounded-lg">
-                                                <p className="text-xs font-medium text-cg-error mb-1">Original Text</p>
+                                            <div className="p-3 bg-muted border border-border rounded-lg">
+                                                <p className="text-sm font-medium text-muted-foreground mb-1">Original wording</p>
                                                 <p className="text-sm">{intervention.original_text}</p>
                                             </div>
                                             {intervention.suggested_text && (
                                                 <div className="p-3 bg-cg-sage-subtle border border-cg-sage-tint rounded-lg">
-                                                    <p className="text-xs font-medium text-cg-sage-dark mb-1">
-                                                        Suggested Rewrite
+                                                    <p className="text-sm font-medium text-cg-sage-dark mb-1">
+                                                        Suggested rewrite
                                                     </p>
                                                     <p className="text-sm">{intervention.suggested_text}</p>
                                                 </div>
                                             )}
-                                            <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                                                <Info className="h-3.5 w-3.5" />
+                                            <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                                                <Info className="h-3.5 w-3.5" aria-hidden="true" />
                                                 <span>Trigger: {intervention.trigger_text}</span>
                                             </div>
                                         </div>
@@ -442,8 +446,8 @@ export function AriaTab({ familyFileId, token }: { familyFileId: string, token: 
                         </Accordion>
                     ) : (
                         <div className="text-center py-8 text-muted-foreground">
-                            <CheckCircle2 className="h-12 w-12 mx-auto mb-3 text-cg-sage" />
-                            <p>No recent interventions</p>
+                            <CheckCircle2 className="h-12 w-12 mx-auto mb-3 text-cg-sage" aria-hidden="true" />
+                            <p>No ARIA interventions yet. Flags and suggested rewrites on this case will appear here.</p>
                         </div>
                     )}
                 </CardContent>
@@ -458,14 +462,12 @@ function MetricCard({
     value,
     subtitle,
     icon,
-    trend,
     valueColor,
 }: {
     label: string;
     value: string | number;
     subtitle?: string;
     icon: React.ReactNode;
-    trend?: string;
     valueColor?: string;
 }) {
     return (
@@ -473,11 +475,11 @@ function MetricCard({
             <CardContent className="pt-4">
                 <div className="flex items-start justify-between">
                     <div>
-                        <p className="text-xs text-muted-foreground">{label}</p>
+                        <p className="text-sm text-muted-foreground">{label}</p>
                         <p className={`text-2xl font-bold mt-1 ${valueColor || ""}`}>{value}</p>
-                        {subtitle && <p className="text-xs text-muted-foreground mt-0.5">{subtitle}</p>}
+                        {subtitle && <p className="text-sm text-muted-foreground mt-0.5">{subtitle}</p>}
                     </div>
-                    <div className="p-2 bg-muted rounded-lg text-muted-foreground">{icon}</div>
+                    <div className="text-muted-foreground">{icon}</div>
                 </div>
             </CardContent>
         </Card>

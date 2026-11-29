@@ -9,7 +9,11 @@ import { cn } from "@/lib/utils";
  * Design: Uses primary teal when active, larger touch target.
  * Philosophy: "Soft contrast, grounded colors"
  */
-interface SwitchProps {
+interface SwitchProps
+  extends Pick<
+    React.ButtonHTMLAttributes<HTMLButtonElement>,
+    "aria-label" | "aria-labelledby" | "aria-describedby" | "name" | "title"
+  > {
   id?: string;
   checked?: boolean;
   onCheckedChange?: (checked: boolean) => void;
@@ -18,11 +22,13 @@ interface SwitchProps {
 }
 
 const Switch = React.forwardRef<HTMLButtonElement, SwitchProps>(
-  ({ id, checked = false, onCheckedChange, disabled = false, className }, ref) => {
+  ({ id, checked = false, onCheckedChange, disabled = false, className, ...aria }, ref) => {
     return (
       <button
         ref={ref}
         id={id}
+        type="button"
+        {...aria}
         role="switch"
         aria-checked={checked}
         disabled={disabled}

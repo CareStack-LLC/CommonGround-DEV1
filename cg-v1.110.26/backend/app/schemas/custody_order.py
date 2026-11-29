@@ -5,8 +5,8 @@ Matches the CA FL-311 form structure for AI-powered PDF extraction.
 """
 
 from datetime import datetime, date, time
-from typing import Optional, List
-from pydantic import BaseModel, Field
+from typing import Dict, Optional, List
+from pydantic import BaseModel, Field, field_validator
 
 
 # =============================================================================
@@ -131,6 +131,26 @@ class ExtractedHoliday(BaseModel):
 
 
 # =============================================================================
+# Child support and right of first refusal
+# =============================================================================
+
+class ExtractedChildSupport(BaseModel):
+    """Child support terms, when the order states them."""
+    payer: Optional[str] = Field(None, description="petitioner, respondent, or null")
+    amount: Optional[float] = Field(None, ge=0, description="Amount per period")
+    frequency: Optional[str] = Field(None, description="monthly, biweekly, weekly, other")
+    start_date: Optional[date] = Field(None)
+    notes: Optional[str] = Field(None)
+
+
+class ExtractedFirstRefusal(BaseModel):
+    """Right of first refusal: offer the other parent the time before a sitter."""
+    enabled: bool = Field(False)
+    threshold_hours: Optional[float] = Field(None, ge=0, description="e.g. 4 hours")
+    notes: Optional[str] = Field(None)
+
+
+# =============================================================================
 # Complete Extracted Document
 # =============================================================================
 
@@ -194,10 +214,31 @@ class CustodyOrderExtraction(BaseModel):
     # Section 13: Other provisions
     other_provisions: Optional[str] = Field(None)
 
+    # Often on a separate order (FL-342) or in "other provisions"; null when absent.
+    child_support: Optional[ExtractedChildSupport] = Field(None)
+    right_of_first_refusal: Optional[ExtractedFirstRefusal] = Field(None)
+
     # Extraction metadata
     extraction_confidence: float = Field(0.0, ge=0.0, le=1.0)
     extraction_notes: Optional[str] = Field(None)
     fields_needing_review: List[str] = Field(default_factory=list)
+    # Per-field confidence (0..1) keyed by top-level field name, e.g.
+    # {"physical_custody": 0.95, "exchange_rules": 0.6}. Older extractions
+    # don't have it; the UI then falls back to fields_needing_review.
+    field_confidence: Dict[str, float] = Field(default_factory=dict)
+
+    @field_validator("field_confidence", mode="before")
+    @classmethod
+    def _clamp_confidence(cls, v):
+        if not isinstance(v, dict):
+            return {}
+        out: Dict[str, float] = {}
+        for key, val in v.items():
+            try:
+                out[str(key)] = min(1.0, max(0.0, float(val)))
+            except (TypeError, ValueError):
+                continue
+        return out
 
 
 # =============================================================================

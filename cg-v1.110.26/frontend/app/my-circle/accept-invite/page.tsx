@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, Suspense } from 'react';
+import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import {
   Loader2,
@@ -9,8 +10,11 @@ import {
   Eye,
   EyeOff,
   Shield,
+  UserRound,
+  AlertCircle,
 } from 'lucide-react';
-import { myCircleAPI } from '@/lib/api';
+import { myCircleAPI, APIError } from '@/lib/api';
+import { Button } from '@/components/ui/button';
 
 /* =============================================================================
    CommonGround SVG Logo Component
@@ -25,11 +29,12 @@ function CommonGroundLogo({ size = 64 }: { size?: number }) {
       width={size}
       height={size}
       className="flex-shrink-0"
+      aria-hidden="true"
     >
       <rect width="512" height="512" rx="64" fill="url(#cg-inv-bg)" />
       <defs>
         <linearGradient id="cg-inv-bg" x1="0" y1="0" x2="512" y2="512">
-          <stop stopColor="#E8F4F8" />
+          <stop stopColor="var(--cg-slate-subtle)" />
           <stop offset="1" stopColor="var(--border)" />
         </linearGradient>
         <linearGradient id="cg-inv-pa" x1="140" y1="110" x2="196" y2="186">
@@ -59,13 +64,56 @@ interface InviteInfo {
   invite_expires_at: string;
 }
 
+const MISSING_TOKEN_ERROR =
+  "This invitation link is incomplete. Open the link straight from your invitation email, or ask the parent to send a new one.";
+
+function inviteLoadError(err: unknown): string {
+  if (err instanceof APIError && err.status === 0) {
+    return "We couldn't reach CommonGround. Check your connection and refresh the page.";
+  }
+  return 'This invitation has expired or was already used. Ask the parent who invited you to send a new one.';
+}
+
+function acceptError(err: unknown): string {
+  if (err instanceof APIError) {
+    if (err.status === 0) {
+      return "We couldn't reach CommonGround. Check your connection and try again.";
+    }
+    if (err.status === 400 || err.status === 422) {
+      // Backend detail for validation problems is short and user-facing
+      // (e.g. password rules); show it when present.
+      return err.message && !err.message.startsWith('HTTP ')
+        ? err.message
+        : "We couldn't create your account. Check your password and try again.";
+    }
+    if (err.status === 404 || err.status === 410) {
+      return 'This invitation has expired or was already used. Ask the parent who invited you to send a new one.';
+    }
+  }
+  return "We couldn't create your account. Try again in a few minutes.";
+}
+
+const inputClass =
+  'w-full min-h-11 px-4 py-3 bg-card border border-border rounded-xl focus:ring-2 focus:ring-cg-sage focus:border-cg-sage outline-none transition-colors text-foreground placeholder:text-muted-foreground';
+
+function CenteredCard({ children }: { children: React.ReactNode }) {
+  return (
+    <main className="min-h-screen bg-background flex items-center justify-center p-4">
+      <div className="bg-card rounded-2xl border border-border p-8 max-w-md w-full text-center">
+        {children}
+      </div>
+    </main>
+  );
+}
+
 function AcceptInviteContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const token = searchParams.get('token');
 
-  const [isLoading, setIsLoading] = useState(true);
+  const [isLoading, setIsLoading] = useState(Boolean(token));
   const [inviteInfo, setInviteInfo] = useState<InviteInfo | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(token ? null : MISSING_TOKEN_ERROR);
   const [error, setError] = useState<string | null>(null);
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -74,39 +122,35 @@ function AcceptInviteContent() {
   const [isSuccess, setIsSuccess] = useState(false);
 
   useEffect(() => {
-    if (token) {
-      loadInviteInfo();
-    } else {
-      setError('Invalid invitation link. Please check the link and try again.');
-      setIsLoading(false);
-    }
+    if (!token) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const info = await myCircleAPI.getInviteInfo(token);
+        if (!cancelled) setInviteInfo(info);
+      } catch (err: unknown) {
+        console.error('Error loading invite:', err);
+        if (!cancelled) setLoadError(inviteLoadError(err));
+      } finally {
+        if (!cancelled) setIsLoading(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
   }, [token]);
-
-  async function loadInviteInfo() {
-    try {
-      setIsLoading(true);
-      const info = await myCircleAPI.getInviteInfo(token!);
-      setInviteInfo(info);
-    } catch (err: unknown) {
-      console.error('Error loading invite:', err);
-      const errorMessage = err instanceof Error ? err.message : 'This invitation may have expired or already been used.';
-      setError(errorMessage);
-    } finally {
-      setIsLoading(false);
-    }
-  }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
 
     if (password.length < 8) {
-      setError('Password must be at least 8 characters');
+      setError('Your password is too short. Use at least 8 characters.');
       return;
     }
 
     if (password !== confirmPassword) {
-      setError('Passwords do not match');
+      setError("The passwords don't match. Type the same password in both boxes.");
       return;
     }
 
@@ -135,8 +179,7 @@ function AcceptInviteContent() {
       }, 2000);
     } catch (err: unknown) {
       console.error('Error accepting invite:', err);
-      const errorMessage = err instanceof Error ? err.message : 'Failed to create account. Please try again.';
-      setError(errorMessage);
+      setError(acceptError(err));
     } finally {
       setIsSubmitting(false);
     }
@@ -144,63 +187,54 @@ function AcceptInviteContent() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center p-4">
-        <div className="fixed inset-0 bg-gradient-to-br from-[#E8F4F8] via-background to-border dark:from-foreground/30 dark:via-background dark:to-foreground/20 -z-10" />
-        <div className="bg-card rounded-2xl shadow-xl border-2 border-border p-8 max-w-md w-full text-center">
-          <Loader2 className="h-12 w-12 animate-spin text-cg-sage mx-auto mb-4" />
-          <p className="text-muted-foreground">Loading invitation...</p>
+      <CenteredCard>
+        <div role="status">
+          <Loader2 className="h-12 w-12 animate-spin text-cg-sage mx-auto mb-4" aria-hidden="true" />
+          <p className="text-muted-foreground">Loading your invitation…</p>
         </div>
-      </div>
+      </CenteredCard>
     );
   }
 
-  if (error && !inviteInfo) {
+  if (loadError && !inviteInfo) {
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center p-4">
-        <div className="fixed inset-0 bg-gradient-to-br from-[#E8F4F8] via-background to-border dark:from-foreground/30 dark:via-background dark:to-foreground/20 -z-10" />
-        <div className="bg-card rounded-2xl shadow-xl border-2 border-border p-8 max-w-md w-full text-center">
-          <XCircle className="h-16 w-16 text-red-500 dark:text-red-400 mx-auto mb-4" />
-          <h1 className="text-2xl font-bold text-foreground mb-2" style={{ fontFamily: 'var(--font-serif)' }}>
-            Invalid Invitation
-          </h1>
-          <p className="text-muted-foreground mb-6">{error}</p>
-          <button
-            onClick={() => router.push('/')}
-            className="px-6 py-3 bg-card border border-border text-foreground rounded-xl hover:bg-muted transition-colors"
-          >
-            Go Home
-          </button>
-        </div>
-      </div>
+      <CenteredCard>
+        <XCircle className="h-16 w-16 text-cg-error mx-auto mb-4" aria-hidden="true" />
+        <h1 className="text-2xl font-bold text-foreground mb-2" style={{ fontFamily: 'var(--font-serif)' }}>
+          This invitation can&apos;t be used
+        </h1>
+        <p role="alert" className="text-muted-foreground mb-6">{loadError}</p>
+        <Button asChild variant="outline">
+          <Link href="/">Go to the home page</Link>
+        </Button>
+      </CenteredCard>
     );
   }
 
   if (isSuccess) {
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center p-4">
-        <div className="fixed inset-0 bg-gradient-to-br from-[#E8F4F8] via-background to-border dark:from-foreground/30 dark:via-background dark:to-foreground/20 -z-10" />
-        <div className="bg-card rounded-2xl shadow-xl border-2 border-border p-8 max-w-md w-full text-center">
-          <div className="w-20 h-20 bg-cg-sage/10 dark:bg-cg-sage/20 rounded-full flex items-center justify-center mx-auto mb-4">
-            <CheckCircle className="h-12 w-12 text-cg-sage" />
+      <CenteredCard>
+        <div role="status">
+          <div className="w-20 h-20 bg-cg-sage-subtle rounded-full flex items-center justify-center mx-auto mb-4">
+            <CheckCircle className="h-12 w-12 text-cg-sage" aria-hidden="true" />
           </div>
           <h1 className="text-2xl font-bold text-foreground mb-2" style={{ fontFamily: 'var(--font-serif)' }}>
-            Welcome to Common<span className="text-cg-sage">Ground</span>!
+            Welcome to Common<span className="text-cg-sage">Ground</span>
           </h1>
           <p className="text-muted-foreground mb-4">
-            Your account has been created successfully.
+            Your account is ready.
           </p>
-          <p className="text-sm text-muted-foreground">Redirecting to your dashboard...</p>
+          <p className="text-sm text-muted-foreground">Taking you to your dashboard…</p>
         </div>
-      </div>
+      </CenteredCard>
     );
   }
 
-  return (
-    <div className="min-h-screen bg-background flex items-center justify-center p-4">
-      {/* Subtle branded background gradient */}
-      <div className="fixed inset-0 bg-gradient-to-br from-[#E8F4F8] via-background to-border dark:from-foreground/30 dark:via-background dark:to-foreground/20 -z-10" />
+  const errorId = error ? 'invite-error' : undefined;
 
-      <div className="bg-card rounded-2xl shadow-xl border-2 border-border p-8 max-w-md w-full">
+  return (
+    <main className="min-h-screen bg-background flex items-center justify-center p-4">
+      <div className="bg-card rounded-2xl border border-border p-8 max-w-md w-full">
         {/* Header */}
         <div className="text-center mb-8">
           <div className="flex justify-center mb-5">
@@ -208,10 +242,8 @@ function AcceptInviteContent() {
           </div>
           <h1 className="text-2xl font-bold text-foreground mb-1" style={{ fontFamily: 'var(--font-serif)' }}>
             Common<span className="text-cg-sage">Ground</span>
+            <span className="block text-lg font-semibold text-cg-slate mb-2">Join the Circle</span>
           </h1>
-          <p className="text-lg font-semibold text-cg-slate dark:text-cg-slate-light mb-2" style={{ fontFamily: 'var(--font-serif)' }}>
-            Join My Circle
-          </p>
           <p className="text-muted-foreground text-sm">
             You&apos;ve been invited to connect with a child
           </p>
@@ -219,10 +251,10 @@ function AcceptInviteContent() {
 
         {/* Invite Details */}
         {inviteInfo && (
-          <div className="bg-cg-sage/5 dark:bg-cg-sage/10 rounded-xl p-4 mb-6 border border-cg-sage/20">
+          <div className="bg-cg-sage-subtle rounded-xl p-4 mb-6 border border-border">
             <div className="flex items-center gap-3 mb-3">
-              <div className="w-12 h-12 bg-gradient-to-br from-cg-sage/20 to-cg-slate/20 rounded-full flex items-center justify-center text-2xl">
-                {'\u{1F44B}'}
+              <div className="w-12 h-12 bg-card rounded-full flex items-center justify-center">
+                <UserRound className="w-6 h-6 text-cg-sage" aria-hidden="true" />
               </div>
               <div>
                 <p className="font-semibold text-foreground">
@@ -245,40 +277,46 @@ function AcceptInviteContent() {
         <form onSubmit={handleSubmit} className="space-y-4">
           {/* Password */}
           <div>
-            <label className="block text-sm font-medium text-foreground mb-1">
-              Create Password
+            <label htmlFor="invite-password" className="block text-sm font-medium text-foreground mb-1">
+              Create password
             </label>
             <div className="relative">
               <input
+                id="invite-password"
                 type={showPassword ? 'text' : 'password'}
+                autoComplete="new-password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="At least 8 characters"
-                className="w-full px-4 py-3 bg-background border border-border rounded-xl focus:ring-2 focus:ring-cg-sage focus:border-cg-sage outline-none transition-colors text-foreground placeholder:text-muted-foreground"
+                aria-describedby={errorId}
+                className={`${inputClass} pr-12`}
                 required
                 minLength={8}
               />
               <button aria-label={showPassword ? 'Hide password' : 'Show password'}
                 type="button"
                 onClick={() => setShowPassword(!showPassword)}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
+                className="absolute right-0 top-1/2 -translate-y-1/2 w-11 h-11 flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors"
               >
-                {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
+                {showPassword ? <EyeOff className="h-5 w-5" aria-hidden="true" /> : <Eye className="h-5 w-5" aria-hidden="true" />}
               </button>
             </div>
           </div>
 
           {/* Confirm Password */}
           <div>
-            <label className="block text-sm font-medium text-foreground mb-1">
-              Confirm Password
+            <label htmlFor="invite-confirm-password" className="block text-sm font-medium text-foreground mb-1">
+              Confirm password
             </label>
-            <input autoComplete="new-password" aria-label="Confirm Password"
+            <input
+              id="invite-confirm-password"
+              autoComplete="new-password"
               type="password"
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
               placeholder="Enter password again"
-              className="w-full px-4 py-3 bg-background border border-border rounded-xl focus:ring-2 focus:ring-cg-sage focus:border-cg-sage outline-none transition-colors text-foreground placeholder:text-muted-foreground"
+              aria-describedby={errorId}
+              className={inputClass}
               required
               minLength={8}
             />
@@ -286,46 +324,43 @@ function AcceptInviteContent() {
 
           {/* Error */}
           {error && (
-            <div role="alert" className="p-3 bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-800 rounded-xl text-red-600 dark:text-red-400 text-sm">
-              {error}
+            <div id="invite-error" role="alert" className="flex items-start gap-2 p-3 bg-cg-error-subtle border border-cg-error/30 rounded-xl text-cg-error text-sm">
+              <AlertCircle className="h-4 w-4 mt-0.5 shrink-0" aria-hidden="true" />
+              <span>{error}</span>
             </div>
           )}
 
           {/* Submit */}
-          <button
-            type="submit"
-            disabled={isSubmitting}
-            className="w-full py-3 bg-gradient-to-r from-cg-sage to-cg-slate hover:from-[#349878] hover:to-[#245A7A] text-white rounded-xl font-semibold transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 shadow-md hover:shadow-lg"
-          >
+          <Button type="submit" size="lg" disabled={isSubmitting} className="w-full">
             {isSubmitting ? (
               <>
-                <Loader2 className="h-5 w-5 animate-spin" />
-                Creating Account...
+                <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
+                Creating account…
               </>
             ) : (
-              'Create Account'
+              'Create account'
             )}
-          </button>
+          </Button>
         </form>
 
         {/* Trust Badge */}
         <div className="mt-6 flex items-center justify-center gap-2 text-muted-foreground text-sm">
-          <Shield className="h-4 w-4 text-cg-sage" />
+          <Shield className="h-4 w-4 text-cg-sage" aria-hidden="true" />
           <span>Protected by ARIA child safety monitoring</span>
         </div>
 
         {/* Login Link */}
         <div className="mt-6 text-center text-sm text-muted-foreground">
           Already have an account?{' '}
-          <button
-            onClick={() => router.push('/my-circle/contact')}
-            className="text-cg-sage hover:text-cg-slate dark:text-cg-sage-light dark:hover:text-cg-slate-light font-medium transition-colors"
+          <Link
+            href="/my-circle/contact"
+            className="inline-flex min-h-11 items-center text-cg-sage hover:text-cg-sage-dark font-medium underline transition-colors"
           >
-            Sign In
-          </button>
+            Sign in
+          </Link>
         </div>
       </div>
-    </div>
+    </main>
   );
 }
 
@@ -333,8 +368,9 @@ export default function AcceptInvitePage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen bg-background flex items-center justify-center">
-          <Loader2 className="h-12 w-12 animate-spin text-cg-sage" />
+        <div role="status" className="min-h-screen bg-background flex flex-col items-center justify-center gap-2 text-muted-foreground">
+          <Loader2 className="h-12 w-12 animate-spin text-cg-sage" aria-hidden="true" />
+          <span>Loading your invitation…</span>
         </div>
       }
     >

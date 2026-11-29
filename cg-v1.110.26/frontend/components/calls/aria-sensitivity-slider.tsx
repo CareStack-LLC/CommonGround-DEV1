@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import { cn } from "@/lib/utils";
 import { ShieldAlert, Shield, ShieldCheck } from "lucide-react";
 
@@ -59,6 +59,7 @@ export function ARIASensitivitySlider({
   disabled = false,
   className,
 }: ARIASensitivitySliderProps) {
+  const labelId = useId();
   const [hoveredOption, setHoveredOption] = useState<SensitivityLevel | null>(null);
 
   const selectedOption = sensitivityOptions.find((opt) => opt.value === value) || sensitivityOptions[1];
@@ -73,8 +74,8 @@ export function ARIASensitivitySlider({
       {/* Header */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <displayOption.icon className={cn("w-5 h-5", displayOption.color)} />
-          <span className="font-medium text-foreground">ARIA Sensitivity</span>
+          <displayOption.icon className={cn("w-5 h-5", displayOption.color)} aria-hidden="true" />
+          <span id={labelId} className="font-medium text-foreground">ARIA sensitivity</span>
         </div>
         <span className={cn("text-sm font-medium", displayOption.color)}>
           {displayOption.label}
@@ -101,8 +102,12 @@ export function ARIASensitivitySlider({
         </div>
 
         {/* Option buttons */}
-        <div className="absolute inset-0 flex items-center justify-between -mx-2">
-          {sensitivityOptions.map((option, index) => {
+        <div
+          className="absolute inset-0 flex items-center justify-between -mx-2"
+          role="group"
+          aria-labelledby={labelId}
+        >
+          {sensitivityOptions.map((option) => {
             const Icon = option.icon;
             const isSelected = value === option.value;
 
@@ -115,7 +120,7 @@ export function ARIASensitivitySlider({
                 onMouseEnter={() => setHoveredOption(option.value)}
                 onMouseLeave={() => setHoveredOption(null)}
                 className={cn(
-                  "w-8 h-8 rounded-full flex items-center justify-center transition-all duration-200",
+                  "w-11 h-11 rounded-full flex items-center justify-center transition-all duration-200",
                   "border-2 focus:outline-none focus:ring-2 focus:ring-offset-2",
                   isSelected
                     ? cn(option.bgColor, option.borderColor, option.color, "scale-110")
@@ -123,8 +128,9 @@ export function ARIASensitivitySlider({
                   disabled && "opacity-50 cursor-not-allowed"
                 )}
                 aria-label={`Set ARIA sensitivity to ${option.label}`}
+                aria-pressed={isSelected}
               >
-                <Icon className="w-4 h-4" />
+                <Icon className="w-4 h-4" aria-hidden="true" />
               </button>
             );
           })}
@@ -132,7 +138,7 @@ export function ARIASensitivitySlider({
       </div>
 
       {/* Labels */}
-      <div className="flex justify-between text-xs text-muted-foreground -mx-1">
+      <div className="flex justify-between text-sm text-muted-foreground -mx-1" aria-hidden="true">
         {sensitivityOptions.map((option) => (
           <span
             key={option.value}

@@ -142,7 +142,7 @@ export default function GrantCodeManagementPage() {
                         </Link>
                         <div>
                             <h1 className="text-3xl font-bold">{data.partner.display_name}</h1>
-                            <p className="text-gray-500 font-medium tracking-wide uppercase text-xs mt-1">
+                            <p className="text-gray-400 font-medium tracking-wide uppercase text-xs mt-1">
                                 Grant Code Management Portal
                             </p>
                         </div>
@@ -152,8 +152,8 @@ export default function GrantCodeManagementPage() {
                         onClick={fetchData}
                         className="border-gray-800 text-gray-400 hover:text-white bg-transparent"
                     >
-                        <RefreshCw className="h-4 w-4 mr-2" />
-                        Sync Data
+                        <RefreshCw className="h-4 w-4 mr-2" aria-hidden="true" />
+                        Refresh data
                     </Button>
                 </div>
 
@@ -165,16 +165,18 @@ export default function GrantCodeManagementPage() {
                                 <div className="flex items-center justify-between">
                                     <div>
                                         <CardTitle className="text-xl text-white">Active Grant Codes</CardTitle>
-                                        <CardDescription className="text-gray-500">
+                                        <CardDescription className="text-gray-400">
                                             {data.partner.codes_remaining} codes remaining in allocation
                                         </CardDescription>
                                     </div>
                                     <div className="relative">
-                                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-500" />
+                                        <label htmlFor="grant-code-search" className="sr-only">Search grant codes or users</label>
+                                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" aria-hidden="true" />
                                         <input
-                                            type="text"
-                                            placeholder="Search code or user..."
-                                            className="bg-gray-800 border-none rounded-lg py-2 pl-10 pr-4 text-sm focus:ring-1 focus:ring-cg-amber/50 outline-none w-64"
+                                            id="grant-code-search"
+                                            type="search"
+                                            placeholder="Search code or user…"
+                                            className="bg-gray-800 border-none rounded-lg min-h-[44px] py-2 pl-10 pr-4 text-sm focus:ring-2 focus:ring-cg-amber/50 outline-none w-64"
                                             value={searchTerm}
                                             onChange={(e) => setSearchTerm(e.target.value)}
                                         />
@@ -192,7 +194,7 @@ export default function GrantCodeManagementPage() {
                                                 }`}
                                         >
                                             <div className="flex items-center gap-4">
-                                                <div className={`h-10 w-10 rounded-lg flex items-center justify-center ${code.is_activated ? 'bg-cg-amber/20 text-cg-amber' : 'bg-gray-700/50 text-gray-500'
+                                                <div className={`h-10 w-10 rounded-lg flex items-center justify-center ${code.is_activated ? 'bg-cg-amber/20 text-cg-amber' : 'bg-gray-700/50 text-gray-400'
                                                     }`}>
                                                     <Shield className="h-5 w-5" />
                                                 </div>
@@ -202,16 +204,16 @@ export default function GrantCodeManagementPage() {
                                                             {code.code}
                                                         </code>
                                                         {code.is_activated ? (
-                                                            <span className="text-[10px] bg-cg-sage/20 text-cg-sage-light px-2 py-0.5 rounded-full font-bold uppercase tracking-wider">
+                                                            <span className="text-xs bg-cg-sage/20 text-cg-sage-light px-2 py-0.5 rounded-full font-bold uppercase tracking-wider">
                                                                 Activated
                                                             </span>
                                                         ) : (
-                                                            <span className="text-[10px] bg-gray-700 text-gray-400 px-2 py-0.5 rounded-full font-bold uppercase tracking-wider">
+                                                            <span className="text-xs bg-gray-700 text-gray-400 px-2 py-0.5 rounded-full font-bold uppercase tracking-wider">
                                                                 Unused
                                                             </span>
                                                         )}
                                                     </div>
-                                                    <p className="text-[10px] text-gray-500 mt-1">
+                                                    <p className="text-xs text-gray-400 mt-1">
                                                         {code.is_activated
                                                             ? `Used by ${code.anonymous_user_id} on ${new Date(code.activated_date!).toLocaleDateString()}`
                                                             : `Created ${new Date(code.distributed_date!).toLocaleDateString()}`
@@ -221,20 +223,20 @@ export default function GrantCodeManagementPage() {
                                             </div>
                                             <div className="flex items-center gap-2">
                                                 {!code.is_activated && (
-                                                    <Button aria-label="Copy"
+                                                    <Button aria-label={copiedCode === code.code ? `Copied code ${code.code}` : `Copy code ${code.code}`}
                                                         size="sm"
                                                         variant="ghost"
                                                         onClick={() => copyCode(code.code)}
-                                                        className="h-8 w-8 p-0 opacity-0 group-hover:opacity-100 transition-opacity"
+                                                        className="h-11 w-11 p-0 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity"
                                                     >
                                                         {copiedCode === code.code ? (
-                                                            <CheckCircle className="h-4 w-4 text-cg-amber" />
+                                                            <CheckCircle className="h-4 w-4 text-cg-amber" aria-hidden="true" />
                                                         ) : (
-                                                            <Copy className="h-4 w-4 text-gray-500" />
+                                                            <Copy className="h-4 w-4 text-gray-400" aria-hidden="true" />
                                                         )}
                                                     </Button>
                                                 )}
-                                                <div className="h-8 px-3 rounded bg-gray-800 border border-gray-700 flex items-center text-[10px] text-gray-400 font-mono">
+                                                <div className="h-8 px-3 rounded bg-gray-800 border border-gray-700 flex items-center text-xs text-gray-400 font-mono">
                                                     Complete Tier
                                                 </div>
                                             </div>
@@ -250,7 +252,7 @@ export default function GrantCodeManagementPage() {
                         <Card className="bg-gray-900 border-gray-800 surface-dark">
                             <CardHeader>
                                 <CardTitle className="text-xl text-white">Anonymized Activity</CardTitle>
-                                <CardDescription className="text-gray-500">
+                                <CardDescription className="text-gray-400">
                                     Current health of your grant recipients
                                 </CardDescription>
                             </CardHeader>
@@ -259,7 +261,7 @@ export default function GrantCodeManagementPage() {
                                     {data.active_users.length === 0 ? (
                                         <div className="text-center py-12 border border-dashed border-gray-800 rounded-2xl">
                                             <Users className="h-10 w-10 mx-auto mb-4 text-gray-700" />
-                                            <p className="text-gray-500 text-sm">No activations yet</p>
+                                            <p className="text-gray-400 text-sm">No activations yet</p>
                                         </div>
                                     ) : (
                                         data.active_users.map((user) => (
@@ -273,18 +275,18 @@ export default function GrantCodeManagementPage() {
                                                         </div>
                                                         <div>
                                                             <p className="text-sm font-mono text-white">{user.anonymous_user_id}</p>
-                                                            <p className="text-[10px] text-gray-500">Joined {new Date(user.activated_at).toLocaleDateString()}</p>
+                                                            <p className="text-xs text-gray-400">Joined {new Date(user.activated_at).toLocaleDateString()}</p>
                                                         </div>
                                                     </div>
                                                     <div className={`h-1.5 w-1.5 rounded-full ${user.is_active ? 'bg-cg-sage shadow-[0_0_8px_rgba(34,197,94,0.5)]' : 'bg-gray-600'}`} />
                                                 </div>
                                                 <div className="grid grid-cols-2 gap-4">
                                                     <div className="bg-black/20 rounded-lg p-2 border border-white/5">
-                                                        <p className="text-[10px] text-gray-500 uppercase tracking-wider font-bold">Messages</p>
+                                                        <p className="text-xs text-gray-400 uppercase tracking-wider font-bold">Messages</p>
                                                         <p className="text-sm font-bold text-white">{user.message_count}</p>
                                                     </div>
                                                     <div className="bg-black/20 rounded-lg p-2 border border-white/5">
-                                                        <p className="text-[10px] text-gray-500 uppercase tracking-wider font-bold">Health Status</p>
+                                                        <p className="text-xs text-gray-400 uppercase tracking-wider font-bold">Health Status</p>
                                                         <p className="text-sm font-bold text-cg-amber">Normal</p>
                                                     </div>
                                                 </div>

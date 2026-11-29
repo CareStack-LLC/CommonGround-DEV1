@@ -8,7 +8,6 @@ import { authAPI } from '@/lib/api';
 /* =============================================================================
    FORGOT PASSWORD PAGE
    Design: Organic Minimalist ("The Sanctuary of Truth")
-   Palette: Sage Green (var(--cg-sage)), Slate Blue (#475569), Warm Sand
    ============================================================================= */
 
 export default function ForgotPasswordPage() {
@@ -25,7 +24,7 @@ export default function ForgotPasswordPage() {
     try {
       await authAPI.requestPasswordReset(email);
       setIsSuccess(true);
-    } catch (err) {
+    } catch {
       // Even if the email doesn't exist, show success for security
       // This prevents email enumeration attacks
       setIsSuccess(true);
@@ -36,16 +35,10 @@ export default function ForgotPasswordPage() {
 
   return (
     <div className="min-h-screen flex flex-col bg-cg-sand">
-      {/* Decorative Background Elements */}
-      <div className="absolute inset-0 overflow-hidden pointer-events-none">
-        <div className="absolute top-0 right-0 w-96 h-96 bg-gradient-to-bl from-cg-sage-subtle/50 to-transparent rounded-full blur-3xl transform translate-x-1/2 -translate-y-1/2" />
-        <div className="absolute bottom-0 left-0 w-80 h-80 bg-gradient-to-tr from-cg-slate-subtle/30 to-transparent rounded-full blur-3xl transform -translate-x-1/2 translate-y-1/2" />
-      </div>
-
       {/* Header */}
       <header className="relative z-10 p-6">
-        <Link href="/" className="inline-flex items-center gap-2.5">
-          <svg width="40" height="40" viewBox="0 0 512 512" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <Link href="/" aria-label="CommonGround home" className="inline-flex items-center gap-2.5">
+          <svg width="40" height="40" viewBox="0 0 512 512" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
             <defs>
               <linearGradient id="fp-bg" x1="0" y1="0" x2="1" y2="1">
                 <stop offset="0%" stopColor="var(--cg-slate-subtle)" />
@@ -79,29 +72,29 @@ export default function ForgotPasswordPage() {
       <main className="relative z-10 flex-1 flex items-center justify-center px-4 py-12">
         <div className="w-full max-w-md">
           {/* Card */}
-          <div className="bg-card rounded-3xl shadow-lg border border-border/50 p-8 sm:p-10">
+          <div className="bg-card rounded-2xl border border-border p-8 sm:p-10">
             {isSuccess ? (
               /* Success State */
               <div className="text-center">
                 <div className="mx-auto w-16 h-16 rounded-full bg-cg-success-subtle flex items-center justify-center mb-6">
-                  <CheckCircle className="h-8 w-8 text-cg-success" />
+                  <CheckCircle className="h-8 w-8 text-cg-sage" aria-hidden="true" />
                 </div>
                 <h1 className="font-serif text-2xl sm:text-3xl font-bold text-foreground mb-3">
-                  Check Your Email
+                  Check your email
                 </h1>
                 <p className="text-muted-foreground mb-6">
                   If an account exists for <span className="font-medium text-foreground">{email}</span>,
                   we've sent password reset instructions to your inbox.
                 </p>
                 <p className="text-sm text-muted-foreground mb-8">
-                  Didn't receive an email? Check your spam folder or try again with a different email address.
+                  No email after a few minutes? Check your spam folder, or try again with a different email address.
                 </p>
                 <Link
                   href="/login"
-                  className="inline-flex items-center gap-2 py-3 px-6 rounded-xl bg-cg-sage hover:bg-cg-sage-dark text-white font-medium transition-all shadow-sm hover:shadow-md"
+                  className="inline-flex items-center gap-2 py-3 px-6 rounded-xl bg-cg-sage hover:bg-cg-sage-dark text-white font-medium transition-colors"
                 >
-                  <ArrowLeft className="h-5 w-5" />
-                  Back to Sign In
+                  <ArrowLeft className="h-5 w-5" aria-hidden="true" />
+                  Back to sign in
                 </Link>
               </div>
             ) : (
@@ -110,7 +103,7 @@ export default function ForgotPasswordPage() {
                 {/* Header */}
                 <div className="text-center mb-8">
                   <h1 className="font-serif text-2xl sm:text-3xl font-bold text-foreground mb-2">
-                    Reset Your Password
+                    Reset your password
                   </h1>
                   <p className="text-muted-foreground">
                     Enter your email address and we'll send you instructions to reset your password.
@@ -129,11 +122,11 @@ export default function ForgotPasswordPage() {
                   {/* Email Field */}
                   <div className="space-y-2">
                     <label htmlFor="email" className="block text-sm font-medium text-foreground">
-                      Email Address
+                      Email address
                     </label>
                     <div className="relative">
                       <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-                        <Mail className="h-5 w-5 text-muted-foreground" />
+                        <Mail className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
                       </div>
                       <input autoComplete="email"
                         id="email"
@@ -152,15 +145,15 @@ export default function ForgotPasswordPage() {
                   <button
                     type="submit"
                     disabled={isLoading || !email}
-                    className="w-full py-3.5 px-6 rounded-xl bg-cg-sage hover:bg-cg-sage-dark text-white font-medium transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 shadow-sm hover:shadow-md"
+                    className="w-full py-3.5 px-6 rounded-xl bg-cg-sage hover:bg-cg-sage-dark text-white font-medium transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
                   >
                     {isLoading ? (
                       <>
-                        <Loader2 className="h-5 w-5 animate-spin" />
-                        <span>Sending...</span>
+                        <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
+                        <span>Sending reset link…</span>
                       </>
                     ) : (
-                      <span>Send Reset Instructions</span>
+                      <span>Send reset link</span>
                     )}
                   </button>
                 </form>
@@ -169,10 +162,10 @@ export default function ForgotPasswordPage() {
                 <div className="mt-6 text-center">
                   <Link
                     href="/login"
-                    className="inline-flex items-center gap-2 text-sm text-cg-sage hover:text-cg-sage-dark transition-colors"
+                    className="inline-flex min-h-11 items-center gap-2 text-sm text-cg-sage hover:text-cg-sage-dark transition-colors"
                   >
-                    <ArrowLeft className="h-4 w-4" />
-                    Back to Sign In
+                    <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+                    Back to sign in
                   </Link>
                 </div>
               </>
@@ -182,7 +175,7 @@ export default function ForgotPasswordPage() {
           {/* Help Text */}
           <div className="mt-8 text-center">
             <p className="text-sm text-muted-foreground">
-              Need help? <Link href="/help" className="text-cg-sage hover:text-cg-sage-dark transition-colors">Contact Support</Link>
+              Need help? <Link href="/help" className="inline-flex min-h-11 items-center text-cg-sage underline hover:text-cg-sage-dark transition-colors">Contact support</Link>
             </p>
           </div>
         </div>
@@ -191,9 +184,9 @@ export default function ForgotPasswordPage() {
       {/* Footer */}
       <footer className="relative z-10 py-6 text-center">
         <div className="flex items-center justify-center gap-6 text-sm text-muted-foreground">
-          <Link href="/legal/privacy" className="hover:text-cg-sage transition-colors">Privacy</Link>
-          <Link href="/legal/terms" className="hover:text-cg-sage transition-colors">Terms</Link>
-          <Link href="/help" className="hover:text-cg-sage transition-colors">Help</Link>
+          <Link href="/legal/privacy" className="inline-flex min-h-11 items-center hover:text-cg-sage transition-colors">Privacy</Link>
+          <Link href="/legal/terms" className="inline-flex min-h-11 items-center hover:text-cg-sage transition-colors">Terms</Link>
+          <Link href="/help" className="inline-flex min-h-11 items-center hover:text-cg-sage transition-colors">Help</Link>
         </div>
       </footer>
     </div>

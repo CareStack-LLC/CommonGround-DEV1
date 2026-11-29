@@ -5,6 +5,7 @@ Profiles (both parents agree):
   POST /supervision/profiles/{id}/approve           the other parent approves
   POST /supervision/profiles/{id}/revoke            the NON-supervised parent ends it
   GET  /supervision/family-files/{id}/profiles
+  GET  /supervision/family-files/{id}/sessions      past and live supervised visits
 
 Live sessions (started automatically when a supervised parent joins a call):
   POST /supervision/sessions/{id}/audio     supervised parent's own mic chunk
@@ -18,7 +19,7 @@ from __future__ import annotations
 from datetime import datetime
 from typing import List, Optional
 
-from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
+from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile, status
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -26,6 +27,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.database import get_db
 from app.core.security import get_current_user
 from app.models.family_file import FamilyFile
+from app.models.kidcoms import KidComsSession
 from app.models.supervision import DEFAULT_PROHIBITED_TOPICS, SupervisedSession, SupervisionProfile
 from app.models.user import User
 from app.services import supervision as svc
@@ -68,6 +70,9 @@ class ProfileOut(BaseModel):
     source: str
     status: str
     created_by: str
+    approved_by: Optional[str] = None
+    approved_at: Optional[datetime] = None
+    created_at: Optional[datetime] = None
 
 
 def _profile_out(p: SupervisionProfile) -> ProfileOut:
@@ -76,6 +81,7 @@ def _profile_out(p: SupervisionProfile) -> ProfileOut:
         prohibited_topics=p.prohibited_topics or DEFAULT_PROHIBITED_TOPICS,
         max_duration_minutes=p.max_duration_minutes, allowed_windows=p.allowed_windows,
         source=p.source, status=p.status, created_by=p.created_by,
+        approved_by=p.approved_by, approved_at=p.approved_at, created_at=p.created_at,
     )
 
 
@@ -161,6 +167,45 @@ async def list_profiles(
     return [_profile_out(p) for p in rows]
 
 
+class SessionSummary(BaseModel):
+    id: str
+    kidcoms_session_id: str
+    child_id: Optional[str] = None
+    supervised_parent_id: str
+    status: str
+    outcome: Optional[str] = None
+    started_at: datetime
+    ended_at: Optional[datetime] = None
+    strikes: int
+
+
+@router.get("/family-files/{family_file_id}/sessions", response_model=List[SessionSummary])
+async def list_sessions(
+    family_file_id: str,
+    child_id: Optional[str] = None,
+    limit: int = Query(50, ge=1, le=200),
+    db: AsyncSession = Depends(get_db), current_user: User = Depends(get_current_user),
+) -> List[SessionSummary]:
+    """Supervised visits for this family, newest first (either parent)."""
+    fam = await _family(db, family_file_id, current_user)
+    q = (
+        select(SupervisedSession, KidComsSession.child_id)
+        .outerjoin(KidComsSession, KidComsSession.id == SupervisedSession.kidcoms_session_id)
+        .where(SupervisedSession.family_file_id == fam.id)
+    )
+    if child_id:
+        q = q.where(KidComsSession.child_id == child_id)
+    rows = (await db.execute(q.order_by(SupervisedSession.started_at.desc()).limit(limit))).all()
+    return [
+        SessionSummary(
+            id=s.id, kidcoms_session_id=s.kidcoms_session_id, child_id=cid,
+            supervised_parent_id=s.supervised_parent_id, status=s.status, outcome=s.outcome,
+            started_at=s.started_at, ended_at=s.ended_at, strikes=s.strikes,
+        )
+        for s, cid in rows
+    ]
+
+
 # ---------------------------------------------------------------------------
 # Live session
 # ---------------------------------------------------------------------------
@@ -231,4 +276,14 @@ async def session_report(
     session_id: str, db: AsyncSession = Depends(get_db), current_user: User = Depends(get_current_user),
 ) -> dict:
     sup, fam, profile = await _session_for(db, session_id, current_user)
-    return await svc.build_report(db, sup)
+    report = await svc.build_report(db, sup)
+    child_id = (
+        await db.execute(select(KidComsSession.child_id).where(KidComsSession.id == sup.kidcoms_session_id))
+    ).scalar_one_or_none()
+    return {
+        **report,
+        "family_file_id": fam.id,
+        "child_id": child_id,
+        "supervised_parent_id": sup.supervised_parent_id,
+        "max_duration_minutes": profile.max_duration_minutes,
+    }

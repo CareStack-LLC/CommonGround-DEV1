@@ -1,11 +1,15 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import type { LucideIcon } from 'lucide-react';
 import { useRouter, useParams } from 'next/navigation';
+import Link from 'next/link';
 import { useAuth } from '@/lib/auth-context';
 import { quickAccordsAPI, familyFilesAPI, QuickAccord, FamilyFileDetail } from '@/lib/api';
+import { safeCurrency } from '@/lib/format-utils';
+import { errorMessage } from '@/components/schedule-v2/format';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { ProtectedRoute } from '@/components/protected-route';
@@ -29,7 +33,25 @@ import {
   ThumbsDown,
   CheckCircle2,
   XOctagon,
+  Plane,
+  CalendarSync,
+  PartyPopper,
+  Moon,
+  ClipboardList,
 } from 'lucide-react';
+
+const isAuthError = (err: unknown) => {
+  const msg = err instanceof Error ? err.message : '';
+  return msg.includes('401') || msg.includes('Unauthorized');
+};
+
+const CATEGORY_ICONS: Record<string, LucideIcon> = {
+  travel: Plane,
+  schedule_swap: CalendarSync,
+  special_event: PartyPopper,
+  overnight: Moon,
+  expense: DollarSign,
+};
 
 function QuickAccordDetailContent() {
   const { user } = useAuth();
@@ -46,32 +68,29 @@ function QuickAccordDetailContent() {
   const [actionMessage, setActionMessage] = useState<string | null>(null);
 
   useEffect(() => {
-    loadData();
-  }, [accordId]);
+    let alive = true;
+    Promise.all([quickAccordsAPI.get(accordId), familyFilesAPI.get(familyFileId)])
+      .then(([accordData, fileData]) => {
+        if (!alive) return;
+        setQuickAccord(accordData);
+        setFamilyFile(fileData);
+      })
+      .catch((err: unknown) => {
+        if (!alive) return;
+        if (isAuthError(err)) {
+          router.push('/login');
+          return;
+        }
+        setError(errorMessage(err, "We couldn't load this QuickAccord. Check your connection and refresh the page."));
+      })
+      .finally(() => alive && setIsLoading(false));
+    return () => {
+      alive = false;
+    };
+  }, [accordId, familyFileId, router]);
 
-  const loadData = async () => {
-    try {
-      setIsLoading(true);
-      setError(null);
-      const [accordData, fileData] = await Promise.all([
-        quickAccordsAPI.get(accordId),
-        familyFilesAPI.get(familyFileId),
-      ]);
-      setQuickAccord(accordData);
-      setFamilyFile(fileData);
-    } catch (err: any) {
-      if (err.message?.includes('401') || err.message?.includes('Unauthorized')) {
-        router.push('/login');
-        return;
-      }
-      setError(err.message || 'Failed to load QuickAccord');
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  const handleAuthError = (err: any) => {
-    if (err.message?.includes('401') || err.message?.includes('Unauthorized')) {
+  const handleAuthError = (err: unknown) => {
+    if (isAuthError(err)) {
       router.push('/login');
       return true;
     }
@@ -84,9 +103,9 @@ function QuickAccordDetailContent() {
       const result = await quickAccordsAPI.submit(accordId);
       setQuickAccord(result);
       setActionMessage(result.message);
-    } catch (err: any) {
+    } catch (err: unknown) {
       if (!handleAuthError(err)) {
-        setError(err.message || 'Failed to submit');
+        setError(errorMessage(err, "We couldn't send this QuickAccord. Try again in a moment."));
       }
     } finally {
       setIsActioning(false);
@@ -99,9 +118,9 @@ function QuickAccordDetailContent() {
       const result = await quickAccordsAPI.approve(accordId, approved);
       setQuickAccord(result);
       setActionMessage(result.message);
-    } catch (err: any) {
+    } catch (err: unknown) {
       if (!handleAuthError(err)) {
-        setError(err.message || 'Failed to approve');
+        setError(errorMessage(err, "We couldn't save your response. Try again in a moment."));
       }
     } finally {
       setIsActioning(false);
@@ -114,9 +133,9 @@ function QuickAccordDetailContent() {
       const result = await quickAccordsAPI.complete(accordId);
       setQuickAccord(result);
       setActionMessage(result.message || 'QuickAccord marked as completed as agreed');
-    } catch (err: any) {
+    } catch (err: unknown) {
       if (!handleAuthError(err)) {
-        setError(err.message || 'Failed to complete');
+        setError(errorMessage(err, "We couldn't mark this as completed. Try again in a moment."));
       }
     } finally {
       setIsActioning(false);
@@ -129,9 +148,9 @@ function QuickAccordDetailContent() {
       const result = await quickAccordsAPI.revoke(accordId);
       setQuickAccord(result);
       setActionMessage(result.message || 'QuickAccord marked as not completed as agreed');
-    } catch (err: any) {
+    } catch (err: unknown) {
       if (!handleAuthError(err)) {
-        setError(err.message || 'Failed to mark as not completed');
+        setError(errorMessage(err, "We couldn't mark this as not completed. Try again in a moment."));
       }
     } finally {
       setIsActioning(false);
@@ -175,7 +194,7 @@ function QuickAccordDetailContent() {
         );
       case 'pending_approval':
         return (
-          <Badge className="bg-cg-amber-subtle text-cg-amber border-0">
+          <Badge className="bg-cg-amber-subtle text-cg-amber-dark border-0">
             <Clock className="h-3 w-3 mr-1" />
             Pending
           </Badge>
@@ -196,9 +215,9 @@ function QuickAccordDetailContent() {
         );
       case 'revoked':
         return (
-          <Badge className="bg-cg-error-subtle text-cg-error border-0">
+          <Badge className="bg-cg-amber-subtle text-cg-amber-dark border-0">
             <XCircle className="h-3 w-3 mr-1" />
-            Not Completed
+            Not completed
           </Badge>
         );
       default:
@@ -209,49 +228,43 @@ function QuickAccordDetailContent() {
   const getCategoryLabel = (category: string) => {
     const labels: Record<string, string> = {
       travel: 'Travel',
-      schedule_swap: 'Schedule Swap',
-      special_event: 'Special Event',
+      schedule_swap: 'Schedule swap',
+      special_event: 'Special event',
       overnight: 'Overnight',
-      expense: 'Expense',
+      expense: 'Shared expense',
       other: 'Other',
     };
     return labels[category] || category;
   };
 
-  const getCategoryIcon = (category: string) => {
-    switch (category) {
-      case 'travel': return '✈️';
-      case 'schedule_swap': return '🔄';
-      case 'special_event': return '🎉';
-      case 'overnight': return '🌙';
-      case 'expense': return '💰';
-      default: return '📋';
-    }
-  };
-
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center py-12">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-cg-sage"></div>
+      <div className="flex flex-col items-center justify-center gap-3 py-12" role="status">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-cg-sage" aria-hidden="true"></div>
+        <p className="text-muted-foreground font-medium">Loading QuickAccord…</p>
       </div>
     );
   }
 
-  if (error || !quickAccord || !familyFile) {
+  // Only a failed load replaces the page; action errors show inline above the details.
+  if (!quickAccord || !familyFile) {
     return (
       <div className="space-y-4">
         <Button variant="ghost" onClick={() => router.back()}>
           <ArrowLeft className="h-4 w-4 mr-2" />
           Back
         </Button>
-        <Alert variant="destructive">
+        <Alert variant="destructive" role="alert">
           <AlertCircle className="h-4 w-4" />
-          <AlertDescription>{error || 'QuickAccord not found'}</AlertDescription>
+          <AlertDescription>{error || "We couldn't find this QuickAccord. Go back to your Family File to see the ones you have."}</AlertDescription>
         </Alert>
       </div>
     );
   }
 
+  const CategoryIcon = CATEGORY_ICONS[quickAccord.purpose_category] || ClipboardList;
+  const estimatedAmount = Number(quickAccord.estimated_amount);
+  const hasEstimate = Number.isFinite(estimatedAmount) && estimatedAmount > 0;
   const isParentA = familyFile.parent_a_id === user?.id;
   const isInitiator = quickAccord.initiated_by === user?.id;
   const hasApproved = isParentA ? quickAccord.parent_a_approved : quickAccord.parent_b_approved;
@@ -275,12 +288,14 @@ function QuickAccordDetailContent() {
       {/* Header - Mobile optimized */}
       <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
         <div className="flex items-start gap-3">
-          <Button aria-label="Back" variant="ghost" size="icon" className="flex-shrink-0 -ml-2" onClick={() => router.push(`/family-files/${familyFileId}`)}>
-            <ArrowLeft className="h-5 w-5" />
+          <Button asChild variant="ghost" size="icon" className="flex-shrink-0 -ml-2">
+            <Link href={`/family-files/${familyFileId}`} aria-label="Back to Family File">
+              <ArrowLeft className="h-5 w-5" />
+            </Link>
           </Button>
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2 flex-wrap">
-              <span className="text-xl sm:text-2xl">{getCategoryIcon(quickAccord.purpose_category)}</span>
+              <CategoryIcon className="h-5 w-5 sm:h-6 sm:w-6 text-cg-sage" />
               <h1 className="text-xl sm:text-2xl font-bold text-foreground" style={{ fontFamily: 'var(--font-serif)' }}>{quickAccord.title}</h1>
             </div>
             <p className="text-sm text-muted-foreground mt-1">
@@ -293,10 +308,17 @@ function QuickAccordDetailContent() {
         </div>
       </div>
 
+      {error && (
+        <Alert variant="destructive" role="alert">
+          <AlertCircle className="h-4 w-4" />
+          <AlertDescription>{error}</AlertDescription>
+        </Alert>
+      )}
+
       {actionMessage && (
-        <Alert className="bg-cg-sage-subtle border-cg-sage/20">
+        <Alert className="bg-cg-sage-subtle border-cg-sage/20" role="status">
           <CheckCircle className="h-4 w-4 text-cg-sage" />
-          <AlertDescription className="text-cg-sage">{actionMessage}</AlertDescription>
+          <AlertDescription className="text-cg-sage-dark">{actionMessage}</AlertDescription>
         </Alert>
       )}
 
@@ -308,12 +330,12 @@ function QuickAccordDetailContent() {
               <div>
                 <p className="font-medium text-foreground">Ready to submit?</p>
                 <p className="text-sm text-muted-foreground">
-                  Send this QuickAccord to your co-parent for approval
+                  Send this QuickAccord to the other parent for approval
                 </p>
               </div>
-              <Button onClick={handleSubmit} disabled={isActioning} className="bg-cg-sage hover:bg-cg-sage/90 w-full sm:w-auto">
+              <Button onClick={handleSubmit} disabled={isActioning} className="w-full sm:w-auto">
                 <Send className="h-4 w-4 mr-2" />
-                Submit for Approval
+                Send for approval
               </Button>
             </div>
           </CardContent>
@@ -338,15 +360,15 @@ function QuickAccordDetailContent() {
                   className="flex-1 sm:flex-none"
                 >
                   <ThumbsDown className="h-4 w-4 mr-2" />
-                  Request Changes
+                  Request changes
                 </Button>
                 <Button
                   onClick={() => handleApprove(true)}
                   disabled={isActioning}
-                  className="flex-1 sm:flex-none bg-cg-sage hover:bg-cg-sage/90"
+                  className="flex-1 sm:flex-none"
                 >
                   <ThumbsUp className="h-4 w-4 mr-2" />
-                  Approve
+                  Approve QuickAccord
                 </Button>
               </div>
             </div>
@@ -359,28 +381,28 @@ function QuickAccordDetailContent() {
           <CardContent className="py-4">
             <div className="flex flex-col gap-3">
               <div>
-                <p className="font-medium text-foreground">QuickAccord is Active</p>
+                <p className="font-medium text-foreground">This QuickAccord is active</p>
                 <p className="text-sm text-muted-foreground">
-                  After the agreed event/date, mark if this was completed as agreed
+                  After the agreed event or date, record whether it happened as agreed
                 </p>
               </div>
               <div className="flex flex-col sm:flex-row gap-2">
                 <Button
                   onClick={handleComplete}
                   disabled={isActioning}
-                  className="flex-1 sm:flex-none bg-cg-sage hover:bg-cg-sage/90"
+                  className="flex-1 sm:flex-none"
                 >
                   <CheckCircle2 className="h-4 w-4 mr-2" />
-                  Completed as Agreed
+                  Mark completed as agreed
                 </Button>
                 <Button
                   variant="outline"
                   onClick={handleRevoke}
                   disabled={isActioning}
-                  className="flex-1 sm:flex-none border-cg-error/30 text-cg-error hover:bg-cg-error-subtle"
+                  className="flex-1 sm:flex-none border-cg-amber/40 text-cg-amber-dark hover:bg-cg-amber-subtle"
                 >
                   <XOctagon className="h-4 w-4 mr-2" />
-                  Not Completed as Agreed
+                  Mark not completed as agreed
                 </Button>
               </div>
             </div>
@@ -397,9 +419,9 @@ function QuickAccordDetailContent() {
                 <CheckCircle2 className="h-5 w-5 text-cg-sage" />
               </div>
               <div>
-                <p className="font-medium text-foreground">Completed as Agreed</p>
+                <p className="font-medium text-foreground">Completed as agreed</p>
                 <p className="text-sm text-muted-foreground">
-                  This QuickAccord was successfully completed
+                  This QuickAccord happened as agreed
                 </p>
               </div>
             </div>
@@ -408,16 +430,16 @@ function QuickAccordDetailContent() {
       )}
 
       {quickAccord.status === 'revoked' && (
-        <Card className="border-cg-error/20 bg-cg-error-subtle/30">
+        <Card className="border-cg-amber/20 bg-cg-amber-subtle/40">
           <CardContent className="py-4">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-full bg-cg-error-subtle flex items-center justify-center flex-shrink-0">
-                <XOctagon className="h-5 w-5 text-cg-error" />
+              <div className="w-10 h-10 rounded-full bg-cg-amber-subtle flex items-center justify-center flex-shrink-0">
+                <XOctagon className="h-5 w-5 text-cg-amber-dark" />
               </div>
               <div>
-                <p className="font-medium text-foreground">Not Completed as Agreed</p>
+                <p className="font-medium text-foreground">Not completed as agreed</p>
                 <p className="text-sm text-muted-foreground">
-                  This QuickAccord was not fulfilled as agreed
+                  This QuickAccord was recorded as not happening as agreed
                 </p>
               </div>
             </div>
@@ -454,7 +476,7 @@ function QuickAccordDetailContent() {
               <div className="flex items-center gap-3">
                 <Calendar className="h-4 w-4 text-cg-sage flex-shrink-0" />
                 <div className="min-w-0">
-                  <div className="text-sm text-muted-foreground">Date Range</div>
+                  <div className="text-sm text-muted-foreground">Date range</div>
                   <div className="text-sm">
                     {quickAccord.start_date && new Date(quickAccord.start_date).toLocaleDateString()}
                     {' - '}
@@ -519,7 +541,7 @@ function QuickAccordDetailContent() {
 
             {quickAccord.transportation_notes && (
               <div>
-                <div className="text-sm text-muted-foreground mb-1">Transportation Notes</div>
+                <div className="text-sm text-muted-foreground mb-1">Transportation notes</div>
                 <p className="text-sm">{quickAccord.transportation_notes}</p>
               </div>
             )}
@@ -528,9 +550,9 @@ function QuickAccordDetailContent() {
               <div className="flex items-center gap-3">
                 <DollarSign className="h-4 w-4 text-cg-sage flex-shrink-0" />
                 <div className="min-w-0">
-                  <div className="text-sm text-muted-foreground">Shared Expense</div>
+                  <div className="text-sm text-muted-foreground">Shared expense</div>
                   <div className="text-sm">
-                    ${quickAccord.estimated_amount || 'TBD'}
+                    {hasEstimate ? safeCurrency(estimatedAmount) : 'Amount not set yet'}
                     {quickAccord.expense_category && ` (${quickAccord.expense_category})`}
                   </div>
                 </div>
@@ -539,7 +561,7 @@ function QuickAccordDetailContent() {
 
             {!quickAccord.pickup_responsibility && !quickAccord.dropoff_responsibility &&
              !quickAccord.transportation_notes && !quickAccord.has_shared_expense && (
-              <p className="text-sm text-muted-foreground">No logistics specified</p>
+              <p className="text-sm text-muted-foreground">No pickup, drop-off or expense details were added to this QuickAccord.</p>
             )}
           </CardContent>
         </Card>
@@ -547,7 +569,7 @@ function QuickAccordDetailContent() {
         {/* Approval Status */}
         <Card className="md:col-span-2">
           <CardHeader className="pb-3">
-            <CardTitle className="text-lg" style={{ fontFamily: 'var(--font-serif)' }}>Approval Status</CardTitle>
+            <CardTitle className="text-lg" style={{ fontFamily: 'var(--font-serif)' }}>Approval status</CardTitle>
           </CardHeader>
           <CardContent>
             <div className="grid gap-3 sm:grid-cols-2">
@@ -610,7 +632,7 @@ function QuickAccordDetailContent() {
             <CardHeader className="pb-3">
               <CardTitle className="text-lg flex items-center gap-2" style={{ fontFamily: 'var(--font-serif)' }}>
                 <Zap className="h-5 w-5 text-cg-amber" />
-                ARIA Summary
+                ARIA summary
               </CardTitle>
             </CardHeader>
             <CardContent>

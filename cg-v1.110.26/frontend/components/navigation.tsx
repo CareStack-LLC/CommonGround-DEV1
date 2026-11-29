@@ -46,7 +46,7 @@ const appNavItems: NavItem[] = [
   { name: 'Messages', path: '/messages', icon: MessageSquare },
   { name: 'Family Files', path: '/family-files', icon: FolderHeart },
   { name: 'Clearfund', path: '/payments', icon: Wallet },
-  { name: 'TimeBridge', path: '/schedule', icon: Calendar },
+  { name: 'Schedule', path: '/schedule', icon: Calendar },
 ];
 
 // Marketing/public page links for top nav

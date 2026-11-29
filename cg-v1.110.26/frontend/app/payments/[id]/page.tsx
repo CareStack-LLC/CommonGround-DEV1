@@ -1,11 +1,11 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useRouter, useParams } from 'next/navigation';
+import Link from 'next/link';
 import {
   ArrowLeft,
   DollarSign,
-  Clock,
   CheckCircle,
   AlertTriangle,
   Upload,
@@ -16,7 +16,6 @@ import {
   Receipt,
   ArrowUpRight,
   ArrowDownLeft,
-  Wallet,
 } from 'lucide-react';
 import { useAuth } from '@/lib/auth-context';
 import {
@@ -34,6 +33,18 @@ import { ProtectedRoute } from '@/components/protected-route';
 import { Navigation } from '@/components/navigation';
 import FundingProgress from '@/components/clearfund/funding-progress';
 import PayObligationModal from '@/components/wallet/pay-obligation-modal';
+import { ExpenseApprovalPanel } from '@/components/clearfund/expense-approval-panel';
+import { Button, buttonVariants } from '@/components/ui/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import { useFamilyFeatures } from '@/hooks/use-family-features';
+import { canPay, obligationFamilyId } from '@/lib/expense-approval-api';
 
 function formatCurrency(amount: string | number): string {
   const num = typeof amount === 'string' ? parseFloat(amount) : amount;
@@ -56,16 +67,150 @@ function capitalizeFirst(str: string): string {
   return str.charAt(0).toUpperCase() + str.slice(1).replace(/_/g, ' ');
 }
 
+// Text colours are the AA shades; the bright success/warning hues are decoration only.
 const statusColors: Record<string, string> = {
-  open: 'bg-cg-warning-subtle text-cg-warning',
+  open: 'bg-cg-amber-subtle text-cg-amber',
   partially_funded: 'bg-cg-amber-subtle text-cg-amber',
   funded: 'bg-cg-sage-subtle text-cg-sage',
   pending_verification: 'bg-cg-slate-subtle text-cg-slate-dark',
-  verified: 'bg-cg-success-subtle text-cg-success',
-  completed: 'bg-cg-success-subtle text-cg-success',
+  verified: 'bg-cg-sage-subtle text-cg-sage-dark',
+  completed: 'bg-cg-sage-subtle text-cg-sage-dark',
   expired: 'bg-muted text-muted-foreground',
   cancelled: 'bg-cg-error-subtle text-cg-error',
+  pending_approval: 'bg-cg-amber-subtle text-cg-amber-dark',
+  declined: 'bg-muted text-foreground',
 };
+
+const statusLabels: Record<string, string> = {
+  pending_approval: 'Waiting for approval',
+  partially_funded: 'Partly paid',
+  funded: 'Paid',
+  pending_verification: 'Waiting for receipt',
+  declined: 'Declined',
+};
+
+interface LoadedObligation {
+  obligation: Obligation;
+  fundingStatus: FundingStatus;
+  attestation: Attestation | null;
+  artifacts: VerificationArtifact[];
+  wallet: WalletWithBalance | null;
+  ledgerEntries: LedgerEntry[];
+}
+
+async function fetchObligationData(obligationId: string): Promise<LoadedObligation> {
+  const [obligation, fundingStatus, attestation, artifacts, wallet] = await Promise.all([
+    clearfundAPI.getObligation(obligationId),
+    clearfundAPI.getFundingStatus(obligationId),
+    clearfundAPI.getAttestation(obligationId).catch(() => null),
+    clearfundAPI.listArtifacts(obligationId),
+    walletAPI.getMyWallet().catch(() => null),
+  ]);
+
+  // Fetch ledger entries for this obligation
+  let ledgerEntries: LedgerEntry[] = [];
+  if (obligation.case_id) {
+    try {
+      const ledgerRes = await clearfundAPI.getLedger(obligation.case_id, 1, 100);
+      // Filter to only entries for this obligation
+      ledgerEntries = ledgerRes.items.filter(entry => entry.obligation_id === obligationId);
+    } catch {
+      // Ledger might not exist yet, that's ok
+    }
+  }
+
+  return { obligation, fundingStatus, attestation, artifacts, wallet, ledgerEntries };
+}
+
+/** A dialog that asks for a written reason (at least 10 characters) before a destructive action. */
+function ReasonDialog({
+  open,
+  onOpenChange,
+  title,
+  description,
+  label,
+  confirmLabel,
+  onConfirm,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  title: string;
+  description: string;
+  label: string;
+  confirmLabel: string;
+  onConfirm: (reason: string) => Promise<void>;
+}) {
+  const [reason, setReason] = useState('');
+  const [fieldError, setFieldError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const handleOpenChange = (next: boolean) => {
+    if (!next) {
+      setReason('');
+      setFieldError(null);
+    }
+    onOpenChange(next);
+  };
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (reason.trim().length < 10) {
+      setFieldError('Write at least 10 characters so the other parent understands why.');
+      return;
+    }
+    setBusy(true);
+    try {
+      await onConfirm(reason.trim());
+      handleOpenChange(false);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={handleOpenChange}>
+      <DialogContent>
+        <form onSubmit={submit} className="space-y-4">
+          <DialogHeader>
+            <DialogTitle>{title}</DialogTitle>
+            <DialogDescription>{description}</DialogDescription>
+          </DialogHeader>
+          <div>
+            <label htmlFor="reason-dialog-text" className="block text-sm font-bold text-foreground mb-2">
+              {label}
+            </label>
+            <textarea
+              id="reason-dialog-text"
+              value={reason}
+              onChange={(e) => {
+                setReason(e.target.value);
+                if (fieldError) setFieldError(null);
+              }}
+              rows={3}
+              aria-invalid={fieldError ? true : undefined}
+              aria-describedby={fieldError ? 'reason-dialog-error' : undefined}
+              className="w-full px-4 py-3 border border-border rounded-xl bg-card text-foreground resize-none focus:outline-none focus:ring-2 focus:ring-[var(--portal-primary)]/20 focus:border-[var(--portal-primary)]"
+            />
+            {fieldError && (
+              <p id="reason-dialog-error" role="alert" className="mt-2 flex items-center gap-1.5 text-sm text-cg-error">
+                <AlertTriangle className="h-4 w-4 flex-shrink-0" aria-hidden="true" />
+                {fieldError}
+              </p>
+            )}
+          </div>
+          <DialogFooter className="gap-2">
+            <Button type="button" variant="outline" onClick={() => handleOpenChange(false)}>
+              Go back
+            </Button>
+            <Button type="submit" variant="destructive" disabled={busy}>
+              {busy ? 'Saving…' : confirmLabel}
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
 
 function ObligationDetailContent() {
   const router = useRouter();
@@ -81,55 +226,50 @@ function ObligationDetailContent() {
   const [error, setError] = useState<string | null>(null);
   const [showPaymentModal, setShowPaymentModal] = useState(false);
   const [reviewingArtifact, setReviewingArtifact] = useState<string | null>(null);
+  const [cancelOpen, setCancelOpen] = useState(false);
+  const [disputeArtifactId, setDisputeArtifactId] = useState<string | null>(null);
 
   const obligationId = params.id as string;
+  const familyFeatures = useFamilyFeatures(obligation ? obligationFamilyId(obligation) : null);
+  const approvalOn = familyFeatures.isOn('expense_approval');
+
+  const applyData = useCallback((data: LoadedObligation) => {
+    setObligation(data.obligation);
+    setFundingStatus(data.fundingStatus);
+    setAttestation(data.attestation);
+    setArtifacts(data.artifacts);
+    setWallet(data.wallet);
+    setLedgerEntries(data.ledgerEntries);
+    setError(null);
+  }, []);
+
+  const loadObligationData = useCallback(async () => {
+    try {
+      applyData(await fetchObligationData(obligationId));
+    } catch (err: unknown) {
+      console.error('Error loading obligation:', err);
+      setError("We couldn't load this expense. Check your connection and try again.");
+    }
+  }, [obligationId, applyData]);
 
   useEffect(() => {
-    if (obligationId) {
-      loadObligationData();
-    }
-  }, [obligationId]);
-
-  const loadObligationData = async () => {
-    try {
-      setIsLoading(true);
-      setError(null);
-
-      const [obligationRes, fundingRes, attestationRes, artifactsRes, walletRes] = await Promise.all([
-        clearfundAPI.getObligation(obligationId),
-        clearfundAPI.getFundingStatus(obligationId),
-        clearfundAPI.getAttestation(obligationId).catch(() => null),
-        clearfundAPI.listArtifacts(obligationId),
-        walletAPI.getMyWallet().catch(() => null),
-      ]);
-
-      setObligation(obligationRes);
-      setFundingStatus(fundingRes);
-      setAttestation(attestationRes);
-      setArtifacts(artifactsRes);
-      setWallet(walletRes);
-
-      // Fetch ledger entries for this obligation
-      if (obligationRes.case_id) {
-        try {
-          const ledgerRes = await clearfundAPI.getLedger(obligationRes.case_id, 1, 100);
-          // Filter to only entries for this obligation
-          const obligationLedger = ledgerRes.items.filter(
-            entry => entry.obligation_id === obligationId
-          );
-          setLedgerEntries(obligationLedger);
-        } catch {
-          // Ledger might not exist yet, that's ok
-          setLedgerEntries([]);
-        }
-      }
-    } catch (err: any) {
-      console.error('Error loading obligation:', err);
-      setError(err.message || 'Failed to load obligation');
-    } finally {
-      setIsLoading(false);
-    }
-  };
+    if (!obligationId) return;
+    let alive = true;
+    fetchObligationData(obligationId)
+      .then((data) => {
+        if (alive) applyData(data);
+      })
+      .catch((err: unknown) => {
+        console.error('Error loading obligation:', err);
+        if (alive) setError("We couldn't load this expense. Check your connection and try again.");
+      })
+      .finally(() => {
+        if (alive) setIsLoading(false);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [obligationId, applyData]);
 
   const handlePaymentSuccess = async () => {
     setShowPaymentModal(false);
@@ -142,23 +282,45 @@ function ObligationDetailContent() {
     try {
       await clearfundAPI.completeObligation(obligationId);
       await loadObligationData();
-    } catch (err: any) {
-      setError(err.message || 'Failed to complete obligation');
+    } catch {
+      setError("We couldn't mark this expense complete. Try again in a moment.");
     }
   };
 
-  const handleCancel = async () => {
-    const reason = prompt('Please provide a reason for cancellation:');
-    if (!reason || reason.length < 10) {
-      alert('Reason must be at least 10 characters');
-      return;
-    }
-
+  const handleCancel = async (reason: string) => {
     try {
       await clearfundAPI.cancelObligation(obligationId, reason);
       await loadObligationData();
-    } catch (err: any) {
-      setError(err.message || 'Failed to cancel obligation');
+    } catch {
+      setError("We couldn't cancel this expense. Try again in a moment.");
+    }
+  };
+
+  const handleAcknowledge = async (artifactId: string) => {
+    setReviewingArtifact(artifactId);
+    try {
+      await clearfundAPI.reviewReceipt(artifactId, { review_status: 'acknowledged' });
+      await loadObligationData();
+    } catch {
+      setError("We couldn't save your review of this receipt. Try again in a moment.");
+    } finally {
+      setReviewingArtifact(null);
+    }
+  };
+
+  const handleDispute = async (notes: string) => {
+    if (!disputeArtifactId) return;
+    setReviewingArtifact(disputeArtifactId);
+    try {
+      await clearfundAPI.reviewReceipt(disputeArtifactId, {
+        review_status: 'disputed',
+        review_notes: notes,
+      });
+      await loadObligationData();
+    } catch {
+      setError("We couldn't save your question about this receipt. Try again in a moment.");
+    } finally {
+      setReviewingArtifact(null);
     }
   };
 
@@ -169,10 +331,10 @@ function ObligationDetailContent() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center">
+      <div className="min-h-screen bg-background flex items-center justify-center" role="status">
         <div className="text-center">
-          <div className="w-12 h-12 border-2 border-cg-sage border-t-transparent rounded-full animate-spin mx-auto" />
-          <p className="mt-4 text-muted-foreground">Loading obligation...</p>
+          <div aria-hidden="true" className="w-12 h-12 border-2 border-cg-sage border-t-transparent rounded-full animate-spin mx-auto" />
+          <p className="mt-4 text-muted-foreground">Loading expense…</p>
         </div>
       </div>
     );
@@ -182,28 +344,37 @@ function ObligationDetailContent() {
     return (
       <div className="min-h-screen bg-background">
         <Navigation />
-        <div className="max-w-4xl mx-auto p-8">
-          <div className="cg-card-elevated p-8 text-center">
-            <div className="w-20 h-20 rounded-full bg-muted flex items-center justify-center mx-auto mb-4">
+        <div className="max-w-4xl mx-auto p-4 sm:p-8">
+          <div className="bg-card rounded-2xl border border-border p-8 text-center">
+            <div aria-hidden="true" className="w-20 h-20 rounded-full bg-muted flex items-center justify-center mx-auto mb-4">
               <DollarSign className="h-10 w-10 text-muted-foreground" />
             </div>
-            <h2 className="text-2xl font-bold text-foreground mb-2">Obligation Not Found</h2>
+            <h2 className="text-2xl font-bold text-foreground mb-2">We couldn&apos;t find this expense</h2>
             <p className="text-muted-foreground mb-6">
-              This obligation may have been deleted or you don't have access.
+              {error ?? "It may have been removed, or you don't have access to it."} Go back to ClearFund to see your expenses.
             </p>
-            <button onClick={() => router.push('/payments')} className="cg-btn-primary">
-              Back to Payments
-            </button>
+            <Link href="/payments" className={buttonVariants()}>
+              Back to ClearFund
+            </Link>
           </div>
         </div>
       </div>
     );
   }
 
-  const needsFunding = ['open', 'partially_funded'].includes(obligation.status);
+  // Pay buttons stay hidden until the other parent approves (expense_approval).
+  const needsFunding = canPay(obligation);
   const needsVerification = ['funded', 'pending_verification'].includes(obligation.status) && obligation.verification_required;
   const canComplete = obligation.status === 'verified' || (obligation.status === 'funded' && !obligation.verification_required);
   const canCancel = ['open', 'partially_funded'].includes(obligation.status);
+
+  // Name each side from the reader's point of view.
+  const petitionerId = fundingStatus?.petitioner_funding?.parent_id;
+  const respondentId = fundingStatus?.respondent_funding?.parent_id;
+  const sideName = (parentId: string | undefined, fallback: string) =>
+    parentId && parentId === user.id ? 'You' : parentId ? 'The other parent' : fallback;
+  const petitionerName = sideName(petitionerId, 'Parent A');
+  const respondentName = sideName(respondentId, 'Parent B');
 
   // Determine user's share based on their funding record
   const getUserShare = (): number => {
@@ -234,36 +405,33 @@ function ObligationDetailContent() {
       {/* Header */}
       <header className="bg-card border-b border-border">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-          <button
-            onClick={() => router.push('/payments')}
-            className="flex items-center text-muted-foreground hover:text-foreground mb-4 transition-smooth"
+          <Link
+            href="/payments"
+            className="inline-flex min-h-11 items-center text-muted-foreground hover:text-foreground mb-2 transition-smooth"
           >
-            <ArrowLeft className="h-4 w-4 mr-1" />
-            Back to Payments
-          </button>
+            <ArrowLeft className="h-4 w-4 mr-1" aria-hidden="true" />
+            Back to ClearFund
+          </Link>
 
           <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
             <div>
               <div className="flex items-center gap-3 flex-wrap">
-                <div className="w-10 h-10 rounded-xl bg-cg-sage-subtle flex items-center justify-center">
-                  <Wallet className="h-5 w-5 text-cg-sage" />
-                </div>
                 <h1 className="text-2xl font-bold text-foreground">{obligation.title}</h1>
                 <span className={`px-3 py-1 rounded-full text-sm font-medium ${statusColors[obligation.status]}`}>
-                  {capitalizeFirst(obligation.status)}
+                  {statusLabels[obligation.status] ?? capitalizeFirst(obligation.status)}
                 </span>
               </div>
-              <p className="text-muted-foreground mt-2 ml-[52px]">
+              <p className="text-muted-foreground mt-2">
                 {capitalizeFirst(obligation.purpose_category)} &bull; {obligation.petitioner_percentage}/{100 - obligation.petitioner_percentage} split
               </p>
             </div>
-            <div className="text-right">
+            <div className="sm:text-right">
               <p className="text-3xl font-bold font-mono tabular-nums text-foreground">
                 {formatCurrency(obligation.total_amount)}
               </p>
               {obligation.is_overdue && (
                 <span className="inline-flex items-center gap-1 text-cg-error text-sm mt-1">
-                  <AlertTriangle className="h-4 w-4" />
+                  <AlertTriangle className="h-4 w-4" aria-hidden="true" />
                   Overdue
                 </span>
               )}
@@ -275,16 +443,29 @@ function ObligationDetailContent() {
       <main className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
         {error && (
           <div role="alert" className="flex items-center gap-3 p-4 bg-cg-error-subtle border border-cg-error/20 rounded-xl">
-            <AlertTriangle className="h-5 w-5 text-cg-error flex-shrink-0" />
-            <p className="text-sm text-cg-error">{error}</p>
+            <AlertTriangle className="h-5 w-5 text-cg-error flex-shrink-0" aria-hidden="true" />
+            <p className="text-sm text-cg-error-dark">{error}</p>
           </div>
         )}
 
+        {/* Expense approval (flag): approve / decline, or waiting for the other parent */}
+        {approvalOn && (
+          <ExpenseApprovalPanel
+            obligation={obligation}
+            userId={user.id}
+            petitionerId={fundingStatus?.petitioner_funding?.parent_id}
+            onResponded={(updated) => {
+              // The API's status union is wider than the shared Obligation type.
+              setObligation(updated as unknown as Obligation);
+            }}
+          />
+        )}
+
         {/* Funding Status */}
-        <div className="cg-card p-6">
+        <section className="bg-card rounded-2xl border border-border p-4 sm:p-6">
           <h2 className="font-semibold text-foreground mb-4 flex items-center gap-2">
-            <DollarSign className="h-5 w-5 text-cg-success" />
-            Funding Status
+            <DollarSign className="h-5 w-5 text-cg-sage" aria-hidden="true" />
+            Who pays what
           </h2>
 
           <FundingProgress
@@ -295,26 +476,26 @@ function ObligationDetailContent() {
           />
 
           {fundingStatus && (
-            <div className="grid grid-cols-2 gap-4 mt-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-4">
               <div className="p-4 bg-muted/30 rounded-xl">
-                <p className="text-sm text-muted-foreground">Petitioner Share</p>
+                <p className="text-sm text-muted-foreground">{petitionerName === 'You' ? 'Your share' : `${petitionerName}'s share`}</p>
                 <p className="text-lg font-semibold font-mono text-foreground">{formatCurrency(obligation.petitioner_share)}</p>
                 {fundingStatus.petitioner_funding && (
-                  <p className={`text-sm ${fundingStatus.petitioner_funding.is_fully_funded ? 'text-cg-success' : 'text-cg-amber'}`}>
+                  <p className={`text-sm ${fundingStatus.petitioner_funding.is_fully_funded ? 'text-cg-sage-dark' : 'text-cg-amber'}`}>
                     {fundingStatus.petitioner_funding.is_fully_funded
-                      ? 'Fully funded'
-                      : `${formatCurrency(fundingStatus.petitioner_funding.amount_funded)} funded`}
+                      ? 'Paid in full'
+                      : `${formatCurrency(fundingStatus.petitioner_funding.amount_funded)} paid`}
                   </p>
                 )}
               </div>
               <div className="p-4 bg-muted/30 rounded-xl">
-                <p className="text-sm text-muted-foreground">Respondent Share</p>
+                <p className="text-sm text-muted-foreground">{respondentName === 'You' ? 'Your share' : `${respondentName}'s share`}</p>
                 <p className="text-lg font-semibold font-mono text-foreground">{formatCurrency(obligation.respondent_share)}</p>
                 {fundingStatus.respondent_funding && (
-                  <p className={`text-sm ${fundingStatus.respondent_funding.is_fully_funded ? 'text-cg-success' : 'text-cg-amber'}`}>
+                  <p className={`text-sm ${fundingStatus.respondent_funding.is_fully_funded ? 'text-cg-sage-dark' : 'text-cg-amber'}`}>
                     {fundingStatus.respondent_funding.is_fully_funded
-                      ? 'Fully funded'
-                      : `${formatCurrency(fundingStatus.respondent_funding.amount_funded)} funded`}
+                      ? 'Paid in full'
+                      : `${formatCurrency(fundingStatus.respondent_funding.amount_funded)} paid`}
                   </p>
                 )}
               </div>
@@ -323,109 +504,104 @@ function ObligationDetailContent() {
 
           {needsFunding && (
             <div className="mt-4">
-              <button onClick={() => setShowPaymentModal(true)} className="cg-btn-primary flex items-center gap-2">
-                <DollarSign className="h-4 w-4" />
-                Fund My Share
-              </button>
+              <Button onClick={() => setShowPaymentModal(true)}>
+                <DollarSign className="h-4 w-4" aria-hidden="true" />
+                Pay my share
+              </Button>
             </div>
           )}
-        </div>
+        </section>
 
         {/* Transaction Ledger */}
-        <div className="cg-card p-6">
+        <section className="bg-card rounded-2xl border border-border p-4 sm:p-6">
           <h2 className="font-semibold text-foreground mb-4 flex items-center gap-2">
-            <Receipt className="h-5 w-5 text-cg-slate" />
-            Transaction Ledger
+            <Receipt className="h-5 w-5 text-cg-slate" aria-hidden="true" />
+            Transactions
           </h2>
 
           {ledgerEntries.length > 0 ? (
-            <div className="space-y-3">
-              {ledgerEntries.map(entry => (
-                <div
-                  key={entry.id}
-                  className="flex items-center gap-3 p-3 bg-muted/30 rounded-xl border border-border/50"
-                >
-                  <div className={`p-2 rounded-full ${
-                    entry.entry_type === 'funding' || entry.entry_type === 'payment'
-                      ? 'bg-cg-success-subtle'
-                      : 'bg-cg-sage-subtle'
-                  }`}>
-                    {entry.entry_type === 'funding' || entry.entry_type === 'payment' ? (
-                      <ArrowDownLeft className="h-4 w-4 text-cg-success" />
-                    ) : (
-                      <ArrowUpRight className="h-4 w-4 text-cg-sage" />
-                    )}
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <p className="font-medium text-foreground">{entry.description}</p>
-                    <p className="text-sm text-muted-foreground">
-                      {new Date(entry.effective_date).toLocaleDateString('en-US', {
-                        month: 'short',
-                        day: 'numeric',
-                        year: 'numeric',
-                        hour: 'numeric',
-                        minute: '2-digit'
-                      })}
-                    </p>
-                  </div>
-                  <div className="text-right">
-                    <p className={`font-semibold font-mono ${
-                      entry.entry_type === 'funding' || entry.entry_type === 'payment'
-                        ? 'text-cg-success'
-                        : 'text-foreground'
-                    }`}>
-                      {entry.entry_type === 'funding' || entry.entry_type === 'payment' ? '+' : ''}
-                      {formatCurrency(entry.amount)}
-                    </p>
-                    <p className="text-xs text-muted-foreground">
-                      Balance: {formatCurrency(entry.running_balance)}
-                    </p>
-                  </div>
-                </div>
-              ))}
-            </div>
+            <ul className="space-y-3">
+              {ledgerEntries.map(entry => {
+                const incoming = entry.entry_type === 'funding' || entry.entry_type === 'payment';
+                return (
+                  <li
+                    key={entry.id}
+                    className="flex items-center gap-3 p-3 bg-muted/30 rounded-xl border border-border/50"
+                  >
+                    <div aria-hidden="true" className="p-2 rounded-full bg-cg-sage-subtle">
+                      {incoming ? (
+                        <ArrowDownLeft className="h-4 w-4 text-cg-sage-dark" />
+                      ) : (
+                        <ArrowUpRight className="h-4 w-4 text-cg-sage" />
+                      )}
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <p className="font-medium text-foreground">{entry.description}</p>
+                      <p className="text-sm text-muted-foreground">
+                        {new Date(entry.effective_date).toLocaleDateString('en-US', {
+                          month: 'short',
+                          day: 'numeric',
+                          year: 'numeric',
+                          hour: 'numeric',
+                          minute: '2-digit'
+                        })}
+                      </p>
+                    </div>
+                    <div className="text-right">
+                      <p className={`font-semibold font-mono ${incoming ? 'text-cg-sage-dark' : 'text-foreground'}`}>
+                        {incoming ? '+' : ''}
+                        {formatCurrency(entry.amount)}
+                      </p>
+                      <p className="text-sm text-muted-foreground">
+                        Balance: {formatCurrency(entry.running_balance)}
+                      </p>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
           ) : (
             <div className="text-center py-8">
-              <div className="w-16 h-16 rounded-full bg-muted flex items-center justify-center mx-auto mb-4">
+              <div aria-hidden="true" className="w-16 h-16 rounded-full bg-muted flex items-center justify-center mx-auto mb-4">
                 <Receipt className="h-8 w-8 text-muted-foreground" />
               </div>
               <p className="text-foreground font-medium">No transactions yet</p>
-              <p className="text-sm text-muted-foreground mt-1">Transactions will appear here when payments are made</p>
+              <p className="text-sm text-muted-foreground mt-1">When you or the other parent pay a share, it shows up here.</p>
             </div>
           )}
 
           {/* Funding History from FundingStatus */}
           {fundingStatus && (fundingStatus.petitioner_funding?.funded_at || fundingStatus.respondent_funding?.funded_at) && ledgerEntries.length === 0 && (
             <div className="mt-4 pt-4 border-t border-border">
-              <p className="text-sm font-medium text-foreground mb-3">Funding Activity</p>
+              <h3 className="text-sm font-medium text-foreground mb-3">Payment activity</h3>
               <div className="space-y-2">
                 {fundingStatus.petitioner_funding?.funded_at && parseFloat(fundingStatus.petitioner_funding.amount_funded) > 0 && (
-                  <div className="flex items-center justify-between p-3 bg-cg-success-subtle rounded-xl">
+                  <div className="flex items-center justify-between p-3 bg-cg-sage-subtle rounded-xl">
                     <div className="flex items-center gap-2">
-                      <User className="h-4 w-4 text-cg-success" />
-                      <span className="text-sm text-foreground">Petitioner funded</span>
+                      <User className="h-4 w-4 text-cg-sage-dark" aria-hidden="true" />
+                      <span className="text-sm text-foreground">{petitionerName} paid</span>
                     </div>
                     <div className="text-right">
-                      <span className="font-medium font-mono text-cg-success">
+                      <span className="font-medium font-mono text-cg-sage-dark">
                         +{formatCurrency(fundingStatus.petitioner_funding.amount_funded)}
                       </span>
-                      <p className="text-xs text-muted-foreground">
+                      <p className="text-sm text-muted-foreground">
                         {formatDate(fundingStatus.petitioner_funding.funded_at)}
                       </p>
                     </div>
                   </div>
                 )}
                 {fundingStatus.respondent_funding?.funded_at && parseFloat(fundingStatus.respondent_funding.amount_funded) > 0 && (
-                  <div className="flex items-center justify-between p-3 bg-cg-success-subtle rounded-xl">
+                  <div className="flex items-center justify-between p-3 bg-cg-sage-subtle rounded-xl">
                     <div className="flex items-center gap-2">
-                      <User className="h-4 w-4 text-cg-success" />
-                      <span className="text-sm text-foreground">Respondent funded</span>
+                      <User className="h-4 w-4 text-cg-sage-dark" aria-hidden="true" />
+                      <span className="text-sm text-foreground">{respondentName} paid</span>
                     </div>
                     <div className="text-right">
-                      <span className="font-medium font-mono text-cg-success">
+                      <span className="font-medium font-mono text-cg-sage-dark">
                         +{formatCurrency(fundingStatus.respondent_funding.amount_funded)}
                       </span>
-                      <p className="text-xs text-muted-foreground">
+                      <p className="text-sm text-muted-foreground">
                         {formatDate(fundingStatus.respondent_funding.funded_at)}
                       </p>
                     </div>
@@ -434,100 +610,99 @@ function ObligationDetailContent() {
               </div>
             </div>
           )}
-        </div>
+        </section>
 
         {/* Details */}
-        <div className="cg-card p-6">
+        <section className="bg-card rounded-2xl border border-border p-4 sm:p-6">
           <h2 className="font-semibold text-foreground mb-4 flex items-center gap-2">
-            <FileText className="h-5 w-5 text-cg-slate" />
+            <FileText className="h-5 w-5 text-cg-slate" aria-hidden="true" />
             Details
           </h2>
 
-          <div className="space-y-4">
+          <dl className="space-y-4">
             {obligation.description && (
               <div>
-                <p className="text-sm text-muted-foreground">Description</p>
-                <p className="text-foreground">{obligation.description}</p>
+                <dt className="text-sm text-muted-foreground">Description</dt>
+                <dd className="text-foreground">{obligation.description}</dd>
               </div>
             )}
 
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <p className="text-sm text-muted-foreground">Due Date</p>
-                <p className="text-foreground flex items-center gap-1">
-                  <Calendar className="h-4 w-4 text-muted-foreground" />
+                <dt className="text-sm text-muted-foreground">Due date</dt>
+                <dd className="text-foreground flex items-center gap-1">
+                  <Calendar className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
                   {formatDate(obligation.due_date)}
-                </p>
+                </dd>
               </div>
               <div>
-                <p className="text-sm text-muted-foreground">Created</p>
-                <p className="text-foreground">{formatDate(obligation.created_at)}</p>
+                <dt className="text-sm text-muted-foreground">Created</dt>
+                <dd className="text-foreground">{formatDate(obligation.created_at)}</dd>
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <p className="text-sm text-muted-foreground">Source</p>
-                <p className="text-foreground">{capitalizeFirst(obligation.source_type)}</p>
+                <dt className="text-sm text-muted-foreground">Source</dt>
+                <dd className="text-foreground">{capitalizeFirst(obligation.source_type)}</dd>
               </div>
               <div>
-                <p className="text-sm text-muted-foreground">Requirements</p>
-                <p className="text-foreground">
+                <dt className="text-sm text-muted-foreground">Requirements</dt>
+                <dd className="text-foreground">
                   {obligation.verification_required ? 'Verification required' : 'No verification needed'}
                   {obligation.receipt_required && ' • Receipt required'}
-                </p>
+                </dd>
               </div>
             </div>
 
             {obligation.notes && (
               <div>
-                <p className="text-sm text-muted-foreground">Notes</p>
-                <p className="text-foreground">{obligation.notes}</p>
+                <dt className="text-sm text-muted-foreground">Notes</dt>
+                <dd className="text-foreground">{obligation.notes}</dd>
               </div>
             )}
-          </div>
-        </div>
+          </dl>
+        </section>
 
         {/* Attestation */}
         {attestation && (
-          <div className="cg-card p-6">
+          <section className="bg-card rounded-2xl border border-border p-4 sm:p-6">
             <h2 className="font-semibold text-foreground mb-4 flex items-center gap-2">
-              <Shield className="h-5 w-5 text-cg-slate" />
-              Attestation
+              <Shield className="h-5 w-5 text-cg-slate" aria-hidden="true" />
+              Sworn statement
             </h2>
 
-            <div className="bg-cg-slate-subtle rounded-xl p-4 border border-cg-slate-subtle">
-              <p className="text-sm text-cg-slate-dark font-medium mb-2">Sworn Statement</p>
+            <div className="bg-cg-slate-subtle rounded-xl p-4">
               <p className="text-foreground">{attestation.attestation_text}</p>
-              <p className="text-sm text-cg-slate mt-2">
-                Attested on {formatDate(attestation.attested_at)}
+              <p className="text-sm text-cg-slate-dark mt-2">
+                Signed on {formatDate(attestation.attested_at)}
               </p>
             </div>
-          </div>
+          </section>
         )}
 
         {/* Verification Artifacts / Receipts */}
         {artifacts.length > 0 && (
-          <div className="cg-card p-6">
+          <section className="bg-card rounded-2xl border border-border p-4 sm:p-6">
             <h2 className="font-semibold text-foreground mb-4 flex items-center gap-2">
-              <CheckCircle className="h-5 w-5 text-cg-success" />
-              Receipts & Verification
+              <CheckCircle className="h-5 w-5 text-cg-sage" aria-hidden="true" />
+              Receipts and proof of payment
             </h2>
 
-            <div className="space-y-3">
+            <ul className="space-y-3">
               {artifacts.map(artifact => {
                 const isUploader = artifact.verified_by === user?.id;
                 const canReview = !isUploader && (!artifact.review_status || artifact.review_status === 'pending');
                 const reviewStatusBadge = artifact.review_status === 'acknowledged'
-                  ? { label: 'Acknowledged', bg: 'bg-cg-sage-subtle text-cg-sage-dark border-cg-sage-subtle' }
+                  ? { label: 'Acknowledged', bg: 'bg-cg-sage-subtle text-cg-sage-dark' }
                   : artifact.review_status === 'disputed'
-                  ? { label: 'Disputed', bg: 'bg-cg-error-subtle text-cg-error-dark border-cg-error-subtle' }
-                  : { label: 'Pending Review', bg: 'bg-cg-amber-subtle text-cg-amber-dark border-cg-amber-subtle' };
+                  ? { label: 'Questioned', bg: 'bg-muted text-foreground' }
+                  : { label: 'Waiting for review', bg: 'bg-cg-amber-subtle text-cg-amber-dark' };
 
                 return (
-                  <div key={artifact.id} className="p-4 bg-muted/30 rounded-xl border border-border">
+                  <li key={artifact.id} className="p-4 bg-muted/30 rounded-xl border border-border">
                     <div className="flex items-start gap-3">
-                      <div className="p-2 bg-card rounded-lg border border-border">
+                      <div aria-hidden="true" className="p-2 bg-card rounded-lg border border-border">
                         {artifact.artifact_type === 'receipt' ? (
                           <Upload className="h-4 w-4 text-muted-foreground" />
                         ) : (
@@ -536,8 +711,8 @@ function ObligationDetailContent() {
                       </div>
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2 flex-wrap">
-                          <p className="font-medium text-foreground">{capitalizeFirst(artifact.artifact_type)}</p>
-                          <span className={`inline-flex items-center px-2 py-0.5 text-xs font-bold rounded-lg border ${reviewStatusBadge.bg}`}>
+                          <h3 className="font-medium text-foreground">{capitalizeFirst(artifact.artifact_type)}</h3>
+                          <span className={`inline-flex items-center px-2 py-0.5 text-sm font-bold rounded-lg ${reviewStatusBadge.bg}`}>
                             {reviewStatusBadge.label}
                           </span>
                         </div>
@@ -553,99 +728,94 @@ function ObligationDetailContent() {
                           </p>
                         )}
                       </div>
-                      <div className="flex items-center gap-2 flex-shrink-0">
-                        {artifact.receipt_url && (
-                          <a
-                            href={getImageUrl(artifact.receipt_url) || '#'}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="cg-btn-secondary text-sm py-1.5 px-3"
-                          >
-                            View
-                          </a>
-                        )}
-                      </div>
+                      {artifact.receipt_url && (
+                        <a
+                          href={getImageUrl(artifact.receipt_url) || '#'}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className={buttonVariants({ variant: 'outline', size: 'sm', className: 'flex-shrink-0 min-h-11' })}
+                        >
+                          View receipt
+                          <span className="sr-only"> (opens in a new tab)</span>
+                        </a>
+                      )}
                     </div>
 
-                    {/* Co-parent review buttons */}
+                    {/* The other parent reviews the receipt */}
                     {canReview && (
-                      <div className="flex items-center gap-2 mt-3 pt-3 border-t border-border">
-                        <button
+                      <div className="flex flex-wrap items-center gap-2 mt-3 pt-3 border-t border-border">
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          className="min-h-11"
                           disabled={reviewingArtifact === artifact.id}
-                          onClick={async () => {
-                            setReviewingArtifact(artifact.id);
-                            try {
-                              await clearfundAPI.reviewReceipt(artifact.id, {
-                                review_status: 'acknowledged',
-                              });
-                              await loadObligationData();
-                            } catch (err: any) {
-                              setError(err.message || 'Failed to review receipt');
-                            } finally {
-                              setReviewingArtifact(null);
-                            }
-                          }}
-                          className="flex items-center gap-1.5 px-3 py-1.5 text-sm font-bold text-cg-sage-dark bg-cg-sage-subtle border border-cg-sage-subtle rounded-lg hover:bg-cg-sage-subtle transition-all duration-200"
+                          onClick={() => handleAcknowledge(artifact.id)}
                         >
-                          <CheckCircle className="h-3.5 w-3.5" />
-                          Looks Good
-                        </button>
-                        <button
+                          <CheckCircle className="h-4 w-4" aria-hidden="true" />
+                          Accept receipt
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          className="min-h-11"
                           disabled={reviewingArtifact === artifact.id}
-                          onClick={async () => {
-                            const notes = prompt('Why are you disputing this receipt?');
-                            if (!notes || notes.length < 10) {
-                              setError('Please provide a reason (at least 10 characters)');
-                              return;
-                            }
-                            setReviewingArtifact(artifact.id);
-                            try {
-                              await clearfundAPI.reviewReceipt(artifact.id, {
-                                review_status: 'disputed',
-                                review_notes: notes,
-                              });
-                              await loadObligationData();
-                            } catch (err: any) {
-                              setError(err.message || 'Failed to dispute receipt');
-                            } finally {
-                              setReviewingArtifact(null);
-                            }
-                          }}
-                          className="flex items-center gap-1.5 px-3 py-1.5 text-sm font-bold text-cg-error-dark bg-cg-error-subtle border border-cg-error-subtle rounded-lg hover:bg-cg-error-subtle transition-all duration-200"
+                          onClick={() => setDisputeArtifactId(artifact.id)}
                         >
-                          <AlertTriangle className="h-3.5 w-3.5" />
-                          Dispute
-                        </button>
+                          <AlertTriangle className="h-4 w-4" aria-hidden="true" />
+                          Question receipt
+                        </Button>
                       </div>
                     )}
-                  </div>
+                  </li>
                 );
               })}
-            </div>
-          </div>
+            </ul>
+          </section>
         )}
 
         {/* Actions */}
         <div className="flex flex-wrap gap-3">
           {needsVerification && (
-            <button onClick={() => router.push(`/payments/${obligationId}/verify`)} className="cg-btn-primary flex items-center gap-2">
-              <Upload className="h-4 w-4" />
-              Upload Receipt
-            </button>
+            <Link href={`/payments/${obligationId}/verify`} className={buttonVariants()}>
+              <Upload className="h-4 w-4" aria-hidden="true" />
+              Upload receipt
+            </Link>
           )}
           {canComplete && (
-            <button onClick={handleComplete} className="cg-btn-primary flex items-center gap-2">
-              <CheckCircle className="h-4 w-4" />
-              Mark Complete
-            </button>
+            <Button onClick={handleComplete}>
+              <CheckCircle className="h-4 w-4" aria-hidden="true" />
+              Mark expense complete
+            </Button>
           )}
           {canCancel && (
-            <button onClick={handleCancel} className="px-4 py-2.5 text-cg-error border border-cg-error/30 rounded-xl hover:bg-cg-error-subtle transition-smooth">
-              Cancel Obligation
-            </button>
+            <Button variant="outline" onClick={() => setCancelOpen(true)} className="text-cg-error border-cg-error/30 hover:bg-cg-error-subtle">
+              Cancel this expense
+            </Button>
           )}
         </div>
       </main>
+
+      <ReasonDialog
+        open={cancelOpen}
+        onOpenChange={setCancelOpen}
+        title="Cancel this expense?"
+        description="The other parent will see that you cancelled it and why. This can't be undone."
+        label="Why are you cancelling?"
+        confirmLabel="Cancel this expense"
+        onConfirm={handleCancel}
+      />
+
+      <ReasonDialog
+        open={disputeArtifactId !== null}
+        onOpenChange={(open) => {
+          if (!open) setDisputeArtifactId(null);
+        }}
+        title="Question this receipt"
+        description="Say what doesn't look right. The other parent will see your note."
+        label="What's the problem with this receipt?"
+        confirmLabel="Send question"
+        onConfirm={handleDispute}
+      />
 
       {/* Payment Modal */}
       {showPaymentModal && (

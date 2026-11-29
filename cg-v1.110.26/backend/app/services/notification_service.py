@@ -12,6 +12,7 @@ email entirely. Email failures never block the DB write.
 
 from __future__ import annotations
 
+import asyncio
 import logging
 from datetime import datetime
 from typing import Any, Optional
@@ -22,6 +23,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.models.notification import Notification, NotificationType
 from app.models.user import User
 from app.services.email import email_service
+
+# Strong references so background email tasks aren't garbage-collected mid-send.
+_EMAIL_TASKS: "set[asyncio.Task]" = set()
 
 logger = logging.getLogger(__name__)
 
@@ -44,8 +48,9 @@ class NotificationService:
         """
         Create a single notification row, commit, and (optionally) send email.
 
-        Returns the persisted Notification. Email failures are logged and
-        swallowed so they never block the write.
+        Returns the persisted Notification. The email is sent in the
+        background (see ``_dispatch_email``), so a slow or failing mail
+        provider never holds up the request that triggered it.
         """
         notification = Notification(
             user_id=user_id,
@@ -61,19 +66,7 @@ class NotificationService:
         await db.refresh(notification)
 
         if send_email:
-            try:
-                sent = await self._send_email_for(db, notification)
-                if sent:
-                    notification.email_sent = True
-                    notification.email_sent_at = datetime.utcnow()
-                    await db.commit()
-                    await db.refresh(notification)
-            except Exception as exc:  # pragma: no cover - best-effort email
-                logger.warning(
-                    "Notification email failed for notification %s: %s",
-                    notification.id,
-                    exc,
-                )
+            self._dispatch_email(db, notification.id)
 
         return notification
 
@@ -106,24 +99,43 @@ class NotificationService:
         for notification in created:
             await db.refresh(notification)
 
-        # Fire emails after the batch commit so DB state is durable first.
+        # Emails go out in the background after the batch commit, so DB state
+        # is durable first and the caller isn't held up by the mail provider.
         for notification, payload in zip(created, notifications):
-            if not payload.get("send_email", True):
-                continue
+            if payload.get("send_email", True):
+                self._dispatch_email(db, notification.id)
+
+        return created
+
+    def _dispatch_email(self, db: AsyncSession, notification_id: str) -> None:
+        """Send a notification's email in a background task with its own session.
+
+        Each email can take seconds (provider latency, 2 s + 4 s retry
+        backoff), and endpoints used to await it inline. Critical emails
+        still spill to the email outbox inside EmailService on final failure.
+        """
+        engine = db.bind
+
+        async def run() -> None:
             try:
-                sent = await self._send_email_for(db, notification)
-                if sent:
-                    notification.email_sent = True
-                    notification.email_sent_at = datetime.utcnow()
-            except Exception as exc:  # pragma: no cover - best-effort email
+                async with AsyncSession(engine, expire_on_commit=False) as session:
+                    notification = await session.get(Notification, notification_id)
+                    if notification is None:
+                        return
+                    if await self._send_email_for(session, notification):
+                        notification.email_sent = True
+                        notification.email_sent_at = datetime.utcnow()
+                        await session.commit()
+            except Exception as exc:  # best-effort email
                 logger.warning(
                     "Notification email failed for notification %s: %s",
-                    notification.id,
+                    notification_id,
                     exc,
                 )
 
-        await db.commit()
-        return created
+        task = asyncio.create_task(run())
+        _EMAIL_TASKS.add(task)
+        task.add_done_callback(_EMAIL_TASKS.discard)
 
     async def mark_read(
         self,

@@ -6,8 +6,8 @@ import { StreamingBookCard } from '@/components/kidcoms/streaming-book-card';
 import { KidBottomNav } from '@/components/kidcoms/kid-bottom-nav';
 import { AuthorAvatar } from '@/components/kidcoms/author-avatar';
 import { HorizontalScrollRow } from '@/components/kidcoms/horizontal-scroll-row';
-import { theaterContent, BookCategory, bookCategories } from '@/lib/theater-content';
-import { BookOpen, Search, Trophy, Target, Zap } from 'lucide-react';
+import { theaterContent, BookCategory, bookCategories, BOOK_COVER_PLACEHOLDER } from '@/lib/theater-content';
+import { BookOpen, BookMarked, Search, Trophy, Target, Zap, PenLine } from 'lucide-react';
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
 import { ARIAHelper } from '@/components/kidcoms/aria-helper';
@@ -26,11 +26,11 @@ interface ChildUserData {
   familyFileId: string;
 }
 
+// Flat role fills (the "from-/to-" pair keeps older gradient-based callers flat too)
 const AVATAR_COLORS = [
-  'from-cg-slate-light to-cg-sage',
-  'from-red-500 to-orange-500',
-  'from-amber-500 to-orange-400',
-  'from-emerald-500 to-cg-sage',
+  'from-kid-go to-kid-go bg-kid-go',
+  'from-kid-info to-kid-info bg-kid-info',
+  'from-kid-warm to-kid-warm bg-kid-warm',
 ];
 
 // Derive unique authors from books
@@ -90,7 +90,7 @@ export default function LibraryPage() {
           id: b.id,
           title: b.title,
           url: b.pdf_url || '',
-          cover: b.cover_url || '',
+          cover: b.cover_url || BOOK_COVER_PLACEHOLDER,
           pages: b.page_count || 0,
           author: b.author_name || b.author?.name || '',
           category: catMap[(b.genre_name || 'fiction').toLowerCase()] || 'fiction',
@@ -170,11 +170,11 @@ export default function LibraryPage() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center" style={{ background: 'var(--portal-background)' }}>
-        <div className="text-center">
-          <div className="w-16 h-16 border-4 border-amber-500 border-t-transparent rounded-full animate-spin mx-auto mb-4" />
-          <div className="text-xl font-bold" style={{ fontFamily: 'var(--font-kid-heading)', color: 'var(--portal-text-heading)' }}>
-            Loading Library...
+      <div className="min-h-screen flex items-center justify-center bg-kid-cream">
+        <div className="text-center" role="status">
+          <div className="w-16 h-16 border-4 border-kid-warm border-t-transparent rounded-full animate-spin mx-auto mb-4" />
+          <div className="text-xl font-bold text-kid-ink" style={{ fontFamily: 'var(--font-kid-heading)' }}>
+            Getting your books…
           </div>
         </div>
       </div>
@@ -182,7 +182,7 @@ export default function LibraryPage() {
   }
 
   return (
-    <div className="min-h-screen pb-24" style={{ background: 'var(--portal-background)' }}>
+    <div className="min-h-screen pb-24 bg-kid-cream">
       {/* Header */}
       <KidSpaceHeader
         title="Library"
@@ -193,19 +193,15 @@ export default function LibraryPage() {
         {/* Search Bar */}
         <div className="px-4 pb-2">
           <div className="relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4" style={{ color: 'var(--portal-muted)' }} />
+            <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-kid-muted" aria-hidden="true" />
             <input
               type="text"
-              placeholder="Search books or authors..."
+              placeholder="Find a book or author"
+              aria-label="Find a book or author"
               value={searchQuery}
               onChange={e => setSearchQuery(e.target.value)}
-              className="w-full pl-10 pr-4 py-2.5 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-transparent transition-all"
-              style={{
-                fontFamily: 'var(--font-kid-body)',
-                background: 'var(--portal-input-bg)',
-                border: '1px solid var(--portal-input-border)',
-                color: 'var(--portal-text)',
-              }}
+              className="w-full pl-12 pr-4 py-3 rounded-kid text-lg bg-kid-card border border-kid-line text-kid-ink placeholder:text-kid-muted focus:outline-none focus:ring-2 focus:ring-kid-warm transition-colors"
+              style={{ fontFamily: 'var(--font-kid-body)' }}
             />
           </div>
         </div>
@@ -214,24 +210,21 @@ export default function LibraryPage() {
         <div className="px-4 pb-3 overflow-x-auto scrollbar-hide">
           <div className="flex gap-2 min-w-max">
             {[
-              { key: 'all', label: 'All Books' },
-              ...(currentlyReading.length > 0 ? [{ key: 'reading', label: '📖 Reading' }] : []),
-              ...Object.entries(bookCategories).map(([key, cat]) => ({ key, label: `${cat.emoji} ${cat.name}` })),
-            ].map(({ key, label }) => (
+              { key: 'all', label: 'All books' },
+              ...(currentlyReading.length > 0 ? [{ key: 'reading', label: 'Reading now', Icon: BookMarked }] : []),
+              ...Object.entries(bookCategories).map(([key, cat]) => ({ key, label: cat.name })),
+            ].map(({ key, label, Icon }: { key: string; label: string; Icon?: typeof BookMarked }) => (
               <button
                 key={key}
                 onClick={() => setSelectedCategory(key as any)}
-                className={`flex-shrink-0 px-5 py-2 rounded-full text-sm font-semibold transition-all duration-200 ${selectedCategory === key
-                  ? 'bg-gradient-to-r from-amber-500 to-orange-400 text-white shadow-lg shadow-amber-500/30'
-                  : ''
+                aria-pressed={selectedCategory === key}
+                className={`flex-shrink-0 flex items-center gap-1.5 px-5 py-2 rounded-full text-base font-semibold transition-colors duration-200 border ${selectedCategory === key
+                  ? 'bg-kid-warm border-kid-warm text-white'
+                  : 'bg-kid-card border-kid-line text-kid-ink hover:bg-kid-wash'
                   }`}
-                style={selectedCategory !== key ? {
-                  fontFamily: 'var(--font-kid-body)',
-                  background: 'var(--portal-input-bg)',
-                  color: 'var(--portal-muted)',
-                  border: '1px solid var(--portal-border)',
-                } : { fontFamily: 'var(--font-kid-body)' }}
+                style={{ fontFamily: 'var(--font-kid-body)' }}
               >
+                {Icon && <Icon className="w-4 h-4" aria-hidden="true" />}
                 {label}
               </button>
             ))}
@@ -243,33 +236,27 @@ export default function LibraryPage() {
         {/* Reading Stats card */}
         {stats.booksRead > 0 && (
           <div className="px-4">
-            <div
-              className="rounded-2xl p-4"
-              style={{
-                background: 'var(--portal-surface)',
-                border: '1px solid var(--portal-border)',
-              }}
-            >
+            <div className="rounded-kid p-5 bg-kid-wash border border-kid-line">
               <h3
-                className="font-bold text-amber-400 mb-3 text-sm flex items-center gap-2"
+                className="font-bold text-kid-warm mb-3 text-lg flex items-center gap-2"
                 style={{ fontFamily: 'var(--font-kid-heading)' }}
               >
-                <Trophy className="w-4 h-4" /> Your Reading Journey
+                <Trophy className="w-5 h-5" aria-hidden="true" /> Your reading
               </h3>
               <div className="grid grid-cols-3 gap-3 text-center">
                 {[
-                  { icon: <Trophy className="w-4 h-4 text-amber-400" />, value: stats.booksCompleted, label: 'Completed' },
-                  { icon: <Target className="w-4 h-4 text-amber-400" />, value: stats.pagesRead, label: 'Pages' },
-                  { icon: <Zap className="w-4 h-4 text-amber-400" />, value: stats.streak, label: 'Day Streak' },
+                  { icon: <Trophy className="w-5 h-5 text-kid-warm" aria-hidden="true" />, value: stats.booksCompleted, label: 'Finished' },
+                  { icon: <Target className="w-5 h-5 text-kid-warm" aria-hidden="true" />, value: stats.pagesRead, label: 'Pages' },
+                  { icon: <Zap className="w-5 h-5 text-kid-warm" aria-hidden="true" />, value: stats.streak, label: 'Days in a row' },
                 ].map(({ icon, value, label }) => (
                   <div key={label}>
                     <div className="flex items-center justify-center gap-1 mb-1">
                       {icon}
-                      <div className="text-2xl font-bold text-amber-400" style={{ fontFamily: 'var(--font-mono)' }}>
+                      <div className="text-2xl font-bold text-kid-ink" style={{ fontFamily: 'var(--font-kid-heading)' }}>
                         {value}
                       </div>
                     </div>
-                    <div className="text-xs" style={{ fontFamily: 'var(--font-kid-body)', color: 'var(--portal-muted)' }}>
+                    <div className="text-base text-kid-muted" style={{ fontFamily: 'var(--font-kid-body)' }}>
                       {label}
                     </div>
                   </div>
@@ -282,29 +269,25 @@ export default function LibraryPage() {
         {/* Author Spotlight */}
         {selectedCategory === 'all' && !searchQuery && authors.length > 0 && (
           <div className="px-4">
-            <h2 className="text-xl font-bold mb-4" style={{ fontFamily: 'var(--font-kid-heading)', color: 'var(--portal-text-heading)' }}>
-              ✍️ Author Spotlight
+            <h2 className="text-xl font-bold mb-4 text-kid-ink flex items-center gap-2" style={{ fontFamily: 'var(--font-kid-heading)' }}>
+              <PenLine className="w-6 h-6 text-kid-warm" aria-hidden="true" /> Meet the authors
             </h2>
             <div className="grid grid-cols-3 gap-3">
               {authors.map((author) => (
                 <button
                   key={author.name}
                   onClick={() => setSearchQuery(author.name)}
-                  className="rounded-2xl p-3 text-center transition-all duration-200 hover:scale-[1.02] active:scale-95"
-                  style={{
-                    background: 'var(--portal-surface)',
-                    border: '1px solid var(--portal-border)',
-                  }}
+                  className="rounded-kid p-3 text-center transition-colors duration-200 bg-kid-card border border-kid-line hover:border-kid-warm"
                 >
                   <AuthorAvatar
                     name={author.name}
                     avatar={author.avatar}
                     size="lg"
                   />
-                  <p className="text-xs font-semibold mt-2 line-clamp-1" style={{ fontFamily: 'var(--font-kid-body)', color: 'var(--portal-text)' }}>
+                  <p className="text-base font-semibold mt-2 line-clamp-1 text-kid-ink" style={{ fontFamily: 'var(--font-kid-body)' }}>
                     {author.name}
                   </p>
-                  <p className="text-[10px] mt-0.5" style={{ fontFamily: 'var(--font-kid-body)', color: 'var(--portal-muted)' }}>
+                  <p className="text-base mt-0.5 text-kid-muted" style={{ fontFamily: 'var(--font-kid-body)' }}>
                     {author.bookCount} {author.bookCount === 1 ? 'book' : 'books'}
                   </p>
                 </button>
@@ -317,7 +300,7 @@ export default function LibraryPage() {
         {selectedCategory === 'all' && !searchQuery && currentlyReading.length > 0 && (
           <div className="px-4">
             <HorizontalScrollRow
-              title="📖 Continue Reading"
+              title="Keep reading"
               items={books.filter(b => currentlyReading.find(p => p.bookId === b.id))}
               cardClassName="w-36"
               showViewAll={false}
@@ -341,7 +324,7 @@ export default function LibraryPage() {
               return (
                 <div key={key} className="px-4">
                   <HorizontalScrollRow
-                    title={`${cat.emoji} ${cat.name}`}
+                    title={cat.name}
                     items={genreBooks}
                     onViewAll={() => setSelectedCategory(key as BookCategory)}
                     cardClassName="w-36"
@@ -361,25 +344,27 @@ export default function LibraryPage() {
           /* Filtered / Search / Category View — grid layout */
           <section className="px-4">
             <h2
-              className="text-xl font-bold mb-4"
-              style={{ fontFamily: 'var(--font-kid-heading)', color: 'var(--portal-text-heading)' }}
+              className="text-xl font-bold mb-4 text-kid-ink"
+              style={{ fontFamily: 'var(--font-kid-heading)' }}
             >
               {selectedCategory === 'reading'
-                ? 'Currently Reading'
+                ? 'Reading now'
                 : searchQuery
-                  ? `${filteredBooks.length} Results`
+                  ? `${filteredBooks.length} ${filteredBooks.length === 1 ? 'book' : 'books'} found`
                   : bookCategories[selectedCategory as BookCategory]?.name || 'Books'}
             </h2>
 
             {filteredBooks.length === 0 ? (
               <div className="text-center py-20">
-                <div className="text-6xl mb-4">📚</div>
-                <p className="font-medium text-lg" style={{ fontFamily: 'var(--font-kid-body)', color: 'var(--portal-muted)' }}>
-                  {searchQuery ? 'No books found' : allBooks.length === 0 ? 'No Books Yet' : 'No books in this category'}
+                <div className="w-20 h-20 rounded-kid bg-kid-wash flex items-center justify-center mx-auto mb-4">
+                  <BookOpen className="w-10 h-10 text-kid-warm" aria-hidden="true" />
+                </div>
+                <p className="font-medium text-lg text-kid-ink" style={{ fontFamily: 'var(--font-kid-body)' }}>
+                  {searchQuery ? "We couldn't find that one. Try another word." : allBooks.length === 0 ? 'No books yet' : 'Nothing here yet'}
                 </p>
                 {allBooks.length === 0 && !searchQuery && (
-                  <p className="text-sm mt-2" style={{ color: 'var(--portal-muted)', opacity: 0.6 }}>
-                    Books will appear here once added by the CommonGround team.
+                  <p className="text-lg mt-2 text-kid-muted" style={{ fontFamily: 'var(--font-kid-body)' }}>
+                    New books will show up here soon.
                   </p>
                 )}
               </div>
@@ -401,7 +386,7 @@ export default function LibraryPage() {
 
       {/* ARIA Greeting */}
       <ARIAHelper
-        message="Happy reading! Pick a book to start an adventure 📚"
+        message="Pick a book you like and start reading."
         mood="happy"
         position="bottom-right"
         dismissDelay={5000}

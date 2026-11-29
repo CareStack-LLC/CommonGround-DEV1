@@ -90,7 +90,7 @@ export default function OverviewTab({ data }: { data: AriaInsights }) {
                 <Tooltip contentStyle={CustomTooltipStyle} />
                 <Legend
                   verticalAlign="bottom"
-                  formatter={(value: any) => (
+                  formatter={(value: string) => (
                     <span className="text-cg-slate-muted text-xs capitalize">{value}</span>
                   )}
                 />
@@ -152,7 +152,7 @@ export default function OverviewTab({ data }: { data: AriaInsights }) {
         </div>
 
         <div className="bg-cg-slate-deep/60 border border-cg-slate/20 rounded-xl p-5">
-          <h2 className="text-sm font-semibold text-cg-slate-tint mb-3">Circle (KidComs)</h2>
+          <h2 className="text-sm font-semibold text-cg-slate-tint mb-3">Circle (KidSpace)</h2>
           <div className="space-y-3">
             <div className="flex justify-between items-center">
               <span className="text-xs text-muted-foreground">Analyzed</span>

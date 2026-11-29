@@ -138,7 +138,6 @@ class FirmBase(BaseModel):
     video_url: Optional[str] = None
     social_links: Optional[dict] = None
     pricing_structure: Optional[dict] = None
-    safety_vetted: bool = False
     description: Optional[str] = None
     practice_areas: Optional[list[str]] = None
     
@@ -179,7 +178,7 @@ class FirmUpdate(BaseModel):
     headshot_url: Optional[str] = None
     social_links: Optional[dict] = None
     pricing_structure: Optional[dict] = None
-    safety_vetted: Optional[bool] = None
+    # safety_vetted is set by CommonGround staff only, never by the firm.
     
     accepted_payment_methods: Optional[list[str]] = None
     payment_plans_available: Optional[bool] = None
@@ -196,6 +195,7 @@ class FirmUpdate(BaseModel):
 
 class FirmResponse(FirmBase):
     """Schema for firm response."""
+    safety_vetted: bool = False  # read-only: staff-verified badge
     id: str
     slug: str
     logo_url: Optional[str] = None

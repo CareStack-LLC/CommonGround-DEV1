@@ -10,52 +10,62 @@ interface CaseHealthGaugeProps {
   subtitle?: string;
 }
 
+const BANDS = [
+  { min: 90, label: "90–100", color: "var(--cg-sage)", barClass: "bg-cg-sage" },
+  { min: 75, label: "75–89", color: "var(--cg-slate)", barClass: "bg-cg-slate" },
+  { min: 60, label: "60–74", color: "var(--cg-amber)", barClass: "bg-cg-amber" },
+  { min: 0, label: "Below 60", color: "var(--cg-amber-dark)", barClass: "bg-cg-amber-dark" },
+];
+
+const TREND_TEXT = {
+  up: "Trend: up",
+  down: "Trend: down",
+  stable: "Trend: stable",
+} as const;
+
 export function CaseHealthGauge({
   score,
   trend = "stable",
-  label = "Compliance Score",
-  subtitle = "Overall case health"
+  label = "Compliance score",
+  subtitle = "Overall score for this case",
 }: CaseHealthGaugeProps) {
-  const getHealthStatus = (score: number) => {
-    if (score >= 90) return { label: "Excellent", color: "var(--cg-sage)", bg: "from-cg-sage to-teal-600" };
-    if (score >= 75) return { label: "Good", color: "var(--cg-sage)", bg: "from-teal-500 to-cg-slate" };
-    if (score >= 60) return { label: "Fair", color: "var(--cg-amber)", bg: "from-cg-amber to-cg-amber-dark" };
-    return { label: "Concerning", color: "var(--cg-error)", bg: "from-cg-error to-cg-amber-dark" };
-  };
-
-  const health = getHealthStatus(score);
+  const band = BANDS.find((b) => score >= b.min) ?? BANDS[BANDS.length - 1];
   const circumference = 2 * Math.PI * 70;
   const offset = circumference - (score / 100) * circumference;
 
   const getTrendIcon = () => {
-    if (trend === "up") return <TrendingUp className="h-4 w-4 text-cg-sage-dark" />;
-    if (trend === "down") return <TrendingDown className="h-4 w-4 text-cg-error" />;
-    return <Minus className="h-4 w-4 text-slate-400" />;
+    if (trend === "up") return <TrendingUp className="h-4 w-4 text-cg-sage" aria-hidden="true" />;
+    if (trend === "down") return <TrendingDown className="h-4 w-4 text-cg-amber" aria-hidden="true" />;
+    return <Minus className="h-4 w-4 text-muted-foreground" aria-hidden="true" />;
   };
 
   return (
-    <Card className="border-slate-200/60 shadow-sm">
+    <Card className="border-border">
       <div className="p-6">
         <div className="flex items-center gap-3 mb-6">
-          <div className={`p-3 bg-gradient-to-br ${health.bg} text-white rounded-xl shadow-lg`}>
-            <Shield className="h-5 w-5" />
-          </div>
+          <Shield className="h-5 w-5 text-cg-sage" aria-hidden="true" />
           <div>
-            <h3 className="text-lg font-bold text-slate-900">{label}</h3>
-            <p className="text-sm text-slate-500">{subtitle}</p>
+            <h3 className="text-lg font-bold text-foreground">{label}</h3>
+            <p className="text-sm text-muted-foreground">{subtitle}</p>
           </div>
         </div>
 
         <div className="relative flex items-center justify-center">
           {/* SVG Gauge */}
-          <svg className="transform -rotate-90" width="200" height="200">
+          <svg
+            className="transform -rotate-90"
+            width="200"
+            height="200"
+            role="img"
+            aria-label={`${label}: ${score} out of 100, band ${band.label}. ${TREND_TEXT[trend]}.`}
+          >
             {/* Background circle */}
             <circle
               cx="100"
               cy="100"
               r="70"
               fill="none"
-              stroke="#e2e8f0"
+              stroke="var(--border)"
               strokeWidth="12"
             />
             {/* Progress circle */}
@@ -64,7 +74,7 @@ export function CaseHealthGauge({
               cy="100"
               r="70"
               fill="none"
-              stroke={health.color}
+              stroke={band.color}
               strokeWidth="12"
               strokeDasharray={circumference}
               strokeDashoffset={offset}
@@ -74,44 +84,28 @@ export function CaseHealthGauge({
           </svg>
 
           {/* Center content */}
-          <div className="absolute inset-0 flex flex-col items-center justify-center">
-            <div className="text-5xl font-bold" style={{ color: health.color }}>
-              {score}
-            </div>
-            <div className="text-sm font-medium text-slate-500 mt-1">out of 100</div>
+          <div className="absolute inset-0 flex flex-col items-center justify-center" aria-hidden="true">
+            <div className="text-5xl font-bold text-foreground">{score}</div>
+            <div className="text-sm font-medium text-muted-foreground mt-1">out of 100</div>
             <div className="flex items-center gap-1 mt-2">
               {getTrendIcon()}
-              <span className="text-xs font-semibold text-slate-600">{health.label}</span>
+              <span className="text-sm font-semibold text-muted-foreground">{TREND_TEXT[trend]}</span>
             </div>
           </div>
         </div>
 
-        <div className="mt-6 grid grid-cols-4 gap-2">
-          <div className="text-center p-2 bg-slate-50 rounded-lg">
-            <p className="text-[10px] text-slate-500 font-semibold uppercase tracking-wider mb-1">
-              Excellent
-            </p>
-            <div className="h-1.5 bg-cg-sage rounded-full" />
-          </div>
-          <div className="text-center p-2 bg-slate-50 rounded-lg">
-            <p className="text-[10px] text-slate-500 font-semibold uppercase tracking-wider mb-1">
-              Good
-            </p>
-            <div className="h-1.5 bg-teal-500 rounded-full" />
-          </div>
-          <div className="text-center p-2 bg-slate-50 rounded-lg">
-            <p className="text-[10px] text-slate-500 font-semibold uppercase tracking-wider mb-1">
-              Fair
-            </p>
-            <div className="h-1.5 bg-cg-amber rounded-full" />
-          </div>
-          <div className="text-center p-2 bg-slate-50 rounded-lg">
-            <p className="text-[10px] text-slate-500 font-semibold uppercase tracking-wider mb-1">
-              Poor
-            </p>
-            <div className="h-1.5 bg-cg-error rounded-full" />
-          </div>
-        </div>
+        <ul className="mt-6 grid grid-cols-4 gap-2" aria-label="Score bands">
+          {BANDS.map((b) => (
+            <li
+              key={b.label}
+              className={`text-center p-2 rounded-lg ${b === band ? "bg-cg-sage-subtle" : "bg-muted"}`}
+              aria-current={b === band ? "true" : undefined}
+            >
+              <p className="text-xs text-muted-foreground font-semibold mb-1">{b.label}</p>
+              <div className={`h-1.5 rounded-full ${b.barClass}`} aria-hidden="true" />
+            </li>
+          ))}
+        </ul>
       </div>
     </Card>
   );

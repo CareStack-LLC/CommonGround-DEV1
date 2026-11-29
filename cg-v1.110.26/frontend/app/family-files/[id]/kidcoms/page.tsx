@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
+import Link from 'next/link';
 import {
   Video,
   Users,
@@ -18,7 +19,6 @@ import {
   PenTool,
   ArrowLeft,
   Heart,
-  Sparkles,
   ChevronRight,
 } from 'lucide-react';
 import {
@@ -34,11 +34,11 @@ import { Navigation } from '@/components/navigation';
 import { ProtectedRoute } from '@/components/protected-route';
 import { PageContainer } from '@/components/layout';
 import { cn } from '@/lib/utils';
+import { Button } from '@/components/ui/button';
 import { FeatureGate } from '@/components/feature-gate';
 
 /* =============================================================================
    KidSpace Page - Video Communication Hub for Children
-   Purple-accented design for the video/communication features
    ============================================================================= */
 
 interface Child {
@@ -63,21 +63,9 @@ export default function KidComsPage() {
   const [settings, setSettings] = useState<KidComsSettings | null>(null);
   const [isStartingSession, setIsStartingSession] = useState(false);
 
-  useEffect(() => {
-    loadData();
-  }, [familyFileId]);
-
-  useEffect(() => {
-    if (selectedChild && familyFileId) {
-      loadChildData();
-    }
-  }, [selectedChild?.id]);
-
-  async function loadData() {
-    try {
-      setIsLoading(true);
-      setError(null);
-
+  // State is only set after the first await, inside promise callbacks, so this can run from an effect.
+  function loadData() {
+    return (async () => {
       const familyData = await familyFilesAPI.get(familyFileId);
       setFamilyTitle(familyData.title);
       setChildren(familyData.children || []);
@@ -95,26 +83,34 @@ export default function KidComsPage() {
 
       const sessionsData = await kidcomsAPI.listSessions(familyFileId, { limit: 10 });
       setSessions(sessionsData.items);
-    } catch (err) {
-      console.error('Error loading KidComs data:', err);
-      setError('Failed to load KidSpace data');
-    } finally {
-      setIsLoading(false);
-    }
+    })()
+      .catch((err: unknown) => {
+        console.error('Error loading KidSpace data:', err);
+        setError("We couldn't load KidSpace. Check your connection and refresh the page.");
+      })
+      .finally(() => setIsLoading(false));
   }
 
-  async function loadChildData() {
+  function loadChildData() {
     if (!selectedChild || !familyFileId) return;
 
-    try {
-      const contactsData = await circleAPI.list(familyFileId, {
-        childId: selectedChild.id,
+    return circleAPI
+      .list(familyFileId, { childId: selectedChild.id })
+      .then((contactsData) => setContacts(contactsData.items))
+      .catch((err: unknown) => {
+        console.error('Error loading child data:', err);
       });
-      setContacts(contactsData.items);
-    } catch (err) {
-      console.error('Error loading child data:', err);
-    }
   }
+
+  useEffect(() => {
+    void loadData();
+  }, [familyFileId]);
+
+  useEffect(() => {
+    if (selectedChild && familyFileId) {
+      void loadChildData();
+    }
+  }, [selectedChild?.id]);
 
   async function startVideoCall(contactId?: string) {
     if (!selectedChild || !familyFileId) return;
@@ -131,7 +127,7 @@ export default function KidComsPage() {
       router.push(`/family-files/${familyFileId}/kidcoms/session/${session.id}`);
     } catch (err) {
       console.error('Error starting session:', err);
-      setError('Failed to start video call');
+      setError("We couldn't start the video call. Check your connection and try again.");
     } finally {
       setIsStartingSession(false);
     }
@@ -152,7 +148,7 @@ export default function KidComsPage() {
       router.push(`/family-files/${familyFileId}/kidcoms/session/${session.id}?mode=voice`);
     } catch (err) {
       console.error('Error starting session:', err);
-      setError('Failed to start voice call');
+      setError("We couldn't start the voice call. Check your connection and try again.");
     } finally {
       setIsStartingSession(false);
     }
@@ -174,15 +170,15 @@ export default function KidComsPage() {
   function getSessionTypeIcon(type: string) {
     switch (type) {
       case 'theater':
-        return <Film className="h-4 w-4" />;
+        return <Film className="h-4 w-4" aria-hidden="true" />;
       case 'arcade':
-        return <Gamepad2 className="h-4 w-4" />;
+        return <Gamepad2 className="h-4 w-4" aria-hidden="true" />;
       case 'whiteboard':
-        return <PenTool className="h-4 w-4" />;
+        return <PenTool className="h-4 w-4" aria-hidden="true" />;
       case 'voice_call':
-        return <Phone className="h-4 w-4" />;
+        return <Phone className="h-4 w-4" aria-hidden="true" />;
       default:
-        return <Video className="h-4 w-4" />;
+        return <Video className="h-4 w-4" aria-hidden="true" />;
     }
   }
 
@@ -191,9 +187,9 @@ export default function KidComsPage() {
       <ProtectedRoute>
         <div className="min-h-screen bg-background pb-20 lg:pb-0">
           <Navigation />
-          <div className="flex flex-col items-center justify-center py-32">
-            <div className="w-14 h-14 border-3 border-cg-sage/20 border-t-cg-sage rounded-full animate-spin" />
-            <p className="mt-4 text-muted-foreground font-medium">Loading KidSpace...</p>
+          <div className="flex flex-col items-center justify-center py-32" role="status">
+            <div className="w-14 h-14 border-3 border-cg-sage/20 border-t-cg-sage rounded-full animate-spin" aria-hidden="true" />
+            <p className="mt-4 text-muted-foreground font-medium">Loading KidSpace…</p>
           </div>
         </div>
       </ProtectedRoute>
@@ -209,7 +205,7 @@ export default function KidComsPage() {
           {/* Feature Gate - Complete tier only */}
           <FeatureGate
             feature="kidcoms_access"
-            title="KidSpace Video Calls"
+            title="KidSpace video calls"
             description="Connect with your children through secure video calls with ARIA monitoring, circle management, and theater mode. Available with Complete subscription."
             icon={Video}
           >
@@ -218,39 +214,35 @@ export default function KidComsPage() {
 
             {/* Page Header */}
             <div className="flex items-start gap-4 mb-8">
-            <button aria-label="Back"
-              onClick={() => router.push(`/family-files/${familyFileId}`)}
-              className="w-10 h-10 rounded-lg hover:bg-muted flex items-center justify-center transition-colors mt-1"
+            <Link
+              href={`/family-files/${familyFileId}`}
+              aria-label="Back to family file"
+              className="w-11 h-11 rounded-lg hover:bg-muted flex items-center justify-center transition-colors mt-1 flex-shrink-0"
             >
-              <ArrowLeft className="h-5 w-5 text-muted-foreground" />
-            </button>
+              <ArrowLeft className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
+            </Link>
             <div className="flex-1">
               <h1 className="text-3xl font-bold text-foreground flex items-center gap-3" style={{ fontFamily: 'var(--font-serif)' }}>
-                <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-cg-sage/10 to-cg-slate/5 flex items-center justify-center shadow-md">
-                  <Video className="h-6 w-6 text-cg-sage" />
-                </div>
+                <Video className="h-6 w-6 text-cg-sage" aria-hidden="true" />
                 KidSpace
               </h1>
               <p className="text-muted-foreground font-medium mt-1">
                 Safe video communication for {familyTitle}
               </p>
             </div>
-            <button
-              onClick={() => router.push(`/family-files/${familyFileId}/kidcoms/settings`)}
-              className="cg-btn-secondary flex items-center gap-2 shadow-md hover:shadow-lg"
-            >
-              <Settings className="h-4 w-4" />
-              Settings
-            </button>
+            <Button asChild variant="outline">
+              <Link href={`/family-files/${familyFileId}/kidcoms/settings`}>
+                <Settings className="h-4 w-4" aria-hidden="true" />
+                KidSpace settings
+              </Link>
+            </Button>
           </div>
 
           {/* Error */}
           {error && (
-            <div role="alert" className="mb-6 bg-cg-error-subtle border-2 border-cg-error-subtle rounded-2xl p-4">
+            <div role="alert" className="mb-6 bg-cg-error-subtle border border-cg-error-subtle rounded-2xl p-4">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-lg bg-cg-error-subtle flex items-center justify-center flex-shrink-0">
-                  <XCircle className="h-5 w-5 text-cg-error" />
-                </div>
+                <XCircle className="h-5 w-5 text-cg-error flex-shrink-0" aria-hidden="true" />
                 <p className="text-cg-error-dark font-medium">{error}</p>
               </div>
             </div>
@@ -261,21 +253,23 @@ export default function KidComsPage() {
           <div className="lg:col-span-1 space-y-6">
             {/* Child Selector */}
             {children.length > 0 && (
-              <div className="bg-card border-2 border-border rounded-2xl shadow-lg p-6">
-                <h2 className="text-lg font-bold text-foreground mb-4" style={{ fontFamily: 'var(--font-serif)' }}>Select Child</h2>
+              <div className="bg-card border border-border rounded-2xl p-6">
+                <h2 className="text-lg font-bold text-foreground mb-4" style={{ fontFamily: 'var(--font-serif)' }}>Choose a child</h2>
                 <div className="space-y-2">
                   {children.map((child) => (
                     <button
                       key={child.id}
+                      type="button"
                       onClick={() => setSelectedChild(child)}
+                      aria-pressed={selectedChild?.id === child.id}
                       className={cn(
-                        'w-full flex items-center gap-3 p-3 rounded-xl transition-all border-2',
+                        'w-full flex items-center gap-3 p-3 rounded-xl transition-colors border-2',
                         selectedChild?.id === child.id
-                          ? 'bg-cg-sage/10 dark:bg-cg-sage/20 border-cg-sage/40 shadow-sm'
-                          : 'bg-muted border-border hover:border-border'
+                          ? 'bg-cg-sage/10 border-cg-sage/40'
+                          : 'bg-muted border-border hover:border-cg-sage/30'
                       )}
                     >
-                      <div className={cn(
+                      <div aria-hidden="true" className={cn(
                         "w-10 h-10 rounded-full flex items-center justify-center font-bold",
                         selectedChild?.id === child.id
                           ? 'bg-cg-sage text-white'
@@ -287,7 +281,7 @@ export default function KidComsPage() {
                         {child.preferred_name || child.first_name}
                       </span>
                       {selectedChild?.id === child.id && (
-                        <CheckCircle className="h-5 w-5 text-cg-sage ml-auto" />
+                        <CheckCircle className="h-5 w-5 text-cg-sage ml-auto" aria-hidden="true" />
                       )}
                     </button>
                   ))}
@@ -296,52 +290,55 @@ export default function KidComsPage() {
             )}
 
             {/* Quick Actions */}
-            <div className="bg-card border-2 border-border rounded-2xl shadow-lg p-6">
-              <h2 className="text-lg font-bold text-foreground mb-4" style={{ fontFamily: 'var(--font-serif)' }}>Quick Actions</h2>
+            <div className="bg-card border border-border rounded-2xl p-6">
+              <h2 className="text-lg font-bold text-foreground mb-4" style={{ fontFamily: 'var(--font-serif)' }}>Quick actions</h2>
               <div className="grid grid-cols-2 gap-3">
                 <button
+                  type="button"
                   onClick={() => startVideoCall()}
                   disabled={!selectedChild || isStartingSession}
                   className={cn(
-                    'flex flex-col items-center p-4 rounded-xl transition-all border-2',
-                    'bg-cg-sage/10 dark:bg-cg-sage/20 border-cg-sage/30 dark:border-cg-sage/40 hover:border-cg-sage/50 dark:hover:border-cg-sage/60 hover:shadow-md active:scale-95',
-                    'disabled:opacity-50 disabled:hover:border-cg-sage/30 disabled:active:scale-100'
+                    'flex flex-col items-center p-4 rounded-xl transition-colors border-2',
+                    'bg-cg-sage/10 border-cg-sage/30 hover:border-cg-sage/50',
+                    'disabled:opacity-50 disabled:hover:border-cg-sage/30'
                   )}
                 >
                   {isStartingSession ? (
-                    <Loader2 className="h-8 w-8 text-cg-sage dark:text-cg-sage-light animate-spin" />
+                    <Loader2 className="h-8 w-8 text-cg-sage animate-spin" aria-hidden="true" />
                   ) : (
-                    <Video className="h-8 w-8 text-cg-sage dark:text-cg-sage-light" />
+                    <Video className="h-8 w-8 text-cg-sage" aria-hidden="true" />
                   )}
-                  <span className="mt-2 text-sm font-bold text-foreground dark:text-cg-sage-light">Video Call</span>
+                  <span className="mt-2 text-sm font-bold text-foreground">Start video call</span>
                 </button>
                 <button
+                  type="button"
                   onClick={() => startVoiceCall()}
                   disabled={!selectedChild || isStartingSession}
                   className={cn(
-                    'flex flex-col items-center p-4 rounded-xl transition-all border-2',
-                    'bg-cg-slate-subtle dark:bg-foreground/30 border-cg-slate-subtle dark:border-cg-slate-dark hover:border-cg-slate-light dark:hover:border-cg-slate hover:shadow-md active:scale-95',
-                    'disabled:opacity-50 disabled:hover:border-cg-slate-subtle disabled:active:scale-100'
+                    'flex flex-col items-center p-4 rounded-xl transition-colors border-2',
+                    'bg-cg-slate-subtle border-cg-slate-subtle hover:border-cg-slate',
+                    'disabled:opacity-50 disabled:hover:border-cg-slate-subtle'
                   )}
                 >
                   {isStartingSession ? (
-                    <Loader2 className="h-8 w-8 text-cg-slate dark:text-cg-slate-light animate-spin" />
+                    <Loader2 className="h-8 w-8 text-cg-slate animate-spin" aria-hidden="true" />
                   ) : (
-                    <Phone className="h-8 w-8 text-cg-slate dark:text-cg-slate-light" />
+                    <Phone className="h-8 w-8 text-cg-slate" aria-hidden="true" />
                   )}
-                  <span className="mt-2 text-sm font-bold text-cg-slate-dark dark:text-cg-slate-light">Voice Call</span>
+                  <span className="mt-2 text-sm font-bold text-cg-slate-dark">Start voice call</span>
                 </button>
-                <button
-                  onClick={() => router.push(`/family-files/${familyFileId}/my-circle`)}
+                <Link
+                  href={`/family-files/${familyFileId}/my-circle`}
                   className={cn(
-                    'flex flex-col items-center p-4 rounded-xl transition-all border-2',
-                    'bg-cg-amber/10 dark:bg-cg-amber/20 border-cg-amber/30 dark:border-cg-amber/40 hover:border-cg-amber/50 dark:hover:border-cg-amber/60 hover:shadow-md active:scale-95'
+                    'flex flex-col items-center p-4 rounded-xl transition-colors border-2',
+                    'bg-cg-amber-subtle border-cg-amber/30 hover:border-cg-amber/50'
                   )}
                 >
-                  <Heart className="h-8 w-8 text-cg-amber dark:text-cg-amber" />
-                  <span className="mt-2 text-sm font-bold text-cg-amber-dark dark:text-cg-amber">My Circle</span>
-                </button>
+                  <Heart className="h-8 w-8 text-cg-amber" aria-hidden="true" />
+                  <span className="mt-2 text-sm font-bold text-cg-amber-dark">Circle</span>
+                </Link>
                 <button
+                  type="button"
                   onClick={() => {
                     if (settings?.allowed_features?.chat) {
                       router.push(`/family-files/${familyFileId}/my-circle?tab=messages`);
@@ -349,14 +346,14 @@ export default function KidComsPage() {
                   }}
                   disabled={!settings?.allowed_features?.chat}
                   className={cn(
-                    'flex flex-col items-center p-4 rounded-xl transition-all border-2',
+                    'flex flex-col items-center p-4 rounded-xl transition-colors border-2',
                     settings?.allowed_features?.chat
-                      ? 'bg-cg-sage-subtle dark:bg-foreground/30 border-cg-sage-subtle dark:border-cg-sage-dark hover:border-cg-sage-light dark:hover:border-cg-sage hover:shadow-md active:scale-95'
+                      ? 'bg-cg-sage-subtle border-cg-sage-subtle hover:border-cg-sage'
                       : 'border-border bg-muted rounded-xl opacity-50 cursor-not-allowed'
                   )}
                 >
-                  <MessageCircle className={cn('h-8 w-8', settings?.allowed_features?.chat ? 'text-cg-sage-dark dark:text-cg-sage-light' : 'text-muted-foreground')} />
-                  <span className={cn('mt-2 text-sm font-bold', settings?.allowed_features?.chat ? 'text-cg-sage-dark dark:text-cg-sage-light' : 'text-muted-foreground')}>Chat</span>
+                  <MessageCircle className={cn('h-8 w-8', settings?.allowed_features?.chat ? 'text-cg-sage-dark' : 'text-muted-foreground')} aria-hidden="true" />
+                  <span className={cn('mt-2 text-sm font-bold', settings?.allowed_features?.chat ? 'text-cg-sage-dark' : 'text-muted-foreground')}>Open chat</span>
                 </button>
               </div>
             </div>
@@ -364,34 +361,33 @@ export default function KidComsPage() {
 
           {/* Center Column - Circle Contacts */}
           <div className="lg:col-span-1">
-            <div className="bg-card border-2 border-border rounded-2xl shadow-lg p-6">
+            <div className="bg-card border border-border rounded-2xl p-6">
               <div className="flex items-center justify-between mb-4">
                 <h2 className="text-lg font-bold text-foreground flex items-center gap-2" style={{ fontFamily: 'var(--font-serif)' }}>
-                  <Heart className="h-5 w-5 text-teal-500" />
-                  My Circle
+                  <Heart className="h-5 w-5 text-cg-sage" aria-hidden="true" />
+                  Circle
                 </h2>
-                <button
-                  onClick={() => router.push(`/family-files/${familyFileId}/my-circle?tab=contacts`)}
-                  className="text-sm text-cg-sage hover:text-[#1a4746] font-medium flex items-center gap-1"
+                <Link
+                  href={`/family-files/${familyFileId}/my-circle?tab=contacts`}
+                  className="min-h-11 text-sm text-cg-sage hover:text-cg-sage-dark font-medium flex items-center gap-1"
                 >
-                  <Settings className="h-4 w-4" />
-                  Manage
-                </button>
+                  <Settings className="h-4 w-4" aria-hidden="true" />
+                  Manage Circle
+                </Link>
               </div>
               {contacts.length === 0 ? (
                 <div className="text-center py-12">
-                  <div className="w-16 h-16 rounded-full bg-teal-50 flex items-center justify-center mx-auto mb-4">
-                    <Users className="h-8 w-8 text-teal-500" />
-                  </div>
-                  <h3 className="text-lg font-bold text-foreground mb-2" style={{ fontFamily: 'var(--font-serif)' }}>No circle contacts yet</h3>
-                  <p className="text-muted-foreground mb-4">Add trusted contacts to your circle</p>
-                  <button
-                    onClick={() => router.push(`/family-files/${familyFileId}/my-circle`)}
-                    className="cg-btn-primary flex items-center gap-2 mx-auto"
-                  >
-                    <Plus className="h-4 w-4" />
-                    Add Contacts
-                  </button>
+                  <Users className="h-8 w-8 text-cg-sage mx-auto mb-4" aria-hidden="true" />
+                  <h3 className="text-lg font-bold text-foreground mb-2" style={{ fontFamily: 'var(--font-serif)' }}>No Circle contacts yet</h3>
+                  <p className="text-muted-foreground mb-4">
+                    Grandparents and other trusted adults you approve show up here, ready to call.
+                  </p>
+                  <Button asChild>
+                    <Link href={`/family-files/${familyFileId}/my-circle`}>
+                      <Plus className="h-4 w-4" aria-hidden="true" />
+                      Add a contact
+                    </Link>
+                  </Button>
                 </div>
               ) : (
                 <div className="space-y-3">
@@ -401,12 +397,12 @@ export default function KidComsPage() {
                       className="flex items-center justify-between p-3 rounded-xl bg-muted hover:bg-muted transition-colors border border-border"
                     >
                       <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-full bg-teal-100 flex items-center justify-center font-bold text-teal-700">
+                        <div aria-hidden="true" className="w-10 h-10 rounded-full bg-cg-sage-subtle flex items-center justify-center font-bold text-cg-sage-dark">
                           {contact.contact_name.charAt(0)}
                         </div>
                         <div>
                           <p className="font-bold text-foreground">{contact.contact_name}</p>
-                          <p className="text-xs text-muted-foreground capitalize">
+                          <p className="text-sm text-muted-foreground capitalize">
                             {contact.relationship_type.replace('_', ' ')}
                           </p>
                         </div>
@@ -414,14 +410,16 @@ export default function KidComsPage() {
                       <div className="flex items-center gap-2">
                         {contact.can_communicate ? (
                           <button
+                            type="button"
                             onClick={() => startVideoCall(contact.id)}
                             disabled={isStartingSession}
-                            className="p-2 bg-cg-sage/10 hover:bg-cg-sage/20 text-cg-sage rounded-lg transition-colors disabled:opacity-50"
+                            aria-label={`Start a video call with ${contact.contact_name}`}
+                            className="w-11 h-11 flex items-center justify-center bg-cg-sage/10 hover:bg-cg-sage/20 text-cg-sage rounded-lg transition-colors disabled:opacity-50"
                           >
-                            <Phone className="h-4 w-4" />
+                            <Phone className="h-4 w-4" aria-hidden="true" />
                           </button>
                         ) : (
-                          <span className="text-xs px-2 py-1 rounded-md bg-cg-amber-subtle text-cg-amber-dark border border-cg-amber-subtle">Pending</span>
+                          <span className="text-sm px-2 py-1 rounded-md bg-cg-amber-subtle text-cg-amber-dark border border-cg-amber-subtle">Pending</span>
                         )}
                       </div>
                     </div>
@@ -433,95 +431,107 @@ export default function KidComsPage() {
 
           {/* Right Column - Recent Sessions */}
           <div className="lg:col-span-1 space-y-6">
-            <div className="bg-card border-2 border-border rounded-2xl shadow-lg p-6">
+            <div className="bg-card border border-border rounded-2xl p-6">
               <h2 className="text-lg font-bold text-foreground mb-4 flex items-center gap-2" style={{ fontFamily: 'var(--font-serif)' }}>
-                <Clock className="h-5 w-5 text-muted-foreground" />
-                Recent Sessions
+                <Clock className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
+                Recent sessions
               </h2>
               {sessions.length === 0 ? (
                 <div className="text-center py-8">
-                  <div className="w-12 h-12 rounded-full bg-muted flex items-center justify-center mx-auto mb-3">
-                    <Clock className="h-6 w-6 text-muted-foreground" />
-                  </div>
-                  <p className="text-sm text-muted-foreground mb-1 font-medium">No sessions yet</p>
-                  <p className="text-xs text-muted-foreground">Start a video call to see it here</p>
+                  <Clock className="h-6 w-6 text-muted-foreground mx-auto mb-3" aria-hidden="true" />
+                  <p className="text-sm text-foreground mb-1 font-medium">No sessions yet</p>
+                  <p className="text-sm text-muted-foreground">Calls and activities your child joins will show up here. Start a video call to begin.</p>
                 </div>
               ) : (
                 <div className="space-y-3">
-                  {sessions.map((session) => (
-                    <button
-                      key={session.id}
-                      onClick={() => {
-                        if (session.status === 'active' || session.status === 'waiting') {
-                          router.push(`/family-files/${familyFileId}/kidcoms/session/${session.id}`);
-                        }
-                      }}
-                      className={cn(
-                        'w-full flex items-center justify-between p-3 rounded-xl transition-all border-2',
-                        session.status === 'active' || session.status === 'waiting'
-                          ? 'bg-cg-sage/10 dark:bg-cg-sage/20 border-cg-sage/30 hover:border-cg-sage/50 cursor-pointer'
-                          : 'bg-muted border-border cursor-default'
-                      )}
-                    >
-                      <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-xl bg-card border border-border flex items-center justify-center">
-                          {getSessionTypeIcon(session.session_type)}
+                  {sessions.map((session) => {
+                    const isJoinable = session.status === 'active' || session.status === 'waiting';
+                    const rowContent = (
+                      <>
+                        <div className="flex items-center gap-3">
+                          <div className="w-10 h-10 rounded-xl bg-card border border-border flex items-center justify-center">
+                            {getSessionTypeIcon(session.session_type)}
+                          </div>
+                          <div className="text-left">
+                            <p className="font-bold text-foreground">
+                              {session.title || 'Video call'}
+                            </p>
+                            <p className="text-sm text-muted-foreground">
+                              {session.started_at
+                                ? new Date(session.started_at).toLocaleDateString()
+                                : 'Scheduled'}
+                            </p>
+                          </div>
                         </div>
-                        <div className="text-left">
-                          <p className="font-bold text-foreground">
-                            {session.title || 'Video Call'}
-                          </p>
-                          <p className="text-xs text-muted-foreground">
-                            {session.started_at
-                              ? new Date(session.started_at).toLocaleDateString()
-                              : 'Scheduled'}
-                          </p>
+                        <div className="flex items-center gap-2">
+                          {getSessionStatusBadge(session.status)}
+                          {isJoinable && (
+                            <ChevronRight className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+                          )}
                         </div>
+                      </>
+                    );
+                    return isJoinable ? (
+                      <Link
+                        key={session.id}
+                        href={`/family-files/${familyFileId}/kidcoms/session/${session.id}`}
+                        className="w-full flex items-center justify-between p-3 rounded-xl transition-colors border-2 bg-cg-sage/10 border-cg-sage/30 hover:border-cg-sage/50"
+                      >
+                        {rowContent}
+                      </Link>
+                    ) : (
+                      <div
+                        key={session.id}
+                        className="w-full flex items-center justify-between p-3 rounded-xl border-2 bg-muted border-border"
+                      >
+                        {rowContent}
                       </div>
-                      <div className="flex items-center gap-2">
-                        {getSessionStatusBadge(session.status)}
-                        {(session.status === 'active' || session.status === 'waiting') && (
-                          <ChevronRight className="h-4 w-4 text-muted-foreground" />
-                        )}
-                      </div>
-                    </button>
-                  ))}
+                    );
+                  })}
                 </div>
               )}
             </div>
 
             {/* Feature Status */}
             {settings && (
-              <div className="bg-card border-2 border-border rounded-2xl shadow-lg p-6">
-                <h2 className="text-base font-bold text-foreground mb-4" style={{ fontFamily: 'var(--font-serif)' }}>Enabled Features</h2>
+              <div className="bg-card border border-border rounded-2xl p-6">
+                <h2 className="text-base font-bold text-foreground mb-4" style={{ fontFamily: 'var(--font-serif)' }}>Enabled features</h2>
                 <div className="grid grid-cols-2 gap-3">
                   <div className="flex items-center gap-2">
-                    <div className={cn(
+                    <div aria-hidden="true" className={cn(
                       'w-3 h-3 rounded-full',
                       settings.allowed_features.video ? 'bg-cg-sage' : 'bg-muted-foreground/30'
                     )} />
-                    <span className="text-sm text-foreground font-medium">Video</span>
+                    <span className="text-sm text-foreground font-medium">
+                      Video: {settings.allowed_features.video ? 'On' : 'Off'}
+                    </span>
                   </div>
                   <div className="flex items-center gap-2">
-                    <div className={cn(
+                    <div aria-hidden="true" className={cn(
                       'w-3 h-3 rounded-full',
                       settings.allowed_features.chat ? 'bg-cg-sage' : 'bg-muted-foreground/30'
                     )} />
-                    <span className="text-sm text-foreground font-medium">Chat</span>
+                    <span className="text-sm text-foreground font-medium">
+                      Chat: {settings.allowed_features.chat ? 'On' : 'Off'}
+                    </span>
                   </div>
                   <div className="flex items-center gap-2">
-                    <div className={cn(
+                    <div aria-hidden="true" className={cn(
                       'w-3 h-3 rounded-full',
                       settings.allowed_features.theater ? 'bg-cg-sage' : 'bg-muted-foreground/30'
                     )} />
-                    <span className="text-sm text-foreground font-medium">Theater</span>
+                    <span className="text-sm text-foreground font-medium">
+                      Theater: {settings.allowed_features.theater ? 'On' : 'Off'}
+                    </span>
                   </div>
                   <div className="flex items-center gap-2">
-                    <div className={cn(
+                    <div aria-hidden="true" className={cn(
                       'w-3 h-3 rounded-full',
                       settings.allowed_features.arcade ? 'bg-cg-sage' : 'bg-muted-foreground/30'
                     )} />
-                    <span className="text-sm text-foreground font-medium">Arcade</span>
+                    <span className="text-sm text-foreground font-medium">
+                      Arcade: {settings.allowed_features.arcade ? 'On' : 'Off'}
+                    </span>
                   </div>
                 </div>
               </div>

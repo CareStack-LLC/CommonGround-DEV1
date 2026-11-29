@@ -224,7 +224,7 @@ export default function ProfessionalPricingPage() {
             </p>
             <p className="mt-6 text-sm text-muted-foreground">
               Looking for parent pricing?{' '}
-              <Link href="/pricing" className="text-cg-sage hover:underline">
+              <Link href="/pricing" className="text-cg-sage underline hover:text-cg-sage-dark">
                 See plans for parents
               </Link>
             </p>
@@ -326,7 +326,7 @@ export default function ProfessionalPricingPage() {
             Paid plans include a 14-day free trial. Annual billing gets 2 months free. Cancel anytime.
             <br />
             Growing past 5 seats? Mid-Size ($599/mo) covers 150 cases and 15 team members —{' '}
-            <Link href="/help/contact?type=professional" className="text-cg-sage hover:underline">
+            <Link href="/help/contact?type=professional" className="text-cg-sage underline hover:text-cg-sage-dark">
               talk to us
             </Link>
             .

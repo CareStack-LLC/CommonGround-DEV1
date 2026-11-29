@@ -7,15 +7,20 @@ import {
   Briefcase,
   User,
   Building2,
-  Award,
   CheckCircle2,
   ArrowRight,
   ArrowLeft,
   Shield,
+  Scale,
+  ClipboardList,
+  Handshake,
+  Users,
+  Phone,
+  AlertCircle,
+  type LucideIcon,
 } from "lucide-react";
 import { trackProfessionalSignup } from '@/lib/analytics';
-import { Card, CardHeader, CardTitle, CardContent, CardDescription } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
+import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -29,42 +34,42 @@ import {
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
-const PROFESSIONAL_TYPES = [
+const PROFESSIONAL_TYPES: { value: string; label: string; description: string; icon: LucideIcon }[] = [
   {
     value: "attorney",
     label: "Attorney",
     description: "Licensed attorney practicing family law",
-    icon: "⚖️",
+    icon: Scale,
   },
   {
     value: "paralegal",
     label: "Paralegal",
     description: "Paralegal supporting family law practice",
-    icon: "📋",
+    icon: ClipboardList,
   },
   {
     value: "mediator",
     label: "Mediator",
     description: "Certified family mediator",
-    icon: "🤝",
+    icon: Handshake,
   },
   {
     value: "parenting_coordinator",
-    label: "Parenting Coordinator",
+    label: "Parenting coordinator",
     description: "Court-appointed or private parenting coordinator",
-    icon: "👨‍👩‍👧",
+    icon: Users,
   },
   {
     value: "intake_coordinator",
-    label: "Intake Coordinator",
+    label: "Intake coordinator",
     description: "Client intake and case management",
-    icon: "📞",
+    icon: Phone,
   },
   {
     value: "practice_admin",
-    label: "Practice Admin",
+    label: "Practice administrator",
     description: "Administrative staff for legal practice",
-    icon: "🏢",
+    icon: Building2,
   },
 ];
 
@@ -77,12 +82,12 @@ const US_STATES = [
 ];
 
 const PRACTICE_AREAS = [
-  { value: "custody", label: "Child Custody" },
+  { value: "custody", label: "Child custody" },
   { value: "divorce", label: "Divorce" },
   { value: "mediation", label: "Mediation" },
-  { value: "child_support", label: "Child Support" },
+  { value: "child_support", label: "Child support" },
   { value: "adoption", label: "Adoption" },
-  { value: "domestic_violence", label: "Domestic Violence" },
+  { value: "domestic_violence", label: "Domestic violence" },
   { value: "paternity", label: "Paternity" },
   { value: "guardianship", label: "Guardianship" },
 ];
@@ -103,6 +108,7 @@ export default function ProfessionalOnboardingPage() {
   const router = useRouter();
   const [currentStep, setCurrentStep] = useState<Step>("type");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
   const [formData, setFormData] = useState<FormData>({
     professional_type: "",
     license_number: "",
@@ -137,6 +143,7 @@ export default function ProfessionalOnboardingPage() {
     if (!token) return;
 
     setIsSubmitting(true);
+    setSubmitError(null);
     try {
       // Create professional profile
       const profileResponse = await fetch(`${API_BASE}/api/v1/professional/profile`, {
@@ -176,6 +183,7 @@ export default function ProfessionalOnboardingPage() {
       setCurrentStep("complete");
     } catch (error) {
       console.error("Error creating profile:", error);
+      setSubmitError("We couldn't create your professional profile. Check your connection and try again.");
     } finally {
       setIsSubmitting(false);
     }
@@ -206,27 +214,33 @@ export default function ProfessionalOnboardingPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-background to-background py-12 px-4">
+    <div className="min-h-screen bg-background py-12 px-4">
       <div className="max-w-2xl mx-auto">
         {/* Header */}
         <div className="text-center mb-8">
-          <div className="inline-flex items-center justify-center p-3 bg-cg-sage-subtle text-cg-sage rounded-xl mb-4">
-            <Briefcase className="h-8 w-8" />
-          </div>
-          <h1 className="text-3xl font-bold text-foreground">Welcome to CommonGround Pro</h1>
+          <Briefcase className="h-8 w-8 mx-auto mb-4 text-cg-sage" aria-hidden="true" />
+          <h1 className="font-serif text-3xl font-bold text-foreground">Set up your professional portal</h1>
           <p className="text-muted-foreground mt-2">
-            Let's set up your professional profile
+            Three steps: your role, your credentials and your firm.
           </p>
         </div>
 
         {/* Progress Steps */}
-        <div className="flex items-center justify-center gap-2 mb-8">
+        <ol className="flex items-center justify-center gap-2 mb-8" aria-label="Setup progress">
           {steps.map((step, index) => (
-            <div key={step.key} className="flex items-center">
+            <li
+              key={step.key}
+              className="flex items-center"
+              aria-current={index === currentStepIndex ? "step" : undefined}
+            >
+              <span className="sr-only">
+                {`Step ${index + 1} of ${steps.length}: ${step.label}${index < currentStepIndex ? " (done)" : ""}`}
+              </span>
               <div
+                aria-hidden="true"
                 className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-medium ${
                   index < currentStepIndex
-                    ? "bg-cg-sage-light text-white"
+                    ? "bg-cg-sage-dark text-white"
                     : index === currentStepIndex
                     ? "bg-cg-sage text-white"
                     : "bg-muted text-muted-foreground"
@@ -240,14 +254,15 @@ export default function ProfessionalOnboardingPage() {
               </div>
               {index < steps.length - 1 && (
                 <div
+                  aria-hidden="true"
                   className={`w-12 h-0.5 ${
-                    index < currentStepIndex ? "bg-cg-sage-light" : "bg-muted"
+                    index < currentStepIndex ? "bg-cg-sage" : "bg-muted"
                   }`}
                 />
               )}
-            </div>
+            </li>
           ))}
-        </div>
+        </ol>
 
         {/* Step Content */}
         <Card>
@@ -256,32 +271,34 @@ export default function ProfessionalOnboardingPage() {
             {currentStep === "type" && (
               <div className="space-y-6">
                 <div className="text-center">
-                  <h2 className="text-xl font-semibold">What's your role?</h2>
+                  <h2 id="role-heading" className="text-xl font-semibold">What is your role?</h2>
                   <p className="text-muted-foreground mt-1">
-                    Select the option that best describes your professional role
+                    Choose the option that best describes your work.
                   </p>
                 </div>
 
-                <div className="grid gap-3">
+                <div className="grid gap-3" role="group" aria-labelledby="role-heading">
                   {PROFESSIONAL_TYPES.map((type) => (
                     <button
+                      type="button"
+                      aria-pressed={formData.professional_type === type.value}
                       key={type.value}
                       onClick={() =>
                         setFormData((prev) => ({ ...prev, professional_type: type.value }))
                       }
                       className={`flex items-center gap-4 p-4 rounded-lg border text-left transition-all ${
                         formData.professional_type === type.value
-                          ? "border-cg-sage-light bg-background ring-2 ring-cg-sage-light/20"
-                          : "border-border hover:border-cg-sage-light hover:bg-muted/50"
+                          ? "border-cg-sage bg-cg-sage-subtle ring-2 ring-cg-sage/20"
+                          : "border-border hover:border-cg-sage hover:bg-muted/50"
                       }`}
                     >
-                      <span className="text-2xl">{type.icon}</span>
+                      <type.icon className="h-6 w-6 shrink-0 text-cg-sage" aria-hidden="true" />
                       <div className="flex-1">
                         <p className="font-medium">{type.label}</p>
                         <p className="text-sm text-muted-foreground">{type.description}</p>
                       </div>
                       {formData.professional_type === type.value && (
-                        <CheckCircle2 className="h-5 w-5 text-cg-sage-light" />
+                        <CheckCircle2 className="h-5 w-5 text-cg-sage" aria-hidden="true" />
                       )}
                     </button>
                   ))}
@@ -293,16 +310,16 @@ export default function ProfessionalOnboardingPage() {
             {currentStep === "credentials" && (
               <div className="space-y-6">
                 <div className="text-center">
-                  <h2 className="text-xl font-semibold">Your Credentials</h2>
+                  <h2 className="text-xl font-semibold">Your credentials</h2>
                   <p className="text-muted-foreground mt-1">
-                    Add your license information for verification (optional)
+                    Add your license details for verification. This step is optional.
                   </p>
                 </div>
 
                 <div className="space-y-4">
                   <div className="grid md:grid-cols-2 gap-4">
                     <div className="space-y-2">
-                      <Label htmlFor="license_number">License/Bar Number</Label>
+                      <Label htmlFor="license_number">License or bar number</Label>
                       <Input
                         id="license_number"
                         value={formData.license_number}
@@ -320,7 +337,7 @@ export default function ProfessionalOnboardingPage() {
                           setFormData((prev) => ({ ...prev, license_state: value }))
                         }
                       >
-                        <SelectTrigger aria-label="State">
+                        <SelectTrigger id="license_state">
                           <SelectValue placeholder="Select state" />
                         </SelectTrigger>
                         <SelectContent>
@@ -335,22 +352,17 @@ export default function ProfessionalOnboardingPage() {
                   </div>
 
                   <div className="space-y-2">
-                    <Label>Practice Areas</Label>
-                    <div className="flex flex-wrap gap-2">
+                    <p id="practice-areas-label" className="text-base font-medium leading-none text-foreground">Practice areas</p>
+                    <div className="flex flex-wrap gap-2" role="group" aria-labelledby="practice-areas-label">
                       {PRACTICE_AREAS.map((area) => (
                         <Button
                           key={area.value}
                           type="button"
+                          aria-pressed={formData.practice_areas.includes(area.value)}
                           variant={
                             formData.practice_areas.includes(area.value) ? "default" : "outline"
                           }
-                          size="sm"
                           onClick={() => togglePracticeArea(area.value)}
-                          className={
-                            formData.practice_areas.includes(area.value)
-                              ? "bg-cg-sage hover:bg-cg-sage-dark"
-                              : ""
-                          }
                         >
                           {area.label}
                         </Button>
@@ -359,15 +371,15 @@ export default function ProfessionalOnboardingPage() {
                   </div>
 
                   {formData.license_number && (
-                    <div className="flex items-start gap-3 p-3 bg-blue-50 border border-blue-200 rounded-lg">
-                      <Shield className="h-5 w-5 text-blue-600 shrink-0 mt-0.5" />
+                    <div className="flex items-start gap-3 p-3 bg-cg-slate-subtle border border-cg-slate/20 rounded-lg">
+                      <Shield className="h-5 w-5 text-cg-slate shrink-0 mt-0.5" aria-hidden="true" />
                       <div>
-                        <p className="text-sm font-medium text-blue-800">
-                          License Verification
+                        <p className="text-sm font-medium text-foreground">
+                          License verification
                         </p>
-                        <p className="text-sm text-blue-700 mt-0.5">
-                          We'll verify your license with state bar records. This typically takes
-                          1-2 business days.
+                        <p className="text-sm text-muted-foreground mt-0.5">
+                          We check your license against state bar records. Your profile shows as
+                          verified once that check is done; we&apos;ll email you.
                         </p>
                       </div>
                     </div>
@@ -380,43 +392,47 @@ export default function ProfessionalOnboardingPage() {
             {currentStep === "firm" && (
               <div className="space-y-6">
                 <div className="text-center">
-                  <h2 className="text-xl font-semibold">Your Firm</h2>
+                  <h2 id="firm-heading" className="text-xl font-semibold">Your firm</h2>
                   <p className="text-muted-foreground mt-1">
-                    Create a firm or join one later
+                    Create a firm now, or join one later.
                   </p>
                 </div>
 
                 <div className="space-y-4">
-                  <div className="grid grid-cols-2 gap-4">
+                  <div className="grid grid-cols-2 gap-4" role="group" aria-labelledby="firm-heading">
                     <button
+                      type="button"
+                      aria-pressed={formData.create_firm}
                       onClick={() =>
                         setFormData((prev) => ({ ...prev, create_firm: true }))
                       }
                       className={`p-4 rounded-lg border text-center transition-all ${
                         formData.create_firm
-                          ? "border-cg-sage-light bg-background ring-2 ring-cg-sage-light/20"
-                          : "border-border hover:border-cg-sage-light"
+                          ? "border-cg-sage bg-cg-sage-subtle ring-2 ring-cg-sage/20"
+                          : "border-border hover:border-cg-sage"
                       }`}
                     >
-                      <Building2 className="h-8 w-8 mx-auto mb-2 text-cg-sage" />
-                      <p className="font-medium">Create a Firm</p>
-                      <p className="text-xs text-muted-foreground mt-1">
+                      <Building2 className="h-8 w-8 mx-auto mb-2 text-cg-sage" aria-hidden="true" />
+                      <p className="font-medium">Create a firm</p>
+                      <p className="text-sm text-muted-foreground mt-1">
                         Start your own practice
                       </p>
                     </button>
                     <button
+                      type="button"
+                      aria-pressed={!formData.create_firm}
                       onClick={() =>
                         setFormData((prev) => ({ ...prev, create_firm: false }))
                       }
                       className={`p-4 rounded-lg border text-center transition-all ${
                         !formData.create_firm
-                          ? "border-cg-sage-light bg-background ring-2 ring-cg-sage-light/20"
-                          : "border-border hover:border-cg-sage-light"
+                          ? "border-cg-sage bg-cg-sage-subtle ring-2 ring-cg-sage/20"
+                          : "border-border hover:border-cg-sage"
                       }`}
                     >
-                      <User className="h-8 w-8 mx-auto mb-2 text-blue-600" />
-                      <p className="font-medium">Skip for Now</p>
-                      <p className="text-xs text-muted-foreground mt-1">
+                      <User className="h-8 w-8 mx-auto mb-2 text-cg-slate" aria-hidden="true" />
+                      <p className="font-medium">Skip for now</p>
+                      <p className="text-sm text-muted-foreground mt-1">
                         Join a firm later
                       </p>
                     </button>
@@ -425,7 +441,7 @@ export default function ProfessionalOnboardingPage() {
                   {formData.create_firm && (
                     <div className="space-y-4 p-4 bg-muted/50 rounded-lg">
                       <div className="space-y-2">
-                        <Label htmlFor="firm_name">Firm Name</Label>
+                        <Label htmlFor="firm_name">Firm name</Label>
                         <Input
                           id="firm_name"
                           value={formData.firm_name}
@@ -436,21 +452,21 @@ export default function ProfessionalOnboardingPage() {
                         />
                       </div>
                       <div className="space-y-2">
-                        <Label htmlFor="firm_type">Firm Type</Label>
+                        <Label htmlFor="firm_type">Firm type</Label>
                         <Select
                           value={formData.firm_type}
                           onValueChange={(value) =>
                             setFormData((prev) => ({ ...prev, firm_type: value }))
                           }
                         >
-                          <SelectTrigger aria-label="Firm Type">
+                          <SelectTrigger id="firm_type">
                             <SelectValue />
                           </SelectTrigger>
                           <SelectContent>
-                            <SelectItem value="solo_practice">Solo Practice</SelectItem>
-                            <SelectItem value="law_firm">Law Firm</SelectItem>
-                            <SelectItem value="mediation_practice">Mediation Practice</SelectItem>
-                            <SelectItem value="court_services">Court Services</SelectItem>
+                            <SelectItem value="solo_practice">Solo practice</SelectItem>
+                            <SelectItem value="law_firm">Law firm</SelectItem>
+                            <SelectItem value="mediation_practice">Mediation practice</SelectItem>
+                            <SelectItem value="court_services">Court services</SelectItem>
                           </SelectContent>
                         </Select>
                       </div>
@@ -463,45 +479,50 @@ export default function ProfessionalOnboardingPage() {
             {/* Step 4: Complete */}
             {currentStep === "complete" && (
               <div className="text-center space-y-6 py-8">
-                <div className="inline-flex items-center justify-center p-4 bg-cg-sage-subtle text-cg-sage rounded-full">
-                  <CheckCircle2 className="h-12 w-12" />
-                </div>
-                <div>
-                  <h2 className="text-2xl font-bold text-foreground">You're All Set!</h2>
+                <CheckCircle2 className="h-12 w-12 mx-auto text-cg-sage" aria-hidden="true" />
+                <div role="status">
+                  <h2 className="text-2xl font-bold text-foreground">Your profile is ready</h2>
                   <p className="text-muted-foreground mt-2">
-                    Your professional profile has been created successfully.
+                    Your professional profile was created.
                   </p>
                 </div>
 
                 <div className="space-y-3 pt-4">
                   <Button
                     onClick={() => router.push("/professional/dashboard")}
-                    className="w-full bg-cg-sage hover:bg-cg-sage-dark"
+                    className="w-full"
                   >
-                    Go to Dashboard
-                    <ArrowRight className="h-4 w-4 ml-2" />
+                    Go to your dashboard
+                    <ArrowRight className="h-4 w-4 ml-2" aria-hidden="true" />
                   </Button>
                   <Button
                     variant="outline"
                     onClick={() => router.push("/professional/profile")}
                     className="w-full"
                   >
-                    Complete Your Profile
+                    Complete your profile
                   </Button>
                 </div>
 
                 <div className="pt-4 text-sm text-muted-foreground">
                   <p>Next steps:</p>
-                  <ul className="mt-2 space-y-1">
-                    <li>• Accept case invitations from clients</li>
-                    <li>• Set up your firm and invite team members</li>
-                    <li>• Create intake sessions with ARIA Pro</li>
+                  <ul className="mt-2 space-y-1 list-disc list-inside">
+                    <li>Accept case invitations from clients</li>
+                    <li>Set up your firm and invite team members</li>
+                    <li>Create intake sessions with ARIA</li>
                   </ul>
                 </div>
               </div>
             )}
 
             {/* Navigation */}
+            {submitError && currentStep !== "complete" && (
+              <div role="alert" className="flex items-start gap-2 mt-6 p-3 rounded-lg bg-cg-error-subtle text-cg-error text-sm">
+                <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" aria-hidden="true" />
+                <p>{submitError}</p>
+              </div>
+            )}
+
             {currentStep !== "complete" && (
               <div className="flex items-center justify-between pt-6 mt-6 border-t">
                 <Button
@@ -509,22 +530,21 @@ export default function ProfessionalOnboardingPage() {
                   onClick={prevStep}
                   disabled={currentStep === "type"}
                 >
-                  <ArrowLeft className="h-4 w-4 mr-2" />
+                  <ArrowLeft className="h-4 w-4 mr-2" aria-hidden="true" />
                   Back
                 </Button>
                 <Button
                   onClick={nextStep}
                   disabled={!canProceed() || isSubmitting}
-                  className="bg-cg-sage hover:bg-cg-sage-dark"
                 >
                   {isSubmitting ? (
-                    "Creating..."
+                    "Creating your profile…"
                   ) : currentStep === "firm" ? (
-                    "Complete Setup"
+                    "Finish setup"
                   ) : (
                     <>
                       Continue
-                      <ArrowRight className="h-4 w-4 ml-2" />
+                      <ArrowRight className="h-4 w-4 ml-2" aria-hidden="true" />
                     </>
                   )}
                 </Button>
@@ -534,7 +554,7 @@ export default function ProfessionalOnboardingPage() {
         </Card>
 
         {/* Footer */}
-        <p className="text-center text-xs text-muted-foreground mt-6">
+        <p className="text-center text-sm text-muted-foreground mt-6">
           By continuing, you agree to our Terms of Service and Privacy Policy.
           All professional activities are logged for compliance.
         </p>

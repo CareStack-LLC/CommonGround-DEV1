@@ -28,6 +28,7 @@ import {
   CircleParentThreadSummary,
   RelationshipChoice,
 } from '@/lib/api';
+import { Button } from '@/components/ui/button';
 
 interface Child {
   id: string;
@@ -98,7 +99,7 @@ function CircleManagementContent() {
       }
     } catch (err) {
       console.error('Error loading circle data:', err);
-      setError('Failed to load circle contacts');
+      setError("We couldn't load your Circle contacts. Refresh the page to try again.");
     } finally {
       setIsLoading(false);
     }
@@ -135,7 +136,7 @@ function CircleManagementContent() {
       resetForm();
     } catch (err) {
       console.error('Error saving contact:', err);
-      setError('Failed to save contact');
+      setError("We couldn't save this contact. Check the details and try again.");
     } finally {
       setIsSubmitting(false);
     }
@@ -149,22 +150,27 @@ function CircleManagementContent() {
       setContacts((prev) =>
         prev.map((c) => (c.id === updated.id ? updated : c))
       );
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Error updating approval:', err);
-      setError(err.message || 'Failed to update approval. Please try again.');
+      setError(
+        err instanceof Error && err.message
+          ? err.message
+          : "We couldn't update this approval. Try again."
+      );
     } finally {
       setApprovingContactId(null);
     }
   }
 
   async function handleDelete(contactId: string) {
-    if (!confirm('Are you sure you want to remove this contact?')) return;
+    if (!confirm('Remove this contact from the Circle? They will no longer be able to call your child.')) return;
 
     try {
       await circleAPI.delete(contactId);
       setContacts((prev) => prev.filter((c) => c.id !== contactId));
     } catch (err) {
       console.error('Error deleting contact:', err);
+      setError("We couldn't remove this contact. Try again.");
     }
   }
 
@@ -172,12 +178,13 @@ function CircleManagementContent() {
     try {
       const result = await circleAPI.sendInvite(contactId, { sendEmail: true });
       if (result.success) {
-        alert('Verification invite sent!');
+        alert('Invite sent.');
       } else {
         alert(result.message);
       }
     } catch (err) {
       console.error('Error sending invite:', err);
+      setError("We couldn't send the invite. Check the email address and try again.");
     }
   }
 
@@ -209,20 +216,21 @@ function CircleManagementContent() {
 
   function getApprovalStatus(contact: CircleContact) {
     if (contact.is_fully_approved) {
-      return { icon: CheckCircle, color: 'text-green-500', text: 'Fully Approved' };
+      return { icon: CheckCircle, color: 'text-cg-sage-dark', text: 'Approved' };
     }
     if (contact.is_partially_approved) {
-      return { icon: Clock, color: 'text-yellow-500', text: 'Pending Approval' };
+      return { icon: Clock, color: 'text-cg-amber-dark', text: 'Waiting for approval' };
     }
-    return { icon: AlertCircle, color: 'text-muted-foreground', text: 'Not Approved' };
+    return { icon: AlertCircle, color: 'text-muted-foreground', text: 'Not approved yet' };
   }
 
   if (!familyFileId) {
     return (
       <div className="flex items-center justify-center min-h-screen bg-background">
-        <div className="text-center p-8">
-          <Users className="h-16 w-16 text-muted-foreground/50 mx-auto mb-4" />
-          <p className="text-muted-foreground">No family file selected</p>
+        <div className="text-center p-8 max-w-md">
+          <Users className="h-16 w-16 text-muted-foreground mx-auto mb-4" aria-hidden="true" />
+          <p className="text-foreground font-medium mb-2">No family file selected</p>
+          <p className="text-muted-foreground">Open KidSpace from a family file to manage its Circle.</p>
         </div>
       </div>
     );
@@ -230,8 +238,9 @@ function CircleManagementContent() {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center min-h-screen bg-background">
-        <Loader2 className="h-8 w-8 animate-spin text-purple-600 dark:text-purple-400" />
+      <div className="flex flex-col items-center justify-center gap-3 min-h-screen bg-background" role="status">
+        <Loader2 className="h-8 w-8 animate-spin text-[var(--portal-primary)]" aria-hidden="true" />
+        <p className="text-muted-foreground">Loading your Circle…</p>
       </div>
     );
   }
@@ -239,73 +248,75 @@ function CircleManagementContent() {
   return (
     <div className="min-h-screen bg-background">
       {/* Header */}
-      <header className="bg-card shadow-sm border-b border-border">
+      <header className="bg-card border-b border-border">
         <div className="max-w-4xl mx-auto px-4 py-4">
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-3">
             <div className="flex items-center space-x-4">
-              <button aria-label="Back"
+              <button
+                type="button"
+                aria-label="Back to KidSpace"
                 onClick={() => router.push(`/kidcoms?case=${familyFileId}`)}
-                className="p-2 text-muted-foreground hover:text-foreground hover:bg-muted rounded-lg"
+                className="h-11 w-11 inline-flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted rounded-lg"
               >
-                <ChevronLeft className="h-5 w-5" />
+                <ChevronLeft className="h-5 w-5" aria-hidden="true" />
               </button>
               <div>
-                <h1 className="text-xl font-bold text-foreground">My Circle</h1>
+                <h1 className="text-xl font-bold text-foreground">Circle</h1>
                 <p className="text-sm text-muted-foreground">
                   Manage approved contacts for video calls
                 </p>
               </div>
             </div>
-            <button
-              onClick={() => setShowAddForm(true)}
-              className="flex items-center space-x-2 px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 dark:bg-purple-500 dark:hover:bg-purple-600"
-            >
-              <Plus className="h-4 w-4" />
-              <span>Add Contact</span>
-            </button>
+            <Button type="button" onClick={() => setShowAddForm(true)}>
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              <span>Add contact</span>
+            </Button>
           </div>
         </div>
       </header>
 
       <main className="max-w-4xl mx-auto px-4 py-6">
         {error && (
-          <div role="alert" className="mb-6 p-4 bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-800 rounded-lg text-red-700 dark:text-red-400">
+          <div role="alert" className="mb-6 p-4 bg-cg-error-subtle border border-cg-error/30 rounded-lg text-cg-error-dark">
             {error}
           </div>
         )}
 
         {/* Add/Edit Form */}
         {showAddForm && (
-          <div className="mb-6 bg-card rounded-xl shadow-sm border border-border p-6">
+          <div className="mb-6 bg-card rounded-xl border border-border p-6">
             <h3 className="text-lg font-semibold text-foreground mb-4">
-              {editingContact ? 'Edit Contact' : 'Add New Contact'}
+              {editingContact ? 'Edit contact' : 'Add a new contact'}
             </h3>
             <form onSubmit={handleSubmit} className="space-y-4">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-medium text-foreground mb-1">
-                    Name *
+                  <label htmlFor="circle-contact-name" className="block text-sm font-medium text-foreground mb-1">
+                    Name (required)
                   </label>
-                  <input aria-label="Name"
+                  <input
+                    id="circle-contact-name"
+                    autoComplete="name"
                     type="text"
                     value={formData.contact_name}
                     onChange={(e) =>
                       setFormData((prev) => ({ ...prev, contact_name: e.target.value }))
                     }
-                    className="w-full px-3 py-2 border border-border rounded-lg bg-background text-foreground focus:ring-2 focus:ring-purple-500 dark:focus:ring-purple-400 focus:border-transparent"
+                    className="h-11 w-full px-3 py-2 border border-border rounded-lg bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-[var(--portal-primary)] focus:border-transparent"
                     required
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-foreground mb-1">
+                  <label htmlFor="circle-contact-relationship" className="block text-sm font-medium text-foreground mb-1">
                     Relationship
                   </label>
-                  <select aria-label="Relationship"
+                  <select
+                    id="circle-contact-relationship"
                     value={formData.relationship_type}
                     onChange={(e) =>
                       setFormData((prev) => ({ ...prev, relationship_type: e.target.value }))
                     }
-                    className="w-full px-3 py-2 border border-border rounded-lg bg-background text-foreground focus:ring-2 focus:ring-purple-500 dark:focus:ring-purple-400 focus:border-transparent"
+                    className="h-11 w-full px-3 py-2 border border-border rounded-lg bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-[var(--portal-primary)] focus:border-transparent"
                   >
                     {relationshipChoices.map((choice) => (
                       <option key={choice.value} value={choice.value}>
@@ -315,66 +326,64 @@ function CircleManagementContent() {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-foreground mb-1">
+                  <label htmlFor="circle-contact-email" className="block text-sm font-medium text-foreground mb-1">
                     Email
                   </label>
-                  <input autoComplete="email" aria-label="Email"
+                  <input autoComplete="email"
+                    id="circle-contact-email"
                     type="email"
                     value={formData.contact_email}
                     onChange={(e) =>
                       setFormData((prev) => ({ ...prev, contact_email: e.target.value }))
                     }
-                    className="w-full px-3 py-2 border border-border rounded-lg bg-background text-foreground focus:ring-2 focus:ring-purple-500 dark:focus:ring-purple-400 focus:border-transparent"
+                    className="h-11 w-full px-3 py-2 border border-border rounded-lg bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-[var(--portal-primary)] focus:border-transparent"
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-foreground mb-1">
+                  <label htmlFor="circle-contact-phone" className="block text-sm font-medium text-foreground mb-1">
                     Phone
                   </label>
-                  <input autoComplete="tel" aria-label="Phone"
+                  <input autoComplete="tel"
+                    id="circle-contact-phone"
                     type="tel"
                     value={formData.contact_phone}
                     onChange={(e) =>
                       setFormData((prev) => ({ ...prev, contact_phone: e.target.value }))
                     }
-                    className="w-full px-3 py-2 border border-border rounded-lg bg-background text-foreground focus:ring-2 focus:ring-purple-500 dark:focus:ring-purple-400 focus:border-transparent"
+                    className="h-11 w-full px-3 py-2 border border-border rounded-lg bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-[var(--portal-primary)] focus:border-transparent"
                   />
                 </div>
               </div>
               <div>
-                <label className="block text-sm font-medium text-foreground mb-1">
+                <label htmlFor="circle-contact-notes" className="block text-sm font-medium text-foreground mb-1">
                   Notes
                 </label>
-                <textarea aria-label="Notes"
+                <textarea
+                  id="circle-contact-notes"
                   value={formData.notes}
                   onChange={(e) =>
                     setFormData((prev) => ({ ...prev, notes: e.target.value }))
                   }
                   rows={2}
-                  className="w-full px-3 py-2 border border-border rounded-lg bg-background text-foreground focus:ring-2 focus:ring-purple-500 dark:focus:ring-purple-400 focus:border-transparent"
+                  className="w-full px-3 py-2 border border-border rounded-lg bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-[var(--portal-primary)] focus:border-transparent"
                 />
               </div>
               <div className="flex justify-end space-x-3">
-                <button
-                  type="button"
-                  onClick={resetForm}
-                  className="px-4 py-2 text-muted-foreground hover:text-foreground"
-                >
+                <Button type="button" variant="ghost" onClick={resetForm}>
                   Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={isSubmitting}
-                  className="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 dark:bg-purple-500 dark:hover:bg-purple-600 disabled:opacity-50"
-                >
+                </Button>
+                <Button type="submit" disabled={isSubmitting}>
                   {isSubmitting ? (
-                    <Loader2 className="h-5 w-5 animate-spin" />
+                    <>
+                      <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
+                      Saving…
+                    </>
                   ) : editingContact ? (
-                    'Save Changes'
+                    'Save changes'
                   ) : (
-                    'Add Contact'
+                    'Add contact'
                   )}
-                </button>
+                </Button>
               </div>
             </form>
           </div>
@@ -382,18 +391,15 @@ function CircleManagementContent() {
 
         {/* Contacts List */}
         {contacts.length === 0 ? (
-          <div className="bg-card rounded-xl shadow-sm border border-border p-8 text-center">
-            <Users className="h-16 w-16 text-muted-foreground/50 mx-auto mb-4" />
+          <div className="bg-card rounded-xl border border-border p-8 text-center">
+            <Users className="h-16 w-16 text-muted-foreground mx-auto mb-4" aria-hidden="true" />
             <h3 className="text-lg font-medium text-foreground mb-2">No contacts yet</h3>
             <p className="text-muted-foreground mb-4">
-              Add trusted contacts like grandparents, aunts, uncles, or family friends
+              Trusted adults you add, like grandparents, aunts, uncles, or family friends, show up here.
             </p>
-            <button
-              onClick={() => setShowAddForm(true)}
-              className="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 dark:bg-purple-500 dark:hover:bg-purple-600"
-            >
-              Add Your First Contact
-            </button>
+            <Button type="button" onClick={() => setShowAddForm(true)}>
+              Add your first contact
+            </Button>
           </div>
         ) : (
           <div className="space-y-4">
@@ -404,22 +410,22 @@ function CircleManagementContent() {
               return (
                 <div
                   key={contact.id}
-                  className={`bg-card rounded-xl shadow-sm border border-border p-4 ${
+                  className={`bg-card rounded-xl border border-border p-4 ${
                     !contact.is_active ? 'opacity-50' : ''
                   }`}
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex items-start space-x-4 min-w-0 flex-1">
-                      <div className="w-12 h-12 rounded-full bg-green-200 dark:bg-green-900 flex items-center justify-center text-green-700 dark:text-green-300 font-semibold text-lg flex-shrink-0">
+                      <div className="w-12 h-12 rounded-full bg-cg-sage-subtle flex items-center justify-center text-cg-sage-dark font-semibold text-lg flex-shrink-0" aria-hidden="true">
                         {contact.contact_name[0]}
                       </div>
                       <div className="min-w-0 flex-1">
-                        <div className="flex items-center space-x-2">
+                        <div className="flex flex-wrap items-center gap-x-2">
                           <h3 className="font-semibold text-foreground">
                             {contact.contact_name}
                           </h3>
                           <span className={`flex items-center space-x-1 text-sm ${status.color}`}>
-                            <StatusIcon className="h-4 w-4" />
+                            <StatusIcon className="h-4 w-4" aria-hidden="true" />
                             <span>{status.text}</span>
                           </span>
                         </div>
@@ -429,13 +435,13 @@ function CircleManagementContent() {
                         <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-4 mt-2 text-sm text-muted-foreground">
                           {contact.contact_email && (
                             <span className="flex items-center space-x-1 min-w-0">
-                              <Mail className="h-4 w-4 flex-shrink-0" />
+                              <Mail className="h-4 w-4 flex-shrink-0" aria-hidden="true" />
                               <span className="truncate">{contact.contact_email}</span>
                             </span>
                           )}
                           {contact.contact_phone && (
                             <span className="flex items-center space-x-1 min-w-0">
-                              <Phone className="h-4 w-4 flex-shrink-0" />
+                              <Phone className="h-4 w-4 flex-shrink-0" aria-hidden="true" />
                               <span className="truncate">{contact.contact_phone}</span>
                             </span>
                           )}
@@ -450,35 +456,45 @@ function CircleManagementContent() {
                       {/* Approval Buttons */}
                       {!contact.is_fully_approved && (
                         <button
+                          type="button"
                           onClick={() => handleApprove(contact.id, true)}
                           disabled={approvingContactId === contact.id}
-                          className="p-2 text-green-600 dark:text-green-400 hover:bg-green-50 dark:hover:bg-green-950/50 rounded-lg disabled:opacity-50 disabled:cursor-not-allowed"
+                          className="h-11 w-11 inline-flex items-center justify-center text-cg-sage-dark hover:bg-cg-sage-subtle rounded-lg disabled:opacity-50 disabled:cursor-not-allowed"
+                          aria-label={`Approve ${contact.contact_name}`}
                           title="Approve"
                         >
                           {approvingContactId === contact.id ? (
-                            <Loader2 className="h-5 w-5 animate-spin" />
+                            <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
                           ) : (
-                            <Check className="h-5 w-5" />
+                            <Check className="h-5 w-5" aria-hidden="true" />
                           )}
                         </button>
                       )}
 
                       {/* Send Invite */}
                       {!contact.is_verified && contact.contact_email && (
-                        <button aria-label="Send verification invite"
+                        <button
+                          type="button"
+                          aria-label={`Send verification invite to ${contact.contact_name}`}
                           onClick={() => handleSendInvite(contact.id)}
-                          className="p-2 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-950/50 rounded-lg"
+                          className="h-11 w-11 inline-flex items-center justify-center text-cg-slate hover:bg-cg-slate-subtle rounded-lg"
                           title="Send verification invite"
                         >
-                          <Send className="h-5 w-5" />
+                          <Send className="h-5 w-5" aria-hidden="true" />
                         </button>
                       )}
 
                       {/* Message (parent ↔ contact coordination thread) */}
                       <button
+                        type="button"
                         onClick={() => router.push(`/my-circle/${contact.id}/chat`)}
                         disabled={!contact.is_active || !contact.is_verified}
-                        className="relative p-2 text-purple-600 dark:text-purple-400 hover:bg-purple-50 dark:hover:bg-purple-950/50 rounded-lg disabled:opacity-40 disabled:cursor-not-allowed"
+                        aria-label={
+                          threadSummaries[contact.id]?.unread_count
+                            ? `Message ${contact.contact_name}, ${threadSummaries[contact.id].unread_count} unread`
+                            : `Message ${contact.contact_name}`
+                        }
+                        className="relative h-11 w-11 inline-flex items-center justify-center text-[var(--portal-primary)] hover:bg-[var(--portal-primary)]/10 rounded-lg disabled:opacity-40 disabled:cursor-not-allowed"
                         title={
                           !contact.is_active
                             ? 'Contact no longer active'
@@ -487,30 +503,34 @@ function CircleManagementContent() {
                             : 'Message contact'
                         }
                       >
-                        <MessageSquare className="h-5 w-5" />
+                        <MessageSquare className="h-5 w-5" aria-hidden="true" />
                         {threadSummaries[contact.id]?.unread_count ? (
-                          <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-purple-600 text-white text-[10px] font-semibold flex items-center justify-center">
+                          <span className="absolute top-0.5 right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-[var(--portal-primary)] text-white text-xs font-semibold flex items-center justify-center" aria-hidden="true">
                             {threadSummaries[contact.id].unread_count}
                           </span>
                         ) : null}
                       </button>
 
                       {/* Edit */}
-                      <button aria-label="Edit"
+                      <button
+                        type="button"
+                        aria-label={`Edit ${contact.contact_name}`}
                         onClick={() => startEdit(contact)}
-                        className="p-2 text-muted-foreground hover:bg-muted rounded-lg"
+                        className="h-11 w-11 inline-flex items-center justify-center text-muted-foreground hover:bg-muted rounded-lg"
                         title="Edit"
                       >
-                        <Edit className="h-5 w-5" />
+                        <Edit className="h-5 w-5" aria-hidden="true" />
                       </button>
 
                       {/* Delete */}
-                      <button aria-label="Delete"
+                      <button
+                        type="button"
+                        aria-label={`Remove ${contact.contact_name}`}
                         onClick={() => handleDelete(contact.id)}
-                        className="p-2 text-red-500 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/50 rounded-lg"
+                        className="h-11 w-11 inline-flex items-center justify-center text-cg-error hover:bg-cg-error-subtle rounded-lg"
                         title="Remove"
                       >
-                        <Trash2 className="h-5 w-5" />
+                        <Trash2 className="h-5 w-5" aria-hidden="true" />
                       </button>
                     </div>
                   </div>
@@ -528,7 +548,7 @@ export default function CircleManagementPage() {
   return (
     <Suspense fallback={
       <div className="flex items-center justify-center min-h-screen bg-background">
-        <Loader2 className="h-8 w-8 animate-spin text-purple-600 dark:text-purple-400" />
+        <Loader2 className="h-8 w-8 animate-spin text-[var(--portal-primary)]" aria-hidden="true" />
       </div>
     }>
       <CircleManagementContent />

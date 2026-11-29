@@ -1,6 +1,6 @@
 # CommonGround — Brand Guide
 
-**Version 1.0 · June 2026 · Living source of truth**
+**Version 2.0 · November 2026 · Living source of truth**
 
 > **Design philosophy:** *Quietly modern. Emotionally safe. Court-credible.*
 
@@ -16,6 +16,8 @@ This document is the canonical reference. The values here are mirrored in code:
 | Colors (light + dark) | `frontend/app/globals.css` `:root` / `.dark` |
 | Design tokens (TS) | `frontend/lib/design-tokens.ts` |
 | Fonts | `frontend/app/layout.tsx` (`next/font/google`) |
+| Design system summary | `frontend/DESIGN.md` |
+| Voice & copy | `docs/brand/COPY_PLAYBOOK.md` |
 | Logo | `frontend/app/icon.svg` |
 | Custom icon set | `frontend/public/brand/icons/` + `index.json` |
 | Live style guide | `/brand` route (in-app) |
@@ -29,7 +31,7 @@ If this guide and the code ever disagree, **the code wins** — then fix this gu
 
 Our mark is a family, told in three moves:
 
-- **Two parents** — a teal head (left) and an ocean-blue head (right), each with
+- **Two parents** — a bright-sage head (left) and a slate-blue head (right), each with
   a soft smile curve. Different colors, equal weight. Neither parent is primary.
 - **A golden arch** — rising between them. It is the bridge, the shared roof, the
   thing they build together. Gold is always the child's color, so the arch is the
@@ -64,7 +66,8 @@ arch recur throughout the icon set.**
 ### Don'ts
 
 - ❌ Don't recolor the parents to the same hue — the two-tone *is* the meaning.
-- ❌ Don't make the arch or child anything but gold `#F5A623`.
+- ❌ Don't make the arch or child anything but Lantern Gold `#F5A623`. The logo
+  keeps the bright hues: it is decoration, not text.
 - ❌ Don't add gradients, bevels, drop shadows, or glassmorphism. (The dark/glass
   redesign was explicitly rejected — we are a **light** brand.)
 - ❌ Don't rotate, skew, or outline the mark.
@@ -74,49 +77,76 @@ arch recur throughout the icon set.**
 
 ## 2. Color
 
-Colors are **semantic, not decorative**. Every hue means something. Warm
-off-white backgrounds (never pure white) reduce glare for tired, anxious readers.
+Colors are **semantic, not decorative**. Every hue means something: sage means
+"go / yours", slate means information, amber means "needs attention" (never "the
+other parent is wrong"). Soft off-white backgrounds reduce glare for tired,
+anxious readers.
 
-### 2.1 Core palette
+**WCAG 2.1 AA is the floor.** That splits the palette in two:
 
-| Token | Hex | Name | Meaning / use |
+- **AA shades** carry every word, link and button fill on a light surface.
+- **Bright hues** are decoration only: the logo, illustration, charts, and dark
+  surfaces. They never carry text on white and never sit behind white text.
+
+### 2.1 Text & button colours (AA)
+
+| Token | Hex | Name | Use | Contrast |
+|---|---|---|---|---|
+| `--primary` / `--cg-sage` | `#1C735B` | **Kitchen-Table Sage** | Primary buttons, links, active states, "yours" | White on it ≈ 5.8:1 |
+| `--cg-sage-dark` | `#16614C` | Deep Sage | Hover / pressed primary | |
+| `--cg-sage-deep` | `#1B5544` | Sage Deep | Sage text on sage washes | |
+| `--secondary` / `--cg-slate` | `#2D6A8F` | **Harbour Slate** | Information, secondary links, charts | AA with white |
+| `--cg-amber` | `#A04A0A` | **Ember Amber** | Warnings, "needs attention", recommended plan | Text-safe on white |
+| `--cg-amber-dark` | `#7F3A0C` | Amber Dark | Amber hover, amber text on amber wash | |
+| `--foreground` | `#1E3A4A` | **Ink Navy** | All body and heading text | > 7:1 |
+| `--muted-foreground` | `#4E6775` | Weathered Blue-Grey | Secondary text, meta, timestamps | ≈ 6:1 on white |
+
+### 2.2 Bright hues (decoration only)
+
+| Token | Hex | Name | Use |
 |---|---|---|---|
-| `--primary` / `--cg-sage` | `#3DAA8A` | **Calm Teal** | Trust, primary brand, primary actions, Parent A |
-| `--cg-sage-dark` | `#2D8A70` | Teal (hover/active) | Pressed/hover primary |
-| `--cg-sage-light` | `#5BC4A0` | Soft Teal | Light accents, highlights |
-| `--secondary` / `--cg-slate` | `#2D6A8F` | **Ocean Blue** | Stability, depth, Parent B, professional |
-| `--cg-slate-light` | `#4BA8C8` | Sky Blue | Secondary highlight, charts |
-| `--accent (portal)` / `--cg-amber` | `#F5A623` | **Child Gold** | The child, warmth, attention, the arch |
-| `--foreground` | `#1E3A4A` | **Deep Navy** | Headings, authority, body ink |
-| `--background` / `--cg-sand` | `#F4F8F7` | **Soft White** | App background |
-| `--card` / `--cg-cream` | `#FFFFFF` | Pure White | Cards, elevated surfaces |
+| `--cg-sage-bright` | `#3DAA8A` | Bright Sage | Logo (Parent A), illustration, charts, dark surfaces |
+| `--cg-amber-bright` | `#F5A623` | Lantern Gold | Logo arch and child, illustration, charts, dark surfaces |
+| `--cg-slate-light` | `#4BA8C8` | Sky Blue | Charts, dark-surface accents |
 
-### 2.2 Tints & supporting
+**The Bright-Is-Decoration Rule.** On dark sections (navy, ink, call screens) add
+`.surface-dark`. It swaps `--cg-sage` and `--cg-amber` back to the bright hues and
+lightens `--muted-foreground`, so the same components stay legible on dark.
 
-| Token | Hex | Use |
-|---|---|---|
-| `--cg-sage-subtle` | `#E8F4F0` | Teal wash, success backgrounds |
-| `--cg-slate-subtle` | `#E0EFF8` | Blue wash |
-| `--cg-amber-subtle` | `#FEF7ED` | Gold wash, warning backgrounds |
-| `--muted` / `--input` | `#E8F4F8` | Muted fills, inputs |
-| `--border` | `#D6ECE8` | Soft teal-tinted borders |
-| `--muted-foreground` | `#6B8A9A` | Meta text, timestamps |
+### 2.3 Surfaces & washes
 
-### 2.3 Status colors
-
-Status color is **earned**, never used for emotion. Red means *missed / failed /
-overdue* — a fact — not *bad person*.
-
-| Token | Hex | Subtle | Meaning |
+| Token | Hex | Name | Use |
 |---|---|---|---|
-| `--cg-success` | `#3DAA8A` | `#E8F4F0` | Verified, compliant, done |
-| `--cg-warning` | `#F5A623` | `#FEF7ED` | Attention needed (amber, not alarm) |
-| `--cg-error` / `--destructive` | `#C53030` | `#FEE2E2` | Missed, failed, overdue only |
-| info | `#0284C7` | `#E0F2FE` | Neutral system message |
+| `--background` / `--cg-sand` | `#F4F8F7` | Morning Mist | Page background |
+| `--card` / `--cg-cream` | `#FFFFFF` | Card White | Cards, inputs |
+| `--border` | `#D6ECE8` | Sea-Glass Border | Hairlines |
+| `--cg-sage-subtle` | `#E8F4F0` | Sage Wash | Selected rows, success backgrounds |
+| `--cg-slate-subtle` | `#E0EFF8` | Slate Wash | Info backgrounds |
+| `--cg-amber-subtle` | `#FEF7ED` | Amber Wash | Warning backgrounds, KidSpace tiles |
 
-### 2.4 ARIA Sentinel (message-heat) colors
+### 2.4 Status colours
 
-ARIA's tone analysis uses a calm, non-punitive scale:
+Status colour is **earned**, never used for emotion, and always paired with a word
+or icon.
+
+| Status | Fill / text | Wash | Meaning |
+|---|---|---|---|
+| Success | `--cg-sage` `#1C735B` | `#E8F4F0` | Verified, compliant, done |
+| Warning | `--cg-amber` `#A04A0A` | `#FEF7ED` | Attention needed (amber, not alarm) |
+| Error | `--cg-error` `#C53030` | `#FEE2E2` | System failures and safety only |
+| Info | `--cg-slate` `#2D6A8F` | `#E0EFF8` | Neutral system message |
+
+`--cg-success` (`#3DAA8A`) and `--cg-warning` (`#F5A623`) still exist for icons
+and chart fills. Don't use them for text or behind white text; buttons use the
+AA fills above.
+
+**The No-Villain Colour Rule.** Never colour the other parent's actions red or
+amber to imply fault.
+
+### 2.5 ARIA Sentinel (message-heat) colours
+
+ARIA's tone analysis uses a calm, non-punitive scale. These are indicator fills;
+pair each with a label.
 
 | Token | Hex | Signal |
 |---|---|---|
@@ -125,7 +155,7 @@ ARIA's tone analysis uses a calm, non-punitive scale:
 | `--cg-coaching` | `#2D6A8F` | Suggested rewrite / coaching |
 | `--cg-legal` | `#C53030` | Legal-risk flag |
 
-### 2.5 Portal accents
+### 2.6 Portal accents
 
 The app themes itself per audience (`.parent-portal`, `.professional-portal`,
 `.child-portal`, `.court-portal`, `.superadmin-portal`). Same palette, reordered
@@ -133,67 +163,70 @@ emphasis:
 
 | Portal | Primary | Character |
 |---|---|---|
-| **Parent** ("Calm Haven") | Teal `#3DAA8A` | Soft, warm, safe |
-| **Professional** ("Corporate Authority") | Ocean Blue `#2D6A8F` | Structured, credible |
-| **Child** ("Modern app") | Teal + gold play accents | Playful, inclusive |
-| **Court** ("Legal Authority") | Deep Navy `#1E3A4A` | Formal, precise |
+| **Parent** | Sage `#1C735B` | Soft, warm, safe |
+| **Professional** | Harbour Slate `#2D6A8F` | Structured, credible |
+| **Child (KidSpace)** | Sage + Amber Wash tiles | Warm, playful, inclusive |
+| **Court** | Ink Navy `#1E3A4A` | Formal, precise |
 
-### 2.6 Dark mode
+### 2.7 Dark mode
 
 Dark mode is supported but is **not** the brand's default face (marketing is
-light-locked via `.marketing-light`). Key overrides (`.dark`):
+light-locked via `.marketing-light`). On dark, the bright hues return:
 
 | Token | Light | Dark |
 |---|---|---|
 | Background | `#F4F8F7` | `#0D1B24` |
 | Card | `#FFFFFF` | `#162530` |
-| Primary | `#3DAA8A` | `#5BC4A0` |
+| Primary | `#1C735B` | `#5BC4A0` |
 | Secondary | `#2D6A8F` | `#4BA8C8` |
 | Text | `#1E3A4A` | `#CBD8E0` |
+| Muted text | `#4E6775` | `#7A9CAD` |
 
-### 2.7 Accessibility
+### 2.8 Accessibility checklist
 
-- Body text (`#1E3A4A`) on soft white / white passes WCAG AA (>7:1).
-- Never use Child Gold `#F5A623` for text on white (fails contrast) — use it for
-  fills, arcs, icons, and large display only. For gold text use Deep Navy or the
-  warning `#D97706` ramp.
-- Don't rely on color alone for status — always pair with an icon or label.
+- Text and button fills use the AA shades in 2.1. Never put text on, or white
+  text over, a bright hue on a light surface.
+- Don't rely on colour alone for status: always pair it with an icon or label.
+- Focus rings are a solid 2px sage ring with an offset (a 20% tint measured
+  1.2:1 against white and fails).
 
 ---
 
 ## 3. Typography
 
-Larger-than-typical sizes and generous line height, because our readers are often
-stressed. Base body is **17px**, line-height **1.6**.
+A soft, slightly old-fashioned serif gives headings warmth and gravity; a typeface
+designed for low-vision readers carries every instruction, amount and time.
+Fonts are self-hosted through `next/font/google` in `frontend/app/layout.tsx`.
 
-| Role | Family | Weights | CSS var |
-|---|---|---|---|
-| **Body / UI** | **DM Sans** | 400 · 500 · 600 · 700 | `--font-sans` |
-| **Display / headings** | **DM Serif Display** | 400 | `--font-serif` |
-| Child portal body | Inter | 400–700 | `--font-kid-body` |
-| Child portal headings | Space Grotesk | 400–700 | `--font-kid-heading` |
-| Numerals / money / code | DM Mono | 400 · 500 | `--font-mono` |
+| Role | Family | CSS var |
+|---|---|---|
+| **Display / headings** | **Fraunces** (variable, `SOFT` 50) | `--font-serif` |
+| **Body / UI** | **Atkinson Hyperlegible Next** | `--font-sans` |
+| **KidSpace** | **Andika** (letterforms for children learning to read) | `--font-kid-body`, `--font-kid-heading` |
+| **Numbers / money / codes / times** | **DM Mono** | `--font-mono` |
 
-DM Serif Display is reserved for emotional and authoritative moments — hero
-headlines, agreement titles, legal document headers. Everything functional is DM
-Sans.
+**The Variable-Only Rule.** Components use the CSS variables, never a font name.
 
-### Type scale
+Fraunces is for headings and emotional or authoritative moments (hero headlines,
+agreement titles, legal document headers). Card and dialog titles are sans.
+Everything functional is Atkinson Hyperlegible Next.
 
-| Token | px | rem | Use |
-|---|---|---|---|
-| xs | 13 | 0.8125 | Captions, meta |
-| sm | 15 | 0.9375 | Secondary text |
-| **base** | **17** | **1.0625** | **Body** |
-| lg | 19 | 1.1875 | Lead paragraphs |
-| xl | 22 | 1.375 | Subheads |
-| 2xl | 26 | 1.625 | Section headings |
-| 3xl | 32 | 2 | Page headings |
-| 4xl | 40 | 2.5 | Hero |
+### Hierarchy
 
-Line heights: `tight 1.25` · `normal 1.6` · `relaxed 1.75`.
-Heading letter-spacing: `-0.02em`. Weights: normal 400 · medium 500 ·
-semibold 600 · bold 700.
+| Role | Family | Size | Weight | Line height | Use |
+|---|---|---|---|---|---|
+| Display | Fraunces | 2.25–3.75rem (to 60px) | 400 | 1.08 | Marketing heroes only |
+| Headline | Fraunces | 1.875–3rem (to 48px) | 400 | 1.2 | Section headings, page titles |
+| Title | Atkinson | 1.25rem (20px) | 600 | 1.3 | Card and dialog titles |
+| Body | Atkinson | 1rem app / 17px marketing | 400 | 1.6 | Max 65–75ch |
+| Label | Atkinson | 0.875rem (14px) | 600 | 1.4 | Buttons, labels, chips. Sentence case |
+| Kid body | Andika | 1.125rem (18px) | 400 | 1.5 | KidSpace |
+| Mono | DM Mono | 0.875rem | 400 | | Amounts, codes, timestamps |
+
+Heading letter-spacing: `-0.02em`.
+
+**The 16px Floor Rule.** Nothing a parent or child must read is smaller than
+14px; KidSpace body is 18px.
 
 ---
 
@@ -213,7 +246,7 @@ Two tiers:
 
 - **Grid:** `viewBox="0 0 32 32"`, ~4px padding (24px live area).
 - **Stroke:** 2px (1.6–1.9 for accents), `round` caps and joins — echoes the logo.
-- **Duotone:** teal `#3DAA8A` structure, gold `#F5A623` for the meaningful accent
+- **Duotone:** bright sage `#3DAA8A` structure, Lantern Gold `#F5A623` for the meaningful accent
   (the "child"/focus element), ocean blue `#2D6A8F` for the second party.
 - **Motifs:** reuse the logo DNA — rounded heads, smile curves, and the **gold
   arch** (see `timebridge`, `exchange`, `parents`).
@@ -275,15 +308,26 @@ wide JPG (~250–350 KB) to match the existing `cg_*` set. Store marketing photo
 
 ---
 
-## 6. Voice (visual copy)
+## 6. Voice
 
-From ARIA's brand voice, applied to all UI copy:
+The full rules are in [COPY_PLAYBOOK.md](./COPY_PLAYBOOK.md). The summary: we help
+by **lowering the temperature and showing the next step**, not by hyping.
 
-- **Child-first** — every decision framed around the child's wellbeing.
-- **Neutral** — no sides, no blame. "Parent A / Parent B", "you / the other parent".
-- **Empathetic** — acknowledge difficulty, point to the next small step.
-- **Plain language** — ~8th-grade reading level. Short sentences.
-- **Gender-neutral** — never assume mom/dad roles.
+| Trait | Means | Sounds like |
+|---|---|---|
+| **Calm** | Even tone, no alarm unless truly urgent | "The handoff was marked missed." |
+| **Plain** | 8th-grade reading level, short sentences | "We couldn't save this. Try again." |
+| **Neutral** | Never takes a side or keeps score | "The other parent hasn't replied yet." |
+| **Child-first** | When it touches the kids, say so | "This helps keep pickups predictable for Maya." |
+
+- **Gender-neutral:** "you" and "the other parent", or the parent's name.
+- **Buttons:** verb + object ("Approve expense"), never "Submit" or "Click here".
+- **Errors:** what happened, then what to do. No "Oops", no codes, no blame.
+- **Honest about limits:** never call a check-in "verified" unless GPS confirmed it.
+- **Money:** show who pays what before anyone pays; "Paid" only when Stripe confirmed it.
+- **KidSpace:** 1–6 words a line, a picture with every label, never shame or scare.
+- **Marketing proof:** never invent statistics, user counts, outcomes or testimonials.
+- **Avoid:** seamless, empower, unlock, battle, ex, visitation (unless quoting), fake urgency.
 
 ---
 
@@ -299,8 +343,8 @@ From ARIA's brand voice, applied to all UI copy:
 
 ## 8. Radius, elevation, spacing
 
-- **Radius:** cards & primary surfaces `1rem` (`--radius`); pills `9999px`. Soft,
-  never sharp.
+- **Radius:** inputs `12px`, cards and app buttons `16px` (`--radius`), kid tiles
+  `24px`, marketing CTAs and chips `9999px`. Soft, never sharp.
 - **Shadows:** whisper-soft only — `card: 0 1px 3px rgb(0 0 0 / 0.04)`. No hard or
   colored drop shadows.
 - **Spacing:** 4px base scale (4·8·12·16·24·32·48·64·80). Be generous — whitespace

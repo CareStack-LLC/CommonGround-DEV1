@@ -2,15 +2,39 @@
 
 import { useEffect, useState, useRef } from 'react';
 import { useParams, useRouter } from 'next/navigation';
+import Link from 'next/link';
 import { ProtectedRoute } from '@/components/protected-route';
 import { Navigation } from '@/components/navigation';
 import { PageContainer } from '@/components/layout';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { cubbieAPI, CubbieItem, ItemCategory, ItemLocation, childrenAPI, ChildProfile } from '@/lib/api';
-import { ChevronLeft, Camera, Loader2, Edit2, Trash2, CheckCircle, AlertCircle } from 'lucide-react';
+import {
+  ChevronLeft,
+  Camera,
+  Loader2,
+  Edit2,
+  Trash2,
+  CheckCircle,
+  AlertCircle,
+  Gamepad2,
+  BookOpen,
+  Trophy,
+  Pill,
+  Music,
+  Package,
+  type LucideIcon,
+} from 'lucide-react';
 
 const CATEGORIES: { value: ItemCategory; label: string }[] = [
   { value: 'electronics', label: 'Electronics' },
@@ -31,24 +55,24 @@ const CATEGORY_LABELS: Record<string, string> = {
 };
 
 const LOCATION_LABELS: Record<string, string> = {
-  parent_a: "Parent A's Home",
-  parent_b: "Parent B's Home",
-  child_traveling: 'Traveling with Child',
+  parent_a: "Parent A's home",
+  parent_b: "Parent B's home",
+  child_traveling: 'Traveling with child',
 };
 
 const LOCATIONS: { value: ItemLocation; label: string }[] = [
-  { value: 'parent_a', label: "At Parent A's Home" },
-  { value: 'parent_b', label: "At Parent B's Home" },
-  { value: 'child_traveling', label: 'Traveling with Child' },
+  { value: 'parent_a', label: "At Parent A's home" },
+  { value: 'parent_b', label: "At Parent B's home" },
+  { value: 'child_traveling', label: 'Traveling with child' },
 ];
 
-const CATEGORY_ICONS: Record<string, string> = {
-  electronics: '🎮',
-  school: '📚',
-  sports: '⚽',
-  medical: '💊',
-  musical: '🎸',
-  other: '📦',
+const CATEGORY_ICONS: Record<string, LucideIcon> = {
+  electronics: Gamepad2,
+  school: BookOpen,
+  sports: Trophy,
+  medical: Pill,
+  musical: Music,
+  other: Package,
 };
 
 function CubbieItemDetailPageContent() {
@@ -81,27 +105,19 @@ function CubbieItemDetailPageContent() {
     current_location: 'parent_a' as ItemLocation,
   });
 
-  useEffect(() => {
-    loadData();
-  }, [itemId, childId]);
-
-  const handleAuthError = (err: any) => {
-    if (err.message?.includes('401') || err.message?.includes('Unauthorized')) {
+  const handleAuthError = (err: unknown) => {
+    const message = err instanceof Error ? err.message : '';
+    if (message.includes('401') || message.includes('Unauthorized')) {
       router.push('/login');
       return true;
     }
     return false;
   };
 
-  const loadData = async () => {
-    try {
-      setLoading(true);
-      setError(null);
-
-      const [itemData, childData] = await Promise.all([
-        cubbieAPI.getItem(itemId),
-        childrenAPI.get(childId),
-      ]);
+  // State is only set in promise callbacks, so this can run from an effect.
+  const fetchData = () =>
+    Promise.all([cubbieAPI.getItem(itemId), childrenAPI.get(childId)])
+      .then(([itemData, childData]) => {
 
       setItem(itemData);
       setChild(childData);
@@ -115,13 +131,22 @@ function CubbieItemDetailPageContent() {
         notes: itemData.notes || '',
         current_location: itemData.current_location as ItemLocation,
       });
-    } catch (err: any) {
-      if (handleAuthError(err)) return;
-      setError(err.message || 'Failed to load item');
-    } finally {
-      setLoading(false);
-    }
+      })
+      .catch((err: unknown) => {
+        if (handleAuthError(err)) return;
+        setError("We couldn't load this item. Check your connection and try again.");
+      })
+      .finally(() => setLoading(false));
+
+  const loadData = () => {
+    setLoading(true);
+    setError(null);
+    void fetchData();
   };
+
+  useEffect(() => {
+    void fetchData();
+  }, [itemId, childId]);
 
   const handleSave = async () => {
     if (!item) return;
@@ -141,11 +166,11 @@ function CubbieItemDetailPageContent() {
       });
       setItem(updated);
       setEditMode(false);
-      setSuccess('Item updated successfully!');
+      setSuccess('Item updated.');
       setTimeout(() => setSuccess(null), 3000);
-    } catch (err: any) {
+    } catch (err: unknown) {
       if (handleAuthError(err)) return;
-      setError(err.message || 'Failed to update item');
+      setError("We couldn't save your changes. Check the details and try again.");
     } finally {
       setSaving(false);
     }
@@ -159,12 +184,12 @@ function CubbieItemDetailPageContent() {
       setUploadingPhoto(true);
       setError(null);
       await cubbieAPI.uploadItemPhoto(item.id, file);
-      setSuccess('Photo uploaded successfully!');
+      setSuccess('Photo uploaded.');
       setTimeout(() => setSuccess(null), 3000);
       loadData(); // Reload to get new photo URL
-    } catch (err: any) {
+    } catch (err: unknown) {
       if (handleAuthError(err)) return;
-      setError(err.message || 'Failed to upload photo');
+      setError("We couldn't upload that photo. Try a smaller image or try again.");
     } finally {
       setUploadingPhoto(false);
       if (fileInputRef.current) {
@@ -180,9 +205,9 @@ function CubbieItemDetailPageContent() {
       setDeleting(true);
       await cubbieAPI.deleteItem(item.id);
       router.push(`/family-files/${familyFileId}/children/${childId}/cubbie`);
-    } catch (err: any) {
+    } catch (err: unknown) {
       if (handleAuthError(err)) return;
-      setError(err.message || 'Failed to remove item');
+      setError("We couldn't remove this item. Try again in a moment.");
       setDeleting(false);
       setShowDeleteConfirm(false);
     }
@@ -198,11 +223,11 @@ function CubbieItemDetailPageContent() {
         current_location: location,
       });
       setItem(updated);
-      setSuccess('Location updated!');
+      setSuccess('Location updated.');
       setTimeout(() => setSuccess(null), 2000);
-    } catch (err: any) {
+    } catch (err: unknown) {
       if (handleAuthError(err)) return;
-      setError(err.message || 'Failed to update location');
+      setError("We couldn't update the location. Try again in a moment.");
     } finally {
       setSaving(false);
     }
@@ -231,8 +256,9 @@ function CubbieItemDetailPageContent() {
       <div className="min-h-screen bg-background">
         <Navigation />
         <PageContainer className="pb-32 max-w-2xl">
-          <div className="flex items-center justify-center min-h-[400px]">
-            <Loader2 className="h-8 w-8 animate-spin text-cg-sage" />
+          <div className="flex flex-col items-center justify-center gap-3 min-h-[400px]" role="status">
+            <Loader2 className="h-8 w-8 animate-spin text-cg-sage" aria-hidden="true" />
+            <p className="text-muted-foreground font-medium">Loading item…</p>
           </div>
         </PageContainer>
       </div>
@@ -246,13 +272,14 @@ function CubbieItemDetailPageContent() {
         <PageContainer className="pb-32 max-w-2xl">
           <Card className="bg-card border-border">
             <CardContent className="pt-6">
-              <div className="text-center text-destructive">
-                <p>{error || 'Item not found'}</p>
-                <Button
-                  onClick={() => router.push(`/family-files/${familyFileId}/children/${childId}/cubbie`)}
-                  className="mt-4 bg-cg-sage hover:bg-cg-sage/90 text-white"
-                >
-                  Back to Cubbie
+              <div className="text-center">
+                <p role="alert" className="text-destructive">
+                  {error || "We couldn't find this item. It may have been removed."}
+                </p>
+                <Button asChild className="mt-4">
+                  <Link href={`/family-files/${familyFileId}/children/${childId}/cubbie`}>
+                    Back to cubbie
+                  </Link>
                 </Button>
               </div>
             </CardContent>
@@ -267,24 +294,24 @@ function CubbieItemDetailPageContent() {
       <Navigation />
       <PageContainer className="pb-32 max-w-2xl">
         {/* Back Button */}
-        <button
-          onClick={() => router.push(`/family-files/${familyFileId}/children/${childId}/cubbie`)}
-          className="flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground transition-smooth mb-6"
+        <Link
+          href={`/family-files/${familyFileId}/children/${childId}/cubbie`}
+          className="inline-flex min-h-11 items-center gap-1 text-sm text-muted-foreground hover:text-foreground transition-smooth mb-6"
         >
-          <ChevronLeft className="h-4 w-4" />
-          Back to {child?.first_name}'s Cubbie
-        </button>
+          <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+          Back to {child?.first_name}&apos;s cubbie
+        </Link>
 
         {/* Success/Error Messages */}
         {success && (
-          <div className="mb-4 p-3 bg-cg-sage-subtle dark:bg-foreground/20 border border-cg-sage-subtle dark:border-foreground rounded-md text-cg-sage-dark dark:text-cg-sage-light text-sm flex items-center gap-2">
-            <CheckCircle className="h-4 w-4" />
+          <div role="status" className="mb-4 p-3 bg-cg-sage-subtle border border-cg-sage-subtle rounded-md text-cg-sage-dark text-sm flex items-center gap-2">
+            <CheckCircle className="h-4 w-4" aria-hidden="true" />
             {success}
           </div>
         )}
         {error && (
           <div role="alert" className="mb-4 p-3 bg-destructive/10 border border-destructive/20 rounded-md text-destructive text-sm flex items-center gap-2">
-            <AlertCircle className="h-4 w-4" />
+            <AlertCircle className="h-4 w-4" aria-hidden="true" />
             {error}
           </div>
         )}
@@ -301,16 +328,16 @@ function CubbieItemDetailPageContent() {
                 {!editMode && (
                   <>
                     <Button variant="outline" onClick={() => setEditMode(true)}>
-                      <Edit2 className="h-4 w-4 mr-1" />
-                      Edit
+                      <Edit2 className="h-4 w-4" aria-hidden="true" />
+                      Edit item
                     </Button>
                     <Button
                       variant="outline"
                       onClick={() => setShowDeleteConfirm(true)}
                       className="text-destructive hover:text-destructive border-destructive/50 hover:border-destructive"
                     >
-                      <Trash2 className="h-4 w-4 mr-1" />
-                      Remove
+                      <Trash2 className="h-4 w-4" aria-hidden="true" />
+                      Remove item
                     </Button>
                   </>
                 )}
@@ -323,36 +350,40 @@ function CubbieItemDetailPageContent() {
               <div className="space-y-4">
                 {/* Photo */}
                 <div className="space-y-2">
-                  <Label className="text-foreground">Photo</Label>
+                  <p id="item-photo-label" className="text-sm font-medium text-foreground">Photo</p>
                   <div className="flex items-start gap-4">
-                    <div
-                      className="w-32 h-32 bg-secondary rounded-lg flex items-center justify-center overflow-hidden cursor-pointer border-2 border-dashed border-border hover:border-cg-sage/50 transition-colors"
+                    <button
+                      type="button"
+                      aria-label={item.photo_url ? 'Change item photo' : 'Add item photo'}
+                      className="w-32 h-32 bg-secondary rounded-lg flex items-center justify-center overflow-hidden cursor-pointer border-2 border-dashed border-border hover:border-cg-sage/50 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--portal-primary)] focus-visible:ring-offset-2"
                       onClick={() => fileInputRef.current?.click()}
                     >
                       {item.photo_url ? (
                         <img
                           src={item.photo_url}
-                          alt={item.name}
+                          alt=""
                           className="w-full h-full object-cover"
                         />
                       ) : (
-                        <div className="text-center p-2">
-                          <Camera className="h-8 w-8 text-muted-foreground mx-auto mb-1" />
-                          <p className="text-xs text-muted-foreground">Click to add</p>
-                        </div>
+                        <span className="text-center p-2">
+                          <Camera className="h-8 w-8 text-muted-foreground mx-auto mb-1" aria-hidden="true" />
+                          <span className="block text-sm text-muted-foreground">Add photo</span>
+                        </span>
                       )}
-                    </div>
+                    </button>
                     <input
                       ref={fileInputRef}
                       type="file"
                       accept="image/*"
                       onChange={handlePhotoUpload}
                       className="hidden"
+                      aria-labelledby="item-photo-label"
+                      tabIndex={-1}
                     />
                     {uploadingPhoto && (
-                      <span className="text-sm text-muted-foreground flex items-center gap-1">
-                        <Loader2 className="h-4 w-4 animate-spin" />
-                        Uploading...
+                      <span role="status" className="text-sm text-muted-foreground flex items-center gap-1">
+                        <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                        Uploading photo…
                       </span>
                     )}
                   </div>
@@ -360,7 +391,7 @@ function CubbieItemDetailPageContent() {
 
                 {/* Item Name */}
                 <div className="space-y-2">
-                  <Label htmlFor="name" className="text-foreground">Item Name *</Label>
+                  <Label htmlFor="name" className="text-foreground">Item name *</Label>
                   <Input
                     id="name"
                     value={formData.name}
@@ -377,7 +408,7 @@ function CubbieItemDetailPageContent() {
                     id="category"
                     value={formData.category}
                     onChange={(e) => setFormData({ ...formData, category: e.target.value as ItemCategory })}
-                    className="w-full p-2 bg-background border border-border rounded-md text-foreground"
+                    className="w-full min-h-11 p-2 bg-background border border-border rounded-md text-foreground"
                   >
                     {CATEGORIES.map((cat) => (
                       <option key={cat.value} value={cat.value}>
@@ -400,7 +431,7 @@ function CubbieItemDetailPageContent() {
 
                 {/* Estimated Value */}
                 <div className="space-y-2">
-                  <Label htmlFor="estimated_value" className="text-foreground">Estimated Value ($)</Label>
+                  <Label htmlFor="estimated_value" className="text-foreground">Estimated value ($)</Label>
                   <Input
                     id="estimated_value"
                     type="number"
@@ -414,12 +445,12 @@ function CubbieItemDetailPageContent() {
 
                 {/* Current Location */}
                 <div className="space-y-2">
-                  <Label htmlFor="current_location" className="text-foreground">Current Location *</Label>
+                  <Label htmlFor="current_location" className="text-foreground">Current location *</Label>
                   <select
                     id="current_location"
                     value={formData.current_location}
                     onChange={(e) => setFormData({ ...formData, current_location: e.target.value as ItemLocation })}
-                    className="w-full p-2 bg-background border border-border rounded-md text-foreground"
+                    className="w-full min-h-11 p-2 bg-background border border-border rounded-md text-foreground"
                   >
                     {LOCATIONS.map((loc) => (
                       <option key={loc.value} value={loc.value}>
@@ -431,7 +462,7 @@ function CubbieItemDetailPageContent() {
 
                 {/* Serial Number */}
                 <div className="space-y-2">
-                  <Label htmlFor="serial_number" className="text-foreground">Serial Number</Label>
+                  <Label htmlFor="serial_number" className="text-foreground">Serial number</Label>
                   <Input
                     id="serial_number"
                     value={formData.serial_number}
@@ -442,7 +473,7 @@ function CubbieItemDetailPageContent() {
 
                 {/* Purchase Date */}
                 <div className="space-y-2">
-                  <Label htmlFor="purchase_date" className="text-foreground">Purchase Date</Label>
+                  <Label htmlFor="purchase_date" className="text-foreground">Purchase date</Label>
                   <Input
                     id="purchase_date"
                     type="date"
@@ -454,7 +485,7 @@ function CubbieItemDetailPageContent() {
 
                 {/* Notes */}
                 <div className="space-y-2">
-                  <Label htmlFor="notes" className="text-foreground">Special Care Instructions</Label>
+                  <Label htmlFor="notes" className="text-foreground">Special care instructions</Label>
                   <textarea
                     id="notes"
                     value={formData.notes}
@@ -488,15 +519,14 @@ function CubbieItemDetailPageContent() {
                   <Button
                     onClick={handleSave}
                     disabled={saving}
-                    className="bg-cg-sage hover:bg-cg-sage/90 text-white"
                   >
                     {saving ? (
                       <>
-                        <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                        Saving...
+                        <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                        Saving changes…
                       </>
                     ) : (
-                      'Save Changes'
+                      'Save changes'
                     )}
                   </Button>
                 </div>
@@ -514,8 +544,11 @@ function CubbieItemDetailPageContent() {
                     />
                   ) : (
                     <div className="text-center text-muted-foreground">
-                      <p className="text-6xl mb-2">{CATEGORY_ICONS[item.category] || '📦'}</p>
-                      <p className="text-sm">No photo</p>
+                      {(() => {
+                        const CategoryIcon = CATEGORY_ICONS[item.category] || Package;
+                        return <CategoryIcon className="h-16 w-16 mx-auto mb-2" aria-hidden="true" />;
+                      })()}
+                      <p className="text-sm">No photo yet</p>
                     </div>
                   )}
                 </div>
@@ -525,7 +558,7 @@ function CubbieItemDetailPageContent() {
                   <span
                     className={`text-sm px-4 py-2 rounded-full ${
                       item.current_location === 'child_traveling'
-                        ? 'bg-cg-amber-subtle text-cg-amber-dark dark:bg-foreground/30 dark:text-cg-amber'
+                        ? 'bg-cg-amber-subtle text-cg-amber-dark'
                         : 'bg-secondary text-muted-foreground'
                     }`}
                   >
@@ -544,15 +577,15 @@ function CubbieItemDetailPageContent() {
                 {/* Details Grid */}
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <h3 className="font-medium text-muted-foreground mb-1">Estimated Value</h3>
+                    <h3 className="font-medium text-muted-foreground mb-1">Estimated value</h3>
                     <p className="text-lg font-semibold text-foreground">{formatCurrency(item.estimated_value)}</p>
                   </div>
                   <div>
-                    <h3 className="font-medium text-muted-foreground mb-1">Purchase Date</h3>
+                    <h3 className="font-medium text-muted-foreground mb-1">Purchase date</h3>
                     <p className="text-foreground">{formatDate(item.purchase_date)}</p>
                   </div>
                   <div>
-                    <h3 className="font-medium text-muted-foreground mb-1">Serial Number</h3>
+                    <h3 className="font-medium text-muted-foreground mb-1">Serial number</h3>
                     <p className="text-foreground">{item.serial_number || '-'}</p>
                   </div>
                   <div>
@@ -564,23 +597,22 @@ function CubbieItemDetailPageContent() {
                 {/* Notes */}
                 {item.notes && (
                   <div>
-                    <h3 className="font-medium text-muted-foreground mb-1">Special Care Instructions</h3>
+                    <h3 className="font-medium text-muted-foreground mb-1">Special care instructions</h3>
                     <p className="text-foreground bg-secondary p-3 rounded-md">{item.notes}</p>
                   </div>
                 )}
 
                 {/* Quick Location Update */}
                 <div className="border-t border-border pt-6">
-                  <h3 className="font-medium text-muted-foreground mb-3">Quick Location Update</h3>
+                  <h3 className="font-medium text-muted-foreground mb-3">Update location</h3>
                   <div className="flex gap-2 flex-wrap">
                     {LOCATIONS.map((loc) => (
                       <Button
                         key={loc.value}
                         variant={item.current_location === loc.value ? 'default' : 'outline'}
-                        size="sm"
                         onClick={() => handleQuickLocationUpdate(loc.value)}
                         disabled={saving}
-                        className={item.current_location === loc.value ? 'bg-cg-sage hover:bg-cg-sage/90 text-white' : ''}
+                        aria-pressed={item.current_location === loc.value}
                       >
                         {loc.label}
                       </Button>
@@ -590,7 +622,7 @@ function CubbieItemDetailPageContent() {
 
                 {/* Last Location Update */}
                 {item.last_location_update && (
-                  <p className="text-xs text-muted-foreground">
+                  <p className="text-sm text-muted-foreground">
                     Last location update: {formatDate(item.last_location_update)}
                   </p>
                 )}
@@ -599,47 +631,45 @@ function CubbieItemDetailPageContent() {
           </CardContent>
         </Card>
 
-        {/* Delete Confirmation Modal */}
-        {showDeleteConfirm && (
-          <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-            <Card className="max-w-md w-full bg-card border-border">
-              <CardHeader>
-                <CardTitle className="text-foreground">Remove Item?</CardTitle>
-                <CardDescription>
-                  Are you sure you want to remove "{item.name}" from the cubbie?
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <p className="text-sm text-muted-foreground mb-4">
-                  This will deactivate the item. It can be restored later if needed.
-                </p>
-                <div className="flex gap-2 justify-end">
-                  <Button
-                    variant="outline"
-                    onClick={() => setShowDeleteConfirm(false)}
-                    disabled={deleting}
-                  >
-                    Cancel
-                  </Button>
-                  <Button
-                    variant="destructive"
-                    onClick={handleDelete}
-                    disabled={deleting}
-                  >
-                    {deleting ? (
-                      <>
-                        <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                        Removing...
-                      </>
-                    ) : (
-                      'Remove Item'
-                    )}
-                  </Button>
-                </div>
-              </CardContent>
-            </Card>
-          </div>
-        )}
+        {/* Delete Confirmation Dialog */}
+        <Dialog
+          open={showDeleteConfirm}
+          onOpenChange={(open) => {
+            if (!deleting) setShowDeleteConfirm(open);
+          }}
+        >
+          <DialogContent className="max-w-md">
+            <DialogHeader>
+              <DialogTitle>Remove this item?</DialogTitle>
+              <DialogDescription>
+                &ldquo;{item.name}&rdquo; will be removed from the cubbie. It can be restored later if needed.
+              </DialogDescription>
+            </DialogHeader>
+            <DialogFooter className="gap-2">
+              <Button
+                variant="outline"
+                onClick={() => setShowDeleteConfirm(false)}
+                disabled={deleting}
+              >
+                Keep item
+              </Button>
+              <Button
+                variant="destructive"
+                onClick={handleDelete}
+                disabled={deleting}
+              >
+                {deleting ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                    Removing item…
+                  </>
+                ) : (
+                  'Remove item'
+                )}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
       </PageContainer>
     </div>
   );

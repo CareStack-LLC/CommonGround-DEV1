@@ -153,7 +153,7 @@ export default function GrantPartnershipPage() {
                   <div className="w-12 h-12 rounded-xl bg-cg-sage/10 flex items-center justify-center mb-5">
                     <Icon className="w-6 h-6 text-cg-sage" />
                   </div>
-                  <p className="text-gray-400 text-sm line-through mb-3">
+                  <p className="text-muted-foreground text-sm line-through mb-3">
                     {item.before}
                   </p>
                   <p className="text-foreground font-medium leading-relaxed">
@@ -714,7 +714,7 @@ export default function GrantPartnershipPage() {
                 </div>
               </div>
 
-              <p className="mt-8 text-sm text-gray-400">
+              <p className="mt-8 text-sm text-gray-600">
                 Prefer email?{' '}
                 <a
                   href="mailto:partnerships@find-commonground.com"

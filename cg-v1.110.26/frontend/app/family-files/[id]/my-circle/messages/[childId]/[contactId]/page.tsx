@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, useRef, use } from 'react';
-import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 import {
   ArrowLeft,
   Send,
@@ -30,7 +30,6 @@ interface PageParams {
 export default function ParentChatViewPage({ params }: PageParams) {
   const resolvedParams = use(params);
   const { id: familyFileId, childId, contactId } = resolvedParams;
-  const router = useRouter();
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
 
@@ -97,7 +96,7 @@ export default function ParentChatViewPage({ params }: PageParams) {
       await loadMessages(false);
     } catch (err) {
       console.error('Error loading chat data:', err);
-      setError('Failed to load conversation');
+      setError("We couldn't load this conversation. Check your connection and refresh the page.");
     } finally {
       setIsLoading(false);
     }
@@ -120,12 +119,12 @@ export default function ParentChatViewPage({ params }: PageParams) {
 
     const ext = '.' + file.name.split('.').pop()?.toLowerCase();
     if (!ALLOWED_EXTENSIONS.includes(ext)) {
-      setError(`File type not allowed. Accepted: ${ALLOWED_EXTENSIONS.join(', ')}`);
+      setError(`That file type can't be sent. Choose a ${ALLOWED_EXTENSIONS.join(', ')} image.`);
       return;
     }
 
     if (file.size > MAX_FILE_SIZE) {
-      setError('File too large. Maximum size is 10 MB.');
+      setError('That image is larger than 10 MB. Choose a smaller one.');
       return;
     }
 
@@ -201,7 +200,7 @@ export default function ParentChatViewPage({ params }: PageParams) {
       await loadMessages(true);
     } catch (err) {
       console.error('Error sending message:', err);
-      setError(err instanceof Error ? err.message : 'Failed to send message');
+      setError(err instanceof Error && err.message ? err.message : "We couldn't send your message. Check your connection and try again.");
     } finally {
       setIsSending(false);
     }
@@ -277,8 +276,8 @@ export default function ParentChatViewPage({ params }: PageParams) {
         <div className="min-h-screen bg-background pb-20 lg:pb-0">
           <Navigation />
           <div className="flex flex-col items-center justify-center py-32">
-            <Loader2 className="h-10 w-10 animate-spin text-teal-500" />
-            <p className="mt-4 text-muted-foreground font-medium">Loading conversation...</p>
+            <Loader2 className="h-10 w-10 animate-spin text-cg-sage" aria-hidden="true" />
+            <p className="mt-4 text-muted-foreground font-medium" role="status">Loading conversation…</p>
           </div>
         </div>
       </ProtectedRoute>
@@ -295,23 +294,22 @@ export default function ParentChatViewPage({ params }: PageParams) {
           <div className="flex flex-col h-[calc(100vh-180px)]">
             {/* Chat Header */}
             <div className="flex items-center gap-3 pb-4 border-b border-border mb-4">
-              <button aria-label="Back"
-                onClick={() => router.push(`/family-files/${familyFileId}/my-circle?tab=messages`)}
-                className="w-10 h-10 rounded-lg hover:bg-muted flex items-center justify-center transition-colors"
+              <Link
+                href={`/family-files/${familyFileId}/my-circle?tab=messages`}
+                aria-label="Back to Circle messages"
+                className="w-11 h-11 rounded-lg hover:bg-muted flex items-center justify-center transition-colors flex-shrink-0"
               >
-                <ArrowLeft className="h-5 w-5 text-muted-foreground" />
-              </button>
+                <ArrowLeft className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
+              </Link>
 
-              <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-teal-500/10 to-cg-slate/10 flex items-center justify-center">
-                <MessageCircle className="h-5 w-5 text-teal-600" />
-              </div>
+              <MessageCircle className="h-5 w-5 text-cg-sage flex-shrink-0" aria-hidden="true" />
 
               <div className="flex-1 min-w-0">
                 <h1 className="font-bold text-foreground truncate">
                   {contactName} &amp; {childName}
                 </h1>
-                <p className="text-xs text-muted-foreground flex items-center gap-1">
-                  <Shield className="h-3 w-3 text-teal-500" />
+                <p className="text-sm text-muted-foreground flex items-center gap-1">
+                  <Shield className="h-4 w-4 text-cg-sage" aria-hidden="true" />
                   Monitored by ARIA &middot; Parent view
                 </p>
               </div>
@@ -321,9 +319,7 @@ export default function ParentChatViewPage({ params }: PageParams) {
             <div className="flex-1 overflow-y-auto space-y-6 pb-4">
               {messages.length === 0 ? (
                 <div className="flex flex-col items-center justify-center py-16 text-center">
-                  <div className="w-16 h-16 rounded-full bg-muted flex items-center justify-center mb-4">
-                    <MessageCircle className="h-8 w-8 text-muted-foreground" />
-                  </div>
+                  <MessageCircle className="h-8 w-8 text-muted-foreground mb-4" aria-hidden="true" />
                   <h3 className="font-semibold text-foreground mb-1">No messages yet</h3>
                   <p className="text-sm text-muted-foreground max-w-xs">
                     Send a message to start the conversation between you and {contactName} about {childName}.
@@ -334,7 +330,7 @@ export default function ParentChatViewPage({ params }: PageParams) {
                   <div key={gi}>
                     {/* Date Separator */}
                     <div className="flex items-center justify-center mb-4">
-                      <span className="px-3 py-1 bg-muted rounded-full text-xs text-muted-foreground font-medium">
+                      <span className="px-3 py-1 bg-muted rounded-full text-sm text-muted-foreground font-medium">
                         {formatDate(group.date)}
                       </span>
                     </div>
@@ -355,14 +351,10 @@ export default function ParentChatViewPage({ params }: PageParams) {
                                 {/* Sender Name */}
                                 {!isParent && (
                                   <div className="flex items-center gap-1.5 mb-1 px-1">
-                                    <div className={`w-4 h-4 rounded-full flex items-center justify-center ${
-                                      isChild ? 'bg-cg-slate-subtle dark:bg-foreground/30' : 'bg-teal-100 dark:bg-teal-900/30'
-                                    }`}>
-                                      <User className={`h-2.5 w-2.5 ${
-                                        isChild ? 'text-cg-slate dark:text-cg-slate-light' : 'text-teal-600 dark:text-teal-400'
-                                      }`} />
-                                    </div>
-                                    <span className="text-xs font-medium text-muted-foreground">
+                                    <User aria-hidden="true" className={`h-3.5 w-3.5 ${
+                                      isChild ? 'text-cg-slate' : 'text-cg-sage'
+                                    }`} />
+                                    <span className="text-sm font-medium text-muted-foreground">
                                       {msg.sender_name}
                                     </span>
                                   </div>
@@ -372,23 +364,28 @@ export default function ParentChatViewPage({ params }: PageParams) {
                                 <div
                                   className={`rounded-2xl px-4 py-2.5 ${
                                     isParent
-                                      ? 'bg-teal-600 text-white rounded-br-md'
+                                      ? 'bg-cg-sage text-white rounded-br-md'
                                       : isChild
-                                        ? 'bg-cg-slate-subtle dark:bg-foreground/30 text-foreground rounded-bl-md'
+                                        ? 'bg-cg-slate-subtle text-foreground rounded-bl-md'
                                         : 'bg-card border border-border text-foreground rounded-bl-md'
                                   }`}
                                 >
                                   {/* Attachment display */}
                                   {msg.attachment_url && msg.attachment_type === 'image' && (
-                                    <div className="mb-2">
+                                    <a
+                                      href={msg.attachment_url}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      className="block mb-2"
+                                      aria-label={`Open image ${msg.attachment_name || ''} in a new tab`.replace('  ', ' ')}
+                                    >
                                       <img
                                         src={msg.attachment_url}
-                                        alt={msg.attachment_name || 'Image'}
-                                        className="rounded-lg max-w-full max-h-60 object-cover cursor-pointer"
-                                        onClick={() => window.open(msg.attachment_url!, '_blank')}
+                                        alt={msg.attachment_name || 'Shared image'}
+                                        className="rounded-lg max-w-full max-h-60 object-cover"
                                         loading="lazy"
                                       />
-                                    </div>
+                                    </a>
                                   )}
 
                                   {msg.attachment_url && msg.attachment_type !== 'image' && (
@@ -400,7 +397,7 @@ export default function ParentChatViewPage({ params }: PageParams) {
                                         isParent ? 'bg-white/20 hover:bg-white/30' : 'bg-muted hover:bg-muted/80'
                                       }`}
                                     >
-                                      <FileText className="w-4 h-4 flex-shrink-0" />
+                                      <FileText className="w-4 h-4 flex-shrink-0" aria-hidden="true" />
                                       <span className="truncate">{msg.attachment_name || 'File'}</span>
                                     </a>
                                   )}
@@ -411,8 +408,8 @@ export default function ParentChatViewPage({ params }: PageParams) {
                                   <div className={`flex items-center gap-1.5 mt-1 ${
                                     isParent ? 'justify-end' : 'justify-start'
                                   }`}>
-                                    <span className={`text-[10px] ${
-                                      isParent ? 'text-teal-200' : 'text-muted-foreground'
+                                    <span className={`text-xs ${
+                                      isParent ? 'text-white' : 'text-muted-foreground'
                                     }`}>
                                       {formatTime(msg.sent_at)}
                                     </span>
@@ -422,8 +419,8 @@ export default function ParentChatViewPage({ params }: PageParams) {
                                 {/* ARIA Flag Indicator */}
                                 {msg.aria_flagged && (
                                   <div className="flex items-center gap-1 px-1 mt-1">
-                                    <AlertTriangle className="h-3 w-3 text-cg-amber" />
-                                    <span className="text-[10px] text-cg-amber-dark dark:text-cg-amber font-medium">
+                                    <AlertTriangle className="h-3.5 w-3.5 text-cg-amber" aria-hidden="true" />
+                                    <span className="text-xs text-cg-amber-dark font-medium">
                                       Flagged by ARIA: {msg.aria_category || 'Review needed'}
                                     </span>
                                   </div>
@@ -442,10 +439,10 @@ export default function ParentChatViewPage({ params }: PageParams) {
 
             {/* Error Banner */}
             {error && (
-              <div role="alert" className="bg-cg-error-subtle dark:bg-cg-error-deep/20 border border-cg-error-subtle dark:border-cg-error-dark rounded-xl p-3 mb-2 flex items-center gap-2">
-                <AlertTriangle className="h-4 w-4 text-cg-error flex-shrink-0" />
-                <p className="text-sm text-cg-error-dark dark:text-[#FCA5A5] flex-1">{error}</p>
-                <button onClick={() => setError(null)} className="text-cg-error hover:text-cg-error-dark text-xs font-medium">
+              <div role="alert" className="bg-cg-error-subtle border border-cg-error-subtle rounded-xl p-3 mb-2 flex items-center gap-2">
+                <AlertTriangle className="h-4 w-4 text-cg-error flex-shrink-0" aria-hidden="true" />
+                <p className="text-sm text-cg-error-dark flex-1">{error}</p>
+                <button type="button" onClick={() => setError(null)} className="min-h-11 px-2 text-cg-error-dark hover:underline text-sm font-medium">
                   Dismiss
                 </button>
               </div>
@@ -485,14 +482,15 @@ export default function ParentChatViewPage({ params }: PageParams) {
                     className="h-20 w-20 object-cover rounded-lg border border-border"
                   />
                   <button
+                    type="button"
                     onClick={clearAttachment}
-                    className="absolute -top-2 -right-2 w-5 h-5 bg-cg-error rounded-full flex items-center justify-center hover:bg-cg-error transition-colors"
+                    className="absolute -top-3 -right-3 w-8 h-8 bg-cg-error rounded-full flex items-center justify-center hover:bg-cg-error-dark transition-colors before:absolute before:-inset-1.5 before:content-['']"
                     aria-label="Remove attachment"
                   >
-                    <X className="w-3 h-3 text-white" />
+                    <X className="w-4 h-4 text-white" aria-hidden="true" />
                   </button>
                 </div>
-                <p className="text-xs text-muted-foreground mt-1">
+                <p className="text-sm text-muted-foreground mt-1">
                   {pendingAttachment?.name} ({((pendingAttachment?.size || 0) / 1024).toFixed(0)} KB)
                 </p>
               </div>
@@ -508,27 +506,34 @@ export default function ParentChatViewPage({ params }: PageParams) {
                   accept="image/jpeg,image/png,image/gif,image/webp"
                   onChange={handleFileSelect}
                   className="hidden"
+                  aria-label="Choose an image to attach"
+                  tabIndex={-1}
                 />
 
                 {/* Attachment button */}
                 <button
+                  type="button"
                   onClick={() => fileInputRef.current?.click()}
                   disabled={isSending}
-                  className="w-11 h-11 rounded-xl border-2 border-border hover:bg-muted flex items-center justify-center transition-colors text-muted-foreground hover:text-teal-600 flex-shrink-0"
+                  className="w-11 h-11 rounded-xl border-2 border-border hover:bg-muted flex items-center justify-center transition-colors text-muted-foreground hover:text-cg-sage flex-shrink-0"
                   aria-label="Attach image"
                 >
-                  <Paperclip className="h-5 w-5" />
+                  <Paperclip className="h-5 w-5" aria-hidden="true" />
                 </button>
 
                 <div className="flex-1 relative">
+                  <label htmlFor="circle-parent-message" className="block text-sm font-medium text-foreground mb-1">
+                    Your message
+                  </label>
                   <textarea
+                    id="circle-parent-message"
                     ref={inputRef}
                     value={newMessage}
                     onChange={(e) => setNewMessage(e.target.value)}
                     onKeyDown={handleKeyDown}
-                    placeholder={`Message as parent...`}
+                    placeholder="Message as parent…"
                     rows={1}
-                    className="w-full px-4 py-3 bg-card border-2 border-border rounded-2xl focus:ring-2 focus:ring-teal-500 focus:border-teal-500 text-foreground placeholder:text-muted-foreground resize-none text-sm"
+                    className="w-full px-4 py-3 bg-card border-2 border-border rounded-2xl focus:ring-2 focus:ring-cg-sage focus:border-cg-sage text-foreground placeholder:text-muted-foreground resize-none text-sm"
                     style={{ maxHeight: '120px' }}
                     onInput={(e) => {
                       const target = e.target as HTMLTextAreaElement;
@@ -537,19 +542,21 @@ export default function ParentChatViewPage({ params }: PageParams) {
                     }}
                   />
                 </div>
-                <button aria-label="Send message"
+                <button
+                  type="button"
+                  aria-label={isSending ? 'Sending message' : 'Send message'}
                   onClick={() => handleSend()}
                   disabled={(!newMessage.trim() && !pendingAttachment) || isSending}
-                  className="w-11 h-11 rounded-xl bg-teal-600 text-white flex items-center justify-center hover:bg-teal-700 disabled:opacity-40 disabled:cursor-not-allowed transition-colors flex-shrink-0"
+                  className="w-11 h-11 rounded-xl bg-cg-sage text-white flex items-center justify-center hover:bg-cg-sage-dark disabled:opacity-40 disabled:cursor-not-allowed transition-colors flex-shrink-0"
                 >
                   {isSending ? (
-                    <Loader2 className="h-5 w-5 animate-spin" />
+                    <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
                   ) : (
-                    <Send className="h-5 w-5" />
+                    <Send className="h-5 w-5" aria-hidden="true" />
                   )}
                 </button>
               </div>
-              <p className="text-[10px] text-muted-foreground mt-1.5 text-center">
+              <p className="text-sm text-muted-foreground mt-1.5 text-center">
                 Messages sent as parent are visible to {contactName} and {childName}
               </p>
             </div>

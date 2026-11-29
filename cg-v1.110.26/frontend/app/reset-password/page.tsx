@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, Suspense } from 'react';
+import { useState, Suspense } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { Loader2, Lock, ArrowLeft, CheckCircle, Eye, EyeOff, AlertCircle } from 'lucide-react';
@@ -9,7 +9,6 @@ import { authAPI } from '@/lib/api';
 /* =============================================================================
    RESET PASSWORD PAGE
    Design: Organic Minimalist ("The Sanctuary of Truth")
-   Palette: Sage Green (var(--cg-sage)), Slate Blue (#475569), Warm Sand
    ============================================================================= */
 
 function ResetPasswordForm() {
@@ -22,25 +21,19 @@ function ResetPasswordForm() {
   const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
-  const [token, setToken] = useState<string | null>(null);
-
-  useEffect(() => {
-    // Get token from URL parameters
-    const tokenParam = searchParams.get('token') || searchParams.get('access_token');
-    if (tokenParam) {
-      setToken(tokenParam);
-    }
-  }, [searchParams]);
+  // Token comes straight from the URL; derived so the form doesn't flash the
+  // "invalid link" state on first render.
+  const token = searchParams.get('token') || searchParams.get('access_token');
 
   const validatePassword = (pwd: string): string | null => {
     if (pwd.length < 8) {
-      return 'Password must be at least 8 characters long';
+      return 'Your password is too short. Use at least 8 characters.';
     }
     if (!/[a-zA-Z]/.test(pwd)) {
-      return 'Password must contain at least one letter';
+      return 'Your password needs a letter. Add at least one letter and try again.';
     }
     if (!/\d/.test(pwd)) {
-      return 'Password must contain at least one number';
+      return 'Your password needs a number. Add at least one number and try again.';
     }
     return null;
   };
@@ -51,7 +44,7 @@ function ResetPasswordForm() {
 
     // Validate passwords match
     if (password !== confirmPassword) {
-      setError('Passwords do not match');
+      setError("The passwords don't match. Type the same password in both boxes.");
       return;
     }
 
@@ -63,7 +56,7 @@ function ResetPasswordForm() {
     }
 
     if (!token) {
-      setError('Invalid or missing reset token. Please request a new password reset.');
+      setError('This reset link is missing its code. Request a new reset link and try again.');
       return;
     }
 
@@ -76,8 +69,8 @@ function ResetPasswordForm() {
       setTimeout(() => {
         router.push('/login');
       }, 3000);
-    } catch (err) {
-      setError('Failed to reset password. The link may have expired. Please request a new password reset.');
+    } catch {
+      setError("We couldn't reset your password. The link may have expired. Request a new reset link and try again.");
     } finally {
       setIsLoading(false);
     }
@@ -88,20 +81,20 @@ function ResetPasswordForm() {
     return (
       <div className="text-center">
         <div className="mx-auto w-16 h-16 rounded-full bg-cg-error-subtle flex items-center justify-center mb-6">
-          <AlertCircle className="h-8 w-8 text-cg-error" />
+          <AlertCircle className="h-8 w-8 text-cg-error" aria-hidden="true" />
         </div>
         <h1 className="font-serif text-2xl sm:text-3xl font-bold text-foreground mb-3">
-          Invalid Reset Link
+          This reset link doesn't work
         </h1>
         <p className="text-muted-foreground mb-6">
-          This password reset link is invalid or has expired.
-          Please request a new password reset.
+          The link is incomplete or has expired. Request a new one and
+          we'll email it to you.
         </p>
         <Link
           href="/forgot-password"
-          className="inline-flex items-center gap-2 py-3 px-6 rounded-xl bg-cg-sage hover:bg-cg-sage-dark text-white font-medium transition-all shadow-sm hover:shadow-md"
+          className="inline-flex items-center gap-2 py-3 px-6 rounded-xl bg-cg-sage hover:bg-cg-sage-dark text-white font-medium transition-colors"
         >
-          Request New Reset
+          Request a new reset link
         </Link>
       </div>
     );
@@ -113,20 +106,19 @@ function ResetPasswordForm() {
         /* Success State */
         <div className="text-center">
           <div className="mx-auto w-16 h-16 rounded-full bg-cg-success-subtle flex items-center justify-center mb-6">
-            <CheckCircle className="h-8 w-8 text-cg-success" />
+            <CheckCircle className="h-8 w-8 text-cg-sage" aria-hidden="true" />
           </div>
           <h1 className="font-serif text-2xl sm:text-3xl font-bold text-foreground mb-3">
-            Password Reset Complete
+            Password reset
           </h1>
           <p className="text-muted-foreground mb-6">
-            Your password has been successfully reset.
-            You will be redirected to the login page shortly.
+            Your password has been changed. Taking you to sign in…
           </p>
           <Link
             href="/login"
-            className="inline-flex items-center gap-2 py-3 px-6 rounded-xl bg-cg-sage hover:bg-cg-sage-dark text-white font-medium transition-all shadow-sm hover:shadow-md"
+            className="inline-flex items-center gap-2 py-3 px-6 rounded-xl bg-cg-sage hover:bg-cg-sage-dark text-white font-medium transition-colors"
           >
-            Go to Sign In
+            Go to sign in
           </Link>
         </div>
       ) : (
@@ -135,7 +127,7 @@ function ResetPasswordForm() {
           {/* Header */}
           <div className="text-center mb-8">
             <h1 className="font-serif text-2xl sm:text-3xl font-bold text-foreground mb-2">
-              Create New Password
+              Create a new password
             </h1>
             <p className="text-muted-foreground">
               Enter a new password for your account.
@@ -154,14 +146,16 @@ function ResetPasswordForm() {
             {/* New Password Field */}
             <div className="space-y-2">
               <label htmlFor="password" className="block text-sm font-medium text-foreground">
-                New Password
+                New password
               </label>
               <div className="relative">
                 <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-                  <Lock className="h-5 w-5 text-muted-foreground" />
+                  <Lock className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
                 </div>
                 <input
                   id="password"
+                  autoComplete="new-password"
+                  aria-describedby="password-hint"
                   type={showPassword ? 'text' : 'password'}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
@@ -173,27 +167,28 @@ function ResetPasswordForm() {
                 <button aria-label={showPassword ? 'Hide password' : 'Show password'}
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute inset-y-0 right-0 pr-4 flex items-center text-muted-foreground hover:text-foreground transition-colors"
+                  className="absolute inset-y-0 right-0 w-11 flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors"
                 >
-                  {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
+                  {showPassword ? <EyeOff className="h-5 w-5" aria-hidden="true" /> : <Eye className="h-5 w-5" aria-hidden="true" />}
                 </button>
               </div>
-              <p className="text-xs text-muted-foreground">
-                Must be at least 8 characters with letters and numbers
+              <p id="password-hint" className="text-sm text-muted-foreground">
+                At least 8 characters, with letters and numbers
               </p>
             </div>
 
             {/* Confirm Password Field */}
             <div className="space-y-2">
               <label htmlFor="confirmPassword" className="block text-sm font-medium text-foreground">
-                Confirm Password
+                Confirm new password
               </label>
               <div className="relative">
                 <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-                  <Lock className="h-5 w-5 text-muted-foreground" />
+                  <Lock className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
                 </div>
                 <input
                   id="confirmPassword"
+                  autoComplete="new-password"
                   type={showConfirmPassword ? 'text' : 'password'}
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
@@ -205,9 +200,9 @@ function ResetPasswordForm() {
                 <button aria-label={showConfirmPassword ? 'Hide password' : 'Show password'}
                   type="button"
                   onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                  className="absolute inset-y-0 right-0 pr-4 flex items-center text-muted-foreground hover:text-foreground transition-colors"
+                  className="absolute inset-y-0 right-0 w-11 flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors"
                 >
-                  {showConfirmPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
+                  {showConfirmPassword ? <EyeOff className="h-5 w-5" aria-hidden="true" /> : <Eye className="h-5 w-5" aria-hidden="true" />}
                 </button>
               </div>
             </div>
@@ -216,15 +211,15 @@ function ResetPasswordForm() {
             <button
               type="submit"
               disabled={isLoading || !password || !confirmPassword}
-              className="w-full py-3.5 px-6 rounded-xl bg-cg-sage hover:bg-cg-sage-dark text-white font-medium transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 shadow-sm hover:shadow-md"
+              className="w-full py-3.5 px-6 rounded-xl bg-cg-sage hover:bg-cg-sage-dark text-white font-medium transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
             >
               {isLoading ? (
                 <>
-                  <Loader2 className="h-5 w-5 animate-spin" />
-                  <span>Resetting...</span>
+                  <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
+                  <span>Saving new password…</span>
                 </>
               ) : (
-                <span>Reset Password</span>
+                <span>Save new password</span>
               )}
             </button>
           </form>
@@ -233,10 +228,10 @@ function ResetPasswordForm() {
           <div className="mt-6 text-center">
             <Link
               href="/login"
-              className="inline-flex items-center gap-2 text-sm text-cg-sage hover:text-cg-sage-dark transition-colors"
+              className="inline-flex min-h-11 items-center gap-2 text-sm text-cg-sage hover:text-cg-sage-dark transition-colors"
             >
-              <ArrowLeft className="h-4 w-4" />
-              Back to Sign In
+              <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+              Back to sign in
             </Link>
           </div>
         </>
@@ -248,16 +243,10 @@ function ResetPasswordForm() {
 export default function ResetPasswordPage() {
   return (
     <div className="min-h-screen flex flex-col bg-cg-sand">
-      {/* Decorative Background Elements */}
-      <div className="absolute inset-0 overflow-hidden pointer-events-none">
-        <div className="absolute top-0 right-0 w-96 h-96 bg-gradient-to-bl from-cg-sage-subtle/50 to-transparent rounded-full blur-3xl transform translate-x-1/2 -translate-y-1/2" />
-        <div className="absolute bottom-0 left-0 w-80 h-80 bg-gradient-to-tr from-cg-slate-subtle/30 to-transparent rounded-full blur-3xl transform -translate-x-1/2 translate-y-1/2" />
-      </div>
-
       {/* Header */}
       <header className="relative z-10 p-6">
-        <Link href="/" className="inline-flex items-center gap-2.5">
-          <svg width="40" height="40" viewBox="0 0 512 512" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <Link href="/" aria-label="CommonGround home" className="inline-flex items-center gap-2.5">
+          <svg width="40" height="40" viewBox="0 0 512 512" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
             <defs>
               <linearGradient id="rp-bg" x1="0" y1="0" x2="1" y2="1">
                 <stop offset="0%" stopColor="var(--cg-slate-subtle)" />
@@ -291,10 +280,11 @@ export default function ResetPasswordPage() {
       <main className="relative z-10 flex-1 flex items-center justify-center px-4 py-12">
         <div className="w-full max-w-md">
           {/* Card */}
-          <div className="bg-card rounded-3xl shadow-lg border border-border/50 p-8 sm:p-10">
+          <div className="bg-card rounded-2xl border border-border p-8 sm:p-10">
             <Suspense fallback={
-              <div className="flex items-center justify-center py-12">
-                <Loader2 className="h-8 w-8 animate-spin text-cg-sage" />
+              <div role="status" className="flex items-center justify-center gap-2 py-12 text-muted-foreground">
+                <Loader2 className="h-8 w-8 animate-spin text-cg-sage" aria-hidden="true" />
+                <span>Loading reset form…</span>
               </div>
             }>
               <ResetPasswordForm />
@@ -304,7 +294,7 @@ export default function ResetPasswordPage() {
           {/* Help Text */}
           <div className="mt-8 text-center">
             <p className="text-sm text-muted-foreground">
-              Need help? <Link href="/help" className="text-cg-sage hover:text-cg-sage-dark transition-colors">Contact Support</Link>
+              Need help? <Link href="/help" className="inline-flex min-h-11 items-center text-cg-sage underline hover:text-cg-sage-dark transition-colors">Contact support</Link>
             </p>
           </div>
         </div>
@@ -313,9 +303,9 @@ export default function ResetPasswordPage() {
       {/* Footer */}
       <footer className="relative z-10 py-6 text-center">
         <div className="flex items-center justify-center gap-6 text-sm text-muted-foreground">
-          <Link href="/legal/privacy" className="hover:text-cg-sage transition-colors">Privacy</Link>
-          <Link href="/legal/terms" className="hover:text-cg-sage transition-colors">Terms</Link>
-          <Link href="/help" className="hover:text-cg-sage transition-colors">Help</Link>
+          <Link href="/legal/privacy" className="inline-flex min-h-11 items-center hover:text-cg-sage transition-colors">Privacy</Link>
+          <Link href="/legal/terms" className="inline-flex min-h-11 items-center hover:text-cg-sage transition-colors">Terms</Link>
+          <Link href="/help" className="inline-flex min-h-11 items-center hover:text-cg-sage transition-colors">Help</Link>
         </div>
       </footer>
     </div>

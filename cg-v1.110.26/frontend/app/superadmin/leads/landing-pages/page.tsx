@@ -86,7 +86,7 @@ export default function LandingPagesPage() {
 
   const fetchPages = useCallback(async () => {
     try { setLoading(true); setError(null); const r = await adminAPI.getLandingPages(); setPages(Array.isArray(r) ? r : []); }
-    catch (err: unknown) { setError(err instanceof Error ? err.message : 'Failed to load'); }
+    catch (err: unknown) { setError(err instanceof Error ? err.message : 'We couldn’t load. Try again.'); }
     finally { setLoading(false); }
   }, []);
 
@@ -95,6 +95,7 @@ export default function LandingPagesPage() {
     // exists. Prevents a throwaway request on every mount in unmigrated envs.
     if (!statusLoaded) return;
     if (landingPagesMissing) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- reacts to the table-status check fetched above
       setLoading(false);
       return;
     }
@@ -196,7 +197,7 @@ export default function LandingPagesPage() {
         <div className="flex items-center gap-3">
           {tab === 'detail' && (
             <button aria-label="Back" onClick={backToList} className="p-2 rounded-lg bg-cg-slate/20 hover:bg-cg-slate/30 text-cg-slate-muted hover:text-white transition-colors">
-              <ArrowLeft className="w-4 h-4" />
+              <ArrowLeft className="w-4 h-4" aria-hidden="true" />
             </button>
           )}
           <div>
@@ -213,11 +214,11 @@ export default function LandingPagesPage() {
         <div className="flex items-center gap-2">
           {tab === 'list' && !landingPagesMissing && (
             <>
-              <button onClick={fetchPages} disabled={loading} className="p-2 rounded-lg bg-cg-slate/20 hover:bg-cg-slate/30 text-cg-slate-muted hover:text-white transition-colors disabled:opacity-50">
-                <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+              <button type="button" aria-label="Refresh" onClick={fetchPages} disabled={loading} className="p-2 rounded-lg bg-cg-slate/20 hover:bg-cg-slate/30 text-cg-slate-muted hover:text-white transition-colors disabled:opacity-50">
+                <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />
               </button>
               <button onClick={() => setShowGenerate(true)} className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-cg-sage hover:bg-cg-sage-light text-white text-sm font-medium transition-colors">
-                <Sparkles className="w-4 h-4" /> AI Generate
+                <Sparkles className="w-4 h-4" aria-hidden="true" /> AI Generate
               </button>
             </>
           )}
@@ -225,17 +226,17 @@ export default function LandingPagesPage() {
             <>
               {selected.status === 'draft' && (
                 <button onClick={() => handlePublish(selected.id)} disabled={publishingId === selected.id} className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-medium transition-colors disabled:opacity-50">
-                  {publishingId === selected.id ? <Loader2 className="w-4 h-4 animate-spin" /> : <Eye className="w-4 h-4" />}
+                  {publishingId === selected.id ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> : <Eye className="w-4 h-4" aria-hidden="true" />}
                   Publish
                 </button>
               )}
               {selected.status === 'published' && (
                 <a href={pageUrl} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-medium transition-colors">
-                  <ExternalLink className="w-4 h-4" /> View Live
+                  <ExternalLink className="w-4 h-4" aria-hidden="true" /> View Live
                 </a>
               )}
               <button aria-label="Delete" onClick={() => handleDelete(selected.id)} className="p-2 rounded-lg bg-cg-slate/20 hover:bg-red-500/20 text-cg-slate-muted hover:text-red-400 transition-colors">
-                <Trash2 className="w-4 h-4" />
+                <Trash2 className="w-4 h-4" aria-hidden="true" />
               </button>
             </>
           )}
@@ -248,7 +249,7 @@ export default function LandingPagesPage() {
       {landingPagesMissing && (
         <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-5 py-4 space-y-2">
           <div className="flex items-start gap-3">
-            <AlertTriangle className="w-5 h-5 text-amber-400 flex-shrink-0 mt-0.5" />
+            <AlertTriangle className="w-5 h-5 text-amber-400 flex-shrink-0 mt-0.5" aria-hidden="true" />
             <div className="flex-1 space-y-1">
               <p className="text-sm font-semibold text-amber-100">
                 Landing pages need a one-time database migration.
@@ -267,14 +268,14 @@ export default function LandingPagesPage() {
       {/* Messages */}
       {error && (
         <div role="alert" className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 flex items-center gap-3">
-          <AlertTriangle className="w-5 h-5 text-red-400 flex-shrink-0" />
+          <AlertTriangle className="w-5 h-5 text-red-400 flex-shrink-0" aria-hidden="true" />
           <p className="text-sm text-red-300">{error}</p>
-          <button aria-label="Dismiss" onClick={() => setError(null)} className="ml-auto text-red-400"><X className="w-4 h-4" /></button>
+          <button aria-label="Dismiss" onClick={() => setError(null)} className="ml-auto text-red-400"><X className="w-4 h-4" aria-hidden="true" /></button>
         </div>
       )}
       {success && (
         <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 flex items-center gap-2">
-          <CheckCircle className="w-4 h-4 text-emerald-400" />
+          <CheckCircle className="w-4 h-4 text-emerald-400" aria-hidden="true" />
           <p className="text-sm text-emerald-300">{success}</p>
         </div>
       )}
@@ -284,9 +285,9 @@ export default function LandingPagesPage() {
         <div className="bg-zinc-900/80 border border-cg-slate/20 rounded-xl p-6 space-y-4">
           <div className="flex items-center justify-between">
             <h2 className="text-lg font-semibold text-white flex items-center gap-2">
-              <Sparkles className="w-5 h-5 text-cg-sage" /> AI Generate Landing Page
+              <Sparkles className="w-5 h-5 text-cg-sage" aria-hidden="true" /> AI Generate Landing Page
             </h2>
-            <button aria-label="Close" onClick={() => setShowGenerate(false)} className="text-muted-foreground hover:text-cg-slate-tint"><X className="w-5 h-5" /></button>
+            <button aria-label="Close" onClick={() => setShowGenerate(false)} className="text-muted-foreground hover:text-cg-slate-tint"><X className="w-5 h-5" aria-hidden="true" /></button>
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div>
@@ -313,11 +314,11 @@ export default function LandingPagesPage() {
           </div>
           <div className="flex justify-end">
             <button onClick={handleGenerate} disabled={generating || !genAudience.trim() || !genMessage.trim()} className="flex items-center gap-2 px-5 py-2.5 rounded-lg bg-cg-sage hover:bg-cg-sage-light text-white text-sm font-medium transition-colors disabled:opacity-50">
-              {generating ? <Loader2 className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />}
+              {generating ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> : <Sparkles className="w-4 h-4" aria-hidden="true" />}
               {generating ? 'Generating (30-60s)...' : 'Generate Page'}
             </button>
           </div>
-          <p className="text-[11px] text-cg-slate-strong">AI generates headline, copy, hero image (DALL-E), SEO tags, UTM params, and social media posts.</p>
+          <p className="text-xs text-cg-slate-strong">AI generates headline, copy, hero image (DALL-E), SEO tags, UTM params, and social media posts.</p>
         </div>
       )}
 
@@ -328,7 +329,7 @@ export default function LandingPagesPage() {
             <div className="p-4 space-y-3">{Array.from({ length: 4 }).map((_, i) => <div key={i} className="animate-pulse bg-cg-slate/20 rounded-lg h-20" />)}</div>
           ) : pages.length === 0 ? (
             <div className="py-16 text-center">
-              <Globe className="w-10 h-10 text-[#3A5A6A] mx-auto mb-3" />
+              <Globe className="w-10 h-10 text-[#3A5A6A] mx-auto mb-3" aria-hidden="true" />
               <p className="text-sm text-muted-foreground">No landing pages yet</p>
               <p className="text-xs text-cg-slate-strong mt-1">Click AI Generate to create your first page</p>
             </div>
@@ -347,13 +348,13 @@ export default function LandingPagesPage() {
                       {page.hero_image_url ? (
                         <img src={page.hero_image_url} alt="" className="w-full h-full object-cover" />
                       ) : (
-                        <div className="w-full h-full flex items-center justify-center"><Globe className="w-5 h-5 text-cg-slate-strong" /></div>
+                        <div className="w-full h-full flex items-center justify-center"><Globe className="w-5 h-5 text-cg-slate-strong" aria-hidden="true" /></div>
                       )}
                     </div>
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2">
                         <span className="text-sm font-medium text-white truncate">{page.title}</span>
-                        <span className={`inline-flex px-2 py-0.5 rounded-full text-[10px] font-medium ${STATUS_COLORS[page.status] || STATUS_COLORS.draft}`}>
+                        <span className={`inline-flex px-2 py-0.5 rounded-full text-xs font-medium ${STATUS_COLORS[page.status] || STATUS_COLORS.draft}`}>
                           {page.status}
                         </span>
                       </div>
@@ -366,7 +367,7 @@ export default function LandingPagesPage() {
                         )}
                       </div>
                     </div>
-                    <ChevronDown className="w-4 h-4 text-cg-slate-strong -rotate-90" />
+                    <ChevronDown className="w-4 h-4 text-cg-slate-strong -rotate-90" aria-hidden="true" />
                   </button>
                 );
               })}
@@ -384,11 +385,11 @@ export default function LandingPagesPage() {
               {selected.status}
             </span>
             <div className="flex-1 flex items-center gap-2 bg-cg-slate/15 rounded-lg px-3 py-1.5">
-              <Link2 className="w-3.5 h-3.5 text-muted-foreground" />
+              <Link2 className="w-3.5 h-3.5 text-muted-foreground" aria-hidden="true" />
               <span className="text-sm text-cg-slate-tint font-mono truncate">{pageUrl}</span>
             </div>
             <button onClick={() => handleCopy(pageUrl, 'url')} className="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-cg-slate/20 hover:bg-zinc-700/60 text-xs text-cg-slate-muted hover:text-white transition-colors">
-              {copiedField === 'url' ? <CheckCircle className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3" />}
+              {copiedField === 'url' ? <CheckCircle className="w-3 h-3 text-emerald-400" aria-hidden="true" /> : <Copy className="w-3 h-3" aria-hidden="true" />}
               {copiedField === 'url' ? 'Copied!' : 'Copy URL'}
             </button>
           </div>
@@ -397,9 +398,9 @@ export default function LandingPagesPage() {
           {selected.hero_image_url && (
             <div className="bg-cg-slate-deep/60 border border-cg-slate/20 rounded-xl overflow-hidden">
               <div className="px-4 py-3 border-b border-cg-slate/20 flex items-center gap-2">
-                <ImageIcon className="w-4 h-4 text-cg-sage" />
+                <ImageIcon className="w-4 h-4 text-cg-sage" aria-hidden="true" />
                 <span className="text-sm font-medium text-cg-slate-tint">Hero Image</span>
-                <span className="text-[11px] text-cg-slate-strong ml-auto">AI-generated with DALL-E</span>
+                <span className="text-xs text-cg-slate-strong ml-auto">AI-generated with DALL-E</span>
               </div>
               <img src={selected.hero_image_url} alt={selected.headline || ''} className="w-full h-auto max-h-64 object-cover" />
             </div>
@@ -408,7 +409,7 @@ export default function LandingPagesPage() {
           {/* Page Copy Preview */}
           <div className="bg-cg-slate-deep/60 border border-cg-slate/20 rounded-xl p-5">
             <div className="flex items-center gap-2 mb-4">
-              <FileText className="w-4 h-4 text-cg-sage" />
+              <FileText className="w-4 h-4 text-cg-sage" aria-hidden="true" />
               <span className="text-sm font-semibold text-cg-slate-tint">Page Copy</span>
             </div>
 
@@ -416,7 +417,7 @@ export default function LandingPagesPage() {
               <div className="space-y-4">
                 {/* Headline */}
                 <div className="bg-cg-slate/10 rounded-lg p-4">
-                  <div className="text-[11px] text-muted-foreground uppercase tracking-wider font-medium mb-1">Headline</div>
+                  <div className="text-xs text-muted-foreground uppercase tracking-wider font-medium mb-1">Headline</div>
                   <div className="text-lg font-bold text-white">{sections.headline || selected.headline}</div>
                   {sections.headline_accent && <div className="text-xs text-emerald-400 mt-1">Accent: &ldquo;{sections.headline_accent}&rdquo;</div>}
                 </div>
@@ -424,24 +425,24 @@ export default function LandingPagesPage() {
                 {/* Hero Label + Subheadline */}
                 <div className="grid grid-cols-2 gap-3">
                   <div className="bg-cg-slate/10 rounded-lg p-3">
-                    <div className="text-[11px] text-muted-foreground uppercase tracking-wider font-medium mb-1">Hero Label</div>
+                    <div className="text-xs text-muted-foreground uppercase tracking-wider font-medium mb-1">Hero Label</div>
                     <div className="text-sm text-cg-slate-tint">{sections.hero_label || '—'}</div>
                   </div>
                   <div className="bg-cg-slate/10 rounded-lg p-3">
-                    <div className="text-[11px] text-muted-foreground uppercase tracking-wider font-medium mb-1">CTA Button</div>
+                    <div className="text-xs text-muted-foreground uppercase tracking-wider font-medium mb-1">CTA Button</div>
                     <div className="text-sm text-cg-slate-tint">{sections.cta_text || selected.cta_text}</div>
                   </div>
                 </div>
 
                 <div className="bg-cg-slate/10 rounded-lg p-4">
-                  <div className="text-[11px] text-muted-foreground uppercase tracking-wider font-medium mb-1">Subheadline</div>
+                  <div className="text-xs text-muted-foreground uppercase tracking-wider font-medium mb-1">Subheadline</div>
                   <div className="text-sm text-cg-slate-tint">{sections.subheadline || selected.subheadline}</div>
                 </div>
 
                 {/* Pain Points */}
                 {sections.pain_points?.length > 0 && (
                   <div className="bg-cg-slate/10 rounded-lg p-4">
-                    <div className="text-[11px] text-muted-foreground uppercase tracking-wider font-medium mb-3">Pain Points ({sections.pain_points.length})</div>
+                    <div className="text-xs text-muted-foreground uppercase tracking-wider font-medium mb-3">Pain Points ({sections.pain_points.length})</div>
                     <div className="space-y-2">
                       {sections.pain_points.map((pp: any, i: number) => (
                         <div key={i} className="flex gap-3 text-sm">
@@ -456,7 +457,7 @@ export default function LandingPagesPage() {
                 {/* Features */}
                 {sections.features?.length > 0 && (
                   <div className="bg-cg-slate/10 rounded-lg p-4">
-                    <div className="text-[11px] text-muted-foreground uppercase tracking-wider font-medium mb-3">Features ({sections.features.length})</div>
+                    <div className="text-xs text-muted-foreground uppercase tracking-wider font-medium mb-3">Features ({sections.features.length})</div>
                     <div className="grid gap-2">
                       {sections.features.map((f: any, i: number) => (
                         <div key={i} className="flex items-start gap-2">
@@ -471,7 +472,7 @@ export default function LandingPagesPage() {
                 {/* Testimonial */}
                 {sections.testimonial && (
                   <div className="bg-cg-slate/10 rounded-lg p-4">
-                    <div className="text-[11px] text-muted-foreground uppercase tracking-wider font-medium mb-2">Testimonial</div>
+                    <div className="text-xs text-muted-foreground uppercase tracking-wider font-medium mb-2">Testimonial</div>
                     <div className="text-sm text-cg-slate-tint italic">&ldquo;{sections.testimonial.quote}&rdquo;</div>
                     <div className="text-xs text-muted-foreground mt-1">— {sections.testimonial.name}, {sections.testimonial.title}</div>
                   </div>
@@ -480,12 +481,12 @@ export default function LandingPagesPage() {
                 {/* FAQs */}
                 {sections.faqs?.length > 0 && (
                   <div className="bg-cg-slate/10 rounded-lg p-4">
-                    <div className="text-[11px] text-muted-foreground uppercase tracking-wider font-medium mb-3">FAQs ({sections.faqs.length})</div>
+                    <div className="text-xs text-muted-foreground uppercase tracking-wider font-medium mb-3">FAQs ({sections.faqs.length})</div>
                     <div className="space-y-2">
                       {sections.faqs.map((faq: any, i: number) => (
                         <details key={i} className="group">
                           <summary className="cursor-pointer text-sm text-cg-slate-tint font-medium flex items-center gap-2">
-                            <ChevronDown className="w-3 h-3 text-muted-foreground transition-transform group-open:rotate-180" />
+                            <ChevronDown className="w-3 h-3 text-muted-foreground transition-transform group-open:rotate-180" aria-hidden="true" />
                             {faq.q}
                           </summary>
                           <p className="text-xs text-muted-foreground mt-1 ml-5">{faq.a}</p>
@@ -503,7 +504,7 @@ export default function LandingPagesPage() {
           {/* SEO Preview */}
           <div className="bg-cg-slate-deep/60 border border-cg-slate/20 rounded-xl p-5">
             <div className="flex items-center gap-2 mb-4">
-              <Search className="w-4 h-4 text-cg-sage" />
+              <Search className="w-4 h-4 text-cg-sage" aria-hidden="true" />
               <span className="text-sm font-semibold text-cg-slate-tint">SEO Preview</span>
             </div>
             <div className="bg-cg-slate/10 rounded-lg p-4 space-y-1">
@@ -513,15 +514,15 @@ export default function LandingPagesPage() {
             </div>
             <div className="grid grid-cols-3 gap-3 mt-3">
               <div className="bg-cg-slate/10 rounded-lg p-3">
-                <div className="text-[11px] text-muted-foreground uppercase mb-1">UTM Source</div>
+                <div className="text-xs text-muted-foreground uppercase mb-1">UTM Source</div>
                 <div className="text-xs text-cg-slate-tint">{selected.utm_source || '—'}</div>
               </div>
               <div className="bg-cg-slate/10 rounded-lg p-3">
-                <div className="text-[11px] text-muted-foreground uppercase mb-1">UTM Medium</div>
+                <div className="text-xs text-muted-foreground uppercase mb-1">UTM Medium</div>
                 <div className="text-xs text-cg-slate-tint">{selected.utm_medium || '—'}</div>
               </div>
               <div className="bg-cg-slate/10 rounded-lg p-3">
-                <div className="text-[11px] text-muted-foreground uppercase mb-1">UTM Campaign</div>
+                <div className="text-xs text-muted-foreground uppercase mb-1">UTM Campaign</div>
                 <div className="text-xs text-cg-slate-tint">{selected.utm_campaign || '—'}</div>
               </div>
             </div>
@@ -531,9 +532,9 @@ export default function LandingPagesPage() {
           {socialPosts.length > 0 && (
             <div className="bg-cg-slate-deep/60 border border-cg-slate/20 rounded-xl p-5">
               <div className="flex items-center gap-2 mb-4">
-                <MessageSquare className="w-4 h-4 text-cg-sage" />
+                <MessageSquare className="w-4 h-4 text-cg-sage" aria-hidden="true" />
                 <span className="text-sm font-semibold text-cg-slate-tint">Social Media Posts</span>
-                <span className="text-[11px] text-cg-slate-strong ml-auto">{socialPosts.length} platforms</span>
+                <span className="text-xs text-cg-slate-strong ml-auto">{socialPosts.length} platforms</span>
               </div>
               <div className="space-y-3">
                 {socialPosts.map((post: any, i: number) => {
@@ -550,7 +551,7 @@ export default function LandingPagesPage() {
                           onClick={() => handleCopy(fullPost, `social-${post.platform}`)}
                           className="ml-auto flex items-center gap-1 px-2 py-1 rounded-md bg-zinc-700/50 hover:bg-zinc-700 text-xs text-cg-slate-muted hover:text-white transition-colors"
                         >
-                          {copiedField === `social-${post.platform}` ? <CheckCircle className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3" />}
+                          {copiedField === `social-${post.platform}` ? <CheckCircle className="w-3 h-3 text-emerald-400" aria-hidden="true" /> : <Copy className="w-3 h-3" aria-hidden="true" />}
                           {copiedField === `social-${post.platform}` ? 'Copied!' : 'Copy All'}
                         </button>
                       </div>
@@ -559,11 +560,11 @@ export default function LandingPagesPage() {
                       {post.hashtags?.length > 0 && (
                         <div className="mt-2 flex flex-wrap gap-1">
                           {post.hashtags.slice(0, 10).map((h: string, j: number) => (
-                            <span key={j} className="text-[11px] text-cg-sage/80">
+                            <span key={j} className="text-xs text-cg-sage/80">
                               {h.startsWith('#') ? h : `#${h}`}
                             </span>
                           ))}
-                          {post.hashtags.length > 10 && <span className="text-[11px] text-cg-slate-strong">+{post.hashtags.length - 10} more</span>}
+                          {post.hashtags.length > 10 && <span className="text-xs text-cg-slate-strong">+{post.hashtags.length - 10} more</span>}
                         </div>
                       )}
                     </div>
@@ -577,15 +578,15 @@ export default function LandingPagesPage() {
           <div className="grid grid-cols-3 gap-3">
             <div className="bg-cg-slate-deep/60 border border-cg-slate/20 rounded-xl p-4 text-center">
               <div className="text-2xl font-bold text-white">{selected.view_count || 0}</div>
-              <div className="text-[11px] text-muted-foreground">Page Views</div>
+              <div className="text-xs text-muted-foreground">Page Views</div>
             </div>
             <div className="bg-cg-slate-deep/60 border border-cg-slate/20 rounded-xl p-4 text-center">
               <div className="text-2xl font-bold text-white">{selected.target_audience || '—'}</div>
-              <div className="text-[11px] text-muted-foreground">Target Audience</div>
+              <div className="text-xs text-muted-foreground">Target Audience</div>
             </div>
             <div className="bg-cg-slate-deep/60 border border-cg-slate/20 rounded-xl p-4 text-center">
               <div className="text-2xl font-bold text-white">{selected.created_at ? new Date(selected.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '—'}</div>
-              <div className="text-[11px] text-muted-foreground">Created</div>
+              <div className="text-xs text-muted-foreground">Created</div>
             </div>
           </div>
         </div>

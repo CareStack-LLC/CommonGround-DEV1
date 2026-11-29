@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import { useProfessionalAuth } from "../layout";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import {
   Dialog,
@@ -33,12 +33,13 @@ import {
   Gavel,
   CheckSquare,
   Square,
+  type LucideIcon,
 } from "lucide-react";
-import { formatDistanceToNow } from "date-fns";
+import { format } from "date-fns";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
-const SCOPE_ICONS: Record<string, any> = {
+const SCOPE_ICONS: Record<string, LucideIcon> = {
   messages: MessageSquare,
   schedule: CalendarDays,
   agreement: FileText,
@@ -48,13 +49,34 @@ const SCOPE_ICONS: Record<string, any> = {
 };
 
 const SCOPE_LABELS: Record<string, string> = {
-  messages: "View Messages",
-  schedule: "View Schedule",
-  agreement: "View Agreement",
-  compliance: "View Compliance",
-  interventions: "View ARIA Interventions",
-  financials: "View Financials",
+  messages: "View messages",
+  schedule: "View schedule",
+  agreement: "View agreement",
+  compliance: "View compliance",
+  interventions: "View ARIA interventions",
+  financials: "View financials",
 };
+
+interface ConflictItem {
+  message: string;
+  [key: string]: unknown;
+}
+
+interface ConflictCheck {
+  has_blocking_conflict: boolean;
+  conflicts: ConflictItem[];
+}
+
+async function requestAccessRequests(token: string | null): Promise<AccessRequest[] | null> {
+  const response = await fetch(`${API_BASE}/api/v1/professional/access-requests`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  return response.ok ? response.json() : null;
+}
+
+function errorMessage(err: unknown, fallback: string): string {
+  return err instanceof Error && err.message ? err.message : fallback;
+}
 
 interface AccessRequest {
   id: string;
@@ -84,7 +106,7 @@ interface AccessRequest {
 }
 
 export default function AccessRequestsPage() {
-  const { token, profile } = useProfessionalAuth();
+  const { token } = useProfessionalAuth();
   const { toast } = useToast();
   const [requests, setRequests] = useState<AccessRequest[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -93,9 +115,7 @@ export default function AccessRequestsPage() {
   const [declineReason, setDeclineReason] = useState("");
   const [isProcessing, setIsProcessing] = useState(false);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
-  const [conflicts, setConflicts] = useState<
-    Record<string, { has_blocking_conflict: boolean; conflicts: any[] }>
-  >({});
+  const [conflicts, setConflicts] = useState<Record<string, ConflictCheck>>({});
 
   const isBlocked = (id: string) => conflicts[id]?.has_blocking_conflict === true;
 
@@ -103,28 +123,26 @@ export default function AccessRequestsPage() {
     if (isBlocked(id)) return; // cannot select a conflicted invite
     setSelectedIds((prev) => {
       const next = new Set(prev);
-      next.has(id) ? next.delete(id) : next.add(id);
+      if (next.has(id)) {
+        next.delete(id);
+      } else {
+        next.add(id);
+      }
       return next;
     });
   };
 
-  useEffect(() => {
-    if (token) {
-      fetchRequests();
+  const applyRequests = (data: AccessRequest[] | null) => {
+    if (data) {
+      setRequests(data);
+      loadConflicts(data.filter((r) => r.status === "pending"));
     }
-  }, [token]);
+  };
 
   const fetchRequests = async () => {
     setIsLoading(true);
     try {
-      const response = await fetch(`${API_BASE}/api/v1/professional/access-requests`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      if (response.ok) {
-        const data = await response.json();
-        setRequests(data);
-        loadConflicts(data.filter((r: AccessRequest) => r.status === "pending"));
-      }
+      applyRequests(await requestAccessRequests(token));
     } catch (err) {
       console.error("Error fetching access requests:", err);
     } finally {
@@ -150,12 +168,27 @@ export default function AccessRequestsPage() {
       })
     );
     setConflicts(
-      Object.fromEntries(entries.filter(([, v]) => v)) as Record<
-        string,
-        { has_blocking_conflict: boolean; conflicts: any[] }
-      >
+      Object.fromEntries(entries.filter(([, v]) => v)) as Record<string, ConflictCheck>
     );
   };
+
+  useEffect(() => {
+    if (!token) return;
+    let alive = true;
+    requestAccessRequests(token)
+      .then((data) => {
+        if (alive) applyRequests(data);
+      })
+      .catch((err) => console.error("Error fetching access requests:", err))
+      .finally(() => {
+        if (alive) setIsLoading(false);
+      });
+    return () => {
+      alive = false;
+    };
+    // applyRequests is recreated each render; the list only needs reloading when the token changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [token]);
 
   const handleAccept = async (requestId: string) => {
     setIsProcessing(true);
@@ -175,12 +208,12 @@ export default function AccessRequestsPage() {
         fetchRequests();
       } else {
         const error = await response.json();
-        throw new Error(error.detail || "Failed to accept invitation");
+        throw new Error(error.detail || "");
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       toast({
-        title: "Error",
-        description: err.message || "Failed to accept invitation.",
+        title: "We couldn't accept this invitation",
+        description: errorMessage(err, "Check your connection and try again."),
         variant: "destructive",
       });
     } finally {
@@ -208,11 +241,11 @@ export default function AccessRequestsPage() {
           const msg =
             typeof e.detail === "string"
               ? e.detail
-              : e.detail?.message || "Failed to accept";
+              : e.detail?.message || "The invitation could not be accepted.";
           failures.push(msg);
         }
       } catch {
-        failures.push("Network error");
+        failures.push("We couldn't reach the server. Check your connection and try again.");
       }
     }
     setSelectedIds(new Set());
@@ -228,7 +261,7 @@ export default function AccessRequestsPage() {
       // Surface distinct reasons (e.g. case-limit) rather than a silent partial.
       const uniqueReasons = Array.from(new Set(failures)).slice(0, 2).join("; ");
       toast({
-        title: `Accepted ${accepted}, ${failures.length} could not be accepted`,
+        title: `${accepted} accepted, ${failures.length} not accepted`,
         description: uniqueReasons,
         variant: accepted > 0 ? "default" : "destructive",
       });
@@ -253,7 +286,7 @@ export default function AccessRequestsPage() {
       if (response.ok) {
         toast({
           title: "Invitation declined",
-          description: "The invitation has been declined.",
+          description: "The parents were notified.",
         });
         setShowDeclineDialog(false);
         setSelectedRequest(null);
@@ -261,12 +294,12 @@ export default function AccessRequestsPage() {
         fetchRequests();
       } else {
         const error = await response.json();
-        throw new Error(error.detail || "Failed to decline invitation");
+        throw new Error(error.detail || "");
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       toast({
-        title: "Error",
-        description: err.message || "Failed to decline invitation.",
+        title: "We couldn't decline this invitation",
+        description: errorMessage(err, "Check your connection and try again."),
         variant: "destructive",
       });
     } finally {
@@ -277,9 +310,10 @@ export default function AccessRequestsPage() {
   const pendingRequests = requests.filter((r) => r.status === "pending");
   const processedRequests = requests.filter((r) => r.status !== "pending");
 
-  const formatTimeAgo = (dateStr: string) => {
+  const formatFullDate = (dateStr: string | null) => {
+    if (!dateStr) return "—";
     try {
-      return formatDistanceToNow(new Date(dateStr), { addSuffix: true });
+      return format(new Date(dateStr), "MMMM d, yyyy");
     } catch {
       return "—";
     }
@@ -295,13 +329,14 @@ export default function AccessRequestsPage() {
 
   if (isLoading) {
     return (
-      <div className="p-6 space-y-4">
-        <div className="h-8 w-48 bg-gray-200 animate-pulse rounded" />
+      <div className="p-6 space-y-4" role="status" aria-busy="true">
+        <span className="sr-only">Loading access requests…</span>
+        <div className="h-8 w-48 bg-muted animate-pulse rounded" />
         <div className="space-y-4">
           {[1, 2, 3].map((i) => (
             <Card key={i}>
               <CardContent className="p-6">
-                <div className="h-20 bg-gray-200 animate-pulse rounded" />
+                <div className="h-20 bg-muted animate-pulse rounded" />
               </CardContent>
             </Card>
           ))}
@@ -314,18 +349,15 @@ export default function AccessRequestsPage() {
     <div className="p-6 max-w-4xl mx-auto">
 
       {/* Header */}
-      <div className="relative overflow-hidden rounded-sm bg-gradient-to-br from-foreground via-cg-slate to-cg-sage px-8 py-8 shadow-2xl border-2 border-foreground/40 mb-6 surface-dark">
-        <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-cg-slate via-[#D4AF37] to-cg-slate" />
+      <div className="rounded-2xl bg-card px-8 py-8 border border-border mb-6">
         <div className="flex items-start gap-5">
-          <div className="p-4 bg-background border-2 border-foreground/20 rounded-sm shadow-xl shrink-0">
-            <UserPlus className="h-8 w-8 text-foreground" strokeWidth={1.5} />
-          </div>
+          <UserPlus className="h-8 w-8 text-cg-sage shrink-0" strokeWidth={1.5} aria-hidden="true" />
           <div>
-            <h1 className="serif text-3xl lg:text-4xl font-bold text-white leading-tight tracking-tight">
-              Access Requests
+            <h1 className="font-serif text-3xl lg:text-4xl text-foreground leading-tight tracking-tight">
+              Access requests
             </h1>
-            <p className="sans text-sm text-cg-sage-subtle mt-2">
-              Review and respond to case access invitations from parents
+            <p className="font-sans text-base text-muted-foreground mt-2">
+              Review and respond to case access invitations from parents.
             </p>
           </div>
         </div>
@@ -333,11 +365,11 @@ export default function AccessRequestsPage() {
 
       {/* Pending Requests */}
       <div className="mb-8">
-        <h2 className="serif text-lg font-bold flex items-center gap-2 mb-4 text-slate-900">
-          <Clock className="h-5 w-5 text-foreground" />
-          Pending Invitations
+        <h2 className="font-serif text-xl flex items-center gap-2 mb-4 text-foreground">
+          <Clock className="h-5 w-5 text-foreground" aria-hidden="true" />
+          Pending invitations
           {pendingRequests.length > 0 && (
-            <Badge className="bg-background text-foreground border-2 border-foreground/30 sans font-semibold">{pendingRequests.length}</Badge>
+            <Badge className="bg-background text-foreground border border-border font-sans font-semibold">{pendingRequests.length}</Badge>
           )}
         </h2>
 
@@ -359,15 +391,14 @@ export default function AccessRequestsPage() {
                 );
               }}
             >
-              {selectedIds.size > 0 ? "Clear selection" : "Select all"}
+              {selectedIds.size > 0 ? "Clear selection" : "Select all invitations"}
             </Button>
             <Button
               size="sm"
               disabled={isProcessing || selectedIds.size === 0}
               onClick={() => handleBulkAccept(Array.from(selectedIds))}
-              className="bg-cg-sage-dark hover:bg-cg-sage-dark"
             >
-              <Check className="h-4 w-4 mr-2" />
+              <Check className="h-4 w-4 mr-2" aria-hidden="true" />
               {isProcessing
                 ? "Accepting…"
                 : `Accept selected${selectedIds.size ? ` (${selectedIds.size})` : ""}`}
@@ -376,12 +407,13 @@ export default function AccessRequestsPage() {
         )}
 
         {pendingRequests.length === 0 ? (
-          <Card className="border-2 border-foreground/30 bg-gradient-to-br from-white via-background/20 to-white shadow-sm relative">
-            <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-foreground via-cg-sage to-foreground surface-dark"></div>
+          <Card className="border border-border bg-card">
             <CardContent className="p-8 text-center">
-              <Check className="h-12 w-12 mx-auto text-cg-sage-deep mb-4" />
-              <h3 className="serif text-lg font-bold mb-2 text-slate-900">All Caught Up</h3>
-              <p className="sans text-slate-600">You have no pending invitations to review.</p>
+              <Check className="h-12 w-12 mx-auto text-cg-sage-deep mb-4" aria-hidden="true" />
+              <h3 className="font-serif text-lg mb-2 text-foreground">No pending invitations</h3>
+              <p className="font-sans text-muted-foreground">
+                When a parent invites you to a case, the invitation will appear here for you to accept or decline.
+              </p>
             </CardContent>
           </Card>
         ) : (
@@ -389,13 +421,12 @@ export default function AccessRequestsPage() {
             {pendingRequests.map((request) => (
               <Card
                 key={request.id}
-                className={`border-2 border-l-4 bg-gradient-to-br from-white via-background/30 to-white shadow-lg relative ${
+                className={`border border-l-4 bg-card ${
                   isExpiringSoon(request.expires_at)
-                    ? "border-l-cg-amber border-foreground/40"
-                    : "border-l-blue-500 border-foreground/30"
+                    ? "border-l-cg-amber border-border"
+                    : "border-l-cg-slate border-border"
                 }`}
               >
-                <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-foreground via-cg-sage to-foreground surface-dark"></div>
                 <CardContent className="p-6">
                   <div className="flex items-start justify-between">
                     <div className="flex-1">
@@ -404,43 +435,45 @@ export default function AccessRequestsPage() {
                           type="button"
                           onClick={() => toggleSelect(request.id)}
                           disabled={isBlocked(request.id)}
-                          className="shrink-0 disabled:opacity-30 disabled:cursor-not-allowed"
-                          aria-label={selectedIds.has(request.id) ? "Deselect" : "Select"}
+                          className="shrink-0 inline-flex items-center justify-center h-11 w-11 -ml-3 rounded-lg disabled:opacity-50 disabled:cursor-not-allowed"
+                          aria-pressed={selectedIds.has(request.id)}
+                          aria-label={`Select invitation for ${request.family_name || "this family case"}`}
                         >
                           {selectedIds.has(request.id) ? (
-                            <CheckSquare className="h-5 w-5 text-foreground" strokeWidth={2} />
+                            <CheckSquare className="h-5 w-5 text-foreground" strokeWidth={2} aria-hidden="true" />
                           ) : (
-                            <Square className="h-5 w-5 text-slate-300 hover:text-foreground" strokeWidth={2} />
+                            <Square className="h-5 w-5 text-muted-foreground hover:text-foreground" strokeWidth={2} aria-hidden="true" />
                           )}
                         </button>
-                        <h3 className="serif font-bold text-lg text-slate-900">
-                          {request.family_name || "Family Case"}
+                        <h3 className="font-serif text-lg text-foreground">
+                          {request.family_name || "Family case"}
                         </h3>
                         {isExpiringSoon(request.expires_at) && (
-                          <Badge className="bg-cg-amber-subtle text-cg-amber-deep border-2 border-cg-amber-deep/30 sans">
-                            <AlertCircle className="h-3 w-3 mr-1" />
-                            Expires soon
+                          <Badge className="bg-cg-amber-subtle text-cg-amber-deep border border-cg-amber-deep/30 font-sans">
+                            <AlertCircle className="h-3 w-3 mr-1" aria-hidden="true" />
+                            Expires within 24 hours
                           </Badge>
                         )}
                       </div>
 
                       {/* Conflict of interest — block accept, or warn (firm imputed) */}
-                      {conflicts[request.id]?.conflicts?.length > 0 && (
+                      {(conflicts[request.id]?.conflicts?.length ?? 0) > 0 && (
                         <div
+                          role="alert"
                           className={`mb-4 rounded-md border p-3 text-sm ${
                             isBlocked(request.id)
-                              ? "border-red-300 bg-red-50 text-red-900"
-                              : "border-[#F8CE8A] bg-cg-amber-subtle text-cg-amber-deep"
+                              ? "border-cg-error/40 bg-cg-error-subtle text-cg-error-deep"
+                              : "border-cg-amber-tint bg-cg-amber-subtle text-cg-amber-deep"
                           }`}
                         >
                           <div className="flex items-center gap-2 font-semibold mb-1">
-                            <AlertCircle className="h-4 w-4 shrink-0" />
+                            <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
                             {isBlocked(request.id)
-                              ? "Conflict of interest — cannot accept"
-                              : "Possible conflict of interest"}
+                              ? "Conflict of interest. This invitation can't be accepted."
+                              : "Possible conflict of interest. Review before accepting."}
                           </div>
                           <ul className="list-disc pl-5 space-y-0.5">
-                            {conflicts[request.id].conflicts.map((c: any, i: number) => (
+                            {conflicts[request.id].conflicts.map((c, i) => (
                               <li key={i}>{c.message}</li>
                             ))}
                           </ul>
@@ -448,27 +481,27 @@ export default function AccessRequestsPage() {
                       )}
 
                       <div className="grid grid-cols-2 gap-4 mb-4">
-                        <div className="flex items-center gap-2 text-sm text-gray-600">
-                          <Users className="h-4 w-4" />
+                        <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                          <Users className="h-4 w-4" aria-hidden="true" />
                           <span>
-                            {request.parent_a_name} & {request.parent_b_name}
+                            {request.parent_a_name} and {request.parent_b_name}
                           </span>
                         </div>
-                        {request.children_count && (
-                          <div className="flex items-center gap-2 text-sm text-gray-600">
-                            <Users className="h-4 w-4" />
+                        {!!request.children_count && request.children_count > 0 && (
+                          <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                            <Users className="h-4 w-4" aria-hidden="true" />
                             <span>
                               {request.children_count} child{request.children_count !== 1 ? "ren" : ""}
                             </span>
                           </div>
                         )}
-                        <div className="flex items-center gap-2 text-sm text-gray-600">
-                          <Calendar className="h-4 w-4" />
-                          <span>Invited {formatTimeAgo(request.created_at)}</span>
+                        <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                          <Calendar className="h-4 w-4" aria-hidden="true" />
+                          <span>Invited {formatFullDate(request.created_at)}</span>
                         </div>
                         {request.case_type && (
-                          <div className="flex items-center gap-2 text-sm text-gray-600">
-                            <Gavel className="h-4 w-4" />
+                          <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                            <Gavel className="h-4 w-4" aria-hidden="true" />
                             <span>{request.case_type}</span>
                           </div>
                         )}
@@ -476,13 +509,13 @@ export default function AccessRequestsPage() {
 
                       {/* Requested Scopes */}
                       <div className="mb-4">
-                        <p className="text-sm font-medium text-gray-700 mb-2">Access Requested:</p>
+                        <p className="text-sm font-medium text-foreground mb-2">Access requested</p>
                         <div className="flex flex-wrap gap-2">
                           {request.requested_scopes.map((scope) => {
                             const Icon = SCOPE_ICONS[scope] || Shield;
                             return (
                               <Badge key={scope} variant="outline" className="flex items-center gap-1">
-                                <Icon className="h-3 w-3" />
+                                <Icon className="h-3 w-3" aria-hidden="true" />
                                 {SCOPE_LABELS[scope] || scope}
                               </Badge>
                             );
@@ -494,22 +527,22 @@ export default function AccessRequestsPage() {
                       <div className="flex items-center gap-4 text-sm">
                         <div className="flex items-center gap-1">
                           {request.parent_a_approved ? (
-                            <Check className="h-4 w-4 text-cg-sage" />
+                            <Check className="h-4 w-4 text-cg-sage" aria-hidden="true" />
                           ) : (
-                            <Clock className="h-4 w-4 text-gray-400" />
+                            <Clock className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
                           )}
-                          <span className={request.parent_a_approved ? "text-cg-sage-dark" : "text-gray-500"}>
-                            Parent A {request.parent_a_approved ? "approved" : "pending"}
+                          <span className={request.parent_a_approved ? "text-cg-sage-dark" : "text-muted-foreground"}>
+                            Parent A {request.parent_a_approved ? "approved" : "has not approved yet"}
                           </span>
                         </div>
                         <div className="flex items-center gap-1">
                           {request.parent_b_approved ? (
-                            <Check className="h-4 w-4 text-cg-sage" />
+                            <Check className="h-4 w-4 text-cg-sage" aria-hidden="true" />
                           ) : (
-                            <Clock className="h-4 w-4 text-gray-400" />
+                            <Clock className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
                           )}
-                          <span className={request.parent_b_approved ? "text-cg-sage-dark" : "text-gray-500"}>
-                            Parent B {request.parent_b_approved ? "approved" : "pending"}
+                          <span className={request.parent_b_approved ? "text-cg-sage-dark" : "text-muted-foreground"}>
+                            Parent B {request.parent_b_approved ? "approved" : "has not approved yet"}
                           </span>
                         </div>
                       </div>
@@ -521,10 +554,9 @@ export default function AccessRequestsPage() {
                         onClick={() => handleAccept(request.id)}
                         disabled={isProcessing || isBlocked(request.id)}
                         title={isBlocked(request.id) ? "Blocked by a conflict of interest" : undefined}
-                        className="bg-cg-sage-dark hover:bg-cg-sage-dark"
                       >
-                        <Check className="h-4 w-4 mr-2" />
-                        Accept
+                        <Check className="h-4 w-4 mr-2" aria-hidden="true" />
+                        Accept invitation
                       </Button>
                       <Button
                         variant="outline"
@@ -534,8 +566,8 @@ export default function AccessRequestsPage() {
                         }}
                         disabled={isProcessing}
                       >
-                        <X className="h-4 w-4 mr-2" />
-                        Decline
+                        <X className="h-4 w-4 mr-2" aria-hidden="true" />
+                        Decline invitation
                       </Button>
                     </div>
                   </div>
@@ -550,34 +582,38 @@ export default function AccessRequestsPage() {
       {processedRequests.length > 0 && (
         <div>
           <h2 className="text-lg font-semibold flex items-center gap-2 mb-4">
-            <FileText className="h-5 w-5 text-gray-500" />
+            <FileText className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
             History
           </h2>
           <div className="space-y-3">
             {processedRequests.slice(0, 10).map((request) => (
-              <Card key={request.id} className="bg-gray-50">
+              <Card key={request.id} className="bg-background">
                 <CardContent className="p-4">
                   <div className="flex items-center justify-between">
                     <div>
-                      <p className="font-medium">{request.family_name || "Family Case"}</p>
-                      <p className="text-sm text-gray-500">
+                      <p className="font-medium">{request.family_name || "Family case"}</p>
+                      <p className="text-sm text-muted-foreground">
                         {request.status === "approved"
-                          ? `Accepted ${formatTimeAgo(request.approved_at!)}`
+                          ? `Accepted ${formatFullDate(request.approved_at)}`
                           : request.status === "declined"
-                          ? `Declined ${formatTimeAgo(request.declined_at!)}`
-                          : `Expired`}
+                          ? `Declined ${formatFullDate(request.declined_at)}`
+                          : request.expires_at
+                          ? `Expired ${formatFullDate(request.expires_at)}`
+                          : "Expired"}
                       </p>
                     </div>
                     <Badge
                       className={
                         request.status === "approved"
-                          ? "bg-cg-sage-subtle text-[#236E59]"
-                          : request.status === "declined"
-                          ? "bg-red-100 text-red-800"
-                          : "bg-gray-100 text-gray-800"
+                          ? "bg-cg-sage-subtle text-cg-sage-dark"
+                          : "bg-muted text-foreground"
                       }
                     >
-                      {request.status}
+                      {request.status === "approved"
+                        ? "Accepted"
+                        : request.status === "declined"
+                        ? "Declined"
+                        : "Expired"}
                     </Badge>
                   </div>
                 </CardContent>
@@ -591,17 +627,16 @@ export default function AccessRequestsPage() {
       <Dialog open={showDeclineDialog} onOpenChange={setShowDeclineDialog}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Decline Invitation</DialogTitle>
+            <DialogTitle>Decline invitation</DialogTitle>
             <DialogDescription>
-              Please provide a reason for declining this case access request. This will be
-              shared with the parents.
+              You can add a reason for declining this case access request. The parents will see it.
             </DialogDescription>
           </DialogHeader>
           <div className="py-4">
             <Label htmlFor="decline-reason">Reason (optional)</Label>
             <Textarea
               id="decline-reason"
-              placeholder="e.g., Conflict of interest, Not accepting new cases, etc."
+              placeholder="For example: conflict of interest, or not accepting new cases"
               value={declineReason}
               onChange={(e) => setDeclineReason(e.target.value)}
               className="mt-2"
@@ -609,14 +644,14 @@ export default function AccessRequestsPage() {
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setShowDeclineDialog(false)}>
-              Cancel
+              Keep invitation
             </Button>
             <Button
               variant="destructive"
               onClick={handleDecline}
               disabled={isProcessing}
             >
-              {isProcessing ? "Declining..." : "Decline Invitation"}
+              {isProcessing ? "Declining…" : "Decline invitation"}
             </Button>
           </DialogFooter>
         </DialogContent>

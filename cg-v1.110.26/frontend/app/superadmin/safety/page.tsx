@@ -20,19 +20,18 @@ export default function ChildSafetyPage() {
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
+        try {
       const res = await adminAPI.getSafetyIncidents({ days, minSeverity: minSeverity || undefined });
       setData(res);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Failed to load');
+      setError(e instanceof Error ? e.message : 'We couldn’t load. Try again.');
     } finally {
       setLoading(false);
     }
   }, [days, minSeverity]);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- fetch-on-mount/refetch; the loader only sets state after its first await
     load();
   }, [load]);
 
@@ -40,7 +39,7 @@ export default function ChildSafetyPage() {
     <div className="p-6 max-w-7xl mx-auto space-y-6">
       <div className="flex items-center justify-between gap-4">
         <div className="flex items-center gap-3">
-          <ShieldAlert className="h-7 w-7 text-red-600" />
+          <ShieldAlert className="h-7 w-7 text-red-600" aria-hidden="true" />
           <div>
             <h1 className="text-2xl font-bold text-slate-900">Child Safety</h1>
             <p className="text-sm text-slate-500">
@@ -49,7 +48,7 @@ export default function ChildSafetyPage() {
           </div>
         </div>
         <div className="flex items-center gap-2">
-          <select
+          <select aria-label="Time range"
             value={days}
             onChange={(e) => setDays(Number(e.target.value))}
             className="rounded-md border border-slate-300 px-3 py-1.5 text-sm"
@@ -58,7 +57,7 @@ export default function ChildSafetyPage() {
               <option key={d} value={d}>Last {d} days</option>
             ))}
           </select>
-          <select
+          <select aria-label="Minimum severity"
             value={minSeverity}
             onChange={(e) => setMinSeverity(e.target.value)}
             className="rounded-md border border-slate-300 px-3 py-1.5 text-sm"
@@ -67,11 +66,11 @@ export default function ChildSafetyPage() {
               <option key={s} value={s}>{s ? `≥ ${s}` : 'Any severity'}</option>
             ))}
           </select>
-          <button
-            onClick={load}
+          <button type="button"
+            onClick={() => { setLoading(true); setError(null); load(); }}
             className="flex items-center gap-1.5 rounded-md bg-slate-900 px-3 py-1.5 text-sm text-white hover:bg-slate-800 surface-dark"
           >
-            <RefreshCw className="h-4 w-4" /> Refresh
+            <RefreshCw className="h-4 w-4" aria-hidden="true" /> Refresh
           </button>
         </div>
       </div>
@@ -82,10 +81,10 @@ export default function ChildSafetyPage() {
 
       {/* Summary */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <StatCard icon={<AlertTriangle className="h-5 w-5 text-amber-600" />} label="Flagged messages" value={data?.flagged_message_count} />
-        <StatCard icon={<PhoneOff className="h-5 w-5 text-orange-600" />} label="Flagged calls" value={data?.flagged_call_count} />
-        <StatCard icon={<PhoneOff className="h-5 w-5 text-red-600" />} label="Terminated calls" value={data?.terminated_call_count} />
-        <StatCard icon={<Repeat className="h-5 w-5 text-red-700" />} label="Repeat contacts" value={data?.repeat_contact_count} />
+        <StatCard icon={<AlertTriangle className="h-5 w-5 text-amber-600" aria-hidden="true" />} label="Flagged messages" value={data?.flagged_message_count} />
+        <StatCard icon={<PhoneOff className="h-5 w-5 text-orange-600" aria-hidden="true" />} label="Flagged calls" value={data?.flagged_call_count} />
+        <StatCard icon={<PhoneOff className="h-5 w-5 text-red-600" aria-hidden="true" />} label="Terminated calls" value={data?.terminated_call_count} />
+        <StatCard icon={<Repeat className="h-5 w-5 text-red-700" aria-hidden="true" />} label="Repeat contacts" value={data?.repeat_contact_count} />
       </div>
 
       {/* Repeat offenders */}

@@ -1,15 +1,15 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect } from "react";
 import { LayoutList, Plus, Star, Trash2, Check, MoreHorizontal } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
     DropdownMenu, DropdownMenuContent, DropdownMenuItem,
     DropdownMenuSeparator, DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { Label } from "@/components/ui/label";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { useToast } from "@/hooks/use-toast";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
@@ -34,11 +34,24 @@ interface SavedViewsProps {
 
 // Static system views (always present)
 const SYSTEM_VIEWS: SavedView[] = [
-    { id: "sys_my_cases", name: "My Cases", view_type: "cases", filters: { status: "active" }, is_default: true },
+    { id: "sys_my_cases", name: "My cases", view_type: "cases", filters: { status: "active" }, is_default: true },
     { id: "sys_urgent", name: "Urgent", view_type: "cases", filters: { urgency: "urgent" }, is_default: false },
-    { id: "sys_dv", name: "DV Flagged", view_type: "cases", filters: { aria_risk: "high" }, is_default: false },
-    { id: "sys_court", name: "Court This Week", view_type: "cases", filters: { court_date: "7" }, is_default: false },
+    { id: "sys_dv", name: "DV flagged", view_type: "cases", filters: { aria_risk: "high" }, is_default: false },
+    { id: "sys_court", name: "Court this week", view_type: "cases", filters: { court_date: "7" }, is_default: false },
 ];
+
+async function fetchSavedViews(token: string): Promise<SavedView[]> {
+    try {
+        const res = await fetch(`${API_BASE}/api/v1/professional/saved-views?view_type=cases`, {
+            headers: { Authorization: `Bearer ${token}` },
+        });
+        if (res.ok) {
+            const data = await res.json();
+            return Array.isArray(data) ? data : data.items || [];
+        }
+    } catch { /* use empty user views */ }
+    return [];
+}
 
 // ─────────────────────────────────────────────
 // SavedViews component
@@ -53,20 +66,16 @@ export function SavedViews({ token, activeFilters, onApplyView, activeViewId }: 
     const allViews = [...SYSTEM_VIEWS, ...userViews];
 
     // Load saved views
-    const loadViews = useCallback(async () => {
+    useEffect(() => {
         if (!token) return;
-        try {
-            const res = await fetch(`${API_BASE}/api/v1/professional/saved-views?view_type=cases`, {
-                headers: { Authorization: `Bearer ${token}` },
-            });
-            if (res.ok) {
-                const data = await res.json();
-                setUserViews(Array.isArray(data) ? data : data.items || []);
-            }
-        } catch { /* use empty user views */ }
+        let cancelled = false;
+        fetchSavedViews(token).then((views) => {
+            if (!cancelled) setUserViews(views);
+        });
+        return () => {
+            cancelled = true;
+        };
     }, [token]);
-
-    useEffect(() => { loadViews(); }, [loadViews]);
 
     const handleSave = async () => {
         if (!saveName.trim()) return;
@@ -88,14 +97,14 @@ export function SavedViews({ token, activeFilters, onApplyView, activeViewId }: 
             if (res.ok) {
                 const created = await res.json();
                 setUserViews(vs => [...vs, created]);
-                toast({ title: "View saved", description: `"${saveName}" saved to your views.` });
+                toast({ title: "View saved.", description: `"${saveName.trim()}" is now in your saved views.` });
                 setShowSaveDialog(false);
                 setSaveName("");
             } else {
-                toast({ title: "Save failed", variant: "destructive" });
+                toast({ title: "We couldn't save this view.", description: "Try again in a moment.", variant: "destructive" });
             }
         } catch {
-            toast({ title: "Network error", variant: "destructive" });
+            toast({ title: "We couldn't save this view.", description: "Check your connection and try again.", variant: "destructive" });
         } finally {
             setIsSaving(false);
         }
@@ -103,46 +112,61 @@ export function SavedViews({ token, activeFilters, onApplyView, activeViewId }: 
 
     const handleDelete = async (viewId: string) => {
         try {
-            await fetch(`${API_BASE}/api/v1/professional/saved-views/${viewId}`, {
+            const res = await fetch(`${API_BASE}/api/v1/professional/saved-views/${viewId}`, {
                 method: "DELETE",
                 headers: { Authorization: `Bearer ${token}` },
             });
+            if (!res.ok && res.status !== 404) {
+                toast({ title: "We couldn't delete this view.", description: "Try again in a moment.", variant: "destructive" });
+                return;
+            }
             setUserViews(vs => vs.filter(v => v.id !== viewId));
-            toast({ title: "View deleted" });
+            toast({ title: "View deleted." });
         } catch {
-            toast({ title: "Delete failed", variant: "destructive" });
+            toast({ title: "We couldn't delete this view.", description: "Check your connection and try again.", variant: "destructive" });
         }
     };
 
     const handleSetDefault = async (viewId: string) => {
         try {
-            await fetch(`${API_BASE}/api/v1/professional/saved-views/${viewId}/default`, {
+            const res = await fetch(`${API_BASE}/api/v1/professional/saved-views/${viewId}/default`, {
                 method: "POST",
                 headers: { Authorization: `Bearer ${token}` },
             });
+            if (!res.ok) {
+                toast({ title: "We couldn't change the default view.", description: "Try again in a moment.", variant: "destructive" });
+                return;
+            }
             setUserViews(vs => vs.map(v => ({ ...v, is_default: v.id === viewId })));
-            toast({ title: "Default view updated" });
+            toast({ title: "Default view updated." });
         } catch {
-            toast({ title: "Update failed", variant: "destructive" });
+            toast({ title: "We couldn't change the default view.", description: "Check your connection and try again.", variant: "destructive" });
         }
     };
 
     return (
         <>
-            <div className="flex items-center gap-2 flex-wrap">
-                <LayoutList className="h-4 w-4 text-slate-400 shrink-0" />
+            <div className="flex items-center gap-2 flex-wrap" role="group" aria-label="Saved views">
+                <LayoutList className="h-4 w-4 text-muted-foreground shrink-0" aria-hidden="true" />
 
                 {/* View pills */}
                 {allViews.map(view => (
                     <div key={view.id} className="flex items-center group relative">
                         <button
+                            type="button"
+                            aria-pressed={activeViewId === view.id}
                             onClick={() => onApplyView(view.filters, view.id)}
-                            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm font-medium border transition-all ${activeViewId === view.id
-                                    ? "bg-[var(--portal-primary)] text-white border-[var(--portal-primary)] shadow-sm"
-                                    : "bg-white text-slate-600 border-slate-200 hover:border-slate-300 hover:bg-slate-50"
+                            className={`flex min-h-[44px] items-center gap-1.5 px-3 py-1.5 rounded-full text-sm font-medium border transition-colors ${activeViewId === view.id
+                                    ? "bg-[var(--portal-primary)] text-white border-[var(--portal-primary)]"
+                                    : "bg-card text-foreground border-border hover:bg-muted"
                                 }`}
                         >
-                            {view.is_default && <Star className="h-3 w-3" />}
+                            {view.is_default && (
+                                <>
+                                    <Star className="h-3 w-3" aria-hidden="true" />
+                                    <span className="sr-only">Default view:</span>
+                                </>
+                            )}
                             {view.name}
                         </button>
 
@@ -150,19 +174,23 @@ export function SavedViews({ token, activeFilters, onApplyView, activeViewId }: 
                         {!view.id.startsWith("sys_") && (
                             <DropdownMenu>
                                 <DropdownMenuTrigger asChild>
-                                    <button aria-label="More options" className="absolute -right-1 -top-1 p-0.5 bg-white border border-slate-200 rounded-full opacity-0 group-hover:opacity-100 transition-opacity">
-                                        <MoreHorizontal className="h-2.5 w-2.5 text-slate-500" />
+                                    <button
+                                        type="button"
+                                        aria-label={`Options for view ${view.name}`}
+                                        className="absolute -right-2 -top-2 flex h-6 w-6 items-center justify-center bg-card border border-border rounded-full opacity-0 group-hover:opacity-100 focus-visible:opacity-100 data-[state=open]:opacity-100 transition-opacity"
+                                    >
+                                        <MoreHorizontal className="h-3 w-3 text-muted-foreground" aria-hidden="true" />
                                     </button>
                                 </DropdownMenuTrigger>
-                                <DropdownMenuContent align="end" className="text-xs">
+                                <DropdownMenuContent align="end" className="text-sm">
                                     <DropdownMenuItem onClick={() => handleSetDefault(view.id)}>
-                                        <Star className="h-3.5 w-3.5 mr-2" />
-                                        Set as Default
+                                        <Star className="h-3.5 w-3.5 mr-2" aria-hidden="true" />
+                                        Set as default view
                                     </DropdownMenuItem>
                                     <DropdownMenuSeparator />
                                     <DropdownMenuItem className="text-cg-error" onClick={() => handleDelete(view.id)}>
-                                        <Trash2 className="h-3.5 w-3.5 mr-2" />
-                                        Delete
+                                        <Trash2 className="h-3.5 w-3.5 mr-2" aria-hidden="true" />
+                                        Delete view
                                     </DropdownMenuItem>
                                 </DropdownMenuContent>
                             </DropdownMenu>
@@ -172,12 +200,12 @@ export function SavedViews({ token, activeFilters, onApplyView, activeViewId }: 
 
                 {/* Save current filters as view */}
                 <button
+                    type="button"
                     onClick={() => setShowSaveDialog(true)}
-                    className="flex items-center gap-1 px-2.5 py-1.5 text-xs text-slate-400 hover:text-[var(--portal-primary)] border border-dashed border-slate-200 hover:border-[var(--portal-primary)]/30 rounded-full transition-all"
-                    title="Save current filters as a view"
+                    className="flex min-h-[44px] items-center gap-1 px-3 py-1.5 text-sm text-muted-foreground hover:text-[var(--portal-primary)] border border-dashed border-border hover:border-[var(--portal-primary)] rounded-full transition-colors"
                 >
-                    <Plus className="h-3.5 w-3.5" />
-                    Save View
+                    <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                    Save current filters
                 </button>
             </div>
 
@@ -185,24 +213,25 @@ export function SavedViews({ token, activeFilters, onApplyView, activeViewId }: 
             <Dialog open={showSaveDialog} onOpenChange={setShowSaveDialog}>
                 <DialogContent className="sm:max-w-sm">
                     <DialogHeader>
-                        <DialogTitle>Save Current Filters</DialogTitle>
+                        <DialogTitle>Save current filters</DialogTitle>
+                        <DialogDescription>Name this view so you can apply these filters again later.</DialogDescription>
                     </DialogHeader>
-                    <div className="py-2">
+                    <div className="py-2 space-y-2">
+                        <Label htmlFor="saved-view-name">View name</Label>
                         <Input
-                            placeholder="View name (e.g. My Urgent Cases)..."
+                            id="saved-view-name"
+                            placeholder="For example, urgent cases"
                             value={saveName}
                             onChange={(e) => setSaveName(e.target.value)}
                             onKeyDown={(e) => e.key === "Enter" && handleSave()}
-                            className="border-slate-200"
                             autoFocus
                         />
                     </div>
                     <DialogFooter>
-                        <Button variant="outline" onClick={() => setShowSaveDialog(false)} size="sm">Cancel</Button>
-                        <Button size="sm" onClick={handleSave} disabled={!saveName.trim() || isSaving}
-                            className="bg-[var(--portal-primary)] hover:bg-[var(--portal-primary-hover)] text-white">
-                            <Check className="h-3.5 w-3.5 mr-1.5" />
-                            {isSaving ? "Saving..." : "Save"}
+                        <Button type="button" variant="outline" onClick={() => setShowSaveDialog(false)}>Cancel</Button>
+                        <Button type="button" onClick={handleSave} disabled={!saveName.trim() || isSaving}>
+                            <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                            {isSaving ? "Saving view…" : "Save view"}
                         </Button>
                     </DialogFooter>
                 </DialogContent>

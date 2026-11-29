@@ -4,7 +4,7 @@
  * Parent ↔ Child thread detail page. Wave 1 A1.
  */
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { AlertTriangle, ArrowLeft, Send, Shield, Sparkles } from 'lucide-react';
 
@@ -33,42 +33,43 @@ function Bubble({
     <div className={`flex ${mine ? 'justify-end' : 'justify-start'}`}>
       <div className={`max-w-[80%] sm:max-w-[70%] ${mine ? 'items-end' : 'items-start'}`}>
         {!mine && (
-          <p className="text-xs text-muted-foreground font-medium mb-1 ml-1">
+          <p className="text-sm text-muted-foreground font-medium mb-1 ml-1">
             {message.sender_name}
           </p>
         )}
         <div
-          className={`px-4 py-2.5 rounded-2xl shadow-sm ${
+          className={`px-4 py-2.5 rounded-2xl ${
             mine
-              ? 'bg-gradient-to-br from-[var(--portal-primary)] to-cg-slate text-white'
-              : 'bg-card text-foreground border-2 border-border'
+              ? 'bg-[var(--portal-primary)] text-white'
+              : 'bg-card text-foreground border border-border'
           }`}
         >
+          <span className="sr-only">{mine ? 'You said: ' : `${message.sender_name} said: `}</span>
           {message.aria_hidden ? (
             <div className="space-y-1.5">
-              <p className="text-sm italic opacity-80 flex items-center gap-1.5">
-                <Shield className="h-3.5 w-3.5" />
+              <p className="text-sm italic flex items-center gap-1.5">
+                <Shield className="h-3.5 w-3.5" aria-hidden="true" />
                 {message.content}
               </p>
               {message.original_content && (
                 <details
-                  className={`text-xs pt-1.5 border-t ${
+                  className={`text-sm pt-1.5 border-t ${
                     mine ? 'border-white/20' : 'border-border'
                   }`}
                 >
                   <summary
-                    className={`cursor-pointer font-medium ${
-                      mine ? 'text-white/70' : 'text-muted-foreground'
+                    className={`cursor-pointer font-medium min-h-11 flex items-center ${
+                      mine ? 'text-white' : 'text-muted-foreground'
                     }`}
                   >
-                    View original (parent only)
+                    View original (only parents see this)
                   </summary>
                   <p
                     className={`mt-1 italic ${
-                      mine ? 'text-white/60' : 'text-muted-foreground'
+                      mine ? 'text-white' : 'text-muted-foreground'
                     }`}
                   >
-                    "{message.original_content}"
+                    &ldquo;{message.original_content}&rdquo;
                   </p>
                 </details>
               )}
@@ -80,20 +81,20 @@ function Bubble({
           )}
           {message.aria_flagged && (
             <div
-              className={`mt-2 pt-2 border-t flex items-center gap-1.5 text-xs ${
+              className={`mt-2 pt-2 border-t flex items-center gap-1.5 text-sm ${
                 mine
-                  ? 'border-white/20 text-white/80'
+                  ? 'border-white/20 text-white'
                   : 'border-cg-amber-subtle text-cg-amber-dark'
               }`}
             >
               {message.aria_hidden ? (
-                <AlertTriangle className="h-3 w-3" />
+                <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
               ) : (
-                <Sparkles className="h-3 w-3" />
+                <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
               )}
               <span className="font-semibold">
                 {message.aria_hidden
-                  ? 'Flagged by ARIA'
+                  ? 'Hidden by ARIA'
                   : 'Reviewed by ARIA'}
                 {message.aria_category ? ` · ${message.aria_category}` : ''}
               </span>
@@ -101,11 +102,11 @@ function Bubble({
           )}
         </div>
         <p
-          className={`text-xs text-muted-foreground mt-1 ${
+          className={`text-sm text-muted-foreground mt-1 ${
             mine ? 'text-right mr-1' : 'ml-1'
           }`}
         >
-          {formatTime(message.created_at)}
+          <time dateTime={message.created_at}>{formatTime(message.created_at)}</time>
         </p>
       </div>
     </div>
@@ -125,25 +126,29 @@ function ThreadDetailContent() {
   const [error, setError] = useState<string | null>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
 
-  const loadMessages = useCallback(async () => {
-    try {
-      setError(null);
-      const data = await familyMessagingAPI.listMessages(childId, { limit: 100 });
-      // API returns newest-first; flip for chat UI.
-      setMessages([...data.items].reverse());
-    } catch (err: any) {
-      setError(err?.message || 'Failed to load messages');
-    } finally {
-      setLoading(false);
-    }
-  }, [childId]);
-
   useEffect(() => {
     if (!childId) return;
-    loadMessages();
+    let alive = true;
+    familyMessagingAPI
+      .listMessages(childId, { limit: 100 })
+      .then((data) => {
+        if (!alive) return;
+        setError(null);
+        // API returns newest-first; flip for chat UI.
+        setMessages([...data.items].reverse());
+      })
+      .catch(() => {
+        if (alive) setError("We couldn't load these messages. Check your connection and try again.");
+      })
+      .finally(() => {
+        if (alive) setLoading(false);
+      });
     // Fire-and-forget mark-read on mount.
     familyMessagingAPI.markThreadRead(childId).catch(() => {});
-  }, [childId, loadMessages]);
+    return () => {
+      alive = false;
+    };
+  }, [childId]);
 
   // Live updates — new messages from the child appear without a reload.
   useRealtimeParentChildMessages({
@@ -178,8 +183,8 @@ function ThreadDetailContent() {
       const created = await familyMessagingAPI.sendParentMessage(childId, text);
       setMessages((prev) => [...prev, created]);
       setDraft('');
-    } catch (err: any) {
-      setError(err?.message || 'Failed to send');
+    } catch {
+      setError("We couldn't send your message. Check your connection and try again.");
     } finally {
       setSending(false);
     }
@@ -192,13 +197,14 @@ function ThreadDetailContent() {
     <div className="h-[100dvh] bg-background flex flex-col overflow-hidden">
       <Navigation />
       <div className="flex-1 flex flex-col max-w-3xl w-full mx-auto overflow-hidden pb-[5rem] lg:pb-0">
-        <header className="flex items-center gap-3 p-4 bg-card border-b-2 border-border shadow-sm flex-shrink-0">
+        <header className="flex items-center gap-3 p-4 bg-card border-b border-border flex-shrink-0">
           <button
+            type="button"
             onClick={() => router.push('/messages/child')}
-            className="p-2 -ml-2 rounded-xl hover:bg-muted transition-all"
-            aria-label="Back to inbox"
+            className="inline-flex h-11 w-11 items-center justify-center -ml-2 rounded-xl hover:bg-muted transition-colors"
+            aria-label="Back to messages with your kids"
           >
-            <ArrowLeft className="h-5 w-5 text-muted-foreground" />
+            <ArrowLeft className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
           </button>
           <div className="flex-1 min-w-0">
             <h1
@@ -207,24 +213,37 @@ function ThreadDetailContent() {
             >
               {childName}
             </h1>
-            <p className="text-xs text-muted-foreground font-medium flex items-center gap-1.5">
-              <Shield className="w-3 h-3" /> ARIA-protected chat
+            <p className="text-sm text-muted-foreground font-medium flex items-center gap-1.5">
+              <Shield className="w-3.5 h-3.5" aria-hidden="true" /> ARIA checks this chat
             </p>
           </div>
         </header>
 
-        <div className="flex-1 overflow-y-auto p-4 space-y-3">
+        {error && !loading && messages.length > 0 && (
+          <div role="alert" className="mx-4 mt-3 p-3 rounded-xl bg-cg-error-subtle border border-cg-error/20 text-sm text-cg-error-dark">
+            {error}
+          </div>
+        )}
+        <div
+          className="flex-1 overflow-y-auto p-4 space-y-3"
+          role="log"
+          aria-live="polite"
+          aria-relevant="additions"
+          aria-label={`Messages with ${childName}`}
+          aria-busy={loading}
+        >
           {loading ? (
             <div className="flex items-center justify-center h-full">
-              <div className="w-10 h-10 border-3 border-[var(--portal-primary)]/20 border-t-[var(--portal-primary)] rounded-full animate-spin" />
+              <div aria-hidden="true" className="w-10 h-10 border-3 border-[var(--portal-primary)]/20 border-t-[var(--portal-primary)] rounded-full animate-spin" />
+              <span className="sr-only">Loading messages…</span>
             </div>
-          ) : error ? (
-            <div className="p-4 rounded-xl bg-cg-error-subtle border-2 border-cg-error-subtle text-sm text-cg-error-dark">
+          ) : error && messages.length === 0 ? (
+            <div role="alert" className="p-4 rounded-xl bg-cg-error-subtle border border-cg-error/20 text-sm text-cg-error-dark">
               {error}
             </div>
           ) : messages.length === 0 ? (
             <div className="flex flex-col items-center justify-center h-full text-center px-4">
-              <div className="w-16 h-16 rounded-full bg-[var(--portal-primary)]/10 flex items-center justify-center mb-4">
+              <div aria-hidden="true" className="w-16 h-16 rounded-full bg-[var(--portal-primary)]/10 flex items-center justify-center mb-4">
                 <Shield className="h-8 w-8 text-[var(--portal-primary)]" />
               </div>
               <h2
@@ -234,7 +253,7 @@ function ThreadDetailContent() {
                 Say hi
               </h2>
               <p className="text-sm text-muted-foreground max-w-md">
-                Send your child a message — they'll see it next time they open KidSpace.
+                Messages between you and your child show up here. They&apos;ll see yours next time they open KidSpace.
               </p>
             </div>
           ) : (
@@ -249,9 +268,11 @@ function ThreadDetailContent() {
           <div ref={bottomRef} />
         </div>
 
-        <div className="border-t-2 border-border p-3 bg-card flex-shrink-0 shadow-inner">
+        <div className="border-t border-border p-3 bg-card flex-shrink-0">
           <div className="flex items-end gap-2">
+            <label htmlFor="child-thread-input" className="sr-only">Message {childName}</label>
             <textarea
+              id="child-thread-input"
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
               onKeyDown={(e) => {
@@ -260,18 +281,19 @@ function ThreadDetailContent() {
                   handleSend();
                 }
               }}
-              placeholder={`Message ${childName}...`}
+              placeholder={`Message ${childName}`}
               rows={1}
-              className="flex-1 resize-none rounded-xl border-2 border-border bg-background px-4 py-3 text-sm focus:border-[var(--portal-primary)] focus:outline-none transition-all max-h-32"
+              className="flex-1 min-h-11 resize-none rounded-xl border border-border bg-background px-4 py-3 text-base focus:border-[var(--portal-primary)] focus:ring-2 focus:ring-[var(--portal-primary)]/20 focus:outline-none transition-colors max-h-32"
               disabled={sending}
             />
             <button
               onClick={handleSend}
               disabled={!draft.trim() || sending}
-              className="p-3 rounded-xl bg-[var(--portal-primary)] text-white shadow-md hover:shadow-lg disabled:opacity-50 disabled:cursor-not-allowed transition-all"
+              type="button"
+              className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-[var(--portal-primary)] text-white hover:bg-[var(--portal-primary-hover)] disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
               aria-label="Send message"
             >
-              <Send className="h-5 w-5" />
+              <Send className="h-5 w-5" aria-hidden="true" />
             </button>
           </div>
         </div>

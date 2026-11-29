@@ -19,6 +19,7 @@ logger = logging.getLogger(__name__)
 from app.core.database import get_db
 from app.core.security import get_current_user, get_current_child_user, get_current_circle_user
 from app.services.daily_video import daily_service
+from app.services import circle_call_consent as consent_service
 from app.services.push import push_service
 from app.core.websocket import manager
 from app.models.user import User
@@ -1224,6 +1225,9 @@ async def create_circle_contact_session(
             detail="Circle contact is not active"
         )
 
+    # Recording consent: no call token for a contact who hasn't agreed.
+    await consent_service.require_consent(db, contact.id)
+
     family_file_id = contact.family_file_id
 
     # Get KidComs settings (needed for approval mode check)
@@ -1924,6 +1928,9 @@ async def accept_incoming_call_as_circle(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="You are not a participant in this call"
         )
+
+    # Recording consent: checked before the call goes ACTIVE.
+    await consent_service.require_consent(db, contact.id)
 
     # Check status
     if session.status not in [SessionStatus.RINGING.value, SessionStatus.WAITING.value]:

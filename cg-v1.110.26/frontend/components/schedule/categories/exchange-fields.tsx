@@ -16,25 +16,25 @@ export default function ExchangeFields({ data, onChange }: ExchangeFieldsProps) 
 
   return (
     <div className="space-y-4 p-4 bg-cg-slate-subtle rounded-lg border border-cg-slate-subtle">
-      <h4 className="font-medium text-foreground">Custody Exchange Details</h4>
+      <h4 className="font-medium text-foreground">Handoff details</h4>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>
-          <Label htmlFor="exchange_type">Exchange Type</Label>
+          <Label htmlFor="exchange_type">Handoff type</Label>
           <select
             id="exchange_type"
             value={data.exchange_type || ''}
             onChange={(e) => updateField('exchange_type', e.target.value)}
-            className="w-full mt-1 px-3 py-2 border border-gray-300 rounded-md"
+            className="w-full min-h-11 mt-1 px-3 py-2 border border-input bg-background rounded-md text-base text-foreground"
           >
-            <option value="">Select type...</option>
-            <option value="pickup">Pickup (receiving child)</option>
-            <option value="dropoff">Dropoff (transferring child)</option>
-            <option value="both">Both (pickup & dropoff)</option>
+            <option value="">Select type…</option>
+            <option value="pickup">Pickup (receiving the children)</option>
+            <option value="dropoff">Drop-off (bringing the children)</option>
+            <option value="both">Both (pickup and drop-off)</option>
           </select>
         </div>
         <div>
-          <Label htmlFor="exchange_location">Exchange Location</Label>
+          <Label htmlFor="exchange_location">Handoff location</Label>
           <Input
             id="exchange_location"
             value={data.exchange_location || ''}
@@ -47,7 +47,7 @@ export default function ExchangeFields({ data, onChange }: ExchangeFieldsProps) 
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>
-          <Label htmlFor="transition_from">Transitioning From</Label>
+          <Label htmlFor="transition_from">Children coming from</Label>
           <Input
             id="transition_from"
             value={data.transition_from || ''}
@@ -57,7 +57,7 @@ export default function ExchangeFields({ data, onChange }: ExchangeFieldsProps) 
           />
         </div>
         <div>
-          <Label htmlFor="transition_to">Transitioning To</Label>
+          <Label htmlFor="transition_to">Children going to</Label>
           <Input
             id="transition_to"
             value={data.transition_to || ''}
@@ -69,7 +69,7 @@ export default function ExchangeFields({ data, onChange }: ExchangeFieldsProps) 
       </div>
 
       <div>
-        <Label htmlFor="items_to_bring">Items to Bring/Transfer</Label>
+        <Label htmlFor="items_to_bring">Items to bring</Label>
         <Input
           id="items_to_bring"
           value={data.items_to_bring || ''}
@@ -80,14 +80,14 @@ export default function ExchangeFields({ data, onChange }: ExchangeFieldsProps) 
       </div>
 
       <div>
-        <Label htmlFor="special_instructions">Special Instructions</Label>
+        <Label htmlFor="special_instructions">Special instructions</Label>
         <textarea
           id="special_instructions"
           value={data.special_instructions || ''}
           onChange={(e) => updateField('special_instructions', e.target.value)}
-          placeholder="Any specific instructions for this exchange..."
+          placeholder="Any specific instructions for this handoff…"
           rows={2}
-          className="w-full mt-1 px-3 py-2 border border-gray-300 rounded-md"
+          className="w-full min-h-11 mt-1 px-3 py-2 border border-input bg-background rounded-md text-base text-foreground"
         />
       </div>
     </div>

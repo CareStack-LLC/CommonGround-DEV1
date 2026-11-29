@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { X, ArrowLeftRight, MapPin, Clock, Navigation, Loader2 } from 'lucide-react';
+import { ArrowLeftRight, MapPin, Clock, Navigation, Loader2, CheckCircle } from 'lucide-react';
 import {
     exchangesAPI,
     casesAPI,
@@ -13,7 +13,17 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Card } from '@/components/ui/card';
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogHeader,
+    DialogTitle,
+} from '@/components/ui/dialog';
+
+function errorMessage(err: unknown, fallback: string): string {
+    return err instanceof Error && err.message ? err.message : fallback;
+}
 
 interface SwapRequestModalProps {
     caseId: string;
@@ -48,11 +58,8 @@ export default function SwapRequestModal({
     const [geocodeError, setGeocodeError] = useState<string | null>(null);
 
     useEffect(() => {
-        loadChildren();
-    }, [caseId]);
-
-    const loadChildren = async () => {
-        setIsLoadingChildren(true);
+        let cancelled = false;
+        const loadChildren = async () => {
         try {
             // Try family file API first, then fall back to case
             let loadedChildren: Child[] = [];
@@ -73,17 +80,22 @@ export default function SwapRequestModal({
                     console.log('Could not load children');
                 }
             }
-            setChildren(loadedChildren);
-        } catch (err: any) {
+            if (!cancelled) setChildren(loadedChildren);
+        } catch (err: unknown) {
             console.error('Error loading children:', err);
         } finally {
-            setIsLoadingChildren(false);
+            if (!cancelled) setIsLoadingChildren(false);
         }
-    };
+        };
+        loadChildren();
+        return () => {
+            cancelled = true;
+        };
+    }, [caseId]);
 
     const handleGeocodeAddress = async () => {
         if (!formData.location.trim()) {
-            setGeocodeError('Please enter an address first');
+            setGeocodeError('Enter an address first, then check it.');
             return;
         }
 
@@ -98,8 +110,8 @@ export default function SwapRequestModal({
                 location_lat: result.latitude,
                 location_lng: result.longitude,
             }));
-        } catch (err: any) {
-            setGeocodeError(err.message || 'Failed to verify address');
+        } catch (err: unknown) {
+            setGeocodeError(errorMessage(err, "We couldn't find that address. Check the spelling and try again."));
         } finally {
             setIsGeocodingAddress(false);
         }
@@ -123,12 +135,12 @@ export default function SwapRequestModal({
         try {
             // Validate location
             if (!formData.location.trim()) {
-                throw new Error('Location is required for swap requests');
+                throw new Error('Add a location for the swap.');
             }
 
             // Validate reason
             if (!formData.reason.trim()) {
-                throw new Error('Please provide a reason for the swap');
+                throw new Error('Add a reason for the swap.');
             }
 
             // Build pickup/dropoff child lists from child_directions
@@ -145,7 +157,7 @@ export default function SwapRequestModal({
 
             // Validate at least one child is selected
             if (pickupChildIds.length === 0 && dropoffChildIds.length === 0) {
-                throw new Error('Please select at least one child for pickup or dropoff');
+                throw new Error('Choose drop-off or pickup for at least one child.');
             }
 
             // Derive exchange_type from selections
@@ -186,27 +198,27 @@ export default function SwapRequestModal({
             await exchangesAPI.create(exchangeData);
             onSuccess?.();
             onClose();
-        } catch (err: any) {
-            setError(err.message || 'Failed to submit swap request');
+        } catch (err: unknown) {
+            setError(errorMessage(err, "We couldn't send your swap request. Check your connection and try again."));
         } finally {
             setIsLoading(false);
         }
     };
 
     return (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-2 sm:p-4 backdrop-blur-sm">
-            <Card className="w-full max-w-lg max-h-[90vh] overflow-y-auto bg-card border-border shadow-xl rounded-2xl">
-                <div className="p-6">
+        <Dialog open onOpenChange={(open) => { if (!open) onClose(); }}>
+            <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto bg-card border-border rounded-2xl">
+                <div>
                     {/* Header */}
-                    <div className="flex items-center justify-between mb-6">
-                        <h2 className="text-xl font-bold flex items-center gap-2">
-                            <ArrowLeftRight className="h-5 w-5 text-[var(--portal-primary)]" />
-                            Request Schedule Swap
-                        </h2>
-                        <button aria-label="Close" onClick={onClose} className="text-muted-foreground hover:text-foreground transition-colors">
-                            <X className="h-6 w-6" />
-                        </button>
-                    </div>
+                    <DialogHeader className="mb-6">
+                        <DialogTitle className="text-xl font-semibold flex items-center gap-2 pr-8">
+                            <ArrowLeftRight className="h-5 w-5 text-[var(--portal-primary)]" aria-hidden="true" />
+                            Request a schedule swap
+                        </DialogTitle>
+                        <DialogDescription className="text-muted-foreground">
+                            Suggest a one-time handoff. The other parent will see your request.
+                        </DialogDescription>
+                    </DialogHeader>
 
                     {error && (
                         <div role="alert" className="mb-4 bg-destructive/10 border border-destructive/30 text-destructive px-4 py-3 rounded">
@@ -217,27 +229,25 @@ export default function SwapRequestModal({
                     <form onSubmit={handleSubmit} className="space-y-5">
                         {/* Children Selection with Direction */}
                         {isLoadingChildren ? (
-                            <div className="flex items-center justify-center py-4">
-                                <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
-                                <span className="ml-2 text-sm text-muted-foreground">Loading children...</span>
+                            <div className="flex items-center justify-center py-4" role="status">
+                                <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" aria-hidden="true" />
+                                <span className="ml-2 text-sm text-muted-foreground">Loading your children…</span>
                             </div>
                         ) : children.length > 0 ? (
-                            <div className="p-4 bg-cg-amber-subtle rounded-xl border border-cg-amber/30">
+                            <fieldset className="p-4 bg-cg-amber-subtle rounded-xl border border-cg-amber/30">
                                 <div className="flex items-center gap-2 mb-3">
-                                    <div className="w-8 h-8 rounded-full bg-cg-amber/20 flex items-center justify-center">
-                                        <ArrowLeftRight className="h-4 w-4 text-cg-amber" />
-                                    </div>
+                                    <ArrowLeftRight className="h-4 w-4 text-cg-amber-dark" aria-hidden="true" />
                                     <div>
-                                        <Label className="text-foreground font-semibold">Children Involved *</Label>
-                                        <p className="text-xs text-muted-foreground">
-                                            Select Drop Off or Pick Up for each child
+                                        <legend className="text-sm text-foreground font-semibold">Children in this swap (required)</legend>
+                                        <p className="text-sm text-muted-foreground">
+                                            Choose drop-off or pickup for each child
                                         </p>
                                     </div>
                                 </div>
                                 <div className="space-y-2">
                                     {children.map((child) => (
-                                        <div key={child.id} className="flex items-center gap-3 p-3 rounded-lg bg-card border border-border shadow-sm">
-                                            <div className="w-10 h-10 rounded-full bg-cg-sage/20 flex items-center justify-center flex-shrink-0">
+                                        <div key={child.id} role="group" aria-label={child.first_name} className="flex items-center gap-3 p-3 rounded-lg bg-card border border-border">
+                                            <div className="w-10 h-10 rounded-full bg-cg-sage-subtle flex items-center justify-center flex-shrink-0" aria-hidden="true">
                                                 <span className="text-sm font-bold text-cg-sage">
                                                     {child.first_name.charAt(0)}
                                                 </span>
@@ -249,32 +259,34 @@ export default function SwapRequestModal({
                                                 <button
                                                     type="button"
                                                     onClick={() => setChildDirection(child.id, formData.child_directions[child.id] === 'dropoff' ? 'none' : 'dropoff')}
-                                                    className={`px-4 py-2 rounded-lg text-sm font-medium transition-all flex-1 ${formData.child_directions[child.id] === 'dropoff'
-                                                        ? 'bg-cg-slate text-white shadow-md'
+                                                    aria-pressed={formData.child_directions[child.id] === 'dropoff'}
+                                                    className={`px-4 min-h-11 rounded-lg text-sm font-medium transition-colors flex-1 ${formData.child_directions[child.id] === 'dropoff'
+                                                        ? 'bg-cg-slate text-white'
                                                         : 'bg-cg-slate-subtle text-cg-slate hover:bg-cg-slate/20 border border-cg-slate/30'
                                                     }`}
                                                 >
-                                                    Drop Off
+                                                    Drop off
                                                 </button>
                                                 <button
                                                     type="button"
                                                     onClick={() => setChildDirection(child.id, formData.child_directions[child.id] === 'pickup' ? 'none' : 'pickup')}
-                                                    className={`px-4 py-2 rounded-lg text-sm font-medium transition-all flex-1 ${formData.child_directions[child.id] === 'pickup'
-                                                        ? 'bg-cg-sage text-white shadow-md'
+                                                    aria-pressed={formData.child_directions[child.id] === 'pickup'}
+                                                    className={`px-4 min-h-11 rounded-lg text-sm font-medium transition-colors flex-1 ${formData.child_directions[child.id] === 'pickup'
+                                                        ? 'bg-cg-sage text-white'
                                                         : 'bg-cg-sage-subtle text-cg-sage hover:bg-cg-sage/20 border border-cg-sage/30'
                                                     }`}
                                                 >
-                                                    Pick Up
+                                                    Pick up
                                                 </button>
                                             </div>
                                         </div>
                                     ))}
                                 </div>
-                            </div>
+                            </fieldset>
                         ) : (
                             <div className="p-4 bg-cg-amber-subtle border border-cg-amber/30 rounded-lg">
-                                <p className="text-sm text-cg-amber-dark dark:text-cg-amber">
-                                    No children found. Please add children to your family file first.
+                                <p className="text-sm text-cg-amber-dark">
+                                    No children are in this family file yet. Add your children to the family file, then request a swap.
                                 </p>
                             </div>
                         )}
@@ -282,8 +294,8 @@ export default function SwapRequestModal({
                         {/* Date & Time */}
                         <div>
                             <Label htmlFor="scheduled_time" className="text-foreground">
-                                <Clock className="inline h-4 w-4 mr-1" />
-                                Date & Time *
+                                <Clock className="inline h-4 w-4 mr-1" aria-hidden="true" />
+                                Date and time (required)
                             </Label>
                             <Input
                                 id="scheduled_time"
@@ -294,7 +306,7 @@ export default function SwapRequestModal({
                                 className="mt-1"
                                 min={new Date().toISOString().slice(0, 16)}
                             />
-                            <p className="text-xs text-muted-foreground mt-1">
+                            <p className="text-sm text-muted-foreground mt-1">
                                 When you want the swap to happen
                             </p>
                         </div>
@@ -302,8 +314,8 @@ export default function SwapRequestModal({
                         {/* Location */}
                         <div>
                             <Label htmlFor="location" className="text-foreground">
-                                <MapPin className="inline h-4 w-4 mr-1" />
-                                Location *
+                                <MapPin className="inline h-4 w-4 mr-1" aria-hidden="true" />
+                                Location (required)
                             </Label>
                             <div className="flex gap-2 mt-1">
                                 <Input
@@ -320,37 +332,42 @@ export default function SwapRequestModal({
                                     onClick={handleGeocodeAddress}
                                     disabled={isGeocodingAddress || !formData.location.trim()}
                                     className="flex-shrink-0"
+                                    aria-label="Check address"
                                 >
                                     {isGeocodingAddress ? (
-                                        <Loader2 className="h-4 w-4 animate-spin" />
+                                        <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
                                     ) : (
-                                        <Navigation className="h-4 w-4" />
+                                        <Navigation className="h-4 w-4" aria-hidden="true" />
                                     )}
-                                    <span className="ml-1 hidden sm:inline">Verify</span>
+                                    <span className="ml-1 hidden sm:inline">Check address</span>
                                 </Button>
                             </div>
                             {formData.location_lat && formData.location_lng && (
-                                <p className="text-xs text-cg-sage-dark mt-1">
-                                    ✓ Address verified — GPS: {formData.location_lat.toFixed(4)}, {formData.location_lng.toFixed(4)}
+                                <p className="text-sm text-cg-sage-dark mt-1 flex items-center gap-1">
+                                    <CheckCircle className="h-4 w-4" aria-hidden="true" />
+                                    Address found. GPS: {formData.location_lat.toFixed(4)}, {formData.location_lng.toFixed(4)}
                                 </p>
                             )}
                             {geocodeError && (
-                                <p className="text-xs text-destructive mt-1">{geocodeError}</p>
+                                <p role="alert" className="text-sm text-destructive mt-1">{geocodeError}</p>
                             )}
+                            <Label htmlFor="location_notes" className="text-foreground mt-3 block">
+                                Location notes (optional)
+                            </Label>
                             <Input
                                 id="location_notes"
                                 value={formData.location_notes}
                                 onChange={(e) => setFormData({ ...formData, location_notes: e.target.value })}
-                                placeholder="Additional location notes (optional)"
-                                className="mt-2"
+                                placeholder="e.g., Meet by the front entrance"
+                                className="mt-1"
                             />
                         </div>
 
                         {/* Grace Period */}
                         <div>
                             <Label htmlFor="grace_period" className="text-foreground">
-                                <Clock className="inline h-4 w-4 mr-1" />
-                                Grace Period (minutes)
+                                <Clock className="inline h-4 w-4 mr-1" aria-hidden="true" />
+                                Grace period (minutes)
                             </Label>
                             <Input
                                 id="grace_period"
@@ -361,20 +378,20 @@ export default function SwapRequestModal({
                                 onChange={(e) => setFormData({ ...formData, grace_period_minutes: parseInt(e.target.value) || 15 })}
                                 className="mt-1"
                             />
-                            <p className="text-xs text-muted-foreground mt-1">
-                                Time to wait before flagging as late. After grace period + 10 min, parent is flagged as no-show.
+                            <p className="text-sm text-muted-foreground mt-1">
+                                How long to wait before a check-in is marked late. 10 minutes after that, it&apos;s marked as missed.
                             </p>
                         </div>
 
                         {/* GPS Check-in Info */}
                         <div className="p-4 bg-cg-sage/10 rounded-lg border border-cg-sage/20">
                             <div className="flex items-start gap-2.5">
-                                <Navigation className="h-4 w-4 text-cg-sage mt-0.5 shrink-0" />
+                                <Navigation className="h-4 w-4 text-cg-sage mt-0.5 shrink-0" aria-hidden="true" />
                                 <div>
-                                    <p className="text-sm font-medium text-foreground">GPS Check-in Enabled</p>
-                                    <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
-                                        Both parents are verified via GPS when they arrive at the swap location within a 100m radius.
-                                        The check-in window uses the grace period above. If a parent doesn&apos;t arrive in time they&apos;re flagged as late, then as a no-show after an additional 10 minutes.
+                                    <p className="text-sm font-medium text-foreground">GPS check-in is on</p>
+                                    <p className="text-sm text-muted-foreground mt-1 leading-relaxed">
+                                        Each parent checks in with GPS when they arrive, within 100 m of the swap location.
+                                        The check-in window uses the grace period above. A check-in after that is marked late, and 10 minutes later it&apos;s marked as missed.
                                     </p>
                                 </div>
                             </div>
@@ -382,7 +399,7 @@ export default function SwapRequestModal({
 
                         {/* Reason */}
                         <div>
-                            <Label htmlFor="reason" className="text-foreground">Reason for Swap *</Label>
+                            <Label htmlFor="reason" className="text-foreground">Reason for the swap (required)</Label>
                             <Input
                                 id="reason"
                                 value={formData.reason}
@@ -401,21 +418,21 @@ export default function SwapRequestModal({
                             <Button
                                 type="submit"
                                 disabled={isLoading}
-                                className="flex-1 bg-[var(--portal-primary)] hover:bg-cg-slate"
+                                className="flex-1"
                             >
                                 {isLoading ? (
                                     <>
-                                        <Loader2 className="h-4 w-4 animate-spin mr-2" />
-                                        Submitting...
+                                        <Loader2 className="h-4 w-4 animate-spin mr-2" aria-hidden="true" />
+                                        Sending request…
                                     </>
                                 ) : (
-                                    'Submit Swap Request'
+                                    'Send swap request'
                                 )}
                             </Button>
                         </div>
                     </form>
                 </div>
-            </Card>
-        </div>
+            </DialogContent>
+        </Dialog>
     );
 }

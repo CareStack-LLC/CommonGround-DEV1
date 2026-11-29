@@ -34,8 +34,8 @@ export function CGStatusCard({
       : custodyHolderName || custodyHolder.charAt(0).toUpperCase() + custodyHolder.slice(1);
 
   const variantClasses = {
-    sage: 'border-cg-sage/30 bg-gradient-to-br from-cg-sage-subtle to-card',
-    slate: 'border-cg-slate/30 bg-gradient-to-br from-cg-slate-subtle to-card',
+    sage: 'border-cg-sage/30 bg-cg-sage-subtle',
+    slate: 'border-cg-slate/30 bg-cg-slate-subtle',
     neutral: 'border-border bg-card',
   };
 
@@ -69,10 +69,10 @@ export function CGStatusCard({
         {/* Progress bar */}
         <div className="space-y-2">
           <div className="flex justify-between text-sm">
-            <span className="text-muted-foreground">Custody period</span>
+            <span className="text-muted-foreground">Parenting time so far</span>
             <span className="font-medium">{Math.round(progress)}%</span>
           </div>
-          <div className="h-2 bg-muted rounded-full overflow-hidden">
+          <div className="h-2 bg-muted rounded-full overflow-hidden" aria-hidden="true">
             <div
               className={cn(
                 'h-full rounded-full transition-all duration-500 ease-out',

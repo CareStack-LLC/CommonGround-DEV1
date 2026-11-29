@@ -1,9 +1,11 @@
 'use client';
 
-import { useState, useEffect, Suspense } from 'react';
+import { useState, Suspense } from 'react';
+import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Loader2, Eye, EyeOff, Shield } from 'lucide-react';
-import { myCircleAPI } from '@/lib/api';
+import { Loader2, Eye, EyeOff, Shield, AlertCircle } from 'lucide-react';
+import { myCircleAPI, APIError } from '@/lib/api';
+import { Button } from '@/components/ui/button';
 
 /* =============================================================================
    CommonGround SVG Logo Component
@@ -18,10 +20,11 @@ function CommonGroundLogo({ size = 64 }: { size?: number }) {
       width={size}
       height={size}
       className="flex-shrink-0"
+      aria-hidden="true"
     >
       <defs>
         <linearGradient id="cg-bg" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="#E8F4F8" />
+          <stop offset="0%" stopColor="var(--cg-slate-subtle)" />
           <stop offset="100%" stopColor="var(--border)" />
         </linearGradient>
         <linearGradient id="cg-parent-a" x1="0" y1="0" x2="1" y2="1">
@@ -49,29 +52,40 @@ function CommonGroundLogo({ size = 64 }: { size?: number }) {
   );
 }
 
+function loginErrorMessage(err: unknown): string {
+  if (err instanceof APIError) {
+    if (err.status === 400 || err.status === 401 || err.status === 403 || err.status === 404) {
+      return "That email and password don't match. Check them and try again, or reset your password.";
+    }
+    if (err.status === 429) {
+      return 'Too many sign-in attempts. Wait a few minutes, then try again.';
+    }
+    if (err.status === 0) {
+      return "We couldn't reach CommonGround. Check your connection and try again.";
+    }
+  }
+  return "We couldn't sign you in right now. Try again in a few minutes.";
+}
+
+const inputClass =
+  'w-full min-h-11 px-4 py-3 bg-card border border-border rounded-xl focus:ring-2 focus:ring-cg-sage focus:border-cg-sage outline-none transition-colors text-foreground placeholder:text-muted-foreground';
+
 function CircleContactLoginContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const [email, setEmail] = useState('');
+  // Pre-fill email from URL parameter if provided
+  const [email, setEmail] = useState(() => searchParams.get('email') ?? '');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
-
-  // Pre-fill email from URL parameter if provided
-  useEffect(() => {
-    const emailParam = searchParams.get('email');
-    if (emailParam) {
-      setEmail(emailParam);
-    }
-  }, [searchParams]);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
 
     if (!email || !password) {
-      setError('Please enter your email and password');
+      setError('Enter your email and password to sign in.');
       return;
     }
 
@@ -101,19 +115,15 @@ function CircleContactLoginContent() {
       }
     } catch (err: unknown) {
       console.error('Login error:', err);
-      const errorMessage = err instanceof Error ? err.message : 'Invalid email or password';
-      setError(errorMessage);
+      setError(loginErrorMessage(err));
     } finally {
       setIsLoading(false);
     }
   }
 
   return (
-    <div className="min-h-screen bg-background flex items-center justify-center p-4">
-      {/* Subtle branded background gradient */}
-      <div className="fixed inset-0 bg-gradient-to-br from-[#E8F4F8] via-background to-border dark:from-foreground/30 dark:via-background dark:to-foreground/20 -z-10" />
-
-      <div className="bg-card rounded-2xl shadow-xl border-2 border-border p-8 max-w-md w-full">
+    <main className="min-h-screen bg-background flex items-center justify-center p-4">
+      <div className="bg-card rounded-2xl border border-border p-8 max-w-md w-full">
         {/* Header */}
         <div className="text-center mb-8">
           {/* CommonGround Logo */}
@@ -124,10 +134,8 @@ function CircleContactLoginContent() {
           {/* Brand Name */}
           <h1 className="text-2xl font-bold text-foreground mb-1" style={{ fontFamily: 'var(--font-serif)' }}>
             Common<span className="text-cg-sage">Ground</span>
+            <span className="block text-lg font-semibold text-cg-slate">Circle</span>
           </h1>
-          <p className="text-lg font-semibold text-cg-slate dark:text-cg-slate-light" style={{ fontFamily: 'var(--font-serif)' }}>
-            My Circle
-          </p>
           <p className="text-muted-foreground mt-2 text-sm">
             Sign in to connect with your family
           </p>
@@ -137,80 +145,83 @@ function CircleContactLoginContent() {
         <form onSubmit={handleSubmit} className="space-y-4">
           {/* Email */}
           <div>
-            <label className="block text-sm font-medium text-foreground mb-1">
+            <label htmlFor="circle-email" className="block text-sm font-medium text-foreground mb-1">
               Email
             </label>
-            <input autoComplete="email" aria-label="Email"
+            <input
+              id="circle-email"
+              autoComplete="email"
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="your@email.com"
-              className="w-full px-4 py-3 bg-background border border-border rounded-xl focus:ring-2 focus:ring-cg-sage focus:border-cg-sage outline-none transition-colors text-foreground placeholder:text-muted-foreground"
+              aria-describedby={error ? 'circle-login-error' : undefined}
+              className={inputClass}
               required
             />
           </div>
 
           {/* Password */}
           <div>
-            <label className="block text-sm font-medium text-foreground mb-1">
+            <label htmlFor="circle-password" className="block text-sm font-medium text-foreground mb-1">
               Password
             </label>
             <div className="relative">
               <input
+                id="circle-password"
                 type={showPassword ? 'text' : 'password'}
+                autoComplete="current-password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="Enter your password"
-                className="w-full px-4 py-3 bg-background border border-border rounded-xl focus:ring-2 focus:ring-cg-sage focus:border-cg-sage outline-none transition-colors text-foreground placeholder:text-muted-foreground"
+                aria-describedby={error ? 'circle-login-error' : undefined}
+                className={`${inputClass} pr-12`}
                 required
               />
               <button aria-label={showPassword ? 'Hide password' : 'Show password'}
                 type="button"
                 onClick={() => setShowPassword(!showPassword)}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
+                className="absolute right-0 top-1/2 -translate-y-1/2 w-11 h-11 flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors"
               >
-                {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
+                {showPassword ? <EyeOff className="h-5 w-5" aria-hidden="true" /> : <Eye className="h-5 w-5" aria-hidden="true" />}
               </button>
             </div>
           </div>
 
           {/* Error */}
           {error && (
-            <div role="alert" className="p-3 bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-800 rounded-xl text-red-600 dark:text-red-400 text-sm">
-              {error}
+            <div id="circle-login-error" role="alert" className="flex items-start gap-2 p-3 bg-cg-error-subtle border border-cg-error/30 rounded-xl text-cg-error text-sm">
+              <AlertCircle className="h-4 w-4 mt-0.5 shrink-0" aria-hidden="true" />
+              <span>{error}</span>
             </div>
           )}
 
           {/* Submit */}
-          <button
-            type="submit"
-            disabled={isLoading}
-            className="w-full py-3 bg-gradient-to-r from-cg-sage to-cg-slate hover:from-[#349878] hover:to-[#245A7A] text-white rounded-xl font-semibold transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 shadow-md hover:shadow-lg"
-          >
+          <Button type="submit" size="lg" disabled={isLoading} className="w-full">
             {isLoading ? (
               <>
-                <Loader2 className="h-5 w-5 animate-spin" />
-                Signing In...
+                <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
+                Signing in…
               </>
             ) : (
-              'Sign In'
+              'Sign in'
             )}
-          </button>
+          </Button>
         </form>
 
         {/* Forgot Password */}
         <div className="mt-4 text-center">
-          <button
-            onClick={() => router.push('/my-circle/contact/forgot-password')}
-            className="text-sm text-cg-sage hover:text-cg-slate dark:text-cg-sage-light dark:hover:text-cg-slate-light font-medium transition-colors"
+          <Link
+            href="/my-circle/contact/forgot-password"
+            className="inline-flex min-h-11 items-center text-sm text-cg-sage hover:text-cg-sage-dark font-medium underline transition-colors"
           >
             Forgot your password?
-          </button>
+          </Link>
         </div>
 
         {/* Trust Badge */}
         <div className="mt-6 flex items-center justify-center gap-2 text-muted-foreground text-sm">
-          <Shield className="h-4 w-4 text-cg-sage" />
+          <Shield className="h-4 w-4 text-cg-sage" aria-hidden="true" />
           <span>Protected by ARIA child safety monitoring</span>
         </div>
 
@@ -220,24 +231,25 @@ function CircleContactLoginContent() {
             Don&apos;t have an account? You need an invitation from a parent.
           </p>
           <p className="mt-2">
-            <button
-              onClick={() => router.push('/')}
-              className="text-cg-sage hover:text-cg-slate dark:text-cg-sage-light dark:hover:text-cg-slate-light font-medium transition-colors"
+            <Link
+              href="/"
+              className="inline-flex min-h-11 items-center text-cg-sage hover:text-cg-sage-dark font-medium underline transition-colors"
             >
-              Return to Home
-            </button>
+              Go to the home page
+            </Link>
           </p>
         </div>
       </div>
-    </div>
+    </main>
   );
 }
 
 export default function CircleContactLoginPage() {
   return (
     <Suspense fallback={
-      <div className="min-h-screen bg-background flex items-center justify-center">
-        <Loader2 className="h-8 w-8 animate-spin text-cg-sage" />
+      <div role="status" className="min-h-screen bg-background flex flex-col items-center justify-center gap-2 text-muted-foreground">
+        <Loader2 className="h-8 w-8 animate-spin text-cg-sage" aria-hidden="true" />
+        <span>Loading sign-in…</span>
       </div>
     }>
       <CircleContactLoginContent />

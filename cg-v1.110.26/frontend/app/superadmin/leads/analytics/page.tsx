@@ -24,7 +24,7 @@ const SOURCE_COLORS: Record<string, string> = {
   referral: 'bg-orange-500/15 text-orange-400 border-orange-500/20',
   event: 'bg-indigo-500/15 text-indigo-400 border-indigo-500/20',
   paid: 'bg-red-500/15 text-red-400 border-red-500/20',
-  early_adopter: 'bg-teal-500/15 text-teal-400 border-teal-500/20',
+  early_adopter: 'bg-cg-sage/15 text-teal-400 border-border/20',
   organic: 'bg-lime-500/15 text-lime-400 border-lime-500/20',
 };
 
@@ -37,8 +37,6 @@ export default function MarketingAnalyticsPage() {
 
   const fetchAll = useCallback(async () => {
     try {
-      setLoading(true);
-      setError(null);
       const [p, c, lp] = await Promise.all([
         adminAPI.getLeadPipeline().catch(() => null),
         adminAPI.getCampaigns().catch(() => []),
@@ -48,12 +46,13 @@ export default function MarketingAnalyticsPage() {
       setCampaigns(Array.isArray(c) ? c : []);
       setLandingPages(Array.isArray(lp) ? lp : []);
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Failed to load analytics');
+      setError(err instanceof Error ? err.message : 'We couldn’t load analytics. Try again.');
     } finally {
       setLoading(false);
     }
   }, []);
 
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- fetch-on-mount/refetch; the loader only sets state after its first await
   useEffect(() => { fetchAll(); }, [fetchAll]);
 
   const funnel = pipeline?.funnel || { total: 0, contacted: 0, responded: 0, converted: 0 };
@@ -77,14 +76,14 @@ export default function MarketingAnalyticsPage() {
           <h1 className="text-xl font-bold text-white">Marketing Analytics</h1>
           <p className="text-sm text-zinc-500 mt-0.5">Cross-channel performance overview</p>
         </div>
-        <button onClick={fetchAll} disabled={loading} className="p-2 rounded-lg bg-zinc-800/60 hover:bg-zinc-800 text-zinc-400 hover:text-zinc-200 transition-colors disabled:opacity-50">
-          <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+        <button type="button" aria-label="Refresh" onClick={() => { setLoading(true); setError(null); fetchAll(); }} disabled={loading} className="p-2 rounded-lg bg-zinc-800/60 hover:bg-zinc-800 text-zinc-400 hover:text-zinc-200 transition-colors disabled:opacity-50">
+          <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />
         </button>
       </div>
 
       {error && (
         <div role="alert" className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 flex items-center gap-3">
-          <AlertTriangle className="w-5 h-5 text-red-400" />
+          <AlertTriangle className="w-5 h-5 text-red-400" aria-hidden="true" />
           <p className="text-sm text-red-300">{error}</p>
         </div>
       )}
@@ -106,7 +105,7 @@ export default function MarketingAnalyticsPage() {
           {/* Conversion Funnel */}
           <div className="bg-zinc-900/50 border border-zinc-800/60 rounded-xl p-5">
             <div className="flex items-center gap-2 mb-4">
-              <BarChart3 className="w-4 h-4 text-violet-400" />
+              <BarChart3 className="w-4 h-4 text-violet-400" aria-hidden="true" />
               <h2 className="text-sm font-semibold text-zinc-300">Conversion Funnel</h2>
             </div>
             <div className="flex items-center gap-2">
@@ -126,11 +125,11 @@ export default function MarketingAnalyticsPage() {
                         style={{ width: `${Math.max(totalLeads > 0 ? (step.count / totalLeads) * 100 : 0, 2)}%` }}
                       />
                     </div>
-                    <div className="text-[10px] text-zinc-600 mt-1">
+                    <div className="text-xs text-zinc-600 mt-1">
                       {totalLeads > 0 ? `${((step.count / totalLeads) * 100).toFixed(1)}%` : '0%'}
                     </div>
                   </div>
-                  {i < 3 && <ArrowRight className="w-4 h-4 text-zinc-700 flex-shrink-0" />}
+                  {i < 3 && <ArrowRight className="w-4 h-4 text-zinc-700 flex-shrink-0" aria-hidden="true" />}
                 </div>
               ))}
             </div>
@@ -139,7 +138,7 @@ export default function MarketingAnalyticsPage() {
           {/* Source Attribution */}
           <div className="bg-zinc-900/50 border border-zinc-800/60 rounded-xl p-5">
             <div className="flex items-center gap-2 mb-4">
-              <TrendingUp className="w-4 h-4 text-emerald-400" />
+              <TrendingUp className="w-4 h-4 text-emerald-400" aria-hidden="true" />
               <h2 className="text-sm font-semibold text-zinc-300">Lead Source Attribution</h2>
             </div>
             {Object.keys(bySource).length === 0 ? (
@@ -155,7 +154,7 @@ export default function MarketingAnalyticsPage() {
                       <div key={source} className={`rounded-lg border p-3 ${colors}`}>
                         <div className="text-lg font-bold">{count}</div>
                         <div className="text-xs capitalize">{source.replace(/_/g, ' ')}</div>
-                        <div className="text-[10px] opacity-70">{pct}% of total</div>
+                        <div className="text-xs opacity-70">{pct}% of total</div>
                       </div>
                     );
                   })}
@@ -166,7 +165,7 @@ export default function MarketingAnalyticsPage() {
           {/* Campaign Performance */}
           <div className="bg-zinc-900/50 border border-zinc-800/60 rounded-xl p-5">
             <div className="flex items-center gap-2 mb-4">
-              <Mail className="w-4 h-4 text-blue-400" />
+              <Mail className="w-4 h-4 text-blue-400" aria-hidden="true" />
               <h2 className="text-sm font-semibold text-zinc-300">Campaign Performance</h2>
             </div>
             {sentCampaigns.length === 0 ? (
@@ -195,7 +194,7 @@ export default function MarketingAnalyticsPage() {
                         <tr key={c.id} className="border-b border-zinc-800/30 last:border-0">
                           <td className="py-2 text-zinc-200">{c.name}</td>
                           <td className="py-2 text-right">
-                            <span className="inline-flex px-2 py-0.5 rounded-full text-[10px] font-medium bg-emerald-500/15 text-emerald-400">{c.status}</span>
+                            <span className="inline-flex px-2 py-0.5 rounded-full text-xs font-medium bg-emerald-500/15 text-emerald-400">{c.status}</span>
                           </td>
                           <td className="py-2 text-right text-zinc-400">{c.sent_at ? new Date(c.sent_at).toLocaleDateString() : '—'}</td>
                           <td className="py-2 text-right text-zinc-300 font-medium">{openRate}{openRate !== '—' ? '%' : ''}</td>
@@ -212,7 +211,7 @@ export default function MarketingAnalyticsPage() {
           {/* Landing Page Performance */}
           <div className="bg-zinc-900/50 border border-zinc-800/60 rounded-xl p-5">
             <div className="flex items-center gap-2 mb-4">
-              <Globe className="w-4 h-4 text-cyan-400" />
+              <Globe className="w-4 h-4 text-cyan-400" aria-hidden="true" />
               <h2 className="text-sm font-semibold text-zinc-300">Landing Page Performance</h2>
             </div>
             {landingPages.length === 0 ? (
@@ -234,11 +233,11 @@ export default function MarketingAnalyticsPage() {
                       <tr key={lp.id} className="border-b border-zinc-800/30 last:border-0">
                         <td className="py-2">
                           <div className="text-zinc-200">{lp.title}</div>
-                          <div className="text-[11px] text-zinc-500">/lp/{lp.slug}</div>
+                          <div className="text-xs text-zinc-500">/lp/{lp.slug}</div>
                         </td>
                         <td className="py-2 text-zinc-400 text-xs capitalize">{lp.target_audience}</td>
                         <td className="py-2">
-                          <span className={`inline-flex px-2 py-0.5 rounded-full text-[10px] font-medium ${
+                          <span className={`inline-flex px-2 py-0.5 rounded-full text-xs font-medium ${
                             lp.status === 'published' ? 'bg-emerald-500/15 text-emerald-400' : 'bg-zinc-700/50 text-zinc-400'
                           }`}>{lp.status}</span>
                         </td>
@@ -256,18 +255,18 @@ export default function MarketingAnalyticsPage() {
           {pipeline?.recent_conversions?.length > 0 && (
             <div className="bg-zinc-900/50 border border-zinc-800/60 rounded-xl p-5">
               <div className="flex items-center gap-2 mb-4">
-                <Users className="w-4 h-4 text-emerald-400" />
+                <Users className="w-4 h-4 text-emerald-400" aria-hidden="true" />
                 <h2 className="text-sm font-semibold text-zinc-300">Recent Conversions</h2>
               </div>
               <div className="space-y-2">
                 {pipeline.recent_conversions.map((conv: any, i: number) => (
                   <div key={i} className="flex items-center gap-3 text-sm">
                     <div className="w-8 h-8 rounded-full bg-emerald-500/10 flex items-center justify-center flex-shrink-0">
-                      <Users className="w-4 h-4 text-emerald-400" />
+                      <Users className="w-4 h-4 text-emerald-400" aria-hidden="true" />
                     </div>
                     <div className="flex-1">
                       <span className="text-zinc-200">{conv.email}</span>
-                      <span className={`ml-2 inline-flex px-1.5 py-0.5 rounded text-[10px] font-medium ${SOURCE_COLORS[conv.source] || SOURCE_COLORS.manual}`}>
+                      <span className={`ml-2 inline-flex px-1.5 py-0.5 rounded text-xs font-medium ${SOURCE_COLORS[conv.source] || SOURCE_COLORS.manual}`}>
                         {conv.source}
                       </span>
                     </div>

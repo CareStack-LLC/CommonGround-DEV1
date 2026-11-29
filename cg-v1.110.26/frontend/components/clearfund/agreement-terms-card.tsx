@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { FileText, DollarSign, PieChart, ChevronDown, ChevronUp, AlertCircle } from "lucide-react";
+import Link from "next/link";
 import { agreementsAPI, FinancialSummaryResponse, AgreementSection } from "@/lib/api";
 
 interface AgreementTermsCardProps {
@@ -165,15 +166,16 @@ export function AgreementTermsCard({ familyFileId, agreementId }: AgreementTerms
     return (
       <div className="bg-card border border-border rounded-xl p-4">
         <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-lg bg-[var(--portal-primary)]/10 flex items-center justify-center">
-            <FileText className="w-4.5 h-4.5 text-[var(--portal-primary)]" />
-          </div>
+          <FileText className="w-5 h-5 flex-shrink-0 text-[var(--portal-primary)]" aria-hidden="true" />
           <div>
             <h3 className="text-sm font-semibold text-foreground">
-              Agreement Financial Terms
+              Money terms from your agreement
             </h3>
-            <p className="text-xs text-muted-foreground">
-              No active agreement with financial terms found. Upload or create an agreement to see child support, expense splits, and provisions here.
+            <p className="text-sm text-muted-foreground">
+              Child support, expense splits and other money terms from an active agreement show up here.{' '}
+              <Link href="/agreements" className="font-medium text-[var(--portal-primary)] underline-offset-4 hover:underline">
+                Go to agreements
+              </Link>
             </p>
           </div>
         </div>
@@ -184,40 +186,41 @@ export function AgreementTermsCard({ familyFileId, agreementId }: AgreementTerms
   return (
     <div className="bg-card border border-border rounded-xl overflow-hidden">
       <button
+        type="button"
         onClick={() => setExpanded(!expanded)}
-        className="w-full flex items-center justify-between p-4 hover:bg-muted/50 transition-colors"
+        aria-expanded={expanded}
+        aria-controls="agreement-terms-panel"
+        className="w-full min-h-11 flex items-center justify-between p-4 hover:bg-muted/50 transition-colors"
       >
         <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-lg bg-[var(--portal-primary)]/10 flex items-center justify-center">
-            <FileText className="w-4.5 h-4.5 text-[var(--portal-primary)]" />
-          </div>
+          <FileText className="w-5 h-5 flex-shrink-0 text-[var(--portal-primary)]" aria-hidden="true" />
           <div className="text-left">
             <h3 className="text-sm font-semibold text-foreground">
-              Agreement Financial Terms
+              Money terms from your agreement
             </h3>
             {data.agreement_title && (
-              <p className="text-xs text-muted-foreground">
+              <p className="text-sm text-muted-foreground">
                 From: {data.agreement_title}
               </p>
             )}
           </div>
         </div>
         {expanded ? (
-          <ChevronUp className="w-4 h-4 text-muted-foreground" />
+          <ChevronUp className="w-4 h-4 text-muted-foreground" aria-hidden="true" />
         ) : (
-          <ChevronDown className="w-4 h-4 text-muted-foreground" />
+          <ChevronDown className="w-4 h-4 text-muted-foreground" aria-hidden="true" />
         )}
       </button>
 
       {expanded && (
-        <div className="px-4 pb-4 space-y-4">
+        <div id="agreement-terms-panel" className="px-4 pb-4 space-y-4">
           {/* Child Support */}
           {data.child_support_amount && (
             <div className="p-3 bg-muted/50 rounded-lg">
               <div className="flex items-center gap-2 mb-2">
-                <DollarSign className="w-4 h-4 text-[var(--portal-primary)]" />
+                <DollarSign className="w-4 h-4 text-[var(--portal-primary)]" aria-hidden="true" />
                 <span className="text-sm font-medium text-foreground">
-                  Child Support
+                  Child support
                 </span>
               </div>
               <div className="ml-6 space-y-1">
@@ -228,7 +231,7 @@ export function AgreementTermsCard({ familyFileId, agreementId }: AgreementTerms
                   </span>
                 </p>
                 {data.child_support_payer && data.child_support_payee && (
-                  <p className="text-xs text-muted-foreground">
+                  <p className="text-sm text-muted-foreground">
                     {data.child_support_payer} → {data.child_support_payee}
                   </p>
                 )}
@@ -240,16 +243,16 @@ export function AgreementTermsCard({ familyFileId, agreementId }: AgreementTerms
           {data.expense_split_percentage && Object.keys(data.expense_split_percentage).length > 0 && (
             <div className="p-3 bg-muted/50 rounded-lg">
               <div className="flex items-center gap-2 mb-2">
-                <PieChart className="w-4 h-4 text-[var(--portal-primary)]" />
+                <PieChart className="w-4 h-4 text-[var(--portal-primary)]" aria-hidden="true" />
                 <span className="text-sm font-medium text-foreground">
-                  Expense Split
+                  Expense split
                 </span>
               </div>
               <div className="ml-6 flex flex-wrap gap-3">
                 {Object.entries(data.expense_split_percentage).map(([party, pct]) => (
                   <div key={party} className="text-center">
                     <p className="text-lg font-semibold text-foreground">{pct}%</p>
-                    <p className="text-xs text-muted-foreground capitalize">{party}</p>
+                    <p className="text-sm text-muted-foreground capitalize">{party}</p>
                   </div>
                 ))}
               </div>
@@ -260,15 +263,15 @@ export function AgreementTermsCard({ familyFileId, agreementId }: AgreementTerms
           {data.special_provisions.length > 0 && (
             <div className="p-3 bg-muted/50 rounded-lg">
               <div className="flex items-center gap-2 mb-2">
-                <AlertCircle className="w-4 h-4 text-cg-amber" />
+                <AlertCircle className="w-4 h-4 text-cg-amber" aria-hidden="true" />
                 <span className="text-sm font-medium text-foreground">
-                  Special Provisions
+                  Special provisions
                 </span>
               </div>
               <ul className="ml-6 space-y-1">
                 {data.special_provisions.map((provision, idx) => (
                   <li key={idx} className="text-sm text-muted-foreground flex items-start gap-2">
-                    <span className="text-[var(--portal-primary)] mt-1">•</span>
+                    <span className="text-[var(--portal-primary)] mt-1" aria-hidden="true">•</span>
                     {provision}
                   </li>
                 ))}

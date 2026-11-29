@@ -250,7 +250,7 @@ export default function NewCaseWizardPage() {
       setStep("review");
     } catch (err) {
       console.error("Extraction error:", err);
-      setError("Failed to extract data from forms. Please try again.");
+      setError("We couldn't extract data from forms. Try again.");
       setStep("upload");
     } finally {
       setIsProcessing(false);
@@ -404,7 +404,7 @@ export default function NewCaseWizardPage() {
       <div className="flex items-center gap-4">
         <Link href="/court-portal/cases">
           <Button variant="ghost" size="sm">
-            <ArrowLeft className="h-4 w-4 mr-2" />
+            <ArrowLeft className="h-4 w-4 mr-2" aria-hidden="true" />
             Back to Cases
           </Button>
         </Link>
@@ -429,17 +429,17 @@ export default function NewCaseWizardPage() {
                   ? "bg-cg-slate text-white"
                   : isPast
                   ? "bg-cg-sage-subtle text-cg-sage-dark"
-                  : "bg-gray-100 text-gray-500"
+                  : "bg-muted text-muted-foreground"
               }`}>
                 {isPast && !isActive ? (
-                  <CheckCircle className="h-4 w-4" />
+                  <CheckCircle className="h-4 w-4" aria-hidden="true" />
                 ) : (
-                  <Icon className="h-4 w-4" />
+                  <Icon className="h-4 w-4" aria-hidden="true" />
                 )}
                 <span className="text-sm font-medium hidden sm:inline">{s.label}</span>
               </div>
               {i < 3 && (
-                <div className={`w-8 h-0.5 mx-1 ${isPast ? "bg-cg-sage-light" : "bg-gray-200"}`} />
+                <div className={`w-8 h-0.5 mx-1 ${isPast ? "bg-cg-sage-light" : "bg-muted"}`} />
               )}
             </div>
           );
@@ -449,7 +449,7 @@ export default function NewCaseWizardPage() {
       {/* Error Display */}
       {error && (
         <Alert variant="destructive">
-          <AlertCircle className="h-4 w-4" />
+          <AlertCircle className="h-4 w-4" aria-hidden="true" />
           <AlertDescription>{error}</AlertDescription>
         </Alert>
       )}
@@ -459,7 +459,7 @@ export default function NewCaseWizardPage() {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <Upload className="h-5 w-5 text-cg-slate" />
+              <Upload className="h-5 w-5 text-cg-slate" aria-hidden="true" />
               Upload Court Forms
             </CardTitle>
             <CardDescription>
@@ -469,21 +469,21 @@ export default function NewCaseWizardPage() {
           </CardHeader>
           <CardContent className="space-y-6">
             {/* FL-300 Upload */}
-            <div className="border-2 border-dashed border-gray-200 rounded-lg p-6 hover:border-cg-slate-light transition-colors">
+            <div className="border-2 border-dashed border-border rounded-lg p-6 hover:border-cg-slate-light transition-colors">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-4">
                   <div className="h-12 w-12 bg-cg-slate-subtle rounded-lg flex items-center justify-center">
-                    <FileText className="h-6 w-6 text-cg-slate" />
+                    <FileText className="h-6 w-6 text-cg-slate" aria-hidden="true" />
                   </div>
                   <div>
-                    <h3 className="font-semibold text-gray-900">FL-300</h3>
-                    <p className="text-sm text-gray-500">Request for Order</p>
+                    <h3 className="font-semibold text-foreground">FL-300</h3>
+                    <p className="text-sm text-muted-foreground">Request for Order</p>
                   </div>
                 </div>
                 <div className="flex items-center gap-3">
                   {uploadedFiles.find(f => f.formType === "FL-300") ? (
                     <div className="flex items-center gap-2">
-                      <CheckCircle className="h-5 w-5 text-cg-sage-dark" />
+                      <CheckCircle className="h-5 w-5 text-cg-sage-dark" aria-hidden="true" />
                       <span className="text-sm text-cg-sage-dark">
                         {uploadedFiles.find(f => f.formType === "FL-300")?.file.name}
                       </span>
@@ -496,7 +496,7 @@ export default function NewCaseWizardPage() {
                       className="hidden"
                       onChange={handleFileUpload("FL-300")}
                     />
-                    <Upload className="h-4 w-4" />
+                    <Upload className="h-4 w-4" aria-hidden="true" />
                     {uploadedFiles.find(f => f.formType === "FL-300") ? "Replace" : "Upload"}
                   </label>
                 </div>
@@ -504,21 +504,21 @@ export default function NewCaseWizardPage() {
             </div>
 
             {/* FL-311 Upload */}
-            <div className="border-2 border-dashed border-gray-200 rounded-lg p-6 hover:border-cg-slate-light transition-colors">
+            <div className="border-2 border-dashed border-border rounded-lg p-6 hover:border-cg-slate-light transition-colors">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-4">
                   <div className="h-12 w-12 bg-cg-slate-subtle rounded-lg flex items-center justify-center">
-                    <FileText className="h-6 w-6 text-cg-slate" />
+                    <FileText className="h-6 w-6 text-cg-slate" aria-hidden="true" />
                   </div>
                   <div>
-                    <h3 className="font-semibold text-gray-900">FL-311</h3>
-                    <p className="text-sm text-gray-500">Child Custody and Visitation Application</p>
+                    <h3 className="font-semibold text-foreground">FL-311</h3>
+                    <p className="text-sm text-muted-foreground">Child Custody and Visitation Application</p>
                   </div>
                 </div>
                 <div className="flex items-center gap-3">
                   {uploadedFiles.find(f => f.formType === "FL-311") ? (
                     <div className="flex items-center gap-2">
-                      <CheckCircle className="h-5 w-5 text-cg-sage-dark" />
+                      <CheckCircle className="h-5 w-5 text-cg-sage-dark" aria-hidden="true" />
                       <span className="text-sm text-cg-sage-dark">
                         {uploadedFiles.find(f => f.formType === "FL-311")?.file.name}
                       </span>
@@ -531,7 +531,7 @@ export default function NewCaseWizardPage() {
                       className="hidden"
                       onChange={handleFileUpload("FL-311")}
                     />
-                    <Upload className="h-4 w-4" />
+                    <Upload className="h-4 w-4" aria-hidden="true" />
                     {uploadedFiles.find(f => f.formType === "FL-311") ? "Replace" : "Upload"}
                   </label>
                 </div>
@@ -541,7 +541,7 @@ export default function NewCaseWizardPage() {
             {/* Info Box */}
             <div className="bg-cg-slate-subtle rounded-lg p-4">
               <div className="flex items-start gap-3">
-                <Sparkles className="h-5 w-5 text-cg-slate mt-0.5" />
+                <Sparkles className="h-5 w-5 text-cg-slate mt-0.5" aria-hidden="true" />
                 <div>
                   <h4 className="font-medium text-foreground">ARIA-Powered Extraction</h4>
                   <p className="text-sm text-cg-slate-dark mt-1">
@@ -561,7 +561,7 @@ export default function NewCaseWizardPage() {
                 className="bg-cg-slate hover:bg-cg-slate-dark"
               >
                 Process with ARIA
-                <ArrowRight className="h-4 w-4 ml-2" />
+                <ArrowRight className="h-4 w-4 ml-2" aria-hidden="true" />
               </Button>
             </div>
           </CardContent>
@@ -573,7 +573,7 @@ export default function NewCaseWizardPage() {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <Bot className="h-5 w-5 text-cg-slate" />
+              <Bot className="h-5 w-5 text-cg-slate" aria-hidden="true" />
               ARIA is Extracting Data
             </CardTitle>
             <CardDescription>
@@ -582,23 +582,23 @@ export default function NewCaseWizardPage() {
           </CardHeader>
           <CardContent className="space-y-4">
             {uploadedFiles.map((file) => (
-              <div key={file.formType} className="flex items-center gap-4 p-4 bg-gray-50 rounded-lg">
+              <div key={file.formType} className="flex items-center gap-4 p-4 bg-muted/50 rounded-lg">
                 <div className={`h-10 w-10 rounded-full flex items-center justify-center ${
                   file.status === "complete" ? "bg-cg-sage-subtle" :
                   file.status === "error" ? "bg-cg-error-subtle" :
                   "bg-cg-slate-subtle"
                 }`}>
                   {file.status === "complete" ? (
-                    <CheckCircle className="h-5 w-5 text-cg-sage-dark" />
+                    <CheckCircle className="h-5 w-5 text-cg-sage-dark" aria-hidden="true" />
                   ) : file.status === "error" ? (
-                    <XCircle className="h-5 w-5 text-cg-error" />
+                    <XCircle className="h-5 w-5 text-cg-error" aria-hidden="true" />
                   ) : (
-                    <Loader2 className="h-5 w-5 text-cg-slate animate-spin" />
+                    <Loader2 className="h-5 w-5 text-cg-slate animate-spin" aria-hidden="true" />
                   )}
                 </div>
                 <div className="flex-1">
-                  <p className="font-medium text-gray-900">{file.formType}</p>
-                  <p className="text-sm text-gray-500">{file.file.name}</p>
+                  <p className="font-medium text-foreground">{file.formType}</p>
+                  <p className="text-sm text-muted-foreground">{file.file.name}</p>
                 </div>
                 <Badge variant={
                   file.status === "complete" ? "success" :
@@ -617,9 +617,9 @@ export default function NewCaseWizardPage() {
             {/* Processing Animation */}
             <div className="flex items-center justify-center py-8">
               <div className="text-center">
-                <Bot className="h-16 w-16 text-cg-slate mx-auto mb-4 animate-pulse" />
-                <p className="text-lg font-medium text-gray-900">ARIA is reading the documents...</p>
-                <p className="text-sm text-gray-500 mt-1">
+                <Bot className="h-16 w-16 text-cg-slate mx-auto mb-4 animate-pulse" aria-hidden="true" />
+                <p className="text-lg font-medium text-foreground">ARIA is reading the documents...</p>
+                <p className="text-sm text-muted-foreground mt-1">
                   Extracting party information, children, and custody details
                 </p>
               </div>
@@ -635,7 +635,7 @@ export default function NewCaseWizardPage() {
           <Card className="bg-cg-sage-subtle border-cg-sage-subtle">
             <CardContent className="pt-6">
               <div className="flex items-start gap-3">
-                <CheckCircle className="h-5 w-5 text-cg-sage-dark mt-0.5" />
+                <CheckCircle className="h-5 w-5 text-cg-sage-dark mt-0.5" aria-hidden="true" />
                 <div>
                   <h4 className="font-medium text-foreground">Data Extracted Successfully</h4>
                   <p className="text-sm text-cg-sage-dark mt-1">
@@ -650,7 +650,7 @@ export default function NewCaseWizardPage() {
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <Scale className="h-5 w-5 text-cg-slate" />
+                <Scale className="h-5 w-5 text-cg-slate" aria-hidden="true" />
                 Case Information
               </CardTitle>
             </CardHeader>
@@ -682,7 +682,7 @@ export default function NewCaseWizardPage() {
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <Users className="h-5 w-5 text-cg-slate" />
+                <Users className="h-5 w-5 text-cg-slate" aria-hidden="true" />
                 Petitioner Information
               </CardTitle>
             </CardHeader>
@@ -716,7 +716,7 @@ export default function NewCaseWizardPage() {
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <Users className="h-5 w-5 text-cg-slate" />
+                <Users className="h-5 w-5 text-cg-slate" aria-hidden="true" />
                 Respondent Information
               </CardTitle>
             </CardHeader>
@@ -751,7 +751,7 @@ export default function NewCaseWizardPage() {
             <CardHeader>
               <div className="flex items-center justify-between">
                 <CardTitle className="flex items-center gap-2">
-                  <Home className="h-5 w-5 text-cg-sage-dark" />
+                  <Home className="h-5 w-5 text-cg-sage-dark" aria-hidden="true" />
                   Children
                 </CardTitle>
                 <Button variant="outline" size="sm" onClick={addChild}>
@@ -767,18 +767,18 @@ export default function NewCaseWizardPage() {
                 </p>
               ) : (
                 formData.children.map((child, index) => (
-                  <div key={index} className="flex items-end gap-4 p-4 bg-gray-50 rounded-lg">
+                  <div key={index} className="flex items-end gap-4 p-4 bg-muted/50 rounded-lg">
                     <div className="flex-1">
-                      <Label>Child Name</Label>
-                      <Input aria-label="Child Name"
+                      <Label htmlFor="cp-cases-new-child-name">Child Name</Label>
+                      <Input id="cp-cases-new-child-name"
                         value={child.name}
                         onChange={(e) => updateChild(index, "name", e.target.value)}
                         placeholder="Child's full name"
                       />
                     </div>
                     <div className="flex-1">
-                      <Label>Date of Birth</Label>
-                      <Input aria-label="Date of Birth"
+                      <Label htmlFor="cp-cases-new-date-of-birth">Date of Birth</Label>
+                      <Input id="cp-cases-new-date-of-birth"
                         type="date"
                         value={child.date_of_birth}
                         onChange={(e) => updateChild(index, "date_of_birth", e.target.value)}
@@ -790,7 +790,7 @@ export default function NewCaseWizardPage() {
                       onClick={() => removeChild(index)}
                       className="text-cg-error hover:text-cg-error-dark hover:bg-cg-error-subtle"
                     >
-                      <XCircle className="h-4 w-4" />
+                      <XCircle className="h-4 w-4" aria-hidden="true" />
                     </Button>
                   </div>
                 ))
@@ -803,7 +803,7 @@ export default function NewCaseWizardPage() {
             <Card className="bg-cg-slate-subtle/50 border-cg-slate-subtle">
               <CardHeader>
                 <CardTitle className="flex items-center gap-2 text-foreground">
-                  <FileText className="h-5 w-5" />
+                  <FileText className="h-5 w-5" aria-hidden="true" />
                   Extracted Custody Details (from FL-311)
                 </CardTitle>
               </CardHeader>
@@ -833,7 +833,7 @@ export default function NewCaseWizardPage() {
           {/* Action Buttons */}
           <div className="flex justify-between">
             <Button variant="outline" onClick={() => setStep("upload")}>
-              <ArrowLeft className="h-4 w-4 mr-2" />
+              <ArrowLeft className="h-4 w-4 mr-2" aria-hidden="true" />
               Back
             </Button>
             <Button
@@ -843,13 +843,13 @@ export default function NewCaseWizardPage() {
             >
               {isProcessing ? (
                 <>
-                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                  <Loader2 className="h-4 w-4 mr-2 animate-spin" aria-hidden="true" />
                   Creating...
                 </>
               ) : (
                 <>
                   Create Case
-                  <ArrowRight className="h-4 w-4 ml-2" />
+                  <ArrowRight className="h-4 w-4 ml-2" aria-hidden="true" />
                 </>
               )}
             </Button>
@@ -864,7 +864,7 @@ export default function NewCaseWizardPage() {
           <Card className="bg-cg-sage-subtle border-cg-sage-subtle">
             <CardContent className="pt-6">
               <div className="text-center">
-                <CheckCircle className="h-16 w-16 text-cg-sage-dark mx-auto mb-4" />
+                <CheckCircle className="h-16 w-16 text-cg-sage-dark mx-auto mb-4" aria-hidden="true" />
                 <h2 className="text-2xl font-bold text-foreground mb-2">Case Created Successfully!</h2>
                 <p className="text-cg-sage-dark">
                   The case <strong>{createdCase.case_name}</strong> has been created.
@@ -878,7 +878,7 @@ export default function NewCaseWizardPage() {
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <Mail className="h-5 w-5 text-cg-slate" />
+                <Mail className="h-5 w-5 text-cg-slate" aria-hidden="true" />
                 Parent Invite Links
               </CardTitle>
               <CardDescription>
@@ -889,13 +889,14 @@ export default function NewCaseWizardPage() {
               {/* Petitioner Link */}
               <div className="p-4 bg-cg-slate-subtle rounded-lg">
                 <div className="flex items-center justify-between mb-2">
-                  <h4 className="font-medium text-foreground">Petitioner Invite</h4>
+                  <h4 className="font-medium text-foreground">Petitioner invite</h4>
                   <Badge className="bg-cg-slate-subtle text-cg-slate-dark">
                     {formData.petitioner_name}
                   </Badge>
                 </div>
                 <div className="flex items-center gap-2">
                   <Input
+                    aria-label="Petitioner invite link"
                     value={createdCase.petitioner_invite_url}
                     readOnly
                     className="bg-white text-sm"
@@ -906,9 +907,9 @@ export default function NewCaseWizardPage() {
                     onClick={() => copyToClipboard(createdCase.petitioner_invite_url, "petitioner")}
                   >
                     {copiedField === "petitioner" ? (
-                      <Check className="h-4 w-4 text-cg-sage-dark" />
+                      <Check className="h-4 w-4 text-cg-sage-dark" aria-hidden="true" />
                     ) : (
-                      <Copy className="h-4 w-4" />
+                      <Copy className="h-4 w-4" aria-hidden="true" />
                     )}
                   </Button>
                 </div>
@@ -922,13 +923,14 @@ export default function NewCaseWizardPage() {
               {/* Respondent Link */}
               <div className="p-4 bg-cg-slate-subtle rounded-lg">
                 <div className="flex items-center justify-between mb-2">
-                  <h4 className="font-medium text-foreground">Respondent Invite</h4>
+                  <h4 className="font-medium text-foreground">Respondent invite</h4>
                   <Badge className="bg-cg-slate-subtle text-cg-slate-dark">
                     {formData.respondent_name}
                   </Badge>
                 </div>
                 <div className="flex items-center gap-2">
                   <Input
+                    aria-label="Respondent invite link"
                     value={createdCase.respondent_invite_url}
                     readOnly
                     className="bg-white text-sm"
@@ -939,9 +941,9 @@ export default function NewCaseWizardPage() {
                     onClick={() => copyToClipboard(createdCase.respondent_invite_url, "respondent")}
                   >
                     {copiedField === "respondent" ? (
-                      <Check className="h-4 w-4 text-cg-sage-dark" />
+                      <Check className="h-4 w-4 text-cg-sage-dark" aria-hidden="true" />
                     ) : (
-                      <Copy className="h-4 w-4" />
+                      <Copy className="h-4 w-4" aria-hidden="true" />
                     )}
                   </Button>
                 </div>
@@ -954,7 +956,7 @@ export default function NewCaseWizardPage() {
 
               {/* Info */}
               <Alert>
-                <AlertCircle className="h-4 w-4" />
+                <AlertCircle className="h-4 w-4" aria-hidden="true" />
                 <AlertDescription>
                   These links are unique to each parent. When they click the link, they&apos;ll be
                   prompted to create an account and will automatically be added to this case.
@@ -975,8 +977,8 @@ export default function NewCaseWizardPage() {
                     <span className="text-xs font-bold text-cg-slate">1</span>
                   </div>
                   <div>
-                    <p className="font-medium text-gray-900">Send invite links to parents</p>
-                    <p className="text-sm text-gray-500">Copy the links above and send via email or provide in person</p>
+                    <p className="font-medium text-foreground">Send invite links to parents</p>
+                    <p className="text-sm text-muted-foreground">Copy the links above and send via email or provide in person</p>
                   </div>
                 </li>
                 <li className="flex items-start gap-3">
@@ -984,8 +986,8 @@ export default function NewCaseWizardPage() {
                     <span className="text-xs font-bold text-cg-slate">2</span>
                   </div>
                   <div>
-                    <p className="font-medium text-gray-900">Parents create accounts</p>
-                    <p className="text-sm text-gray-500">Each parent will register and be linked to this case</p>
+                    <p className="font-medium text-foreground">Parents create accounts</p>
+                    <p className="text-sm text-muted-foreground">Each parent will register and be linked to this case</p>
                   </div>
                 </li>
                 <li className="flex items-start gap-3">
@@ -993,8 +995,8 @@ export default function NewCaseWizardPage() {
                     <span className="text-xs font-bold text-cg-slate">3</span>
                   </div>
                   <div>
-                    <p className="font-medium text-gray-900">Review submitted forms</p>
-                    <p className="text-sm text-gray-500">The uploaded FL-300 and FL-311 are attached to the case</p>
+                    <p className="font-medium text-foreground">Review submitted forms</p>
+                    <p className="text-sm text-muted-foreground">The uploaded FL-300 and FL-311 are attached to the case</p>
                   </div>
                 </li>
               </ul>
@@ -1005,14 +1007,14 @@ export default function NewCaseWizardPage() {
           <div className="flex justify-between">
             <Link href="/court-portal/cases">
               <Button variant="outline">
-                <ArrowLeft className="h-4 w-4 mr-2" />
+                <ArrowLeft className="h-4 w-4 mr-2" aria-hidden="true" />
                 Back to Cases
               </Button>
             </Link>
             <Link href={`/court-portal/cases/${createdCase.id}`}>
               <Button className="bg-cg-slate hover:bg-cg-slate-dark">
                 View Case
-                <ExternalLink className="h-4 w-4 ml-2" />
+                <ExternalLink className="h-4 w-4 ml-2" aria-hidden="true" />
               </Button>
             </Link>
           </div>

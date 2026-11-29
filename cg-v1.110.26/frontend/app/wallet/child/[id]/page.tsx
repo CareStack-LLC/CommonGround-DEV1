@@ -1,7 +1,8 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useRouter, useParams } from 'next/navigation';
+import { Button } from '@/components/ui/button';
 import { useAuth } from '@/lib/auth-context';
 import { walletAPI, ChildWallet } from '@/lib/api';
 import { ProtectedRoute } from '@/components/protected-route';
@@ -58,28 +59,29 @@ function ChildWalletContent() {
   const [error, setError] = useState<string | null>(null);
   const [showContributeModal, setShowContributeModal] = useState(false);
 
+  const loadChildWallet = useCallback(
+    () =>
+      Promise.all([
+        walletAPI.getChildWallet(childId),
+        walletAPI.getChildContributions(childId, { page_size: 50 }),
+      ])
+        .then(([walletData, contributionsData]) => {
+          setChildWallet(walletData);
+          setContributions(contributionsData.items);
+          setError(null);
+        })
+        .catch(() => {
+          setError("We couldn't load this savings wallet. Check your connection and try again.");
+        })
+        .finally(() => setIsLoading(false)),
+    [childId]
+  );
+
   useEffect(() => {
     if (user && childId) {
       loadChildWallet();
     }
-  }, [user, childId]);
-
-  const loadChildWallet = async () => {
-    try {
-      setIsLoading(true);
-      setError(null);
-
-      const walletData = await walletAPI.getChildWallet(childId);
-      setChildWallet(walletData);
-
-      const contributionsData = await walletAPI.getChildContributions(childId, { page_size: 50 });
-      setContributions(contributionsData.items);
-    } catch (err: any) {
-      setError(err.message || 'Failed to load child wallet');
-    } finally {
-      setIsLoading(false);
-    }
-  };
+  }, [user, childId, loadChildWallet]);
 
   const handleContributeSuccess = () => {
     setShowContributeModal(false);
@@ -95,10 +97,10 @@ function ChildWalletContent() {
     return (
       <div className="min-h-screen bg-background pb-20 lg:pb-0">
         <Navigation />
-        <div className="flex items-center justify-center h-[calc(100vh-4rem)]">
+        <div className="flex items-center justify-center h-[calc(100vh-4rem)]" role="status">
           <div className="text-center">
-            <Loader2 className="h-12 w-12 text-cg-slate animate-spin mx-auto" />
-            <p className="mt-4 text-muted-foreground">Loading...</p>
+            <Loader2 className="h-12 w-12 text-cg-slate animate-spin mx-auto" aria-hidden="true" />
+            <p className="mt-4 text-muted-foreground">Loading savings wallet…</p>
           </div>
         </div>
       </div>
@@ -111,21 +113,18 @@ function ChildWalletContent() {
         <Navigation />
         <div className="flex items-center justify-center h-[calc(100vh-4rem)]">
           <div className="text-center max-w-md px-6">
-            <div className="w-16 h-16 rounded-full bg-cg-error-subtle flex items-center justify-center mx-auto mb-4">
+            <div aria-hidden="true" className="w-16 h-16 rounded-full bg-cg-error-subtle flex items-center justify-center mx-auto mb-4">
               <AlertCircle className="h-8 w-8 text-cg-error" />
             </div>
             <h2 className="text-xl font-semibold text-foreground mb-2">
-              Unable to Load Wallet
+              We couldn&apos;t load this wallet
             </h2>
-            <p className="text-muted-foreground mb-6">
-              {error || 'Child wallet not found'}
+            <p className="text-muted-foreground mb-6" role="alert">
+              {error || "We couldn't find a savings wallet for this child. Go back to your wallet to see your children's savings."}
             </p>
-            <button
-              onClick={() => router.back()}
-              className="cg-btn-primary"
-            >
-              Go Back
-            </button>
+            <Button onClick={() => router.back()}>
+              Go back
+            </Button>
           </div>
         </div>
       </div>
@@ -142,56 +141,54 @@ function ChildWalletContent() {
       <header className="border-b border-border bg-cg-slate-subtle">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
           <button
+            type="button"
             onClick={() => router.back()}
-            className="flex items-center gap-2 text-muted-foreground hover:text-foreground mb-4 transition-colors"
+            className="inline-flex min-h-11 items-center gap-2 text-muted-foreground hover:text-foreground mb-2 transition-colors"
           >
-            <ArrowLeft className="h-4 w-4" />
-            Back to Wallet
+            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+            Back to wallet
           </button>
-          <div className="flex items-start justify-between">
+          <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="flex items-center gap-4">
-              <div className="w-14 h-14 rounded-xl bg-cg-slate-subtle flex items-center justify-center">
+              <div aria-hidden="true" className="w-14 h-14 rounded-xl bg-card flex items-center justify-center">
                 <PiggyBank className="h-7 w-7 text-cg-slate" />
               </div>
               <div>
                 <h1 className="text-2xl font-bold text-foreground">
-                  {childWallet.child_name}'s Savings
+                  {childWallet.child_name}&apos;s savings
                 </h1>
-                <p className="text-muted-foreground">Child Wallet</p>
+                <p className="text-muted-foreground">Child wallet</p>
               </div>
             </div>
-            <button
-              onClick={() => setShowContributeModal(true)}
-              className="inline-flex items-center gap-2 px-4 py-2.5 bg-cg-slate text-white rounded-xl font-medium hover:bg-cg-slate-dark transition-colors"
-            >
-              <Gift className="h-4 w-4" />
-              Send Money
-            </button>
+            <Button variant="secondary" onClick={() => setShowContributeModal(true)}>
+              <Gift className="h-4 w-4" aria-hidden="true" />
+              Send money
+            </Button>
           </div>
         </div>
       </header>
 
       <main className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
         {/* Balance Card */}
-        <div className="cg-card-elevated p-6 bg-gradient-to-br from-cg-slate-subtle to-cg-amber-subtle border-cg-slate-subtle">
-          <p className="text-sm text-cg-slate mb-2">Current Balance</p>
+        <div className="rounded-2xl border border-border p-6 bg-cg-slate-subtle">
+          <p className="text-sm text-cg-slate-dark mb-2">Current balance</p>
           <p className="text-4xl font-bold text-cg-slate-dark font-mono tabular-nums">
             {formatCurrency(balance)}
           </p>
           <div className="grid grid-cols-2 gap-4 mt-6">
-            <div className="p-4 bg-white/60 rounded-xl">
+            <div className="p-4 bg-card rounded-xl">
               <div className="flex items-center gap-2 text-muted-foreground mb-1">
-                <TrendingUp className="h-4 w-4" />
-                <span className="text-sm">Total Received</span>
+                <TrendingUp className="h-4 w-4" aria-hidden="true" />
+                <span className="text-sm">Total received</span>
               </div>
               <p className="font-mono text-lg font-medium text-foreground">
                 {formatCurrency(childWallet.total_received)}
               </p>
             </div>
-            <div className="p-4 bg-white/60 rounded-xl">
+            <div className="p-4 bg-card rounded-xl">
               <div className="flex items-center gap-2 text-muted-foreground mb-1">
-                <Users className="h-4 w-4" />
-                <span className="text-sm">Contributors</span>
+                <Users className="h-4 w-4" aria-hidden="true" />
+                <span className="text-sm">Gifts received</span>
               </div>
               <p className="font-mono text-lg font-medium text-foreground">
                 {childWallet.contribution_count}
@@ -201,39 +198,36 @@ function ChildWalletContent() {
         </div>
 
         {/* Contributions List */}
-        <div className="cg-card p-6">
+        <div className="bg-card rounded-2xl border border-border p-4 sm:p-6">
           <h2 className="font-semibold text-foreground mb-4 flex items-center gap-2">
-            <Heart className="h-5 w-5 text-cg-amber" />
-            Contributions
+            <Heart className="h-5 w-5 text-cg-amber" aria-hidden="true" />
+            Gifts
           </h2>
 
           {contributions.length === 0 ? (
             <div className="text-center py-12">
-              <div className="w-16 h-16 rounded-full bg-cg-slate-subtle flex items-center justify-center mx-auto mb-4">
+              <div aria-hidden="true" className="w-16 h-16 rounded-full bg-cg-slate-subtle flex items-center justify-center mx-auto mb-4">
                 <Gift className="h-8 w-8 text-cg-slate" />
               </div>
-              <h3 className="font-semibold text-foreground mb-2">No Contributions Yet</h3>
+              <h3 className="font-semibold text-foreground mb-2">No gifts yet</h3>
               <p className="text-muted-foreground mb-4 max-w-sm mx-auto">
-                Be the first to contribute to {childWallet.child_name}'s savings!
+                Money you or family send to {childWallet.child_name}&apos;s savings shows up here.
               </p>
-              <button
-                onClick={() => setShowContributeModal(true)}
-                className="inline-flex items-center gap-2 px-4 py-2.5 bg-cg-slate text-white rounded-xl font-medium hover:bg-cg-slate-dark transition-colors"
-              >
-                <Gift className="h-4 w-4" />
-                Send Money
-              </button>
+              <Button variant="secondary" onClick={() => setShowContributeModal(true)}>
+                <Gift className="h-4 w-4" aria-hidden="true" />
+                Send money
+              </Button>
             </div>
           ) : (
-            <div className="space-y-3">
+            <ul className="space-y-3">
               {contributions.map((contribution) => (
-                <div
+                <li
                   key={contribution.id}
-                  className="p-4 bg-muted/30 rounded-xl hover:bg-muted/50 transition-colors"
+                  className="p-4 bg-muted/30 rounded-xl"
                 >
                   <div className="flex items-start justify-between">
                     <div className="flex items-start gap-3">
-                      <div className="w-10 h-10 rounded-full bg-cg-amber-subtle flex items-center justify-center flex-shrink-0">
+                      <div aria-hidden="true" className="w-10 h-10 rounded-full bg-cg-amber-subtle flex items-center justify-center flex-shrink-0">
                         <Heart className="h-5 w-5 text-cg-amber" />
                       </div>
                       <div>
@@ -242,8 +236,8 @@ function ChildWalletContent() {
                         </p>
                         {contribution.purpose && (
                           <p className="text-sm text-muted-foreground">
-                            {contribution.purpose === 'birthday' ? 'Birthday Gift' :
-                             contribution.purpose === 'holiday' ? 'Holiday Gift' :
+                            {contribution.purpose === 'birthday' ? 'Birthday gift' :
+                             contribution.purpose === 'holiday' ? 'Holiday gift' :
                              contribution.purpose === 'savings' ? 'Savings' :
                              contribution.purpose === 'education' ? 'Education' :
                              contribution.purpose}
@@ -251,22 +245,22 @@ function ChildWalletContent() {
                         )}
                         {contribution.message && (
                           <p className="text-sm text-muted-foreground mt-1 italic">
-                            "{contribution.message}"
+                            &ldquo;{contribution.message}&rdquo;
                           </p>
                         )}
-                        <p className="text-xs text-muted-foreground mt-1 flex items-center gap-1">
-                          <Calendar className="h-3 w-3" />
+                        <p className="text-sm text-muted-foreground mt-1 flex items-center gap-1">
+                          <Calendar className="h-3.5 w-3.5" aria-hidden="true" />
                           {formatDate(contribution.created_at)}
                         </p>
                       </div>
                     </div>
-                    <p className="font-mono text-lg font-medium text-cg-slate">
+                    <p className="font-mono text-lg font-medium text-cg-slate-dark">
                       +{formatCurrency(contribution.amount)}
                     </p>
                   </div>
-                </div>
+                </li>
               ))}
-            </div>
+            </ul>
           )}
         </div>
       </main>
@@ -275,7 +269,6 @@ function ChildWalletContent() {
       {showContributeModal && childWallet && (
         <ContributeModal
           childWallet={childWallet}
-          isGuest={false}
           onSuccess={handleContributeSuccess}
           onClose={() => setShowContributeModal(false)}
         />

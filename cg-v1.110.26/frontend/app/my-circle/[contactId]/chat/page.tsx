@@ -45,13 +45,15 @@ export default function ParentCircleChatPage() {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, []);
 
-  const loadThread = useCallback(async () => {
+  useEffect(() => {
+    // isLoading starts true and error starts null, so no synchronous reset
+    // is needed before the request (keeps setState out of the effect body).
+    const loadThread = async () => {
     try {
-      setIsLoading(true);
-      setError(null);
       const res = await circleParentMessagesAPI.getThread(contactId, {
         limit: 100,
       });
+      setError(null);
       // Backend returns newest-first; UI wants oldest-first.
       setMessages([...res.items].reverse());
       setUnreadBadge(res.unread_count);
@@ -66,14 +68,18 @@ export default function ParentCircleChatPage() {
         }
       }
     } catch (e) {
-      const msg = e instanceof Error ? e.message : 'Failed to load messages';
-      setError(msg);
+      const msg = e instanceof Error ? e.message : '';
       if (msg.toLowerCase().includes('no longer active')) {
         setIsClosed(true);
+        setError('This contact is no longer active, so messages can’t be loaded.');
+      } else {
+        setError("We couldn't load your messages. Check your connection and refresh the page.");
       }
     } finally {
       setIsLoading(false);
     }
+    };
+    void loadThread();
   }, [contactId]);
 
   useEffect(() => {
@@ -89,10 +95,6 @@ export default function ParentCircleChatPage() {
       })
       .catch(() => undefined);
   }, [contactId]);
-
-  useEffect(() => {
-    loadThread();
-  }, [loadThread]);
 
   useEffect(() => {
     scrollToBottom();
@@ -113,10 +115,12 @@ export default function ParentCircleChatPage() {
       setNewMessage('');
       inputRef.current?.focus();
     } catch (e) {
-      const msg = e instanceof Error ? e.message : 'Failed to send';
-      setError(msg);
+      const msg = e instanceof Error ? e.message : '';
       if (msg.toLowerCase().includes('no longer active')) {
         setIsClosed(true);
+        setError("This contact is no longer active, so your message wasn't sent.");
+      } else {
+        setError("Your message wasn't sent. Check your connection and try again.");
       }
     } finally {
       setIsSending(false);
@@ -135,47 +139,44 @@ export default function ParentCircleChatPage() {
       {/* Header */}
       <div className="px-4 py-3 border-b border-border bg-card flex items-center gap-3">
         <button
+          type="button"
           onClick={() => router.back()}
-          className="p-2 -ml-2 rounded-lg hover:bg-muted"
-          aria-label="Back"
+          className="w-11 h-11 -ml-2 flex items-center justify-center rounded-lg hover:bg-muted"
+          aria-label="Go back"
         >
-          <ArrowLeft className="w-5 h-5 text-foreground" />
+          <ArrowLeft className="w-5 h-5 text-foreground" aria-hidden="true" />
         </button>
         <div className="flex-1 min-w-0">
-          <h1
-            className="text-base font-semibold text-foreground truncate"
-            style={{ fontFamily: 'var(--font-sans)' }}
-          >
+          <h1 className="text-base font-semibold text-foreground truncate">
             {contactName}
           </h1>
-          <p
-            className="text-xs text-muted-foreground flex items-center gap-1"
-            style={{ fontFamily: 'var(--font-sans)' }}
-          >
-            <Shield className="w-3 h-3" />
-            Parent ↔ contact — ARIA monitored
+          <p className="text-sm text-muted-foreground flex items-center gap-1">
+            <Shield className="w-4 h-4" aria-hidden="true" />
+            Circle messages · ARIA monitored
           </p>
         </div>
         {unreadBadge > 0 && (
-          <span className="ml-2 min-w-[20px] h-5 px-1.5 rounded-full bg-purple-600 text-white text-[10px] font-semibold flex items-center justify-center">
+          <span className="ml-2 min-w-6 h-6 px-1.5 rounded-full bg-cg-sage text-white text-xs font-semibold flex items-center justify-center">
             {unreadBadge}
+            <span className="sr-only"> unread</span>
           </span>
         )}
       </div>
 
       {/* Messages */}
-      <div className="flex-1 overflow-y-auto px-4 py-4 space-y-3">
+      <div className="flex-1 overflow-y-auto px-4 py-4 space-y-3" aria-live="polite">
         {isLoading ? (
-          <div className="flex items-center justify-center h-40">
-            <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
+          <div role="status" className="flex items-center justify-center gap-2 h-40 text-muted-foreground">
+            <Loader2 className="w-6 h-6 animate-spin" aria-hidden="true" />
+            <span>Loading messages…</span>
           </div>
         ) : messages.length === 0 ? (
           <div className="text-center text-sm text-muted-foreground mt-16">
             <p className="mb-1 font-medium text-foreground">No messages yet</p>
             <p>
-              Use this thread to coordinate directly with {contactName} — pickups,
-              plans, scheduling, anything that shouldn&apos;t route through
-              your child.
+              Messages between you and {contactName} show up here. Use this
+              thread for pickups, plans and scheduling, anything that
+              shouldn&apos;t go through your child. Send one below to start.
             </p>
           </div>
         ) : (
@@ -188,9 +189,9 @@ export default function ParentCircleChatPage() {
 
       {/* Error */}
       {error && (
-        <div role="alert" className="px-4 py-2 bg-red-50 dark:bg-red-950/30 border-t border-red-200 dark:border-red-900 text-sm text-red-600 dark:text-red-400 text-center">
-          {error}
-          <button onClick={() => setError(null)} className="ml-2 underline">
+        <div role="alert" className="px-4 py-2 bg-cg-error-subtle border-t border-cg-error/30 text-sm text-cg-error flex items-center justify-center gap-2">
+          <span>{error}</span>
+          <button type="button" onClick={() => setError(null)} className="min-h-11 px-2 underline">
             Dismiss
           </button>
         </div>
@@ -198,43 +199,46 @@ export default function ParentCircleChatPage() {
 
       {/* Closed banner */}
       {isClosed && (
-        <div className="px-4 py-3 bg-muted/70 border-t border-border flex items-center gap-2 text-sm text-muted-foreground">
-          <Lock className="w-4 h-4" />
-          This contact is no longer active. Messaging is disabled.
+        <div className="px-4 py-3 bg-muted border-t border-border flex items-center gap-2 text-sm text-muted-foreground">
+          <Lock className="w-4 h-4" aria-hidden="true" />
+          This contact is no longer active, so messaging is turned off. You can still read past messages.
         </div>
       )}
 
       {/* Compose */}
       <div className="px-4 py-3 border-t border-border bg-card">
+        <label htmlFor="parent-contact-message" className="block max-w-3xl mx-auto mb-1 text-sm font-medium text-foreground">
+          Message {contactName}
+        </label>
         <div className="flex items-center gap-2 max-w-3xl mx-auto">
           <input
+            id="parent-contact-message"
             ref={inputRef}
             type="text"
             value={newMessage}
             onChange={(e) => setNewMessage(e.target.value)}
             onKeyDown={handleKeyDown}
-            placeholder={
-              isClosed ? 'Thread closed' : `Message ${contactName}...`
-            }
+            placeholder={isClosed ? 'Conversation closed' : 'Type a message…'}
             maxLength={2000}
             disabled={isSending || isClosed}
-            className="flex-1 px-4 py-3 rounded-xl border border-border bg-background text-foreground focus:ring-2 focus:ring-purple-500 focus:border-transparent outline-none transition-colors disabled:opacity-50"
+            className="flex-1 min-h-11 px-4 py-3 rounded-xl border border-border bg-background text-foreground focus:ring-2 focus:ring-cg-sage focus:border-transparent outline-none transition-colors disabled:opacity-50"
           />
           <button
+            type="button"
             onClick={() => handleSend()}
             disabled={!newMessage.trim() || isSending || isClosed}
             className={cn(
-              'p-3 rounded-xl transition-all',
+              'w-12 h-12 flex items-center justify-center rounded-xl transition-colors',
               newMessage.trim() && !isClosed && !isSending
-                ? 'bg-purple-600 text-white hover:bg-purple-700 active:scale-95'
+                ? 'bg-cg-sage text-white hover:bg-cg-sage-dark'
                 : 'bg-muted text-muted-foreground cursor-not-allowed'
             )}
             aria-label="Send message"
           >
             {isSending ? (
-              <Loader2 className="w-5 h-5 animate-spin" />
+              <Loader2 className="w-5 h-5 animate-spin" aria-hidden="true" />
             ) : (
-              <Send className="w-5 h-5" />
+              <Send className="w-5 h-5" aria-hidden="true" />
             )}
           </button>
         </div>
@@ -265,12 +269,12 @@ function Bubble({
       <div className={cn('flex', isMine ? 'justify-end' : 'justify-start')}>
         <div className="max-w-[75%] px-4 py-2.5 rounded-2xl bg-muted border border-border">
           <div className="flex items-center gap-1.5">
-            <Shield className="w-3.5 h-3.5 text-purple-500" />
+            <Shield className="w-4 h-4 text-cg-sage" aria-hidden="true" />
             <p className="text-sm italic text-muted-foreground">
               ARIA filtered this message
             </p>
           </div>
-          <span className="text-[10px] mt-1 block text-muted-foreground/70">
+          <span className="text-xs mt-1 block text-muted-foreground">
             {time}
           </span>
         </div>
@@ -284,37 +288,35 @@ function Bubble({
         className={cn(
           'max-w-[75%] px-4 py-2.5 rounded-2xl',
           isMine
-            ? 'bg-purple-600 text-white'
+            ? 'bg-cg-sage text-white'
             : 'bg-muted text-foreground border border-border'
         )}
       >
         {!isMine && (
-          <p
-            className="text-xs font-semibold mb-0.5 text-purple-600 dark:text-purple-400"
-            style={{ fontFamily: 'var(--font-sans)' }}
-          >
+          <p className="text-sm font-semibold mb-0.5 text-cg-sage">
             {message.sender_name}
           </p>
         )}
-        <p
-          className="text-sm leading-relaxed whitespace-pre-wrap"
-          style={{ fontFamily: 'var(--font-sans)' }}
-        >
+        <p className="text-sm leading-relaxed whitespace-pre-wrap">
           {message.content}
         </p>
         <div className="flex items-center justify-end gap-1 mt-1">
           {message.aria_flagged && (
-            <AlertTriangle
-              className={cn(
-                'w-3 h-3',
-                isMine ? 'text-amber-200' : 'text-amber-500'
-              )}
-            />
+            <>
+              <AlertTriangle
+                className={cn(
+                  'w-3.5 h-3.5',
+                  isMine ? 'text-white' : 'text-cg-amber'
+                )}
+                aria-hidden="true"
+              />
+              <span className="sr-only">Flagged by ARIA</span>
+            </>
           )}
           <span
             className={cn(
-              'text-[10px]',
-              isMine ? 'text-white/70' : 'text-muted-foreground'
+              'text-xs',
+              isMine ? 'text-white' : 'text-muted-foreground'
             )}
           >
             {time}

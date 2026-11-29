@@ -39,7 +39,7 @@ interface ChildUserData {
   familyFileId: string;
 }
 
-/** Map backend ``event_type`` to a kid-friendly icon + label + accent. */
+/** Map backend ``event_type`` to a kid-friendly icon + label + flat fill (white icon is AA on each). */
 function iconFor(eventType: string): {
   Icon: React.ComponentType<{ className?: string }>;
   label: string;
@@ -47,21 +47,21 @@ function iconFor(eventType: string): {
 } {
   const t = (eventType || 'custom').toLowerCase();
   if (t.includes('birthday') || t.includes('party')) {
-    return { Icon: PartyPopper, label: 'Celebration', accent: 'from-cg-amber to-cg-amber' };
+    return { Icon: PartyPopper, label: 'Celebration', accent: 'bg-kid-warm' };
   }
   if (t.includes('school') || t.includes('class')) {
-    return { Icon: GraduationCap, label: 'School', accent: 'from-cg-slate-light to-cg-slate' };
+    return { Icon: GraduationCap, label: 'School', accent: 'bg-kid-info' };
   }
   if (t.includes('medical') || t.includes('doctor') || t.includes('appointment')) {
-    return { Icon: Stethoscope, label: 'Appointment', accent: 'from-cg-sage-light to-teal-500' };
+    return { Icon: Stethoscope, label: 'Appointment', accent: 'bg-kid-go' };
   }
   if (t.includes('sport') || t.includes('game') || t.includes('practice')) {
-    return { Icon: Trophy, label: 'Sports', accent: 'from-cg-amber to-cg-amber' };
+    return { Icon: Trophy, label: 'Sports', accent: 'bg-kid-warm' };
   }
   if (t.includes('exchange') || t.includes('pickup') || t.includes('dropoff')) {
-    return { Icon: UsersIcon, label: 'With a grown-up', accent: 'from-cg-slate-light to-cg-slate' };
+    return { Icon: UsersIcon, label: 'With a grown-up', accent: 'bg-kid-info' };
   }
-  return { Icon: CalendarDays, label: 'Event', accent: 'from-cg-amber to-cg-sage' };
+  return { Icon: CalendarDays, label: 'Event', accent: 'bg-kid-go' };
 }
 
 function formatTime(iso: string): string {
@@ -146,28 +146,31 @@ export default function KidSpaceCalendarPage() {
 
   if (!userData) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-cg-slate-subtle via-cg-amber-subtle to-cg-sage-subtle flex items-center justify-center">
-        <div className="w-12 h-12 border-4 border-cg-slate-light/30 border-t-cg-slate-light rounded-full animate-spin" />
+      <div className="min-h-screen bg-kid-cream flex items-center justify-center">
+        <div className="w-12 h-12 border-4 border-kid-line border-t-kid-go rounded-full animate-spin" aria-label="Loading" />
       </div>
     );
   }
 
   return (
-    <div className="min-h-[100dvh] bg-gradient-to-br from-cg-slate-subtle via-cg-amber-subtle to-cg-sage-subtle">
-      <header className="flex items-center gap-3 p-4 bg-white/80 backdrop-blur-sm border-b-4 border-cg-amber-subtle shadow-md sticky top-0 z-20">
+    <div className="min-h-[100dvh] bg-kid-cream text-kid-ink">
+      <header className="flex items-center gap-3 px-4 py-3 bg-kid-cream border-b border-kid-line sticky top-0 z-20">
         <button
           onClick={() => router.push('/my-circle/child/dashboard')}
-          className="p-2 rounded-2xl bg-gradient-to-br from-cg-slate-light to-cg-slate text-white shadow-md hover:shadow-lg transition-all"
+          className="kid-target rounded-kid !p-0 flex items-center justify-center bg-kid-card border border-kid-line text-kid-ink hover:bg-kid-wash"
           aria-label="Back to dashboard"
         >
-          <ArrowLeft className="h-5 w-5" />
+          <ArrowLeft className="h-7 w-7" aria-hidden="true" />
         </button>
         <div className="flex-1">
-          <h1 className="text-2xl font-extrabold text-slate-900 flex items-center gap-2">
-            <CalendarDays className="h-6 w-6 text-cg-slate-light" />
+          <h1
+            className="!text-2xl font-bold text-kid-ink flex items-center gap-2"
+            style={{ fontFamily: 'var(--portal-font-heading)' }}
+          >
+            <CalendarDays className="h-7 w-7 text-kid-info" aria-hidden="true" />
             My Calendar
           </h1>
-          <p className="text-sm text-slate-600 font-medium">
+          <p className="text-base text-kid-muted">
             What&apos;s coming up, {userData.childName}
           </p>
         </div>
@@ -176,18 +179,18 @@ export default function KidSpaceCalendarPage() {
       <main className="p-4 space-y-6 pb-24">
         {loading && (
           <div className="flex items-center justify-center py-16">
-            <div className="w-10 h-10 border-4 border-cg-slate-light/30 border-t-cg-slate-light rounded-full animate-spin" />
+            <div className="w-10 h-10 border-4 border-kid-line border-t-kid-go rounded-full animate-spin" aria-label="Loading" />
           </div>
         )}
 
         {!loading && error && (
-          <div className="bg-white border-4 border-cg-amber rounded-3xl p-5 shadow-md">
-            <p className="text-base text-slate-900 font-medium">
-              {error}
+          <div role="alert" className="bg-kid-card border border-kid-line rounded-kid p-5">
+            <p className="text-lg text-kid-ink">
+              We couldn&apos;t open your calendar just now.
             </p>
             <button
               onClick={loadEvents}
-              className="mt-3 px-4 py-2 rounded-2xl bg-cg-slate-light text-white font-bold shadow hover:shadow-lg"
+              className="kid-target rounded-kid mt-3 bg-kid-go hover:bg-kid-go-hover text-white text-lg font-bold"
             >
               Try again
             </button>
@@ -195,12 +198,12 @@ export default function KidSpaceCalendarPage() {
         )}
 
         {!loading && !error && events.length === 0 && (
-          <div className="bg-white border-4 border-cg-amber-subtle rounded-3xl p-8 shadow-md text-center">
-            <Sparkles className="h-10 w-10 text-cg-amber mx-auto mb-3" />
-            <p className="text-xl font-extrabold text-slate-900 mb-1">
+          <div className="bg-kid-wash border border-kid-line rounded-kid p-8 text-center">
+            <Sparkles className="h-10 w-10 text-kid-warm mx-auto mb-3" aria-hidden="true" />
+            <p className="text-xl font-bold text-kid-ink mb-1">
               Nothing coming up
             </p>
-            <p className="text-sm text-slate-600 font-medium">
+            <p className="text-base text-kid-muted">
               When a grown-up adds something to your calendar, it shows up
               right here.
             </p>
@@ -209,7 +212,10 @@ export default function KidSpaceCalendarPage() {
 
         {!loading && !error && dayKeys.map((day) => (
           <section key={day} className="space-y-3">
-            <h2 className="text-lg font-extrabold text-slate-800 px-2">
+            <h2
+              className="!text-xl font-bold text-kid-ink px-2"
+              style={{ fontFamily: 'var(--portal-font-heading)' }}
+            >
               {formatDayHeader(grouped[day][0].start_time)}
             </h2>
 
@@ -219,34 +225,34 @@ export default function KidSpaceCalendarPage() {
                 return (
                   <article
                     key={ev.id}
-                    className="bg-white border-4 border-cg-amber-subtle rounded-3xl p-4 shadow-md"
+                    className="bg-kid-card border border-kid-line rounded-kid p-4"
                   >
                     <div className="flex items-start gap-3">
                       <div
-                        className={`w-12 h-12 rounded-2xl bg-gradient-to-br ${accent} flex items-center justify-center shadow-md flex-shrink-0`}
+                        className={`w-14 h-14 rounded-2xl ${accent} flex items-center justify-center flex-shrink-0`}
                       >
-                        <Icon className="h-6 w-6 text-white" />
+                        <Icon className="h-7 w-7 text-white" />
                       </div>
                       <div className="flex-1 min-w-0">
-                        <p className="text-xs font-bold uppercase tracking-wide text-slate-500">
+                        <p className="text-base font-semibold text-kid-muted">
                           {label}
                         </p>
-                        <h3 className="text-lg font-extrabold text-slate-900 leading-snug">
+                        <h3 className="!text-xl font-bold text-kid-ink leading-snug">
                           {ev.title}
                         </h3>
                         {ev.description && (
-                          <p className="text-sm text-slate-700 mt-1 font-medium">
+                          <p className="text-base text-kid-ink mt-1">
                             {ev.description}
                           </p>
                         )}
-                        <div className="flex items-center gap-3 mt-2 text-sm font-bold text-slate-600">
+                        <div className="flex flex-wrap items-center gap-3 mt-2 text-base font-semibold text-kid-muted">
                           <span className="inline-flex items-center gap-1">
-                            <Clock className="h-4 w-4" />
+                            <Clock className="h-5 w-5" aria-hidden="true" />
                             {formatTime(ev.start_time)}
                           </span>
                           {ev.created_by_child && (
-                            <span className="inline-flex items-center gap-1 text-cg-sage-dark">
-                              <Sparkles className="h-4 w-4" />
+                            <span className="inline-flex items-center gap-1 text-kid-go">
+                              <Sparkles className="h-5 w-5" aria-hidden="true" />
                               You added this
                             </span>
                           )}

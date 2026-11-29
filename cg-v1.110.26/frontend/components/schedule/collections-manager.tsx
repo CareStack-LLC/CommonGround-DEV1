@@ -18,12 +18,26 @@ interface CollectionsManagerProps {
   onCollectionSelect?: (collection: MyTimeCollection) => void;
 }
 
+// Preset colors for quick selection (each listed once so keys and labels are unique)
+const PRESET_COLORS: { value: string; name: string }[] = [
+  { value: 'var(--cg-slate)', name: 'Slate' },
+  { value: 'var(--cg-sage)', name: 'Sage' },
+  { value: 'var(--cg-slate-light)', name: 'Light slate' },
+  { value: 'var(--cg-amber)', name: 'Amber' },
+  { value: 'var(--cg-error)', name: 'Red' },
+  { value: 'var(--cg-sage-light)', name: 'Light sage' },
+];
+
+function errorText(err: unknown, fallback: string) {
+  return err instanceof Error && err.message ? err.message : fallback;
+}
+
 export default function CollectionsManager({
   caseId,
   onCollectionSelect,
 }: CollectionsManagerProps) {
-  const [collections, setCollections] = useState<MyTimeCollection[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+  // Collections are keyed by case so a new caseId shows the loading state until its data arrives.
+  const [loaded, setLoaded] = useState<{ caseId: string; items: MyTimeCollection[] } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -35,36 +49,30 @@ export default function CollectionsManager({
     is_default: false,
   });
 
-  // Preset colors for quick selection
-  const presetColors = [
-    'var(--cg-slate)', // Blue
-    'var(--cg-sage)', // Green
-    'var(--cg-slate-light)', // Purple
-    'var(--cg-amber)', // Orange
-    'var(--cg-error)', // Red
-    'var(--cg-amber)', // Pink
-    'var(--cg-slate)', // Cyan
-    'var(--cg-sage-light)', // Lime
-  ];
-
   useEffect(() => {
-    loadCollections();
+    let alive = true;
+    // Only load user's own collections
+    collectionsAPI
+      .listForCase(caseId, false)
+      .then((data) => {
+        if (!alive) return;
+        setLoaded({ caseId, items: data });
+        setError(null);
+      })
+      .catch((err: unknown) => {
+        console.error('Error loading collections:', err);
+        if (!alive) return;
+        setLoaded({ caseId, items: [] });
+        setError(errorText(err, "We couldn't load your collections. Refresh the page to try again."));
+      });
+    return () => {
+      alive = false;
+    };
   }, [caseId]);
 
-  const loadCollections = async () => {
-    try {
-      setIsLoading(true);
-      setError(null);
-      // Only load user's own collections
-      const data = await collectionsAPI.listForCase(caseId, false);
-      setCollections(data);
-    } catch (err: any) {
-      setError(err.message || 'Failed to load collections');
-      console.error('Error loading collections:', err);
-    } finally {
-      setIsLoading(false);
-    }
-  };
+  const isLoading = !loaded || loaded.caseId !== caseId;
+  const collections = loaded?.items ?? [];
+  const setCollections = (items: MyTimeCollection[]) => setLoaded({ caseId, items });
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -87,8 +95,8 @@ export default function CollectionsManager({
       setFormData({ name: '', color: 'var(--cg-slate)', is_default: false });
       setShowForm(false);
       setEditingId(null);
-    } catch (err: any) {
-      setError(err.message || 'Failed to save collection');
+    } catch (err: unknown) {
+      setError(errorText(err, "We couldn't save this collection. Try again."));
       console.error('Error saving collection:', err);
     }
   };
@@ -104,13 +112,13 @@ export default function CollectionsManager({
   };
 
   const handleDelete = async (collectionId: string) => {
-    if (!confirm('Are you sure you want to delete this collection?')) return;
+    if (!confirm('Delete this collection? This can’t be undone.')) return;
 
     try {
       await collectionsAPI.delete(collectionId);
       setCollections(collections.filter(c => c.id !== collectionId));
-    } catch (err: any) {
-      setError(err.message || 'Failed to delete collection');
+    } catch (err: unknown) {
+      setError(errorText(err, "We couldn't delete this collection. Try again."));
       console.error('Error deleting collection:', err);
     }
   };
@@ -124,7 +132,7 @@ export default function CollectionsManager({
   if (isLoading) {
     return (
       <div className="flex items-center justify-center p-8">
-        <div className="text-gray-500">Loading collections...</div>
+        <div className="text-muted-foreground">Loading your collections…</div>
       </div>
     );
   }
@@ -133,15 +141,15 @@ export default function CollectionsManager({
     <div className="space-y-4">
       {/* Header */}
       <div className="flex items-center justify-between">
-        <h2 className="text-lg font-semibold">My Time Collections</h2>
+        <h2 className="text-lg font-semibold">My time collections</h2>
         {!showForm && (
           <Button
+            type="button"
             onClick={() => setShowForm(true)}
-            size="sm"
             className="flex items-center gap-2"
           >
-            <Plus className="h-4 w-4" />
-            New Collection
+            <Plus className="h-4 w-4" aria-hidden="true" />
+            Add collection
           </Button>
         )}
       </div>
@@ -154,46 +162,52 @@ export default function CollectionsManager({
 
       {/* Create/Edit Form */}
       {showForm && (
-        <Card className="p-4 border-2 border-cg-slate-subtle bg-cg-slate-subtle">
+        <Card className="p-4 border border-cg-slate-subtle bg-cg-slate-subtle">
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
-              <Label htmlFor="name">Collection Name</Label>
+              <Label htmlFor="collection-name">Collection name</Label>
               <Input
-                id="name"
+                id="collection-name"
                 value={formData.name}
                 onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                placeholder="e.g., Work Hours, Family Time"
+                placeholder="e.g., Work hours, Family time"
                 required
+                aria-describedby="collection-name-hint"
                 className="mt-1"
               />
-              <p className="text-xs text-gray-500 mt-1">
-                This is private - only you can see this name
+              <p id="collection-name-hint" className="text-sm text-muted-foreground mt-1">
+                This is private. Only you can see this name.
               </p>
             </div>
 
-            <div>
-              <Label>Color</Label>
-              <div className="flex items-center gap-2 mt-2">
-                {presetColors.map((color) => (
+            <fieldset>
+              <legend className="text-sm font-medium">Color</legend>
+              <div className="flex flex-wrap items-center gap-2 mt-2">
+                {PRESET_COLORS.map((color) => (
                   <button
-                    key={color}
+                    key={color.value}
                     type="button"
-                    onClick={() => setFormData({ ...formData, color })}
-                    className={`w-8 h-8 rounded-full border-2 ${
-                      formData.color === color ? 'border-gray-900 ring-2 ring-offset-2 ring-gray-900' : 'border-gray-300'
+                    onClick={() => setFormData({ ...formData, color: color.value })}
+                    className={`w-11 h-11 rounded-full border-2 ${
+                      formData.color === color.value ? 'border-foreground ring-2 ring-offset-2 ring-foreground' : 'border-border'
                     }`}
-                    style={{ backgroundColor: color }}
-                    aria-label={`Select color ${color}`}
+                    style={{ backgroundColor: color.value }}
+                    aria-label={`Use ${color.name}`}
+                    aria-pressed={formData.color === color.value}
                   />
                 ))}
+                <Label htmlFor="collection-custom-color" className="sr-only">
+                  Custom color
+                </Label>
                 <Input
+                  id="collection-custom-color"
                   type="color"
-                  value={formData.color}
+                  value={formData.color.startsWith('#') ? formData.color : '#2D6A8F'}
                   onChange={(e) => setFormData({ ...formData, color: e.target.value })}
-                  className="w-16 h-8 cursor-pointer"
+                  className="w-16 h-11 cursor-pointer"
                 />
               </div>
-            </div>
+            </fieldset>
 
             <div className="flex items-center gap-2">
               <input
@@ -201,7 +215,7 @@ export default function CollectionsManager({
                 id="is_default"
                 checked={formData.is_default}
                 onChange={(e) => setFormData({ ...formData, is_default: e.target.checked })}
-                className="rounded"
+                className="rounded h-5 w-5"
               />
               <Label htmlFor="is_default" className="cursor-pointer">
                 Set as default collection
@@ -210,7 +224,7 @@ export default function CollectionsManager({
 
             <div className="flex gap-2">
               <Button type="submit" className="flex-1">
-                {editingId ? 'Update' : 'Create'} Collection
+                {editingId ? 'Save collection' : 'Create collection'}
               </Button>
               <Button type="button" onClick={cancelForm} variant="outline">
                 Cancel
@@ -223,76 +237,83 @@ export default function CollectionsManager({
       {/* Collections List */}
       {collections.length === 0 ? (
         <Card className="p-8 text-center">
-          <p className="text-gray-500 mb-4">No collections yet</p>
-          <p className="text-sm text-gray-400">
-            Create a collection to organize your schedule
+          <p className="text-foreground mb-2">No collections yet</p>
+          <p className="text-sm text-muted-foreground">
+            Collections you create to organize your time show up here. Choose Add collection to start.
           </p>
         </Card>
       ) : (
         <div className="grid gap-3">
-          {collections.map((collection) => (
-            <Card
-              key={collection.id}
-              className={`p-4 hover:shadow-md transition-shadow cursor-pointer ${
-                collection.is_default ? 'border-2 border-cg-slate' : ''
-              }`}
-              onClick={() => onCollectionSelect?.(collection)}
-            >
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-3 flex-1">
-                  {/* Color indicator */}
-                  <div
-                    className="w-4 h-4 rounded-full"
-                    style={{ backgroundColor: collection.color }}
-                  />
+          {collections.map((collection) => {
+            const name = (
+              <>
+                {/* Color indicator */}
+                <span
+                  className="w-4 h-4 rounded-full flex-shrink-0"
+                  style={{ backgroundColor: collection.color }}
+                  aria-hidden="true"
+                />
+                <span className="font-medium">{collection.name}</span>
+                {collection.is_default && (
+                  <>
+                    <Star className="h-4 w-4 text-cg-amber fill-cg-amber" aria-hidden="true" />
+                    <span className="sr-only">(default)</span>
+                  </>
+                )}
+              </>
+            );
+            return (
+              <Card
+                key={collection.id}
+                className={`p-4 ${collection.is_default ? 'border-2 border-cg-slate' : ''}`}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  {onCollectionSelect ? (
+                    <button
+                      type="button"
+                      onClick={() => onCollectionSelect(collection)}
+                      className="flex flex-1 min-h-11 items-center gap-3 text-left rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--portal-primary)]"
+                    >
+                      {name}
+                    </button>
+                  ) : (
+                    <div className="flex flex-1 min-h-11 items-center gap-3">{name}</div>
+                  )}
 
-                  {/* Collection name */}
-                  <div className="flex-1">
-                    <div className="flex items-center gap-2">
-                      <span className="font-medium">{collection.name}</span>
-                      {collection.is_default && (
-                        <Star className="h-4 w-4 text-cg-amber fill-cg-amber" />
-                      )}
-                    </div>
+                  {/* Actions */}
+                  <div className="flex items-center gap-2">
+                    <Button
+                      type="button"
+                      aria-label={`Edit ${collection.name}`}
+                      size="icon"
+                      variant="ghost"
+                      onClick={() => handleEdit(collection)}
+                    >
+                      <Edit2 className="h-4 w-4" aria-hidden="true" />
+                    </Button>
+                    {!collection.is_default && (
+                      <Button
+                        type="button"
+                        aria-label={`Delete ${collection.name}`}
+                        size="icon"
+                        variant="ghost"
+                        onClick={() => handleDelete(collection.id)}
+                        className="text-cg-error hover:text-cg-error-dark hover:bg-cg-error-subtle"
+                      >
+                        <Trash2 className="h-4 w-4" aria-hidden="true" />
+                      </Button>
+                    )}
                   </div>
                 </div>
-
-                {/* Actions */}
-                <div className="flex items-center gap-2">
-                  <Button aria-label="Edit"
-                    size="sm"
-                    variant="ghost"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      handleEdit(collection);
-                    }}
-                    className="h-8 w-8 p-0"
-                  >
-                    <Edit2 className="h-4 w-4" />
-                  </Button>
-                  {!collection.is_default && (
-                    <Button aria-label="Delete"
-                      size="sm"
-                      variant="ghost"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        handleDelete(collection.id);
-                      }}
-                      className="h-8 w-8 p-0 text-cg-error hover:text-cg-error-dark hover:bg-cg-error-subtle"
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </Button>
-                  )}
-                </div>
-              </div>
-            </Card>
-          ))}
+              </Card>
+            );
+          })}
         </div>
       )}
 
       {/* Helper text */}
-      <p className="text-xs text-gray-500 text-center">
-        Collections help you organize your schedule. The co-parent will see these as generic labels like "Your Time".
+      <p className="text-sm text-muted-foreground text-center">
+        Collections help you organize your schedule. The other parent sees these only as general labels like &ldquo;Your time&rdquo;.
       </p>
     </div>
   );

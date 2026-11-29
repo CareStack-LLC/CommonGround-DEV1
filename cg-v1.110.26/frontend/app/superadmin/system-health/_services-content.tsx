@@ -62,7 +62,7 @@ function ServiceCard({ service }: { service: ServiceStatus }) {
     <div className={`bg-cg-slate-deep/60 border ${cfg.border} rounded-xl p-4 transition-all hover:bg-zinc-900/70`}>
       <div className="flex items-start justify-between mb-3">
         <div className="flex items-center gap-2.5">
-          <ServiceIcon className="w-4 h-4 text-cg-slate-muted" />
+          <ServiceIcon className="w-4 h-4 text-cg-slate-muted" aria-hidden="true" />
           <span className="text-sm font-medium text-white">{service.name}</span>
         </div>
         <StatusDot status={service.status} />
@@ -71,10 +71,10 @@ function ServiceCard({ service }: { service: ServiceStatus }) {
         <StatusIcon className={`w-3.5 h-3.5 ${cfg.color}`} />
         <span className={`text-xs font-medium ${cfg.color}`}>{cfg.label}</span>
         {service.latency_ms > 0 && (
-          <span className="text-[11px] text-cg-slate-strong ml-auto">{service.latency_ms}ms</span>
+          <span className="text-xs text-cg-slate-strong ml-auto">{service.latency_ms}ms</span>
         )}
       </div>
-      <p className="text-[11px] text-muted-foreground leading-relaxed truncate" title={service.detail}>
+      <p className="text-xs text-muted-foreground leading-relaxed truncate" title={service.detail}>
         {service.detail}
       </p>
     </div>
@@ -89,19 +89,18 @@ export default function ServicesContent() {
 
   const fetchStatus = useCallback(async () => {
     try {
-      setLoading(true);
-      setError(null);
       const result = await adminAPI.getSystemStatus();
       setData(result);
       setLastRefresh(new Date());
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Failed to fetch system status');
+      setError(err instanceof Error ? err.message : 'We couldn’t fetch system status. Try again.');
     } finally {
       setLoading(false);
     }
   }, []);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- fetch-on-mount/refetch; the loader only sets state after its first await
     fetchStatus();
     const interval = setInterval(fetchStatus, 60000); // Auto-refresh every 60s
     return () => clearInterval(interval);
@@ -128,7 +127,7 @@ export default function ServicesContent() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-xl font-bold text-white flex items-center gap-2">
-            <Activity className="w-5 h-5 text-cg-sage" />
+            <Activity className="w-5 h-5 text-cg-sage" aria-hidden="true" />
             System Status
           </h1>
           <p className="text-sm text-muted-foreground mt-0.5">
@@ -137,12 +136,12 @@ export default function ServicesContent() {
               : 'Checking services...'}
           </p>
         </div>
-        <button
-          onClick={fetchStatus}
+        <button type="button"
+          onClick={() => { setLoading(true); setError(null); fetchStatus(); }}
           disabled={loading}
           className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-cg-slate/20 hover:bg-cg-slate/30 text-cg-slate-muted hover:text-white transition-colors disabled:opacity-50 text-sm"
         >
-          <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+          <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />
           Refresh
         </button>
       </div>
@@ -150,7 +149,7 @@ export default function ServicesContent() {
       {/* Error */}
       {error && (
         <div role="alert" className="bg-red-500/10 border border-red-500/20 rounded-xl px-4 py-3 flex items-center gap-2">
-          <XCircle className="w-4 h-4 text-red-400" />
+          <XCircle className="w-4 h-4 text-red-400" aria-hidden="true" />
           <span className="text-sm text-red-300">{error}</span>
         </div>
       )}
@@ -179,18 +178,18 @@ export default function ServicesContent() {
             <div className="flex items-center gap-4">
               <div className="text-center">
                 <div className="text-2xl font-bold text-emerald-400">{data.operational}</div>
-                <div className="text-[10px] uppercase tracking-wider text-muted-foreground">Up</div>
+                <div className="text-xs uppercase tracking-wider text-muted-foreground">Up</div>
               </div>
               {data.degraded > 0 && (
                 <div className="text-center">
                   <div className="text-2xl font-bold text-amber-400">{data.degraded}</div>
-                  <div className="text-[10px] uppercase tracking-wider text-muted-foreground">Degraded</div>
+                  <div className="text-xs uppercase tracking-wider text-muted-foreground">Degraded</div>
                 </div>
               )}
               {data.down > 0 && (
                 <div className="text-center">
                   <div className="text-2xl font-bold text-red-400">{data.down}</div>
-                  <div className="text-[10px] uppercase tracking-wider text-muted-foreground">Down</div>
+                  <div className="text-xs uppercase tracking-wider text-muted-foreground">Down</div>
                 </div>
               )}
             </div>
@@ -222,7 +221,7 @@ export default function ServicesContent() {
             <div className="flex items-center gap-2 mb-3">
               <CatIcon className={`w-4 h-4 ${catCfg.color}`} />
               <h3 className="text-sm font-semibold text-cg-slate-tint">{catCfg.label}</h3>
-              <span className="text-[11px] text-cg-slate-strong">
+              <span className="text-xs text-cg-slate-strong">
                 {services.filter(s => s.status === 'operational').length}/{services.length} operational
               </span>
             </div>

@@ -42,6 +42,73 @@ const RECHARTS_TOOLTIP = {
 
 const CHART_COLORS = ['var(--cg-sage)', 'var(--cg-slate-light)', 'var(--cg-slate)', 'var(--cg-amber)', '#E8834A', 'var(--cg-error)'];
 
+/* ── Response shapes (fields this page reads; the API client types them as any) ── */
+
+interface SalesConversions {
+  trial_to_paid_pct?: number;
+  upgrade_rate_pct?: number;
+  avg_days_to_convert?: number;
+  conversion_revenue?: number;
+  daily_conversions?: { date: string; conversions: number; rate: number }[];
+  by_source: { source?: string; trials: number; conversions: number; rate: number; revenue?: number }[];
+}
+
+interface SalesForecastPoint {
+  month: string;
+  projected_mrr: number;
+  projected_arr: number;
+  low_mrr: number;
+  high_mrr: number;
+}
+
+interface SalesForecast {
+  historical?: { date: string; mrr: number }[];
+  forecast?: SalesForecastPoint[];
+  method?: string;
+  implied_mom_growth_pct?: number;
+  current_mrr?: number;
+  paying_subscribers?: number;
+}
+
+interface SalesWinLoss {
+  funnel?: {
+    tracked_leads: number;
+    wins: number;
+    losses: number;
+    win_rate: number;
+    avg_days_to_close?: number;
+    by_reason: { reason?: string; count: number; pct_of_losses?: number }[];
+  };
+  signups?: { total: number; wins: number; win_rate: number; loss_rate: number };
+}
+
+interface SalesCAC { by_channel?: { channel: string; cac: number }[] }
+interface SalesLTV { by_tier?: { tier: string; ltv: number }[] }
+
+interface SalesSuggestion {
+  type: string;
+  action: string;
+  reasoning?: string;
+  expected_impact?: string;
+  priority?: string;
+  target?: string;
+}
+
+interface SalesSuggestionRaw extends Partial<SalesSuggestion> {
+  category?: string;
+  suggestion?: string;
+  estimated_impact?: string;
+}
+
+interface SalesDataSummary {
+  total_users?: number;
+  paid_users?: number;
+  conversion_rate?: number;
+  current_mrr?: number;
+  growth_pct?: number;
+  top_lost_reasons?: { reason: string; count: number }[];
+}
+
 const PRIORITY_COLORS: Record<string, string> = {
   high: 'bg-red-500/20 text-red-400 border-red-500/30',
   medium: 'bg-amber-500/20 text-amber-400 border-amber-500/30',
@@ -54,7 +121,7 @@ const TYPE_COLORS: Record<string, string> = {
   acquisition: 'bg-violet-500/20 text-violet-400',
   pricing: 'bg-amber-500/20 text-amber-400',
   churn: 'bg-red-500/20 text-red-400',
-  expansion: 'bg-teal-500/20 text-teal-400',
+  expansion: 'bg-cg-sage/20 text-teal-400',
 };
 
 /* ── Main Page ──────────────────────────────────────────────────────── */
@@ -98,25 +165,24 @@ function PipelineTab() {
 
   const fetchData = useCallback(async () => {
     try {
-      setLoading(true);
-      setError(null);
       const data = await adminAPI.getSalesPipeline();
       setPipeline(data);
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Failed to load pipeline data');
+      setError(err instanceof Error ? err.message : 'We couldn’t load pipeline data. Try again.');
     } finally {
       setLoading(false);
     }
   }, []);
 
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- fetch-on-mount/refetch; the loader only sets state after its first await
   useEffect(() => { fetchData(); }, [fetchData]);
 
   if (error && !pipeline) {
     return (
       <div className="flex flex-col items-center justify-center py-20">
-        <AlertTriangle className="w-10 h-10 text-amber-500 mb-3" />
+        <AlertTriangle className="w-10 h-10 text-amber-500 mb-3" aria-hidden="true" />
         <p className="text-cg-slate-muted mb-4">{error}</p>
-        <button onClick={fetchData} className="px-4 py-2 rounded-lg bg-cg-sage hover:bg-cg-sage-light text-white text-sm font-medium">Retry</button>
+        <button onClick={() => { setLoading(true); setError(null); fetchData(); }} className="px-4 py-2 rounded-lg bg-cg-sage hover:bg-cg-sage-light text-white text-sm font-medium">Retry</button>
       </div>
     );
   }
@@ -140,8 +206,8 @@ function PipelineTab() {
 
           {/* Pipeline Value Summary */}
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-            <div className="bg-gradient-to-b from-cg-sage/20 to-cg-sage/5 border border-cg-sage/20 rounded-xl p-4">
-              <DollarSign className="w-5 h-5 text-cg-sage mb-2" />
+            <div className="bg-cg-sage/20 border border-cg-sage/20 rounded-xl p-4">
+              <DollarSign className="w-5 h-5 text-cg-sage mb-2" aria-hidden="true" />
               <div className="text-2xl font-bold text-white">{formatCurrency(pipeline.total_pipeline_value)}</div>
               <div className="text-xs text-muted-foreground">Total Pipeline Value</div>
             </div>
@@ -167,31 +233,30 @@ function PipelineTab() {
 /* ── Conversions Tab ────────────────────────────────────────────────── */
 
 function ConversionsTab() {
-  const [data, setData] = useState<any>(null);
+  const [data, setData] = useState<SalesConversions | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   const fetchData = useCallback(async () => {
     try {
-      setLoading(true);
-      setError(null);
       const result = await adminAPI.getSalesConversions(30);
       setData(result);
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Failed to load conversion data');
+      setError(err instanceof Error ? err.message : 'We couldn’t load conversion data. Try again.');
     } finally {
       setLoading(false);
     }
   }, []);
 
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- fetch-on-mount/refetch; the loader only sets state after its first await
   useEffect(() => { fetchData(); }, [fetchData]);
 
   if (error && !data) {
     return (
       <div className="flex flex-col items-center justify-center py-20">
-        <AlertTriangle className="w-10 h-10 text-amber-500 mb-3" />
+        <AlertTriangle className="w-10 h-10 text-amber-500 mb-3" aria-hidden="true" />
         <p className="text-cg-slate-muted mb-4">{error}</p>
-        <button onClick={fetchData} className="px-4 py-2 rounded-lg bg-cg-sage hover:bg-cg-sage-light text-white text-sm font-medium">Retry</button>
+        <button onClick={() => { setLoading(true); setError(null); fetchData(); }} className="px-4 py-2 rounded-lg bg-cg-sage hover:bg-cg-sage-light text-white text-sm font-medium">Retry</button>
       </div>
     );
   }
@@ -291,7 +356,7 @@ function ConversionsTab() {
       </div>
 
       {/* Conversion by Source */}
-      {data?.by_source?.length > 0 && (
+      {data && (data.by_source?.length ?? 0) > 0 && (
         <div className="bg-cg-slate-deep/60 border border-cg-slate/20 rounded-xl p-5">
           <h2 className="text-sm font-semibold text-cg-slate-tint mb-4">
             Conversions by Source
@@ -309,7 +374,7 @@ function ConversionsTab() {
                 </tr>
               </thead>
               <tbody>
-                {data.by_source.map((src: any) => (
+                {data.by_source.map((src) => (
                   <tr key={src.source} className="border-b border-cg-slate/10 last:border-0 hover:bg-cg-slate/10">
                     <td className="py-2.5 text-cg-slate-tint capitalize">{src.source?.replace(/_/g, ' ') || 'Unknown'}</td>
                     <td className="py-2.5 text-right text-cg-slate-muted">{formatNumber(src.trials)}</td>
@@ -334,31 +399,30 @@ function ConversionsTab() {
 /* ── Forecast Tab ───────────────────────────────────────────────────── */
 
 function ForecastTab() {
-  const [data, setData] = useState<any>(null);
+  const [data, setData] = useState<SalesForecast | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   const fetchData = useCallback(async () => {
     try {
-      setLoading(true);
-      setError(null);
       const result = await adminAPI.getSalesForecast(3);
       setData(result);
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Failed to load forecast data');
+      setError(err instanceof Error ? err.message : 'We couldn’t load forecast data. Try again.');
     } finally {
       setLoading(false);
     }
   }, []);
 
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- fetch-on-mount/refetch; the loader only sets state after its first await
   useEffect(() => { fetchData(); }, [fetchData]);
 
   if (error && !data) {
     return (
       <div className="flex flex-col items-center justify-center py-20">
-        <AlertTriangle className="w-10 h-10 text-amber-500 mb-3" />
+        <AlertTriangle className="w-10 h-10 text-amber-500 mb-3" aria-hidden="true" />
         <p className="text-cg-slate-muted mb-4">{error}</p>
-        <button onClick={fetchData} className="px-4 py-2 rounded-lg bg-cg-sage hover:bg-cg-sage-light text-white text-sm font-medium">Retry</button>
+        <button onClick={() => { setLoading(true); setError(null); fetchData(); }} className="px-4 py-2 rounded-lg bg-cg-sage hover:bg-cg-sage-light text-white text-sm font-medium">Retry</button>
       </div>
     );
   }
@@ -403,7 +467,7 @@ function ForecastTab() {
             <InfoTooltip text="OLS linear regression on real daily MRR history; shaded band is ±1σ residual." />
           </h2>
           {data && (
-            <span className="text-[11px] text-muted-foreground">
+            <span className="text-xs text-muted-foreground">
               method: <span className="text-cg-slate-tint">{data.method}</span>
               {' · '}implied MoM growth:{' '}
               <span className={(data.implied_mom_growth_pct ?? 0) >= 0 ? 'text-cg-sage' : 'text-red-400'}>
@@ -433,7 +497,7 @@ function ForecastTab() {
               />
               <Tooltip
                 contentStyle={RECHARTS_TOOLTIP}
-                formatter={(value: any) => [formatCurrency(Number(value ?? 0)), '']}
+                formatter={(value: unknown) => [formatCurrency(Number(value ?? 0)), '']}
               />
               <Area type="monotone" dataKey="high" name="High" stroke="none" fill="var(--cg-sage)" fillOpacity={0.1} />
               <Area type="monotone" dataKey="low" name="Low" stroke="none" fill="var(--cg-slate-deep)" fillOpacity={0.8} />
@@ -500,7 +564,7 @@ function ForecastTab() {
       </div>
 
       {/* Period-over-period MRR compare — toggleable overlay of prior 30d */}
-      {!loading && data?.historical?.length > 0 && (() => {
+      {!loading && data && (data.historical?.length ?? 0) > 0 && (() => {
         const hist = data.historical as { date: string; mrr: number }[];
         const last30 = hist.slice(-30).map((h) => ({ date: h.date, value: h.mrr }));
         const prior30 = hist
@@ -526,32 +590,31 @@ function ForecastTab() {
 /* ── Win/Loss Tab ──────────────────────────────────────────────────── */
 
 function WinLossTab() {
-  const [data, setData] = useState<any>(null);
+  const [data, setData] = useState<SalesWinLoss | null>(null);
   const [days, setDays] = useState(90);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   const fetchData = useCallback(async () => {
     try {
-      setLoading(true);
-      setError(null);
       const result = await adminAPI.getSalesWinLoss(days);
       setData(result);
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Failed to load win/loss data');
+      setError(err instanceof Error ? err.message : 'We couldn’t load win/loss data. Try again.');
     } finally {
       setLoading(false);
     }
   }, [days]);
 
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- fetch-on-mount/refetch; the loader only sets state after its first await
   useEffect(() => { fetchData(); }, [fetchData]);
 
   if (error && !data) {
     return (
       <div className="flex flex-col items-center justify-center py-20">
-        <AlertTriangle className="w-10 h-10 text-amber-500 mb-3" />
+        <AlertTriangle className="w-10 h-10 text-amber-500 mb-3" aria-hidden="true" />
         <p className="text-cg-slate-muted mb-4">{error}</p>
-        <button onClick={fetchData} className="px-4 py-2 rounded-lg bg-cg-sage hover:bg-cg-sage-light text-white text-sm font-medium">Retry</button>
+        <button onClick={() => { setLoading(true); setError(null); fetchData(); }} className="px-4 py-2 rounded-lg bg-cg-sage hover:bg-cg-sage-light text-white text-sm font-medium">Retry</button>
       </div>
     );
   }
@@ -589,7 +652,7 @@ function WinLossTab() {
                 Funnel-based Win/Loss
                 <InfoTooltip text="Based on Lead.stage — populated by the 'Close as lost' UX on the Leads page." />
               </h2>
-              <span className="text-[11px] text-muted-foreground">
+              <span className="text-xs text-muted-foreground">
                 {funnel?.tracked_leads ?? 0} leads tracked
               </span>
             </div>
@@ -624,11 +687,11 @@ function WinLossTab() {
             )}
 
             {/* Loss reasons breakdown */}
-            {funnel?.by_reason?.length > 0 && (
+            {funnel && (funnel.by_reason?.length ?? 0) > 0 && (
               <div className="mt-5 pt-5 border-t border-cg-slate/20">
                 <h3 className="text-xs font-medium text-cg-slate-muted mb-3">Why Deals Are Lost</h3>
                 <div className="space-y-2">
-                  {funnel.by_reason.map((r: any) => (
+                  {funnel.by_reason.map((r) => (
                     <div key={r.reason}>
                       <div className="flex items-center justify-between mb-1 text-xs">
                         <span className="text-cg-slate-tint capitalize">{r.reason?.replace(/_/g, ' ')}</span>
@@ -638,7 +701,7 @@ function WinLossTab() {
                       </div>
                       <div className="h-1.5 bg-foreground rounded-full overflow-hidden surface-dark">
                         <div
-                          className="h-full rounded-full bg-gradient-to-r from-red-500/60 to-amber-500/60 transition-all duration-500"
+                          className="h-full rounded-full bg-red-500/60 transition-all duration-500"
                           style={{ width: `${Math.max(r.pct_of_losses ?? 0, 2)}%` }}
                         />
                       </div>
@@ -674,15 +737,13 @@ function WinLossTab() {
 
 function UnitEconomicsTab() {
   const [unitEcon, setUnitEcon] = useState<UnitEconomics | null>(null);
-  const [cacData, setCacData] = useState<any>(null);
-  const [ltvData, setLtvData] = useState<any>(null);
+  const [cacData, setCacData] = useState<SalesCAC | null>(null);
+  const [ltvData, setLtvData] = useState<SalesLTV | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   const fetchData = useCallback(async () => {
     try {
-      setLoading(true);
-      setError(null);
       const [econ, cac, ltv] = await Promise.all([
         adminAPI.getUnitEconomics(),
         adminAPI.getSalesCAC(90),
@@ -692,20 +753,21 @@ function UnitEconomicsTab() {
       setCacData(cac);
       setLtvData(ltv);
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Failed to load unit economics');
+      setError(err instanceof Error ? err.message : 'We couldn’t load unit economics. Try again.');
     } finally {
       setLoading(false);
     }
   }, []);
 
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- fetch-on-mount/refetch; the loader only sets state after its first await
   useEffect(() => { fetchData(); }, [fetchData]);
 
   if (error && !unitEcon) {
     return (
       <div className="flex flex-col items-center justify-center py-20">
-        <AlertTriangle className="w-10 h-10 text-amber-500 mb-3" />
+        <AlertTriangle className="w-10 h-10 text-amber-500 mb-3" aria-hidden="true" />
         <p className="text-cg-slate-muted mb-4">{error}</p>
-        <button onClick={fetchData} className="px-4 py-2 rounded-lg bg-cg-sage hover:bg-cg-sage-light text-white text-sm font-medium">Retry</button>
+        <button onClick={() => { setLoading(true); setError(null); fetchData(); }} className="px-4 py-2 rounded-lg bg-cg-sage hover:bg-cg-sage-light text-white text-sm font-medium">Retry</button>
       </div>
     );
   }
@@ -778,7 +840,7 @@ function UnitEconomicsTab() {
                   tickLine={false}
                   width={90}
                 />
-                <Tooltip contentStyle={RECHARTS_TOOLTIP} formatter={(v: any) => [formatCurrency(Number(v ?? 0)), 'CAC']} />
+                <Tooltip contentStyle={RECHARTS_TOOLTIP} formatter={(v: unknown) => [formatCurrency(Number(v ?? 0)), 'CAC']} />
                 <Bar dataKey="cac" name="CAC" fill="var(--cg-slate-light)" radius={[0, 4, 4, 0]} barSize={18} />
               </BarChart>
             </ResponsiveContainer>
@@ -814,7 +876,7 @@ function UnitEconomicsTab() {
                   tickLine={false}
                   width={90}
                 />
-                <Tooltip contentStyle={RECHARTS_TOOLTIP} formatter={(v: any) => [formatCurrency(Number(v ?? 0)), 'LTV']} />
+                <Tooltip contentStyle={RECHARTS_TOOLTIP} formatter={(v: unknown) => [formatCurrency(Number(v ?? 0)), 'LTV']} />
                 <Bar dataKey="ltv" name="LTV" fill="var(--cg-sage)" radius={[0, 4, 4, 0]} barSize={18} />
               </BarChart>
             </ResponsiveContainer>
@@ -831,19 +893,19 @@ function UnitEconomicsTab() {
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
             <div className="bg-cg-slate/10 rounded-lg p-4 text-center">
               <div className="text-lg font-bold text-white">{formatCurrency(unitEcon.mrr)}</div>
-              <div className="text-[11px] text-muted-foreground">MRR</div>
+              <div className="text-xs text-muted-foreground">MRR</div>
             </div>
             <div className="bg-cg-slate/10 rounded-lg p-4 text-center">
               <div className="text-lg font-bold text-white">{formatCurrency(unitEcon.arr)}</div>
-              <div className="text-[11px] text-muted-foreground">ARR</div>
+              <div className="text-xs text-muted-foreground">ARR</div>
             </div>
             <div className="bg-cg-slate/10 rounded-lg p-4 text-center">
               <div className="text-lg font-bold text-white">{formatCurrency(unitEcon.arpu)}</div>
-              <div className="text-[11px] text-muted-foreground">ARPU</div>
+              <div className="text-xs text-muted-foreground">ARPU</div>
             </div>
             <div className="bg-cg-slate/10 rounded-lg p-4 text-center">
               <div className="text-lg font-bold text-white">{formatCurrency(unitEcon.ltv)}</div>
-              <div className="text-[11px] text-muted-foreground">LTV</div>
+              <div className="text-xs text-muted-foreground">LTV</div>
             </div>
           </div>
 
@@ -867,7 +929,7 @@ function UnitEconomicsTab() {
                         </div>
                         <div className="h-1.5 bg-foreground rounded-full overflow-hidden surface-dark">
                           <div
-                            className="h-full rounded-full bg-gradient-to-r from-cg-sage to-cg-sage-light transition-all duration-500"
+                            className="h-full rounded-full bg-cg-sage transition-all duration-500"
                             style={{ width: `${Math.max(pct, 2)}%` }}
                           />
                         </div>
@@ -886,8 +948,8 @@ function UnitEconomicsTab() {
 /* ── AI Advisor Tab ─────────────────────────────────────────────────── */
 
 function AIAdvisorTab() {
-  const [suggestions, setSuggestions] = useState<any[] | null>(null);
-  const [dataSummary, setDataSummary] = useState<any>(null);
+  const [suggestions, setSuggestions] = useState<SalesSuggestion[] | null>(null);
+  const [dataSummary, setDataSummary] = useState<SalesDataSummary | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -899,7 +961,7 @@ function AIAdvisorTab() {
       // Backend now always returns { suggestions: [...], data_summary: {...} }
       // Normalize old field names if Claude returns them: category→type alias,
       // suggestion→action alias, estimated_impact→expected_impact alias.
-      const normalized = (result.suggestions || []).map((s: any) => ({
+      const normalized: SalesSuggestion[] = ((result.suggestions || []) as SalesSuggestionRaw[]).map((s) => ({
         type: s.type || s.category || 'general',
         action: s.action || s.suggestion || '',
         reasoning: s.reasoning,
@@ -910,7 +972,7 @@ function AIAdvisorTab() {
       setSuggestions(normalized);
       setDataSummary(result.data_summary ?? null);
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Failed to generate insights');
+      setError(err instanceof Error ? err.message : 'We couldn’t generate insights. Try again.');
     } finally {
       setLoading(false);
     }
@@ -920,7 +982,7 @@ function AIAdvisorTab() {
     <div className="space-y-6">
       {/* Generate Button */}
       <div className="bg-cg-slate-deep/60 border border-cg-slate/20 rounded-xl p-6 text-center">
-        <Brain className="w-10 h-10 text-cg-sage mx-auto mb-3" />
+        <Brain className="w-10 h-10 text-cg-sage mx-auto mb-3" aria-hidden="true" />
         <h2 className="text-sm font-semibold text-cg-slate-tint mb-2">AI Sales Advisor</h2>
         <p className="text-xs text-muted-foreground mb-4 max-w-md mx-auto">
           Analyze your sales data to generate actionable insights, identify opportunities, and surface risks.
@@ -932,12 +994,12 @@ function AIAdvisorTab() {
         >
           {loading ? (
             <>
-              <RefreshCw className="w-4 h-4 animate-spin" />
+              <RefreshCw className="w-4 h-4 animate-spin" aria-hidden="true" />
               Analyzing...
             </>
           ) : (
             <>
-              <Zap className="w-4 h-4" />
+              <Zap className="w-4 h-4" aria-hidden="true" />
               Generate Sales Insights
             </>
           )}
@@ -966,7 +1028,7 @@ function AIAdvisorTab() {
       {/* Error */}
       {error && (
         <div role="alert" className="flex flex-col items-center justify-center py-10">
-          <AlertTriangle className="w-8 h-8 text-amber-500 mb-3" />
+          <AlertTriangle className="w-8 h-8 text-amber-500 mb-3" aria-hidden="true" />
           <p className="text-cg-slate-muted mb-3 text-sm">{error}</p>
           <button
             onClick={generateInsights}
@@ -988,7 +1050,7 @@ function AIAdvisorTab() {
               {' '}({(dataSummary.conversion_rate ?? 0).toFixed(1)}% conversion),
               {' '}MRR {formatCurrency(dataSummary.current_mrr ?? 0)},
               {' '}growth {(dataSummary.growth_pct ?? 0) >= 0 ? '+' : ''}{(dataSummary.growth_pct ?? 0).toFixed(1)}% MoM
-              {dataSummary.top_lost_reasons?.length > 0 && (
+              {(dataSummary.top_lost_reasons?.length ?? 0) > 0 && dataSummary.top_lost_reasons && (
                 <>, top lost reason: <span className="text-cg-slate-tint">{dataSummary.top_lost_reasons[0].reason}</span> ({dataSummary.top_lost_reasons[0].count})</>
               )}
             </div>
@@ -996,7 +1058,7 @@ function AIAdvisorTab() {
           <h2 className="text-sm font-semibold text-cg-slate-tint">
             AI Suggestions ({suggestions.length})
           </h2>
-          {suggestions.map((s: any, i: number) => (
+          {suggestions.map((s, i: number) => (
             <div
               key={i}
               className="bg-cg-slate-deep/60 border border-cg-slate/20 rounded-xl p-5 hover:border-cg-slate/40 transition-colors"
@@ -1004,20 +1066,20 @@ function AIAdvisorTab() {
               <div className="flex items-start justify-between mb-3">
                 <div className="flex items-center gap-2 flex-wrap">
                   {/* Type Badge */}
-                  <span className={`px-2 py-0.5 rounded-full text-[10px] font-medium uppercase tracking-wider ${TYPE_COLORS[s.type] || 'bg-cg-slate/20 text-cg-slate-muted'}`}>
+                  <span className={`px-2 py-0.5 rounded-full text-xs font-medium uppercase tracking-wider ${TYPE_COLORS[s.type] || 'bg-cg-slate/20 text-cg-slate-muted'}`}>
                     {s.type}
                   </span>
                   {/* Target */}
                   {s.target && (
                     <span className="text-xs text-muted-foreground">
-                      <Target className="w-3 h-3 inline mr-1" />
+                      <Target className="w-3 h-3 inline mr-1" aria-hidden="true" />
                       {s.target}
                     </span>
                   )}
                 </div>
                 {/* Priority */}
                 {s.priority && (
-                  <span className={`px-2 py-0.5 rounded-full text-[10px] font-medium border ${PRIORITY_COLORS[s.priority] || PRIORITY_COLORS.medium}`}>
+                  <span className={`px-2 py-0.5 rounded-full text-xs font-medium border ${PRIORITY_COLORS[s.priority] || PRIORITY_COLORS.medium}`}>
                     {s.priority}
                   </span>
                 )}
@@ -1034,7 +1096,7 @@ function AIAdvisorTab() {
               {/* Expected Impact */}
               {s.expected_impact && (
                 <div className="flex items-center gap-2 pt-2 border-t border-cg-slate/15">
-                  <TrendingUp className="w-3.5 h-3.5 text-cg-sage" />
+                  <TrendingUp className="w-3.5 h-3.5 text-cg-sage" aria-hidden="true" />
                   <span className="text-xs text-cg-sage font-medium">{s.expected_impact}</span>
                 </div>
               )}

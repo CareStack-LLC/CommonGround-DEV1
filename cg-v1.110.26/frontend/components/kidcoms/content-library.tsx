@@ -140,69 +140,88 @@ export function ContentLibrary({ isOpen, onClose, onSelect }: ContentLibraryProp
     b.title.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
+  // Shared with parent call pages: colours come only from --portal-* tokens
+  // (with brand fallbacks) so it reads the same light way in both portals.
+  const surface = 'var(--portal-surface, #FFFFFF)';
+  const pageBg = 'var(--portal-background, #F4F8F7)';
+  const line = 'var(--portal-border, #D6ECE8)';
+  const ink = 'var(--portal-text-heading, #1E3A4A)';
+  const muted = 'var(--portal-text-light, #4E6775)';
+  const primary = 'var(--portal-primary, #1C735B)';
+  const accent = 'var(--portal-accent, #A04A0A)';
+
+  const tabStyle = (active: boolean) =>
+    active
+      ? { color: primary, borderBottom: `2px solid ${primary}`, background: surface }
+      : { color: muted, borderBottom: '2px solid transparent' };
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       {/* Backdrop */}
       <div
-        className="absolute inset-0 bg-black/70 backdrop-blur-md"
+        className="absolute inset-0"
+        style={{ background: 'var(--portal-overlay, rgba(30, 58, 74, 0.55))' }}
         onClick={onClose}
       />
 
       {/* Modal */}
-      <div className="relative bg-gradient-to-b from-slate-900 to-slate-950 rounded-2xl w-full max-w-3xl max-h-[85vh] overflow-hidden shadow-2xl border border-slate-700/30 surface-dark">
+      <div
+        className="relative w-full max-w-3xl max-h-[85vh] overflow-hidden border"
+        style={{
+          background: surface,
+          borderColor: line,
+          borderRadius: 'var(--portal-radius-xl, 1.25rem)',
+          boxShadow: 'var(--portal-shadow-xl)',
+        }}
+      >
         {/* Header */}
-        <div className="flex items-center justify-between p-6 border-b border-slate-800/50 bg-slate-900/80 backdrop-blur-sm">
+        <div className="flex items-center justify-between p-6 border-b" style={{ borderColor: line }}>
           <div className="flex items-center gap-4">
-            <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-cg-sage to-cg-sage-light flex items-center justify-center shadow-lg shadow-cg-sage/20">
-              <Sparkles className="h-6 w-6 text-white" />
+            <div
+              className="w-12 h-12 rounded-2xl flex items-center justify-center"
+              style={{ background: primary }}
+            >
+              <Sparkles className="h-6 w-6 text-white" aria-hidden="true" />
             </div>
             <div>
-              <h2 className="text-xl font-semibold text-white">Watch Together</h2>
-              <p className="text-sm text-slate-400">Choose content to enjoy in real-time</p>
+              <h2 className="text-xl font-semibold" style={{ color: ink }}>Watch Together</h2>
+              <p className="text-sm" style={{ color: muted }}>Pick something to watch or read together</p>
             </div>
           </div>
           <button aria-label="Close"
             onClick={onClose}
-            className="p-2.5 text-slate-400 hover:text-white hover:bg-slate-800 rounded-xl transition-all duration-200"
+            className="p-2.5 rounded-xl transition-colors hover:bg-black/5"
+            style={{ color: muted }}
           >
             <X className="h-5 w-5" />
           </button>
         </div>
 
         {/* Tabs */}
-        <div className="flex border-b border-slate-800/50 bg-slate-900/50">
+        <div className="flex border-b" style={{ borderColor: line, background: pageBg }}>
           <button
             onClick={() => setActiveTab('videos')}
-            className={`flex-1 flex items-center justify-center space-x-2.5 py-4 transition-all duration-200 ${
-              activeTab === 'videos'
-                ? 'text-cg-sage border-b-2 border-cg-sage bg-cg-sage/5'
-                : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/30'
-            }`}
+            className="flex-1 flex items-center justify-center space-x-2.5 py-4 transition-colors"
+            style={tabStyle(activeTab === 'videos')}
           >
-            <Film className="h-5 w-5" />
+            <Film className="h-5 w-5" aria-hidden="true" />
             <span className="font-medium">Movies</span>
           </button>
           <button
             onClick={() => setActiveTab('storybooks')}
-            className={`flex-1 flex items-center justify-center space-x-2.5 py-4 transition-all duration-200 ${
-              activeTab === 'storybooks'
-                ? 'text-cg-sage border-b-2 border-cg-sage bg-cg-sage/5'
-                : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/30'
-            }`}
+            className="flex-1 flex items-center justify-center space-x-2.5 py-4 transition-colors"
+            style={tabStyle(activeTab === 'storybooks')}
           >
-            <BookOpen className="h-5 w-5" />
+            <BookOpen className="h-5 w-5" aria-hidden="true" />
             <span className="font-medium">Storybooks</span>
           </button>
           {ALLOW_OPEN_YOUTUBE && (
           <button
             onClick={() => setActiveTab('youtube')}
-            className={`flex-1 flex items-center justify-center space-x-2.5 py-4 transition-all duration-200 ${
-              activeTab === 'youtube'
-                ? 'text-cg-sage border-b-2 border-cg-sage bg-cg-sage/5'
-                : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/30'
-            }`}
+            className="flex-1 flex items-center justify-center space-x-2.5 py-4 transition-colors"
+            style={tabStyle(activeTab === 'youtube')}
           >
-            <Youtube className="h-5 w-5" />
+            <Youtube className="h-5 w-5" aria-hidden="true" />
             <span className="font-medium">YouTube</span>
           </button>
           )}
@@ -210,15 +229,21 @@ export function ContentLibrary({ isOpen, onClose, onSelect }: ContentLibraryProp
 
         {/* Search (for videos and storybooks) */}
         {activeTab !== 'youtube' && (
-          <div className="p-4 bg-slate-900/30">
+          <div className="p-4">
             <div className="relative">
-              <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-slate-500" />
+              <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5" style={{ color: muted }} aria-hidden="true" />
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search content..."
-                className="w-full bg-slate-800/60 text-white rounded-xl pl-12 pr-4 py-3.5 focus:outline-none focus:ring-2 focus:ring-cg-sage border border-slate-700/50 placeholder:text-slate-500 transition-all"
+                placeholder="Search"
+                aria-label="Search movies and books"
+                className="w-full rounded-xl pl-12 pr-4 py-3.5 border focus:outline-none focus:ring-2 transition-colors"
+                style={{
+                  background: 'var(--portal-input-bg, #FFFFFF)',
+                  borderColor: 'var(--portal-input-border, #D6ECE8)',
+                  color: ink,
+                }}
               />
             </div>
           </div>
@@ -226,25 +251,26 @@ export function ContentLibrary({ isOpen, onClose, onSelect }: ContentLibraryProp
 
         {/* Content */}
         <div className="p-5 overflow-y-auto max-h-[55vh]">
-          {/* Videos Tab - Netflix-style cards */}
+          {/* Videos Tab */}
           {activeTab === 'videos' && (
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-5">
               {videosLoading ? (
                 <div className="col-span-full text-center py-12">
-                  <Film className="h-12 w-12 text-slate-600 mx-auto mb-3 animate-pulse" />
-                  <p className="text-slate-400">Loading movies…</p>
+                  <Film className="h-12 w-12 mx-auto mb-3" style={{ color: muted }} aria-hidden="true" />
+                  <p style={{ color: muted }}>Loading movies…</p>
                 </div>
               ) : filteredVideos.length === 0 ? (
                 <div className="col-span-full text-center py-12">
-                  <Film className="h-12 w-12 text-slate-600 mx-auto mb-3" />
-                  <p className="text-slate-400">No movies found</p>
+                  <Film className="h-12 w-12 mx-auto mb-3" style={{ color: muted }} aria-hidden="true" />
+                  <p style={{ color: muted }}>No movies here yet</p>
                 </div>
               ) : (
                 filteredVideos.map((video) => (
                   <button
                     key={video.id}
                     onClick={() => handleVideoSelect(video)}
-                    className="group relative aspect-[2/3] bg-slate-800 rounded-xl overflow-hidden hover:ring-2 hover:ring-cg-sage transition-all duration-300 hover:scale-[1.03] hover:shadow-xl hover:shadow-cg-sage/20"
+                    className="group relative aspect-[2/3] rounded-xl overflow-hidden border-2 transition-colors hover:border-[var(--portal-primary,#1C735B)]"
+                    style={{ background: pageBg, borderColor: line }}
                   >
                     {/* Poster Image or Placeholder */}
                     {video.thumbnail && !imageErrors.has(video.id) ? (
@@ -256,36 +282,36 @@ export function ContentLibrary({ isOpen, onClose, onSelect }: ContentLibraryProp
                         onError={() => handleImageError(video.id)}
                       />
                     ) : (
-                      <div className="absolute inset-0 bg-gradient-to-br from-cg-sage/30 via-slate-800 to-slate-900 flex items-center justify-center">
-                        <Film className="h-16 w-16 text-slate-600" />
+                      <div className="absolute inset-0 flex items-center justify-center">
+                        <Film className="h-16 w-16" style={{ color: primary }} aria-hidden="true" />
                       </div>
                     )}
 
-                    {/* Gradient Overlay */}
-                    <div className="absolute inset-0 bg-gradient-to-t from-black via-black/40 to-transparent opacity-80 group-hover:opacity-90 transition-opacity" />
+                    {/* Photo scrim so the title stays legible */}
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-transparent" />
 
                     {/* Play Button on Hover */}
-                    <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all duration-300">
-                      <div className="p-4 bg-cg-sage rounded-full shadow-xl shadow-cg-sage/30 transform scale-75 group-hover:scale-100 transition-transform duration-300">
-                        <Play className="h-8 w-8 text-white fill-white" />
+                    <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity duration-200">
+                      <div className="p-4 rounded-full" style={{ background: primary }}>
+                        <Play className="h-8 w-8 text-white fill-white" aria-hidden="true" />
                       </div>
                     </div>
 
                     {/* Duration Badge */}
                     {video.duration && (
-                      <div className="absolute top-3 right-3 flex items-center gap-1 px-2 py-1 bg-black/70 backdrop-blur-sm rounded-md">
-                        <Clock className="h-3 w-3 text-slate-300" />
-                        <span className="text-xs text-slate-200 font-medium">{video.duration}</span>
+                      <div className="absolute top-3 right-3 flex items-center gap-1 px-2 py-1 bg-black/70 rounded-md">
+                        <Clock className="h-3 w-3 text-white" aria-hidden="true" />
+                        <span className="text-xs text-white font-medium">{video.duration}</span>
                       </div>
                     )}
 
                     {/* Title & Description */}
-                    <div className="absolute bottom-0 left-0 right-0 p-4">
-                      <h3 className="text-white font-semibold text-lg leading-tight mb-1 drop-shadow-lg">
+                    <div className="absolute bottom-0 left-0 right-0 p-4 text-left">
+                      <h3 className="text-white font-semibold text-lg leading-tight mb-1">
                         {video.title}
                       </h3>
                       {video.description && (
-                        <p className="text-slate-300 text-xs line-clamp-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                        <p className="text-white/90 text-xs line-clamp-2 opacity-0 group-hover:opacity-100 transition-opacity">
                           {video.description}
                         </p>
                       )}
@@ -296,20 +322,21 @@ export function ContentLibrary({ isOpen, onClose, onSelect }: ContentLibraryProp
             </div>
           )}
 
-          {/* Storybooks Tab - Book cover style */}
+          {/* Storybooks Tab */}
           {activeTab === 'storybooks' && (
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-5">
               {filteredStorybooks.length === 0 ? (
                 <div className="col-span-full text-center py-12">
-                  <BookOpen className="h-12 w-12 text-slate-600 mx-auto mb-3" />
-                  <p className="text-slate-400">No storybooks found</p>
+                  <BookOpen className="h-12 w-12 mx-auto mb-3" style={{ color: muted }} aria-hidden="true" />
+                  <p style={{ color: muted }}>No storybooks here yet</p>
                 </div>
               ) : (
                 filteredStorybooks.map((book) => (
                   <button
                     key={book.id}
                     onClick={() => handleStorybookSelect(book)}
-                    className="group relative aspect-[2/3] bg-slate-800 rounded-xl overflow-hidden hover:ring-2 hover:ring-cg-amber transition-all duration-300 hover:scale-[1.03] hover:shadow-xl hover:shadow-cg-amber/20"
+                    className="group relative aspect-[2/3] rounded-xl overflow-hidden border-2 transition-colors hover:border-[var(--portal-accent,#A04A0A)]"
+                    style={{ background: pageBg, borderColor: line }}
                   >
                     {/* Book Cover or Placeholder */}
                     {book.cover && !imageErrors.has(book.id) ? (
@@ -321,36 +348,36 @@ export function ContentLibrary({ isOpen, onClose, onSelect }: ContentLibraryProp
                         onError={() => handleImageError(book.id)}
                       />
                     ) : (
-                      <div className="absolute inset-0 bg-gradient-to-br from-cg-amber/30 via-slate-800 to-slate-900 flex items-center justify-center">
-                        <BookMarked className="h-16 w-16 text-slate-600" />
+                      <div className="absolute inset-0 flex items-center justify-center">
+                        <BookMarked className="h-16 w-16" style={{ color: accent }} aria-hidden="true" />
                       </div>
                     )}
 
-                    {/* Gradient Overlay */}
-                    <div className="absolute inset-0 bg-gradient-to-t from-black via-black/40 to-transparent opacity-80 group-hover:opacity-90 transition-opacity" />
+                    {/* Photo scrim so the title stays legible */}
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-transparent" />
 
                     {/* Read Button on Hover */}
-                    <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all duration-300">
-                      <div className="p-4 bg-cg-amber rounded-full shadow-xl shadow-cg-amber/30 transform scale-75 group-hover:scale-100 transition-transform duration-300">
-                        <BookOpen className="h-8 w-8 text-white" />
+                    <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity duration-200">
+                      <div className="p-4 rounded-full" style={{ background: accent }}>
+                        <BookOpen className="h-8 w-8 text-white" aria-hidden="true" />
                       </div>
                     </div>
 
                     {/* Pages Badge */}
                     {book.pages && (
-                      <div className="absolute top-3 right-3 flex items-center gap-1 px-2 py-1 bg-black/70 backdrop-blur-sm rounded-md">
-                        <BookOpen className="h-3 w-3 text-slate-300" />
-                        <span className="text-xs text-slate-200 font-medium">{book.pages} pages</span>
+                      <div className="absolute top-3 right-3 flex items-center gap-1 px-2 py-1 bg-black/70 rounded-md">
+                        <BookOpen className="h-3 w-3 text-white" aria-hidden="true" />
+                        <span className="text-xs text-white font-medium">{book.pages} pages</span>
                       </div>
                     )}
 
                     {/* Title & Author */}
-                    <div className="absolute bottom-0 left-0 right-0 p-4">
-                      <h3 className="text-white font-semibold text-lg leading-tight mb-1 drop-shadow-lg">
+                    <div className="absolute bottom-0 left-0 right-0 p-4 text-left">
+                      <h3 className="text-white font-semibold text-lg leading-tight mb-1">
                         {book.title}
                       </h3>
                       {book.author && (
-                        <p className="text-slate-300 text-xs">by {book.author}</p>
+                        <p className="text-white/90 text-xs">by {book.author}</p>
                       )}
                     </div>
                   </button>
@@ -363,10 +390,13 @@ export function ContentLibrary({ isOpen, onClose, onSelect }: ContentLibraryProp
           {ALLOW_OPEN_YOUTUBE && activeTab === 'youtube' && (
             <div className="space-y-6">
               <div className="text-center mb-6">
-                <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-red-500 to-red-600 flex items-center justify-center mx-auto mb-4 shadow-lg shadow-red-500/20">
-                  <Youtube className="h-8 w-8 text-white" />
+                <div
+                  className="w-16 h-16 rounded-2xl flex items-center justify-center mx-auto mb-4"
+                  style={{ background: primary }}
+                >
+                  <Youtube className="h-8 w-8 text-white" aria-hidden="true" />
                 </div>
-                <p className="text-slate-300 text-lg">
+                <p className="text-lg" style={{ color: ink }}>
                   Paste a YouTube video URL to watch together
                 </p>
               </div>
@@ -380,32 +410,38 @@ export function ContentLibrary({ isOpen, onClose, onSelect }: ContentLibraryProp
                     setYoutubeError('');
                   }}
                   placeholder="https://www.youtube.com/watch?v=..."
-                  className="flex-1 bg-slate-800/60 text-white rounded-xl px-5 py-4 focus:outline-none focus:ring-2 focus:ring-cg-sage border border-slate-700/50 placeholder:text-slate-500 transition-all"
+                  className="flex-1 rounded-xl px-5 py-4 border focus:outline-none focus:ring-2 transition-colors"
+                  style={{
+                    background: 'var(--portal-input-bg, #FFFFFF)',
+                    borderColor: 'var(--portal-input-border, #D6ECE8)',
+                    color: ink,
+                  }}
                 />
                 <button
                   onClick={handleYoutubeSubmit}
-                  className="px-8 py-4 bg-cg-sage hover:bg-cg-sage-light text-white rounded-xl font-medium transition-all shadow-lg shadow-cg-sage/20 hover:shadow-cg-sage/30"
+                  className="px-8 py-4 text-white rounded-xl font-medium transition-opacity hover:opacity-90"
+                  style={{ background: primary }}
                 >
                   Watch
                 </button>
               </div>
 
               {youtubeError && (
-                <p className="text-red-400 text-sm text-center">{youtubeError}</p>
+                <p className="text-destructive text-sm text-center">{youtubeError}</p>
               )}
 
-              <div className="pt-6 border-t border-slate-800/50">
-                <p className="text-slate-500 text-sm mb-3 text-center">
+              <div className="pt-6 border-t" style={{ borderColor: line }}>
+                <p className="text-sm mb-3 text-center" style={{ color: muted }}>
                   Supported formats:
                 </p>
                 <div className="flex flex-wrap justify-center gap-3">
-                  <div className="flex items-center gap-2 px-3 py-1.5 bg-slate-800/50 rounded-lg">
-                    <div className="w-2 h-2 rounded-full bg-cg-sage" />
-                    <span className="text-slate-400 text-sm">youtube.com/watch?v=...</span>
+                  <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg" style={{ background: pageBg }}>
+                    <div className="w-2 h-2 rounded-full" style={{ background: primary }} />
+                    <span className="text-sm" style={{ color: muted }}>youtube.com/watch?v=...</span>
                   </div>
-                  <div className="flex items-center gap-2 px-3 py-1.5 bg-slate-800/50 rounded-lg">
-                    <div className="w-2 h-2 rounded-full bg-cg-sage" />
-                    <span className="text-slate-400 text-sm">youtu.be/...</span>
+                  <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg" style={{ background: pageBg }}>
+                    <div className="w-2 h-2 rounded-full" style={{ background: primary }} />
+                    <span className="text-sm" style={{ color: muted }}>youtu.be/...</span>
                   </div>
                 </div>
               </div>

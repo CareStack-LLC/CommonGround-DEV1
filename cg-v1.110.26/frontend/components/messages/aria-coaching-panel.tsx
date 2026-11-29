@@ -27,22 +27,23 @@ export function ARIACoachingPanel({ draftCoaching, onDismiss }: ARIACoachingPane
     };
 
     return (
-        <div className="flex items-start gap-2.5 px-4 py-3 rounded-xl bg-cg-coaching-subtle border border-cg-coaching/20 animate-in fade-in slide-in-from-bottom-2 duration-300">
-            <Lightbulb className="h-4 w-4 text-cg-coaching flex-shrink-0 mt-0.5" />
+        <div role="status" className="flex items-start gap-2.5 px-4 py-3 rounded-xl bg-cg-coaching-subtle border border-cg-coaching/20 animate-in fade-in slide-in-from-bottom-2 duration-300">
+            <Lightbulb className="h-4 w-4 text-cg-coaching flex-shrink-0 mt-0.5" aria-hidden="true" />
             <div className="flex-1 min-w-0">
-                <p className="text-[10px] font-semibold text-cg-coaching uppercase tracking-wider mb-1">
-                    Coaching Suggestion
+                <p className="text-sm font-semibold text-cg-coaching mb-1">
+                    ARIA coaching suggestion
                 </p>
                 <p className="text-sm text-foreground leading-relaxed">
                     {draftCoaching}
                 </p>
             </div>
             <button
+                type="button"
                 onClick={handleDismiss}
-                className="p-1 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition-colors flex-shrink-0"
+                className="inline-flex h-11 w-11 items-center justify-center -my-2 -mr-2 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition-colors flex-shrink-0"
                 aria-label="Dismiss coaching suggestion"
             >
-                <X className="h-3.5 w-3.5" />
+                <X className="h-4 w-4" aria-hidden="true" />
             </button>
         </div>
     );

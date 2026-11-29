@@ -1,24 +1,22 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8">
 <title>CommonGround Brand Book</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=DM+Serif+Display&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&family=Atkinson+Hyperlegible+Next:wght@400;600;700&family=Andika:wght@400;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
 @page { size: Letter; margin: 0; }
 * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-html,body { margin:0; padding:0; font-family:'DM Sans',system-ui,sans-serif; color:#1E3A4A; }
+html,body { margin:0; padding:0; font-family:'Atkinson Hyperlegible Next',system-ui,sans-serif; color:#1E3A4A; }
 .page { width:8.5in; height:11in; padding:0.75in 0.85in; page-break-after:always;
   position:relative; overflow:hidden; background:#F4F8F7; }
 .page:last-child { page-break-after:auto; }
-.serif { font-family:'DM Serif Display',Georgia,serif; font-weight:400; }
+.serif { font-family:'Fraunces',Georgia,serif; font-variation-settings:'SOFT' 50; font-weight:400; }
 .eyebrow { font-size:11px; font-weight:600; letter-spacing:.18em; text-transform:uppercase;
-  color:#3DAA8A; margin:0 0 6px; }
-h2.title { font-family:'DM Serif Display',Georgia,serif; font-size:34px; margin:0 0 26px;
+  color:#1C735B; margin:0 0 6px; }
+h2.title { font-family:'Fraunces',Georgia,serif; font-variation-settings:'SOFT' 50; font-size:34px; margin:0 0 26px;
   font-weight:400; line-height:1.1; }
-h4 { font-size:11px; letter-spacing:.08em; text-transform:uppercase; color:#6B8A9A;
+h4 { font-size:11px; letter-spacing:.08em; text-transform:uppercase; color:#4E6775;
   margin:22px 0 12px; }
 .footer { position:absolute; bottom:0.5in; left:0.85in; right:0.85in; display:flex;
-  justify-content:space-between; font-size:10px; color:#8FA6B2;
+  justify-content:space-between; font-size:10px; color:#4E6775;
   border-top:1px solid #D6ECE8; padding-top:8px; }
 
 /* Cover */
@@ -28,9 +26,9 @@ h4 { font-size:11px; letter-spacing:.08em; text-transform:uppercase; color:#6B8A
   box-shadow:0 2px 10px rgba(0,0,0,.06); display:flex; align-items:center; justify-content:center;
   margin-bottom:38px; }
 .cover .logobox svg { width:118px; height:118px; }
-.cover h1 { font-family:'DM Serif Display',Georgia,serif; font-weight:400; font-size:52px;
+.cover h1 { font-family:'Fraunces',Georgia,serif; font-variation-settings:'SOFT' 50; font-weight:400; font-size:52px;
   margin:0 0 18px; line-height:1.05; }
-.cover p { max-width:5in; font-size:16px; line-height:1.6; color:#4A4A47; margin:0 0 30px; }
+.cover p { max-width:5in; font-size:16px; line-height:1.6; color:#4E6775; margin:0 0 30px; }
 .pills { display:flex; gap:10px; }
 .pill { font-size:12px; font-weight:600; padding:6px 15px; border-radius:99px; }
 
@@ -42,7 +40,7 @@ h4 { font-size:11px; letter-spacing:.08em; text-transform:uppercase; color:#6B8A
 .card { flex:1; background:#fff; border:1px solid #D6ECE8; border-radius:16px; padding:20px; }
 .card b.h { display:block; font-size:14px; margin-bottom:10px; }
 .card ul { margin:0; padding-left:16px; }
-.card li { font-size:12.5px; line-height:1.7; color:#4A4A47; }
+.card li { font-size:12.5px; line-height:1.7; color:#4E6775; }
 .dot { display:inline-block; width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:middle; }
 
 /* Color */
@@ -50,26 +48,35 @@ h4 { font-size:11px; letter-spacing:.08em; text-transform:uppercase; color:#6B8A
 .swatch { border:1px solid #D6ECE8; border-radius:14px; overflow:hidden; background:#fff; }
 .chip { height:74px; display:flex; align-items:flex-end; padding:8px; }
 .meta { padding:8px 10px; }
-.meta b { font-size:13px; } .meta .tokv { display:block; font-size:10px; color:#6B8A9A; }
-.meta .note { display:block; font-size:11px; color:#4A4A47; margin-top:2px; }
+.meta b { font-size:13px; } .meta .tokv { display:block; font-size:10px; color:#4E6775; }
+.meta .note { display:block; font-size:11px; color:#4E6775; margin-top:2px; }
 .mono { font-family:'DM Mono',ui-monospace,monospace; font-size:11px; }
 .lower { display:flex; gap:22px; margin-top:22px; }
 .lower > div { flex:1; }
 .minis { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }
 .mini { border:1px solid #D6ECE8; border-radius:12px; padding:8px; background:#fff; }
 .minichip { height:34px; border-radius:8px; } .mini b { font-size:11.5px; display:block; margin-top:6px; }
-.mini .mono { font-size:10px; color:#6B8A9A; }
+.mini .mono { font-size:10px; color:#4E6775; }
 .statuschips { display:grid; grid-template-columns:repeat(2,1fr); gap:10px; }
 .statuschip { display:flex; justify-content:space-between; align-items:center; padding:11px 14px;
   border-radius:12px; font-size:13px; font-weight:600; }
 
 /* Type */
 .typecard { background:#fff; border:1px solid #D6ECE8; border-radius:16px; padding:24px; margin-bottom:18px; }
-.typecard .disp { font-family:'DM Serif Display',Georgia,serif; font-size:40px; line-height:1.1; margin:6px 0 18px; }
-.typecard .body { font-size:17px; line-height:1.6; color:#4A4A47; }
+.typecard .disp { font-family:'Fraunces',Georgia,serif; font-variation-settings:'SOFT' 50; font-size:40px; line-height:1.1; margin:6px 0 18px; }
+.typecard .body { font-size:17px; line-height:1.6; color:#4E6775; }
 .typecard .money { font-family:'DM Mono',monospace; font-size:15px; color:#2D6A8F; margin-top:14px; }
+.kid { font-family:'Andika','Atkinson Hyperlegible Next',sans-serif; }
+.typecard .kidline { font-family:'Andika',sans-serif; font-size:18px; margin:4px 0 16px; }
+.rule { font-size:11.5px; line-height:1.6; color:#4E6775; margin:10px 0 0; }
+.darkstrip { margin-top:12px; background:#1E3A4A; border-radius:12px; padding:12px 14px; font-size:12px; }
+.voicegrid { display:grid; grid-template-columns:repeat(2,1fr); gap:12px; }
+.vcard { background:#fff; border:1px solid #D6ECE8; border-radius:14px; padding:14px; }
+.vcard b { font-size:14px; } .vcard p { font-size:12px; line-height:1.55; color:#4E6775; margin:4px 0 8px; }
+.vcard .say { background:#F4F8F7; border-radius:8px; padding:8px 10px; font-size:12px; color:#1E3A4A; }
+.vrules li { font-size:12px; line-height:1.65; color:#1E3A4A; margin-bottom:3px; }
 .scalerow { display:flex; align-items:baseline; gap:16px; padding:5px 0; border-bottom:1px solid #EEF6F4; }
-.scalerow .tok { width:40px; color:#6B8A9A; } .scalerow .px { width:44px; color:#6B8A9A; }
+.scalerow .tok { width:62px; font-size:11px; font-weight:600; color:#4E6775; } .scalerow .px { width:44px; color:#4E6775; }
 .scalerow .spec { line-height:1.15; }
 
 /* Icons */
@@ -78,17 +85,17 @@ h4 { font-size:11px; letter-spacing:.08em; text-transform:uppercase; color:#6B8A
 .icell { border:1px solid #D6ECE8; border-radius:14px; background:#fff; padding:12px 6px;
   display:flex; flex-direction:column; align-items:center; gap:7px; }
 .icell svg { width:32px; height:32px; }
-.icell span { font-size:9.5px; color:#4A4A47; text-align:center; line-height:1.1; }
+.icell span { font-size:9.5px; color:#4E6775; text-align:center; line-height:1.1; }
 
 /* Imagery */
-.principles li { font-size:13px; line-height:1.7; color:#4A4A47; margin-bottom:6px; }
+.principles li { font-size:13px; line-height:1.7; color:#4E6775; margin-bottom:6px; }
 .suffix { background:#fff; border:1px solid #D6ECE8; border-radius:16px; padding:18px; }
-.suffix .q { font-style:italic; font-size:12.5px; line-height:1.6; color:#4A4A47;
+.suffix .q { font-style:italic; font-size:12.5px; line-height:1.6; color:#4E6775;
   background:#F4F8F7; border-radius:10px; padding:14px; }
 .dodont { display:flex; gap:16px; margin-top:16px; }
 .dodont > div { flex:1; background:#fff; border:1px solid #D6ECE8; border-radius:14px; padding:14px; }
-.dodont h5 { margin:0 0 8px; font-size:12px; } .do h5 { color:#3DAA8A; } .dont h5 { color:#C53030; }
-.dodont li { font-size:11.5px; line-height:1.6; color:#4A4A47; }
+.dodont h5 { margin:0 0 8px; font-size:12px; } .do h5 { color:#1C735B; } .dont h5 { color:#C53030; }
+.dodont li { font-size:11.5px; line-height:1.6; color:#4E6775; }
 </style></head><body>
 
 <!-- COVER -->
@@ -111,9 +118,9 @@ h4 { font-size:11px; letter-spacing:.08em; text-transform:uppercase; color:#6B8A
   <p>Quietly modern. Emotionally safe. Court-credible. Every color, image, and
   icon exists to lower the temperature for families in conflict.</p>
   <div class="pills">
-    <span class="pill" style="background:#E8F4F0;color:#2D8A70">Version 1.0</span>
-    <span class="pill" style="background:#E0EFF8;color:#2D6A8F">June 2026</span>
-    <span class="pill" style="background:#FEF7ED;color:#B8791A">Light-locked</span>
+    <span class="pill" style="background:#E8F4F0;color:#16614C">Version 2.0</span>
+    <span class="pill" style="background:#E0EFF8;color:#2D6A8F">November 2026</span>
+    <span class="pill" style="background:#FEF7ED;color:#7F3A0C">WCAG 2.1 AA</span>
   </div>
 </section>
 
@@ -136,9 +143,9 @@ h4 { font-size:11px; letter-spacing:.08em; text-transform:uppercase; color:#6B8A
 </svg></div>
   <div class="cols">
     <div class="card"><b class="h">Anatomy</b>
-      <p style="font-size:12.5px;line-height:1.7;color:#4A4A47;margin:0">
-      <span class="dot" style="background:#3DAA8A"></span>Parent A (teal) &amp;
-      <span class="dot" style="background:#2D6A8F"></span>Parent B (ocean blue),
+      <p style="font-size:12.5px;line-height:1.7;color:#4E6775;margin:0">
+      <span class="dot" style="background:#3DAA8A"></span>Parent A (bright sage) &amp;
+      <span class="dot" style="background:#2D6A8F"></span>Parent B (slate blue),
       each a head with a soft smile. Held together by a
       <span class="dot" style="background:#F5A623"></span>gold arch above their
       <span class="dot" style="background:#F5A623"></span>child. The two-tone <i>is</i>
@@ -150,7 +157,7 @@ h4 { font-size:11px; letter-spacing:.08em; text-transform:uppercase; color:#6B8A
       <li>Scale uniformly only</li></ul></div>
     <div class="card"><b class="h" style="color:#C53030">Don't</b>
       <ul><li>Recolor the parents to one hue</li>
-      <li>Make the arch/child anything but gold</li>
+      <li>Make the arch/child anything but Lantern Gold</li>
       <li>Add gradients, bevels, glassmorphism</li>
       <li>Rotate, skew, or stretch</li></ul></div>
   </div>
@@ -159,35 +166,43 @@ h4 { font-size:11px; letter-spacing:.08em; text-transform:uppercase; color:#6B8A
 
 <!-- COLOR -->
 <section class="page">
-  <p class="eyebrow">Color</p><h2 class="title">Semantic, never decorative</h2>
-  <div class="swatchgrid"><div class="swatch"><div class="chip" style="background:#3DAA8A;color:#fff">
-        <span class="mono">#3DAA8A</span></div><div class="meta"><b>Calm Teal</b>
-        <span class="mono tokv">--primary</span><span class="note">Trust · primary · Parent A</span></div></div><div class="swatch"><div class="chip" style="background:#2D6A8F;color:#fff">
-        <span class="mono">#2D6A8F</span></div><div class="meta"><b>Ocean Blue</b>
-        <span class="mono tokv">--secondary</span><span class="note">Stability · Parent B · pro</span></div></div><div class="swatch"><div class="chip" style="background:#F5A623;color:#1E3A4A">
-        <span class="mono">#F5A623</span></div><div class="meta"><b>Child Gold</b>
-        <span class="mono tokv">--cg-amber</span><span class="note">The child · warmth · arch</span></div></div><div class="swatch"><div class="chip" style="background:#1E3A4A;color:#fff">
-        <span class="mono">#1E3A4A</span></div><div class="meta"><b>Deep Navy</b>
-        <span class="mono tokv">--foreground</span><span class="note">Headings · authority</span></div></div><div class="swatch"><div class="chip" style="background:#F4F8F7;color:#1E3A4A">
-        <span class="mono">#F4F8F7</span></div><div class="meta"><b>Soft White</b>
-        <span class="mono tokv">--background</span><span class="note">App background</span></div></div><div class="swatch"><div class="chip" style="background:#FFFFFF;color:#1E3A4A">
-        <span class="mono">#FFFFFF</span></div><div class="meta"><b>Pure White</b>
-        <span class="mono tokv">--card</span><span class="note">Cards · surfaces</span></div></div></div>
+  <p class="eyebrow">Color</p><h2 class="title">Dark shades carry words</h2>
+  <p class="rule" style="margin:-16px 0 16px;max-width:6in">WCAG 2.1 AA is the floor. Text, links and
+  button fills use these AA shades. Sage means “go / yours”, slate means information, amber
+  means “needs attention”, never “the other parent is wrong”.</p>
+  <div class="swatchgrid"><div class="swatch"><div class="chip" style="background:#1C735B;color:#fff">
+        <span class="mono">#1C735B</span></div><div class="meta"><b>Kitchen-Table Sage</b>
+        <span class="mono tokv">--primary · --cg-sage</span><span class="note">Buttons, links, “yours”. White on it 5.8:1</span></div></div><div class="swatch"><div class="chip" style="background:#16614C;color:#fff">
+        <span class="mono">#16614C</span></div><div class="meta"><b>Deep Sage</b>
+        <span class="mono tokv">--cg-sage-dark</span><span class="note">Hover and pressed primary</span></div></div><div class="swatch"><div class="chip" style="background:#2D6A8F;color:#fff">
+        <span class="mono">#2D6A8F</span></div><div class="meta"><b>Harbour Slate</b>
+        <span class="mono tokv">--secondary · --cg-slate</span><span class="note">Information, secondary links</span></div></div><div class="swatch"><div class="chip" style="background:#A04A0A;color:#fff">
+        <span class="mono">#A04A0A</span></div><div class="meta"><b>Ember Amber</b>
+        <span class="mono tokv">--cg-amber</span><span class="note">Warnings. Text-safe on white</span></div></div><div class="swatch"><div class="chip" style="background:#1E3A4A;color:#fff">
+        <span class="mono">#1E3A4A</span></div><div class="meta"><b>Ink Navy</b>
+        <span class="mono tokv">--foreground</span><span class="note">All body and heading text</span></div></div><div class="swatch"><div class="chip" style="background:#4E6775;color:#fff">
+        <span class="mono">#4E6775</span></div><div class="meta"><b>Weathered Blue-Grey</b>
+        <span class="mono tokv">--muted-foreground</span><span class="note">Secondary text. 6:1 on white</span></div></div></div>
   <div class="lower">
-    <div><h4>Supporting &amp; tints</h4><div class="minis"><div class="mini"><div class="minichip" style="background:#5BC4A0"></div>
-        <b>Soft Teal</b><span class="mono">#5BC4A0</span></div><div class="mini"><div class="minichip" style="background:#4BA8C8"></div>
+    <div><h4>Bright hues &amp; washes</h4><div class="minis"><div class="mini"><div class="minichip" style="background:#3DAA8A"></div>
+        <b>Bright Sage</b><span class="mono">#3DAA8A</span></div><div class="mini"><div class="minichip" style="background:#F5A623"></div>
+        <b>Lantern Gold</b><span class="mono">#F5A623</span></div><div class="mini"><div class="minichip" style="background:#4BA8C8"></div>
         <b>Sky Blue</b><span class="mono">#4BA8C8</span></div><div class="mini"><div class="minichip" style="background:#E8F4F0"></div>
-        <b>Teal wash</b><span class="mono">#E8F4F0</span></div><div class="mini"><div class="minichip" style="background:#E0EFF8"></div>
-        <b>Blue wash</b><span class="mono">#E0EFF8</span></div><div class="mini"><div class="minichip" style="background:#FEF7ED"></div>
-        <b>Gold wash</b><span class="mono">#FEF7ED</span></div><div class="mini"><div class="minichip" style="background:#D6ECE8"></div>
-        <b>Border</b><span class="mono">#D6ECE8</span></div></div></div>
-    <div><h4>Status — earned, never emotional</h4><div class="statuschips"><div class="statuschip" style="background:#3DAA8A;color:#fff">
-        <span>Success</span><span class="mono">#3DAA8A</span></div><div class="statuschip" style="background:#F5A623;color:#1E3A4A">
-        <span>Warning</span><span class="mono">#F5A623</span></div><div class="statuschip" style="background:#C53030;color:#fff">
-        <span>Error</span><span class="mono">#C53030</span></div><div class="statuschip" style="background:#0284C7;color:#fff">
-        <span>Info</span><span class="mono">#0284C7</span></div></div>
-      <p style="font-size:11px;color:#4A4A47;margin-top:10px">Red means <i>missed / failed /
-      overdue</i> — a fact, never a judgment.</p></div>
+        <b>Sage wash</b><span class="mono">#E8F4F0</span></div><div class="mini"><div class="minichip" style="background:#E0EFF8"></div>
+        <b>Slate wash</b><span class="mono">#E0EFF8</span></div><div class="mini"><div class="minichip" style="background:#FEF7ED"></div>
+        <b>Amber wash</b><span class="mono">#FEF7ED</span></div></div>
+      <p class="rule">Bright Sage, Lantern Gold and Sky Blue are decoration only: logo, illustration,
+      charts, dark surfaces. Never text on white, never behind white text.</p>
+      <div class="darkstrip"><span style="color:#3DAA8A;font-weight:600">Bright Sage</span> ·
+      <span style="color:#F5A623;font-weight:600">Lantern Gold</span>
+      <span style="color:#fff"> on Ink Navy: add <span class="mono">.surface-dark</span></span></div></div>
+    <div><h4>Status: always with a word or icon</h4><div class="statuschips"><div class="statuschip" style="background:#1C735B;color:#fff">
+        <span>Success</span><span class="mono">#1C735B</span></div><div class="statuschip" style="background:#A04A0A;color:#fff">
+        <span>Warning</span><span class="mono">#A04A0A</span></div><div class="statuschip" style="background:#C53030;color:#fff">
+        <span>Error</span><span class="mono">#C53030</span></div><div class="statuschip" style="background:#2D6A8F;color:#fff">
+        <span>Info</span><span class="mono">#2D6A8F</span></div></div>
+      <p class="rule">Red is for system failures and safety only. Never colour the other parent’s
+      actions red or amber to imply fault.</p></div>
   </div>
   <div class="footer"><span>CommonGround Brand Book</span><span>02 · Color</span></div>
 </section>
@@ -196,37 +211,45 @@ h4 { font-size:11px; letter-spacing:.08em; text-transform:uppercase; color:#6B8A
 <section class="page">
   <p class="eyebrow">Typography</p><h2 class="title">Readable under stress</h2>
   <div class="typecard">
-    <p class="eyebrow" style="color:#6B8A9A">DM Serif Display · headings</p>
-    <div class="disp">A calmer way to co-parent</div>
-    <p class="eyebrow" style="color:#6B8A9A">DM Sans · body — 17px base, 1.6 line-height</p>
-    <p class="body">We use larger sizes and generous spacing because our readers are often
-    tired and anxious. Short sentences. Plain language. Warmth over cleverness.</p>
-    <p class="money">DM Mono · $1,240.00 · custody 57% / 43%</p>
+    <p class="eyebrow" style="color:#4E6775">Fraunces · headings</p>
+    <div class="disp">The calm way to co-parent</div>
+    <p class="eyebrow" style="color:#4E6775">Atkinson Hyperlegible Next · body and UI, 17px, 1.6</p>
+    <p class="body">Designed for low-vision readers. Our readers are often tired and on edge,
+    reading on a phone at a handoff. Short sentences. Plain language.</p>
+    <p class="eyebrow" style="color:#4E6775;margin-top:16px">Andika · KidSpace, 18px minimum</p>
+    <p class="kidline">Your call is ready! Tap to say hi.</p>
+    <p class="eyebrow" style="color:#4E6775">DM Mono · amounts, codes, times</p>
+    <p class="money" style="margin-top:4px">$1,240.00 · custody 57% / 43% · Fri 5:00 PM</p>
   </div>
-  <h4>Type scale</h4><div class="scalerow"><span class="mono tok">4xl</span>
+  <h4>Hierarchy</h4><div class="scalerow"><span class="tok">Display</span>
+        <span class="mono px">60px</span>
+        <span class="spec serif"
+          style="font-size:40px">Fraunces · heroes</span></div><div class="scalerow"><span class="tok">Headline</span>
         <span class="mono px">40px</span>
-        <span class="spec" style="font-size:40px">Hero</span></div><div class="scalerow"><span class="mono tok">3xl</span>
-        <span class="mono px">32px</span>
-        <span class="spec" style="font-size:32px">Page heading</span></div><div class="scalerow"><span class="mono tok">2xl</span>
-        <span class="mono px">26px</span>
-        <span class="spec" style="font-size:26px">Section</span></div><div class="scalerow"><span class="mono tok">xl</span>
-        <span class="mono px">22px</span>
-        <span class="spec" style="font-size:22px">Subhead</span></div><div class="scalerow"><span class="mono tok">lg</span>
-        <span class="mono px">19px</span>
-        <span class="spec" style="font-size:19px">Lead</span></div><div class="scalerow"><span class="mono tok">base</span>
+        <span class="spec serif"
+          style="font-size:40px">Fraunces · page titles</span></div><div class="scalerow"><span class="tok">Title</span>
+        <span class="mono px">20px</span>
+        <span class="spec "
+          style="font-size:20px">Atkinson 600 · cards, dialogs</span></div><div class="scalerow"><span class="tok">Body</span>
         <span class="mono px">17px</span>
-        <span class="spec" style="font-size:17px">Body</span></div><div class="scalerow"><span class="mono tok">sm</span>
-        <span class="mono px">15px</span>
-        <span class="spec" style="font-size:15px">Secondary</span></div><div class="scalerow"><span class="mono tok">xs</span>
-        <span class="mono px">13px</span>
-        <span class="spec" style="font-size:13px">Caption</span></div>
+        <span class="spec "
+          style="font-size:17px">Atkinson · marketing body</span></div><div class="scalerow"><span class="tok">Kid</span>
+        <span class="mono px">18px</span>
+        <span class="spec kid"
+          style="font-size:18px">Andika · KidSpace</span></div><div class="scalerow"><span class="tok">Label</span>
+        <span class="mono px">14px</span>
+        <span class="spec "
+          style="font-size:14px">Atkinson 600 · the floor</span></div>
+  <p class="rule">Nothing anyone must read is smaller than 14px. Components use
+  <span class="mono">var(--font-serif)</span>, <span class="mono">var(--font-sans)</span>,
+  <span class="mono">var(--font-kid-body)</span>, <span class="mono">var(--font-mono)</span>, never a font name.</p>
   <div class="footer"><span>CommonGround Brand Book</span><span>03 · Typography</span></div>
 </section>
 
 <!-- ICONS -->
 <section class="page">
   <p class="eyebrow">Iconography</p><h2 class="title">A set drawn from the mark</h2>
-  <p style="font-size:12.5px;line-height:1.6;color:#4A4A47;margin:-14px 0 4px;max-width:5.6in">
+  <p style="font-size:12.5px;line-height:1.6;color:#4E6775;margin:-14px 0 4px;max-width:5.6in">
   Duotone, brand-colored icons in the logo's rounded-line + gold-arch language — for features,
   portals, and hero moments. Keep Lucide for generic UI.</p>
   <div class="igroup"><h4>Brand</h4><div class="igrid"><div class="icell"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -380,14 +403,9 @@ h4 { font-size:11px; letter-spacing:.08em; text-transform:uppercase; color:#6B8A
         <li><b>Show the calm after.</b> No conflict, courtrooms, or tears.</li>
         <li><b>Light-locked &amp; clean.</b> No dark/glass, no baked-in text or logos.</li>
       </ul>
-      <h4>Voice</h4>
-      <ul class="principles" style="margin:0;padding-left:16px">
-        <li>Child-first · Neutral (Parent A/B) · Empathetic</li>
-        <li>Plain language (~8th grade) · Gender-neutral</li>
-      </ul>
     </div>
     <div class="suffix" style="flex:1">
-      <p class="eyebrow" style="color:#6B8A9A">Higgsfield style suffix</p>
+      <p class="eyebrow" style="color:#4E6775">Higgsfield style suffix</p>
       <p class="q">Natural candid lifestyle photography, warm soft natural daylight, gentle
       film-like color grading with calm teal-green and warm golden tones, shallow depth of field,
       authentic and emotionally warm, hopeful reassuring mood, real diverse multicultural people,
@@ -403,6 +421,38 @@ h4 { font-size:11px; letter-spacing:.08em; text-transform:uppercase; color:#6B8A
       <li>Fake a product UI with AI</li></ul></div>
   </div>
   <div class="footer"><span>CommonGround Brand Book · find-commonground.com</span><span>05 · Imagery</span></div>
+</section>
+
+<!-- VOICE -->
+<section class="page">
+  <p class="eyebrow">Voice</p><h2 class="title">Calm, plain, neutral</h2>
+  <p class="rule" style="margin:-16px 0 16px;max-width:6in">We help by lowering the temperature and
+  showing the next step, not by hyping. Full rules: <span class="mono">docs/brand/COPY_PLAYBOOK.md</span>.</p>
+  <div class="voicegrid">
+    <div class="vcard"><b>Calm</b><p>Even tone. No alarm unless something is truly urgent.</p>
+      <div class="say">“The handoff was marked missed.”</div></div>
+    <div class="vcard"><b>Plain</b><p>8th-grade reading level, short sentences, common words.</p>
+      <div class="say">“We couldn’t save this. Try again.”</div></div>
+    <div class="vcard"><b>Neutral</b><p>Never takes a side or keeps score between parents.</p>
+      <div class="say">“The other parent hasn’t replied yet.”</div></div>
+    <div class="vcard"><b>Child-first</b><p>When it touches the kids, say so.</p>
+      <div class="say">“This helps keep pickups predictable for Maya.”</div></div>
+  </div>
+  <div class="cols" style="margin-top:18px">
+    <div class="card"><b class="h">Patterns</b><ul class="vrules">
+      <li><b>Buttons:</b> verb + object. “Approve expense”, not “Submit”.</li>
+      <li><b>Errors:</b> what happened, then what to do. No “Oops”, no codes.</li>
+      <li><b>People:</b> “you” and “the other parent”. Gender-neutral.</li>
+      <li><b>KidSpace:</b> 1–6 words a line, a picture with every label, never shame or scare.</li>
+    </ul></div>
+    <div class="card"><b class="h">Honesty</b><ul class="vrules">
+      <li>Never call a check-in “verified” unless GPS confirmed it.</li>
+      <li>Show who pays what before anyone pays. “Paid” only when Stripe confirmed it.</li>
+      <li>Never invent statistics, user counts or testimonials.</li>
+      <li><b>Avoid:</b> seamless, empower, unlock, battle, ex, visitation, fake urgency.</li>
+    </ul></div>
+  </div>
+  <div class="footer"><span>CommonGround Brand Book · find-commonground.com</span><span>06 · Voice</span></div>
 </section>
 
 </body></html>

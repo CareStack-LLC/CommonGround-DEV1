@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { X, RefreshCw, MapPin, Clock, Package, FileText, Repeat, Box, CheckCircle, Navigation, Loader2, Lock } from 'lucide-react';
+import { RefreshCw, MapPin, Clock, Package, FileText, Repeat, Box, CheckCircle, Navigation, Loader2, Lock, Smartphone, BookOpen, Dumbbell, Stethoscope, Guitar, type LucideIcon } from 'lucide-react';
 import { useFeatureGate } from '@/hooks/use-feature-gate';
 import { TierBadge } from '@/components/tier-badge';
 import {
@@ -19,7 +19,13 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Card } from '@/components/ui/card';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import { trackExchangeScheduled } from '@/lib/analytics';
 
 interface ExchangeFormProps {
@@ -40,14 +46,53 @@ const DAYS_OF_WEEK = [
   { value: 6, label: 'Sat' },
 ];
 
-const CATEGORY_ICONS: Record<string, string> = {
-  electronics: '📱',
-  school: '📚',
-  sports: '⚽',
-  medical: '🏥',
-  musical: '🎸',
-  other: '📦',
+const CATEGORY_ICONS: Record<string, LucideIcon> = {
+  electronics: Smartphone,
+  school: BookOpen,
+  sports: Dumbbell,
+  medical: Stethoscope,
+  musical: Guitar,
+  other: Package,
 };
+
+function errorText(err: unknown, fallback: string) {
+  return err instanceof Error && err.message ? err.message : fallback;
+}
+
+// Load children (family file first, then legacy case) and KidsCubbie items.
+async function loadExchangeFormData(caseId: string): Promise<{
+  children: Child[];
+  cubbieItems: { children: CubbieItemListResponse[] };
+}> {
+  let loadedChildren: Child[] = [];
+  try {
+    // Try family file API first (schedule page passes family file ID)
+    const familyFileChildren = await familyFilesAPI.getChildren(caseId);
+    loadedChildren = (familyFileChildren.items || []).map(fc => ({
+      id: fc.id,
+      first_name: fc.first_name,
+      last_name: fc.last_name,
+      date_of_birth: fc.date_of_birth,
+      gender: fc.gender || '',
+    }));
+  } catch {
+    // Fall back to case API if family file fails
+    try {
+      const caseData = await casesAPI.get(caseId);
+      loadedChildren = caseData.children || [];
+    } catch {
+      console.log('Could not load children from case or family file');
+    }
+  }
+
+  let cubbieItems: { children: CubbieItemListResponse[] } = { children: [] };
+  try {
+    cubbieItems = await cubbieAPI.listForCase(caseId);
+  } catch {
+    console.log('Could not load cubbie items');
+  }
+  return { children: loadedChildren, cubbieItems };
+}
 
 export default function ExchangeForm({
   caseId,
@@ -61,7 +106,7 @@ export default function ExchangeForm({
   const [children, setChildren] = useState<Child[]>([]);
   const [cubbieItems, setCubbieItems] = useState<{ children: CubbieItemListResponse[] }>({ children: [] });
   const [isLoading, setIsLoading] = useState(false);
-  const [isLoadingItems, setIsLoadingItems] = useState(false);
+  const [isLoadingItems, setIsLoadingItems] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   // Form state
@@ -92,56 +137,28 @@ export default function ExchangeForm({
   const [geocodeError, setGeocodeError] = useState<string | null>(null);
 
   useEffect(() => {
-    loadInitialData();
+    let alive = true;
+    loadExchangeFormData(caseId)
+      .then((data) => {
+        if (!alive) return;
+        setChildren(data.children);
+        setCubbieItems(data.cubbieItems);
+      })
+      .catch((err: unknown) => {
+        console.error('Error loading data:', err);
+        if (alive) setError(errorText(err, "We couldn't load your children's details. Close this form and try again."));
+      })
+      .finally(() => {
+        if (alive) setIsLoadingItems(false);
+      });
+    return () => {
+      alive = false;
+    };
   }, [caseId]);
-
-  const loadInitialData = async () => {
-    try {
-      setIsLoadingItems(true);
-
-      // Try to load children - first try family file, then fall back to case
-      let loadedChildren: Child[] = [];
-      try {
-        // Try family file API first (schedule page passes family file ID)
-        const familyFileChildren = await familyFilesAPI.getChildren(caseId);
-        loadedChildren = (familyFileChildren.items || []).map(fc => ({
-          id: fc.id,
-          first_name: fc.first_name,
-          last_name: fc.last_name,
-          date_of_birth: fc.date_of_birth,
-          gender: fc.gender || '',
-        }));
-      } catch {
-        // Fall back to case API if family file fails
-        try {
-          const caseData = await casesAPI.get(caseId);
-          loadedChildren = caseData.children || [];
-        } catch {
-          console.log('Could not load children from case or family file');
-        }
-      }
-
-      setChildren(loadedChildren);
-
-      // Load cubbie items
-      try {
-        const itemsData = await cubbieAPI.listForCase(caseId);
-        setCubbieItems(itemsData);
-      } catch {
-        console.log('Could not load cubbie items');
-        setCubbieItems({ children: [] });
-      }
-    } catch (err: any) {
-      setError(err.message || 'Failed to load data');
-      console.error('Error loading data:', err);
-    } finally {
-      setIsLoadingItems(false);
-    }
-  };
 
   const handleGeocodeAddress = async () => {
     if (!formData.location.trim()) {
-      setGeocodeError('Please enter an address first');
+      setGeocodeError('Enter an address first.');
       return;
     }
 
@@ -156,8 +173,8 @@ export default function ExchangeForm({
         location_lat: result.latitude,
         location_lng: result.longitude,
       }));
-    } catch (err: any) {
-      setGeocodeError(err.message || 'Failed to geocode address');
+    } catch (err: unknown) {
+      setGeocodeError(errorText(err, "We couldn't find that address. Check it and try again."));
     } finally {
       setIsGeocodingAddress(false);
     }
@@ -176,7 +193,7 @@ export default function ExchangeForm({
 
       // Validate location is required
       if (!formData.location.trim()) {
-        setError('Location is required for exchanges');
+        setError('Enter a location for this handoff.');
         setIsLoading(false);
         return;
       }
@@ -191,7 +208,7 @@ export default function ExchangeForm({
 
       // Validate at least one child is selected
       if (pickupChildIds.length === 0 && dropoffChildIds.length === 0) {
-        setError('Please select at least one child for pickup or dropoff');
+        setError('Choose Drop off or Pick up for at least one child.');
         setIsLoading(false);
         return;
       }
@@ -214,8 +231,8 @@ export default function ExchangeForm({
       if (!title) {
         const typeLabels: Record<ExchangeType, string> = {
           pickup: 'Pickup',
-          dropoff: 'Dropoff',
-          both: 'Exchange',
+          dropoff: 'Drop-off',
+          both: 'Handoff',
         };
         title = typeLabels[exchangeType];
         if (formData.is_recurring) {
@@ -286,8 +303,8 @@ export default function ExchangeForm({
       trackExchangeScheduled();
       onSuccess?.();
       onClose();
-    } catch (err: any) {
-      setError(err.message || 'Failed to create exchange');
+    } catch (err: unknown) {
+      setError(errorText(err, "We couldn't schedule this handoff. Check the details and try again."));
       console.error('Error creating exchange:', err);
     } finally {
       setIsLoading(false);
@@ -357,23 +374,19 @@ export default function ExchangeForm({
   };
 
   return (
-    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-2 sm:p-4">
-      <Card className="w-full max-w-2xl max-h-[95vh] overflow-y-auto bg-card">
-        <div className="p-6">
+    <Dialog open={true} onOpenChange={(open) => !open && onClose()}>
+      <DialogContent className="w-[calc(100%-1rem)] max-w-2xl max-h-[95vh] overflow-y-auto bg-card">
+        <div>
           {/* Header */}
-          <div className="flex items-center justify-between mb-6">
+          <DialogHeader className="mb-6 pr-8 text-left">
             <div className="flex items-center gap-2">
-              <RefreshCw className="h-6 w-6 text-cg-primary" />
-              <h2 className="text-xl font-bold text-foreground">Schedule Pickup/Dropoff</h2>
+              <RefreshCw className="h-6 w-6 text-cg-sage" aria-hidden="true" />
+              <DialogTitle className="text-xl font-bold text-foreground">Schedule a handoff</DialogTitle>
             </div>
-            <button
-              onClick={onClose}
-              className="text-muted-foreground hover:text-foreground transition-colors"
-              aria-label="Close"
-            >
-              <X className="h-6 w-6" />
-            </button>
-          </div>
+            <DialogDescription>
+              Set the time and place for a pickup or drop-off. Both parents check in with GPS when they arrive.
+            </DialogDescription>
+          </DialogHeader>
 
           {error && (
             <div role="alert" className="mb-4 bg-destructive/10 border border-destructive/30 text-destructive px-4 py-3 rounded">
@@ -385,26 +398,24 @@ export default function ExchangeForm({
             {/* Children Selection - At the top */}
             {isLoadingItems ? (
               <div className="flex items-center justify-center py-4">
-                <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
-                <span className="ml-2 text-sm text-muted-foreground">Loading children...</span>
+                <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" aria-hidden="true" />
+                <span className="ml-2 text-sm text-muted-foreground">Loading your children…</span>
               </div>
             ) : children.length > 0 ? (
-              <div className="p-4 bg-cg-amber-subtle rounded-xl border border-cg-amber/30">
+              <fieldset className="p-4 bg-cg-amber-subtle rounded-xl border border-cg-amber/30" aria-labelledby="exchange-children-label" aria-describedby="exchange-children-hint">
                 <div className="flex items-center gap-2 mb-3">
-                  <div className="w-8 h-8 rounded-full bg-cg-amber/20 flex items-center justify-center">
-                    <RefreshCw className="h-4 w-4 text-cg-amber" />
-                  </div>
+                  <RefreshCw className="h-4 w-4 text-cg-amber" aria-hidden="true" />
                   <div>
-                    <Label className="text-foreground font-semibold">Children Involved *</Label>
-                    <p className="text-xs text-muted-foreground">
-                      Select Drop Off or Pick Up for each child
+                    <p id="exchange-children-label" className="text-foreground font-semibold text-sm">Children involved (required)</p>
+                    <p id="exchange-children-hint" className="text-sm text-muted-foreground">
+                      Choose Drop off or Pick up for each child
                     </p>
                   </div>
                 </div>
                 <div className="space-y-2">
                   {children.map((child) => (
-                    <div key={child.id} className="flex items-center gap-3 p-3 rounded-lg bg-card border border-border shadow-sm">
-                      <div className="w-10 h-10 rounded-full bg-cg-sage/20 flex items-center justify-center flex-shrink-0">
+                    <div key={child.id} className="flex items-center gap-3 p-3 rounded-lg bg-card border border-border">
+                      <div className="w-10 h-10 rounded-full bg-cg-sage/20 flex items-center justify-center flex-shrink-0" aria-hidden="true">
                         <span className="text-sm font-bold text-cg-sage">
                           {child.first_name.charAt(0)}
                         </span>
@@ -412,59 +423,62 @@ export default function ExchangeForm({
                       <span className="font-medium text-foreground min-w-[60px] truncate">
                         {child.first_name}
                       </span>
-                      <div className="flex gap-2 flex-1">
+                      <div className="flex gap-2 flex-1" role="group" aria-label={`${child.first_name}: drop off or pick up`}>
                         <button
                           type="button"
+                          aria-pressed={formData.child_directions[child.id] === 'dropoff'}
                           onClick={() => setChildDirection(child.id, formData.child_directions[child.id] === 'dropoff' ? 'none' : 'dropoff')}
-                          className={`px-4 py-2 rounded-lg text-sm font-medium transition-all flex-1 ${formData.child_directions[child.id] === 'dropoff'
-                            ? 'bg-cg-slate text-white shadow-md'
+                          className={`min-h-11 px-4 py-2 rounded-lg text-sm font-medium transition-colors flex-1 ${formData.child_directions[child.id] === 'dropoff'
+                            ? 'bg-cg-slate text-white'
                             : 'bg-cg-slate-subtle text-cg-slate hover:bg-cg-slate/20 border border-cg-slate/30'
                             }`}
                         >
-                          Drop Off
+                          Drop off
                         </button>
                         <button
                           type="button"
+                          aria-pressed={formData.child_directions[child.id] === 'pickup'}
                           onClick={() => setChildDirection(child.id, formData.child_directions[child.id] === 'pickup' ? 'none' : 'pickup')}
-                          className={`px-4 py-2 rounded-lg text-sm font-medium transition-all flex-1 ${formData.child_directions[child.id] === 'pickup'
-                            ? 'bg-cg-sage text-white shadow-md'
+                          className={`min-h-11 px-4 py-2 rounded-lg text-sm font-medium transition-colors flex-1 ${formData.child_directions[child.id] === 'pickup'
+                            ? 'bg-cg-sage text-white'
                             : 'bg-cg-sage-subtle text-cg-sage hover:bg-cg-sage/20 border border-cg-sage/30'
                             }`}
                         >
-                          Pick Up
+                          Pick up
                         </button>
                       </div>
                     </div>
                   ))}
                 </div>
-              </div>
+              </fieldset>
             ) : (
               <div className="p-4 bg-cg-amber-subtle border border-cg-amber/30 rounded-lg">
                 <p className="text-sm text-cg-amber-dark dark:text-cg-amber">
-                  No children found. Please add children to your family file first.
+                  No children found yet. Add your children to your family file, then schedule a handoff.
                 </p>
               </div>
             )}
 
             {/* Title (optional) */}
             <div>
-              <Label htmlFor="title" className="text-foreground">Title (optional)</Label>
+              <Label htmlFor="exchange_title" className="text-foreground">Title (optional)</Label>
               <Input
-                id="title"
+                id="exchange_title"
                 value={formData.title}
                 onChange={(e) => setFormData({ ...formData, title: e.target.value })}
-                placeholder="e.g., Friday Evening Exchange"
+                placeholder="e.g., Friday evening handoff"
+                aria-describedby="exchange_title_hint"
                 className="mt-1"
               />
-              <p className="text-xs text-muted-foreground mt-1">Leave blank for auto-generated title</p>
+              <p id="exchange_title_hint" className="text-sm text-muted-foreground mt-1">Leave blank and we&apos;ll name it for you</p>
             </div>
 
             {/* Date and Time */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <Label htmlFor="scheduled_time" className="text-foreground">
-                  <Clock className="inline h-4 w-4 mr-1" />
-                  Date & Time *
+                  <Clock className="inline h-4 w-4 mr-1" aria-hidden="true" />
+                  Date and time (required)
                 </Label>
                 <Input
                   id="scheduled_time"
@@ -476,7 +490,7 @@ export default function ExchangeForm({
                 />
               </div>
               <div>
-                <Label htmlFor="duration" className="text-foreground">Grace Period (minutes)</Label>
+                <Label htmlFor="duration" className="text-foreground">Grace period (minutes)</Label>
                 <Input
                   id="duration"
                   type="number"
@@ -484,10 +498,11 @@ export default function ExchangeForm({
                   max="120"
                   value={formData.duration_minutes}
                   onChange={(e) => setFormData({ ...formData, duration_minutes: parseInt(e.target.value) || 15 })}
+                  aria-describedby="duration_hint"
                   className="mt-1"
                 />
-                <p className="text-xs text-muted-foreground mt-1.5">
-                  Time to wait before flagging as late. After grace period + 10 min, parent is flagged as no-show.
+                <p id="duration_hint" className="text-sm text-muted-foreground mt-1.5">
+                  How long to wait before a check-in is marked late. After the grace period plus 10 minutes, it&apos;s marked missed.
                 </p>
               </div>
             </div>
@@ -495,8 +510,8 @@ export default function ExchangeForm({
             {/* Location */}
             <div>
               <Label htmlFor="location" className="text-foreground">
-                <MapPin className="inline h-4 w-4 mr-1" />
-                Location *
+                <MapPin className="inline h-4 w-4 mr-1" aria-hidden="true" />
+                Location (required)
               </Label>
               <div className="flex gap-2 mt-1">
                 <Input
@@ -508,18 +523,19 @@ export default function ExchangeForm({
                 />
               </div>
               {formData.location_lat && formData.location_lng && (
-                <p className="text-xs text-cg-sage-dark mt-1">
+                <p className="text-sm text-cg-sage-dark mt-1">
                   GPS: {formData.location_lat.toFixed(6)}, {formData.location_lng.toFixed(6)}
                 </p>
               )}
               {geocodeError && (
-                <p className="text-xs text-destructive mt-1">{geocodeError}</p>
+                <p role="alert" className="text-sm text-destructive mt-1">{geocodeError}</p>
               )}
+              <Label htmlFor="location_notes" className="mt-3 block text-foreground">Location notes (optional)</Label>
               <textarea
                 id="location_notes"
                 value={formData.location_notes}
                 onChange={(e) => setFormData({ ...formData, location_notes: e.target.value })}
-                placeholder="Additional location notes..."
+                placeholder="e.g., Meet by the main entrance"
                 rows={2}
                 className="w-full mt-2 px-3 py-2 border border-input rounded-md text-sm bg-background text-foreground placeholder:text-muted-foreground"
               />
@@ -528,14 +544,14 @@ export default function ExchangeForm({
             {/* GPS Check-in Info */}
             <div className="p-4 bg-cg-sage/10 rounded-lg border border-cg-sage/20">
               <div className="flex items-start gap-2.5">
-                <Navigation className="h-4 w-4 text-cg-sage mt-0.5 shrink-0" />
+                <Navigation className="h-4 w-4 text-cg-sage mt-0.5 shrink-0" aria-hidden="true" />
                 <div>
-                  <p className="text-sm font-medium text-foreground">GPS Check-in Enabled</p>
-                  <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
-                    Both parents are verified via GPS when they arrive at the exchange location within a 100m radius.
+                  <p className="text-sm font-medium text-foreground">GPS check-in is on</p>
+                  <p className="text-sm text-muted-foreground mt-1 leading-relaxed">
+                    Each parent checks in with GPS when they arrive within 100 m of the handoff location.
                     The check-in window opens at the scheduled time and uses the grace period above.
-                    If a parent doesn&apos;t check in within the grace period they&apos;re flagged as late, and after an additional 10 minutes as a no-show.
-                    Parents can also use the &quot;With Me&quot; button to manually confirm a handoff.
+                    A check-in after the grace period is marked late, and after another 10 minutes it&apos;s marked missed.
+                    Parents can also use the &quot;With me&quot; button to confirm a handoff by hand; those check-ins are recorded without location.
                   </p>
                 </div>
               </div>
@@ -550,35 +566,36 @@ export default function ExchangeForm({
                     id="is_recurring"
                     checked={formData.is_recurring}
                     onChange={(e) => setFormData({ ...formData, is_recurring: e.target.checked })}
-                    className="rounded border-input"
+                    className="rounded border-input h-5 w-5"
                   />
                   <Label htmlFor="is_recurring" className="cursor-pointer flex items-center gap-1 text-foreground">
-                    <Repeat className="h-4 w-4" />
-                    Make this a recurring exchange
+                    <Repeat className="h-4 w-4" aria-hidden="true" />
+                    Repeat this handoff
                   </Label>
                 </div>
               ) : (
                 <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2 opacity-60">
+                  <div className="flex items-center gap-2">
                     <input
                       type="checkbox"
+                      id="is_recurring_locked"
                       disabled
-                      className="rounded border-input"
+                      className="rounded border-input h-5 w-5"
                     />
-                    <span className="flex items-center gap-1 text-muted-foreground">
-                      <Repeat className="h-4 w-4" />
-                      Make this a recurring exchange
-                    </span>
+                    <label htmlFor="is_recurring_locked" className="flex items-center gap-1 text-muted-foreground">
+                      <Repeat className="h-4 w-4" aria-hidden="true" />
+                      Repeat this handoff (available on Plus)
+                    </label>
                   </div>
                   <div className="flex items-center gap-2">
-                    <Lock className="h-4 w-4 text-muted-foreground" />
+                    <Lock className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
                     <TierBadge tier="plus" size="sm" />
                   </div>
                 </div>
               )}
 
               {hasAutoScheduling && formData.is_recurring && (
-                <div className="mt-4 space-y-4 pl-6 border-l-2 border-cg-primary/30">
+                <div className="mt-4 space-y-4 pl-6 border-l-2 border-cg-sage/30">
                   {/* Recurrence Pattern */}
                   <div>
                     <Label htmlFor="recurrence_pattern" className="text-foreground">Repeat</Label>
@@ -589,7 +606,7 @@ export default function ExchangeForm({
                         ...formData,
                         recurrence_pattern: e.target.value as RecurrencePattern
                       })}
-                      className="w-full mt-1 px-3 py-2 border border-input rounded-md bg-background text-foreground"
+                      className="w-full min-h-11 mt-1 px-3 py-2 border border-input rounded-md bg-background text-foreground"
                     >
                       <option value="weekly">Weekly</option>
                       <option value="biweekly">Every 2 weeks</option>
@@ -600,37 +617,39 @@ export default function ExchangeForm({
 
                   {/* Days of Week (for weekly/custom) */}
                   {(formData.recurrence_pattern === 'weekly' || formData.recurrence_pattern === 'custom') && (
-                    <div>
-                      <Label className="text-foreground">On these days</Label>
+                    <fieldset>
+                      <legend className="text-sm font-medium text-foreground">On these days</legend>
                       <div className="mt-2 flex flex-wrap gap-2">
                         {DAYS_OF_WEEK.map((day) => (
                           <button
                             key={day.value}
                             type="button"
+                            aria-pressed={formData.recurrence_days.includes(day.value)}
                             onClick={() => toggleDay(day.value)}
-                            className={`px-3 py-1 rounded-full text-sm font-medium transition-colors ${formData.recurrence_days.includes(day.value)
-                              ? 'bg-cg-primary text-white'
-                              : 'bg-secondary text-muted-foreground hover:bg-secondary/80'
+                            className={`min-h-11 min-w-11 px-3 py-1 rounded-full text-sm font-medium transition-colors ${formData.recurrence_days.includes(day.value)
+                              ? 'bg-cg-sage text-white'
+                              : 'bg-muted text-foreground hover:bg-muted/70'
                               }`}
                           >
                             {day.label}
                           </button>
                         ))}
                       </div>
-                    </div>
+                    </fieldset>
                   )}
 
                   {/* End Date */}
                   <div>
-                    <Label htmlFor="recurrence_end_date" className="text-foreground">End Date (optional)</Label>
+                    <Label htmlFor="recurrence_end_date" className="text-foreground">End date (optional)</Label>
                     <Input
                       id="recurrence_end_date"
                       type="date"
                       value={formData.recurrence_end_date}
                       onChange={(e) => setFormData({ ...formData, recurrence_end_date: e.target.value })}
+                      aria-describedby="recurrence_end_hint"
                       className="mt-1"
                     />
-                    <p className="text-xs text-muted-foreground mt-1">Leave blank for no end date</p>
+                    <p id="recurrence_end_hint" className="text-sm text-muted-foreground mt-1">Leave blank for no end date</p>
                   </div>
                 </div>
               )}
@@ -638,42 +657,44 @@ export default function ExchangeForm({
 
             {/* KidsCubbie Items Selector */}
             {!isLoadingItems && getRelevantCubbieItems().length > 0 && (
-              <div className="p-4 bg-cg-sage/10 rounded-lg border border-cg-sage/30">
+              <fieldset className="p-4 bg-cg-sage/10 rounded-lg border border-cg-sage/30" aria-labelledby="exchange-cubbie-label">
                 <div className="flex items-center gap-2 mb-3">
-                  <Box className="h-5 w-5 text-cg-sage-dark" />
-                  <Label className="text-foreground font-medium">KidsCubbie Items to Transfer</Label>
+                  <Box className="h-5 w-5 text-cg-sage-dark" aria-hidden="true" />
+                  <p id="exchange-cubbie-label" className="text-foreground font-medium text-sm">KidsCubbie items to bring</p>
                 </div>
-                <p className="text-xs text-muted-foreground mb-3">
-                  Select high-value items that will travel with the child during this exchange.
+                <p className="text-sm text-muted-foreground mb-3">
+                  Choose valuable items that travel with your child at this handoff.
                   Item locations will be automatically updated.
                 </p>
                 <div className="space-y-4">
                   {getRelevantCubbieItems().map(({ child, items }) => (
                     <div key={child.child_id}>
-                      <p className="text-sm font-medium text-foreground mb-2">{child.child_name}'s Items</p>
+                      <p className="text-sm font-medium text-foreground mb-2">{child.child_name}&apos;s items</p>
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                         {items.map((item) => {
                           const isSelected = formData.selected_cubbie_items.includes(item.id);
+                          const CategoryIcon = CATEGORY_ICONS[item.category] || Package;
                           return (
                             <button
                               key={item.id}
                               type="button"
+                              aria-pressed={isSelected}
                               onClick={() => toggleCubbieItem(item.id)}
-                              className={`flex items-center gap-3 p-3 rounded-lg border-2 text-left transition-all ${isSelected
+                              className={`min-h-11 flex items-center gap-3 p-3 rounded-lg border-2 text-left transition-colors ${isSelected
                                 ? 'border-cg-sage bg-cg-sage/20'
                                 : 'border-border bg-background hover:border-cg-sage/50'
                                 }`}
                             >
                               {isSelected ? (
-                                <CheckCircle className="h-5 w-5 text-cg-sage-dark flex-shrink-0" />
+                                <CheckCircle className="h-5 w-5 text-cg-sage-dark flex-shrink-0" aria-hidden="true" />
                               ) : (
-                                <span className="text-lg flex-shrink-0">{CATEGORY_ICONS[item.category] || '📦'}</span>
+                                <CategoryIcon className="h-5 w-5 text-muted-foreground flex-shrink-0" aria-hidden="true" />
                               )}
                               <div className="min-w-0 flex-1">
                                 <p className="font-medium text-foreground truncate">{item.name}</p>
-                                <p className="text-xs text-muted-foreground capitalize">
+                                <p className="text-sm text-muted-foreground capitalize">
                                   {item.current_location.replace('_', ' ')}
-                                  {item.estimated_value && ` · $${item.estimated_value}`}
+                                  {item.estimated_value ? ` · $${Number(item.estimated_value).toFixed(2)}` : null}
                                 </p>
                               </div>
                             </button>
@@ -686,27 +707,29 @@ export default function ExchangeForm({
                 {formData.selected_cubbie_items.length > 0 && (
                   <div className="mt-3 pt-3 border-t border-cg-sage/30">
                     <p className="text-sm text-cg-sage-dark dark:text-cg-sage-light">
-                      ✓ {formData.selected_cubbie_items.length} item{formData.selected_cubbie_items.length !== 1 ? 's' : ''} will be tracked in this exchange
+                      <CheckCircle className="inline h-4 w-4 mr-1" aria-hidden="true" />
+                      {formData.selected_cubbie_items.length} item{formData.selected_cubbie_items.length !== 1 ? 's' : ''} will be tracked at this handoff
                     </p>
                   </div>
                 )}
-              </div>
+              </fieldset>
             )}
 
             {/* Additional Items (text input for non-cubbie items) */}
             <div>
               <Label htmlFor="items_to_bring" className="text-foreground">
-                <Package className="inline h-4 w-4 mr-1" />
-                Additional Items (not in KidsCubbie)
+                <Package className="inline h-4 w-4 mr-1" aria-hidden="true" />
+                Other items to bring (not in KidsCubbie)
               </Label>
               <Input
                 id="items_to_bring"
                 value={formData.items_to_bring}
                 onChange={(e) => setFormData({ ...formData, items_to_bring: e.target.value })}
                 placeholder="e.g., Library books, permission slip"
+                aria-describedby="items_to_bring_hint"
                 className="mt-1"
               />
-              <p className="text-xs text-muted-foreground mt-1">
+              <p id="items_to_bring_hint" className="text-sm text-muted-foreground mt-1">
                 For everyday items not tracked in KidsCubbie
               </p>
             </div>
@@ -714,14 +737,14 @@ export default function ExchangeForm({
             {/* Special Instructions */}
             <div>
               <Label htmlFor="special_instructions" className="text-foreground">
-                <FileText className="inline h-4 w-4 mr-1" />
-                Special Instructions
+                <FileText className="inline h-4 w-4 mr-1" aria-hidden="true" />
+                Special instructions
               </Label>
               <textarea
                 id="special_instructions"
                 value={formData.special_instructions}
                 onChange={(e) => setFormData({ ...formData, special_instructions: e.target.value })}
-                placeholder="Any specific instructions for this exchange..."
+                placeholder="Any specific instructions for this handoff…"
                 rows={3}
                 className="w-full mt-1 px-3 py-2 border border-input rounded-md bg-background text-foreground placeholder:text-muted-foreground"
               />
@@ -731,10 +754,10 @@ export default function ExchangeForm({
                   id="notes_visible"
                   checked={formData.notes_visible_to_coparent}
                   onChange={(e) => setFormData({ ...formData, notes_visible_to_coparent: e.target.checked })}
-                  className="rounded border-input"
+                  className="rounded border-input h-5 w-5"
                 />
                 <Label htmlFor="notes_visible" className="cursor-pointer text-sm text-foreground">
-                  Share notes with co-parent
+                  Share notes with the other parent
                 </Label>
               </div>
             </div>
@@ -752,15 +775,15 @@ export default function ExchangeForm({
               <Button
                 type="submit"
                 disabled={isLoading}
-                className="flex-1 bg-cg-sage hover:bg-cg-sage-dark text-white"
+                className="flex-1"
               >
-                {isLoading ? 'Creating...' : formData.is_recurring ? 'Create Recurring Exchange' : 'Create Exchange'}
+                {isLoading ? 'Scheduling…' : formData.is_recurring ? 'Schedule repeating handoff' : 'Schedule handoff'}
               </Button>
             </div>
           </form>
         </div>
-      </Card>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 }
 

@@ -23,6 +23,7 @@ import {
   MetricCard, PageHeader, TabBar, useTabState,
   SkeletonCards, ErrorState, InfoTooltip,
 } from '@/components/superadmin';
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 
 interface MetricEntry {
   path: string;
@@ -121,8 +122,6 @@ function RulesTab() {
 
   const fetchData = useCallback(async () => {
     try {
-      setLoading(true);
-      setError(null);
       const [rulesResp, metricsResp] = await Promise.all([
         adminAPI.listAlertRules(),
         adminAPI.listAlertMetrics(),
@@ -131,12 +130,13 @@ function RulesTab() {
       setMetrics(metricsResp.metrics);
       setComparisons(metricsResp.comparisons);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Failed to load rules');
+      setError(e instanceof Error ? e.message : 'We couldn’t load rules. Try again.');
     } finally {
       setLoading(false);
     }
   }, []);
 
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- fetch-on-mount/refetch; the loader only sets state after its first await
   useEffect(() => { fetchData(); }, [fetchData]);
 
   const handleForceEvaluate = async (ruleId: string) => {
@@ -149,7 +149,7 @@ function RulesTab() {
           `Value: ${result.rule.last_value}\n` +
           (result.transitioned ? `Transitioned from ${result.previous_state} → ${result.rule.current_state}` : 'No state change.'),
       );
-      await fetchData();
+      await (() => { setLoading(true); setError(null); return fetchData(); })();
     } catch (e) {
       alert(e instanceof Error ? e.message : 'Force-evaluate failed');
     } finally {
@@ -161,7 +161,7 @@ function RulesTab() {
     if (!confirm(`Delete rule "${ruleName}"?\n\nFiring history is preserved but the rule stops evaluating.`)) return;
     try {
       await adminAPI.deleteAlertRule(ruleId);
-      await fetchData();
+      await (() => { setLoading(true); setError(null); return fetchData(); })();
     } catch (e) {
       alert(e instanceof Error ? e.message : 'Delete failed');
     }
@@ -192,14 +192,14 @@ function RulesTab() {
           onClick={() => { setCreating(true); setEditing(null); }}
           className="inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-cg-sage hover:bg-cg-sage-light text-white text-sm font-medium transition-colors"
         >
-          <Plus className="w-4 h-4" />
+          <Plus className="w-4 h-4" aria-hidden="true" />
           New Rule
         </button>
-        <button
-          onClick={fetchData}
+        <button type="button"
+          onClick={() => { setLoading(true); setError(null); fetchData(); }}
           className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-muted-foreground hover:text-white border border-cg-slate/30 hover:border-cg-slate/60 rounded-lg transition-colors"
         >
-          <RefreshCw className="w-3 h-3" />
+          <RefreshCw className="w-3 h-3" aria-hidden="true" />
           Refresh
         </button>
       </div>
@@ -230,17 +230,17 @@ function RulesTab() {
                 <tr key={r.id} className={r.current_state === 'firing' ? 'bg-red-500/5' : ''}>
                   <td className="px-4 py-3">
                     {!r.enabled ? (
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-zinc-700/40 text-cg-slate-muted">
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-zinc-700/40 text-cg-slate-muted">
                         Disabled
                       </span>
                     ) : r.current_state === 'firing' ? (
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-red-500/15 text-red-300 border border-red-500/30">
-                        <AlertTriangle className="w-3 h-3" />
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-red-500/15 text-red-300 border border-red-500/30">
+                        <AlertTriangle className="w-3 h-3" aria-hidden="true" />
                         Firing
                       </span>
                     ) : (
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
-                        <CheckCircle2 className="w-3 h-3" />
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                        <CheckCircle2 className="w-3 h-3" aria-hidden="true" />
                         OK
                       </span>
                     )}
@@ -248,7 +248,7 @@ function RulesTab() {
                   <td className="px-4 py-3">
                     <div className="text-white font-medium">{r.name}</div>
                     {r.description && (
-                      <div className="text-[11px] text-muted-foreground mt-0.5 max-w-xs truncate">{r.description}</div>
+                      <div className="text-xs text-muted-foreground mt-0.5 max-w-xs truncate">{r.description}</div>
                     )}
                   </td>
                   <td className="px-4 py-3 text-cg-slate-tint text-xs font-mono">
@@ -266,21 +266,21 @@ function RulesTab() {
                         title="Force evaluation now"
                         className="p-1.5 rounded text-cg-slate-muted hover:bg-cg-slate/30 hover:text-white transition-colors disabled:opacity-50"
                       >
-                        {forcingId === r.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Play className="w-3.5 h-3.5" />}
+                        {forcingId === r.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" /> : <Play className="w-3.5 h-3.5" aria-hidden="true" />}
                       </button>
                       <button aria-label="Edit"
                         onClick={() => setEditing(r)}
                         title="Edit"
                         className="p-1.5 rounded text-cg-slate-muted hover:bg-cg-slate/30 hover:text-white transition-colors"
                       >
-                        <Edit3 className="w-3.5 h-3.5" />
+                        <Edit3 className="w-3.5 h-3.5" aria-hidden="true" />
                       </button>
                       <button aria-label="Delete"
                         onClick={() => handleDelete(r.id, r.name)}
                         title="Delete"
                         className="p-1.5 rounded text-red-300 hover:bg-red-500/20 transition-colors"
                       >
-                        <Trash2 className="w-3.5 h-3.5" />
+                        <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                       </button>
                     </div>
                   </td>
@@ -298,7 +298,7 @@ function RulesTab() {
           metrics={metrics}
           comparisons={comparisons}
           onClose={() => { setCreating(false); setEditing(null); }}
-          onSaved={() => { setCreating(false); setEditing(null); fetchData(); }}
+          onSaved={() => { setCreating(false); setEditing(null); (() => { setLoading(true); setError(null); return fetchData(); })(); }}
         />
       )}
     </div>
@@ -363,18 +363,14 @@ function RuleModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4" onClick={onClose}>
-      <div
-        className="bg-cg-ink border border-cg-slate/30 rounded-xl p-6 w-full max-w-lg shadow-2xl max-h-[90vh] overflow-y-auto surface-dark"
-        onClick={(e) => e.stopPropagation()}
-      >
+    <Dialog open onOpenChange={(open) => { if (!open) onClose(); }}>
+<DialogContent className="bg-cg-ink border border-cg-slate/30 rounded-xl p-6 w-full max-w-lg shadow-sm max-h-[90vh] overflow-y-auto surface-dark">
         <div className="flex items-start justify-between mb-4">
-          <h3 className="text-base font-semibold text-white">
+          <DialogTitle className="text-base font-semibold text-white">
             {rule ? 'Edit Alert Rule' : 'New Alert Rule'}
-          </h3>
-          <button aria-label="Close" onClick={onClose} className="p-1 text-cg-slate-muted hover:text-white transition-colors">
-            <X className="w-4 h-4" />
-          </button>
+          </DialogTitle>
+<DialogDescription className="sr-only">Choose the metric, threshold and notification channel for this alert.</DialogDescription>
+          
         </div>
 
         <div className="space-y-4">
@@ -404,7 +400,7 @@ function RuleModal({
               Metric
               <InfoTooltip text="Dot-path identifying which live platform metric this rule watches." />
             </label>
-            <select
+            <select aria-label="Metric"
               value={metricPath}
               onChange={(e) => setMetricPath(e.target.value)}
               className="w-full bg-cg-slate-deep/80 border border-cg-slate/30 rounded px-3 py-2 text-sm text-white focus:outline-none focus:border-cg-sage"
@@ -416,7 +412,7 @@ function RuleModal({
               ))}
             </select>
             {currentMetric && (
-              <p className="text-[11px] text-muted-foreground mt-1">{currentMetric.description}</p>
+              <p className="text-xs text-muted-foreground mt-1">{currentMetric.description}</p>
             )}
           </div>
 
@@ -450,7 +446,7 @@ function RuleModal({
             <input aria-label="Notify emails (comma-separated)"
               value={emailsText}
               onChange={(e) => setEmailsText(e.target.value)}
-              placeholder="oncall@commonground.family, tj@..."
+              placeholder="oncall@commonground.family, tj@"
               className="w-full bg-cg-slate-deep/80 border border-cg-slate/30 rounded px-3 py-2 text-sm text-white placeholder:text-cg-slate-strong focus:outline-none focus:border-cg-sage"
             />
           </div>
@@ -496,12 +492,12 @@ function RuleModal({
             disabled={saving || !name.trim()}
             className="px-4 py-2 rounded bg-cg-sage hover:bg-cg-sage-light text-white text-sm font-medium transition-colors disabled:opacity-50 inline-flex items-center gap-2"
           >
-            {saving && <Loader2 className="w-4 h-4 animate-spin" />}
+            {saving && <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />}
             {rule ? 'Save' : 'Create'}
           </button>
         </div>
-      </div>
-    </div>
+      </DialogContent>
+</Dialog>
   );
 }
 
@@ -518,18 +514,17 @@ function HistoryTab() {
 
   const fetchData = useCallback(async () => {
     try {
-      setLoading(true);
-      setError(null);
       const result = await adminAPI.listAlertHistory({ page, page_size: pageSize, open_only: openOnly });
       setItems(result.items);
       setTotal(result.total);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Failed to load history');
+      setError(e instanceof Error ? e.message : 'We couldn’t load history. Try again.');
     } finally {
       setLoading(false);
     }
   }, [page, openOnly]);
 
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- fetch-on-mount/refetch; the loader only sets state after its first await
   useEffect(() => { fetchData(); }, [fetchData]);
 
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
@@ -546,11 +541,11 @@ function HistoryTab() {
           />
           <span className="text-sm text-cg-slate-tint">Only unresolved</span>
         </label>
-        <button
-          onClick={fetchData}
+        <button type="button"
+          onClick={() => { setLoading(true); setError(null); fetchData(); }}
           className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-muted-foreground hover:text-white border border-cg-slate/30 hover:border-cg-slate/60 rounded-lg transition-colors"
         >
-          <RefreshCw className={`w-3 h-3 ${loading ? 'animate-spin' : ''}`} />
+          <RefreshCw className={`w-3 h-3 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />
           Refresh
         </button>
       </div>
@@ -590,7 +585,7 @@ function HistoryTab() {
                   <tr key={h.id} className={open ? 'bg-red-500/5' : ''}>
                     <td className="px-4 py-3">
                       <div className="text-white font-medium">{h.rule_name}</div>
-                      <div className="text-[11px] text-muted-foreground font-mono">{h.metric_path}</div>
+                      <div className="text-xs text-muted-foreground font-mono">{h.metric_path}</div>
                     </td>
                     <td className="px-4 py-3 text-cg-slate-muted text-xs">{formatTime(h.fired_at)}</td>
                     <td className="px-4 py-3 text-red-300 text-xs font-medium">
@@ -598,7 +593,7 @@ function HistoryTab() {
                     </td>
                     <td className="px-4 py-3 text-cg-slate-muted text-xs">
                       {open ? (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-red-500/15 text-red-300 border border-red-500/30">
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-red-500/15 text-red-300 border border-red-500/30">
                           Still firing
                         </span>
                       ) : (
@@ -629,7 +624,7 @@ function HistoryTab() {
                   disabled={page === 1}
                   className="p-1.5 rounded text-cg-slate-muted hover:text-white disabled:opacity-30"
                 >
-                  <ChevronLeft className="w-4 h-4" />
+                  <ChevronLeft className="w-4 h-4" aria-hidden="true" />
                 </button>
                 <span className="text-xs text-cg-slate-tint px-2">{page} / {totalPages}</span>
                 <button aria-label="Next"
@@ -637,7 +632,7 @@ function HistoryTab() {
                   disabled={page >= totalPages}
                   className="p-1.5 rounded text-cg-slate-muted hover:text-white disabled:opacity-30"
                 >
-                  <ChevronRight className="w-4 h-4" />
+                  <ChevronRight className="w-4 h-4" aria-hidden="true" />
                 </button>
               </div>
             </div>

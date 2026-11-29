@@ -1,8 +1,8 @@
 "use client";
 
 import { Card } from "@/components/ui/card";
-import { PieChart, Pie, Cell, ResponsiveContainer, Legend, Tooltip } from "recharts";
-import { CheckCircle2, Clock, XCircle, Calendar } from "lucide-react";
+import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from "recharts";
+import { CheckCircle2, Clock, CircleSlash, Calendar } from "lucide-react";
 
 interface ExchangeBreakdownData {
   on_time: number;
@@ -17,35 +17,39 @@ interface ExchangeBreakdownChartProps {
 
 export function ExchangeBreakdownChart({ data }: ExchangeBreakdownChartProps) {
   const chartData = [
-    { name: "On Time", value: data.on_time, color: "var(--cg-sage)", icon: CheckCircle2 },
+    { name: "On time", value: data.on_time, color: "var(--cg-sage)", icon: CheckCircle2 },
     { name: "Late", value: data.late, color: "var(--cg-amber)", icon: Clock },
-    { name: "Missed", value: data.missed, color: "var(--cg-error)", icon: XCircle },
+    { name: "Missed", value: data.missed, color: "var(--cg-slate)", icon: CircleSlash },
   ].filter((item) => item.value > 0);
 
   const onTimeRate = data.total > 0 ? ((data.on_time / data.total) * 100).toFixed(1) : "0.0";
+  const completed = data.on_time + data.late;
+  const plural = (n: number) => (n === 1 ? "handoff" : "handoffs");
 
   return (
-    <Card className="border-slate-200/60 shadow-sm">
+    <Card className="border-border">
       <div className="p-6">
         <div className="flex items-start justify-between mb-6">
           <div className="flex items-center gap-3">
-            <div className="p-3 bg-gradient-to-br from-cg-amber to-cg-amber-dark text-white rounded-xl shadow-lg shadow-cg-amber/20">
-              <Calendar className="h-5 w-5" />
-            </div>
+            <Calendar className="h-5 w-5 text-cg-amber" aria-hidden="true" />
             <div>
-              <h3 className="text-lg font-bold text-slate-900">Exchange Compliance</h3>
-              <p className="text-sm text-slate-500">Last 30 days breakdown</p>
+              <h3 className="text-lg font-bold text-foreground">Handoff compliance</h3>
+              <p className="text-sm text-muted-foreground">Handoffs in the selected period</p>
             </div>
           </div>
           <div className="text-right">
-            <div className="text-3xl font-bold text-teal-600">{onTimeRate}%</div>
-            <p className="text-xs text-slate-500 mt-1">On-Time Rate</p>
+            <div className="text-3xl font-bold text-cg-sage">{onTimeRate}%</div>
+            <p className="text-sm text-muted-foreground mt-1">On-time rate</p>
           </div>
         </div>
 
         {chartData.length > 0 ? (
           <div className="flex flex-col lg:flex-row items-center gap-6">
-            <div className="w-full lg:w-1/2 h-[240px]">
+            <div
+              className="w-full lg:w-1/2 h-[240px]"
+              role="img"
+              aria-label={`Handoffs by outcome: ${data.on_time} on time, ${data.late} late, ${data.missed} missed, of ${data.total} total.`}
+            >
               <ResponsiveContainer width="100%" height="100%">
                 <PieChart>
                   <Pie
@@ -64,10 +68,10 @@ export function ExchangeBreakdownChart({ data }: ExchangeBreakdownChartProps) {
                   </Pie>
                   <Tooltip
                     contentStyle={{
-                      backgroundColor: "white",
-                      border: "1px solid #e2e8f0",
+                      backgroundColor: "var(--card)",
+                      border: "1px solid var(--border)",
                       borderRadius: "8px",
-                      boxShadow: "0 4px 6px -1px rgb(0 0 0 / 0.1)",
+                      boxShadow: "var(--portal-shadow-sm)",
                     }}
                     formatter={(value) => [value || 0, ""]}
                   />
@@ -75,70 +79,56 @@ export function ExchangeBreakdownChart({ data }: ExchangeBreakdownChartProps) {
               </ResponsiveContainer>
             </div>
 
-            <div className="w-full lg:w-1/2 space-y-3">
+            <ul className="w-full lg:w-1/2 space-y-3">
               {chartData.map((item) => {
                 const Icon = item.icon;
                 const percentage = ((item.value / data.total) * 100).toFixed(1);
                 return (
-                  <div
+                  <li
                     key={item.name}
-                    className="flex items-center justify-between p-3 bg-slate-50 rounded-lg border border-slate-100 hover:shadow-sm transition-shadow"
+                    className="flex items-center justify-between p-3 bg-muted rounded-lg border border-border"
                   >
                     <div className="flex items-center gap-3">
-                      <div
-                        className="p-2 rounded-lg"
-                        style={{ backgroundColor: `${item.color}15` }}
-                      >
-                        <Icon className="h-4 w-4" style={{ color: item.color }} />
-                      </div>
+                      <Icon className="h-4 w-4" style={{ color: item.color }} aria-hidden="true" />
                       <div>
-                        <p className="text-sm font-semibold text-slate-700">{item.name}</p>
-                        <p className="text-xs text-slate-500">{percentage}% of total</p>
+                        <p className="text-sm font-semibold text-foreground">{item.name}</p>
+                        <p className="text-sm text-muted-foreground">{percentage}% of total</p>
                       </div>
                     </div>
                     <div className="text-right">
-                      <p className="text-xl font-bold text-slate-900">{item.value}</p>
-                      <p className="text-[10px] text-slate-400 uppercase tracking-wider">
-                        Exchanges
-                      </p>
+                      <p className="text-xl font-bold text-foreground">{item.value}</p>
+                      <p className="text-xs text-muted-foreground">{plural(item.value)}</p>
                     </div>
-                  </div>
+                  </li>
                 );
               })}
-            </div>
+            </ul>
           </div>
         ) : (
-          <div className="text-center py-12 text-slate-400">
-            <Calendar className="h-12 w-12 mx-auto mb-3 opacity-20" />
-            <p className="text-sm">No exchange data for this period</p>
+          <div className="text-center py-12 text-muted-foreground">
+            <Calendar className="h-12 w-12 mx-auto mb-3 opacity-30" aria-hidden="true" />
+            <p className="text-sm">
+              No handoffs in this period. Scheduled handoffs and check-ins will appear here.
+            </p>
           </div>
         )}
 
-        <div className="mt-6 pt-4 border-t border-slate-100 grid grid-cols-3 gap-4">
+        <dl className="mt-6 pt-4 border-t border-border grid grid-cols-3 gap-4">
           <div className="text-center">
-            <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">
-              Total
-            </p>
-            <p className="text-xl font-bold text-slate-900">{data.total}</p>
+            <dt className="text-sm font-semibold text-muted-foreground mb-1">Total</dt>
+            <dd className="text-xl font-bold text-foreground">{data.total}</dd>
           </div>
           <div className="text-center">
-            <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">
-              Successful
-            </p>
-            <p className="text-xl font-bold text-teal-600">{data.on_time + data.late}</p>
+            <dt className="text-sm font-semibold text-muted-foreground mb-1">Completed</dt>
+            <dd className="text-xl font-bold text-foreground">{completed}</dd>
           </div>
           <div className="text-center">
-            <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">
-              Completion
-            </p>
-            <p className="text-xl font-bold text-cg-sage-dark">
-              {data.total > 0
-                ? (((data.on_time + data.late) / data.total) * 100).toFixed(0)
-                : 0}
-              %
-            </p>
+            <dt className="text-sm font-semibold text-muted-foreground mb-1">Completion rate</dt>
+            <dd className="text-xl font-bold text-foreground">
+              {data.total > 0 ? ((completed / data.total) * 100).toFixed(0) : 0}%
+            </dd>
           </div>
-        </div>
+        </dl>
       </div>
     </Card>
   );

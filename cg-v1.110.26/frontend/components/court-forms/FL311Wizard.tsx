@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useId } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -24,6 +24,10 @@ import {
   Save,
   ArrowLeft,
 } from 'lucide-react';
+import { fieldIds } from './form-a11y';
+
+// Stable ids that tie each visible label to its field.
+const a = fieldIds('fl311');
 
 // Types matching official FL-311 form (CA Judicial Council, Rev. Jan 1, 2026)
 interface FL311Child {
@@ -211,7 +215,7 @@ interface FL311WizardProps {
 }
 
 const WIZARD_SECTIONS = [
-  { id: 'header', title: 'Case Information', icon: FileText, items: ['TO', 'Header'] },
+  { id: 'header', title: 'Case information', icon: FileText, items: ['TO', 'Header'] },
   { id: 'children', title: '1. Minor Children', icon: Users, items: ['1'] },
   { id: 'custody', title: '2. Custody Request', icon: Scale, items: ['2'] },
   { id: 'visitation_type', title: '3. Visitation Type', icon: Calendar, items: ['3'] },
@@ -389,28 +393,36 @@ export default function FL311Wizard({
       {/* Progress Indicator */}
       <div className="bg-white rounded-lg border p-4">
         <div className="flex items-center justify-between mb-4">
-          <h2 className="text-lg font-semibold">FL-311 - Child Custody and Visitation Application</h2>
+          <h2 className="text-lg font-semibold">FL-311 - Child custody and visitation application</h2>
           <Badge variant="secondary">
             Section {currentSection + 1} of {WIZARD_SECTIONS.length}
           </Badge>
         </div>
-        <div className="flex gap-1">
-          {WIZARD_SECTIONS.map((section, idx) => (
-            <button
-              key={section.id}
-              onClick={() => setCurrentSection(idx)}
-              className={`flex-1 h-2 rounded-full transition-colors ${
+        <nav aria-label="Form sections">
+          <ol className="flex gap-1">
+            {WIZARD_SECTIONS.map((section, idx) => (
+              <li key={section.id} className="flex-1">
+                <button
+                  type="button"
+                  onClick={() => setCurrentSection(idx)}
+                  aria-current={idx === currentSection ? 'step' : undefined}
+                  aria-label={`Section ${idx + 1}: ${section.title}${idx < currentSection ? ' (visited)' : ''}`}
+                  title={section.title}
+                  className="flex w-full min-h-[44px] items-center"
+                >
+                  <span aria-hidden="true" className={`block w-full h-2 rounded-full transition-colors ${
                 idx === currentSection
                   ? 'bg-cg-slate'
                   : idx < currentSection
                   ? 'bg-cg-sage'
-                  : 'bg-gray-200'
-              }`}
-              title={section.title}
-            />
-          ))}
-        </div>
-        <div className="flex justify-between mt-2 text-xs text-gray-500">
+                  : 'bg-muted'
+              }`} />
+                </button>
+              </li>
+            ))}
+          </ol>
+        </nav>
+        <div className="flex justify-between mt-2 text-sm text-muted-foreground" aria-hidden="true">
           <span>Header</span>
           <span>{WIZARD_SECTIONS[currentSection].title}</span>
           <span>Review</span>
@@ -423,7 +435,7 @@ export default function FL311Wizard({
           <div className="flex items-center gap-3">
             {(() => {
               const Icon = WIZARD_SECTIONS[currentSection].icon;
-              return <Icon className="h-6 w-6 text-cg-slate" />;
+              return <Icon className="h-6 w-6 text-cg-slate" aria-hidden="true" />;
             })()}
             <div>
               <CardTitle>{WIZARD_SECTIONS[currentSection].title}</CardTitle>
@@ -437,10 +449,10 @@ export default function FL311Wizard({
       </Card>
 
       {/* Navigation */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           {onBack && (
-            <Button
+            <Button type="button"
               variant="outline"
               onClick={async () => {
                 await handleSave();
@@ -448,44 +460,44 @@ export default function FL311Wizard({
               }}
               disabled={isLoading}
             >
-              <ArrowLeft className="h-4 w-4 mr-2" />
-              Back to Summary
+              <ArrowLeft className="h-4 w-4 mr-2" aria-hidden="true" />
+              Back to summary
             </Button>
           )}
           {!onBack && (
-            <Button variant="outline" onClick={handlePrevious} disabled={currentSection === 0 || isLoading}>
-              <ChevronLeft className="h-4 w-4 mr-2" />
-              Previous
+            <Button type="button" variant="outline" onClick={handlePrevious} disabled={currentSection === 0 || isLoading}>
+              <ChevronLeft className="h-4 w-4 mr-2" aria-hidden="true" />
+              Previous section
             </Button>
           )}
         </div>
 
-        <Button variant="outline" onClick={handleSave} disabled={isSaving || isLoading}>
-          <Save className="h-4 w-4 mr-2" />
-          {isSaving ? 'Saving...' : 'Save Progress'}
+        <Button type="button" variant="outline" onClick={handleSave} disabled={isSaving || isLoading}>
+          <Save className="h-4 w-4 mr-2" aria-hidden="true" />
+          {isSaving ? 'Saving…' : 'Save progress'}
         </Button>
 
         <div className="flex items-center gap-2">
           {onBack ? (
-            <Button
+            <Button type="button"
               onClick={async () => {
                 await handleSave();
                 onBack();
               }}
               disabled={isLoading}
             >
-              <Check className="h-4 w-4 mr-2" />
-              Save & Return
+              <Check className="h-4 w-4 mr-2" aria-hidden="true" />
+              Save and return
             </Button>
           ) : currentSection === WIZARD_SECTIONS.length - 1 ? (
-            <Button onClick={handleSubmit} disabled={isLoading}>
-              <Check className="h-4 w-4 mr-2" />
-              Review & Submit
+            <Button type="button" onClick={handleSubmit} disabled={isLoading}>
+              <Check className="h-4 w-4 mr-2" aria-hidden="true" />
+              Review and submit
             </Button>
           ) : (
-            <Button onClick={handleNext} disabled={isLoading}>
-              Next
-              <ChevronRight className="h-4 w-4 ml-2" />
+            <Button type="button" onClick={handleNext} disabled={isLoading}>
+              Next section
+              <ChevronRight className="h-4 w-4 ml-2" aria-hidden="true" />
             </Button>
           )}
         </div>
@@ -506,7 +518,7 @@ function HeaderSection({
   return (
     <div className="space-y-6">
       <Alert className="bg-cg-slate-subtle border-cg-slate-subtle">
-        <FileText className="h-4 w-4" />
+        <FileText className="h-4 w-4" aria-hidden="true" />
         <AlertDescription>
           This form is attached to your court filing. Select which document this FL-311 accompanies.
         </AlertDescription>
@@ -514,7 +526,7 @@ function HeaderSection({
 
       <div className="grid gap-4 md:grid-cols-2">
         <div>
-          <Label htmlFor="petitioner_name">Petitioner Name</Label>
+          <Label htmlFor="petitioner_name">Petitioner name</Label>
           <Input
             id="petitioner_name"
             value={formData.petitioner_name}
@@ -523,7 +535,7 @@ function HeaderSection({
           />
         </div>
         <div>
-          <Label htmlFor="respondent_name">Respondent Name</Label>
+          <Label htmlFor="respondent_name">Respondent name</Label>
           <Input
             id="respondent_name"
             value={formData.respondent_name}
@@ -532,7 +544,7 @@ function HeaderSection({
           />
         </div>
         <div>
-          <Label htmlFor="case_number">Case Number</Label>
+          <Label htmlFor="case_number">Case number</Label>
           <Input
             id="case_number"
             value={formData.case_number}
@@ -541,7 +553,7 @@ function HeaderSection({
           />
         </div>
         <div>
-          <Label htmlFor="other_parent">Other Parent/Party (if applicable)</Label>
+          <Label htmlFor="other_parent">Other parent/party (if applicable)</Label>
           <Input
             id="other_parent"
             value={formData.other_parent_party_name || ''}
@@ -552,13 +564,13 @@ function HeaderSection({
       </div>
 
       <div>
-        <Label className="text-base font-medium">TO: This form is attached to (check one)</Label>
-        <div className="mt-3 space-y-2">
+        <Label id="fl311-grp-1" className="text-base font-medium">TO: This form is attached to (check one)</Label>
+        <div role="radiogroup" aria-labelledby="fl311-grp-1" className="mt-3 space-y-2">
           {[
             { value: 'petition', label: 'Petition' },
             { value: 'response', label: 'Response' },
-            { value: 'request_for_order', label: 'Request for Order' },
-            { value: 'responsive_declaration', label: 'Responsive Declaration to Request for Order' },
+            { value: 'request_for_order', label: 'Request for order' },
+            { value: 'responsive_declaration', label: 'Responsive declaration to request for order' },
             { value: 'other', label: 'Other' },
           ].map((option) => (
             <label key={option.value} className="flex items-center gap-2">
@@ -567,7 +579,7 @@ function HeaderSection({
                 name="attachment_type"
                 value={option.value}
                 checked={formData.attachment_type === option.value}
-                onChange={(e) => updateField('attachment_type', e.target.value as any)}
+                onChange={(e) => updateField('attachment_type', e.target.value as FL311FormData['attachment_type'])}
                 className="h-4 w-4 text-cg-slate"
               />
               <span>{option.label}</span>
@@ -575,12 +587,15 @@ function HeaderSection({
           ))}
         </div>
         {formData.attachment_type === 'other' && (
-          <Input
-            className="mt-2"
+          <>
+          <Label htmlFor={a.id('attachment_type_other')} className="mt-2 block text-sm">Other form</Label>
+          <Input {...a.field('attachment_type_other')}
+            className="mt-1"
             value={formData.attachment_type_other || ''}
             onChange={(e) => updateField('attachment_type_other', e.target.value)}
             placeholder="Specify other..."
           />
+          </>
         )}
       </div>
     </div>
@@ -624,7 +639,7 @@ function ChildrenSection({
   return (
     <div className="space-y-6">
       <Alert>
-        <Users className="h-4 w-4" />
+        <Users className="h-4 w-4" aria-hidden="true" />
         <AlertDescription>
           List all minor children for whom custody or visitation is being requested.
         </AlertDescription>
@@ -632,36 +647,36 @@ function ChildrenSection({
 
       <div className="space-y-4">
         {formData.children.map((child, index) => (
-          <Card key={index} className="bg-gray-50">
+          <Card key={index} className="bg-muted/50">
             <CardContent className="pt-4">
               <div className="flex items-start justify-between mb-4">
                 <span className="font-medium">Child {index + 1}</span>
                 {formData.children.length > 1 && (
-                  <Button variant="ghost" size="sm" onClick={() => removeChild(index)}>
+                  <Button type="button" variant="ghost" size="sm" onClick={() => removeChild(index)}>
                     Remove
                   </Button>
                 )}
               </div>
               <div className="grid gap-4 md:grid-cols-3">
                 <div className="md:col-span-1">
-                  <Label>Child's Full Name</Label>
-                  <Input aria-label="Child's Full Name"
+                  <Label htmlFor={a.id(`child-${index}-name`)}>Child's full name</Label>
+                  <Input {...a.field(`child-${index}-name`)}
                     value={child.name}
                     onChange={(e) => updateChild(index, 'name', e.target.value)}
                     placeholder="Full legal name"
                   />
                 </div>
                 <div>
-                  <Label>Birthdate</Label>
-                  <Input aria-label="Birthdate"
+                  <Label htmlFor={a.id(`child-${index}-birthdate`)}>Birthdate</Label>
+                  <Input {...a.field(`child-${index}-birthdate`)}
                     type="date"
                     value={child.birthdate}
                     onChange={(e) => updateChild(index, 'birthdate', e.target.value)}
                   />
                 </div>
                 <div>
-                  <Label>Age</Label>
-                  <Input aria-label="Age" value={child.age?.toString() || ''} disabled placeholder="Auto-calculated" />
+                  <Label htmlFor={a.id(`child-${index}-age`)}>Age</Label>
+                  <Input {...a.field(`child-${index}-age`)} value={child.age?.toString() || ''} disabled placeholder="Auto-calculated" />
                 </div>
               </div>
             </CardContent>
@@ -669,8 +684,8 @@ function ChildrenSection({
         ))}
       </div>
 
-      <Button variant="outline" onClick={addChild}>
-        + Add Another Child
+      <Button type="button" variant="outline" onClick={addChild}>
+        + Add another child
       </Button>
     </div>
   );
@@ -687,13 +702,13 @@ function CustodySection({
     { value: 'petitioner', label: 'Petitioner' },
     { value: 'respondent', label: 'Respondent' },
     { value: 'joint', label: 'Joint' },
-    { value: 'other_parent_party', label: 'Other Parent/Party' },
+    { value: 'other_parent_party', label: 'Other parent/party' },
   ];
 
   return (
     <div className="space-y-6">
       <Alert>
-        <Scale className="h-4 w-4" />
+        <Scale className="h-4 w-4" aria-hidden="true" />
         <AlertDescription>
           <strong>Physical Custody:</strong> Where the child will regularly live.
           <br />
@@ -703,8 +718,8 @@ function CustodySection({
 
       <div className="space-y-6">
         <div>
-          <Label className="text-base font-medium">2a. Physical custody of children to:</Label>
-          <div className="mt-3 flex flex-wrap gap-4">
+          <Label id="fl311-grp-2" className="text-base font-medium">2a. Physical custody of children to:</Label>
+          <div role="radiogroup" aria-labelledby="fl311-grp-2" className="mt-3 flex flex-wrap gap-4">
             {partyOptions.map((option) => (
               <label key={option.value} className="flex items-center gap-2">
                 <input
@@ -712,7 +727,7 @@ function CustodySection({
                   name="physical_custody"
                   value={option.value}
                   checked={formData.physical_custody_to === option.value}
-                  onChange={(e) => updateField('physical_custody_to', e.target.value as any)}
+                  onChange={(e) => updateField('physical_custody_to', e.target.value as FL311FormData['physical_custody_to'])}
                   className="h-4 w-4 text-cg-slate"
                 />
                 <span>{option.label}</span>
@@ -722,8 +737,8 @@ function CustodySection({
         </div>
 
         <div>
-          <Label className="text-base font-medium">2b. Legal custody of children to:</Label>
-          <div className="mt-3 flex flex-wrap gap-4">
+          <Label id="fl311-grp-3" className="text-base font-medium">2b. Legal custody of children to:</Label>
+          <div role="radiogroup" aria-labelledby="fl311-grp-3" className="mt-3 flex flex-wrap gap-4">
             {partyOptions.map((option) => (
               <label key={option.value} className="flex items-center gap-2">
                 <input
@@ -731,7 +746,7 @@ function CustodySection({
                   name="legal_custody"
                   value={option.value}
                   checked={formData.legal_custody_to === option.value}
-                  onChange={(e) => updateField('legal_custody_to', e.target.value as any)}
+                  onChange={(e) => updateField('legal_custody_to', e.target.value as FL311FormData['legal_custody_to'])}
                   className="h-4 w-4 text-cg-slate"
                 />
                 <span>{option.label}</span>
@@ -752,7 +767,7 @@ function CustodySection({
               <span className="font-medium">
                 2c. There are allegations of a history of abuse or substance abuse in this case.
               </span>
-              <p className="text-sm text-gray-500 mt-1">
+              <p className="text-sm text-muted-foreground mt-1">
                 If checked, you must complete Item 5 (Abuse/Substance Abuse section).
               </p>
             </div>
@@ -812,7 +827,7 @@ function VisitationTypeSection({
   return (
     <div className="space-y-6">
       <Alert>
-        <Calendar className="h-4 w-4" />
+        <Calendar className="h-4 w-4" aria-hidden="true" />
         <AlertDescription>
           Select the type of visitation (parenting time) you are requesting for the party without
           physical custody.
@@ -820,17 +835,17 @@ function VisitationTypeSection({
       </Alert>
 
       <div>
-        <Label className="text-base font-medium">
-          3. Visitation (Parenting Time) - I request that the court order:
+        <Label id="fl311-grp-4" className="text-base font-medium">
+          3. Visitation (parenting time) - I request that the court order:
         </Label>
-        <div className="mt-4 space-y-4">
+        <div role="radiogroup" aria-labelledby="fl311-grp-4" className="mt-4 space-y-4">
           {visitationOptions.map((option) => (
             <label
               key={option.value}
               className={`flex items-start gap-3 p-4 border rounded-lg cursor-pointer transition-colors ${
                 formData.visitation_type === option.value
                   ? 'border-cg-slate bg-cg-slate-subtle'
-                  : 'border-gray-200 hover:border-gray-300'
+                  : 'border-border hover:border-border'
               }`}
             >
               <input
@@ -838,12 +853,12 @@ function VisitationTypeSection({
                 name="visitation_type"
                 value={option.value}
                 checked={formData.visitation_type === option.value}
-                onChange={(e) => updateField('visitation_type', e.target.value as any)}
+                onChange={(e) => updateField('visitation_type', e.target.value as FL311FormData['visitation_type'])}
                 className="h-4 w-4 mt-1 text-cg-slate"
               />
               <div>
                 <span className="font-medium">{option.label}</span>
-                <p className="text-sm text-gray-500 mt-1">{option.description}</p>
+                <p className="text-sm text-muted-foreground mt-1">{option.description}</p>
               </div>
             </label>
           ))}
@@ -853,8 +868,8 @@ function VisitationTypeSection({
       {formData.visitation_type === 'attached_document' && (
         <div className="grid gap-4 md:grid-cols-2 pl-8">
           <div>
-            <Label>Number of pages in attached document</Label>
-            <Input aria-label="Number of pages in attached document"
+            <Label htmlFor={a.id('visitation_attached_pages')}>Number of pages in attached document</Label>
+            <Input {...a.field('visitation_attached_pages')}
               type="number"
               min="1"
               value={formData.visitation_attached_pages || ''}
@@ -862,8 +877,8 @@ function VisitationTypeSection({
             />
           </div>
           <div>
-            <Label>Date of attached document</Label>
-            <Input aria-label="Date of attached document"
+            <Label htmlFor={a.id('visitation_attached_date')}>Date of attached document</Label>
+            <Input {...a.field('visitation_attached_date')}
               type="date"
               value={formData.visitation_attached_date || ''}
               onChange={(e) => updateField('visitation_attached_date', e.target.value)}
@@ -873,7 +888,7 @@ function VisitationTypeSection({
       )}
 
       <Alert className="bg-cg-amber-subtle border-cg-amber-subtle">
-        <AlertTriangle className="h-4 w-4 text-cg-amber-dark" />
+        <AlertTriangle className="h-4 w-4 text-cg-amber-dark" aria-hidden="true" />
         <AlertDescription className="text-cg-amber-dark">
           <strong>Note:</strong> Unless specifically ordered, a child's holiday schedule order has
           priority over the regular parenting time.
@@ -888,51 +903,59 @@ function TimeInput({
   label,
   value,
   onChange,
+  hideLabel = false,
 }: {
   label: string;
   value?: ScheduleTime;
   onChange: (time: ScheduleTime) => void;
+  /** Keep the label for screen readers only (the row already shows it). */
+  hideLabel?: boolean;
 }) {
+  const uid = useId();
   const currentValue = value || { time_value: '', is_am: false, reference: 'specific_time' as TimeReference };
 
   return (
     <div className="space-y-2">
-      <Label className="text-xs text-gray-500">{label}</Label>
-      <div className="flex flex-wrap items-center gap-2">
+      <Label id={`${uid}-label`} className={hideLabel ? 'sr-only' : 'text-sm text-muted-foreground'}>{label}</Label>
+      <div role="group" aria-labelledby={`${uid}-label`} className="flex flex-wrap items-center gap-2">
+        <Label htmlFor={`${uid}-time`} className="sr-only">{`${label} time`}</Label>
         <Input
+          id={`${uid}-time`}
           type="time"
           value={currentValue.time_value}
           onChange={(e) => onChange({ ...currentValue, time_value: e.target.value })}
           className="w-28 text-sm"
           disabled={currentValue.reference !== 'specific_time'}
         />
+        <Label htmlFor={`${uid}-ampm`} className="sr-only">{`${label} AM or PM`}</Label>
         <select
+          id={`${uid}-ampm`}
           value={currentValue.is_am ? 'am' : 'pm'}
           onChange={(e) => onChange({ ...currentValue, is_am: e.target.value === 'am' })}
-          className="h-9 rounded-md border px-2 text-sm"
+          className="h-11 rounded-md border px-2 text-sm"
           disabled={currentValue.reference !== 'specific_time'}
         >
           <option value="am">AM</option>
           <option value="pm">PM</option>
         </select>
         <div className="flex items-center gap-3 text-sm">
-          <label className="flex items-center gap-1">
+          <label className="flex items-center gap-2 min-h-[44px] cursor-pointer">
             <input
               type="checkbox"
               checked={currentValue.reference === 'start_of_school'}
               onChange={(e) => onChange({ ...currentValue, reference: e.target.checked ? 'start_of_school' : 'specific_time' })}
-              className="h-3 w-3"
+              className="h-5 w-5"
             />
-            <span className="text-xs">start of school</span>
+            <span className="text-sm">Start of school</span>
           </label>
-          <label className="flex items-center gap-1">
+          <label className="flex items-center gap-2 min-h-[44px] cursor-pointer">
             <input
               type="checkbox"
               checked={currentValue.reference === 'after_school'}
               onChange={(e) => onChange({ ...currentValue, reference: e.target.checked ? 'after_school' : 'specific_time' })}
-              className="h-3 w-3"
+              className="h-5 w-5"
             />
-            <span className="text-xs">after school</span>
+            <span className="text-sm">After school</span>
           </label>
         </div>
       </div>
@@ -950,31 +973,34 @@ function WeekendScheduleRow({
   entry: WeekendScheduleEntry;
   onChange: (entry: WeekendScheduleEntry) => void;
 }) {
+  const uid = useId();
   const days = ['Friday', 'Saturday', 'Sunday', 'Monday'];
 
   return (
-    <div className={`grid grid-cols-12 gap-2 p-3 rounded-lg border ${entry.enabled ? 'bg-cg-slate-subtle border-cg-slate-subtle' : 'bg-gray-50'}`}>
+    <div className={`grid grid-cols-1 sm:grid-cols-12 gap-2 p-3 rounded-lg border ${entry.enabled ? 'bg-cg-slate-subtle border-cg-slate-subtle' : 'bg-muted/50'}`}>
       {/* Weekend checkbox */}
-      <div className="col-span-2 flex items-center">
-        <label className="flex items-center gap-2">
+      <div className="sm:col-span-2 flex items-center">
+        <label className="flex items-center gap-2 min-h-[44px] cursor-pointer">
           <input
             type="checkbox"
             checked={entry.enabled}
             onChange={(e) => onChange({ ...entry, enabled: e.target.checked })}
-            className="h-4 w-4 text-cg-slate"
+            className="h-5 w-5 text-cg-slate"
           />
           <span className="font-medium text-sm">{weekend}</span>
         </label>
       </div>
 
       {/* From day/time */}
-      <div className="col-span-5 space-y-1">
+      <div className="sm:col-span-5 space-y-1">
         <div className="flex items-center gap-2">
-          <span className="text-xs text-gray-500 w-10">From</span>
+          <Label htmlFor={`${uid}-from`} className="text-sm text-muted-foreground w-10">From</Label>
           <select
+            id={`${uid}-from`}
+            aria-label={`${weekend}: from day`}
             value={entry.from_day || ''}
             onChange={(e) => onChange({ ...entry, from_day: e.target.value })}
-            className="h-8 rounded-md border px-2 text-sm flex-1"
+            className="h-11 rounded-md border px-2 text-sm flex-1"
             disabled={!entry.enabled}
           >
             <option value="">Select day</option>
@@ -985,7 +1011,8 @@ function WeekendScheduleRow({
         </div>
         {entry.enabled && (
           <TimeInput
-            label=""
+            label={`${weekend}: from`}
+            hideLabel
             value={entry.from_time}
             onChange={(time) => onChange({ ...entry, from_time: time })}
           />
@@ -993,13 +1020,15 @@ function WeekendScheduleRow({
       </div>
 
       {/* To day/time */}
-      <div className="col-span-5 space-y-1">
+      <div className="sm:col-span-5 space-y-1">
         <div className="flex items-center gap-2">
-          <span className="text-xs text-gray-500 w-10">To</span>
+          <Label htmlFor={`${uid}-to`} className="text-sm text-muted-foreground w-10">To</Label>
           <select
+            id={`${uid}-to`}
+            aria-label={`${weekend}: to day`}
             value={entry.to_day || ''}
             onChange={(e) => onChange({ ...entry, to_day: e.target.value })}
-            className="h-8 rounded-md border px-2 text-sm flex-1"
+            className="h-11 rounded-md border px-2 text-sm flex-1"
             disabled={!entry.enabled}
           >
             <option value="">Select day</option>
@@ -1010,7 +1039,8 @@ function WeekendScheduleRow({
         </div>
         {entry.enabled && (
           <TimeInput
-            label=""
+            label={`${weekend}: to`}
+            hideLabel
             value={entry.to_time}
             onChange={(time) => onChange({ ...entry, to_time: time })}
           />
@@ -1031,7 +1061,7 @@ function ScheduleSection({
   const partyOptions = [
     { value: 'petitioner', label: 'Petitioner' },
     { value: 'respondent', label: 'Respondent' },
-    { value: 'other_parent_party', label: 'Other Parent/Party' },
+    { value: 'other_parent_party', label: 'Other parent/party' },
   ];
 
   const toggleWeekday = (day: string) => {
@@ -1055,7 +1085,7 @@ function ScheduleSection({
   return (
     <div className="space-y-6">
       <Alert>
-        <Calendar className="h-4 w-4" />
+        <Calendar className="h-4 w-4" aria-hidden="true" />
         <AlertDescription>
           <strong>Item 4:</strong> Define the specific visitation schedule per the official FL-311 form.
           Check the boxes and fill in the days/times that apply.
@@ -1064,8 +1094,8 @@ function ScheduleSection({
 
       {/* Whose schedule */}
       <div className="p-4 bg-cg-slate-subtle rounded-lg border border-cg-slate-subtle">
-        <Label className="text-base font-medium">4. The following schedule describes:</Label>
-        <div className="mt-3 flex flex-wrap gap-4">
+        <Label id="fl311-grp-6" className="text-base font-medium">4. The following schedule describes:</Label>
+        <div role="radiogroup" aria-labelledby="fl311-grp-6" className="mt-3 flex flex-wrap gap-4">
           {partyOptions.map((option) => (
             <label key={option.value} className="flex items-center gap-2">
               <input
@@ -1073,7 +1103,7 @@ function ScheduleSection({
                 name="schedule_for"
                 value={option.value}
                 checked={formData.schedule_for_party === option.value}
-                onChange={(e) => updateField('schedule_for_party', e.target.value as any)}
+                onChange={(e) => updateField('schedule_for_party', e.target.value as FL311FormData['schedule_for_party'])}
                 className="h-4 w-4 text-cg-slate"
               />
               <span>{option.label}'s visitation (parenting time) with the minor children</span>
@@ -1085,7 +1115,7 @@ function ScheduleSection({
       {/* 4a: In-Person Visitation */}
       <Card>
         <CardHeader>
-          <CardTitle className="text-lg">4a. In-Person Visitation</CardTitle>
+          <CardTitle className="text-lg">4a. In-Person visitation</CardTitle>
         </CardHeader>
         <CardContent className="space-y-6">
 
@@ -1103,8 +1133,8 @@ function ScheduleSection({
               </label>
               {formData.specific_weekends_enabled && (
                 <div className="flex items-center gap-2">
-                  <Label className="text-sm">Starting date:</Label>
-                  <Input aria-label="Starting date"
+                  <Label htmlFor={a.id('specific_weekends_start_date')} className="text-sm">Starting date:</Label>
+                  <Input {...a.field('specific_weekends_start_date')}
                     type="date"
                     value={formData.specific_weekends_start_date || ''}
                     onChange={(e) => updateField('specific_weekends_start_date', e.target.value)}
@@ -1117,7 +1147,7 @@ function ScheduleSection({
             {formData.specific_weekends_enabled && (
               <div className="pl-6 space-y-3">
                 {/* Weekend schedule grid header */}
-                <div className="grid grid-cols-12 gap-2 text-xs font-medium text-gray-500 px-3">
+                <div className="grid grid-cols-12 gap-2 text-sm font-medium text-muted-foreground px-3">
                   <div className="col-span-2">Weekend</div>
                   <div className="col-span-5">From (day & time)</div>
                   <div className="col-span-5">To (day & time)</div>
@@ -1136,8 +1166,8 @@ function ScheduleSection({
                 {/* 5th Weekend Handling */}
                 {formData.weekend_schedules.find(w => w.weekend === '5th')?.enabled && (
                   <div className="mt-4 p-4 bg-cg-amber-subtle border border-cg-amber-subtle rounded-lg">
-                    <Label className="font-medium text-cg-amber-dark">5th Weekend Handling:</Label>
-                    <div className="mt-3 space-y-3">
+                    <Label id="fl311-grp-7" className="font-medium text-cg-amber-dark">5th weekend Handling:</Label>
+                    <div role="radiogroup" aria-labelledby="fl311-grp-7" className="mt-3 space-y-3">
                       <label className="flex items-start gap-2">
                         <input
                           type="radio"
@@ -1148,14 +1178,14 @@ function ScheduleSection({
                           className="h-4 w-4 mt-0.5 text-cg-slate"
                         />
                         <div>
-                          <span className="font-medium">(a) The parties will alternate the 5th weekend</span>
+                          <span id={a.id('fifth_weekend_alternate-label')} className="font-medium">(a) The parties will alternate the 5th weekend</span>
                           {formData.fifth_weekend_handling.type === 'alternating' && (
                             <div className="mt-2 flex flex-wrap gap-4">
                               <div className="flex items-center gap-2">
-                                <span className="text-sm">with</span>
-                                <select
+                                <span id={a.id('fifth_weekend_handling.alternating_initial_party-label')} className="text-sm">with</span>
+                                <select {...a.field('fifth_weekend_handling.alternating_initial_party')} aria-labelledby={`${a.id('fifth_weekend_alternate-label')} ${a.id('fifth_weekend_handling.alternating_initial_party-label')}`}
                                   value={formData.fifth_weekend_handling.alternating_initial_party || ''}
-                                  onChange={(e) => updateField('fifth_weekend_handling', { ...formData.fifth_weekend_handling, alternating_initial_party: e.target.value as any })}
+                                  onChange={(e) => updateField('fifth_weekend_handling', { ...formData.fifth_weekend_handling, alternating_initial_party: e.target.value as FL311FormData['fifth_weekend_handling']['alternating_initial_party'] })}
                                   className="h-8 rounded-md border px-2 text-sm"
                                 >
                                   <option value="">Select party</option>
@@ -1163,9 +1193,9 @@ function ScheduleSection({
                                     <option key={p.value} value={p.value}>{p.label}</option>
                                   ))}
                                 </select>
-                                <span className="text-sm">having the initial 5th weekend on</span>
+                                <span id={a.id('fifth_weekend_handling.alternating_start_date-label')} className="text-sm">having the initial 5th weekend on</span>
                               </div>
-                              <Input
+                              <Input {...a.field('fifth_weekend_handling.alternating_start_date')} aria-labelledby={`${a.id('fifth_weekend_alternate-label')} ${a.id('fifth_weekend_handling.alternating_start_date-label')}`}
                                 type="date"
                                 value={formData.fifth_weekend_handling.alternating_start_date || ''}
                                 onChange={(e) => updateField('fifth_weekend_handling', { ...formData.fifth_weekend_handling, alternating_start_date: e.target.value })}
@@ -1186,12 +1216,12 @@ function ScheduleSection({
                           className="h-4 w-4 mt-0.5 text-cg-slate"
                         />
                         <div>
-                          <span className="font-medium">(b) The 5th weekend will be with</span>
+                          <span id={a.id('fifth_weekend_handling.specific_party-label')} className="font-medium">(b) The 5th weekend will be with</span>
                           {formData.fifth_weekend_handling.type === 'specific' && (
                             <div className="mt-2 flex flex-wrap items-center gap-3">
-                              <select
+                              <select {...a.field('fifth_weekend_handling.specific_party')} aria-labelledby={a.id('fifth_weekend_handling.specific_party-label')}
                                 value={formData.fifth_weekend_handling.specific_party || ''}
-                                onChange={(e) => updateField('fifth_weekend_handling', { ...formData.fifth_weekend_handling, specific_party: e.target.value as any })}
+                                onChange={(e) => updateField('fifth_weekend_handling', { ...formData.fifth_weekend_handling, specific_party: e.target.value as FL311FormData['fifth_weekend_handling']['specific_party'] })}
                                 className="h-8 rounded-md border px-2 text-sm"
                               >
                                 <option value="">Select party</option>
@@ -1242,8 +1272,8 @@ function ScheduleSection({
               </label>
               {formData.alternate_weekends_enabled && (
                 <div className="flex items-center gap-2">
-                  <Label className="text-sm">Starting date:</Label>
-                  <Input aria-label="Starting date"
+                  <Label htmlFor={a.id('alternate_weekends_start_date')} className="text-sm">Starting date:</Label>
+                  <Input {...a.field('alternate_weekends_start_date')}
                     type="date"
                     value={formData.alternate_weekends_start_date || ''}
                     onChange={(e) => updateField('alternate_weekends_start_date', e.target.value)}
@@ -1256,8 +1286,8 @@ function ScheduleSection({
             {formData.alternate_weekends_enabled && (
               <div className="mt-4 pl-6 grid md:grid-cols-2 gap-6">
                 <div className="space-y-3">
-                  <Label className="font-medium">From:</Label>
-                  <select aria-label="From"
+                  <Label htmlFor={a.id('alternate_weekends_from_day')} className="font-medium">From:</Label>
+                  <select {...a.field('alternate_weekends_from_day')}
                     value={formData.alternate_weekends_from_day || ''}
                     onChange={(e) => updateField('alternate_weekends_from_day', e.target.value)}
                     className="h-9 w-full rounded-md border px-3"
@@ -1267,14 +1297,14 @@ function ScheduleSection({
                     <option value="Saturday">Saturday</option>
                   </select>
                   <TimeInput
-                    label="Time"
+                    label="From time"
                     value={formData.alternate_weekends_from_time}
                     onChange={(time) => updateField('alternate_weekends_from_time', time)}
                   />
                 </div>
                 <div className="space-y-3">
-                  <Label className="font-medium">To:</Label>
-                  <select aria-label="To"
+                  <Label htmlFor={a.id('alternate_weekends_to_day')} className="font-medium">To:</Label>
+                  <select {...a.field('alternate_weekends_to_day')}
                     value={formData.alternate_weekends_to_day || ''}
                     onChange={(e) => updateField('alternate_weekends_to_day', e.target.value)}
                     className="h-9 w-full rounded-md border px-3"
@@ -1284,7 +1314,7 @@ function ScheduleSection({
                     <option value="Monday">Monday</option>
                   </select>
                   <TimeInput
-                    label="Time"
+                    label="To time"
                     value={formData.alternate_weekends_to_time}
                     onChange={(time) => updateField('alternate_weekends_to_time', time)}
                   />
@@ -1307,8 +1337,8 @@ function ScheduleSection({
               </label>
               {formData.weekdays_enabled && (
                 <div className="flex items-center gap-2">
-                  <Label className="text-sm">Starting date:</Label>
-                  <Input aria-label="Starting date"
+                  <Label htmlFor={a.id('weekdays_start_date')} className="text-sm">Starting date:</Label>
+                  <Input {...a.field('weekdays_start_date')}
                     type="date"
                     value={formData.weekdays_start_date || ''}
                     onChange={(e) => updateField('weekdays_start_date', e.target.value)}
@@ -1321,17 +1351,18 @@ function ScheduleSection({
             {formData.weekdays_enabled && (
               <div className="mt-4 pl-6 space-y-4">
                 <div>
-                  <Label>Select days:</Label>
-                  <div className="flex flex-wrap gap-2 mt-2">
+                  <Label id="fl311-grp-8">Select days:</Label>
+                  <div role="group" aria-labelledby="fl311-grp-8" className="flex flex-wrap gap-2 mt-2">
                     {weekdays.map((day) => (
                       <button
                         key={day}
                         type="button"
                         onClick={() => toggleWeekday(day)}
+                        aria-pressed={(formData.weekday_days || []).includes(day)}
                         className={`px-4 py-2 rounded-md text-sm font-medium transition-colors ${
                           (formData.weekday_days || []).includes(day)
                             ? 'bg-cg-slate text-white'
-                            : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                            : 'bg-muted text-foreground hover:bg-muted'
                         }`}
                       >
                         {day}
@@ -1364,10 +1395,10 @@ function ScheduleSection({
                 onChange={(e) => updateField('other_inperson_in_attachment', e.target.checked)}
                 className="h-4 w-4 text-cg-slate"
               />
-              <span className="font-medium">(4) Other days (in Attachment 4a(4))</span>
+              <span id={a.id('other_inperson_description-label')} className="font-medium">(4) Other days (in Attachment 4a(4))</span>
             </label>
             <div className="mt-2 pl-6">
-              <Textarea
+              <Textarea {...a.field('other_inperson_description')} aria-labelledby={a.id('other_inperson_description-label')}
                 value={formData.other_inperson_description || ''}
                 onChange={(e) => updateField('other_inperson_description', e.target.value)}
                 placeholder="Describe other visitation days if not in attachment..."
@@ -1381,7 +1412,7 @@ function ScheduleSection({
       {/* 4b: Virtual Visitation */}
       <Card>
         <CardHeader>
-          <CardTitle className="text-lg">4b. Virtual Visitation</CardTitle>
+          <CardTitle className="text-lg">4b. Virtual visitation</CardTitle>
           <CardDescription>
             Using audiovisual technology (smartphone, tablet, computer) for parent and child to see
             and hear each other in real time.
@@ -1410,8 +1441,8 @@ function ScheduleSection({
               </label>
               {!formData.virtual_visitation_in_attachment && (
                 <div>
-                  <Label>Virtual visitation schedule:</Label>
-                  <Textarea aria-label="Virtual visitation schedule"
+                  <Label htmlFor={a.id('virtual_visitation_description')}>Virtual visitation schedule:</Label>
+                  <Textarea {...a.field('virtual_visitation_description')}
                     value={formData.virtual_visitation_description || ''}
                     onChange={(e) => updateField('virtual_visitation_description', e.target.value)}
                     placeholder="e.g., Daily video calls at 7:00 PM for 30 minutes when child is with other parent"
@@ -1427,11 +1458,11 @@ function ScheduleSection({
       {/* 4c: Other Ways */}
       <Card>
         <CardHeader>
-          <CardTitle className="text-lg">4c. Other Ways</CardTitle>
+          <CardTitle className="text-lg">4c. Other ways</CardTitle>
         </CardHeader>
         <CardContent>
-          <Label>Other visitation arrangements not covered above:</Label>
-          <Textarea aria-label="Other visitation arrangements not covered above"
+          <Label htmlFor={a.id('other_ways_description')}>Other visitation arrangements not covered above:</Label>
+          <Textarea {...a.field('other_ways_description')}
             value={formData.other_ways_description || ''}
             onChange={(e) => updateField('other_ways_description', e.target.value)}
             placeholder="Describe any other visitation arrangements..."
@@ -1454,7 +1485,7 @@ function AbuseSection({
   if (!formData.has_abuse_allegations) {
     return (
       <Alert>
-        <AlertTriangle className="h-4 w-4" />
+        <AlertTriangle className="h-4 w-4" aria-hidden="true" />
         <AlertDescription>
           You indicated in Item 2 that there are no allegations of abuse or substance abuse. This
           section does not apply. Click "Next" to continue.
@@ -1466,7 +1497,7 @@ function AbuseSection({
   return (
     <div className="space-y-6">
       <Alert className="bg-cg-error-subtle border-cg-error-subtle">
-        <AlertTriangle className="h-4 w-4 text-cg-error" />
+        <AlertTriangle className="h-4 w-4 text-cg-error" aria-hidden="true" />
         <AlertDescription className="text-cg-error-dark">
           <strong>Item 5:</strong> This section is required because you indicated abuse or substance
           abuse allegations in Item 2c.
@@ -1480,11 +1511,11 @@ function AbuseSection({
         </CardHeader>
         <CardContent className="space-y-4">
           <div>
-            <Label>
+            <Label id="fl311-grp-9">
               (1) Who is alleged to have a history of abuse against a child, the other parent, their
               spouse, or person they live with/date?
             </Label>
-            <div className="mt-2 flex flex-wrap gap-4">
+            <div role="group" aria-labelledby="fl311-grp-9" className="mt-2 flex flex-wrap gap-4">
               {['petitioner', 'respondent', 'other_parent_party'].map((party) => (
                 <label key={party} className="flex items-center gap-2">
                   <input
@@ -1510,11 +1541,11 @@ function AbuseSection({
           </div>
 
           <div>
-            <Label>
+            <Label id="fl311-grp-10">
               (2) Who is alleged to have habitual/continual illegal drug use, alcohol abuse, or
               prescription drug abuse?
             </Label>
-            <div className="mt-2 flex flex-wrap gap-4">
+            <div role="group" aria-labelledby="fl311-grp-10" className="mt-2 flex flex-wrap gap-4">
               {['petitioner', 'respondent', 'other_parent_party'].map((party) => (
                 <label key={party} className="flex items-center gap-2">
                   <input
@@ -1544,7 +1575,7 @@ function AbuseSection({
       {/* 5b & 5c: Custody and Visitation despite allegations */}
       <Card>
         <CardHeader>
-          <CardTitle className="text-lg">5b & 5c. Custody and Visitation Requests</CardTitle>
+          <CardTitle className="text-lg">5b & 5c. Custody and visitation requests</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
           <label className="flex items-start gap-3">
@@ -1575,8 +1606,8 @@ function AbuseSection({
 
           {formData.custody_despite_allegations && (
             <div className="pl-6">
-              <Label>Explain why custody should be granted despite allegations:</Label>
-              <Textarea aria-label="Explain why custody should be granted despite allegations"
+              <Label htmlFor={a.id('custody_despite_allegations_reasons')}>Explain why custody should be granted despite allegations:</Label>
+              <Textarea {...a.field('custody_despite_allegations_reasons')}
                 value={formData.custody_despite_allegations_reasons || ''}
                 onChange={(e) => updateField('custody_despite_allegations_reasons', e.target.value)}
                 placeholder="Write the reasons why you think it would be in the best interests of the child..."
@@ -1613,8 +1644,8 @@ function AbuseSection({
 
           {formData.request_unsupervised_despite_allegations && (
             <div className="pl-6">
-              <Label>Explain why unsupervised visitation should be granted:</Label>
-              <Textarea aria-label="Explain why unsupervised visitation should be granted"
+              <Label htmlFor={a.id('unsupervised_reasons')}>Explain why unsupervised visitation should be granted:</Label>
+              <Textarea {...a.field('unsupervised_reasons')}
                 value={formData.unsupervised_reasons || ''}
                 onChange={(e) => updateField('unsupervised_reasons', e.target.value)}
                 placeholder="Write the reasons why you think unsupervised visitation would be in the best interests of the child..."
@@ -1638,7 +1669,7 @@ function SupervisedSection({
   if (formData.visitation_type !== 'supervised' && !formData.request_supervised_visitation) {
     return (
       <Alert>
-        <Shield className="h-4 w-4" />
+        <Shield className="h-4 w-4" aria-hidden="true" />
         <AlertDescription>
           You have not requested supervised visitation. This section does not apply. Click "Next" to
           continue.
@@ -1650,19 +1681,19 @@ function SupervisedSection({
   return (
     <div className="space-y-6">
       <Alert className="bg-cg-slate-subtle border-cg-slate-subtle">
-        <Shield className="h-4 w-4" />
+        <Shield className="h-4 w-4" aria-hidden="true" />
         <AlertDescription>
           <strong>Item 6:</strong> Complete this section because you requested supervised visitation.
         </AlertDescription>
       </Alert>
 
       <div>
-        <Label className="text-base font-medium">6a. Who should have supervised visitation?</Label>
-        <div className="mt-3 flex flex-wrap gap-4">
+        <Label id="fl311-grp-11" className="text-base font-medium">6a. Who should have supervised visitation?</Label>
+        <div role="radiogroup" aria-labelledby="fl311-grp-11" className="mt-3 flex flex-wrap gap-4">
           {[
             { value: 'petitioner', label: 'Petitioner' },
             { value: 'respondent', label: 'Respondent' },
-            { value: 'other_parent_party', label: 'Other Parent/Party' },
+            { value: 'other_parent_party', label: 'Other parent/party' },
           ].map((option) => (
             <label key={option.value} className="flex items-center gap-2">
               <input
@@ -1670,7 +1701,7 @@ function SupervisedSection({
                 name="supervised_party"
                 value={option.value}
                 checked={formData.supervised_party === option.value}
-                onChange={(e) => updateField('supervised_party', e.target.value as any)}
+                onChange={(e) => updateField('supervised_party', e.target.value as FL311FormData['supervised_party'])}
                 className="h-4 w-4 text-cg-slate"
               />
               <span>{option.label}</span>
@@ -1690,23 +1721,23 @@ function SupervisedSection({
         />
       </div>
 
-      <Card className="bg-gray-50">
+      <Card className="bg-muted/50">
         <CardHeader>
-          <CardTitle className="text-lg">6c. Supervision Provider</CardTitle>
+          <CardTitle className="text-lg">6c. Supervision provider</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="grid gap-4 md:grid-cols-2">
             <div>
-              <Label>Monitor name (if known)</Label>
-              <Input aria-label="Monitor name (if known)"
+              <Label htmlFor={a.id('supervisor_name')}>Monitor name (if known)</Label>
+              <Input {...a.field('supervisor_name')}
                 value={formData.supervisor_name || ''}
                 onChange={(e) => updateField('supervisor_name', e.target.value)}
                 placeholder="Name of supervisor"
               />
             </div>
             <div>
-              <Label>Phone number</Label>
-              <Input aria-label="Phone number"
+              <Label htmlFor={a.id('supervisor_phone')}>Phone number</Label>
+              <Input {...a.field('supervisor_phone')}
                 value={formData.supervisor_phone || ''}
                 onChange={(e) => updateField('supervisor_phone', e.target.value)}
                 placeholder="(XXX) XXX-XXXX"
@@ -1715,31 +1746,31 @@ function SupervisedSection({
           </div>
 
           <div>
-            <Label className="font-medium">Provider type:</Label>
-            <div className="mt-2 space-y-3">
+            <Label id="fl311-grp-12" className="font-medium">Provider type:</Label>
+            <div role="radiogroup" aria-labelledby="fl311-grp-12" className="mt-2 space-y-3">
               <label className="flex items-start gap-2">
                 <input
                   type="radio"
                   name="supervisor_type"
                   value="professional"
                   checked={formData.supervisor_type === 'professional'}
-                  onChange={(e) => updateField('supervisor_type', e.target.value as any)}
+                  onChange={(e) => updateField('supervisor_type', e.target.value as FL311FormData['supervisor_type'])}
                   className="h-4 w-4 mt-1 text-cg-slate"
                 />
                 <div className="flex-1">
                   <span className="font-medium">Professional provider</span>
-                  <span className="text-sm text-gray-500 block">Must meet requirements in form FL-324(P)</span>
+                  <span className="text-sm text-muted-foreground block">Must meet requirements in form FL-324(P)</span>
                 </div>
               </label>
 
               {formData.supervisor_type === 'professional' && (
                 <div className="ml-6 p-4 bg-cg-slate-subtle rounded-lg border border-cg-slate-subtle">
-                  <Label className="font-medium text-cg-slate-dark mb-3 block">Fee Split (must total 100%):</Label>
-                  <div className="grid grid-cols-3 gap-4">
+                  <Label className="font-medium text-cg-slate-dark mb-3 block">Fee split (must total 100%):</Label>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                     <div>
-                      <Label className="text-sm">Petitioner pays</Label>
+                      <Label htmlFor={a.id('professional_fee_petitioner_percent')} className="text-sm">Petitioner pays</Label>
                       <div className="flex items-center gap-1">
-                        <Input
+                        <Input {...a.field('professional_fee_petitioner_percent')}
                           type="number"
                           min="0"
                           max="100"
@@ -1751,9 +1782,9 @@ function SupervisedSection({
                       </div>
                     </div>
                     <div>
-                      <Label className="text-sm">Respondent pays</Label>
+                      <Label htmlFor={a.id('professional_fee_respondent_percent')} className="text-sm">Respondent pays</Label>
                       <div className="flex items-center gap-1">
-                        <Input
+                        <Input {...a.field('professional_fee_respondent_percent')}
                           type="number"
                           min="0"
                           max="100"
@@ -1765,9 +1796,9 @@ function SupervisedSection({
                       </div>
                     </div>
                     <div>
-                      <Label className="text-sm">Other party pays</Label>
+                      <Label htmlFor={a.id('professional_fee_other_percent')} className="text-sm">Other party pays</Label>
                       <div className="flex items-center gap-1">
-                        <Input
+                        <Input {...a.field('professional_fee_other_percent')}
                           type="number"
                           min="0"
                           max="100"
@@ -1797,12 +1828,12 @@ function SupervisedSection({
                   name="supervisor_type"
                   value="nonprofessional"
                   checked={formData.supervisor_type === 'nonprofessional'}
-                  onChange={(e) => updateField('supervisor_type', e.target.value as any)}
+                  onChange={(e) => updateField('supervisor_type', e.target.value as FL311FormData['supervisor_type'])}
                   className="h-4 w-4 mt-1 text-cg-slate"
                 />
                 <div>
                   <span className="font-medium">Nonprofessional provider</span>
-                  <span className="text-sm text-gray-500 block">Must meet requirements in form FL-324(NP)</span>
+                  <span className="text-sm text-muted-foreground block">Must meet requirements in form FL-324(NP)</span>
                 </div>
               </label>
             </div>
@@ -1811,8 +1842,8 @@ function SupervisedSection({
       </Card>
 
       <div>
-        <Label className="text-base font-medium">6d. Location of supervised visitation:</Label>
-        <div className="mt-3 space-y-2">
+        <Label id="fl311-grp-13" className="text-base font-medium">6d. Location of supervised visitation:</Label>
+        <div role="radiogroup" aria-labelledby="fl311-grp-13" className="mt-3 space-y-2">
           {[
             { value: 'in_person_safe', label: 'In person at a safe location' },
             { value: 'virtual', label: 'Virtual visitation (not in person)' },
@@ -1824,7 +1855,7 @@ function SupervisedSection({
                 name="supervised_location"
                 value={option.value}
                 checked={formData.supervised_location === option.value}
-                onChange={(e) => updateField('supervised_location', e.target.value as any)}
+                onChange={(e) => updateField('supervised_location', e.target.value as FL311FormData['supervised_location'])}
                 className="h-4 w-4 text-cg-slate"
               />
               <span>{option.label}</span>
@@ -1832,22 +1863,25 @@ function SupervisedSection({
           ))}
         </div>
         {formData.supervised_location === 'other' && (
-          <Input
-            className="mt-2"
+          <>
+          <Label htmlFor={a.id('supervised_location_other')} className="mt-2 block text-sm">Other location</Label>
+          <Input {...a.field('supervised_location_other')}
+            className="mt-1"
             value={formData.supervised_location_other || ''}
             onChange={(e) => updateField('supervised_location_other', e.target.value)}
             placeholder="Describe location..."
           />
+          </>
         )}
       </div>
 
       <div>
-        <Label className="text-base font-medium">6e. Schedule for supervised visitation:</Label>
-        <div className="mt-3 space-y-2">
+        <Label id="fl311-grp-14" className="text-base font-medium">6e. Schedule for supervised visitation:</Label>
+        <div role="radiogroup" aria-labelledby="fl311-grp-14" className="mt-3 space-y-2">
           {[
             { value: 'once_week', label: 'Once a week' },
             { value: 'twice_week', label: 'Two times each week' },
-            { value: 'per_item_4', label: 'As specified in Item 4' },
+            { value: 'per_item_4', label: 'As specified in item 4' },
             { value: 'other', label: 'Other' },
           ].map((option) => (
             <label key={option.value} className="flex items-center gap-2">
@@ -1856,7 +1890,7 @@ function SupervisedSection({
                 name="supervised_frequency"
                 value={option.value}
                 checked={formData.supervised_frequency === option.value}
-                onChange={(e) => updateField('supervised_frequency', e.target.value as any)}
+                onChange={(e) => updateField('supervised_frequency', e.target.value as FL311FormData['supervised_frequency'])}
                 className="h-4 w-4 text-cg-slate"
               />
               <span>{option.label}</span>
@@ -1866,8 +1900,8 @@ function SupervisedSection({
         {(formData.supervised_frequency === 'once_week' ||
           formData.supervised_frequency === 'twice_week') && (
           <div className="mt-2">
-            <Label>Hours per visit</Label>
-            <Input aria-label="Hours per visit"
+            <Label htmlFor={a.id('supervised_hours_per_visit')}>Hours per visit</Label>
+            <Input {...a.field('supervised_hours_per_visit')}
               type="number"
               min="1"
               value={formData.supervised_hours_per_visit || ''}
@@ -1891,14 +1925,14 @@ function TransportationSection({
   return (
     <div className="space-y-6">
       <Alert>
-        <Car className="h-4 w-4" />
+        <Car className="h-4 w-4" aria-hidden="true" />
         <AlertDescription>
           <strong>Item 7:</strong> Transportation for visitation and place of exchange. In cases of
           domestic violence, orders must be specific as to time, day, place, and manner of transfer.
         </AlertDescription>
       </Alert>
 
-      <Alert className="bg-gray-50 border-gray-200">
+      <Alert className="bg-muted/50 border-border">
         <AlertDescription>
           <strong>7a.</strong> The children must be driven only by a licensed and insured driver.
           The vehicle must be legally registered with the DMV and have child restraint devices
@@ -1985,7 +2019,7 @@ function TravelSection({
   return (
     <div className="space-y-6">
       <Alert>
-        <Plane className="h-4 w-4" />
+        <Plane className="h-4 w-4" aria-hidden="true" />
         <AlertDescription>
           <strong>Items 8 & 9:</strong> Travel restrictions and child abduction prevention.
         </AlertDescription>
@@ -1994,7 +2028,7 @@ function TravelSection({
       {/* Item 8: Travel Restrictions */}
       <Card>
         <CardHeader>
-          <CardTitle className="text-lg">8. Travel with Children</CardTitle>
+          <CardTitle className="text-lg">8. Travel with children</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
           <label className="flex items-center gap-2">
@@ -2011,7 +2045,7 @@ function TravelSection({
 
           {formData.travel_restrictions_enabled && (
             <div className="pl-6 space-y-3">
-              <p className="text-sm text-gray-600">
+              <p className="text-sm text-muted-foreground">
                 The party must have written permission from the other parent or a court order to take
                 the children out of:
               </p>
@@ -2033,10 +2067,10 @@ function TravelSection({
                   onChange={(e) => updateField('restrict_counties', e.target.checked)}
                   className="h-4 w-4 text-cg-slate"
                 />
-                <span>8b. The following counties:</span>
+                <span id={a.id('allowed_counties-label')}>8b. The following counties:</span>
               </label>
               {formData.restrict_counties && (
-                <Input
+                <Input {...a.field('allowed_counties')} aria-labelledby={a.id('allowed_counties-label')}
                   className="ml-6"
                   value={formData.allowed_counties || ''}
                   onChange={(e) => updateField('allowed_counties', e.target.value)}
@@ -2045,8 +2079,8 @@ function TravelSection({
               )}
 
               <div>
-                <Label>8c. Other places (specify):</Label>
-                <Input aria-label="8c. Other places (specify)"
+                <Label htmlFor={a.id('other_travel_restrictions')}>8c. Other places (specify):</Label>
+                <Input {...a.field('other_travel_restrictions')}
                   value={formData.other_travel_restrictions || ''}
                   onChange={(e) => updateField('other_travel_restrictions', e.target.value)}
                   placeholder="Other travel restrictions"
@@ -2060,7 +2094,7 @@ function TravelSection({
       {/* Item 9: Child Abduction Prevention */}
       <Card>
         <CardHeader>
-          <CardTitle className="text-lg">9. Child Abduction Prevention</CardTitle>
+          <CardTitle className="text-lg">9. Child abduction prevention</CardTitle>
         </CardHeader>
         <CardContent>
           <label className="flex items-start gap-3">
@@ -2075,7 +2109,7 @@ function TravelSection({
                 There is a risk that one of the parties will take the children out of California
                 without the other party's permission.
               </span>
-              <p className="text-sm text-gray-500 mt-1">
+              <p className="text-sm text-muted-foreground mt-1">
                 If checked, you should complete and attach form FL-312 (Child Abduction Prevention
                 Order Attachment).
               </p>
@@ -2097,7 +2131,7 @@ function MediationSection({
   return (
     <div className="space-y-6">
       <Alert>
-        <MessageSquare className="h-4 w-4" />
+        <MessageSquare className="h-4 w-4" aria-hidden="true" />
         <AlertDescription>
           <strong>Item 10:</strong> Parents who do not agree about child custody or visitation are
           required to attend mediation.
@@ -2106,7 +2140,7 @@ function MediationSection({
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-lg">10. Child Custody Mediation</CardTitle>
+          <CardTitle className="text-lg">10. Child custody mediation</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
           <label className="flex items-center gap-2">
@@ -2124,24 +2158,24 @@ function MediationSection({
           {formData.mediation_requested && (
             <div className="pl-6 grid gap-4 md:grid-cols-3">
               <div>
-                <Label>Date (if known)</Label>
-                <Input aria-label="Date (if known)"
+                <Label htmlFor={a.id('mediation_date')}>Date (if known)</Label>
+                <Input {...a.field('mediation_date')}
                   type="date"
                   value={formData.mediation_date || ''}
                   onChange={(e) => updateField('mediation_date', e.target.value)}
                 />
               </div>
               <div>
-                <Label>Time (if known)</Label>
-                <Input aria-label="Time (if known)"
+                <Label htmlFor={a.id('mediation_time')}>Time (if known)</Label>
+                <Input {...a.field('mediation_time')}
                   type="time"
                   value={formData.mediation_time || ''}
                   onChange={(e) => updateField('mediation_time', e.target.value)}
                 />
               </div>
               <div>
-                <Label>Location (if known)</Label>
-                <Input aria-label="Location (if known)"
+                <Label htmlFor={a.id('mediation_location')}>Location (if known)</Label>
+                <Input {...a.field('mediation_location')}
                   value={formData.mediation_location || ''}
                   onChange={(e) => updateField('mediation_location', e.target.value)}
                   placeholder="Mediation location"
@@ -2151,7 +2185,7 @@ function MediationSection({
           )}
 
           <Alert className="bg-cg-amber-subtle border-cg-amber-subtle">
-            <AlertTriangle className="h-4 w-4 text-cg-amber-dark" />
+            <AlertTriangle className="h-4 w-4 text-cg-amber-dark" aria-hidden="true" />
             <AlertDescription className="text-cg-amber-dark text-sm">
               <strong>Note:</strong> A party who alleges domestic violence in a written declaration
               or who is protected by a protective order may ask the mediator to meet with the
@@ -2174,7 +2208,7 @@ function AdditionalSection({
   return (
     <div className="space-y-6">
       <Alert>
-        <FileText className="h-4 w-4" />
+        <FileText className="h-4 w-4" aria-hidden="true" />
         <AlertDescription>
           <strong>Items 11-13:</strong> Holiday schedule, additional provisions, and other requests.
         </AlertDescription>
@@ -2183,7 +2217,7 @@ function AdditionalSection({
       {/* Item 11: Holiday Schedule */}
       <Card>
         <CardHeader>
-          <CardTitle className="text-lg">11. Children's Holiday Schedule</CardTitle>
+          <CardTitle className="text-lg">11. Children's holiday schedule</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
           <label className="flex items-center gap-2">
@@ -2227,11 +2261,11 @@ function AdditionalSection({
 
               {formData.holiday_schedule_in_form && (
                 <div>
-                  <Label>Holiday Schedule Details</Label>
-                  <Textarea aria-label="Holiday Schedule Details"
+                  <Label htmlFor={a.id('holiday_details')}>Holiday schedule details</Label>
+                  <Textarea {...a.field('holiday_details')}
                     value={formData.holiday_details || ''}
                     onChange={(e) => updateField('holiday_details', e.target.value)}
-                    placeholder="Describe the holiday schedule (e.g., Thanksgiving alternating years, Christmas Eve with Mother, Christmas Day with Father, etc.)"
+                    placeholder="Describe the holiday schedule (e.g., thanksgiving alternating years, christmas eve with mother, christmas day with father, etc.)"
                     rows={6}
                   />
                 </div>
@@ -2244,7 +2278,7 @@ function AdditionalSection({
       {/* Item 12: Additional Provisions */}
       <Card>
         <CardHeader>
-          <CardTitle className="text-lg">12. Additional Custody Provisions</CardTitle>
+          <CardTitle className="text-lg">12. Additional custody provisions</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
           <label className="flex items-center gap-2">
@@ -2259,8 +2293,8 @@ function AdditionalSection({
 
           {formData.additional_provisions_enabled && (
             <div className="pl-6">
-              <Label>Additional Provisions</Label>
-              <Textarea aria-label="Additional Provisions"
+              <Label htmlFor={a.id('additional_provisions')}>Additional provisions</Label>
+              <Textarea {...a.field('additional_provisions')}
                 value={(formData.additional_provisions || []).join('\n')}
                 onChange={(e) => updateField('additional_provisions', e.target.value.split('\n').filter(Boolean))}
                 placeholder="Enter each provision on a new line, for example:
@@ -2269,7 +2303,7 @@ function AdditionalSection({
 - 24-hour notice required for schedule changes"
                 rows={6}
               />
-              <p className="text-sm text-gray-500 mt-1">
+              <p className="text-sm text-muted-foreground mt-1">
                 Or attach form FL-341(D) (Additional Provisions Attachment)
               </p>
             </div>
@@ -2283,8 +2317,8 @@ function AdditionalSection({
           <CardTitle className="text-lg">13. Other</CardTitle>
         </CardHeader>
         <CardContent>
-          <Label>Any other requests or specifications:</Label>
-          <Textarea aria-label="Any other requests or specifications"
+          <Label htmlFor={a.id('other_requests')}>Any other requests or specifications:</Label>
+          <Textarea {...a.field('other_requests')}
             value={formData.other_requests || ''}
             onChange={(e) => updateField('other_requests', e.target.value)}
             placeholder="Enter any other requests or information..."

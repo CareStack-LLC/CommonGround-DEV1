@@ -184,29 +184,34 @@ export function WhiteboardMode({
   if (!isActive) return null;
 
   return (
-    <div className="fixed inset-0 z-40 bg-gradient-to-b from-cg-ink via-foreground/95 to-cg-ink flex flex-col surface-dark">
-      <div className="flex items-center justify-between px-4 py-2.5 bg-cg-ink/90 backdrop-blur-sm border-b border-cg-sage/10">
-        <div className="flex items-center space-x-3">
+    // Shared with parent call pages: --portal-* tokens only, with app fallbacks.
+    <div className="fixed inset-0 z-40 bg-[var(--portal-background,var(--background))] flex flex-col">
+      <div className="flex items-center justify-between px-4 py-2.5 bg-[var(--portal-surface,var(--card))] border-b border-[var(--portal-border,var(--border))]">
+        <div className="flex items-center gap-3">
           <span
-            className="text-cg-sage text-sm font-semibold px-3 py-1 bg-cg-sage/10 rounded-lg border border-cg-sage/20"
+            className="text-[var(--portal-text-heading,var(--foreground))] text-lg font-bold"
             style={{ fontFamily: 'var(--font-kid-heading)' }}
           >
             Whiteboard
           </span>
           {remoteActive && (
-            <div className="flex items-center space-x-1.5 px-2.5 py-1 bg-green-500/20 text-green-400 rounded-full text-xs font-medium">
-              <Users className="h-3.5 w-3.5" />
+            <div
+              role="status"
+              className="flex items-center gap-1.5 px-3 py-1 bg-[var(--portal-surface-hover,var(--muted))] text-[var(--portal-primary)] rounded-full text-base font-bold"
+            >
+              <Users className="h-4 w-4" aria-hidden />
               <span>Drawing together</span>
             </div>
           )}
         </div>
         <button
           onClick={onExit}
-          className="flex items-center space-x-2 px-3 py-1.5 bg-red-500 hover:bg-red-600 text-white rounded-lg transition-colors text-sm font-medium"
+          aria-label="Close the whiteboard"
+          className="flex min-h-12 items-center gap-2 px-4 rounded-2xl border border-[var(--portal-border,var(--border))] bg-[var(--portal-surface,var(--card))] text-[var(--portal-text-heading,var(--foreground))] text-base font-bold"
           style={{ fontFamily: 'var(--font-kid-body)' }}
         >
-          <X className="h-4 w-4" />
-          <span className="hidden sm:inline">Exit</span>
+          <X className="h-5 w-5" aria-hidden />
+          <span className="hidden sm:inline">Close</span>
         </button>
       </div>
 
