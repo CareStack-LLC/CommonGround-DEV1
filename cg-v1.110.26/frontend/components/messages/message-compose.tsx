@@ -32,6 +32,8 @@ interface MessageComposeProps {
   onStopTyping?: () => void;
   /** Portal context — determines ARIA modal presentation */
   context?: 'parent' | 'child' | 'circle_contact';
+  /** Starting text, e.g. an ARIA reply suggestion the parent chose. Remount (key) to apply a new one. */
+  initialMessage?: string;
 }
 
 /** Extra fields the backend accepts on send that aren't in the shared SendMessageRequest type. */
@@ -75,8 +77,9 @@ export function MessageCompose({
   onTyping,
   onStopTyping,
   context = 'parent',
+  initialMessage,
 }: MessageComposeProps) {
-  const [message, setMessage] = useState('');
+  const [message, setMessage] = useState(initialMessage ?? '');
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [isSending, setIsSending] = useState(false);
   const [analysis, setAnalysis] = useState<ARIAAnalysisResponse | null>(null);
