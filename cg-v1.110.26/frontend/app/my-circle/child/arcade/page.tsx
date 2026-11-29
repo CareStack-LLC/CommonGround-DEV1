@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { KidBottomNav } from '@/components/kidcoms/kid-bottom-nav';
 import { KidSpaceHeader } from '@/components/kidcoms/kidspace-header';
-import { Gamepad2, Trophy, Play, Users, Zap, Star } from 'lucide-react';
+import { Gamepad2, Trophy, Play, Users, Star, Grid3x3, Brain, Palette, type LucideIcon } from 'lucide-react';
 
 interface ChildUserData {
   userId: string;
@@ -20,66 +20,50 @@ interface GameScores {
   drawing?: { drawingsCreated: number };
 }
 
-const GAME_GRADIENTS: Record<string, { border: string; glow: string; accent: string }> = {
-  tictactoe: {
-    border: 'linear-gradient(135deg, var(--cg-slate-light), #349878, var(--cg-slate-light))',
-    glow: 'rgba(75, 168, 200, 0.25)',
-    accent: 'var(--cg-slate-light)',
-  },
-  memory: {
-    border: 'linear-gradient(135deg, #a855f7, var(--cg-slate), #c084fc)',
-    glow: 'rgba(168, 85, 247, 0.25)',
-    accent: '#c084fc',
-  },
-  drawing: {
-    border: 'linear-gradient(135deg, #ec4899, #db2777, #f472b6)',
-    glow: 'rgba(236, 72, 153, 0.25)',
-    accent: '#f472b6',
-  },
+/** Flat role colours per game (no gradients, no glow). */
+const GAME_STYLE: Record<string, { icon: LucideIcon; tile: string; ink: string }> = {
+  tictactoe: { icon: Grid3x3, tile: 'bg-kid-info-wash', ink: 'text-kid-info' },
+  memory: { icon: Brain, tile: 'bg-kid-go-wash', ink: 'text-kid-go' },
+  drawing: { icon: Palette, tile: 'bg-kid-wash', ink: 'text-kid-warm' },
 };
 
 const DIFFICULTY_CONFIG: Record<string, { label: string; color: string; dots: number }> = {
-  Easy: { label: 'Easy', color: '#4ade80', dots: 1 },
-  Medium: { label: 'Medium', color: '#facc15', dots: 2 },
-  Hard: { label: 'Hard', color: '#f87171', dots: 3 },
+  Easy: { label: 'Easy', color: 'var(--kid-go)', dots: 1 },
+  Medium: { label: 'Medium', color: 'var(--kid-info)', dots: 2 },
+  Hard: { label: 'Hard', color: 'var(--kid-warm)', dots: 3 },
 };
 
 const games = [
   {
     id: 'tictactoe',
     title: 'Tic-Tac-Toe',
-    description: 'Get three in a row!',
+    description: 'Get three in a row.',
     difficulty: 'Medium',
-    players: '1 Player',
+    players: '1 player',
     poster: '/kidsComms/posters/videogame-posters/IMG_2307.jpg',
-    badge: '⭐ Featured',
+    badge: 'Featured',
   },
   {
     id: 'memory',
     title: 'Memory Match',
-    description: 'Flip and match the cards!',
+    description: 'Flip two cards. Find the pairs.',
     difficulty: 'Easy',
-    players: '1 Player',
+    players: '1 player',
     poster: '/kidsComms/posters/videogame-posters/IMG_2308.jpg',
     badge: null,
   },
   {
     id: 'drawing',
     title: 'Drawing Pad',
-    description: 'Draw and create anything!',
+    description: 'Draw anything you like.',
     difficulty: 'Easy',
-    players: '1 Player',
+    players: '1 player',
     poster: '/kidsComms/posters/videogame-posters/IMG_2309.jpg',
     badge: null,
   },
 ];
 
-const AVATAR_COLORS = [
-  'from-cg-slate-light to-cg-sage',
-  'from-red-500 to-orange-500',
-  'from-amber-500 to-orange-400',
-  'from-emerald-500 to-cg-sage',
-];
+const AVATAR_COLORS = ['bg-kid-go', 'bg-kid-info', 'bg-kid-warm', 'bg-kid-go'];
 
 export default function ArcadePage() {
   const router = useRouter();
@@ -130,320 +114,197 @@ export default function ArcadePage() {
   }
 
   const userInitial = userData?.childName?.charAt(0).toUpperCase() || 'K';
-  const avatarGradient = AVATAR_COLORS[(userData?.childName?.length || 0) % AVATAR_COLORS.length];
+  const avatarColor = AVATAR_COLORS[(userData?.childName?.length || 0) % AVATAR_COLORS.length];
 
   const featuredGame = games[0];
-  const otherGames = games.slice(1);
   const totalGamesPlayed = (scores.tictactoe?.gamesPlayed || 0) + (scores.memory?.gamesCompleted || 0);
   const hasScores = totalGamesPlayed > 0 || (scores.drawing?.drawingsCreated || 0) > 0;
 
   if (isLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center" style={{ background: 'var(--portal-background)' }}>
+      <div className="min-h-screen flex items-center justify-center bg-kid-cream">
         <div className="text-center space-y-4">
-          <div className="w-16 h-16 rounded-full bg-gradient-to-br from-cg-slate-light to-cg-sage flex items-center justify-center mx-auto animate-pulse">
-            <Gamepad2 className="w-8 h-8 text-white" strokeWidth={1.5} />
+          <div className="w-16 h-16 rounded-full bg-kid-go flex items-center justify-center mx-auto">
+            <Gamepad2 className="w-8 h-8 text-white" strokeWidth={1.5} aria-hidden />
           </div>
-          <p className="text-sm" style={{ fontFamily: 'var(--font-kid-body)', color: 'var(--portal-muted)' }}>Loading arcade...</p>
+          <p className="text-base text-kid-muted" style={{ fontFamily: 'var(--font-kid-body)' }}>
+            Getting the games ready…
+          </p>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen pb-24" style={{ background: 'var(--portal-background)' }}>
+    <div className="min-h-screen pb-24 bg-kid-cream">
       {/* Header */}
       <KidSpaceHeader
         title="Arcade"
-        subtitle={`${games.length} games ready to play`}
+        subtitle={`${games.length} games to play`}
         userInitial={userInitial}
-        avatarGradient={avatarGradient}
+        avatarGradient={avatarColor}
       />
 
-      <main className="space-y-6 pt-6 pb-4 px-4">
-
-        {/* ── Your Scores Leaderboard ── */}
+      <main className="space-y-8 pt-6 pb-4 px-4">
+        {/* ── Your scores ── */}
         <section>
-          <div
-            className="rounded-2xl p-4"
-            style={{
-              background: 'var(--portal-surface)',
-              border: '1px solid var(--portal-border)',
-            }}
-          >
-            <div className="flex items-center gap-3 mb-3">
-              <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-500 to-orange-500 flex items-center justify-center flex-shrink-0 shadow-lg shadow-amber-500/20">
-                <Trophy className="w-5 h-5 text-white" />
+          <div className="rounded-kid p-5 bg-kid-card border border-kid-line">
+            <div className="flex items-center gap-3 mb-4">
+              <div className="w-12 h-12 rounded-2xl bg-kid-wash flex items-center justify-center flex-shrink-0">
+                <Trophy className="w-6 h-6 text-kid-warm" aria-hidden />
               </div>
               <div>
-                <h3 className="font-bold text-sm" style={{ fontFamily: 'var(--font-kid-heading)', color: 'var(--portal-text-heading)' }}>Your Scores</h3>
-                <p className="text-xs" style={{ fontFamily: 'var(--font-kid-body)', color: 'var(--portal-muted)' }}>
-                  {hasScores ? `${totalGamesPlayed} games played` : 'Play games to see your scores here!'}
+                <h3 className="font-bold text-lg text-kid-ink" style={{ fontFamily: 'var(--font-kid-heading)' }}>
+                  Your scores
+                </h3>
+                <p className="text-base text-kid-muted" style={{ fontFamily: 'var(--font-kid-body)' }}>
+                  {hasScores ? `You've played ${totalGamesPlayed} games` : 'Play a game and your scores show up here.'}
                 </p>
               </div>
             </div>
 
             {hasScores ? (
-              <div className="space-y-2">
+              <div className="space-y-3">
                 {scores.tictactoe && scores.tictactoe.gamesPlayed > 0 && (
-                  <div
-                    className="flex items-center justify-between rounded-xl px-4 py-3"
-                    style={{ background: 'var(--portal-input-bg)', border: '1px solid var(--portal-input-border)' }}
-                  >
-                    <div className="flex items-center gap-3">
-                      <div
-                        className="w-8 h-8 rounded-lg flex items-center justify-center"
-                        style={{ background: `${GAME_GRADIENTS.tictactoe.glow}`, border: `1px solid ${GAME_GRADIENTS.tictactoe.accent}40` }}
-                      >
-                        <span className="text-sm">❌</span>
-                      </div>
-                      <div>
-                        <div className="text-xs font-semibold" style={{ fontFamily: 'var(--font-kid-heading)', color: 'var(--portal-text-heading)' }}>Tic-Tac-Toe</div>
-                        <div className="text-[10px]" style={{ fontFamily: 'var(--font-kid-body)', color: 'var(--portal-muted)' }}>
-                          {scores.tictactoe.gamesPlayed} games
-                        </div>
-                      </div>
+                  <ScoreRow gameId="tictactoe" title="Tic-Tac-Toe" detail={`${scores.tictactoe.gamesPlayed} games`}>
+                    <div className="flex items-center gap-3 text-base font-bold" style={{ fontFamily: 'var(--font-kid-heading)' }}>
+                      <span className="text-kid-go">{scores.tictactoe.wins} won</span>
+                      <span className="text-kid-muted">{scores.tictactoe.losses} lost</span>
+                      <span className="text-kid-muted">{scores.tictactoe.draws} tie</span>
                     </div>
-                    <div className="flex items-center gap-3 text-xs font-bold" style={{ fontFamily: 'var(--font-kid-heading)' }}>
-                      <span style={{ color: '#4ade80' }}>{scores.tictactoe.wins}W</span>
-                      <span style={{ color: '#f87171' }}>{scores.tictactoe.losses}L</span>
-                      <span style={{ color: 'var(--portal-muted)' }}>{scores.tictactoe.draws}D</span>
-                    </div>
-                  </div>
+                  </ScoreRow>
                 )}
 
                 {scores.memory && scores.memory.gamesCompleted > 0 && (
-                  <div
-                    className="flex items-center justify-between rounded-xl px-4 py-3"
-                    style={{ background: 'var(--portal-input-bg)', border: '1px solid var(--portal-input-border)' }}
-                  >
-                    <div className="flex items-center gap-3">
-                      <div
-                        className="w-8 h-8 rounded-lg flex items-center justify-center"
-                        style={{ background: `${GAME_GRADIENTS.memory.glow}`, border: `1px solid ${GAME_GRADIENTS.memory.accent}40` }}
-                      >
-                        <span className="text-sm">🧠</span>
-                      </div>
-                      <div>
-                        <div className="text-xs font-semibold" style={{ fontFamily: 'var(--font-kid-heading)', color: 'var(--portal-text-heading)' }}>Memory Match</div>
-                        <div className="text-[10px]" style={{ fontFamily: 'var(--font-kid-body)', color: 'var(--portal-muted)' }}>
-                          {scores.memory.gamesCompleted} completed
-                        </div>
-                      </div>
-                    </div>
+                  <ScoreRow gameId="memory" title="Memory Match" detail={`${scores.memory.gamesCompleted} finished`}>
                     <div className="text-right">
-                      <div className="text-xs font-bold" style={{ fontFamily: 'var(--font-kid-heading)', color: GAME_GRADIENTS.memory.accent }}>
+                      <div className="text-base font-bold text-kid-go" style={{ fontFamily: 'var(--font-kid-heading)' }}>
                         {scores.memory.bestMoves} moves
                       </div>
-                      <div className="text-[10px]" style={{ fontFamily: 'var(--font-kid-body)', color: 'var(--portal-muted)' }}>best score</div>
+                      <div className="text-base text-kid-muted" style={{ fontFamily: 'var(--font-kid-body)' }}>
+                        your best
+                      </div>
                     </div>
-                  </div>
+                  </ScoreRow>
                 )}
 
                 {scores.drawing && scores.drawing.drawingsCreated > 0 && (
-                  <div
-                    className="flex items-center justify-between rounded-xl px-4 py-3"
-                    style={{ background: 'var(--portal-input-bg)', border: '1px solid var(--portal-input-border)' }}
-                  >
-                    <div className="flex items-center gap-3">
-                      <div
-                        className="w-8 h-8 rounded-lg flex items-center justify-center"
-                        style={{ background: `${GAME_GRADIENTS.drawing.glow}`, border: `1px solid ${GAME_GRADIENTS.drawing.accent}40` }}
-                      >
-                        <span className="text-sm">🎨</span>
-                      </div>
-                      <div>
-                        <div className="text-xs font-semibold" style={{ fontFamily: 'var(--font-kid-heading)', color: 'var(--portal-text-heading)' }}>Drawing Pad</div>
-                        <div className="text-[10px]" style={{ fontFamily: 'var(--font-kid-body)', color: 'var(--portal-muted)' }}>creative mode</div>
-                      </div>
-                    </div>
+                  <ScoreRow gameId="drawing" title="Drawing Pad" detail="Make anything">
                     <div className="text-right">
-                      <div className="text-xs font-bold" style={{ fontFamily: 'var(--font-kid-heading)', color: GAME_GRADIENTS.drawing.accent }}>
+                      <div className="text-base font-bold text-kid-warm" style={{ fontFamily: 'var(--font-kid-heading)' }}>
                         {scores.drawing.drawingsCreated}
                       </div>
-                      <div className="text-[10px]" style={{ fontFamily: 'var(--font-kid-body)', color: 'var(--portal-muted)' }}>drawings</div>
+                      <div className="text-base text-kid-muted" style={{ fontFamily: 'var(--font-kid-body)' }}>
+                        drawings
+                      </div>
                     </div>
-                  </div>
+                  </ScoreRow>
                 )}
               </div>
             ) : (
-              <div
-                className="rounded-xl p-6 text-center"
-                style={{ background: 'var(--portal-input-bg)', border: '1px dashed var(--portal-input-border)' }}
-              >
-                <Gamepad2 className="w-8 h-8 mx-auto mb-2" style={{ color: 'var(--portal-muted)' }} />
-                <p className="text-xs" style={{ fontFamily: 'var(--font-kid-body)', color: 'var(--portal-muted)' }}>
-                  No scores yet. Start playing to track your progress!
+              <div className="rounded-2xl p-6 text-center bg-kid-wash border border-dashed border-kid-line">
+                <Gamepad2 className="w-8 h-8 mx-auto mb-2 text-kid-muted" aria-hidden />
+                <p className="text-base text-kid-muted" style={{ fontFamily: 'var(--font-kid-body)' }}>
+                  No scores yet. Pick a game to start.
                 </p>
               </div>
             )}
           </div>
         </section>
 
-        {/* ── Featured Game Hero ── */}
+        {/* ── Featured game ── */}
         <section>
           <h2
-            className="text-xl font-bold mb-4 flex items-center gap-2"
-            style={{ fontFamily: 'var(--font-kid-heading)', color: 'var(--portal-text-heading)' }}
+            className="text-2xl font-bold mb-4 flex items-center gap-2 text-kid-ink"
+            style={{ fontFamily: 'var(--font-kid-heading)' }}
           >
-            <Star className="w-5 h-5" style={{ color: GAME_GRADIENTS[featuredGame.id].accent }} />
-            Featured Game
+            <Star className="w-6 h-6 text-kid-deco" fill="currentColor" aria-hidden />
+            Try this one
           </h2>
 
           <button
             onClick={() => handleGameSelect(featuredGame)}
-            className="relative w-full rounded-2xl overflow-hidden group hover:scale-[1.01] active:scale-[0.99] transition-all duration-200"
-            style={{
-              padding: '2px',
-              background: GAME_GRADIENTS[featuredGame.id].border,
-              boxShadow: `0 8px 32px ${GAME_GRADIENTS[featuredGame.id].glow}, 0 0 0 1px ${GAME_GRADIENTS[featuredGame.id].glow}`,
-            }}
+            className="relative w-full rounded-kid overflow-hidden text-left bg-kid-card border border-kid-line"
+            style={{ padding: 0 }}
           >
-            <div className="rounded-[14px] overflow-hidden" style={{ background: 'var(--portal-surface)' }}>
-              <div className="relative w-full" style={{ paddingBottom: '56.25%' }}>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={featuredGame.poster}
-                  alt={featuredGame.title}
-                  className="absolute inset-0 w-full h-full object-cover"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
-
-                {/* Featured badge */}
+            <div className="relative w-full" style={{ paddingBottom: '56.25%' }}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={featuredGame.poster} alt="" className="absolute inset-0 w-full h-full object-cover" />
+              {featuredGame.badge && (
                 <div className="absolute top-3 left-3">
-                  <span
-                    className="px-3 py-1 rounded-full text-white text-xs font-bold shadow-lg backdrop-blur-sm"
-                    style={{ background: 'linear-gradient(135deg, var(--cg-slate-light), #349878)' }}
-                  >
-                    ⭐ Featured
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-kid-go text-white text-base font-bold">
+                    <Star className="w-4 h-4" fill="currentColor" aria-hidden />
+                    {featuredGame.badge}
                   </span>
                 </div>
-
-                {/* Player count badge */}
-                <div className="absolute top-3 right-3">
+              )}
+            </div>
+            <div className="flex items-center gap-4 p-4">
+              <div className="flex-1 min-w-0">
+                <h3 className="font-bold text-2xl text-kid-ink" style={{ fontFamily: 'var(--font-kid-heading)' }}>
+                  {featuredGame.title}
+                </h3>
+                <p className="text-base text-kid-muted mt-1" style={{ fontFamily: 'var(--font-kid-body)' }}>
+                  {featuredGame.description}
+                </p>
+                <div className="flex items-center gap-4 mt-2">
+                  <DifficultyBadge difficulty={featuredGame.difficulty} />
                   <span
-                    className="px-2.5 py-1 rounded-full text-xs font-semibold flex items-center gap-1.5 backdrop-blur-sm"
-                    style={{
-                      background: 'var(--portal-surface)',
-                      color: 'var(--portal-text)',
-                      border: '1px solid var(--portal-border)',
-                    }}
+                    className="inline-flex items-center gap-1.5 text-base text-kid-muted"
+                    style={{ fontFamily: 'var(--font-kid-body)' }}
                   >
-                    <Users className="w-3 h-3" />
+                    <Users className="w-4 h-4" aria-hidden />
                     {featuredGame.players}
                   </span>
                 </div>
-
-                {/* Play button overlay */}
-                <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-200">
-                  <div className="w-20 h-20 rounded-full bg-white/20 backdrop-blur-sm border-2 border-white/40 flex items-center justify-center shadow-2xl">
-                    <Play className="w-10 h-10 text-white ml-1" fill="currentColor" />
-                  </div>
-                </div>
-
-                {/* Bottom info */}
-                <div className="absolute bottom-0 left-0 right-0 p-4">
-                  <h3 className="font-black text-white text-2xl" style={{ fontFamily: 'var(--font-kid-heading)' }}>
-                    {featuredGame.title}
-                  </h3>
-                  <div className="flex items-center gap-3 mt-1.5">
-                    <DifficultyBadge difficulty={featuredGame.difficulty} />
-                    <span className="text-slate-300 text-xs" style={{ fontFamily: 'var(--font-kid-body)' }}>
-                      {featuredGame.description}
-                    </span>
-                  </div>
-                </div>
               </div>
+              <span
+                className="w-16 h-16 rounded-full bg-kid-go flex items-center justify-center flex-shrink-0"
+                aria-hidden
+              >
+                <Play className="w-8 h-8 text-white ml-1" fill="currentColor" />
+              </span>
             </div>
           </button>
         </section>
 
-        {/* ── All Games ── */}
+        {/* ── All games ── */}
         <section>
           <h2
-            className="text-xl font-bold mb-4 flex items-center gap-2"
-            style={{ fontFamily: 'var(--font-kid-heading)', color: 'var(--portal-text-heading)' }}
+            className="text-2xl font-bold mb-4 flex items-center gap-2 text-kid-ink"
+            style={{ fontFamily: 'var(--font-kid-heading)' }}
           >
-            <Zap className="w-5 h-5" style={{ color: 'var(--cg-sage-light)' }} />
-            All Games
+            <Gamepad2 className="w-6 h-6 text-kid-go" aria-hidden />
+            All games
           </h2>
 
           <div className="grid grid-cols-2 gap-4">
-            {games.map(game => {
-              const gradient = GAME_GRADIENTS[game.id];
-              const diffConfig = DIFFICULTY_CONFIG[game.difficulty];
-
-              return (
-                <button
-                  key={game.id}
-                  onClick={() => handleGameSelect(game)}
-                  className="relative rounded-2xl overflow-hidden group hover:scale-[1.02] active:scale-[0.98] transition-all duration-200 text-left"
-                  style={{
-                    padding: '2px',
-                    background: gradient.border,
-                    boxShadow: `0 4px 20px ${gradient.glow}`,
-                  }}
-                >
-                  <div className="rounded-[14px] overflow-hidden" style={{ background: 'var(--portal-surface)' }}>
-                    <div className="relative w-full" style={{ paddingBottom: '75%' }}>
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
-                        src={game.poster}
-                        alt={game.title}
-                        className="absolute inset-0 w-full h-full object-cover"
-                      />
-                      <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/10 to-transparent" />
-
-                      {/* Player count badge */}
-                      <div className="absolute top-2 right-2">
-                        <span
-                          className="px-2 py-0.5 rounded-full text-[10px] font-semibold flex items-center gap-1 backdrop-blur-sm"
-                          style={{
-                            background: 'rgba(0,0,0,0.5)',
-                            color: '#fff',
-                            border: '1px solid rgba(255,255,255,0.15)',
-                          }}
-                        >
-                          <Users className="w-2.5 h-2.5" />
-                          {game.players}
-                        </span>
-                      </div>
-
-                      {game.badge && (
-                        <div className="absolute top-2 left-2">
-                          <span
-                            className="px-2 py-0.5 rounded-full text-white text-[10px] font-bold"
-                            style={{ background: 'linear-gradient(135deg, var(--cg-slate-light), #349878)' }}
-                          >
-                            {game.badge}
-                          </span>
-                        </div>
-                      )}
-
-                      {/* Play hover overlay */}
-                      <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
-                        <div className="w-12 h-12 rounded-full bg-white/25 backdrop-blur-sm flex items-center justify-center border border-white/30">
-                          <Play className="w-6 h-6 text-white ml-0.5" fill="currentColor" />
-                        </div>
-                      </div>
-
-                      {/* Bottom info */}
-                      <div className="absolute bottom-0 left-0 right-0 p-3">
-                        <h3 className="font-bold text-white text-sm leading-tight" style={{ fontFamily: 'var(--font-kid-heading)' }}>
-                          {game.title}
-                        </h3>
-                        <div className="flex items-center gap-2 mt-1">
-                          <DifficultyBadge difficulty={game.difficulty} compact />
-                        </div>
-                      </div>
-                    </div>
+            {games.map(game => (
+              <button
+                key={game.id}
+                onClick={() => handleGameSelect(game)}
+                className="kid-target relative rounded-kid overflow-hidden text-left bg-kid-card border border-kid-line"
+                style={{ padding: 0 }}
+              >
+                <div className="relative w-full" style={{ paddingBottom: '75%' }}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={game.poster} alt="" className="absolute inset-0 w-full h-full object-cover" />
+                </div>
+                <div className="p-3">
+                  <h3
+                    className="font-bold text-lg leading-tight text-kid-ink"
+                    style={{ fontFamily: 'var(--font-kid-heading)' }}
+                  >
+                    {game.title}
+                  </h3>
+                  <div className="mt-1">
+                    <DifficultyBadge difficulty={game.difficulty} />
                   </div>
-                </button>
-              );
-            })}
+                </div>
+              </button>
+            ))}
           </div>
         </section>
-
       </main>
 
       <KidBottomNav />
@@ -451,24 +312,57 @@ export default function ArcadePage() {
   );
 }
 
-/** Difficulty indicator with colored dots */
-function DifficultyBadge({ difficulty, compact }: { difficulty: string; compact?: boolean }) {
+function ScoreRow({
+  gameId,
+  title,
+  detail,
+  children,
+}: {
+  gameId: string;
+  title: string;
+  detail: string;
+  children: React.ReactNode;
+}) {
+  const style = GAME_STYLE[gameId];
+  const Icon = style.icon;
+  return (
+    <div className="flex items-center justify-between gap-3 rounded-2xl px-4 py-3 bg-kid-cream border border-kid-line">
+      <div className="flex items-center gap-3 min-w-0">
+        <div className={`w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 ${style.tile}`}>
+          <Icon className={`w-5 h-5 ${style.ink}`} aria-hidden />
+        </div>
+        <div className="min-w-0">
+          <div className="text-base font-bold text-kid-ink" style={{ fontFamily: 'var(--font-kid-heading)' }}>
+            {title}
+          </div>
+          <div className="text-base text-kid-muted" style={{ fontFamily: 'var(--font-kid-body)' }}>
+            {detail}
+          </div>
+        </div>
+      </div>
+      {children}
+    </div>
+  );
+}
+
+/** Difficulty indicator with coloured dots */
+function DifficultyBadge({ difficulty }: { difficulty: string }) {
   const config = DIFFICULTY_CONFIG[difficulty] || DIFFICULTY_CONFIG.Easy;
 
   return (
     <span
-      className={`inline-flex items-center gap-1 ${compact ? 'text-[10px]' : 'text-xs'} font-semibold`}
+      className="inline-flex items-center gap-1.5 text-base font-bold"
       style={{ fontFamily: 'var(--font-kid-body)', color: config.color }}
     >
-      <span className="flex items-center gap-0.5">
+      <span className="flex items-center gap-1" aria-hidden>
         {Array.from({ length: 3 }).map((_, i) => (
           <span
             key={i}
             className="inline-block rounded-full"
             style={{
-              width: compact ? '4px' : '5px',
-              height: compact ? '4px' : '5px',
-              background: i < config.dots ? config.color : 'rgba(255,255,255,0.2)',
+              width: '7px',
+              height: '7px',
+              background: i < config.dots ? config.color : 'var(--kid-line)',
             }}
           />
         ))}

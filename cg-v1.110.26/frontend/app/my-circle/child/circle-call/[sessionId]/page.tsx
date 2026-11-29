@@ -16,6 +16,9 @@ import {
   ArrowLeft,
   Shield,
   AlertTriangle,
+  Clock,
+  Heart,
+  Phone,
 } from 'lucide-react';
 
 interface CircleCallSession {
@@ -124,14 +127,14 @@ function CircleCallContent() {
     try {
       const sessionStr = localStorage.getItem('circle_call_session');
       if (!sessionStr) {
-        setError('No call session found');
+        setError("We couldn't find this call. It may have finished already.");
         setIsLoading(false);
         return;
       }
 
       const session = JSON.parse(sessionStr) as CircleCallSession;
       if (session.sessionId !== sessionId) {
-        setError('Session mismatch');
+        setError("This call doesn't match the one you picked. Go back and try again.");
         setIsLoading(false);
         return;
       }
@@ -148,7 +151,7 @@ function CircleCallContent() {
       setCallSession(session);
       setIsLoading(false);
     } catch {
-      setError('Failed to load call session');
+      setError("We couldn't open this call. Go back and try again.");
       setIsLoading(false);
     }
   }
@@ -228,7 +231,7 @@ function CircleCallContent() {
 
       call.on('error', (event) => {
         console.error('[Circle Call] Daily.co error:', event);
-        setError('Video call error occurred');
+        setError('Something stopped the call. You can go back and call again.');
         setIsJoiningCall(false);
       });
 
@@ -243,7 +246,7 @@ function CircleCallContent() {
       console.log('[Circle Call] Join completed');
     } catch (err) {
       console.error('[Circle Call] Error initializing call:', err);
-      setError('Failed to connect to call');
+      setError("We couldn't connect right now. Try again in a little while.");
       setIsJoiningCall(false);
       callCreatedRef.current = false;
     }
@@ -308,11 +311,13 @@ function CircleCallContent() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-gradient-to-b from-background via-white to-[#F5F9F9] flex items-center justify-center">
-        <div className="text-center">
-          <Loader2 className="h-16 w-16 animate-spin mx-auto mb-4 text-[#2C5F5D]" />
-          <p className="text-xl font-bold text-foreground">Connecting your call...</p>
-          <p className="text-gray-600 mt-2">Getting everything ready! 🎉</p>
+      <div className="min-h-screen bg-kid-cream flex items-center justify-center p-4">
+        <div className="text-center" role="status">
+          <Loader2 className="h-16 w-16 animate-spin mx-auto mb-4 text-kid-go" aria-hidden="true" />
+          <p className="text-xl font-bold text-kid-ink" style={{ fontFamily: 'var(--portal-font-heading)' }}>
+            Getting your call ready
+          </p>
+          <p className="text-lg text-kid-muted mt-2">This only takes a moment.</p>
         </div>
       </div>
     );
@@ -320,16 +325,21 @@ function CircleCallContent() {
 
   if (error || !callSession) {
     return (
-      <div className="min-h-screen bg-gradient-to-b from-background via-white to-[#F5F9F9] flex items-center justify-center p-4">
-        <div className="bg-white/90 backdrop-blur-sm rounded-3xl shadow-lg border border-gray-200 p-8 max-w-md w-full text-center">
-          <div className="text-6xl mb-4">😕</div>
-          <h1 className="text-2xl font-bold text-[#2C5F5D] mb-2">Oops!</h1>
-          <p className="text-gray-600 mb-6">{error || 'Something went wrong'}</p>
+      <div className="min-h-screen bg-kid-cream flex items-center justify-center p-4">
+        <div className="bg-kid-card rounded-kid border border-kid-line p-8 max-w-md w-full text-center" role="alert">
+          <div className="mx-auto mb-4 flex h-20 w-20 items-center justify-center rounded-full bg-kid-info-wash" aria-hidden="true">
+            <PhoneOff className="h-10 w-10 text-kid-info" />
+          </div>
+          <h1 className="text-2xl font-bold text-kid-ink mb-2" style={{ fontFamily: 'var(--portal-font-heading)' }}>
+            The call didn&apos;t start
+          </h1>
+          <p className="text-lg text-kid-muted mb-6">{error || 'Something got in the way. Try again in a little while.'}</p>
           <button
             onClick={handleGoBack}
-            className="px-6 py-3 bg-[#2C5F5D] text-white rounded-full font-semibold hover:bg-[#2C5F5D]/90 transition-all hover:scale-105"
+            className="kid-target inline-flex items-center justify-center gap-2 px-6 py-3 bg-kid-go hover:bg-kid-go-hover text-white rounded-kid text-lg font-bold transition-colors"
           >
-            Go Back
+            <ArrowLeft className="h-6 w-6" aria-hidden="true" />
+            Go back
           </button>
         </div>
       </div>
@@ -338,14 +348,18 @@ function CircleCallContent() {
 
   if (callEnded) {
     return (
-      <div className="min-h-screen bg-gradient-to-b from-background via-white to-[#F5F9F9] flex items-center justify-center p-4">
-        <div className="bg-white/90 backdrop-blur-sm rounded-3xl shadow-lg border border-gray-200 p-8 max-w-md w-full text-center">
-          <div className="text-6xl mb-4">👋</div>
-          <h1 className="text-2xl font-bold text-[#2C5F5D] mb-2">Call Ended</h1>
-          <p className="text-gray-600 mb-4">
-            You talked with {callSession.contactName}!
+      <div className="min-h-screen bg-kid-cream flex items-center justify-center p-4">
+        <div className="bg-kid-card rounded-kid border border-kid-line p-8 max-w-md w-full text-center" role="status">
+          <div className="mx-auto mb-4 flex h-20 w-20 items-center justify-center rounded-full bg-kid-go-wash" aria-hidden="true">
+            <Heart className="h-10 w-10 text-kid-go" />
+          </div>
+          <h1 className="text-2xl font-bold text-kid-ink mb-2" style={{ fontFamily: 'var(--portal-font-heading)' }}>
+            Call finished
+          </h1>
+          <p className="text-lg text-kid-ink mb-4">
+            Thanks for talking with {callSession.contactName}.
           </p>
-          <p className="text-sm text-gray-400">Going back to your circle...</p>
+          <p className="text-base text-kid-muted">Taking you back home…</p>
         </div>
       </div>
     );
@@ -356,24 +370,38 @@ function CircleCallContent() {
   const remoteParticipants = participantList.filter((p) => !p.isLocal);
 
   return (
-    <div className="flex h-screen bg-gradient-to-b from-background via-white to-[#F5F9F9]">
+    <div className="flex h-screen bg-kid-cream">
       {/* ARIA Safety Alert Overlay */}
       {ariaAlert && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
-          <div className="bg-white rounded-3xl p-8 mx-4 max-w-md text-center shadow-2xl">
-            <div className="w-16 h-16 rounded-full bg-amber-100 flex items-center justify-center mx-auto mb-4">
-              <AlertTriangle className="h-8 w-8 text-amber-600" />
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4"
+          style={{ background: 'var(--portal-overlay)' }}
+        >
+          <div
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="circle-call-aria-title"
+            className="bg-kid-card rounded-kid border border-kid-line p-8 max-w-md w-full text-center shadow-md"
+          >
+            <div className="w-16 h-16 rounded-full bg-kid-wash flex items-center justify-center mx-auto mb-4" aria-hidden="true">
+              <AlertTriangle className="h-8 w-8 text-kid-warm" />
             </div>
-            <h2 className="text-xl font-bold text-foreground mb-2">
-              {ariaAlert.callTerminated ? 'Call Ending' : 'Safety Notice'}
+            <h2
+              id="circle-call-aria-title"
+              className="text-xl font-bold text-kid-ink mb-2"
+              style={{ fontFamily: 'var(--portal-font-heading)' }}
+            >
+              {ariaAlert.callTerminated ? 'This call is ending' : 'A quick safety note'}
             </h2>
-            <p className="text-gray-600 mb-4">{ariaAlert.message}</p>
-            {!ariaAlert.callTerminated && (
+            <p className="text-lg text-kid-ink mb-4">{ariaAlert.message}</p>
+            {ariaAlert.callTerminated ? (
+              <p className="text-base text-kid-muted">You didn&apos;t do anything wrong. A grown-up will check in.</p>
+            ) : (
               <button
                 onClick={() => setAriaAlert(null)}
-                className="px-6 py-2 bg-[#2C5F5D] text-white rounded-full font-semibold hover:bg-[#2C5F5D]/90"
+                className="kid-target px-6 py-3 bg-kid-go hover:bg-kid-go-hover text-white rounded-kid text-lg font-bold transition-colors"
               >
-                I Understand
+                Okay
               </button>
             )}
           </div>
@@ -383,27 +411,32 @@ function CircleCallContent() {
       {/* Main Video Area */}
       <div className="flex-1 flex flex-col">
         {/* Header */}
-        <header className="bg-white/90 backdrop-blur-sm border-b border-gray-200 px-4 py-3 flex items-center justify-between">
-          <div className="flex items-center space-x-3">
+        <header className="bg-kid-card border-b border-kid-line px-4 py-3 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
             <button aria-label="Back"
               onClick={handleGoBack}
-              className="p-1.5 text-gray-600 hover:text-[#2C5F5D] hover:bg-gray-100 rounded-lg"
+              className="kid-target flex items-center justify-center rounded-kid bg-kid-wash text-kid-ink hover:bg-kid-go-wash transition-colors"
             >
-              <ArrowLeft className="h-5 w-5" />
+              <ArrowLeft className="h-6 w-6" aria-hidden="true" />
             </button>
-            <div>
-              <h1 className="text-foreground font-bold">
-                {isCallJoined ? `Talking with ${callSession.contactName}` : 'Connecting...'}
+            <div className="min-w-0">
+              <h1 className="text-lg font-bold text-kid-ink truncate" style={{ fontFamily: 'var(--portal-font-heading)' }}>
+                {isCallJoined ? `Talking with ${callSession.contactName}` : 'Connecting…'}
               </h1>
-              <p className="text-xs text-gray-600 flex items-center gap-2">
-                {callSession.callType === 'video' ? '📹 Video Call' : '📞 Voice Call'}
-                <span className="inline-flex items-center gap-1 text-[#2C5F5D]">
-                  <Shield className="h-3 w-3" /> Protected by ARIA
+              <p className="text-base text-kid-muted flex flex-wrap items-center gap-x-3">
+                <span className="inline-flex items-center gap-1">
+                  {callSession.callType === 'video'
+                    ? <Video className="h-4 w-4" aria-hidden="true" />
+                    : <Phone className="h-4 w-4" aria-hidden="true" />}
+                  {callSession.callType === 'video' ? 'Video call' : 'Voice call'}
+                </span>
+                <span className="inline-flex items-center gap-1 text-kid-go">
+                  <Shield className="h-4 w-4" aria-hidden="true" /> Kept safe by ARIA
                 </span>
               </p>
             </div>
           </div>
-          <span className={`px-3 py-1 rounded-full text-xs font-bold ${isCallJoined ? 'bg-green-500/20 text-green-700' : 'bg-yellow-500/20 text-yellow-700'}`}>
+          <span className={`shrink-0 px-3 py-1 rounded-full text-base font-bold ${isCallJoined ? 'bg-kid-go-wash text-kid-go' : 'bg-kid-wash text-kid-warm'}`}>
             {participantList.length} {participantList.length === 1 ? 'person' : 'people'}
           </span>
         </header>
@@ -411,13 +444,13 @@ function CircleCallContent() {
         {/* Video Area */}
         <div className="flex-1 relative overflow-hidden">
           {!isCallJoined ? (
-            <div className="h-full bg-gradient-to-br from-[#2C5F5D] to-cg-amber/80 flex items-center justify-center">
-              <div className="text-center">
-                <Loader2 className="h-16 w-16 animate-spin text-white mx-auto mb-4" />
-                <p className="text-white text-xl font-bold">
-                  {isJoiningCall ? 'Joining...' : 'Connecting...'}
+            <div className="h-full bg-kid-wash flex items-center justify-center p-4">
+              <div className="text-center" role="status">
+                <Loader2 className="h-16 w-16 animate-spin text-kid-go mx-auto mb-4" aria-hidden="true" />
+                <p className="text-kid-ink text-xl font-bold" style={{ fontFamily: 'var(--portal-font-heading)' }}>
+                  {isJoiningCall ? 'Joining the call…' : 'Connecting…'}
                 </p>
-                <p className="text-white/80 mt-2">Almost there! 🚀</p>
+                <p className="text-lg text-kid-muted mt-2">Almost there.</p>
               </div>
             </div>
           ) : (
@@ -427,17 +460,19 @@ function CircleCallContent() {
                 {remoteParticipants.length > 0 ? (
                   <VideoTile participant={remoteParticipants[0]} isFullScreen />
                 ) : (
-                  <div className="h-full bg-gradient-to-br from-[#2C5F5D] to-cg-amber/80 flex items-center justify-center">
+                  <div className="h-full bg-kid-wash flex items-center justify-center p-4">
                     <div className="text-center">
-                      <div className="text-6xl mb-4">⏳</div>
-                      <p className="text-white text-lg font-bold">Waiting for {callSession.contactName}...</p>
+                      <div className="mx-auto mb-4 flex h-20 w-20 items-center justify-center rounded-full bg-kid-card border border-kid-line" aria-hidden="true">
+                        <Clock className="h-10 w-10 text-kid-info" />
+                      </div>
+                      <p className="text-kid-ink text-lg font-bold">Waiting for {callSession.contactName} to join</p>
                     </div>
                   </div>
                 )}
 
                 {/* Local participant PiP */}
                 {localParticipant && (
-                  <div className="absolute top-4 right-4 w-28 h-40 rounded-2xl overflow-hidden shadow-2xl border-2 border-[#2C5F5D] z-10">
+                  <div className="absolute top-4 right-4 w-28 h-40 rounded-2xl overflow-hidden border-4 border-kid-card z-10">
                     <VideoTile participant={localParticipant} isCompact />
                   </div>
                 )}
@@ -445,7 +480,7 @@ function CircleCallContent() {
 
               {/* Desktop Layout */}
               <div
-                className="hidden md:grid h-full gap-2 p-2"
+                className="hidden md:grid h-full gap-3 p-3"
                 style={{
                   gridTemplateColumns: participantList.length === 1 ? '1fr' : '1fr 1fr',
                   gridTemplateRows: '1fr',
@@ -460,43 +495,46 @@ function CircleCallContent() {
         </div>
 
         {/* Controls Bar */}
-        <div className="bg-[#2C5F5D] px-4 py-4 shadow-lg">
-          <div className="flex items-center justify-center space-x-4">
+        <div className="bg-kid-card border-t border-kid-line px-4 py-4">
+          <div className="flex items-center justify-center gap-4">
             {/* Audio Toggle */}
-            <button aria-label="Toggle microphone"
+            <button aria-label={isAudioOn ? 'Turn microphone off' : 'Turn microphone on'}
+              aria-pressed={!isAudioOn}
               onClick={toggleAudio}
               disabled={!isCallJoined}
-              className={`p-4 rounded-full transition-all transform hover:scale-105 ${isAudioOn
-                  ? 'bg-white/20 hover:bg-white/30 text-white'
-                  : 'bg-red-500 hover:bg-red-600 text-white'
+              className={`kid-target flex items-center justify-center rounded-full transition-colors ${isAudioOn
+                  ? 'bg-kid-wash text-kid-ink hover:bg-kid-go-wash border border-kid-line'
+                  : 'bg-kid-info text-white'
                 } ${!isCallJoined ? 'opacity-50 cursor-not-allowed' : ''}`}
               title={isAudioOn ? 'Mute' : 'Unmute'}
             >
-              {isAudioOn ? <Mic className="h-6 w-6" /> : <MicOff className="h-6 w-6" />}
+              {isAudioOn ? <Mic className="h-7 w-7" aria-hidden="true" /> : <MicOff className="h-7 w-7" aria-hidden="true" />}
             </button>
 
             {/* Video Toggle */}
             {callSession.callType === 'video' && (
-              <button aria-label="Toggle camera"
+              <button aria-label={isVideoOn ? 'Turn camera off' : 'Turn camera on'}
+                aria-pressed={!isVideoOn}
                 onClick={toggleVideo}
                 disabled={!isCallJoined}
-                className={`p-4 rounded-full transition-all transform hover:scale-105 ${isVideoOn
-                    ? 'bg-white/20 hover:bg-white/30 text-white'
-                    : 'bg-red-500 hover:bg-red-600 text-white'
+                className={`kid-target flex items-center justify-center rounded-full transition-colors ${isVideoOn
+                    ? 'bg-kid-wash text-kid-ink hover:bg-kid-go-wash border border-kid-line'
+                    : 'bg-kid-info text-white'
                   } ${!isCallJoined ? 'opacity-50 cursor-not-allowed' : ''}`}
                 title={isVideoOn ? 'Turn off camera' : 'Turn on camera'}
               >
-                {isVideoOn ? <Video className="h-6 w-6" /> : <VideoOff className="h-6 w-6" />}
+                {isVideoOn ? <Video className="h-7 w-7" aria-hidden="true" /> : <VideoOff className="h-7 w-7" aria-hidden="true" />}
               </button>
             )}
 
             {/* End Call */}
-            <button aria-label="End call"
+            <button aria-label="Hang up"
               onClick={handleLeaveCall}
-              className="p-4 rounded-full bg-red-600 hover:bg-red-700 text-white transition-all transform hover:scale-105"
-              title="Leave Call"
+              className="kid-target flex items-center justify-center gap-2 rounded-full bg-kid-help hover:bg-[#8F1C13] px-6 text-white text-lg font-bold transition-colors"
+              title="Hang up"
             >
-              <PhoneOff className="h-6 w-6" />
+              <PhoneOff className="h-7 w-7" aria-hidden="true" />
+              <span>Hang up</span>
             </button>
           </div>
         </div>
@@ -546,9 +584,11 @@ function VideoTile({ participant, isFullScreen, isCompact }: VideoTileProps) {
     };
   }, [participant.audioTrack, participant.isLocal]);
 
+  const initial = participant.name[0]?.toUpperCase() || '?';
+
   if (isCompact) {
     return (
-      <div className="relative h-full w-full bg-gray-800">
+      <div className="relative h-full w-full bg-kid-ink">
         {participant.videoOn && participant.videoTrack ? (
           <video
             ref={videoRef}
@@ -558,15 +598,15 @@ function VideoTile({ participant, isFullScreen, isCompact }: VideoTileProps) {
             className="w-full h-full object-cover"
           />
         ) : (
-          <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-[#2C5F5D] to-cg-amber">
-            <div className="w-12 h-12 rounded-full bg-white/20 flex items-center justify-center text-white text-lg font-bold">
-              {participant.name[0]?.toUpperCase() || '?'}
+          <div className="w-full h-full flex items-center justify-center bg-kid-go-wash">
+            <div className="w-12 h-12 rounded-full bg-kid-go flex items-center justify-center text-white text-lg font-bold">
+              {initial}
             </div>
           </div>
         )}
         {!participant.audioOn && (
-          <div className="absolute bottom-1 right-1 p-1 bg-red-500 rounded-full">
-            <MicOff className="h-3 w-3 text-white" />
+          <div className="absolute bottom-1 right-1 p-1 bg-kid-info rounded-full" aria-label="Microphone off">
+            <MicOff className="h-4 w-4 text-white" aria-hidden="true" />
           </div>
         )}
         {!participant.isLocal && <audio ref={audioRef} />}
@@ -576,7 +616,7 @@ function VideoTile({ participant, isFullScreen, isCompact }: VideoTileProps) {
 
   if (isFullScreen) {
     return (
-      <div className="relative h-full w-full bg-gray-900 surface-dark">
+      <div className="relative h-full w-full bg-kid-ink">
         {participant.videoOn && participant.videoTrack ? (
           <video
             ref={videoRef}
@@ -586,20 +626,20 @@ function VideoTile({ participant, isFullScreen, isCompact }: VideoTileProps) {
             className="w-full h-full object-cover"
           />
         ) : (
-          <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-[#2C5F5D] to-cg-amber/80">
-            <div className="w-32 h-32 rounded-full bg-white/20 flex items-center justify-center text-white text-5xl font-bold">
-              {participant.name[0]?.toUpperCase() || '?'}
+          <div className="w-full h-full flex items-center justify-center bg-kid-go-wash">
+            <div className="w-32 h-32 rounded-full bg-kid-go flex items-center justify-center text-white text-5xl font-bold">
+              {initial}
             </div>
           </div>
         )}
-        <div className="absolute bottom-24 left-0 right-0 text-center">
-          <span className="text-white text-xl font-bold bg-foreground/80 px-6 py-2 rounded-full backdrop-blur-sm">
+        <div className="absolute bottom-6 left-0 right-0 text-center">
+          <span className="text-kid-ink text-xl font-bold bg-kid-card border border-kid-line px-6 py-2 rounded-full">
             {participant.name}
           </span>
         </div>
         {!participant.audioOn && (
-          <div className="absolute bottom-24 right-4 p-2 bg-red-500/80 rounded-full">
-            <MicOff className="h-4 w-4 text-white" />
+          <div className="absolute bottom-6 right-4 p-2 bg-kid-info rounded-full" aria-label="Microphone off">
+            <MicOff className="h-5 w-5 text-white" aria-hidden="true" />
           </div>
         )}
         {!participant.isLocal && <audio ref={audioRef} />}
@@ -608,7 +648,7 @@ function VideoTile({ participant, isFullScreen, isCompact }: VideoTileProps) {
   }
 
   return (
-    <div className="relative bg-white/90 backdrop-blur-sm rounded-2xl overflow-hidden h-full shadow-lg border border-gray-200">
+    <div className="relative bg-kid-ink rounded-kid overflow-hidden h-full border border-kid-line">
       {participant.videoOn && participant.videoTrack ? (
         <video
           ref={videoRef}
@@ -618,23 +658,29 @@ function VideoTile({ participant, isFullScreen, isCompact }: VideoTileProps) {
           className="w-full h-full object-cover"
         />
       ) : (
-        <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-[#2C5F5D] to-cg-amber">
-          <div className="w-24 h-24 rounded-full bg-white/20 flex items-center justify-center text-white text-4xl font-bold">
-            {participant.name[0]?.toUpperCase() || '?'}
+        <div className="w-full h-full flex items-center justify-center bg-kid-go-wash">
+          <div className="w-24 h-24 rounded-full bg-kid-go flex items-center justify-center text-white text-4xl font-bold">
+            {initial}
           </div>
         </div>
       )}
 
-      <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-foreground/90 to-transparent p-4">
-        <div className="flex items-center justify-between">
-          <span className="text-white font-bold">
-            {participant.name}
-            {participant.isLocal && ' (You)'}
-          </span>
-          <div className="flex items-center space-x-2">
-            {!participant.audioOn && <MicOff className="h-4 w-4 text-red-400" />}
-            {!participant.videoOn && <VideoOff className="h-4 w-4 text-red-400" />}
-          </div>
+      <div className="absolute bottom-3 left-3 right-3 flex items-center justify-between gap-2">
+        <span className="text-kid-ink text-base font-bold bg-kid-card border border-kid-line px-4 py-1.5 rounded-full">
+          {participant.name}
+          {participant.isLocal && ' (You)'}
+        </span>
+        <div className="flex items-center gap-2">
+          {!participant.audioOn && (
+            <span className="p-1.5 bg-kid-info rounded-full" aria-label="Microphone off">
+              <MicOff className="h-4 w-4 text-white" aria-hidden="true" />
+            </span>
+          )}
+          {!participant.videoOn && (
+            <span className="p-1.5 bg-kid-info rounded-full" aria-label="Camera off">
+              <VideoOff className="h-4 w-4 text-white" aria-hidden="true" />
+            </span>
+          )}
         </div>
       </div>
 
@@ -647,10 +693,10 @@ export default function CircleCallPage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen bg-gradient-to-b from-background via-white to-[#F5F9F9] flex items-center justify-center">
-          <div className="text-center">
-            <Loader2 className="h-16 w-16 animate-spin mx-auto mb-4 text-[#2C5F5D]" />
-            <p className="text-xl font-bold text-foreground">Loading...</p>
+        <div className="min-h-screen bg-kid-cream flex items-center justify-center">
+          <div className="text-center" role="status">
+            <Loader2 className="h-16 w-16 animate-spin mx-auto mb-4 text-kid-go" aria-hidden="true" />
+            <p className="text-xl font-bold text-kid-ink">Loading…</p>
           </div>
         </div>
       }

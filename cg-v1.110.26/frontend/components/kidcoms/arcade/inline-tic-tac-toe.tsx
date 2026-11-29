@@ -301,26 +301,32 @@ export function InlineTicTacToe({
     opponent === 'computer' ? 'Computer' : remoteName || 'Your partner';
   const OpponentIcon = opponent === 'computer' ? Cpu : UserIcon;
 
+  // Token colours with fallbacks: this board also runs on parent call pages.
+  const INK = 'text-[var(--portal-text-heading,var(--foreground))]';
+  const MUTED = 'text-[var(--portal-muted,var(--muted-foreground))]';
+  const SURFACE = 'bg-[var(--portal-surface,var(--card))]';
+  const BORDER = 'border-[var(--portal-border,var(--border))]';
+
   return (
     <div className="p-4 pb-8">
       <div className="max-w-lg mx-auto mb-5">
-        <div className="rounded-2xl p-5 bg-foreground/60 border border-cg-sage/20">
-          <div className="flex items-center justify-between mb-4">
-            <div className="flex items-center gap-2 text-sm font-medium text-white">
+        <div className={`rounded-3xl p-5 ${SURFACE} border ${BORDER}`}>
+          <div className="flex items-center justify-between gap-3 mb-4">
+            <div role="status" aria-live="polite" className={`flex items-center gap-2 text-lg font-bold ${INK}`}>
               {opponent === 'participant' ? (
-                <Users className="h-4 w-4 text-cg-sage" />
+                <Users className="h-5 w-5 text-[var(--portal-primary)]" aria-hidden />
               ) : (
-                <Cpu className="h-4 w-4 text-cg-sage" />
+                <Cpu className="h-5 w-5 text-[var(--portal-primary)]" aria-hidden />
               )}
               <span>
                 {connecting
                   ? 'Connecting…'
                   : winner
                     ? winner === 'draw'
-                      ? "It's a draw!"
+                      ? "It's a tie."
                       : winner === localMark
-                        ? 'You win!'
-                        : `${opponentLabel} wins!`
+                        ? 'You won!'
+                        : `${opponentLabel} won this one.`
                     : isLocalTurn
                       ? `Your turn (${localMark})`
                       : `${opponentLabel}'s turn (${remoteMark})`}
@@ -328,27 +334,27 @@ export function InlineTicTacToe({
             </div>
             <button
               onClick={handleReset}
-              className="flex items-center gap-1 text-xs text-cg-mist/80 hover:text-white px-2 py-1 rounded-md bg-cg-ink border border-cg-sage/20 surface-dark"
+              className={`flex min-h-12 items-center gap-1.5 text-base font-bold ${INK} px-4 rounded-2xl ${SURFACE} border ${BORDER}`}
             >
-              <RotateCcw className="h-3.5 w-3.5" />
-              Reset
+              <RotateCcw className="h-4 w-4" aria-hidden />
+              Start over
             </button>
           </div>
 
-          <div className="grid grid-cols-2 gap-3 text-xs">
-            <div className="flex items-center justify-between bg-cg-ink/60 px-3 py-2 rounded-lg">
-              <div className="flex items-center gap-2">
-                <UserIcon className="h-4 w-4 text-cg-sage" />
-                <span className="text-white font-medium truncate">{userName || 'You'}</span>
+          <div className="grid grid-cols-2 gap-3 text-base">
+            <div className="flex items-center justify-between bg-[var(--portal-surface-hover,var(--muted))] px-3 py-2 rounded-2xl">
+              <div className="flex items-center gap-2 min-w-0">
+                <UserIcon className="h-5 w-5 text-[var(--portal-primary)] flex-shrink-0" aria-hidden />
+                <span className={`${INK} font-bold truncate`}>{userName || 'You'}</span>
               </div>
-              <span className="text-cg-sage font-bold">{localScore}</span>
+              <span className="text-[var(--portal-primary)] font-bold">{localScore}</span>
             </div>
-            <div className="flex items-center justify-between bg-cg-ink/60 px-3 py-2 rounded-lg">
-              <div className="flex items-center gap-2">
-                <OpponentIcon className="h-4 w-4 text-cg-amber" />
-                <span className="text-white font-medium truncate">{opponentLabel}</span>
+            <div className="flex items-center justify-between bg-[var(--portal-surface-hover,var(--muted))] px-3 py-2 rounded-2xl">
+              <div className="flex items-center gap-2 min-w-0">
+                <OpponentIcon className="h-5 w-5 text-[var(--portal-accent)] flex-shrink-0" aria-hidden />
+                <span className={`${INK} font-bold truncate`}>{opponentLabel}</span>
               </div>
-              <span className="text-cg-amber font-bold">{remoteScore}</span>
+              <span className="text-[var(--portal-accent)] font-bold">{remoteScore}</span>
             </div>
           </div>
         </div>
@@ -363,34 +369,34 @@ export function InlineTicTacToe({
               onClick={() => handleCellClick(idx)}
               disabled={!!winner || cell !== null || !isLocalTurn}
               className={cn(
-                'aspect-square rounded-2xl flex items-center justify-center transition-all',
-                'bg-foreground/60 border border-cg-sage/20',
-                'hover:bg-foreground disabled:hover:bg-foreground/60',
+                'aspect-square rounded-3xl flex items-center justify-center transition-colors p-0 border-2',
+                SURFACE,
+                BORDER,
                 'disabled:cursor-not-allowed',
-                isWinning && 'bg-cg-sage/20 border-cg-sage/60',
+                isWinning && 'bg-[var(--portal-surface-hover,var(--muted))] border-[var(--portal-primary)]',
               )}
-              aria-label={`Cell ${idx + 1}`}
+              aria-label={`Square ${idx + 1}${cell ? `, ${cell}` : ''}`}
             >
-              {cell === 'X' && <XIcon className="h-12 w-12 text-cg-sage" strokeWidth={3} />}
-              {cell === 'O' && <Circle className="h-12 w-12 text-cg-amber" strokeWidth={3} />}
+              {cell === 'X' && <XIcon className="h-12 w-12 text-[var(--portal-primary)]" strokeWidth={3} aria-hidden />}
+              {cell === 'O' && <Circle className="h-12 w-12 text-[var(--portal-accent)]" strokeWidth={3} aria-hidden />}
             </button>
           );
         })}
       </div>
 
       {winner && (
-        <div className="max-w-lg mx-auto mt-5 rounded-2xl p-4 bg-cg-sage/10 border border-cg-sage/30 flex items-center gap-3">
-          <Trophy className="h-5 w-5 text-cg-amber" />
-          <span className="text-white text-sm">
+        <div className={`max-w-lg mx-auto mt-5 rounded-3xl p-4 ${SURFACE} border ${BORDER} flex items-center gap-3`}>
+          <Trophy className="h-6 w-6 text-[var(--portal-accent)] flex-shrink-0" aria-hidden />
+          <span className={`${INK} text-base`}>
             {winner === 'draw'
-              ? 'Nobody wins — play again?'
+              ? 'Nobody won. Play again?'
               : winner === localMark
-                ? `Nice one! ${opponent === 'participant' ? 'Share the win with ' + opponentLabel : ''}`
-                : 'Better luck next round.'}
+                ? `Nice one.${opponent === 'participant' ? ` Good game, ${opponentLabel}.` : ''}`
+                : 'Good try. Want another go?'}
           </span>
           <button
             onClick={handleReset}
-            className="ml-auto text-xs px-3 py-1.5 rounded-lg bg-cg-sage text-white hover:bg-cg-sage/90"
+            className="ml-auto min-h-12 text-base font-bold px-5 rounded-2xl bg-[var(--portal-primary)] text-white hover:bg-[var(--portal-primary-hover)]"
           >
             Play again
           </button>
@@ -399,11 +405,8 @@ export function InlineTicTacToe({
 
       {onExit && (
         <div className="max-w-lg mx-auto mt-4 text-center">
-          <button
-            onClick={onExit}
-            className="text-xs text-cg-mist/70 hover:text-white underline"
-          >
-            Back to arcade
+          <button onClick={onExit} className={`min-h-12 px-4 text-base font-bold underline ${MUTED}`}>
+            Back to the games
           </button>
         </div>
       )}

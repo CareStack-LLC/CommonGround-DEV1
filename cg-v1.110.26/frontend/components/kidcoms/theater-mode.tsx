@@ -444,18 +444,18 @@ export function TheaterMode({
   const remoteParticipants = participantList.filter((p) => !p.isLocal);
 
   return (
-    <div className="fixed inset-0 z-40 bg-gradient-to-b from-cg-ink via-foreground/95 to-cg-ink flex flex-col surface-dark">
+    <div className="fixed inset-0 z-40 bg-cg-ink flex flex-col surface-dark">
       {presenterDisconnected && (
         <div
-          className="bg-amber-500/95 text-cg-ink text-sm font-medium px-4 py-2 text-center"
-          style={{ fontFamily: 'var(--font-kid-body)' }}
+          className="text-white text-sm font-medium px-4 py-2 text-center"
+          style={{ fontFamily: 'var(--font-kid-body)', background: 'var(--portal-accent, #A04A0A)' }}
           role="status"
         >
           The presenter disconnected — playback paused. Pick a new video from the Library or exit theater mode.
         </div>
       )}
       {/* Header */}
-      <div className="flex items-center justify-between px-4 py-2.5 bg-cg-ink/90 backdrop-blur-sm border-b border-cg-sage/10">
+      <div className="flex items-center justify-between px-4 py-2.5 bg-cg-ink border-b border-cg-sage/10">
         <div className="flex items-center space-x-3">
           <span
             className="text-cg-sage text-sm font-semibold px-3 py-1 bg-cg-sage/10 rounded-lg border border-cg-sage/20"
@@ -472,15 +472,15 @@ export function TheaterMode({
         <div className="flex items-center space-x-2">
           <button
             onClick={() => setShowLibrary(true)}
-            className="flex items-center space-x-2 px-3 py-1.5 bg-cg-sage hover:bg-cg-sage/90 text-white rounded-lg transition-colors text-sm font-medium"
-            style={{ fontFamily: 'var(--font-kid-body)' }}
+            className="flex items-center space-x-2 px-3 py-1.5 text-white rounded-lg transition-colors text-sm font-medium hover:opacity-90"
+            style={{ fontFamily: 'var(--font-kid-body)', background: 'var(--portal-primary, #1C735B)' }}
           >
             <Library className="h-4 w-4" />
             <span className="hidden sm:inline">Library</span>
           </button>
           <button
             onClick={handleExit}
-            className="flex items-center space-x-2 px-3 py-1.5 bg-red-500 hover:bg-red-600 text-white rounded-lg transition-colors text-sm font-medium"
+            className="flex items-center space-x-2 px-3 py-1.5 bg-destructive hover:bg-destructive/90 text-white rounded-lg transition-colors text-sm font-medium"
             style={{ fontFamily: 'var(--font-kid-body)' }}
           >
             <X className="h-4 w-4" />
@@ -496,7 +496,7 @@ export function TheaterMode({
           {remoteParticipants.slice(0, 1).map((participant) => (
             <div
               key={participant.odId}
-              className="w-24 h-32 rounded-xl overflow-hidden shadow-2xl border-2 border-cg-sage/50 bg-foreground surface-dark"
+              className="w-24 h-32 rounded-xl overflow-hidden border-2 border-cg-sage/50 bg-foreground surface-dark"
             >
               <PiPVideoTile participant={participant} />
             </div>
@@ -508,14 +508,14 @@ export function TheaterMode({
           {remoteParticipants.slice(0, 1).map((participant) => (
             <div
               key={participant.odId}
-              className="w-40 h-28 rounded-xl overflow-hidden shadow-2xl border-2 border-cg-sage/50 bg-foreground surface-dark"
+              className="w-40 h-28 rounded-xl overflow-hidden border-2 border-cg-sage/50 bg-foreground surface-dark"
             >
               <PiPVideoTile participant={participant} />
             </div>
           ))}
 
           {localParticipant && (
-            <div className="w-40 h-28 rounded-xl overflow-hidden shadow-2xl border-2 border-cg-slate/50 bg-foreground surface-dark">
+            <div className="w-40 h-28 rounded-xl overflow-hidden border-2 border-cg-slate/50 bg-foreground surface-dark">
               <PiPVideoTile participant={localParticipant} />
             </div>
           )}
@@ -526,9 +526,8 @@ export function TheaterMode({
           {!content ? (
             <div className="flex-1 flex flex-col items-center justify-center">
               <div className="text-center px-4">
-                <div className="relative mb-6">
-                  <div className="absolute inset-0 bg-cg-sage rounded-full blur-2xl opacity-10" />
-                  <Library className="relative h-16 w-16 md:h-20 md:w-20 text-cg-sage mx-auto" />
+                <div className="mb-6">
+                  <Library className="h-16 w-16 md:h-20 md:w-20 text-cg-sage mx-auto" aria-hidden="true" />
                 </div>
                 <h2
                   className="text-lg md:text-xl text-white mb-2 font-bold"
@@ -541,8 +540,8 @@ export function TheaterMode({
                 </p>
                 <button
                   onClick={() => setShowLibrary(true)}
-                  className="px-6 py-3 bg-cg-sage hover:bg-cg-sage/90 text-white rounded-xl font-semibold transition-all shadow-lg shadow-cg-sage/20 hover:shadow-cg-sage/30"
-                  style={{ fontFamily: 'var(--font-kid-body)' }}
+                  className="px-6 py-3 text-white rounded-xl font-semibold transition-opacity hover:opacity-90"
+                  style={{ fontFamily: 'var(--font-kid-body)', background: 'var(--portal-primary, #1C735B)' }}
                 >
                   Open Library
                 </button>
@@ -589,24 +588,24 @@ export function TheaterMode({
       </div>
 
       {/* Bottom Controls */}
-      <div className="px-4 py-3 bg-cg-ink safe-area-bottom border-t border-cg-sage/10 shadow-lg surface-dark">
+      <div className="px-4 py-3 bg-cg-ink safe-area-bottom border-t border-cg-sage/10 surface-dark">
         <div className="flex items-center justify-center space-x-3">
           <button aria-label="Toggle microphone"
             onClick={onToggleAudio}
-            className={`p-3 rounded-full transition-all duration-200 ${
+            className={`p-3 rounded-full transition-colors duration-200 ${
               isAudioOn
-                ? 'bg-foreground hover:bg-foreground/80 text-white hover:scale-105'
-                : 'bg-red-500 hover:bg-red-600 text-white shadow-lg shadow-red-500/25'
+                ? 'bg-foreground hover:bg-foreground/80 text-white'
+                : 'bg-destructive hover:bg-destructive/90 text-white'
             }`}
           >
             {isAudioOn ? <Mic className="h-5 w-5" /> : <MicOff className="h-5 w-5" />}
           </button>
           <button aria-label="Toggle camera"
             onClick={onToggleVideo}
-            className={`p-3 rounded-full transition-all duration-200 ${
+            className={`p-3 rounded-full transition-colors duration-200 ${
               isVideoOn
-                ? 'bg-foreground hover:bg-foreground/80 text-white hover:scale-105'
-                : 'bg-red-500 hover:bg-red-600 text-white shadow-lg shadow-red-500/25'
+                ? 'bg-foreground hover:bg-foreground/80 text-white'
+                : 'bg-destructive hover:bg-destructive/90 text-white'
             }`}
           >
             {isVideoOn ? <Video className="h-5 w-5" /> : <VideoOff className="h-5 w-5" />}
@@ -670,9 +669,9 @@ function PiPVideoTile({ participant }: { participant: VideoParticipant }) {
           className="w-full h-full object-cover"
         />
       ) : (
-        <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-cg-sage to-cg-slate">
+        <div className="w-full h-full flex items-center justify-center" style={{ background: 'var(--portal-primary, #1C735B)' }}>
           <div
-            className="w-10 h-10 rounded-full bg-white/20 flex items-center justify-center text-white text-lg font-bold shadow-lg"
+            className="w-10 h-10 rounded-full bg-white/20 flex items-center justify-center text-white text-lg font-bold"
             style={{ fontFamily: 'var(--font-kid-heading)' }}
           >
             {participant.odName[0]?.toUpperCase() || '?'}
@@ -683,8 +682,8 @@ function PiPVideoTile({ participant }: { participant: VideoParticipant }) {
       {!participant.isLocal && <audio ref={audioRef} />}
 
       {/* Name label */}
-      <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-cg-ink/90 to-transparent px-2 py-1">
-        <span className="text-white text-xs truncate block drop-shadow-lg" style={{ fontFamily: 'var(--font-kid-body)' }}>
+      <div className="absolute bottom-0 left-0 right-0 bg-cg-ink/80 px-2 py-1">
+        <span className="text-white text-xs truncate block" style={{ fontFamily: 'var(--font-kid-body)' }}>
           {participant.odName}
           {participant.isLocal && <span className="text-cg-amber"> (You)</span>}
         </span>
@@ -692,7 +691,7 @@ function PiPVideoTile({ participant }: { participant: VideoParticipant }) {
 
       {/* Mute indicator */}
       {!participant.audioOn && (
-        <div className="absolute top-1 right-1 p-1 bg-red-500/90 rounded-full">
+        <div className="absolute top-1 right-1 p-1 bg-destructive rounded-full">
           <MicOff className="h-2.5 w-2.5 text-white" />
         </div>
       )}

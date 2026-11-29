@@ -4,9 +4,6 @@ import { useEffect, useState } from 'react';
 import { useRouter, useParams } from 'next/navigation';
 import { ArrowLeft, Gamepad2 } from 'lucide-react';
 import { KidBottomNav } from '@/components/kidcoms/kid-bottom-nav';
-import { KidSpaceThemeToggle } from '@/components/kidcoms/kidspace-theme-toggle';
-import { KidComsLogo } from '@/components/kidcoms/kidcoms-logo';
-import { useKidSpaceTheme } from '@/components/kidcoms/kidspace-theme-provider';
 import { TicTacToe } from '@/components/kidcoms/arcade/tic-tac-toe';
 import { MemoryGame } from '@/components/kidcoms/arcade/memory-game';
 import { DrawingPad } from '@/components/kidcoms/arcade/drawing-pad';
@@ -36,9 +33,9 @@ export default function GamePlayPage() {
 
   if (!isAuthed) {
     return (
-      <div className="min-h-screen flex items-center justify-center" style={{ background: 'var(--portal-background)' }}>
-        <div className="w-16 h-16 rounded-full bg-gradient-to-br from-cg-slate-light to-cg-sage flex items-center justify-center animate-pulse">
-          <Gamepad2 className="w-8 h-8 text-white" strokeWidth={1.5} />
+      <div className="min-h-screen flex items-center justify-center bg-kid-cream">
+        <div className="w-16 h-16 rounded-full bg-kid-go flex items-center justify-center">
+          <Gamepad2 className="w-8 h-8 text-white" strokeWidth={1.5} aria-hidden />
         </div>
       </div>
     );
@@ -46,13 +43,17 @@ export default function GamePlayPage() {
 
   if (!gameMeta) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center gap-4" style={{ background: 'var(--portal-background)' }}>
-        <p className="text-lg" style={{ fontFamily: 'var(--font-kid-body)', color: 'var(--portal-muted)' }}>Game not found</p>
+      <div className="min-h-screen flex flex-col items-center justify-center gap-4 px-6 text-center bg-kid-cream">
+        <Gamepad2 className="w-10 h-10 text-kid-muted" aria-hidden />
+        <p className="text-lg text-kid-ink" style={{ fontFamily: 'var(--font-kid-body)' }}>
+          We couldn&apos;t find that game.
+        </p>
         <button
           onClick={() => router.push('/my-circle/child/arcade')}
-          className="px-6 py-2 rounded-full bg-cg-slate-light text-white font-bold text-sm"
+          className="kid-target rounded-kid px-8 bg-kid-go hover:bg-kid-go-hover text-white font-bold text-lg"
+          style={{ fontFamily: 'var(--font-kid-heading)' }}
         >
-          Back to Arcade
+          Back to the Arcade
         </button>
       </div>
     );
@@ -61,26 +62,26 @@ export default function GamePlayPage() {
   const GameComponent = gameMeta.component;
 
   return (
-    <div className="min-h-screen pb-24" style={{ background: 'var(--portal-background)' }}>
-      {/* Floating back header */}
-      <header className="sticky top-0 z-50 backdrop-blur-lg" style={{ background: 'var(--portal-background)', borderBottom: '1px solid var(--portal-border)' }}>
+    <div className="min-h-screen pb-24 bg-kid-cream">
+      {/* Back header */}
+      <header className="sticky top-0 z-50 bg-kid-cream border-b border-kid-line">
         <div className="px-4 py-3 flex items-center gap-3">
-          <button aria-label="Back"
+          <button
+            aria-label="Back to the Arcade"
             onClick={() => router.push('/my-circle/child/arcade')}
-            className="w-9 h-9 rounded-xl flex items-center justify-center transition-colors"
-            style={{ background: 'var(--portal-surface)', color: 'var(--portal-text-heading)' }}
+            className="kid-target rounded-kid flex items-center justify-center bg-kid-card border border-kid-line text-kid-ink"
+            style={{ padding: 0 }}
           >
-            <ArrowLeft className="w-5 h-5" />
+            <ArrowLeft className="w-6 h-6" aria-hidden />
           </button>
           <div className="flex-1">
-            <h1 className="font-bold text-lg" style={{ fontFamily: 'var(--font-kid-heading)', color: 'var(--portal-text-heading)' }}>
+            <h1 className="font-bold text-xl text-kid-ink" style={{ fontFamily: 'var(--font-kid-heading)' }}>
               {gameMeta.title}
             </h1>
-            <p className="text-xs" style={{ fontFamily: 'var(--font-kid-body)', color: 'var(--portal-muted)' }}>
+            <p className="text-base text-kid-muted" style={{ fontFamily: 'var(--font-kid-body)' }}>
               Arcade
             </p>
           </div>
-          <KidSpaceThemeToggle size="sm" />
         </div>
       </header>
 

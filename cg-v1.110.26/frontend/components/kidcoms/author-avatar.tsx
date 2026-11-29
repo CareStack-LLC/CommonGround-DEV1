@@ -13,8 +13,8 @@ interface AuthorAvatarProps {
 }
 
 const SIZES = {
-  sm: { container: 'w-16 h-16', text: 'text-xs', iconSize: 'w-6 h-6' },
-  md: { container: 'w-20 h-20', text: 'text-sm', iconSize: 'w-8 h-8' },
+  sm: { container: 'w-16 h-16', text: 'text-base', iconSize: 'w-6 h-6' },
+  md: { container: 'w-20 h-20', text: 'text-base', iconSize: 'w-8 h-8' },
   lg: { container: 'w-24 h-24', text: 'text-base', iconSize: 'w-10 h-10' },
   xl: { container: 'w-32 h-32', text: 'text-lg', iconSize: 'w-12 h-12' },
 };
@@ -41,12 +41,9 @@ export function AuthorAvatar({
   // Generate consistent background color based on name
   const getBackgroundColor = (str: string): string => {
     const colors = [
-      'bg-gradient-to-br from-amber-400 to-orange-500',
-      'bg-gradient-to-br from-emerald-400 to-cg-sage',
-      'bg-gradient-to-br from-blue-400 to-cg-slate-light',
-      'bg-gradient-to-br from-purple-400 to-pink-500',
-      'bg-gradient-to-br from-rose-400 to-red-500',
-      'bg-gradient-to-br from-indigo-400 to-purple-500',
+      'bg-kid-warm',
+      'bg-kid-go',
+      'bg-kid-info',
     ];
     const hash = str.split('').reduce((acc, char) => acc + char.charCodeAt(0), 0);
     return colors[hash % colors.length];
@@ -63,13 +60,11 @@ export function AuthorAvatar({
         onClick={onClick}
         className={cn(
           sizeConfig.container,
-          'rounded-full overflow-hidden border-2 border-slate-700/50 aspect-square',
-          'shadow-lg relative flex items-center justify-center',
+          'rounded-full overflow-hidden border-2 border-kid-line aspect-square',
+          'relative flex items-center justify-center',
           onClick && [
-            'transition-all duration-200',
-            'hover:scale-110 hover:shadow-xl hover:border-amber-500/50',
-            'active:scale-105',
-            'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:ring-offset-2'
+            'transition-colors duration-200',
+            'hover:border-kid-warm',
           ]
         )}
         aria-label={onClick ? `View ${name}'s books` : undefined}
@@ -90,7 +85,7 @@ export function AuthorAvatar({
           )}>
             <span
               className={cn(
-                'font-black text-white drop-shadow-md'
+                'font-bold text-white'
               )}
               style={{ fontFamily: 'var(--font-kid-heading)' }}
             >
@@ -105,7 +100,7 @@ export function AuthorAvatar({
         <p
           className={cn(
             sizeConfig.text,
-            'font-semibold text-white truncate'
+            'font-semibold text-kid-ink truncate'
           )}
           style={{ fontFamily: 'var(--font-kid-body)' }}
           title={name}
@@ -113,6 +108,6 @@ export function AuthorAvatar({
           {name}
         </p>
       </div>
-    </div >
+    </div>
   );
 }

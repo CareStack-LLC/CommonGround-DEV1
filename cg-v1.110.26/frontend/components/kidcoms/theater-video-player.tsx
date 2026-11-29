@@ -270,7 +270,7 @@ export function TheaterVideoPlayer({
           onClick={handleSeek}
         >
           <div
-            className="h-full bg-purple-500 rounded-full relative"
+            className="h-full bg-[var(--portal-primary,#1C735B)] rounded-full relative"
             style={{ width: `${progress}%` }}
           >
             <div className="absolute right-0 top-1/2 -translate-y-1/2 w-3 h-3 bg-white rounded-full shadow" />
@@ -284,7 +284,7 @@ export function TheaterVideoPlayer({
               {/* Play/Pause - Available to both callers */}
               <button aria-label="Rewind"
                 onClick={() => handleSkip(-10)}
-                className="p-2 text-white hover:text-purple-300 transition-colors"
+                className="p-2 text-white hover:text-white/80 transition-colors"
                 title="Rewind 10s"
               >
                 <SkipBack className="h-5 w-5" />
@@ -292,7 +292,7 @@ export function TheaterVideoPlayer({
 
               <button aria-label={isPlaying ? 'Pause' : 'Play'}
                 onClick={handlePlayPause}
-                className="p-3 bg-purple-600 hover:bg-purple-700 rounded-full text-white transition-colors"
+                className="p-3 bg-[var(--portal-primary,#1C735B)] hover:bg-[var(--portal-primary-hover,#16614C)] rounded-full text-white transition-colors"
               >
                 {isPlaying ? (
                   <Pause className="h-6 w-6" />
@@ -303,7 +303,7 @@ export function TheaterVideoPlayer({
 
               <button aria-label="Skip forward"
                 onClick={() => handleSkip(10)}
-                className="p-2 text-white hover:text-purple-300 transition-colors"
+                className="p-2 text-white hover:text-white/80 transition-colors"
                 title="Forward 10s"
               >
                 <SkipForward className="h-5 w-5" />
@@ -325,7 +325,7 @@ export function TheaterVideoPlayer({
               {/* Volume */}
               <button aria-label={isMuted ? 'Unmute' : 'Mute'}
                 onClick={handleVolumeToggle}
-                className="p-2 text-white hover:text-purple-300 transition-colors"
+                className="p-2 text-white hover:text-white/80 transition-colors"
               >
                 {isMuted ? (
                   <VolumeX className="h-5 w-5" />
@@ -337,7 +337,7 @@ export function TheaterVideoPlayer({
               {/* Fullscreen */}
               <button aria-label="Fullscreen"
                 onClick={handleFullscreen}
-                className="p-2 text-white hover:text-purple-300 transition-colors"
+                className="p-2 text-white hover:text-white/80 transition-colors"
               >
                 <Maximize className="h-5 w-5" />
               </button>
@@ -352,7 +352,7 @@ export function TheaterVideoPlayer({
           onClick={handlePlayPause}
           className="absolute inset-0 flex items-center justify-center bg-black/30"
         >
-          <div className="p-6 bg-purple-600/90 rounded-full hover:bg-purple-700/90 transition-colors">
+          <div className="p-6 bg-[var(--portal-primary,#1C735B)] hover:bg-[var(--portal-primary-hover,#16614C)] rounded-full transition-colors">
             <Play className="h-12 w-12 text-white ml-1" />
           </div>
         </button>

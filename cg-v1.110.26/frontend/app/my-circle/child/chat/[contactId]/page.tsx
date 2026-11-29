@@ -2,14 +2,12 @@
 
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useRouter, useParams } from 'next/navigation';
-import { ArrowLeft, Send, Shield, Loader2, AlertTriangle, Paperclip, X, Image as ImageIcon, FileText, ShieldAlert, CheckCircle2 } from 'lucide-react';
+import { ArrowLeft, Send, Shield, Loader2, AlertTriangle, Paperclip, X, Image as ImageIcon, FileText, ShieldAlert, CheckCircle2, Hand, MessageCircle } from 'lucide-react';
 import { circleMessagesAPI, CircleMessageData, CircleARIAInterventionPayload } from '@/lib/api';
 import { ARIARewriteModal, ARIARewritePayload } from '@/components/messages/aria-rewrite-modal';
 import { useRealtimeCircleMessages } from '@/hooks/use-realtime-circle-messages';
 import { KidBottomNav } from '@/components/kidcoms/kid-bottom-nav';
-import { KidSpaceThemeToggle } from '@/components/kidcoms/kidspace-theme-toggle';
 import { KidComsLogo } from '@/components/kidcoms/kidcoms-logo';
-import { useKidSpaceTheme } from '@/components/kidcoms/kidspace-theme-provider';
 import { cn } from '@/lib/utils';
 
 const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10 MB
@@ -148,7 +146,7 @@ export default function ChildChatPage() {
       }
     } catch (err) {
       console.error('Error loading chat:', err);
-      setError('Failed to load messages');
+      setError("We couldn't open this chat just now.");
     } finally {
       setIsLoading(false);
     }
@@ -161,13 +159,13 @@ export default function ChildChatPage() {
     // Validate extension
     const ext = '.' + file.name.split('.').pop()?.toLowerCase();
     if (!ALLOWED_EXTENSIONS.includes(ext)) {
-      setError(`File type not allowed. Accepted: ${ALLOWED_EXTENSIONS.join(', ')}`);
+      setError('You can only send pictures (JPG, PNG, GIF or WebP).');
       return;
     }
 
     // Validate size
     if (file.size > MAX_FILE_SIZE) {
-      setError('File too large. Maximum size is 10 MB.');
+      setError('That picture is too big. Try a smaller one.');
       return;
     }
 
@@ -249,7 +247,8 @@ export default function ChildChatPage() {
       scrollToBottom();
     } catch (err) {
       console.error('Error sending message:', err);
-      setError('Failed to send message');
+      setError("Your message didn't send. Try again in a little while.");
+
       if (!overrideContent) setNewMessage(content);
     } finally {
       setIsSending(false);
@@ -284,33 +283,40 @@ export default function ChildChatPage() {
     }
   }
 
+  const contactInitial = contactName.trim().charAt(0).toUpperCase();
+
   return (
-    <div className="h-screen flex flex-col" style={{ background: 'var(--portal-background)' }}>
+    <div className="h-screen flex flex-col bg-kid-cream text-kid-ink">
       {/* Header */}
-      <header className="flex items-center gap-3 px-4 py-3 backdrop-blur-sm sticky top-0 z-10" style={{ background: 'var(--portal-surface-elevated)', borderBottom: '1px solid var(--portal-border)' }}>
+      <header className="flex items-center gap-3 px-4 py-2 sticky top-0 z-10 bg-kid-cream border-b border-kid-line">
         <button
           onClick={() => router.push('/my-circle/child/my-circle-page')}
-          className="p-2 rounded-xl transition-colors"
-          style={{ color: 'var(--portal-text-heading)' }}
+          className="kid-target rounded-kid !p-0 flex items-center justify-center bg-kid-card border border-kid-line text-kid-ink hover:bg-kid-wash"
           aria-label="Back"
         >
-          <ArrowLeft className="w-5 h-5" />
+          <ArrowLeft className="w-7 h-7" aria-hidden="true" />
         </button>
 
         <div className="flex items-center gap-3 flex-1 min-w-0">
-          <div className="w-10 h-10 rounded-full bg-gradient-to-br from-purple-400 to-pink-400 flex items-center justify-center shadow-sm">
-            <span className="text-lg">💜</span>
+          <div className="w-12 h-12 rounded-full bg-kid-go flex items-center justify-center flex-shrink-0">
+            {contactInitial ? (
+              <span className="text-xl font-bold text-white" style={{ fontFamily: 'var(--font-kid-heading)' }} aria-hidden="true">
+                {contactInitial}
+              </span>
+            ) : (
+              <MessageCircle className="w-6 h-6 text-white" aria-hidden="true" />
+            )}
           </div>
           <div className="min-w-0">
             <h1
-              className="font-bold truncate"
-              style={{ fontFamily: 'var(--font-kid-heading)', color: 'var(--portal-text-heading)' }}
+              className="!text-xl font-bold truncate text-kid-ink"
+              style={{ fontFamily: 'var(--font-kid-heading)' }}
             >
               {contactName || 'Chat'}
             </h1>
-            <div className="flex items-center gap-1 text-xs" style={{ color: 'var(--portal-muted)' }}>
-              <Shield className="w-3 h-3 text-teal-400" />
-              <span style={{ fontFamily: 'var(--font-kid-body)' }}>Protected by ARIA</span>
+            <div className="flex items-center gap-1 text-base text-kid-go">
+              <Shield className="w-4 h-4" aria-hidden="true" />
+              <span style={{ fontFamily: 'var(--font-kid-body)' }}>ARIA helps keep this chat safe</span>
             </div>
           </div>
         </div>
@@ -318,9 +324,9 @@ export default function ChildChatPage() {
         <button
           onClick={() => { setBlockOpen(true); setBlockStatus('idle'); setBlockReason(''); }}
           aria-label="Block and report this person"
-          className="shrink-0 flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold text-rose-600 bg-rose-50 hover:bg-rose-100 border-2 border-rose-200 transition"
+          className="shrink-0 kid-target rounded-kid !px-3 flex items-center justify-center gap-1.5 text-base font-bold text-kid-help bg-kid-help-wash hover:bg-kid-card border border-kid-help transition-colors"
         >
-          <ShieldAlert className="w-4 h-4" />
+          <ShieldAlert className="w-6 h-6" aria-hidden="true" />
           <span className="hidden sm:inline">Block</span>
         </button>
       </header>
@@ -329,88 +335,89 @@ export default function ChildChatPage() {
         <div
           role="dialog"
           aria-modal="true"
-          className="fixed inset-0 z-[80] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
+          aria-label={`Block ${contactName || 'this person'}`}
+          className="fixed inset-0 z-[80] flex items-center justify-center p-4 bg-[var(--portal-overlay)]"
           onClick={() => blockStatus === 'idle' && setBlockOpen(false)}
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="bg-white rounded-3xl shadow-2xl w-full max-w-md overflow-hidden"
+            className="bg-kid-card rounded-kid shadow-md border border-kid-line w-full max-w-md overflow-hidden"
           >
-            <div className="bg-gradient-to-br from-rose-500 to-rose-600 text-white p-6 relative">
+            <div className="bg-kid-help text-white p-6 relative">
               <button
                 onClick={() => setBlockOpen(false)}
                 aria-label="Close"
-                className="absolute top-4 right-4 p-1.5 rounded-full bg-white/20 hover:bg-white/30 transition"
+                className="absolute top-3 right-3 rounded-full !p-0 flex items-center justify-center text-white hover:bg-white/15 transition-colors"
               >
-                <X className="w-4 h-4" />
+                <X className="w-6 h-6" aria-hidden="true" />
               </button>
-              <div className="flex items-center gap-3 mb-2">
-                <ShieldAlert className="w-7 h-7" strokeWidth={2.5} />
-                <h2 className="text-2xl font-bold" style={{ fontFamily: 'var(--font-serif)' }}>
+              <div className="flex items-center gap-3 mb-2 pr-12">
+                <ShieldAlert className="w-8 h-8 flex-shrink-0" strokeWidth={2.5} aria-hidden="true" />
+                <h2 className="!text-2xl font-bold" style={{ fontFamily: 'var(--font-kid-heading)' }}>
                   Block {contactName || 'this person'}?
                 </h2>
               </div>
-              <p className="text-rose-50 text-sm leading-relaxed">
-                They won't be able to message or call you anymore. Both of your parents
-                will see that you used this button.
+              <p className="text-white text-base leading-relaxed">
+                They won&apos;t be able to message or call you anymore. Your parents
+                will know you used this button. That&apos;s OK. You did the right thing.
               </p>
             </div>
 
             <div className="p-6 space-y-4">
               {blockStatus === 'done' ? (
-                <div className="flex flex-col items-center gap-3 py-6">
-                  <CheckCircle2 className="w-14 h-14 text-emerald-500" strokeWidth={2} />
-                  <p className="font-bold text-lg text-slate-900 text-center">Blocked</p>
-                  <p className="text-sm text-slate-600 text-center">
-                    Your parents have been told. Taking you back to your contacts…
+                <div className="flex flex-col items-center gap-3 py-6" role="status">
+                  <CheckCircle2 className="w-14 h-14 text-kid-go" strokeWidth={2} aria-hidden="true" />
+                  <p className="font-bold text-xl text-kid-ink text-center">They&apos;re blocked</p>
+                  <p className="text-base text-kid-muted text-center">
+                    We told your parents. Taking you back to your people…
                   </p>
                 </div>
               ) : (
                 <>
                   <label className="block">
-                    <span className="text-sm font-semibold text-slate-700 mb-1.5 block">
-                      Want to tell your parents what happened? (optional)
+                    <span className="text-base font-semibold text-kid-ink mb-1.5 block">
+                      Want to tell your parents what happened? You don&apos;t have to.
                     </span>
                     <textarea
                       value={blockReason}
                       onChange={(e) => setBlockReason(e.target.value)}
-                      placeholder="You don't have to explain — blocking is enough."
+                      placeholder="You can leave this empty. Blocking is enough."
                       maxLength={500}
                       rows={3}
                       disabled={blockStatus === 'sending'}
-                      className="w-full border-2 border-slate-200 rounded-xl p-3 text-sm focus:border-rose-400 focus:ring-0 outline-none resize-none"
+                      className="w-full border border-kid-line bg-kid-card text-kid-ink placeholder:text-kid-muted rounded-2xl p-3 text-base focus:border-kid-help focus:ring-0 outline-none resize-none"
                     />
                   </label>
 
                   <button
                     onClick={handleBlockReport}
                     disabled={blockStatus === 'sending'}
-                    className="w-full bg-rose-500 hover:bg-rose-600 disabled:opacity-70 text-white font-bold py-4 rounded-2xl shadow-lg flex items-center justify-center gap-2 transition"
-                    style={{ fontFamily: 'var(--font-serif)' }}
+                    className="kid-target rounded-kid w-full bg-kid-help hover:opacity-90 disabled:opacity-70 text-white text-lg font-bold flex items-center justify-center gap-2 transition-opacity"
+                    style={{ fontFamily: 'var(--font-kid-heading)' }}
                   >
                     {blockStatus === 'sending' ? (
                       <>
-                        <Loader2 className="w-5 h-5 animate-spin" />
+                        <Loader2 className="w-6 h-6 animate-spin" aria-hidden="true" />
                         Blocking…
                       </>
                     ) : (
                       <>
-                        <ShieldAlert className="w-5 h-5" strokeWidth={2.5} />
+                        <ShieldAlert className="w-6 h-6" strokeWidth={2.5} aria-hidden="true" />
                         Block and tell my parents
                       </>
                     )}
                   </button>
 
                   {blockStatus === 'error' && (
-                    <p className="text-sm text-rose-600 text-center font-medium">
-                      Something went wrong. Please find a grown-up right now.
+                    <p role="alert" className="text-base text-kid-help text-center font-semibold">
+                      That didn&apos;t work. Please go and find a grown-up you trust now.
                     </p>
                   )}
 
                   <button
                     onClick={() => setBlockOpen(false)}
                     disabled={blockStatus === 'sending'}
-                    className="w-full text-slate-600 hover:text-slate-900 font-semibold py-2 text-sm transition"
+                    className="kid-target rounded-kid w-full text-kid-ink bg-kid-card border border-kid-line hover:bg-kid-wash font-semibold text-lg transition-colors"
                   >
                     Not now
                   </button>
@@ -421,25 +428,25 @@ export default function ChildChatPage() {
         </div>
       )}
 
-      {/* Messages Area */}
+      {/* Messages area */}
       <div className="flex-1 overflow-y-auto px-4 py-4 space-y-3 pb-20">
         {isLoading ? (
           <div className="flex items-center justify-center h-full">
-            <Loader2 className="w-8 h-8 animate-spin text-teal-400" />
+            <Loader2 className="w-10 h-10 animate-spin text-kid-go" aria-label="Loading" />
           </div>
         ) : messages.length === 0 ? (
           <div className="flex flex-col items-center justify-center h-full text-center px-8">
-            <div className="w-16 h-16 rounded-full flex items-center justify-center mb-4" style={{ background: 'var(--portal-surface)' }}>
-              <Send className="w-8 h-8 text-teal-400" />
+            <div className="w-20 h-20 rounded-full flex items-center justify-center mb-4 bg-kid-wash border border-kid-line">
+              <Hand className="w-10 h-10 text-kid-warm" aria-hidden="true" />
             </div>
             <p
-              className="font-semibold mb-1"
-              style={{ fontFamily: 'var(--font-kid-heading)', color: 'var(--portal-text-heading)' }}
+              className="!text-2xl font-bold mb-1 text-kid-ink"
+              style={{ fontFamily: 'var(--font-kid-heading)' }}
             >
-              Say hi! 👋
+              Say hi
             </p>
-            <p className="text-sm" style={{ fontFamily: 'var(--font-kid-body)', color: 'var(--portal-muted)' }}>
-              Send a message to {contactName || 'your contact'}.
+            <p className="text-lg text-kid-muted" style={{ fontFamily: 'var(--font-kid-body)' }}>
+              Send a message to {contactName || 'your friend'}.
             </p>
           </div>
         ) : (
@@ -454,29 +461,29 @@ export default function ChildChatPage() {
         <div ref={messagesEndRef} />
       </div>
 
-      {/* Error Banner */}
+      {/* Error banner */}
       {error && (
-        <div role="alert" className="px-4 py-2 bg-red-950/50 border-t border-red-800 text-sm text-red-400 text-center">
+        <div role="alert" className="px-4 py-3 bg-kid-help-wash border-t border-kid-line text-base text-kid-ink text-center">
           {error}
           <button
             onClick={() => setError(null)}
-            className="ml-2 underline hover:no-underline"
+            className="ml-2 !py-1 !px-3 underline hover:no-underline text-kid-info font-semibold"
           >
-            Dismiss
+            OK
           </button>
         </div>
       )}
 
-      {/* ARIA Intervention Modal */}
+      {/* ARIA intervention */}
       {ariaIntervention && (
-        <div className="px-4 py-3" style={{ background: 'var(--portal-surface-elevated)', borderTop: '1px solid var(--portal-border)' }}>
+        <div className="px-4 py-3 bg-kid-card border-t border-kid-line">
           <ARIARewriteModal
             payload={{
               aria_flagged: true,
               aria_mode: ariaIntervention.aria_mode,
               original_message: ariaIntervention.original_message,
               suggested_rewrite: ariaIntervention.suggested_rewrite || null,
-              explanation: ariaIntervention.explanation || 'ARIA detected something in your message.',
+              explanation: ariaIntervention.explanation || 'ARIA noticed something in your message.',
               categories: ariaIntervention.categories || [],
               severity: ariaIntervention.severity,
               confidence_score: ariaIntervention.confidence_score,
@@ -490,32 +497,32 @@ export default function ChildChatPage() {
         </div>
       )}
 
-      {/* Attachment Preview */}
+      {/* Attachment preview */}
       {attachmentPreview && (
-        <div className="px-4 py-2" style={{ background: 'var(--portal-surface-elevated)', borderTop: '1px solid var(--portal-border)' }}>
+        <div className="px-4 py-3 bg-kid-card border-t border-kid-line">
           <div className="relative inline-block">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={attachmentPreview}
               alt="Attachment preview"
-              className="h-20 w-20 object-cover rounded-lg"
-              style={{ border: '1px solid var(--portal-border)' }}
+              className="h-24 w-24 object-cover rounded-2xl border border-kid-line"
             />
             <button
               onClick={clearAttachment}
-              className="absolute -top-2 -right-2 w-5 h-5 bg-red-500 rounded-full flex items-center justify-center hover:bg-red-600 transition-colors"
-              aria-label="Remove attachment"
+              className="absolute -top-3 -right-3 rounded-full !p-0 flex items-center justify-center bg-kid-card border border-kid-line hover:bg-kid-wash transition-colors"
+              aria-label="Remove picture"
             >
-              <X className="w-3 h-3 text-white" />
+              <X className="w-5 h-5 text-kid-ink" aria-hidden="true" />
             </button>
           </div>
-          <p className="text-xs mt-1" style={{ fontFamily: 'var(--font-kid-body)', color: 'var(--portal-muted)' }}>
+          <p className="text-base mt-1 text-kid-muted" style={{ fontFamily: 'var(--font-kid-body)' }}>
             {pendingAttachment?.name} ({((pendingAttachment?.size || 0) / 1024).toFixed(0)} KB)
           </p>
         </div>
       )}
 
-      {/* Compose Area */}
-      <div className="px-4 py-3 backdrop-blur-sm mb-16" style={{ background: 'var(--portal-surface-elevated)', borderTop: '1px solid var(--portal-border)' }}>
+      {/* Compose area */}
+      <div className="px-4 py-3 mb-16 bg-kid-card border-t border-kid-line">
         <div className="flex items-center gap-2 max-w-3xl mx-auto">
           {/* Hidden file input */}
           <input
@@ -530,11 +537,10 @@ export default function ChildChatPage() {
           <button
             onClick={() => fileInputRef.current?.click()}
             disabled={isSending}
-            className="p-3 rounded-xl transition-colors hover:text-teal-400"
-            style={{ color: 'var(--portal-muted)' }}
-            aria-label="Attach image"
+            className="kid-target rounded-kid !p-0 flex items-center justify-center text-kid-info hover:bg-kid-info-wash transition-colors"
+            aria-label="Add a picture"
           >
-            <Paperclip className="w-5 h-5" />
+            <Paperclip className="w-7 h-7" aria-hidden="true" />
           </button>
 
           <input
@@ -544,33 +550,33 @@ export default function ChildChatPage() {
             onChange={(e) => setNewMessage(e.target.value)}
             onKeyDown={handleKeyDown}
             placeholder="Type a message..."
+            aria-label="Type a message"
             maxLength={2000}
-            className="flex-1 px-4 py-3 rounded-xl focus:ring-2 focus:ring-teal-500 focus:border-teal-500 outline-none transition-colors"
-            style={{ fontFamily: 'var(--font-kid-body)', background: 'var(--portal-input-bg)', border: '1px solid var(--portal-input-border)', color: 'var(--portal-text)' }}
+            className="flex-1 min-w-0 px-4 h-16 rounded-kid text-lg bg-kid-cream border border-kid-line text-kid-ink placeholder:text-kid-muted focus:ring-2 focus:ring-kid-go focus:border-kid-go outline-none transition-colors"
+            style={{ fontFamily: 'var(--font-kid-body)' }}
             disabled={isSending}
           />
           <button
             onClick={() => handleSend()}
             disabled={(!newMessage.trim() && !pendingAttachment) || isSending}
             className={cn(
-              'p-3 rounded-xl transition-all duration-200',
+              'kid-target rounded-kid !p-0 flex items-center justify-center transition-colors',
               (newMessage.trim() || pendingAttachment)
-                ? 'bg-gradient-to-r from-teal-500 to-emerald-500 text-white shadow-md shadow-teal-500/30 hover:scale-105 active:scale-95'
-                : 'cursor-not-allowed',
+                ? 'bg-kid-go hover:bg-kid-go-hover text-white'
+                : 'bg-kid-wash border border-kid-line text-kid-muted cursor-not-allowed',
             )}
-            style={(newMessage.trim() || pendingAttachment) ? undefined : { background: 'var(--portal-surface)', color: 'var(--portal-muted)' }}
             aria-label="Send message"
           >
             {isSending ? (
-              <Loader2 className="w-5 h-5 animate-spin" />
+              <Loader2 className="w-7 h-7 animate-spin" aria-hidden="true" />
             ) : (
-              <Send className="w-5 h-5" />
+              <Send className="w-7 h-7" aria-hidden="true" />
             )}
           </button>
         </div>
       </div>
 
-      {/* Bottom Nav */}
+      {/* Bottom nav */}
       <KidBottomNav />
     </div>
   );
@@ -591,14 +597,14 @@ function ChildMessageBubble({
   if (message.is_hidden) {
     return (
       <div className={cn('flex', isMine ? 'justify-end' : 'justify-start')}>
-        <div className="max-w-[75%] px-4 py-2.5 rounded-2xl" style={{ background: 'var(--portal-surface)', border: '1px solid var(--portal-border)' }}>
+        <div className="max-w-[80%] px-4 py-3 rounded-kid bg-kid-wash border border-kid-line">
           <div className="flex items-center gap-1.5">
-            <Shield className="w-3.5 h-3.5 text-teal-400" />
-            <p className="text-sm italic" style={{ fontFamily: 'var(--font-kid-body)', color: 'var(--portal-muted)' }}>
-              ARIA filtered this message for your safety
+            <Shield className="w-5 h-5 text-kid-go flex-shrink-0" aria-hidden="true" />
+            <p className="text-base italic text-kid-ink" style={{ fontFamily: 'var(--font-kid-body)' }}>
+              ARIA hid this message to keep you safe
             </p>
           </div>
-          <span className="text-[10px] mt-1 block" style={{ color: 'var(--portal-text-light)' }}>{time}</span>
+          <span className="text-base mt-1 block text-kid-muted">{time}</span>
         </div>
       </div>
     );
@@ -608,16 +614,15 @@ function ChildMessageBubble({
     <div className={cn('flex', isMine ? 'justify-end' : 'justify-start')}>
       <div
         className={cn(
-          'max-w-[75%] px-4 py-2.5 rounded-2xl',
+          'max-w-[80%] px-4 py-3 rounded-kid',
           isMine
-            ? 'bg-gradient-to-r from-teal-500 to-emerald-500 text-white'
-            : '',
+            ? 'bg-kid-go text-white rounded-br-md'
+            : 'bg-kid-card text-kid-ink border border-kid-line rounded-bl-md',
         )}
-        style={!isMine ? { background: 'var(--portal-surface)', color: 'var(--portal-text)' } : undefined}
       >
         {!isMine && (
           <p
-            className="text-xs font-semibold mb-0.5 text-teal-300"
+            className="text-base font-bold mb-0.5 text-kid-go"
             style={{ fontFamily: 'var(--font-kid-heading)' }}
           >
             {message.sender_name}
@@ -627,10 +632,11 @@ function ChildMessageBubble({
         {/* Attachment display */}
         {message.attachment_url && message.attachment_type === 'image' && (
           <div className="mb-2">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={message.attachment_url}
               alt={message.attachment_name || 'Image'}
-              className="rounded-lg max-w-full max-h-60 object-cover cursor-pointer"
+              className="rounded-2xl max-w-full max-h-60 object-cover cursor-pointer"
               onClick={() => window.open(message.attachment_url!, '_blank')}
               loading="lazy"
             />
@@ -643,32 +649,33 @@ function ChildMessageBubble({
             target="_blank"
             rel="noopener noreferrer"
             className={cn(
-              'flex items-center gap-2 mb-2 px-3 py-2 rounded-lg text-sm',
-              isMine ? 'bg-white/20 hover:bg-white/30' : '',
+              'flex items-center gap-2 mb-2 px-3 py-2 rounded-2xl text-base',
+              isMine ? 'bg-kid-go-hover text-white' : 'bg-kid-wash text-kid-ink',
             )}
-            style={!isMine ? { background: 'var(--portal-surface-elevated)' } : undefined}
           >
-            <FileText className="w-4 h-4 flex-shrink-0" />
+            <FileText className="w-5 h-5 flex-shrink-0" aria-hidden="true" />
             <span className="truncate">{message.attachment_name || 'File'}</span>
           </a>
         )}
 
         {message.content && (
-          <p className="text-sm leading-relaxed" style={{ fontFamily: 'var(--font-kid-body)' }}>
+          <p className="text-lg leading-normal whitespace-pre-wrap break-words" style={{ fontFamily: 'var(--font-kid-body)' }}>
             {message.content}
           </p>
         )}
 
         <div className="flex items-center justify-end gap-1 mt-1">
           {message.aria_flagged && !message.is_hidden && (
-            <AlertTriangle className="w-3 h-3 text-amber-300" />
+            <AlertTriangle
+              className={cn('w-4 h-4', isMine ? 'text-white' : 'text-kid-warm')}
+              aria-label="ARIA checked this message"
+            />
           )}
           <span
             className={cn(
-              'text-[10px]',
-              isMine ? 'text-white/70' : '',
+              'text-base',
+              isMine ? 'text-white' : 'text-kid-muted',
             )}
-            style={!isMine ? { color: 'var(--portal-text-light)' } : undefined}
           >
             {time}
           </span>

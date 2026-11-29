@@ -125,7 +125,7 @@ export default function BookReaderPage() {
 
   function onDocumentLoadError(error: Error) {
     console.error('PDF load error:', error);
-    setError('Failed to load the book. Please try again.');
+    setError("We couldn't open this book right now. Try again in a little while.");
   }
 
   // Broadcast to the remote side whenever THIS client turned the page.
@@ -172,23 +172,24 @@ export default function BookReaderPage() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center" style={{ background: 'var(--portal-background)' }}>
-        <div className="text-lg" style={{ fontFamily: 'var(--font-kid-heading)', color: 'var(--portal-text-heading)' }}>Loading...</div>
+      <div className="min-h-screen flex items-center justify-center bg-kid-cream">
+        <div className="text-lg text-kid-muted" style={{ fontFamily: 'var(--font-kid-heading)' }}>Opening your book…</div>
       </div>
     );
   }
 
   if (!book) {
     return (
-      <div className="min-h-screen flex items-center justify-center" style={{ background: 'var(--portal-background)' }}>
+      <div className="min-h-screen flex items-center justify-center bg-kid-cream px-6">
         <div className="text-center">
-          <h1 className="text-2xl font-bold mb-4" style={{ fontFamily: 'var(--font-kid-heading)', color: 'var(--portal-text-heading)' }}>Book not found</h1>
+          <h1 className="text-2xl font-bold mb-2 text-kid-ink" style={{ fontFamily: 'var(--font-kid-heading)' }}>We can&apos;t find this book</h1>
+          <p className="text-lg text-kid-muted mb-6" style={{ fontFamily: 'var(--font-kid-body)' }}>Let&apos;s go back and pick another one.</p>
           <button
             onClick={() => router.push('/my-circle/child/library')}
-            className="bg-gradient-to-r from-amber-500 to-orange-500 text-white px-6 py-3 rounded-full font-bold hover:scale-105 active:scale-95 transition-all"
+            className="kid-target bg-kid-warm hover:bg-kid-warm-hover text-white px-6 py-3 rounded-kid font-bold text-lg transition-colors"
             style={{ fontFamily: 'var(--font-kid-heading)' }}
           >
-            Back to Library
+            Back to books
           </button>
         </div>
       </div>
@@ -196,53 +197,52 @@ export default function BookReaderPage() {
   }
 
   return (
-    <div className="min-h-screen" style={{ background: 'var(--portal-background)' }}>
+    <div className="min-h-screen bg-kid-cream">
       {screenTime?.locked && <TimesUp />}
       {togetherMode && (
         <div
           className={cn(
-            'w-full text-center py-2 text-sm font-semibold',
+            'w-full text-center py-3 text-base font-semibold',
             togetherStatus === 'connected'
-              ? 'bg-gradient-to-r from-amber-400 to-orange-400 text-white'
+              ? 'bg-kid-go text-white'
               : togetherStatus === 'error'
-                ? 'bg-red-100 text-red-700'
-                : 'bg-amber-50 text-amber-700',
+                ? 'bg-kid-wash text-kid-warm'
+                : 'bg-kid-wash text-kid-ink',
           )}
           style={{ fontFamily: 'var(--font-kid-heading)' }}
         >
           <span className="inline-flex items-center gap-2">
-            <Users className="w-4 h-4" />
+            <Users className="w-5 h-5" aria-hidden="true" />
             {togetherStatus === 'connected'
-              ? 'Reading together — turn a page, they\u2019ll see it too'
+              ? 'Reading together. When you turn a page, they see it too.'
               : togetherStatus === 'error'
-                ? 'Could not sync the pages. You can keep reading on your own.'
+                ? 'We couldn\u2019t share the pages. You can keep reading on your own.'
                 : 'Connecting\u2026'}
           </span>
         </div>
       )}
 
       {/* Header */}
-      <header className="backdrop-blur-lg sticky top-0 z-10" style={{ background: 'var(--portal-background)', borderBottom: '1px solid var(--portal-border)' }}>
+      <header className="sticky top-0 z-10 bg-kid-cream border-b border-kid-line">
         <div className="max-w-5xl mx-auto px-4 py-3">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
               <button
                 onClick={() => router.push('/my-circle/child/library')}
-                className="w-9 h-9 rounded-xl flex items-center justify-center transition-colors"
-                style={{ background: 'var(--portal-surface)', color: 'var(--portal-text-heading)' }}
+                className="kid-target w-16 h-16 rounded-kid flex items-center justify-center transition-colors bg-kid-card border border-kid-line text-kid-ink hover:bg-kid-wash"
                 aria-label="Back to library"
               >
-                <ArrowLeft className="w-5 h-5" />
+                <ArrowLeft className="w-7 h-7" />
               </button>
               <div className="min-w-0">
                 <div className="flex items-center gap-2">
-                  <h1 className="text-lg font-bold truncate" style={{ fontFamily: 'var(--font-kid-heading)', color: 'var(--portal-text-heading)' }}>
+                  <h1 className="text-xl font-bold truncate text-kid-ink" style={{ fontFamily: 'var(--font-kid-heading)' }}>
                     {book.title}
                   </h1>
                   <OriginalsBadge size="sm" />
                 </div>
                 {book.author && (
-                  <p className="text-xs truncate" style={{ fontFamily: 'var(--font-kid-body)', color: 'var(--portal-muted)' }}>by {book.author}</p>
+                  <p className="text-base truncate text-kid-muted" style={{ fontFamily: 'var(--font-kid-body)' }}>by {book.author}</p>
                 )}
               </div>
             </div>
@@ -251,22 +251,20 @@ export default function BookReaderPage() {
             <div className="flex items-center gap-2">
               <button
                 onClick={zoomOut}
-                className="p-2 rounded-xl transition-colors"
-                style={{ background: 'var(--portal-surface)', border: '1px solid var(--portal-border)', color: 'var(--portal-text)' }}
-                aria-label="Zoom out"
+                className="w-12 h-12 rounded-full flex items-center justify-center transition-colors bg-kid-card border border-kid-line text-kid-ink hover:bg-kid-wash"
+                aria-label="Make smaller"
               >
-                <ZoomOut className="w-4 h-4" />
+                <ZoomOut className="w-5 h-5" />
               </button>
-              <span className="text-xs font-bold min-w-[3rem] text-center" style={{ fontFamily: 'var(--font-mono)', color: 'var(--portal-text)' }}>
+              <span className="text-base font-bold min-w-[3rem] text-center text-kid-ink" style={{ fontFamily: 'var(--font-kid-body)' }}>
                 {Math.round(scale * 100)}%
               </span>
               <button
                 onClick={zoomIn}
-                className="p-2 rounded-xl transition-colors"
-                style={{ background: 'var(--portal-surface)', border: '1px solid var(--portal-border)', color: 'var(--portal-text)' }}
-                aria-label="Zoom in"
+                className="w-12 h-12 rounded-full flex items-center justify-center transition-colors bg-kid-card border border-kid-line text-kid-ink hover:bg-kid-wash"
+                aria-label="Make bigger"
               >
-                <ZoomIn className="w-4 h-4" />
+                <ZoomIn className="w-5 h-5" />
               </button>
             </div>
           </div>
@@ -275,17 +273,17 @@ export default function BookReaderPage() {
 
       {/* PDF Viewer */}
       <main className="max-w-5xl mx-auto px-4 py-6">
-        <div className="rounded-2xl shadow-xl p-4 min-h-[600px]" style={{ background: 'var(--portal-surface)', border: '1px solid var(--portal-border)' }}>
+        <div className="rounded-kid p-4 min-h-[600px] bg-kid-card border border-kid-line">
           {error ? (
             <div className="flex items-center justify-center h-[600px]">
               <div className="text-center">
-                <p className="text-red-500 font-semibold mb-4" style={{ fontFamily: 'var(--font-kid-body)' }}>{error}</p>
+                <p className="text-kid-ink text-lg font-semibold mb-4" style={{ fontFamily: 'var(--font-kid-body)' }}>{error}</p>
                 <button
                   onClick={() => router.push('/my-circle/child/library')}
-                  className="bg-gradient-to-r from-amber-500 to-orange-500 text-white px-6 py-3 rounded-full font-bold hover:scale-105 active:scale-95 transition-all"
+                  className="kid-target bg-kid-warm hover:bg-kid-warm-hover text-white px-6 py-3 rounded-kid font-bold text-lg transition-colors"
                   style={{ fontFamily: 'var(--font-kid-heading)' }}
                 >
-                  Back to Library
+                  Back to books
                 </button>
               </div>
             </div>
@@ -299,7 +297,7 @@ export default function BookReaderPage() {
                   onLoadError={onDocumentLoadError}
                   loading={
                     <div className="flex items-center justify-center h-[600px]">
-                      <Loader2 className="w-8 h-8 text-amber-500 animate-spin" />
+                      <Loader2 className="w-8 h-8 text-kid-warm animate-spin" />
                     </div>
                   }
                 >
@@ -308,7 +306,7 @@ export default function BookReaderPage() {
                     scale={scale}
                     renderTextLayer={true}
                     renderAnnotationLayer={true}
-                    className="shadow-lg"
+                    className="border border-kid-line"
                   />
                 </Document>
               </div>
@@ -320,19 +318,18 @@ export default function BookReaderPage() {
                     onClick={goToPrevPage}
                     disabled={pageNumber <= 1}
                     className={cn(
-                      'p-3 rounded-full shadow-lg transition-all',
+                      'kid-target w-16 h-16 rounded-full flex items-center justify-center transition-colors',
                       pageNumber <= 1
-                        ? 'opacity-40 cursor-not-allowed'
-                        : 'bg-gradient-to-r from-amber-500 to-orange-500 text-white hover:scale-110 active:scale-95'
+                        ? 'opacity-40 cursor-not-allowed bg-kid-wash text-kid-muted'
+                        : 'bg-kid-warm hover:bg-kid-warm-hover text-white'
                     )}
-                    style={pageNumber <= 1 ? { background: 'var(--portal-surface)', color: 'var(--portal-muted)' } : undefined}
                     aria-label="Previous page"
                   >
-                    <ChevronLeft className="w-6 h-6" />
+                    <ChevronLeft className="w-8 h-8" />
                   </button>
 
-                  <div className="px-5 py-2 rounded-full" style={{ background: 'var(--portal-surface)', border: '1px solid var(--portal-border)' }}>
-                    <span className="text-sm font-bold" style={{ fontFamily: 'var(--font-mono)', color: 'var(--portal-text-heading)' }}>
+                  <div className="px-5 py-2 rounded-full bg-kid-wash border border-kid-line">
+                    <span className="text-lg font-bold text-kid-ink" style={{ fontFamily: 'var(--font-kid-body)' }}>
                       {pageNumber} / {numPages}
                     </span>
                   </div>
@@ -341,15 +338,14 @@ export default function BookReaderPage() {
                     onClick={goToNextPage}
                     disabled={pageNumber >= numPages}
                     className={cn(
-                      'p-3 rounded-full shadow-lg transition-all',
+                      'kid-target w-16 h-16 rounded-full flex items-center justify-center transition-colors',
                       pageNumber >= numPages
-                        ? 'opacity-40 cursor-not-allowed'
-                        : 'bg-gradient-to-r from-amber-500 to-orange-500 text-white hover:scale-110 active:scale-95'
+                        ? 'opacity-40 cursor-not-allowed bg-kid-wash text-kid-muted'
+                        : 'bg-kid-warm hover:bg-kid-warm-hover text-white'
                     )}
-                    style={pageNumber >= numPages ? { background: 'var(--portal-surface)', color: 'var(--portal-muted)' } : undefined}
                     aria-label="Next page"
                   >
-                    <ChevronRight className="w-6 h-6" />
+                    <ChevronRight className="w-8 h-8" />
                   </button>
                 </div>
               )}

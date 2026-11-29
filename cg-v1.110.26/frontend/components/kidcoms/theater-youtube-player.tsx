@@ -316,7 +316,7 @@ export function TheaterYoutubePlayer({
     return (
       <div className="h-full w-full flex items-center justify-center bg-gray-900 rounded-xl surface-dark">
         <div className="text-center">
-          <AlertCircle className="h-12 w-12 text-red-500 mx-auto mb-4" />
+          <AlertCircle className="h-12 w-12 text-red-400 mx-auto mb-4" aria-hidden="true" />
           <p className="text-white mb-2">{error}</p>
           <p className="text-gray-400 text-sm">Please try a different video</p>
         </div>
@@ -340,7 +340,7 @@ export function TheaterYoutubePlayer({
       {isLoading && (
         <div className="absolute inset-0 flex items-center justify-center bg-gray-900 surface-dark">
           <div className="text-center">
-            <Loader2 className="h-12 w-12 animate-spin text-purple-500 mx-auto mb-4" />
+            <Loader2 className="h-12 w-12 animate-spin text-cg-sage mx-auto mb-4" />
             <p className="text-gray-400">Loading video...</p>
           </div>
         </div>
@@ -371,7 +371,7 @@ export function TheaterYoutubePlayer({
           onClick={handleSeek}
         >
           <div
-            className="h-full bg-red-500 rounded-full relative"
+            className="h-full bg-[var(--portal-primary,#1C735B)] rounded-full relative"
             style={{ width: `${progress}%` }}
           >
             <div className="absolute right-0 top-1/2 -translate-y-1/2 w-3 h-3 bg-white rounded-full shadow" />
@@ -384,7 +384,7 @@ export function TheaterYoutubePlayer({
             <div className="flex items-center space-x-4">
               <button aria-label="Rewind"
                 onClick={(e) => { e.stopPropagation(); handleSkip(-10); }}
-                className="p-2 text-white hover:text-red-300 transition-colors"
+                className="p-2 text-white hover:text-white/80 transition-colors"
                 title="Rewind 10s"
               >
                 <SkipBack className="h-5 w-5" />
@@ -392,7 +392,7 @@ export function TheaterYoutubePlayer({
 
               <button aria-label={isPlaying ? 'Pause' : 'Play'}
                 onClick={(e) => { e.stopPropagation(); handlePlayPause(); }}
-                className="p-3 bg-red-600 hover:bg-red-700 rounded-full text-white transition-colors"
+                className="p-3 bg-[var(--portal-primary,#1C735B)] hover:bg-[var(--portal-primary-hover,#16614C)] rounded-full text-white transition-colors"
               >
                 {isPlaying ? (
                   <Pause className="h-6 w-6" />
@@ -403,7 +403,7 @@ export function TheaterYoutubePlayer({
 
               <button aria-label="Skip forward"
                 onClick={(e) => { e.stopPropagation(); handleSkip(10); }}
-                className="p-2 text-white hover:text-red-300 transition-colors"
+                className="p-2 text-white hover:text-white/80 transition-colors"
                 title="Forward 10s"
               >
                 <SkipForward className="h-5 w-5" />
@@ -425,7 +425,7 @@ export function TheaterYoutubePlayer({
               {/* Volume */}
               <button aria-label={isMuted ? 'Unmute' : 'Mute'}
                 onClick={(e) => { e.stopPropagation(); handleMuteToggle(); }}
-                className="p-2 text-white hover:text-red-300 transition-colors"
+                className="p-2 text-white hover:text-white/80 transition-colors"
               >
                 {isMuted ? (
                   <VolumeX className="h-5 w-5" />
@@ -437,7 +437,7 @@ export function TheaterYoutubePlayer({
               {/* Fullscreen */}
               <button aria-label="Fullscreen"
                 onClick={(e) => { e.stopPropagation(); handleFullscreen(); }}
-                className="p-2 text-white hover:text-red-300 transition-colors"
+                className="p-2 text-white hover:text-white/80 transition-colors"
               >
                 <Maximize className="h-5 w-5" />
               </button>
@@ -452,7 +452,7 @@ export function TheaterYoutubePlayer({
           onClick={handlePlayPause}
           className="absolute inset-0 flex items-center justify-center bg-black/30 z-10"
         >
-          <div className="p-6 bg-red-600/90 rounded-full hover:bg-red-700/90 transition-colors">
+          <div className="p-6 bg-[var(--portal-primary,#1C735B)] hover:bg-[var(--portal-primary-hover,#16614C)] rounded-full transition-colors">
             <Play className="h-12 w-12 text-white ml-1" />
           </div>
         </button>

@@ -75,99 +75,105 @@ export function ChildSosButton() {
       <button
         onClick={() => setOpen(true)}
         aria-label="I need help"
-        className="fixed bottom-5 right-5 z-[60] flex items-center gap-2 bg-rose-500 hover:bg-rose-600 active:scale-95 text-white font-bold rounded-full shadow-2xl px-5 py-3 transition-all border-4 border-white"
-        style={{ fontFamily: 'var(--font-serif)' }}
+        className="kid-target fixed bottom-5 right-5 z-[60] flex items-center gap-2 rounded-full border-4 border-kid-card bg-kid-help px-5 py-3 text-lg font-bold text-white shadow-md transition-colors hover:bg-[#8F1C13]"
+        style={{ fontFamily: 'var(--portal-font-heading)' }}
       >
-        <Shield className="h-5 w-5" strokeWidth={2.5} />
-        <span className="text-sm">I need help</span>
+        <Shield className="h-6 w-6" strokeWidth={2.5} aria-hidden="true" />
+        <span>I need help</span>
       </button>
 
       {open && (
         <div
           role="dialog"
           aria-modal="true"
-          className="fixed inset-0 z-[70] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
+          aria-labelledby="kid-sos-title"
+          className="fixed inset-0 z-[70] flex items-center justify-center p-4"
+          style={{ background: 'var(--portal-overlay)' }}
           onClick={() => status === 'idle' && setOpen(false)}
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="bg-white rounded-3xl shadow-2xl w-full max-w-md overflow-hidden"
+            className="w-full max-w-md overflow-hidden rounded-kid border border-kid-line bg-kid-card shadow-md"
           >
-            <div className="bg-gradient-to-br from-rose-500 to-rose-600 text-white p-6 relative">
+            <div className="relative bg-kid-help-wash p-6">
               <button
                 onClick={() => setOpen(false)}
                 aria-label="Close"
-                className="absolute top-4 right-4 p-1.5 rounded-full bg-white/20 hover:bg-white/30 transition"
+                className="absolute right-3 top-3 flex items-center justify-center rounded-full bg-kid-card p-2 text-kid-ink transition-colors hover:bg-kid-wash"
               >
-                <X className="h-4 w-4" />
+                <X className="h-5 w-5" aria-hidden="true" />
               </button>
-              <div className="flex items-center gap-3 mb-2">
-                <Shield className="h-7 w-7" strokeWidth={2.5} />
-                <h2 className="text-2xl font-bold" style={{ fontFamily: 'var(--font-serif)' }}>
-                  Tell your parents
+              <div className="mb-2 flex items-center gap-3 pr-12">
+                <Shield className="h-8 w-8 text-kid-help" strokeWidth={2.5} aria-hidden="true" />
+                <h2
+                  id="kid-sos-title"
+                  className="text-2xl font-bold text-kid-ink"
+                  style={{ fontFamily: 'var(--portal-font-heading)' }}
+                >
+                  Need help?
                 </h2>
               </div>
-              <p className="text-rose-50 text-sm leading-relaxed">
-                Tapping the button will ping both of your parents right away. It's okay to
-                ask for help — that's what they're here for.
+              <p className="text-base leading-relaxed text-kid-ink">
+                Tap the big button and we&apos;ll tell both your parents right away.
+                Asking for help is always okay.
               </p>
             </div>
 
-            <div className="p-6 space-y-4">
+            <div className="space-y-4 p-6">
               {status === 'sent' ? (
                 <div className="flex flex-col items-center gap-3 py-6">
-                  <CheckCircle2 className="h-14 w-14 text-emerald-500" strokeWidth={2} />
-                  <p className="font-bold text-lg text-slate-900 text-center">
+                  <CheckCircle2 className="h-14 w-14 text-kid-go" strokeWidth={2} aria-hidden="true" />
+                  <p className="text-center text-xl font-bold text-kid-ink" role="status">
                     Your parents know
                   </p>
-                  <p className="text-sm text-slate-600 text-center">
-                    They'll check on you soon.
+                  <p className="text-center text-base text-kid-muted">
+                    They&apos;ll check on you soon. You did the right thing.
                   </p>
                 </div>
               ) : (
                 <>
                   <label className="block">
-                    <span className="text-sm font-semibold text-slate-700 mb-1.5 block">
-                      Want to say more? (optional)
+                    <span className="mb-1.5 block text-base font-semibold text-kid-ink">
+                      Want to say more? You don&apos;t have to.
                     </span>
                     <textarea
                       value={note}
                       onChange={(e) => setNote(e.target.value)}
-                      placeholder="You don't have to — just the button is enough."
+                      placeholder="Just the button is enough."
                       maxLength={500}
                       rows={3}
                       disabled={status === 'sending'}
-                      className="w-full border-2 border-slate-200 rounded-xl p-3 text-sm focus:border-rose-400 focus:ring-0 outline-none resize-none"
+                      className="w-full resize-none rounded-2xl border-2 border-kid-line bg-kid-card p-3 text-base text-kid-ink outline-none placeholder:text-kid-muted focus:border-kid-help"
                     />
                   </label>
 
                   <button
                     onClick={send}
                     disabled={status === 'sending'}
-                    className="w-full bg-rose-500 hover:bg-rose-600 disabled:opacity-70 text-white font-bold py-4 rounded-2xl shadow-lg flex items-center justify-center gap-2 transition"
-                    style={{ fontFamily: 'var(--font-serif)' }}
+                    className="kid-target flex w-full items-center justify-center gap-2 rounded-kid bg-kid-help py-4 text-lg font-bold text-white transition-colors hover:bg-[#8F1C13] disabled:opacity-70"
+                    style={{ fontFamily: 'var(--portal-font-heading)' }}
                   >
                     {status === 'sending' ? (
                       <>
-                        <Loader2 className="h-5 w-5 animate-spin" />
-                        Sending…
+                        <Loader2 className="h-6 w-6 animate-spin" aria-hidden="true" />
+                        Telling them…
                       </>
                     ) : (
                       <>
-                        <Shield className="h-5 w-5" strokeWidth={2.5} />
+                        <Shield className="h-6 w-6" strokeWidth={2.5} aria-hidden="true" />
                         Tell my parents now
                       </>
                     )}
                   </button>
 
                   {status === 'error' && (
-                    <p className="text-sm text-rose-600 text-center font-medium">
-                      That didn't go through. Try once more, or find a grown-up.
+                    <p className="text-center text-base font-medium text-kid-help" role="alert">
+                      That didn&apos;t send. Try once more, or go and find a grown-up you trust.
                     </p>
                   )}
 
-                  <div className="pt-3 border-t border-slate-200 text-xs text-slate-500 text-center">
-                    If you're in danger right now, call <strong className="text-slate-900">911</strong>.
+                  <div className="border-t border-kid-line pt-3 text-center text-base text-kid-muted">
+                    If you&apos;re in danger right now, call <strong className="text-kid-ink">911</strong>.
                   </div>
                 </>
               )}

@@ -9,6 +9,7 @@ type ARIAPosition = 'bottom-right' | 'bottom-left' | 'inline' | 'center';
 
 interface ARIAHelperProps {
   message: string;
+  /** Kept for callers; ARIA no longer shows mood emoji. */
   mood?: ARIAMood;
   position?: ARIAPosition;
   autoDismiss?: boolean;
@@ -18,17 +19,8 @@ interface ARIAHelperProps {
   onDismiss?: () => void;
 }
 
-const MOOD_EMOJI: Record<ARIAMood, string> = {
-  happy: '',
-  thinking: '🤔',
-  cheering: '🎉',
-  watching: '👀',
-  waving: '👋',
-};
-
 export function ARIAHelper({
   message,
-  mood = 'happy',
   position = 'bottom-right',
   autoDismiss = true,
   dismissDelay = 4000,
@@ -84,37 +76,28 @@ export function ARIAHelper({
       }}
     >
       <div className="flex items-end gap-2">
-        <div className="flex-shrink-0 animate-[aria-float_3s_ease-in-out_infinite]">
+        <div className="flex-shrink-0">
           <Image
             src="/images/Aria.png"
             alt="ARIA"
             width={imageSize}
             height={imageSize}
-            className="drop-shadow-lg"
           />
         </div>
         <div
           className={cn(
-            'px-3 py-2 rounded-2xl rounded-bl-sm shadow-lg max-w-[220px]',
-            'bg-[var(--portal-surface)] border border-[var(--portal-border)]'
+            'px-4 py-3 rounded-kid rounded-bl-md shadow-sm max-w-[260px]',
+            'bg-kid-card border border-kid-line'
           )}
         >
           <p
-            className="text-[var(--portal-text)] text-xs leading-relaxed"
+            className="text-kid-ink text-base leading-normal"
             style={{ fontFamily: 'var(--font-kid-body)' }}
           >
-            {MOOD_EMOJI[mood] && <span className="mr-1">{MOOD_EMOJI[mood]}</span>}
             {message}
           </p>
         </div>
       </div>
-
-      <style>{`
-        @keyframes aria-float {
-          0%, 100% { transform: translateY(0px); }
-          50% { transform: translateY(-4px); }
-        }
-      `}</style>
     </div>
   );
 }

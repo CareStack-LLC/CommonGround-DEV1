@@ -14,7 +14,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { DailyCall } from '@daily-co/daily-js';
-import { X } from 'lucide-react';
+import { X, CircleDot, Crown, PenLine, Brain, type LucideIcon } from 'lucide-react';
 import { GAMES, type Player } from '@/lib/games';
 import { COLS, ROWS, type C4State } from '@/lib/games/connect-four';
 import { N, type DBState } from '@/lib/games/dots-and-boxes';
@@ -109,15 +109,19 @@ function useSharedGame(gameId: string, call: DailyCall | null) {
 
 // ---------------------------------------------------------------------------
 
+// Game pieces are decoration (non-text), so the bright hues are fine here.
 const COLORS = ['bg-cg-sage-bright', 'bg-cg-amber-bright'];
+// Token colours with fallbacks: this dialog also opens on parent call pages.
+const INK = 'text-[var(--portal-text-heading,var(--foreground))]';
+const MUTED = 'text-[var(--portal-muted,var(--muted-foreground))]';
 const NAMES = ['Green', 'Gold'];
 
 function Status({ outcome, turn, me }: { outcome: unknown; turn: Player; me: Player }) {
   let text: string;
-  if (outcome === 'draw') text = "It's a tie!";
-  else if (outcome === 0 || outcome === 1) text = outcome === me ? 'You win! 🎉' : 'They win this one!';
+  if (outcome === 'draw') text = "It's a tie.";
+  else if (outcome === 0 || outcome === 1) text = outcome === me ? 'You won. Nice one!' : 'They won this one.';
   else text = turn === me ? 'Your turn' : 'Their turn…';
-  return <p role="status" aria-live="polite" className="text-center text-xl font-bold text-cg-ink">{text}</p>;
+  return <p role="status" aria-live="polite" className={`text-center text-xl font-bold ${INK}`}>{text}</p>;
 }
 
 function ConnectFourBoard({ s, me, play }: { s: C4State; me: Player; play: (m: unknown) => void }) {
@@ -171,7 +175,7 @@ function DotsBoard({ s, me, play }: { s: DBState; me: Player; play: (m: unknown)
           )}
         </div>
       ))}
-      <p className="mt-3 text-lg font-semibold text-cg-ink">Boxes — {NAMES[0]}: {s.score[0]} · {NAMES[1]}: {s.score[1]}</p>
+      <p className={`mt-3 text-lg font-semibold ${INK}`}>Boxes — {NAMES[0]}: {s.score[0]} · {NAMES[1]}: {s.score[1]}</p>
     </div>
   );
 }
@@ -199,7 +203,7 @@ function MemoryBoard({ s, me, play }: { s: MMState; me: Player; play: (m: unknow
           );
         })}
       </div>
-      <p className="mt-3 text-center text-lg font-semibold text-cg-ink">Pairs — {NAMES[0]}: {s.score[0]} · {NAMES[1]}: {s.score[1]}</p>
+      <p className={`mt-3 text-center text-lg font-semibold ${INK}`}>Pairs — {NAMES[0]}: {s.score[0]} · {NAMES[1]}: {s.score[1]}</p>
     </div>
   );
 }
@@ -244,19 +248,19 @@ export function SharedGame({ gameId, call, onExit }: { gameId: string; call: Dai
   const s = state as any;
   return (
     <div role="dialog" aria-modal="true" aria-labelledby="game-title"
-         className="fixed inset-0 z-[110] flex flex-col bg-cg-sand/95 p-4">
+         className="fixed inset-0 z-[110] flex flex-col bg-[var(--portal-background,var(--background))] p-4">
       <div className="mx-auto flex w-full max-w-md items-center justify-between">
-        <h2 id="game-title" className="text-2xl font-bold text-cg-ink">{game.title}</h2>
+        <h2 id="game-title" className={`text-2xl font-bold ${INK}`}>{game.title}</h2>
         <button type="button" onClick={onExit} aria-label="Leave game"
-                className="rounded-lg bg-white p-2 text-cg-ink shadow-sm focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-cg-sage">
+                className={`flex h-12 w-12 items-center justify-center rounded-2xl border border-[var(--portal-border,var(--border))] bg-[var(--portal-surface,var(--card))] p-0 ${INK} focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[var(--portal-primary)]`}>
           <X className="h-6 w-6" aria-hidden="true" />
         </button>
       </div>
-      <p className="mx-auto mt-1 max-w-md text-center text-base text-cg-slate">{game.howTo}</p>
-      <p className="mx-auto mt-1 text-sm text-cg-slate">You are <span className="font-semibold">{NAMES[me]}</span></p>
+      <p className={`mx-auto mt-1 max-w-md text-center text-base ${MUTED}`}>{game.howTo}</p>
+      <p className={`mx-auto mt-1 text-base ${MUTED}`}>You are <span className="font-semibold">{NAMES[me]}</span></p>
       <div className="mt-4 flex-1 overflow-auto">
-        {!connected && <p className="text-center text-lg text-cg-ink">Waiting for someone to join the call…</p>}
-        {connected && !s && <p className="text-center text-lg text-cg-ink">Getting the game ready…</p>}
+        {!connected && <p className={`text-center text-lg ${INK}`}>Waiting for someone to join the call…</p>}
+        {connected && !s && <p className={`text-center text-lg ${INK}`}>Getting the game ready…</p>}
         {connected && s && (
           <div className="space-y-4">
             <Status outcome={s.outcome} turn={s.turn} me={me} />
@@ -267,7 +271,7 @@ export function SharedGame({ gameId, call, onExit }: { gameId: string; call: Dai
             {s.outcome !== null && (
               <div className="text-center">
                 <button type="button" onClick={reset}
-                        className="rounded-xl bg-cg-sage px-6 py-3 text-lg font-bold text-white focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-cg-amber-bright">
+                        className="min-h-16 rounded-3xl bg-[var(--portal-primary)] px-8 py-3 text-lg font-bold text-white hover:bg-[var(--portal-primary-hover)] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[var(--portal-secondary)]">
                   Play again
                 </button>
               </div>
@@ -279,9 +283,9 @@ export function SharedGame({ gameId, call, onExit }: { gameId: string; call: Dai
   );
 }
 
-export const SHARED_GAMES = [
-  { id: 'connect-four', title: 'Four in a Row', emoji: '🟢' },
-  { id: 'checkers', title: 'Checkers', emoji: '♟️' },
-  { id: 'dots-and-boxes', title: 'Dots and Boxes', emoji: '✏️' },
-  { id: 'memory-match', title: 'Memory Match', emoji: '🧠' },
+export const SHARED_GAMES: { id: string; title: string; icon: LucideIcon }[] = [
+  { id: 'connect-four', title: 'Four in a Row', icon: CircleDot },
+  { id: 'checkers', title: 'Checkers', icon: Crown },
+  { id: 'dots-and-boxes', title: 'Dots and Boxes', icon: PenLine },
+  { id: 'memory-match', title: 'Memory Match', icon: Brain },
 ];

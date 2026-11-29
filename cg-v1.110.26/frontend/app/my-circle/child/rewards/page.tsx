@@ -45,7 +45,7 @@ function redemptionStatusLabel(status: RewardRedemption['status']) {
     case 'requested':
       return 'Waiting for parent';
     case 'fulfilled':
-      return 'Delivered ✓';
+      return 'You got it';
     case 'cancelled':
       return 'Cancelled';
   }
@@ -54,11 +54,11 @@ function redemptionStatusLabel(status: RewardRedemption['status']) {
 function redemptionStatusClass(status: RewardRedemption['status']) {
   switch (status) {
     case 'requested':
-      return 'bg-cg-slate/30 text-cg-slate-light';
+      return 'bg-kid-info-wash text-kid-info';
     case 'fulfilled':
-      return 'bg-emerald-500/20 text-emerald-300';
+      return 'bg-kid-go-wash text-kid-go';
     case 'cancelled':
-      return 'bg-white/10 text-white/50';
+      return 'bg-kid-wash text-kid-muted';
   }
 }
 
@@ -126,7 +126,8 @@ export default function ChildRewardsPage() {
       setNotice(
         err instanceof Error
           ? err.message
-          : "That didn't work — try again in a bit"
+          : "That didn't work. Try again in a little while."
+
       );
     } finally {
       setRedeemingId(null);
@@ -134,52 +135,54 @@ export default function ChildRewardsPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-cg-ink via-foreground to-cg-ink text-white surface-dark">
+    <div className="min-h-screen bg-kid-cream text-kid-ink">
       {/* Header */}
-      <header className="sticky top-0 z-10 bg-cg-ink/80 backdrop-blur-md border-b border-cg-sage/10">
-        <div className="max-w-3xl mx-auto flex items-center justify-between px-4 py-3">
+      <header className="sticky top-0 z-10 bg-kid-cream border-b border-kid-line">
+        <div className="max-w-3xl mx-auto flex items-center justify-between px-4 py-2">
           <button
             onClick={() => router.push('/my-circle/child/dashboard')}
-            className="flex items-center gap-1.5 text-white/80 hover:text-white text-sm"
+            className="kid-target rounded-kid !px-3 flex items-center gap-2 text-kid-ink hover:bg-kid-wash text-lg font-semibold"
           >
-            <ArrowLeft className="h-4 w-4" />
+            <ArrowLeft className="h-6 w-6" aria-hidden="true" />
             Back
           </button>
-          <div
-            className="text-white font-bold"
+          <h1
+            className="!text-2xl text-kid-ink font-bold"
             style={{ fontFamily: 'var(--font-kid-heading)' }}
           >
             Rewards Store
-          </div>
+          </h1>
           <button
             onClick={load}
-            className="p-2 text-white/70 hover:text-white rounded-full hover:bg-white/10"
+            className="kid-target rounded-full !p-0 flex items-center justify-center text-kid-info hover:bg-kid-info-wash"
             aria-label="Refresh"
           >
-            <RefreshCw className="h-4 w-4" />
+            <RefreshCw className="h-6 w-6" aria-hidden="true" />
           </button>
         </div>
 
-        <div className="max-w-3xl mx-auto px-4 pb-3 flex gap-2 text-xs">
+        <div className="max-w-3xl mx-auto px-4 pb-3 flex gap-2" role="tablist">
           {(['shop', 'mine'] as Tab[]).map((t) => (
             <button
               key={t}
+              role="tab"
+              aria-selected={tab === t}
               onClick={() => setTab(t)}
-              className={`px-3 py-1.5 rounded-full font-medium transition-colors flex items-center gap-1.5 ${
+              className={`!py-2 rounded-full text-lg font-semibold transition-colors flex items-center gap-2 ${
                 tab === t
-                  ? 'bg-cg-sage text-white'
-                  : 'bg-white/10 text-white/70 hover:bg-white/20'
+                  ? 'bg-kid-go text-white'
+                  : 'bg-kid-card border border-kid-line text-kid-ink hover:bg-kid-wash'
               }`}
             >
               {t === 'shop' ? (
                 <>
-                  <Store className="h-3.5 w-3.5" />
+                  <Store className="h-5 w-5" aria-hidden="true" />
                   Shop
                 </>
               ) : (
                 <>
-                  <Gift className="h-3.5 w-3.5" />
-                  My redemptions
+                  <Gift className="h-5 w-5" aria-hidden="true" />
+                  My rewards
                 </>
               )}
             </button>
@@ -188,18 +191,18 @@ export default function ChildRewardsPage() {
       </header>
 
       <main className="max-w-3xl mx-auto px-4 py-5 space-y-4">
-        {/* Celebratory banner */}
+        {/* Celebration banner */}
         {celebrate && (
           <div
-            className="rounded-2xl bg-gradient-to-br from-cg-sage to-cg-slate px-4 py-3 flex items-center gap-3 shadow-lg shadow-cg-sage/20"
+            className="rounded-kid bg-kid-go px-4 py-4 flex items-center gap-3"
             aria-live="polite"
           >
-            <PartyPopper className="h-5 w-5 text-white flex-shrink-0" />
+            <PartyPopper className="h-7 w-7 text-white flex-shrink-0" aria-hidden="true" />
             <p
-              className="text-white font-semibold text-sm"
+              className="text-white font-semibold text-lg"
               style={{ fontFamily: 'var(--font-kid-heading)' }}
             >
-              Nice! You redeemed <span className="font-bold">{celebrate}</span>.
+              Nice one! You picked <span className="font-bold">{celebrate}</span>.
               A parent will get it to you soon.
             </p>
           </div>
@@ -207,14 +210,14 @@ export default function ChildRewardsPage() {
 
         {/* Wallet summary */}
         {wallet && (
-          <section className="rounded-2xl border border-cg-sage/15 bg-foreground/60 px-4 py-3 flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-cg-sage to-cg-slate flex items-center justify-center">
-              <WalletIcon className="h-5 w-5 text-white" />
+          <section className="rounded-kid border border-kid-line bg-kid-card px-4 py-3 flex items-center gap-3">
+            <div className="w-12 h-12 rounded-2xl bg-kid-go flex items-center justify-center">
+              <WalletIcon className="h-6 w-6 text-white" aria-hidden="true" />
             </div>
             <div className="flex-1 min-w-0">
-              <p className="text-white/60 text-xs">Your balance</p>
+              <p className="text-kid-muted text-base">Your money</p>
               <p
-                className="text-white font-bold text-lg"
+                className="text-kid-ink font-bold text-2xl"
                 style={{ fontFamily: 'var(--font-kid-heading)' }}
               >
                 {safeCurrency(wallet.balance)}
@@ -224,21 +227,21 @@ export default function ChildRewardsPage() {
         )}
 
         {error && (
-          <div role="alert" className="rounded-2xl bg-amber-500/10 border border-amber-500/30 text-amber-200 px-4 py-3 text-sm">
-            {error}
+          <div role="alert" className="rounded-kid bg-kid-help-wash border border-kid-line text-kid-ink px-4 py-3 text-base">
+            We couldn&apos;t open the store just now. Try again in a little while.
           </div>
         )}
 
         {notice && (
-          <div className="rounded-2xl bg-amber-500/10 border border-amber-500/30 text-amber-200 px-4 py-3 text-sm flex items-start gap-2">
-            <Sparkles className="h-4 w-4 mt-0.5 flex-shrink-0" />
+          <div role="status" className="rounded-kid bg-kid-wash border border-kid-line text-kid-ink px-4 py-3 text-base flex items-start gap-2">
+            <Sparkles className="h-5 w-5 mt-0.5 flex-shrink-0 text-kid-warm" aria-hidden="true" />
             <span>{notice}</span>
           </div>
         )}
 
         {loading ? (
           <div className="flex justify-center py-10">
-            <Loader2 className="h-8 w-8 animate-spin text-cg-sage" />
+            <Loader2 className="h-10 w-10 animate-spin text-kid-go" aria-label="Loading" />
           </div>
         ) : tab === 'shop' ? (
           <ShopTab
@@ -258,6 +261,20 @@ export default function ChildRewardsPage() {
   );
 }
 
+/** A parent picks an emoji for each reward. That is content, so it stays. */
+function RewardBadge({ emoji, size }: { emoji?: string | null; size: 'md' | 'lg' }) {
+  const box = size === 'lg' ? 'w-14 h-14 text-3xl' : 'w-12 h-12 text-2xl';
+  return (
+    <div className={`${box} rounded-2xl bg-kid-wash border border-kid-line flex items-center justify-center flex-shrink-0`}>
+      {emoji ? (
+        <span aria-hidden="true">{emoji}</span>
+      ) : (
+        <Gift className="h-7 w-7 text-kid-warm" aria-hidden="true" />
+      )}
+    </div>
+  );
+}
+
 /* ---------- Shop tab ---------- */
 
 function ShopTab({
@@ -273,11 +290,10 @@ function ShopTab({
 }) {
   if (catalog.length === 0) {
     return (
-      <div className="rounded-2xl border border-cg-sage/15 bg-foreground/40 px-4 py-10 text-center">
-        <Store className="h-8 w-8 text-white/40 mx-auto mb-2" />
-        <p className="text-white/70 text-sm">
-          No rewards yet — ask a parent to add some!
-        </p>
+      <div className="rounded-kid border border-kid-line bg-kid-wash px-4 py-10 text-center">
+        <Store className="h-10 w-10 text-kid-warm mx-auto mb-2" aria-hidden="true" />
+        <p className="text-kid-ink text-lg">No rewards yet.</p>
+        <p className="text-kid-muted text-base mt-1">Ask a parent to add some.</p>
       </div>
     );
   }
@@ -297,51 +313,53 @@ function ShopTab({
         return (
           <div
             key={reward.id}
-            className="rounded-2xl border border-cg-sage/15 bg-foreground/60 px-4 py-4 flex flex-col"
+            className="rounded-kid border border-kid-line bg-kid-card px-4 py-4 flex flex-col"
           >
             <div className="flex items-start gap-3 mb-3">
-              <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-cg-amber to-[#E8941E] flex items-center justify-center text-2xl flex-shrink-0">
-                {reward.image_emoji || '🎁'}
-              </div>
+              <RewardBadge emoji={reward.image_emoji} size="lg" />
               <div className="flex-1 min-w-0">
                 <h3
-                  className="text-white font-bold truncate"
+                  className="!text-xl text-kid-ink font-bold truncate"
                   style={{ fontFamily: 'var(--font-kid-heading)' }}
                 >
                   {reward.title}
                 </h3>
-                <p className="text-cg-sage font-bold text-sm">
+                <p className="text-kid-go font-bold text-lg">
                   {safeCurrency(reward.cost_amount)}
                 </p>
                 {reward.stock_limit !== null && reward.stock_limit !== undefined && (
-                  <p className="text-white/50 text-xs mt-0.5">
+                  <p className="text-kid-muted text-base mt-0.5">
                     {reward.stock_limit > 0
                       ? `${reward.stock_limit} left`
-                      : 'Sold out for now'}
+                      : 'All gone for now'}
                   </p>
                 )}
               </div>
             </div>
             {reward.description && (
-              <p className="text-white/70 text-sm mb-3 flex-1">
+              <p className="text-kid-ink text-base mb-3 flex-1">
                 {reward.description}
               </p>
             )}
             <button
               onClick={() => onRedeem(reward)}
               disabled={disabled}
-              className="mt-auto w-full flex items-center justify-center gap-2 bg-cg-sage hover:bg-cg-sage/90 disabled:opacity-50 disabled:cursor-not-allowed text-white font-semibold text-sm py-2.5 rounded-xl transition-colors"
+              className={`kid-target rounded-kid mt-auto w-full flex items-center justify-center gap-2 text-lg font-bold transition-colors disabled:cursor-not-allowed ${
+                disabled && !isRedeeming
+                  ? 'bg-kid-wash border border-kid-line text-kid-muted'
+                  : 'bg-kid-go hover:bg-kid-go-hover text-white'
+              }`}
             >
               {isRedeeming ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
+                <Loader2 className="h-6 w-6 animate-spin" aria-hidden="true" />
               ) : (
-                <Gift className="h-4 w-4" />
+                <Gift className="h-6 w-6" aria-hidden="true" />
               )}
               {outOfStock
-                ? 'Sold out'
+                ? 'All gone'
                 : !canAfford
                   ? 'Save up a bit more'
-                  : 'Redeem'}
+                  : 'Get this'}
             </button>
           </div>
         );
@@ -361,11 +379,10 @@ function MyRedemptionsTab({
 }) {
   if (redemptions.length === 0) {
     return (
-      <div className="rounded-2xl border border-cg-sage/15 bg-foreground/40 px-4 py-10 text-center">
-        <Gift className="h-8 w-8 text-white/40 mx-auto mb-2" />
-        <p className="text-white/70 text-sm">
-          Nothing redeemed yet. Pick something from the shop!
-        </p>
+      <div className="rounded-kid border border-kid-line bg-kid-wash px-4 py-10 text-center">
+        <Gift className="h-10 w-10 text-kid-warm mx-auto mb-2" aria-hidden="true" />
+        <p className="text-kid-ink text-lg">Nothing here yet.</p>
+        <p className="text-kid-muted text-base mt-1">Pick something from the shop.</p>
       </div>
     );
   }
@@ -380,46 +397,44 @@ function MyRedemptionsTab({
         return (
           <li
             key={r.id}
-            className="rounded-2xl border border-cg-sage/15 bg-foreground/60 px-4 py-3 flex items-start gap-3"
+            className="rounded-kid border border-kid-line bg-kid-card px-4 py-4 flex items-start gap-3"
           >
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-cg-amber to-[#E8941E] flex items-center justify-center text-xl flex-shrink-0">
-              {reward?.image_emoji || '🎁'}
-            </div>
+            <RewardBadge emoji={reward?.image_emoji} size="md" />
             <div className="flex-1 min-w-0">
               <div className="flex items-center gap-2 flex-wrap">
                 <p
-                  className="text-white font-semibold"
+                  className="text-kid-ink text-lg font-semibold"
                   style={{ fontFamily: 'var(--font-kid-heading)' }}
                 >
                   {reward?.title || 'Reward'}
                 </p>
                 <span
-                  className={`text-[10px] font-semibold uppercase px-2 py-0.5 rounded-full ${redemptionStatusClass(r.status)}`}
+                  className={`text-base font-semibold px-3 py-0.5 rounded-full ${redemptionStatusClass(r.status)}`}
                 >
                   {redemptionStatusLabel(r.status)}
                 </span>
               </div>
-              <p className="text-cg-sage text-xs font-bold mt-0.5">
+              <p className="text-kid-go text-base font-bold mt-0.5">
                 {safeCurrency(r.cost_at_redemption)}
               </p>
-              <p className="text-white/50 text-xs mt-0.5 flex items-center gap-1">
-                <Clock className="h-3 w-3" />
+              <p className="text-kid-muted text-base mt-0.5 flex items-center gap-1">
+                <Clock className="h-4 w-4" aria-hidden="true" />
                 {new Date(r.created_at).toLocaleDateString()}
               </p>
               {r.status === 'cancelled' && (
-                <p className="mt-1 text-white/60 text-xs flex items-center gap-1">
-                  <X className="h-3 w-3" />
-                  Refunded back to your wallet.
+                <p className="mt-1 text-kid-muted text-base flex items-center gap-1">
+                  <X className="h-4 w-4" aria-hidden="true" />
+                  The money went back to your wallet.
                 </p>
               )}
               {r.status === 'fulfilled' && (
-                <p className="mt-1 text-emerald-300 text-xs flex items-center gap-1">
-                  <CheckCircle2 className="h-3 w-3" />
-                  Enjoy!
+                <p className="mt-1 text-kid-go text-base flex items-center gap-1">
+                  <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+                  Enjoy it.
                 </p>
               )}
               {r.notes && (
-                <p className="mt-1 text-white/70 text-xs italic">
+                <p className="mt-1 text-kid-ink text-base italic">
                   &ldquo;{r.notes}&rdquo;
                 </p>
               )}

@@ -9,12 +9,16 @@ const COLORS = [
   { name: 'Orange', value: '#F97316' },
   { name: 'Yellow', value: '#EAB308' },
   { name: 'Green', value: '#22C55E' },
-  { name: 'Cyan', value: 'var(--cg-slate-light)' },
+  // Canvas strokeStyle can't read CSS variables, so paints are plain hex.
+  { name: 'Sky blue', value: '#4BA8C8' },
   { name: 'Blue', value: '#3B82F6' },
   { name: 'Purple', value: '#A855F7' },
   { name: 'Pink', value: '#EC4899' },
-  { name: 'White', value: '#FFFFFF' },
+  { name: 'Black', value: '#1E3A4A' },
 ];
+
+// The paper is white, so drawings look the same on screen and when saved.
+const PAPER = '#FFFFFF';
 
 const BRUSH_SIZES = [
   { name: 'S', value: 2 },
@@ -37,7 +41,7 @@ function incrementDrawingCount() {
 export function DrawingPad() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [isDrawing, setIsDrawing] = useState(false);
-  const [currentColor, setCurrentColor] = useState(COLORS[4].value); // Cyan
+  const [currentColor, setCurrentColor] = useState(COLORS[4].value); // Sky blue
   const [brushSize, setBrushSize] = useState(BRUSH_SIZES[1].value);
   const [showColorPicker, setShowColorPicker] = useState(false);
 
@@ -54,8 +58,7 @@ export function DrawingPad() {
       const rect = container.getBoundingClientRect();
       canvas.width = rect.width;
       canvas.height = rect.height;
-      // Dark canvas background
-      ctx.fillStyle = '#1e293b';
+      ctx.fillStyle = PAPER;
       ctx.fillRect(0, 0, canvas.width, canvas.height);
     };
 
@@ -110,7 +113,7 @@ export function DrawingPad() {
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
-    ctx.fillStyle = '#1e293b';
+    ctx.fillStyle = PAPER;
     ctx.fillRect(0, 0, canvas.width, canvas.height);
   }
 
@@ -124,25 +127,36 @@ export function DrawingPad() {
     link.click();
   }
 
+  // Token colours with fallbacks (light), so the toolbar reads well anywhere.
+  const PANEL = {
+    background: 'var(--portal-surface, var(--card))',
+    border: '1px solid var(--portal-border, var(--border))',
+  };
+  const INK = 'var(--portal-text-heading, var(--foreground))';
+  const MUTED = 'var(--portal-muted, var(--muted-foreground))';
+  const TOOL = 'w-12 h-12 rounded-2xl p-0 flex items-center justify-center transition-colors border-2';
+
   return (
     <div className="p-4 pb-8">
       {/* Toolbar */}
       <div className="max-w-4xl mx-auto mb-4">
-        <div className="rounded-2xl p-4" style={{ background: 'var(--portal-surface, #1e293b)', border: '1px solid var(--portal-border, #334155)' }}>
+        <div className="rounded-3xl p-4" style={PANEL}>
           <div className="flex items-center justify-between flex-wrap gap-3">
             {/* Brush sizes */}
-            <div className="flex items-center gap-2">
-              <span className="text-xs font-semibold" style={{ fontFamily: 'var(--font-kid-body)', color: 'var(--portal-muted, #94A3B8)' }}>Brush:</span>
+            <div className="flex items-center gap-2" role="group" aria-label="Brush size">
+              <span className="text-base font-bold" style={{ fontFamily: 'var(--font-kid-body)', color: MUTED }}>Brush</span>
               {BRUSH_SIZES.map((size) => (
                 <button
                   key={size.value}
                   onClick={() => setBrushSize(size.value)}
+                  aria-pressed={brushSize === size.value}
                   className={cn(
-                    'w-8 h-8 rounded-lg text-xs font-bold transition-all duration-200',
-                    'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cg-slate-light',
+                    TOOL,
+                    'text-base font-bold',
+                    'focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[var(--portal-secondary)]',
                     brushSize === size.value
-                      ? 'bg-cg-slate-light text-white shadow-lg shadow-cg-slate-light/30'
-                      : ''
+                      ? 'bg-[var(--portal-primary)] border-[var(--portal-primary)] text-white'
+                      : 'bg-[var(--portal-surface,var(--card))] border-[var(--portal-border,var(--border))] text-[var(--portal-text-heading,var(--foreground))]'
                   )}
                 >
                   {size.name}
@@ -154,31 +168,33 @@ export function DrawingPad() {
             <div className="flex gap-2">
               <button
                 onClick={() => setShowColorPicker(!showColorPicker)}
-                className="w-9 h-9 rounded-lg bg-gradient-to-br from-purple-500 to-pink-500 flex items-center justify-center hover:scale-105 active:scale-95 transition-all"
-                aria-label="Color picker"
+                aria-expanded={showColorPicker}
+                className={cn(TOOL, 'bg-[var(--portal-secondary)] border-[var(--portal-secondary)]')}
+                aria-label="Pick a colour"
               >
-                <Palette className="w-4 h-4 text-white" />
+                <Palette className="w-5 h-5 text-white" aria-hidden />
               </button>
               <button
                 onClick={clearCanvas}
-                className="w-9 h-9 rounded-lg bg-red-500/20 hover:bg-red-500/30 flex items-center justify-center transition-colors"
-                aria-label="Clear canvas"
+                className={cn(TOOL, 'bg-[var(--portal-surface,var(--card))] border-[var(--portal-border,var(--border))]')}
+                style={{ color: INK }}
+                aria-label="Start a clean page"
               >
-                <Trash2 className="w-4 h-4 text-red-400" />
+                <Trash2 className="w-5 h-5" aria-hidden />
               </button>
               <button
                 onClick={saveDrawing}
-                className="w-9 h-9 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 flex items-center justify-center transition-colors"
-                aria-label="Save drawing"
+                className={cn(TOOL, 'bg-[var(--portal-primary)] border-[var(--portal-primary)] hover:bg-[var(--portal-primary-hover)]')}
+                aria-label="Save my drawing"
               >
-                <Download className="w-4 h-4 text-emerald-400" />
+                <Download className="w-5 h-5 text-white" aria-hidden />
               </button>
             </div>
           </div>
 
           {/* Color palette */}
           {showColorPicker && (
-            <div className="mt-3 flex flex-wrap gap-2">
+            <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="Colours">
               {COLORS.map((color) => (
                 <button
                   key={color.value}
@@ -186,11 +202,11 @@ export function DrawingPad() {
                     setCurrentColor(color.value);
                     setShowColorPicker(false);
                   }}
+                  aria-pressed={currentColor === color.value}
                   className={cn(
-                    'w-9 h-9 rounded-full transition-all duration-200',
-                    'hover:scale-110 active:scale-95',
-                    'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cg-slate-light',
-                    currentColor === color.value && 'ring-2 ring-cg-slate-light ring-offset-2 ring-offset-slate-800'
+                    'w-12 h-12 rounded-full p-0 border-2 border-[var(--portal-border,var(--border))]',
+                    'focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[var(--portal-secondary)]',
+                    currentColor === color.value && 'ring-4 ring-[var(--portal-primary)] ring-offset-2'
                   )}
                   style={{ backgroundColor: color.value }}
                   aria-label={color.name}
@@ -201,9 +217,12 @@ export function DrawingPad() {
 
           {/* Current color indicator */}
           <div className="mt-3 flex items-center gap-2">
-            <div className="w-5 h-5 rounded-full" style={{ backgroundColor: currentColor, border: '2px solid var(--portal-border, #475569)' }} />
-            <span className="text-xs" style={{ fontFamily: 'var(--font-kid-body)', color: 'var(--portal-muted, #94A3B8)' }}>
-              Current color
+            <div
+              className="w-6 h-6 rounded-full"
+              style={{ backgroundColor: currentColor, border: '2px solid var(--portal-border, var(--border))' }}
+            />
+            <span className="text-base" style={{ fontFamily: 'var(--font-kid-body)', color: MUTED }}>
+              Your colour
             </span>
           </div>
         </div>
@@ -211,7 +230,7 @@ export function DrawingPad() {
 
       {/* Canvas */}
       <div className="max-w-4xl mx-auto">
-        <div className="rounded-2xl overflow-hidden" style={{ height: '450px', background: 'var(--portal-surface, #1e293b)', border: '1px solid var(--portal-border, #334155)' }}>
+        <div className="rounded-3xl overflow-hidden" style={{ height: '450px', background: PAPER, border: '1px solid var(--portal-border, var(--border))' }}>
           <canvas
             ref={canvasRef}
             onMouseDown={startDrawing}

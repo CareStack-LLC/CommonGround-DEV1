@@ -177,22 +177,24 @@ export default function MoviePlayerPage() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-black flex items-center justify-center surface-dark">
-        <div className="text-white text-lg">Loading...</div>
+      <div className="min-h-screen bg-kid-cream flex items-center justify-center">
+        <div className="text-kid-muted text-lg" style={{ fontFamily: 'var(--font-kid-body)' }}>Loading…</div>
       </div>
     );
   }
 
   if (!video) {
     return (
-      <div className="min-h-screen bg-black flex items-center justify-center surface-dark">
-        <div className="text-center text-white">
-          <h1 className="text-2xl font-bold mb-4">Video not found</h1>
+      <div className="min-h-screen bg-kid-cream flex items-center justify-center px-6">
+        <div className="text-center">
+          <h1 className="text-2xl font-bold mb-2 text-kid-ink" style={{ fontFamily: 'var(--font-kid-heading)' }}>We can&apos;t find this movie</h1>
+          <p className="text-lg text-kid-muted mb-6" style={{ fontFamily: 'var(--font-kid-body)' }}>Let&apos;s go back and pick another one.</p>
           <button
             onClick={() => router.push('/my-circle/child/movies')}
-            className="bg-cg-slate hover:bg-[#349878] text-white px-6 py-3 rounded-full font-bold"
+            className="kid-target bg-kid-go hover:bg-kid-go-hover text-white px-6 py-3 rounded-kid font-bold text-lg transition-colors"
+            style={{ fontFamily: 'var(--font-kid-heading)' }}
           >
-            Back to Movies
+            Back to movies
           </button>
         </div>
       </div>
@@ -206,10 +208,10 @@ export default function MoviePlayerPage() {
         <div className="flex items-center gap-4">
           <button
             onClick={() => router.push('/my-circle/child/movies')}
-            className="w-10 h-10 rounded-xl bg-white/10 backdrop-blur-sm flex items-center justify-center text-white hover:bg-white/20 transition-colors"
+            className="kid-target w-16 h-16 rounded-kid bg-black/60 flex items-center justify-center text-white hover:bg-black/80 transition-colors"
             aria-label="Back to movies"
           >
-            <ArrowLeft className="w-5 h-5" />
+            <ArrowLeft className="w-7 h-7" />
           </button>
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-2">
@@ -217,7 +219,7 @@ export default function MoviePlayerPage() {
               <OriginalsBadge size="sm" />
             </div>
             {video.description && (
-              <p className="text-gray-300 text-xs truncate" style={{ fontFamily: 'var(--font-kid-body)' }}>{video.description}</p>
+              <p className="text-white/90 text-base truncate" style={{ fontFamily: 'var(--font-kid-body)' }}>{video.description}</p>
             )}
           </div>
         </div>
@@ -273,7 +275,7 @@ export default function MoviePlayerPage() {
           <div className="absolute inset-0 flex items-center justify-center">
             <button
               onClick={togglePlay}
-              className="w-20 h-20 rounded-full bg-gradient-to-br from-cg-sage to-cg-slate-light flex items-center justify-center shadow-2xl shadow-cg-sage/30 transition-all hover:scale-110 active:scale-95"
+              className="w-20 h-20 rounded-full bg-kid-go hover:bg-kid-go-hover flex items-center justify-center transition-colors"
               aria-label="Play video"
             >
               <Play className="w-10 h-10 text-white ml-1" fill="white" />
@@ -300,7 +302,8 @@ export default function MoviePlayerPage() {
               onChange={handleSeek}
               className="w-full h-2 bg-gray-600 rounded-lg appearance-none cursor-pointer slider"
               style={{
-                background: `linear-gradient(to right, var(--cg-sage) 0%, var(--cg-slate-light) ${
+                // Hard-stop fill (no colour blend): sage played, grey to go
+                background: `linear-gradient(to right, var(--kid-go) 0%, var(--kid-go) ${
                   (currentTime / duration) * 100
                 }%, #4B5563 ${(currentTime / duration) * 100}%, #4B5563 100%)`,
               }}

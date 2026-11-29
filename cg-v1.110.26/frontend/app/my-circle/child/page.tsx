@@ -148,20 +148,20 @@ function ChildSignIn() {
   }
 
   const shell = (children: React.ReactNode) => (
-    <main id="main-content" className="min-h-screen bg-[var(--portal-background,#F4F8F7)] px-4 py-10 text-cg-ink">
+    <main id="main-content" className="min-h-screen bg-kid-cream px-4 py-10 text-kid-ink">
       <div className="mx-auto w-full max-w-md">
-        <p className="text-center text-sm font-semibold uppercase tracking-wide text-cg-sage">KidSpace</p>
+        <p className="text-center text-lg font-bold text-kid-go">KidSpace</p>
         {children}
-        <p className="mt-10 text-center text-base text-cg-slate">Need help? Ask a grown-up.</p>
+        <p className="mt-10 text-center text-base text-kid-muted">Need help? Ask a grown-up.</p>
       </div>
     </main>
   );
 
   if (step === 'pair') {
     return shell(
-      <form onSubmit={pairDevice} className="mt-6 rounded-2xl bg-white p-6 shadow-sm">
+      <form onSubmit={pairDevice} className="mt-6 rounded-kid bg-kid-card border border-kid-line p-6">
         <h1 className="text-2xl font-bold">Set up this device</h1>
-        <p className="mt-2 text-base text-cg-slate">
+        <p className="mt-2 text-base text-kid-muted">
           A grown-up can find the code in the CommonGround app, under My Circle.
         </p>
         <label htmlFor="pair-code" className="mt-5 block text-base font-semibold">Setup code</label>
@@ -172,18 +172,18 @@ function ChildSignIn() {
           autoComplete="one-time-code"
           autoCapitalize="characters"
           spellCheck={false}
-          className="mt-2 w-full rounded-xl border-2 border-cg-slate/40 px-4 py-4 text-center text-2xl font-bold tracking-[0.3em] focus:border-cg-sage focus:outline-none focus:ring-2 focus:ring-cg-sage"
+          className="mt-2 w-full rounded-kid border-2 border-kid-line bg-kid-card px-4 py-4 text-center text-2xl font-bold tracking-[0.3em] focus:border-kid-go focus:outline-none focus:ring-2 focus:ring-kid-go"
           aria-describedby={error ? 'pair-error' : undefined}
           aria-invalid={!!error}
         />
-        {error && <p id="pair-error" role="alert" className="mt-3 text-base font-medium text-cg-error">{error}</p>}
+        {error && <p id="pair-error" role="alert" className="mt-3 text-base font-medium text-kid-warm">{error}</p>}
         <button type="submit" disabled={busy || code.length !== 8}
-                className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-cg-sage px-4 py-4 text-lg font-bold text-white disabled:opacity-50">
+                className="kid-target mt-5 flex w-full items-center justify-center gap-2 rounded-kid bg-kid-go px-4 py-4 text-xl font-bold text-white hover:bg-kid-go-hover disabled:opacity-50">
           {busy && <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />} Set up
         </button>
         {profiles.length > 0 && (
           <button type="button" onClick={() => { setError(null); setStep('pick'); }}
-                  className="mt-3 w-full rounded-xl px-4 py-3 text-base font-semibold text-cg-sage underline">
+                  className="mt-3 w-full rounded-kid px-4 py-3 text-base font-semibold text-kid-go underline">
             Back to sign in
           </button>
         )}
@@ -193,17 +193,17 @@ function ChildSignIn() {
 
   if (step === 'name') {
     return shell(
-      <form onSubmit={(e) => { e.preventDefault(); if (typedName.trim()) setStep('pin'); }} className="mt-6 rounded-2xl bg-white p-6 shadow-sm">
+      <form onSubmit={(e) => { e.preventDefault(); if (typedName.trim()) setStep('pin'); }} className="mt-6 rounded-kid bg-kid-card border border-kid-line p-6">
         <h1 className="text-2xl font-bold">Hi! What&apos;s your username?</h1>
         <label htmlFor="kid-username" className="mt-5 block text-base font-semibold">Username</label>
         <input id="kid-username" value={typedName} onChange={(e) => setTypedName(e.target.value)}
                autoComplete="username" autoCapitalize="none"
-               className="mt-2 w-full rounded-xl border-2 border-cg-slate/40 px-4 py-4 text-xl focus:border-cg-sage focus:outline-none focus:ring-2 focus:ring-cg-sage" />
+               className="mt-2 w-full rounded-kid border-2 border-kid-line bg-kid-card px-4 py-4 text-xl focus:border-kid-go focus:outline-none focus:ring-2 focus:ring-kid-go" />
         <button type="submit" disabled={!typedName.trim()}
-                className="mt-5 w-full rounded-xl bg-cg-sage px-4 py-4 text-lg font-bold text-white disabled:opacity-50">
+                className="kid-target mt-5 w-full rounded-kid bg-kid-go px-4 py-4 text-xl font-bold text-white hover:bg-kid-go-hover disabled:opacity-50">
           Next
         </button>
-        <button type="button" onClick={() => setStep('pair')} className="mt-3 w-full px-4 py-3 text-base font-semibold text-cg-sage underline">
+        <button type="button" onClick={() => setStep('pair')} className="mt-3 w-full px-4 py-3 text-base font-semibold text-kid-go underline">
           I have a setup code
         </button>
       </form>
@@ -213,13 +213,13 @@ function ChildSignIn() {
   if (step === 'pin') {
     const who = selected?.child_name || typedName;
     return shell(
-      <form onSubmit={signIn} className="mt-6 rounded-2xl bg-white p-6 shadow-sm">
+      <form onSubmit={signIn} className="mt-6 rounded-kid bg-kid-card border border-kid-line p-6">
         <div className="text-center">
           {selected?.avatar_id && (
             <span aria-hidden="true" className="text-6xl">{AVATAR_EMOJI[selected.avatar_id] ?? '🙂'}</span>
           )}
           <h1 className="mt-2 text-2xl font-bold">Hi {who}!</h1>
-          <p className="mt-1 text-base text-cg-slate">Enter your secret PIN</p>
+          <p className="mt-1 text-base text-kid-muted">Enter your secret PIN</p>
         </div>
         <label htmlFor="kid-pin" className="sr-only">PIN, {MIN_PIN} to {MAX_PIN} numbers</label>
         <input
@@ -231,34 +231,34 @@ function ChildSignIn() {
           autoComplete="current-password"
           value={pin}
           onChange={(e) => { setError(null); setPin(e.target.value.replace(/\D/g, '').slice(0, MAX_PIN)); }}
-          className="mt-5 w-full rounded-xl border-2 border-cg-slate/40 px-4 py-4 text-center text-3xl tracking-[0.5em] focus:border-cg-sage focus:outline-none focus:ring-2 focus:ring-cg-sage"
+          className="mt-5 w-full rounded-kid border-2 border-kid-line bg-kid-card px-4 py-4 text-center text-3xl tracking-[0.5em] focus:border-kid-go focus:outline-none focus:ring-2 focus:ring-kid-go"
           aria-describedby={error ? 'pin-error' : undefined}
           aria-invalid={!!error}
         />
-        {error && <p id="pin-error" role="alert" className="mt-3 text-center text-base font-medium text-cg-error">{error}</p>}
+        {error && <p id="pin-error" role="alert" className="mt-3 text-center text-base font-medium text-kid-warm">{error}</p>}
         <div className="mt-5 grid grid-cols-3 gap-3" role="group" aria-label="Number pad">
           {['1', '2', '3', '4', '5', '6', '7', '8', '9'].map((d) => (
             <button key={d} type="button" onClick={() => pressDigit(d)}
-                    className="rounded-xl bg-cg-sage-subtle py-4 text-2xl font-bold text-cg-ink active:scale-95">
+                    className="kid-target rounded-kid bg-kid-go-wash py-4 text-3xl font-bold text-kid-ink">
               {d}
             </button>
           ))}
-          <button type="button" onClick={() => setPin('')} className="rounded-xl py-4 text-base font-semibold text-cg-slate">
+          <button type="button" onClick={() => setPin('')} className="kid-target rounded-kid border border-kid-line py-4 text-lg font-semibold text-kid-muted">
             Clear
           </button>
-          <button type="button" onClick={() => pressDigit('0')} className="rounded-xl bg-cg-sage-subtle py-4 text-2xl font-bold text-cg-ink active:scale-95">
+          <button type="button" onClick={() => pressDigit('0')} className="kid-target rounded-kid bg-kid-go-wash py-4 text-3xl font-bold text-kid-ink">
             0
           </button>
-          <button type="button" onClick={() => setPin((p) => p.slice(0, -1))} className="rounded-xl py-4 text-base font-semibold text-cg-slate">
+          <button type="button" onClick={() => setPin((p) => p.slice(0, -1))} className="kid-target rounded-kid border border-kid-line py-4 text-lg font-semibold text-kid-muted">
             Delete
           </button>
         </div>
         <button type="submit" disabled={busy || pin.length < MIN_PIN}
-                className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-cg-sage px-4 py-4 text-lg font-bold text-white disabled:opacity-50">
+                className="kid-target mt-5 flex w-full items-center justify-center gap-2 rounded-kid bg-kid-go px-4 py-4 text-xl font-bold text-white hover:bg-kid-go-hover disabled:opacity-50">
           {busy && <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />} Go
         </button>
         <button type="button" onClick={() => { setPin(''); setError(null); setSelected(null); setStep(profiles.length ? 'pick' : familyFromLink ? 'name' : 'pair'); }}
-                className="mt-3 w-full px-4 py-3 text-base font-semibold text-cg-sage underline">
+                className="mt-3 w-full px-4 py-3 text-base font-semibold text-kid-go underline">
           Not {who}?
         </button>
       </form>
@@ -273,7 +273,7 @@ function ChildSignIn() {
         {profiles.map((p) => (
           <li key={`${p.family_file_id}:${p.username}`}>
             <button type="button" onClick={() => { setSelected(p); setPin(''); setError(null); setStep('pin'); }}
-                    className="flex w-full flex-col items-center gap-2 rounded-2xl bg-white p-5 shadow-sm ring-cg-sage focus-visible:outline-none focus-visible:ring-4 active:scale-95">
+                    className="flex w-full flex-col items-center gap-2 kid-target rounded-kid bg-kid-card border border-kid-line p-5 ring-kid-go hover:bg-kid-wash focus-visible:outline-none focus-visible:ring-4">
               <span aria-hidden="true" className="text-6xl">{AVATAR_EMOJI[p.avatar_id ?? ''] ?? '🙂'}</span>
               <span className="text-xl font-bold">{p.child_name}</span>
             </button>
@@ -281,7 +281,7 @@ function ChildSignIn() {
         ))}
       </ul>
       <button type="button" onClick={() => setStep('pair')}
-              className="mt-6 w-full rounded-xl border-2 border-dashed border-cg-slate/40 px-4 py-4 text-base font-semibold text-cg-slate">
+              className="kid-target mt-6 w-full rounded-kid border-2 border-dashed border-kid-line px-4 py-4 text-lg font-semibold text-kid-info">
         Add a child to this device
       </button>
     </section>
@@ -290,7 +290,7 @@ function ChildSignIn() {
 
 export default function ChildLoginPage() {
   return (
-    <Suspense fallback={<div className="flex min-h-screen items-center justify-center"><Loader2 className="h-10 w-10 animate-spin text-cg-sage" aria-label="Loading" /></div>}>
+    <Suspense fallback={<div className="flex min-h-screen items-center justify-center bg-kid-cream"><Loader2 className="h-10 w-10 animate-spin text-kid-go" aria-label="Loading" /></div>}>
       <ChildSignIn />
     </Suspense>
   );

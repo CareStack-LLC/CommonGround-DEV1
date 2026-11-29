@@ -1,7 +1,7 @@
 'use client';
 
 import Image from 'next/image';
-import { BookOpen, Bookmark, User } from 'lucide-react';
+import { BookOpen, Bookmark, Check, Star, User } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useState } from 'react';
 import { StarRating } from '@/components/kidcoms/star-rating';
@@ -66,15 +66,12 @@ export function StreamingBookCard({
       <button
         onClick={onClick}
         className={cn(
-          'relative w-full rounded-xl overflow-hidden',
-          'transition-all duration-300 ease-out',
-          'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cg-slate-light focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950',
-          'group-hover:scale-[1.03] group-hover:shadow-xl group-hover:shadow-cg-slate-light/10'
+          'relative w-full rounded-kid overflow-hidden bg-kid-card border border-kid-line',
+          'transition-colors duration-200 hover:border-kid-warm'
         )}
-        style={{ background: 'var(--portal-surface, #1E293B)', border: '1px solid var(--portal-border, #334155)', boxShadow: 'var(--portal-shadow-md)' }}
       >
         {/* Book Cover - Portrait 2:3 ratio */}
-        <div className="relative aspect-[2/3]" style={{ background: 'var(--portal-surface-elevated, #334155)' }}>
+        <div className="relative aspect-[2/3] bg-kid-wash">
           {/* Originals Badge */}
           {isOriginal && (
             <div className="absolute top-2 right-2 z-20">
@@ -91,33 +88,33 @@ export function StreamingBookCard({
               sizes="(max-width: 768px) 50vw, (max-width: 1200px) 33vw, 25vw"
             />
           ) : (
-            <div className="absolute inset-0 flex items-center justify-center bg-gradient-to-br from-slate-700 to-slate-800">
-              <BookOpen className="w-16 h-16 text-slate-500" />
+            <div className="absolute inset-0 flex items-center justify-center bg-kid-wash">
+              <BookOpen className="w-16 h-16 text-kid-warm" aria-hidden="true" />
             </div>
           )}
 
           {/* Star Rating — top left */}
-          <div className="absolute top-2 left-2 z-20 bg-black/50 backdrop-blur-sm rounded-full px-2 py-0.5 flex items-center gap-1">
-            <span className="text-yellow-400 text-xs">★</span>
-            <span className="text-white text-xs font-bold" style={{ fontFamily: 'var(--font-mono)' }}>
+          <div className="absolute top-2 left-2 z-20 bg-kid-card rounded-full px-2.5 py-0.5 flex items-center gap-1 border border-kid-line">
+            <Star className="w-4 h-4 fill-kid-deco text-kid-deco" strokeWidth={0} aria-hidden="true" />
+            <span className="text-kid-ink text-base font-bold" style={{ fontFamily: 'var(--font-kid-body)' }}>
               {rating.toFixed(1)}
             </span>
           </div>
 
           {/* Continue Reading badge */}
           {progress && progress.currentPage > 0 && !progress.completed && (
-            <div className="absolute top-2 right-2 z-20 bg-amber-500/90 backdrop-blur-sm rounded-full px-2 py-0.5">
-              <span className="text-white text-[10px] font-bold" style={{ fontFamily: 'var(--font-kid-body)' }}>
-                Continue
+            <div className="absolute top-2 right-2 z-20 bg-kid-warm rounded-full px-2.5 py-0.5">
+              <span className="text-white text-base font-bold" style={{ fontFamily: 'var(--font-kid-body)' }}>
+                Keep reading
               </span>
             </div>
           )}
 
           {/* Progress Bar - Bottom */}
           {progress && progress.currentPage > 0 && (
-            <div className="absolute bottom-0 left-0 right-0 h-1.5 bg-black/20">
+            <div className="absolute bottom-0 left-0 right-0 h-2 bg-kid-line">
               <div
-                className="h-full bg-amber-500 transition-all duration-300"
+                className="h-full bg-kid-warm transition-all duration-300"
                 style={{ width: `${Math.min(progressPercentage, 100)}%` }}
               />
             </div>
@@ -125,15 +122,15 @@ export function StreamingBookCard({
 
           {/* Hover Overlay */}
           <div className={cn(
-            'absolute inset-0 flex flex-col items-center justify-center gap-3 bg-black/40 backdrop-blur-[2px]',
+            'absolute inset-0 flex flex-col items-center justify-center gap-3 bg-black/50',
             'transition-all duration-300',
             isHovered ? 'opacity-100' : 'opacity-0'
           )}>
-            <div className="w-14 h-14 rounded-full bg-amber-500 flex items-center justify-center shadow-xl transform transition-transform duration-300 group-hover:scale-110">
+            <div className="w-16 h-16 rounded-full bg-kid-warm flex items-center justify-center">
               <BookOpen className="w-7 h-7 text-white" strokeWidth={2.5} />
             </div>
             {book.pages && (
-              <div className="text-white/90 text-xs font-medium" style={{ fontFamily: 'var(--font-mono)' }}>
+              <div className="text-white text-base font-semibold" style={{ fontFamily: 'var(--font-kid-body)' }}>
                 {book.pages} pages
               </div>
             )}
@@ -141,25 +138,25 @@ export function StreamingBookCard({
         </div>
 
         {/* Info Section */}
-        <div className="p-2.5" style={{ background: 'var(--portal-surface, #1E293B)' }}>
-          <h3 className="font-bold text-xs line-clamp-1 mb-0.5" style={{ fontFamily: 'var(--font-kid-heading)', color: 'var(--portal-text-heading, #fff)' }}>
+        <div className="p-3 bg-kid-card text-left">
+          <h3 className="font-bold text-base text-kid-ink line-clamp-1 mb-0.5" style={{ fontFamily: 'var(--font-kid-heading)' }}>
             {book.title}
           </h3>
 
           {book.author && (
-            <div className="flex items-center gap-1 text-[10px] mb-1.5" style={{ color: 'var(--portal-muted, #94A3B8)' }}>
-              <User className="w-2.5 h-2.5" />
+            <div className="flex items-center gap-1 text-base text-kid-muted mb-1">
+              <User className="w-4 h-4" aria-hidden="true" />
               <span className="line-clamp-1">{book.author}</span>
             </div>
           )}
 
           {/* Progress Indicator */}
           {progress && progress.currentPage > 0 ? (
-            <div className="text-[10px] text-cg-slate-light font-semibold">
-              {progress.completed ? '✓ Finished' : `${Math.round(progressPercentage)}% read`}
+            <div className="text-base text-kid-go font-semibold flex items-center gap-1">
+              {progress.completed ? (<><Check className="w-4 h-4" aria-hidden="true" /> Finished</>) : `${Math.round(progressPercentage)}% read`}
             </div>
           ) : book.pages ? (
-            <div className="text-[10px] font-medium" style={{ color: 'var(--portal-muted, #64748B)' }}>
+            <div className="text-base text-kid-muted">
               ~{Math.max(1, Math.round(book.pages * 0.5))} min read
             </div>
           ) : null}
