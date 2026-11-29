@@ -53,3 +53,118 @@ async def session_factory(db_engine):
 def unique_id():
     """Factory for unique string ids so tests never collide with dev data."""
     return lambda: str(uuid.uuid4())
+
+
+_TESTS_DIR = os.path.dirname(os.path.abspath(__file__))
+_E2E_DIR = os.path.join(_TESTS_DIR, "e2e")
+_SYSTEM_VERIFICATION_DIR = os.path.join(_TESTS_DIR, "system_verification")
+_SYSTEM_VERIFICATION_REASON = (
+    "placeholder scaffolding: SQLite fixtures cannot render JSONB, auth "
+    "fixtures return a fake 'Bearer test-token', websocket modules need a "
+    "live server"
+)
+
+
+def pytest_collection_modifyitems(config, items):
+    """Everything under tests/e2e/ drives a live API + seeded Supabase users.
+
+    Marked `e2e` so CI can exclude it explicitly with `-m "not e2e"` rather
+    than by silently ignoring the directory. Other live-server modules carry
+    a module-level `pytestmark = pytest.mark.e2e` instead.
+    """
+    for item in items:
+        path = str(item.fspath)
+        if path.startswith(_E2E_DIR + os.sep):
+            item.add_marker(pytest.mark.e2e)
+        elif path.startswith(_SYSTEM_VERIFICATION_DIR + os.sep):
+            item.add_marker(
+                pytest.mark.quarantine(reason=_SYSTEM_VERIFICATION_REASON)
+            )
+
+
+# ---------------------------------------------------------------------------
+# Transactional session + minimal family graph (Postgres, migrated schema).
+# Everything a test writes is rolled back, so tests never leave rows behind.
+# ---------------------------------------------------------------------------
+
+
+@pytest_asyncio.fixture
+async def db_session(db_engine):
+    from sqlalchemy.ext.asyncio import AsyncSession
+
+    async with db_engine.connect() as conn:
+        trans = await conn.begin()
+        session = AsyncSession(
+            bind=conn,
+            expire_on_commit=False,
+            join_transaction_mode="create_savepoint",
+        )
+        try:
+            yield session
+        finally:
+            await session.close()
+            await trans.rollback()
+
+
+@pytest_asyncio.fixture
+async def family_file_fixture(db_session, unique_id):
+    from app.models.family_file import FamilyFile
+    from app.models.user import User
+
+    parents = []
+    for label in ("ParentA", "ParentB"):
+        uid = unique_id()
+        db_session.add(User(
+            id=uid, supabase_id=unique_id(), email=f"test-{uid}@example.com",
+            first_name="Test", last_name=label, email_verified=True,
+            phone_verified=False, is_active=True, is_deleted=False,
+            mfa_enabled=False,
+        ))
+        parents.append(uid)
+    ff_id = unique_id()
+    ff = FamilyFile(
+        id=ff_id, family_file_number=f"TEST-{ff_id[:8]}", title="Test family",
+        created_by=parents[0], parent_a_id=parents[0], parent_b_id=parents[1],
+    )
+    db_session.add(ff)
+    await db_session.flush()
+    return ff
+
+
+@pytest_asyncio.fixture
+async def child_fixture(db_session, family_file_fixture):
+    from datetime import date
+
+    from app.models.child import Child
+
+    child = Child(
+        family_file_id=family_file_fixture.id,
+        created_by=family_file_fixture.parent_a_id,
+        first_name="Test", last_name="Child", date_of_birth=date(2018, 5, 1),
+    )
+    db_session.add(child)
+    await db_session.flush()
+    return child
+
+
+@pytest_asyncio.fixture
+async def custody_exchange_fixture(
+    db_session, family_file_fixture, child_fixture, unique_id
+):
+    from datetime import datetime
+
+    from app.models.custody_exchange import CustodyExchange
+
+    exchange = CustodyExchange(
+        id=unique_id(),  # model has no client-side default; services set it
+        family_file_id=family_file_fixture.id,
+        created_by=family_file_fixture.parent_a_id,
+        from_parent_id=family_file_fixture.parent_a_id,
+        to_parent_id=family_file_fixture.parent_b_id,
+        exchange_type="dropoff", child_ids=[child_fixture.id],
+        scheduled_time=datetime(2026, 1, 15, 18, 0), duration_minutes=30,
+        is_recurring=False, status="active", notes_visible_to_coparent=False,
+    )
+    db_session.add(exchange)
+    await db_session.flush()
+    return exchange

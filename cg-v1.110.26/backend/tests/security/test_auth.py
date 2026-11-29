@@ -3,8 +3,14 @@
 Simple script to test authentication endpoints.
 """
 
-import requests
 import json
+
+import pytest
+import requests
+
+# Manual script against a running server on localhost:8000; its "fixtures"
+# are other test functions' return values. Not runnable under pytest in CI.
+pytestmark = pytest.mark.e2e
 
 BASE_URL = "http://localhost:8000/api/v1"
 

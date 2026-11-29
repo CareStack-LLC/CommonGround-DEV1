@@ -11,6 +11,8 @@ Tests cover:
 - Exchange-based record updates
 """
 
+import uuid
+
 import pytest
 from datetime import date, datetime, timedelta
 from sqlalchemy import select
@@ -198,6 +200,7 @@ class TestCustodyTrackerAccuracy:
 
         # Create exchange instance
         instance = CustodyExchangeInstance(
+            id=str(uuid.uuid4()),  # model has no client-side id default
             exchange_id=custody_exchange_fixture.id,
             scheduled_time=datetime(2026, 1, 15, 18, 0),
             from_parent_checked_in=True,
