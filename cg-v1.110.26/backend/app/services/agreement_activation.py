@@ -155,7 +155,10 @@ class AgreementActivationService:
         from app.services import feature_flags
 
         use_schedule_v2 = await feature_flags.is_enabled(self.db, family_file.id, "schedule_v2")
-        if use_schedule_v2 and parenting_data and child_ids:
+        from app.services.schedule_engine import sync as _schedule_sync
+
+        has_stored_rules = _schedule_sync.load_rules(agreement) is not None
+        if use_schedule_v2 and (parenting_data or has_stored_rules) and child_ids:
             try:
                 created = await self._activate_schedule_v2(
                     family_file=family_file,
@@ -356,7 +359,11 @@ class AgreementActivationService:
         if not family_file.timezone:
             family_file.timezone = tz
         today = _date.today()
-        mapping = schedule_sync.rules_from_parenting(parenting_data, tz, today)
+        stored = schedule_sync.load_rules(agreement)  # e.g. adopted from a court order
+        if stored is not None:
+            mapping = schedule_sync.MappingResult(stored, [])
+        else:
+            mapping = schedule_sync.rules_from_parenting(parenting_data, tz, today)
         result.warnings.extend(mapping.warnings)
         if mapping.rules is None:
             return 0

@@ -183,3 +183,232 @@ async def list_intervals(
         )
         for r in rows
     ]
+
+
+# ---------------------------------------------------------------------------
+# Parent court-order intake: upload -> review -> adopt
+# ---------------------------------------------------------------------------
+
+from fastapi import BackgroundTasks, File, Form, UploadFile  # noqa: E402
+
+MAX_UPLOAD_BYTES = 20 * 1024 * 1024
+
+
+class CourtOrderUploadOut(BaseModel):
+    upload_id: str
+    status: str
+
+
+class CourtOrderReviewOut(BaseModel):
+    upload_id: str
+    status: str  # pending | processing | completed | failed
+    error: Optional[str] = None
+    confidence: Optional[float] = None
+    petitioner_is: str
+    extraction: Optional[dict] = None
+    proposed_rules: Optional[ScheduleRules] = None
+    warnings: List[str] = []
+    parent_a_days_12wk: Optional[float] = None
+    parent_b_days_12wk: Optional[float] = None
+
+
+class AdoptRequest(BaseModel):
+    petitioner_is: str = "A"
+    rules: Optional[ScheduleRules] = None  # edited on the review screen
+
+
+class AdoptOut(BaseModel):
+    agreement_id: str
+    status: str
+
+
+async def _require_schedule_v2(db: AsyncSession, family_file_id: str) -> None:
+    from app.services import feature_flags
+
+    if not await feature_flags.is_enabled(db, family_file_id, "schedule_v2"):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Court-order import isn't enabled for this family yet.",
+        )
+
+
+async def _upload_for_parent(db: AsyncSession, upload_id: str, user: User):
+    from app.models.custody_order import AgreementUpload
+
+    upload = (
+        await db.execute(select(AgreementUpload).where(AgreementUpload.id == upload_id))
+    ).scalar_one_or_none()
+    if not upload or not upload.family_file_id:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Not found")
+    fam = await _family_for_parent(db, upload.family_file_id, user)
+    return upload, fam
+
+
+def _sniff_mime(content: bytes, declared: Optional[str]) -> Optional[str]:
+    if content[:5] == b"%PDF-":
+        return "application/pdf"
+    if content[:3] == b"\xff\xd8\xff":
+        return "image/jpeg"
+    if content[:8] == b"\x89PNG\r\n\x1a\n":
+        return "image/png"
+    if content[:4] == b"RIFF" and content[8:12] == b"WEBP":
+        return "image/webp"
+    if content[:2] == b"PK" and declared and "wordprocessingml" in declared:
+        return declared
+    return None
+
+
+@router.post("/family-files/{family_file_id}/court-orders", response_model=CourtOrderUploadOut)
+async def upload_court_order(
+    family_file_id: str,
+    background_tasks: BackgroundTasks,
+    file: UploadFile = File(...),
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> CourtOrderUploadOut:
+    """Upload an existing custody order (PDF, scan/photo, or Word) for extraction."""
+    import uuid as _uuid
+
+    from app.models.custody_order import AgreementUpload
+    from app.services.custody_extraction import CustodyExtractionService, compute_file_hash
+
+    await _family_for_parent(db, family_file_id, current_user)
+    await _require_schedule_v2(db, family_file_id)
+
+    content = await file.read(MAX_UPLOAD_BYTES + 1)
+    if len(content) > MAX_UPLOAD_BYTES:
+        raise HTTPException(status_code=413, detail="File is larger than 20 MB.")
+    mime = _sniff_mime(content, file.content_type)
+    if mime is None:
+        raise HTTPException(
+            status_code=415, detail="Upload a PDF, a photo (JPG, PNG, WebP) or a Word document."
+        )
+
+    file_url = ""
+    try:
+        from app.services.storage import StorageBucket, build_document_path, storage_service
+
+        name = f"{_uuid.uuid4().hex[:8]}_{(file.filename or 'custody_order')[:120]}"
+        file_url = await storage_service.upload_file(
+            bucket=StorageBucket.DOCUMENTS,
+            path=build_document_path(family_file_id, "custody_orders", name),
+            file_content=content,
+            content_type=mime,
+        )
+    except Exception:  # storage is best-effort; extraction still runs on the bytes
+        file_url = ""
+
+    upload = AgreementUpload(
+        id=str(_uuid.uuid4()),
+        case_id=None,
+        family_file_id=family_file_id,
+        uploaded_by=current_user.id,
+        uploaded_by_type="parent",
+        original_filename=(file.filename or "custody_order")[:500],
+        file_url=file_url,
+        file_size_bytes=len(content),
+        file_hash=compute_file_hash(content),
+        mime_type=mime,
+        document_type="custody_order",
+        extraction_status="pending",
+    )
+    db.add(upload)
+    await db.commit()
+
+    async def _run() -> None:
+        from app.core.database import AsyncSessionLocal
+
+        async with AsyncSessionLocal() as session:
+            await CustodyExtractionService(session).extract_parent_upload(upload.id, content, mime)
+
+    background_tasks.add_task(_run)
+    return CourtOrderUploadOut(upload_id=upload.id, status="pending")
+
+
+@router.get("/court-orders/{upload_id}", response_model=CourtOrderReviewOut)
+async def review_court_order(
+    upload_id: str,
+    petitioner_is: str = Query("A", pattern="^[AB]$"),
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> CourtOrderReviewOut:
+    """Extraction status, the extracted terms, and the schedule they map to."""
+    from app.schemas.custody_order import CustodyOrderExtraction
+    from app.services.schedule_engine.from_court_order import rules_from_custody_order
+
+    upload, fam = await _upload_for_parent(db, upload_id, current_user)
+    out = CourtOrderReviewOut(
+        upload_id=upload.id, status=upload.extraction_status, error=upload.extraction_error,
+        confidence=float(upload.extraction_confidence) if upload.extraction_confidence is not None else None,
+        petitioner_is=petitioner_is,
+    )
+    if upload.extraction_status != "completed" or not upload.raw_extracted_json:
+        return out
+
+    out.extraction = upload.raw_extracted_json
+    tz = await schedule_sync.resolve_family_timezone(db, fam)
+    order = CustodyOrderExtraction(**upload.raw_extracted_json)
+    mapping = rules_from_custody_order(order, tz, date.today(), petitioner_is=petitioner_is)
+    out.proposed_rules, out.warnings = mapping.rules, mapping.warnings
+    if mapping.rules:
+        sched = generate(mapping.rules, date.today(), date.today() + timedelta(days=84))
+        tot = {"A": timedelta(), "B": timedelta()}
+        for iv in sched.intervals:
+            tot[iv.parent] += iv.end - iv.start
+        out.parent_a_days_12wk = round(tot["A"].total_seconds() / 86400, 1)
+        out.parent_b_days_12wk = round(tot["B"].total_seconds() / 86400, 1)
+    return out
+
+
+@router.post("/court-orders/{upload_id}/adopt", response_model=AdoptOut)
+async def adopt_court_order(
+    upload_id: str,
+    body: AdoptRequest,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> AdoptOut:
+    """Turn a reviewed court order into an agreement both parents approve.
+
+    The agreement is created as `pending_approval` with the confirmed schedule
+    rules attached; the normal two-parent approval then activates it and the
+    schedule engine generates the calendar from these rules.
+    """
+    import uuid as _uuid
+
+    from app.schemas.custody_order import CustodyOrderExtraction
+    from app.services.schedule_engine.from_court_order import rules_from_custody_order
+
+    if body.petitioner_is not in ("A", "B"):
+        raise HTTPException(status_code=400, detail="petitioner_is must be A or B")
+    upload, fam = await _upload_for_parent(db, upload_id, current_user)
+    await _require_schedule_v2(db, fam.id)
+    if upload.extraction_status != "completed" or not upload.raw_extracted_json:
+        raise HTTPException(status_code=409, detail="The order hasn't finished processing.")
+
+    order = CustodyOrderExtraction(**upload.raw_extracted_json)
+    rules = body.rules
+    if rules is None:
+        tz = await schedule_sync.resolve_family_timezone(db, fam)
+        rules = rules_from_custody_order(order, tz, date.today(), body.petitioner_is).rules
+    if rules is None:
+        raise HTTPException(
+            status_code=422,
+            detail="Choose a schedule on the review screen; this order couldn't be mapped automatically.",
+        )
+
+    agreement = Agreement(
+        id=str(_uuid.uuid4()),
+        family_file_id=fam.id,
+        title="Court-ordered parenting plan",
+        agreement_version="court_order",
+        status="pending_approval",
+        court_ordered=True,
+        court_order_number=(order.case_number or None),
+    )
+    schedule_sync.store_rules(agreement, rules)
+    db.add(agreement)
+    upload.reviewed_at = datetime.utcnow()
+    upload.reviewed_by = current_user.id
+    upload.review_notes = f"Adopted as agreement {agreement.id} (petitioner is parent {body.petitioner_is})"
+    await db.commit()
+    return AdoptOut(agreement_id=agreement.id, status=agreement.status)

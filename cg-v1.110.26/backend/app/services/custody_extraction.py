@@ -6,6 +6,7 @@ Matches CA FL-311 and similar court forms.
 """
 
 import hashlib
+import logging
 import json
 from datetime import datetime, date
 from typing import Optional, Tuple
@@ -30,6 +31,8 @@ from app.models.custody_order import (
 )
 from app.schemas.custody_order import CustodyOrderExtraction
 from app.core.ai_clients import call_blocking
+
+logger = logging.getLogger(__name__)
 
 
 # =============================================================================
@@ -356,6 +359,102 @@ class CustodyExtractionService:
             upload.extraction_error = str(e)
             await self.db.commit()
             raise
+
+    # ------------------------------------------------------------------
+    # Parent uploads: PDF (scanned or digital), photos, Word documents
+    # ------------------------------------------------------------------
+
+    SUPPORTED_MIME = {
+        "application/pdf": "pdf",
+        "image/jpeg": "image",
+        "image/png": "image",
+        "image/webp": "image",
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.document": "docx",
+    }
+    MAX_PAGES = 20
+
+    def _document_parts(self, content: bytes, mime: str) -> list:
+        """Build the multimodal message parts for any supported document."""
+        kind = self.SUPPORTED_MIME.get(mime)
+        if kind is None:
+            raise ValueError(f"Unsupported file type: {mime}")
+        parts: list = []
+        if kind == "pdf":
+            # Text layer (if any) helps the model read small print; page images
+            # cover scans, stamps and handwriting.
+            doc = fitz.open(stream=content, filetype="pdf")
+            text = "\n".join(page.get_text() for page in doc)[:40000]
+            doc.close()
+            if text.strip():
+                parts.append({"type": "text", "text": "Text layer of the document:\n" + text})
+            for img in self._pdf_to_images(content, max_pages=self.MAX_PAGES):
+                parts.append({"type": "image_url",
+                              "image_url": {"url": f"data:image/png;base64,{img}", "detail": "high"}})
+        elif kind == "image":
+            b64 = base64.standard_b64encode(content).decode("utf-8")
+            parts.append({"type": "image_url",
+                          "image_url": {"url": f"data:{mime};base64,{b64}", "detail": "high"}})
+        else:  # docx
+            import io
+
+            from docx import Document
+
+            text = "\n".join(p.text for p in Document(io.BytesIO(content)).paragraphs)[:40000]
+            if not text.strip():
+                raise ValueError("The Word document has no readable text.")
+            parts.append({"type": "text", "text": "Document text:\n" + text})
+        parts.append({"type": "text", "text": (
+            "Extract all custody order information from this document into the specified "
+            "JSON format. Analyze every page provided. Return only JSON."
+        )})
+        return parts
+
+    async def extract_document(self, content: bytes, mime: str) -> Tuple[CustodyOrderExtraction, dict]:
+        """Extract a CustodyOrderExtraction from any supported document (2 attempts)."""
+        parts = self._document_parts(content, mime)
+        last_error: Optional[Exception] = None
+        for _attempt in range(2):
+            try:
+                response = await call_blocking(
+                    self.client.chat.completions.create, timeout=120,
+                    model="gpt-4o",
+                    max_tokens=8000,
+                    response_format={"type": "json_object"},
+                    messages=[
+                        {"role": "system", "content": EXTRACTION_SYSTEM_PROMPT},
+                        {"role": "user", "content": parts},
+                    ],
+                )
+                data = json.loads(response.choices[0].message.content)
+                return CustodyOrderExtraction(**data), data
+            except Exception as exc:  # bad JSON / schema mismatch / timeout -> retry once
+                last_error = exc
+                logger.warning("custody extraction attempt failed: %s", exc)
+        raise ValueError(f"Could not read the custody order: {last_error}")
+
+    async def extract_parent_upload(self, upload_id: str, content: bytes, mime: str) -> None:
+        """Run extraction for a parent's upload and record the result on the row."""
+        upload = (
+            await self.db.execute(select(AgreementUpload).where(AgreementUpload.id == upload_id))
+        ).scalar_one_or_none()
+        if not upload:
+            raise ValueError(f"Upload {upload_id} not found")
+        upload.extraction_status = "processing"
+        upload.extraction_started_at = datetime.utcnow()
+        await self.db.commit()
+        try:
+            extraction, raw = await self.extract_document(content, mime)
+            upload.raw_extracted_json = raw
+            upload.extraction_confidence = extraction.extraction_confidence
+            upload.form_type = extraction.form_type
+            upload.state = (extraction.form_state or "")[:2] or None
+            upload.requires_review = True  # parents always confirm
+            upload.extraction_status = "completed"
+            upload.extraction_completed_at = datetime.utcnow()
+        except Exception as exc:
+            upload.extraction_status = "failed"
+            upload.extraction_error = str(exc)[:2000]
+        await self.db.commit()
 
     async def _create_custody_order_from_extraction(
         self,
