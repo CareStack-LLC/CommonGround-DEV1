@@ -156,7 +156,7 @@ export default function BrandPage() {
             </p>
           </div>
           <div className="rounded-2xl border border-border bg-white p-8">
-            <div className="flex h-40 items-center justify-center gap-6 rounded-xl bg-foreground">
+            <div className="flex h-40 items-center justify-center gap-6 rounded-xl bg-foreground surface-dark">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src="/brand/icons/logo-glyph.svg" alt="Glyph on navy" width={64} height={64} />
               {/* eslint-disable-next-line @next/next/no-img-element */}

@@ -254,7 +254,7 @@ function ComplexListEditor<T extends Record<string, any>>({
         <div className="flex items-end">
           <Button
             size="sm"
-            className="w-full h-8 bg-foreground hover:bg-cg-slate text-white text-xs"
+            className="w-full h-8 bg-foreground hover:bg-cg-slate text-white text-xs surface-dark"
             onClick={() => {
               if (Object.values(newValues).some((v) => v)) {
                 onAdd(newValues);
@@ -468,7 +468,7 @@ function FormSection({
     <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
       <div className="px-6 py-4 border-b border-slate-100 bg-gradient-to-r from-background/60 to-white">
         <div className="flex items-center gap-3">
-          <div className="w-8 h-8 rounded-lg bg-foreground flex items-center justify-center">
+          <div className="w-8 h-8 rounded-lg bg-foreground flex items-center justify-center surface-dark">
             <Icon className="h-4 w-4 text-white" />
           </div>
           <div>

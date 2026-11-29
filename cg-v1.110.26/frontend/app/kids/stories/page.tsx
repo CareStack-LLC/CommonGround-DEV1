@@ -190,7 +190,7 @@ function StoryReader({
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
-        className="fixed inset-0 bg-gradient-to-b from-foreground via-foreground to-foreground z-50 flex flex-col"
+        className="fixed inset-0 bg-gradient-to-b from-foreground via-foreground to-foreground z-50 flex flex-col surface-dark"
       >
         <header className="relative z-10 p-4 flex items-center justify-between">
           <motion.button whileHover={{ scale: 1.1 }} whileTap={{ scale: 0.9 }} onClick={onClose}
@@ -214,7 +214,7 @@ function StoryReader({
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
-      className="fixed inset-0 bg-gradient-to-b from-foreground via-foreground to-foreground z-50 flex flex-col"
+      className="fixed inset-0 bg-gradient-to-b from-foreground via-foreground to-foreground z-50 flex flex-col surface-dark"
     >
       {/* Stars background */}
       <div className="absolute inset-0 overflow-hidden">

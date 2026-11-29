@@ -143,23 +143,23 @@ export default function PrivacySecurityGuidePage() {
           </p>
           <ul className="space-y-2.5 text-gray-700">
             <li className="flex items-start gap-2.5">
-              <span className="w-1.5 h-1.5 rounded-full bg-foreground mt-2 flex-shrink-0" />
+              <span className="w-1.5 h-1.5 rounded-full bg-foreground mt-2 flex-shrink-0 surface-dark" />
               <span><strong>Your drafts</strong> &mdash; unsent message drafts stay completely private</span>
             </li>
             <li className="flex items-start gap-2.5">
-              <span className="w-1.5 h-1.5 rounded-full bg-foreground mt-2 flex-shrink-0" />
+              <span className="w-1.5 h-1.5 rounded-full bg-foreground mt-2 flex-shrink-0 surface-dark" />
               <span><strong>ARIA suggestions</strong> &mdash; the rewrites ARIA offers you are never shared</span>
             </li>
             <li className="flex items-start gap-2.5">
-              <span className="w-1.5 h-1.5 rounded-full bg-foreground mt-2 flex-shrink-0" />
+              <span className="w-1.5 h-1.5 rounded-full bg-foreground mt-2 flex-shrink-0 surface-dark" />
               <span><strong>Your original message before rewrite</strong> &mdash; only the final, sent version is visible</span>
             </li>
             <li className="flex items-start gap-2.5">
-              <span className="w-1.5 h-1.5 rounded-full bg-foreground mt-2 flex-shrink-0" />
+              <span className="w-1.5 h-1.5 rounded-full bg-foreground mt-2 flex-shrink-0 surface-dark" />
               <span><strong>Private notes</strong> &mdash; personal notes you keep within the app</span>
             </li>
             <li className="flex items-start gap-2.5">
-              <span className="w-1.5 h-1.5 rounded-full bg-foreground mt-2 flex-shrink-0" />
+              <span className="w-1.5 h-1.5 rounded-full bg-foreground mt-2 flex-shrink-0 surface-dark" />
               <span><strong>Your login activity</strong> &mdash; when and where you log in is never disclosed</span>
             </li>
           </ul>
@@ -263,7 +263,7 @@ export default function PrivacySecurityGuidePage() {
         </section>
 
         {/* Video placeholder */}
-        <div className="bg-gradient-to-br from-foreground to-cg-slate rounded-2xl p-8 text-center text-white mb-14">
+        <div className="bg-gradient-to-br from-foreground to-cg-slate rounded-2xl p-8 text-center text-white mb-14 surface-dark">
           <Play className="w-12 h-12 mx-auto mb-4 opacity-80" />
           <h3
             className="text-xl mb-2"

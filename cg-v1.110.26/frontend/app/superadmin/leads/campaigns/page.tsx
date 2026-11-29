@@ -244,7 +244,7 @@ export default function CampaignsPage() {
             </div>
             <div className="text-xl font-bold text-white">{card.value}</div>
             {/* Tooltip */}
-            <div className="absolute -top-8 left-1/2 -translate-x-1/2 bg-[#0D1F2B] border border-cg-slate/30 text-cg-slate-muted text-[10px] px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-10">
+            <div className="absolute -top-8 left-1/2 -translate-x-1/2 bg-[#0D1F2B] border border-cg-slate/30 text-cg-slate-muted text-[10px] px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-10 surface-dark">
               {card.tooltip}
             </div>
           </div>
@@ -279,15 +279,15 @@ export default function CampaignsPage() {
           <div className="space-y-4">
             <div>
               <label className="text-xs font-medium text-cg-slate-muted mb-1.5 block">Campaign Name</label>
-              <input value={createName} onChange={e => setCreateName(e.target.value)} placeholder="e.g. Early Adopter Welcome Series" className="w-full px-3 py-2.5 bg-cg-slate-deep border border-cg-slate/30 rounded-lg text-sm text-white placeholder:text-cg-slate-strong focus:outline-none focus:border-cg-sage/50 transition-colors" />
+              <input value={createName} onChange={e => setCreateName(e.target.value)} placeholder="e.g. Early Adopter Welcome Series" className="w-full px-3 py-2.5 bg-cg-slate-deep border border-cg-slate/30 rounded-lg text-sm text-white placeholder:text-cg-slate-strong focus:outline-none focus:border-cg-sage/50 transition-colors surface-dark" />
             </div>
             <div>
               <label className="text-xs font-medium text-cg-slate-muted mb-1.5 block">Email Subject Line</label>
-              <input value={createSubject} onChange={e => setCreateSubject(e.target.value)} placeholder="e.g. Welcome to CommonGround - Your co-parenting journey starts here" className="w-full px-3 py-2.5 bg-cg-slate-deep border border-cg-slate/30 rounded-lg text-sm text-white placeholder:text-cg-slate-strong focus:outline-none focus:border-cg-sage/50 transition-colors" />
+              <input value={createSubject} onChange={e => setCreateSubject(e.target.value)} placeholder="e.g. Welcome to CommonGround - Your co-parenting journey starts here" className="w-full px-3 py-2.5 bg-cg-slate-deep border border-cg-slate/30 rounded-lg text-sm text-white placeholder:text-cg-slate-strong focus:outline-none focus:border-cg-sage/50 transition-colors surface-dark" />
             </div>
             <div>
               <label className="text-xs font-medium text-cg-slate-muted mb-1.5 block">Target Lead List</label>
-              <select value={createListId} onChange={e => setCreateListId(e.target.value)} className="w-full px-3 py-2.5 bg-cg-slate-deep border border-cg-slate/30 rounded-lg text-sm text-cg-slate-tint focus:outline-none focus:border-cg-sage/50 appearance-none cursor-pointer">
+              <select value={createListId} onChange={e => setCreateListId(e.target.value)} className="w-full px-3 py-2.5 bg-cg-slate-deep border border-cg-slate/30 rounded-lg text-sm text-cg-slate-tint focus:outline-none focus:border-cg-sage/50 appearance-none cursor-pointer surface-dark">
                 <option value="">Select a list...</option>
                 {lists.map(l => <option key={l.id} value={l.id}>{l.name} ({l.lead_count} leads)</option>)}
               </select>
@@ -316,7 +316,7 @@ export default function CampaignsPage() {
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div>
               <label className="text-xs font-medium text-cg-slate-muted mb-1.5 block">Target Audience</label>
-              <select value={aiAudience} onChange={e => setAiAudience(e.target.value)} className="w-full px-3 py-2.5 bg-cg-slate-deep border border-cg-slate/30 rounded-lg text-sm text-cg-slate-tint focus:outline-none focus:border-cg-sage/50 appearance-none cursor-pointer">
+              <select value={aiAudience} onChange={e => setAiAudience(e.target.value)} className="w-full px-3 py-2.5 bg-cg-slate-deep border border-cg-slate/30 rounded-lg text-sm text-cg-slate-tint focus:outline-none focus:border-cg-sage/50 appearance-none cursor-pointer surface-dark">
                 <option value="co-parents">Co-Parents</option>
                 <option value="family-lawyers">Family Lawyers</option>
                 <option value="mediators">Mediators</option>
@@ -326,7 +326,7 @@ export default function CampaignsPage() {
             </div>
             <div>
               <label className="text-xs font-medium text-cg-slate-muted mb-1.5 block">Product Focus</label>
-              <select value={aiProductFocus} onChange={e => setAiProductFocus(e.target.value)} className="w-full px-3 py-2.5 bg-cg-slate-deep border border-cg-slate/30 rounded-lg text-sm text-cg-slate-tint focus:outline-none focus:border-cg-sage/50 appearance-none cursor-pointer">
+              <select value={aiProductFocus} onChange={e => setAiProductFocus(e.target.value)} className="w-full px-3 py-2.5 bg-cg-slate-deep border border-cg-slate/30 rounded-lg text-sm text-cg-slate-tint focus:outline-none focus:border-cg-sage/50 appearance-none cursor-pointer surface-dark">
                 <option value="platform">Full Platform</option>
                 <option value="aria">ARIA AI Messaging</option>
                 <option value="kidcoms">KidComs</option>
@@ -336,7 +336,7 @@ export default function CampaignsPage() {
             </div>
             <div>
               <label className="text-xs font-medium text-cg-slate-muted mb-1.5 block">Tone</label>
-              <select value={aiTone} onChange={e => setAiTone(e.target.value)} className="w-full px-3 py-2.5 bg-cg-slate-deep border border-cg-slate/30 rounded-lg text-sm text-cg-slate-tint focus:outline-none focus:border-cg-sage/50 appearance-none cursor-pointer">
+              <select value={aiTone} onChange={e => setAiTone(e.target.value)} className="w-full px-3 py-2.5 bg-cg-slate-deep border border-cg-slate/30 rounded-lg text-sm text-cg-slate-tint focus:outline-none focus:border-cg-sage/50 appearance-none cursor-pointer surface-dark">
                 <option value="professional">Professional</option>
                 <option value="friendly">Friendly & Warm</option>
                 <option value="empathetic">Empathetic</option>

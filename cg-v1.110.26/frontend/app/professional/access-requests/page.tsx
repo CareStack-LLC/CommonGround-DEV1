@@ -318,7 +318,7 @@ export default function AccessRequestsPage() {
       />
 
       {/* Header */}
-      <div className="relative overflow-hidden rounded-sm bg-gradient-to-br from-foreground via-cg-slate to-cg-sage px-8 py-8 shadow-2xl border-2 border-foreground/40 mb-6">
+      <div className="relative overflow-hidden rounded-sm bg-gradient-to-br from-foreground via-cg-slate to-cg-sage px-8 py-8 shadow-2xl border-2 border-foreground/40 mb-6 surface-dark">
         <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-cg-slate via-[#D4AF37] to-cg-slate" />
         <div className="flex items-start gap-5">
           <div className="p-4 bg-background border-2 border-foreground/20 rounded-sm shadow-xl shrink-0">
@@ -381,7 +381,7 @@ export default function AccessRequestsPage() {
 
         {pendingRequests.length === 0 ? (
           <Card className="border-2 border-foreground/30 bg-gradient-to-br from-white via-background/20 to-white shadow-sm relative">
-            <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-foreground via-cg-sage to-foreground"></div>
+            <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-foreground via-cg-sage to-foreground surface-dark"></div>
             <CardContent className="p-8 text-center">
               <Check className="h-12 w-12 mx-auto text-cg-sage-deep mb-4" />
               <h3 className="serif text-lg font-bold mb-2 text-slate-900">All Caught Up</h3>
@@ -399,7 +399,7 @@ export default function AccessRequestsPage() {
                     : "border-l-blue-500 border-foreground/30"
                 }`}
               >
-                <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-foreground via-cg-sage to-foreground"></div>
+                <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-foreground via-cg-sage to-foreground surface-dark"></div>
                 <CardContent className="p-6">
                   <div className="flex items-start justify-between">
                     <div className="flex-1">

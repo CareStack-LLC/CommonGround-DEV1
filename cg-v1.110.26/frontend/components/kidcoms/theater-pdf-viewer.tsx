@@ -84,7 +84,7 @@ export function TheaterPdfViewer({
   }
 
   return (
-    <div className="h-full w-full flex flex-col bg-gray-900 rounded-xl overflow-hidden">
+    <div className="h-full w-full flex flex-col bg-gray-900 rounded-xl overflow-hidden surface-dark">
       {/* Header with title and controls */}
       <div className="flex items-center justify-between px-4 py-2 bg-gray-800/50 border-b border-gray-700">
         <div className="flex items-center space-x-3">

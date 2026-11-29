@@ -180,7 +180,7 @@ function TopStatesTable({
           return (
             <div key={state} className="flex items-center gap-3 text-xs">
               <span className="w-10 font-mono text-cg-slate-muted">{state}</span>
-              <div className="flex-1 h-1.5 bg-cg-ink rounded-full overflow-hidden">
+              <div className="flex-1 h-1.5 bg-cg-ink rounded-full overflow-hidden surface-dark">
                 <div
                   className="h-full rounded-full transition-all"
                   style={{ width: `${pct}%`, backgroundColor: color }}

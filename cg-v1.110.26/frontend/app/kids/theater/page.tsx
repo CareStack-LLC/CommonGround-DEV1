@@ -196,7 +196,7 @@ function WatchPartyModal({
         initial={{ scale: 0.8, y: 50 }}
         animate={{ scale: 1, y: 0 }}
         exit={{ scale: 0.8, y: 50 }}
-        className="w-full max-w-lg bg-gradient-to-br from-foreground via-foreground to-foreground rounded-[2rem] p-8 shadow-2xl border-4 border-cg-slate-light/50"
+        className="w-full max-w-lg bg-gradient-to-br from-foreground via-foreground to-foreground rounded-[2rem] p-8 shadow-2xl border-4 border-cg-slate-light/50 surface-dark"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
@@ -347,7 +347,7 @@ function VideoPlayer({
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
-      className="fixed inset-0 bg-black z-50"
+      className="fixed inset-0 bg-black z-50 surface-dark"
     >
       <div className="w-full h-full flex items-center justify-center relative">
         {/* Real video or emoji fallback */}
@@ -356,12 +356,12 @@ function VideoPlayer({
             ref={videoRef}
             src={movie.video_url}
             poster={movie.poster_url || undefined}
-            className="w-full h-full object-contain bg-black"
+            className="w-full h-full object-contain bg-black surface-dark"
             playsInline
             onEnded={() => setIsPlaying(false)}
           />
         ) : (
-          <div className="w-full h-full bg-gradient-to-br from-gray-900 to-black flex items-center justify-center">
+          <div className="w-full h-full bg-gradient-to-br from-gray-900 to-black flex items-center justify-center surface-dark">
             <motion.div animate={{ scale: [1, 1.1, 1] }} transition={{ duration: 2, repeat: Infinity }} className="text-center">
               <span className="text-[150px]">{movie.poster}</span>
               <h2 className="text-4xl font-black text-white mt-4">{movie.title}</h2>
@@ -563,7 +563,7 @@ export default function TheaterPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-foreground via-foreground to-foreground relative overflow-hidden">
+    <div className="min-h-screen bg-gradient-to-br from-foreground via-foreground to-foreground relative overflow-hidden surface-dark">
       {/* Floating decorations */}
       <FloatingDecorations />
 

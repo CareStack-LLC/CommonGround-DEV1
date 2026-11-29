@@ -118,7 +118,7 @@ export function UserHoverCard({ userId, children, disabled }: Props) {
   // Card content — separated so error/loading can share the frame
   const card = (
     <div
-      className="fixed z-[60] w-[288px] bg-cg-slate-deep border border-cg-slate/30 rounded-xl shadow-2xl p-4"
+      className="fixed z-[60] w-[288px] bg-cg-slate-deep border border-cg-slate/30 rounded-xl shadow-2xl p-4 surface-dark"
       style={{ left: coords?.x ?? 0, top: coords?.y ?? 0 }}
       onPointerEnter={() => clearTimers()}
       onPointerLeave={onLeave}

@@ -192,7 +192,7 @@ export function HelpChat() {
       {/* Chat container — conversation on top, input on bottom */}
       <div className="bg-white rounded-2xl border border-gray-100 shadow-md overflow-hidden">
         {/* Header bar */}
-        <div className="flex items-center gap-3 px-5 py-3 border-b border-gray-100 bg-foreground rounded-t-2xl">
+        <div className="flex items-center gap-3 px-5 py-3 border-b border-gray-100 bg-foreground rounded-t-2xl surface-dark">
           <Image
             src="/images/Aria.png"
             alt="ARIA"
@@ -266,7 +266,7 @@ export function HelpChat() {
                 )}
               </div>
               {msg.role === 'user' && (
-                <div className="w-7 h-7 rounded-full bg-foreground flex items-center justify-center flex-shrink-0 mt-1">
+                <div className="w-7 h-7 rounded-full bg-foreground flex items-center justify-center flex-shrink-0 mt-1 surface-dark">
                   <svg className="w-4 h-4 text-white" fill="currentColor" viewBox="0 0 20 20">
                     <path fillRule="evenodd" d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z" clipRule="evenodd" />
                   </svg>

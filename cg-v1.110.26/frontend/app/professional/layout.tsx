@@ -302,7 +302,7 @@ export default function ProfessionalPortalLayout({
     >
       <div className="min-h-screen bg-slate-50 flex flex-col">
         {/* Header - Distinguished Navy/Slate gradient for professional context */}
-        <header className="bg-gradient-to-r from-slate-900 via-slate-800 to-slate-900 text-white shadow-xl border-b border-slate-700/50">
+        <header className="bg-gradient-to-r from-slate-900 via-slate-800 to-slate-900 text-white shadow-xl border-b border-slate-700/50 surface-dark">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 py-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-4">

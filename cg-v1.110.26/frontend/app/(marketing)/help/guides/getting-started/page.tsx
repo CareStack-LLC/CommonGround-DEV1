@@ -275,7 +275,7 @@ export default function GettingStartedGuidePage() {
         </section>
 
         {/* Video Placeholder */}
-        <div className="bg-gradient-to-br from-foreground to-cg-slate rounded-2xl p-8 text-center text-white">
+        <div className="bg-gradient-to-br from-foreground to-cg-slate rounded-2xl p-8 text-center text-white surface-dark">
           <Play className="w-12 h-12 mx-auto mb-4 opacity-80" />
           <h3 className="text-xl font-semibold mb-2" style={{ fontFamily: 'DM Serif Display, serif' }}>
             Getting Started Walkthrough

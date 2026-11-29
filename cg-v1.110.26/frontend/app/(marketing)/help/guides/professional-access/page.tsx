@@ -270,7 +270,7 @@ export default function ProfessionalAccessGuidePage() {
         </section>
 
         {/* Video placeholder */}
-        <div className="bg-gradient-to-br from-foreground to-cg-slate rounded-2xl p-8 text-center text-white mb-14">
+        <div className="bg-gradient-to-br from-foreground to-cg-slate rounded-2xl p-8 text-center text-white mb-14 surface-dark">
           <Play className="w-12 h-12 mx-auto mb-4 opacity-80" />
           <h3
             className="text-xl mb-2"

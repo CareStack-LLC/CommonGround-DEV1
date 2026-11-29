@@ -568,7 +568,7 @@ export default function UsersContent() {
           onClick={closeBulkModal}
         >
           <div
-            className="bg-cg-ink border border-cg-slate/30 rounded-xl p-6 w-full max-w-md shadow-2xl"
+            className="bg-cg-ink border border-cg-slate/30 rounded-xl p-6 w-full max-w-md shadow-2xl surface-dark"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-start justify-between mb-4">

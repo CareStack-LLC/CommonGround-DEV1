@@ -1173,6 +1173,17 @@ body.child-portal.portal-transition * {
   color: var(--muted-foreground);
 }
 
+/* Dark sections (navy/ink/gray-900 backgrounds, call screens) use the BRIGHT
+   brand hues: the darker AA shades are for light backgrounds only. Added
+   automatically to elements with dark background classes. */
+.surface-dark {
+  --cg-sage: var(--cg-sage-bright);
+  --cg-sage-light: #5BC4A0;
+  --cg-amber: var(--cg-amber-bright);
+  --cg-amber-dark: #E09520;
+  --muted-foreground: #A9BFCB;
+}
+
 .cg-input:focus {
   border-color: var(--cg-sage);
   outline: none;

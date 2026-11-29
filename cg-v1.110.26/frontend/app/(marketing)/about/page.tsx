@@ -110,7 +110,7 @@ export default function AboutPage() {
       </section>
 
       {/* The Solution - How We're Different */}
-      <section className="bg-gradient-to-br from-foreground to-cg-slate text-white py-16 sm:py-20 my-12">
+      <section className="bg-gradient-to-br from-foreground to-cg-slate text-white py-16 sm:py-20 my-12 surface-dark">
         <div className="max-w-5xl mx-auto px-6">
           <div className="max-w-3xl mx-auto text-center mb-12">
             <div className="inline-flex items-center gap-2 mb-4">
@@ -244,7 +244,7 @@ export default function AboutPage() {
       </section>
 
       {/* Founder Story */}
-      <section className="bg-gradient-to-br from-foreground to-cg-slate text-white py-16 sm:py-20 my-12">
+      <section className="bg-gradient-to-br from-foreground to-cg-slate text-white py-16 sm:py-20 my-12 surface-dark">
         <div className="max-w-5xl mx-auto px-6">
           <div className="max-w-3xl mx-auto text-center mb-12">
             <div className="inline-flex items-center gap-2 mb-4">

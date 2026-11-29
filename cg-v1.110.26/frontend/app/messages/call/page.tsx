@@ -1124,7 +1124,7 @@ function ParentCallContent() {
       )}
 
       {/* Call Controls - Bottom Bar */}
-      <div className="bg-gradient-to-t from-slate-900 via-slate-900/98 to-transparent p-4 pb-8 md:p-6">
+      <div className="bg-gradient-to-t from-slate-900 via-slate-900/98 to-transparent p-4 pb-8 md:p-6 surface-dark">
         <div className="max-w-xl mx-auto">
           {/* Call Info */}
           <div className="text-center mb-5">

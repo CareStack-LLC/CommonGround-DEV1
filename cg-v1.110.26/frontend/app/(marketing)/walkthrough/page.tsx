@@ -769,7 +769,7 @@ export default function ARIADemoPage() {
         <section className="max-w-6xl mx-auto px-6 pb-16">
           <div className="bg-white rounded-3xl shadow-xl border border-cg-sand-dark overflow-hidden">
             {/* Report Header */}
-            <div className="bg-gradient-to-r from-foreground to-cg-slate text-white px-8 py-6">
+            <div className="bg-gradient-to-r from-foreground to-cg-slate text-white px-8 py-6 surface-dark">
               <div className="flex items-center gap-3 mb-2">
                 <BarChart3 className="w-6 h-6" />
                 <h2

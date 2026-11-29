@@ -530,7 +530,7 @@ function CaseRow({
       )}
 
       <Link href={`/professional/cases/${caseItem.family_file_id}`} className="flex-1 min-w-0 flex items-center gap-4">
-        <div className="p-3 bg-gradient-to-br from-foreground to-cg-slate text-background rounded-sm shadow-md border border-foreground/40 shrink-0">
+        <div className="p-3 bg-gradient-to-br from-foreground to-cg-slate text-background rounded-sm shadow-md border border-foreground/40 shrink-0 surface-dark">
           <Scale className="h-5 w-5" strokeWidth={1.5} />
         </div>
         <div className="flex-1 min-w-0">

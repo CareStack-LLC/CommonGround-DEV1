@@ -67,7 +67,7 @@ export function SafetyScoreExplainer({
           onClick={() => setOpen(false)}
         >
           <div
-            className="bg-cg-slate-deep border border-cg-slate/30 rounded-xl w-full max-w-md shadow-2xl"
+            className="bg-cg-slate-deep border border-cg-slate/30 rounded-xl w-full max-w-md shadow-2xl surface-dark"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-start justify-between p-4 border-b border-cg-slate/20">

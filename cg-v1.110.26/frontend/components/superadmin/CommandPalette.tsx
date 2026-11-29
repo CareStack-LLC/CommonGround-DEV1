@@ -289,7 +289,7 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
       onKeyDown={handleKeyDown}
     >
       <div
-        className="w-[600px] max-w-full bg-cg-slate-deep border border-cg-slate/30 rounded-xl shadow-2xl overflow-hidden"
+        className="w-[600px] max-w-full bg-cg-slate-deep border border-cg-slate/30 rounded-xl shadow-2xl overflow-hidden surface-dark"
         onClick={(e) => e.stopPropagation()}
         onKeyDown={handleKeyDown}
       >
@@ -339,9 +339,9 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
 
         <div className="px-3 py-2 border-t border-cg-slate/20 flex items-center justify-between text-[10px] text-muted-foreground">
           <div className="flex items-center gap-3">
-            <span><kbd className="font-mono bg-cg-ink border border-cg-slate/30 px-1 rounded">↑↓</kbd> navigate</span>
-            <span><kbd className="font-mono bg-cg-ink border border-cg-slate/30 px-1 rounded">↵</kbd> open</span>
-            <span><kbd className="font-mono bg-cg-ink border border-cg-slate/30 px-1 rounded">esc</kbd> close</span>
+            <span><kbd className="font-mono bg-cg-ink border border-cg-slate/30 px-1 rounded surface-dark">↑↓</kbd> navigate</span>
+            <span><kbd className="font-mono bg-cg-ink border border-cg-slate/30 px-1 rounded surface-dark">↵</kbd> open</span>
+            <span><kbd className="font-mono bg-cg-ink border border-cg-slate/30 px-1 rounded surface-dark">esc</kbd> close</span>
           </div>
           <span>{results.length} result{results.length === 1 ? '' : 's'}</span>
         </div>

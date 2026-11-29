@@ -106,7 +106,7 @@ function QRCameraScanner({
 
   return (
     <div className="mb-4">
-      <div className="relative rounded-lg overflow-hidden bg-black">
+      <div className="relative rounded-lg overflow-hidden bg-black surface-dark">
         {isStarting && (
           <div className="absolute inset-0 flex items-center justify-center bg-black/80 z-10">
             <div className="text-center">

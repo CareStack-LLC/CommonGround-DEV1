@@ -84,7 +84,7 @@ export function CourtDatesWidget({ events }: CourtDatesWidgetProps) {
                     <Link key={event.id || i} href={href} className="group block">
                         <div className="flex items-center gap-3 px-3 py-3 rounded-xl hover:bg-slate-50 hover:shadow-sm transition-all duration-150 border border-transparent hover:border-slate-100">
                             {/* Date chip */}
-                            <div className="flex flex-col items-center justify-center w-11 h-11 bg-slate-900 text-white rounded-xl shrink-0 shadow-md">
+                            <div className="flex flex-col items-center justify-center w-11 h-11 bg-slate-900 text-white rounded-xl shrink-0 shadow-md surface-dark">
                                 <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400 leading-none">
                                     {date.toLocaleDateString("en-US", { month: "short" })}
                                 </span>

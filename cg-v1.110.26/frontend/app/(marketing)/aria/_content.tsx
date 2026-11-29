@@ -427,7 +427,7 @@ export function ARIAContent() {
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
             <button
               onClick={scrollToChallenge}
-              className="group inline-flex items-center justify-center gap-2.5 bg-foreground text-white font-semibold px-8 py-4 rounded-full text-lg transition-all duration-300 hover:bg-cg-slate hover:shadow-xl hover:-translate-y-0.5 hover:shadow-foreground/20"
+              className="group inline-flex items-center justify-center gap-2.5 bg-foreground text-white font-semibold px-8 py-4 rounded-full text-lg transition-all duration-300 hover:bg-cg-slate hover:shadow-xl hover:-translate-y-0.5 hover:shadow-foreground/20 surface-dark"
             >
               <Zap className="w-5 h-5 text-cg-amber" />
               Try the ARIA Challenge
@@ -573,7 +573,7 @@ export function ARIAContent() {
       {/* ================================================================= */}
       {/* THE CHALLENGE — interactive demo (the centerpiece)                 */}
       {/* ================================================================= */}
-      <section ref={challengeRef} className="py-20 lg:py-28 bg-gradient-to-b from-foreground via-foreground to-cg-slate text-white relative overflow-hidden">
+      <section ref={challengeRef} className="py-20 lg:py-28 bg-gradient-to-b from-foreground via-foreground to-cg-slate text-white relative overflow-hidden surface-dark">
         {/* Background texture */}
         <div className="absolute inset-0 opacity-[0.03]" style={{ backgroundImage: 'radial-gradient(circle at 1px 1px, white 1px, transparent 0)', backgroundSize: '32px 32px' }} />
         <div className="absolute top-0 right-0 w-[500px] h-[500px] rounded-full bg-cg-sage/5 blur-[120px]" />
@@ -649,7 +649,7 @@ export function ARIAContent() {
 
           {/* Chat Interface */}
           {scenario ? (
-            <div className="bg-[#0b141a] rounded-2xl lg:rounded-3xl shadow-2xl border border-white/10 overflow-hidden max-w-3xl mx-auto">
+            <div className="bg-[#0b141a] rounded-2xl lg:rounded-3xl shadow-2xl border border-white/10 overflow-hidden max-w-3xl mx-auto surface-dark">
               {/* Chat Header */}
               <div className="flex items-center justify-between px-5 py-3.5 border-b border-white/10">
                 <div className="flex items-center gap-3">
@@ -867,7 +867,7 @@ export function ARIAContent() {
       {showReport && (
         <section className="max-w-4xl mx-auto px-6 -mt-8 pb-16 relative z-10">
           <div className="bg-white rounded-2xl shadow-xl border border-border overflow-hidden">
-            <div className="bg-gradient-to-r from-foreground to-cg-slate text-white px-8 py-6">
+            <div className="bg-gradient-to-r from-foreground to-cg-slate text-white px-8 py-6 surface-dark">
               <div className="flex items-center gap-3 mb-1">
                 <BarChart3 className="w-5 h-5" />
                 <h2 className="text-xl font-bold" style={{ fontFamily: "var(--font-dm-serif-display), Georgia, serif" }}>Communication Report</h2>
@@ -1203,7 +1203,7 @@ export function ARIAContent() {
       {/* ================================================================= */}
       {/* BOTTOM CTA                                                         */}
       {/* ================================================================= */}
-      <section className="py-20 lg:py-28 bg-gradient-to-br from-foreground to-cg-slate text-white relative overflow-hidden">
+      <section className="py-20 lg:py-28 bg-gradient-to-br from-foreground to-cg-slate text-white relative overflow-hidden surface-dark">
         <div className="absolute inset-0 opacity-[0.03]" style={{ backgroundImage: 'radial-gradient(circle at 1px 1px, white 1px, transparent 0)', backgroundSize: '32px 32px' }} />
         <div className="absolute top-0 right-0 w-96 h-96 bg-white/5 rounded-full blur-3xl -translate-y-1/2 translate-x-1/2" />
 

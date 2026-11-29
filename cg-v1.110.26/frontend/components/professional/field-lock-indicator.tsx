@@ -95,7 +95,7 @@ export function FieldLockIndicator({
                             )}
                         </div>
                     </div>
-                    <div className="absolute left-1/2 -translate-x-1/2 top-full w-2 h-2 bg-slate-900 rotate-45 -mt-1" />
+                    <div className="absolute left-1/2 -translate-x-1/2 top-full w-2 h-2 bg-slate-900 rotate-45 -mt-1 surface-dark" />
                 </div>
             </div>
 

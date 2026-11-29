@@ -287,7 +287,7 @@ export function KidSpaceContent() {
             </section>
 
             {/* PARENTS CONTROL EVERYTHING */}
-            <section className="py-16 md:py-20 bg-gradient-to-br from-foreground to-cg-slate text-white">
+            <section className="py-16 md:py-20 bg-gradient-to-br from-foreground to-cg-slate text-white surface-dark">
                 <div className="max-w-5xl mx-auto px-6">
                     <div className="grid lg:grid-cols-2 gap-12 items-center">
                         <div>

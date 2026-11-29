@@ -161,7 +161,7 @@ export default function ChildChoresPage() {
       : chores.filter((c) => statusGroup(c.status) === filter);
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-cg-ink via-foreground to-cg-ink text-white">
+    <div className="min-h-screen bg-gradient-to-b from-cg-ink via-foreground to-cg-ink text-white surface-dark">
       <header className="sticky top-0 z-10 bg-cg-ink/80 backdrop-blur-md border-b border-cg-sage/10">
         <div className="max-w-3xl mx-auto flex items-center justify-between px-4 py-3">
           <button
@@ -424,7 +424,7 @@ function ProofSheet({
       onClick={onClose}
     >
       <div
-        className="w-full max-w-md bg-foreground border-t sm:border border-cg-sage/20 rounded-t-3xl sm:rounded-3xl p-5 space-y-4 text-white"
+        className="w-full max-w-md bg-foreground border-t sm:border border-cg-sage/20 rounded-t-3xl sm:rounded-3xl p-5 space-y-4 text-white surface-dark"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-3">

@@ -55,7 +55,7 @@ export default function ImpactBoard({ partner, metrics, isStaff = false }: Impac
     const conflictReduction = metrics.conflict_reduction_pct || 0;
 
     return (
-        <div className="min-h-screen bg-gray-900 text-white font-sans selection:bg-cg-amber/30">
+        <div className="min-h-screen bg-gray-900 text-white font-sans selection:bg-cg-amber/30 surface-dark">
             {/* Ambient Background */}
             <div className="fixed inset-0 z-0 overflow-hidden pointer-events-none">
                 <div className="absolute top-0 left-0 w-[500px] h-[500px] bg-cg-amber/10 rounded-full blur-[120px] -translate-x-1/2 -translate-y-1/2" />
@@ -98,7 +98,7 @@ export default function ImpactBoard({ partner, metrics, isStaff = false }: Impac
                                     Export to CSV
                                 </Button>
                                 <Link href={`/dashboard/partners/${partner.partner_slug}/codes`} className="w-full sm:w-auto">
-                                    <Button className="w-full bg-white text-gray-900 font-bold hover:bg-cg-amber transition-colors">
+                                    <Button className="w-full bg-white text-gray-900 font-bold hover:bg-cg-amber-bright transition-colors">
                                         <Settings className="mr-2 h-4 w-4" />
                                         Manage Codes
                                     </Button>
@@ -250,7 +250,7 @@ export default function ImpactBoard({ partner, metrics, isStaff = false }: Impac
                             <h3 className="text-xl font-bold text-white mb-4">How impact happens</h3>
                             <div className="space-y-6">
                                 <div className="flex items-start gap-4">
-                                    <div className="p-2 bg-gray-900 rounded-lg border border-gray-700">
+                                    <div className="p-2 bg-gray-900 rounded-lg border border-gray-700 surface-dark">
                                         <Users className="h-5 w-5 text-gray-400" />
                                     </div>
                                     <div>
@@ -259,7 +259,7 @@ export default function ImpactBoard({ partner, metrics, isStaff = false }: Impac
                                     </div>
                                 </div>
                                 <div className="flex items-start gap-4">
-                                    <div className="p-2 bg-gray-900 rounded-lg border border-gray-700">
+                                    <div className="p-2 bg-gray-900 rounded-lg border border-gray-700 surface-dark">
                                         <Zap className="h-5 w-5 text-cg-amber" />
                                     </div>
                                     <div>
@@ -268,7 +268,7 @@ export default function ImpactBoard({ partner, metrics, isStaff = false }: Impac
                                     </div>
                                 </div>
                                 <div className="flex items-start gap-4">
-                                    <div className="p-2 bg-gray-900 rounded-lg border border-gray-700">
+                                    <div className="p-2 bg-gray-900 rounded-lg border border-gray-700 surface-dark">
                                         <TrendingUp className="h-5 w-5 text-cg-sage" />
                                     </div>
                                     <div>
@@ -284,7 +284,7 @@ export default function ImpactBoard({ partner, metrics, isStaff = false }: Impac
                     <div className="space-y-8">
                         {/* Hero Image Block */}
                         <div className="relative aspect-video rounded-3xl overflow-hidden border border-gray-700 shadow-2xl group">
-                            <div className="absolute inset-0 bg-gradient-to-t from-gray-900 via-transparent to-transparent z-10 opacity-80" />
+                            <div className="absolute inset-0 bg-gradient-to-t from-gray-900 via-transparent to-transparent z-10 opacity-80 surface-dark" />
                             <img
                                 src="/assets/marketing/empowering_father_son.png"
                                 alt="Father and son moment"
@@ -315,8 +315,8 @@ export default function ImpactBoard({ partner, metrics, isStaff = false }: Impac
                                 We report impact using aggregate signals and trends — not by exposing private family details. The goal is to prove what’s working while keeping families protected.
                             </p>
                             <div className="flex gap-3">
-                                <div className="px-3 py-1 rounded-md bg-gray-900 border border-gray-700 text-xs text-gray-500 font-mono">Anonymous Aggregation</div>
-                                <div className="px-3 py-1 rounded-md bg-gray-900 border border-gray-700 text-xs text-gray-500 font-mono">Privacy First</div>
+                                <div className="px-3 py-1 rounded-md bg-gray-900 border border-gray-700 text-xs text-gray-500 font-mono surface-dark">Anonymous Aggregation</div>
+                                <div className="px-3 py-1 rounded-md bg-gray-900 border border-gray-700 text-xs text-gray-500 font-mono surface-dark">Privacy First</div>
                             </div>
                         </div>
                     </div>
@@ -331,7 +331,7 @@ export default function ImpactBoard({ partner, metrics, isStaff = false }: Impac
                             If you serve fathers, families, or community stability programs, this partnership model is built to scale. Funding turns into grant codes. Grant codes turn into real usage. Usage turns into measurable reductions in conflict patterns.
                         </p>
                         <div className="flex flex-col sm:flex-row justify-center gap-4 mb-8">
-                            <Button className="bg-cg-amber hover:bg-cg-amber-dark text-gray-900 font-bold h-12 px-8">
+                            <Button className="bg-cg-amber-bright hover:brightness-95 text-gray-900 font-bold h-12 px-8">
                                 Become a Partner
                             </Button>
                             <Button variant="secondary" className="bg-white text-gray-900 hover:bg-gray-100 h-12 px-8 font-bold">

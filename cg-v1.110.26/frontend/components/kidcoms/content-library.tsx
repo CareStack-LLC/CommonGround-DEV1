@@ -149,7 +149,7 @@ export function ContentLibrary({ isOpen, onClose, onSelect }: ContentLibraryProp
       />
 
       {/* Modal */}
-      <div className="relative bg-gradient-to-b from-slate-900 to-slate-950 rounded-2xl w-full max-w-3xl max-h-[85vh] overflow-hidden shadow-2xl border border-slate-700/30">
+      <div className="relative bg-gradient-to-b from-slate-900 to-slate-950 rounded-2xl w-full max-w-3xl max-h-[85vh] overflow-hidden shadow-2xl border border-slate-700/30 surface-dark">
         {/* Header */}
         <div className="flex items-center justify-between p-6 border-b border-slate-800/50 bg-slate-900/80 backdrop-blur-sm">
           <div className="flex items-center gap-4">

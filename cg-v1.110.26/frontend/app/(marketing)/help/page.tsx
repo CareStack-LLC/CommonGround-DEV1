@@ -281,7 +281,7 @@ export default function HelpCenterPage() {
       {/* For Professionals */}
       <section className="py-12 lg:py-16 bg-white">
         <div className="max-w-4xl mx-auto px-6">
-          <div className="bg-gradient-to-br from-foreground to-cg-slate rounded-2xl p-8 lg:p-10 text-white relative overflow-hidden">
+          <div className="bg-gradient-to-br from-foreground to-cg-slate rounded-2xl p-8 lg:p-10 text-white relative overflow-hidden surface-dark">
             <div className="absolute top-0 right-0 w-48 h-48 bg-white/5 rounded-full -translate-y-1/2 translate-x-1/2" />
             <div className="relative grid md:grid-cols-2 gap-8 items-center">
               <div>

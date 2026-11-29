@@ -304,7 +304,7 @@ function ContactCard({
       {/* Pending badge */}
       {!contact.can_communicate && (
         <div className="absolute inset-0 bg-black/30 backdrop-blur-sm flex items-center justify-center rounded-2xl">
-          <span className="bg-cg-amber text-foreground text-xs font-bold px-3 py-1 rounded-full">
+          <span className="bg-cg-amber-bright text-foreground text-xs font-bold px-3 py-1 rounded-full">
             Pending
           </span>
         </div>

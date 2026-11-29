@@ -214,7 +214,7 @@ export function TheaterVideoPlayer({
 
   return (
     <div
-      className="relative bg-black rounded-xl overflow-hidden group h-full w-full"
+      className="relative bg-black rounded-xl overflow-hidden group h-full w-full surface-dark"
       onMouseMove={showControlsTemporarily}
       onMouseLeave={() => isPlaying && setShowControls(false)}
     >

@@ -69,7 +69,7 @@ export default function ChildSafetyPage() {
           </select>
           <button
             onClick={load}
-            className="flex items-center gap-1.5 rounded-md bg-slate-900 px-3 py-1.5 text-sm text-white hover:bg-slate-800"
+            className="flex items-center gap-1.5 rounded-md bg-slate-900 px-3 py-1.5 text-sm text-white hover:bg-slate-800 surface-dark"
           >
             <RefreshCw className="h-4 w-4" /> Refresh
           </button>

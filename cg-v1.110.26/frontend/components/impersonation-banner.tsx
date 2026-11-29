@@ -65,7 +65,7 @@ export function ImpersonationBanner() {
   if (!sessionId) return null;
 
   return (
-    <div className="fixed top-0 inset-x-0 z-[100] bg-cg-amber/95 backdrop-blur-sm text-foreground shadow-lg">
+    <div className="fixed top-0 inset-x-0 z-[100] bg-cg-amber-bright/95 backdrop-blur-sm text-foreground shadow-lg">
       <div className="max-w-7xl mx-auto px-4 py-2 flex items-center justify-between gap-4 flex-wrap">
         <div className="flex items-center gap-2 text-sm font-medium">
           <ShieldAlert className="w-4 h-4 shrink-0" />

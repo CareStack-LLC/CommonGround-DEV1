@@ -444,7 +444,7 @@ export function TheaterMode({
   const remoteParticipants = participantList.filter((p) => !p.isLocal);
 
   return (
-    <div className="fixed inset-0 z-40 bg-gradient-to-b from-cg-ink via-foreground/95 to-cg-ink flex flex-col">
+    <div className="fixed inset-0 z-40 bg-gradient-to-b from-cg-ink via-foreground/95 to-cg-ink flex flex-col surface-dark">
       {presenterDisconnected && (
         <div
           className="bg-amber-500/95 text-cg-ink text-sm font-medium px-4 py-2 text-center"
@@ -496,7 +496,7 @@ export function TheaterMode({
           {remoteParticipants.slice(0, 1).map((participant) => (
             <div
               key={participant.odId}
-              className="w-24 h-32 rounded-xl overflow-hidden shadow-2xl border-2 border-cg-sage/50 bg-foreground"
+              className="w-24 h-32 rounded-xl overflow-hidden shadow-2xl border-2 border-cg-sage/50 bg-foreground surface-dark"
             >
               <PiPVideoTile participant={participant} />
             </div>
@@ -508,14 +508,14 @@ export function TheaterMode({
           {remoteParticipants.slice(0, 1).map((participant) => (
             <div
               key={participant.odId}
-              className="w-40 h-28 rounded-xl overflow-hidden shadow-2xl border-2 border-cg-sage/50 bg-foreground"
+              className="w-40 h-28 rounded-xl overflow-hidden shadow-2xl border-2 border-cg-sage/50 bg-foreground surface-dark"
             >
               <PiPVideoTile participant={participant} />
             </div>
           ))}
 
           {localParticipant && (
-            <div className="w-40 h-28 rounded-xl overflow-hidden shadow-2xl border-2 border-cg-slate/50 bg-foreground">
+            <div className="w-40 h-28 rounded-xl overflow-hidden shadow-2xl border-2 border-cg-slate/50 bg-foreground surface-dark">
               <PiPVideoTile participant={localParticipant} />
             </div>
           )}
@@ -589,7 +589,7 @@ export function TheaterMode({
       </div>
 
       {/* Bottom Controls */}
-      <div className="px-4 py-3 bg-cg-ink safe-area-bottom border-t border-cg-sage/10 shadow-lg">
+      <div className="px-4 py-3 bg-cg-ink safe-area-bottom border-t border-cg-sage/10 shadow-lg surface-dark">
         <div className="flex items-center justify-center space-x-3">
           <button aria-label="Toggle microphone"
             onClick={onToggleAudio}

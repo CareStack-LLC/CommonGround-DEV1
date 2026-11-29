@@ -60,14 +60,14 @@ export default function ChildWalletPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-gradient-to-b from-cg-ink via-foreground to-cg-ink flex items-center justify-center">
+      <div className="min-h-screen bg-gradient-to-b from-cg-ink via-foreground to-cg-ink flex items-center justify-center surface-dark">
         <Loader2 className="h-10 w-10 animate-spin text-cg-sage" />
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-cg-ink via-foreground to-cg-ink text-white">
+    <div className="min-h-screen bg-gradient-to-b from-cg-ink via-foreground to-cg-ink text-white surface-dark">
       {/* Header */}
       <header className="sticky top-0 z-10 bg-cg-ink/80 backdrop-blur-md border-b border-cg-sage/10">
         <div className="max-w-3xl mx-auto flex items-center justify-between px-4 py-3">

@@ -153,7 +153,7 @@ export default function EventDetails({
   };
 
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-2 sm:p-4">
+    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-2 sm:p-4 surface-dark">
       <Card className="w-full max-w-lg max-h-[95vh] overflow-y-auto">
         <div className="p-6">
           {/* Header */}

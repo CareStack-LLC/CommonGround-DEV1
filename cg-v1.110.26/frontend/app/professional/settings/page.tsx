@@ -524,7 +524,7 @@ function SubscriptionTab({
                     {isCurrent ? (
                       <Button disabled variant="outline" size="sm" className="w-full text-xs h-8 rounded-lg">Current</Button>
                     ) : plan.isEnterprise ? (
-                      <Button asChild size="sm" className="w-full bg-foreground hover:bg-[#162E3C] text-white text-xs h-8 rounded-lg">
+                      <Button asChild size="sm" className="w-full bg-foreground hover:bg-[#162E3C] text-white text-xs h-8 rounded-lg surface-dark">
                         <a href="mailto:sales@find-commonground.com?subject=Enterprise%20Inquiry"><Mail className="h-3 w-3 mr-1" />Contact</a>
                       </Button>
                     ) : canCheckout ? (

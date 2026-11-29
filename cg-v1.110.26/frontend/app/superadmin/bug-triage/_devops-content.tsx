@@ -270,7 +270,7 @@ export function SprintsKanbanContent() {
               onChange={(e) => setNewSprintName(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && handleCreateSprint()}
               placeholder="e.g., Sprint 12 - Auth Fixes"
-              className="w-full bg-foreground border border-cg-slate/20 rounded-lg px-3 py-2 text-sm text-cg-slate-tint placeholder-cg-slate-strong outline-none focus:border-cg-sage/40"
+              className="w-full bg-foreground border border-cg-slate/20 rounded-lg px-3 py-2 text-sm text-cg-slate-tint placeholder-cg-slate-strong outline-none focus:border-cg-sage/40 surface-dark"
             />
           </div>
           <button onClick={handleCreateSprint} disabled={creating} className="px-4 py-2 bg-cg-sage rounded-lg text-sm text-white disabled:opacity-50">

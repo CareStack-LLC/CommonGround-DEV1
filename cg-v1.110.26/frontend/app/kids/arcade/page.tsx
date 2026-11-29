@@ -377,7 +377,7 @@ function CatchGame({ onClose, onScore }: { onClose: () => void, onScore: (score:
           <div className="px-4 py-2 bg-white/20 rounded-full text-white font-bold">
             ⏰ {timeLeft}s
           </div>
-          <div className="px-4 py-2 bg-cg-amber rounded-full text-foreground font-bold">
+          <div className="px-4 py-2 bg-cg-amber-bright rounded-full text-foreground font-bold">
             ⭐ {score}
           </div>
         </div>
@@ -518,7 +518,7 @@ function ColorMatchGame({ onClose, onScore }: { onClose: () => void, onScore: (s
           <div className="px-4 py-2 bg-white/20 rounded-full text-white font-bold">
             Round {round}/10
           </div>
-          <div className="px-4 py-2 bg-cg-amber rounded-full text-foreground font-bold">
+          <div className="px-4 py-2 bg-cg-amber-bright rounded-full text-foreground font-bold">
             ⭐ {score}
           </div>
         </div>

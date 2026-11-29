@@ -241,7 +241,7 @@ export default function CaseDetailPage() {
               <div className="flex items-start gap-6">
                 <div className="case-number-seal relative p-5 bg-gradient-to-br from-background to-cg-sage-subtle border-2 border-foreground/20 rounded-sm shrink-0 shadow-lg">
                   <Briefcase className="h-10 w-10 text-foreground" strokeWidth={1.5} />
-                  <div className="absolute -bottom-1 -right-1 w-8 h-8 bg-foreground rounded-full flex items-center justify-center">
+                  <div className="absolute -bottom-1 -right-1 w-8 h-8 bg-foreground rounded-full flex items-center justify-center surface-dark">
                     <span className="text-[10px] font-bold text-background sans">
                       {caseData.status.charAt(0).toUpperCase()}
                     </span>
@@ -260,7 +260,7 @@ export default function CaseDetailPage() {
                     {caseData.family_file_title || caseData.family_file_number || `${familyFileId.slice(0, 8).toUpperCase()}`}
                   </h1>
                   <div className="flex flex-wrap items-center gap-3">
-                    <Badge className="bg-foreground text-background hover:bg-foreground sans font-medium px-3 py-1 text-xs rounded-sm">
+                    <Badge className="bg-foreground text-background hover:bg-foreground sans font-medium px-3 py-1 text-xs rounded-sm surface-dark">
                       {caseData.status.toUpperCase()}
                     </Badge>
                     <div className="h-4 w-px bg-slate-300"></div>

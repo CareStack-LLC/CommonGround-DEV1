@@ -344,7 +344,7 @@ export default function QuestionnaireBuilderPage() {
                             The standard 17-section ARIA intake is available on all tiers.
                         </p>
                         <Link href="/professional/settings/subscription">
-                            <Button className="bg-foreground hover:bg-foreground text-background border-2 border-foreground/40 shadow-lg">
+                            <Button className="bg-foreground hover:bg-foreground text-background border-2 border-foreground/40 shadow-lg surface-dark">
                                 Upgrade to Solo
                             </Button>
                         </Link>
@@ -378,7 +378,7 @@ export default function QuestionnaireBuilderPage() {
                             </p>
                         </div>
                     </div>
-                    <Button onClick={startNew} className="bg-foreground hover:bg-foreground text-background border-2 border-foreground/40 shadow-lg sans">
+                    <Button onClick={startNew} className="bg-foreground hover:bg-foreground text-background border-2 border-foreground/40 shadow-lg sans surface-dark">
                         <Plus className="h-4 w-4 mr-2" />
                         New Questionnaire
                     </Button>
@@ -435,7 +435,7 @@ export default function QuestionnaireBuilderPage() {
                                 <CardContent className="py-4">
                                     <div className="flex items-center justify-between">
                                         <div className="flex items-center gap-3">
-                                            <div className="p-3 bg-gradient-to-br from-foreground to-cg-slate border-2 border-foreground/40 rounded-sm shadow-md">
+                                            <div className="p-3 bg-gradient-to-br from-foreground to-cg-slate border-2 border-foreground/40 rounded-sm shadow-md surface-dark">
                                                 <FileText className="h-5 w-5 text-background" strokeWidth={1.5} />
                                             </div>
                                             <div>
@@ -648,7 +648,7 @@ export default function QuestionnaireBuilderPage() {
                     <Button
                         onClick={handleSave}
                         disabled={saving || !name.trim()}
-                        className="bg-foreground hover:bg-foreground text-background border-2 border-foreground/40 shadow-lg sans"
+                        className="bg-foreground hover:bg-foreground text-background border-2 border-foreground/40 shadow-lg sans surface-dark"
                     >
                         {saving ? (
                             <Loader2 className="h-4 w-4 mr-2 animate-spin" />
@@ -665,7 +665,7 @@ export default function QuestionnaireBuilderPage() {
                 <div className="space-y-6">
                     {/* Metadata */}
                     <Card className="border-2 border-foreground/30 bg-gradient-to-br from-white via-background/30 to-white shadow-lg">
-                        <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-foreground via-[#C8A951] to-foreground"></div>
+                        <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-foreground via-[#C8A951] to-foreground surface-dark"></div>
                         <CardContent className="py-4 space-y-4">
                             <div>
                                 <Label htmlFor="q-name" className="text-sm font-medium">

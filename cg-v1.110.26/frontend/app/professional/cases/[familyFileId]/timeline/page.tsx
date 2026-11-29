@@ -192,7 +192,7 @@ export default function CaseTimelinePage() {
       </Link>
 
       {/* Header */}
-      <div className="relative overflow-hidden rounded-sm bg-gradient-to-br from-foreground via-cg-slate to-foreground px-8 py-8 shadow-2xl border-2 border-foreground/40">
+      <div className="relative overflow-hidden rounded-sm bg-gradient-to-br from-foreground via-cg-slate to-foreground px-8 py-8 shadow-2xl border-2 border-foreground/40 surface-dark">
         <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-cg-slate via-[#C8A951] to-cg-slate" />
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="flex items-start gap-5">

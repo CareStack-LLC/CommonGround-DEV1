@@ -14,7 +14,7 @@ import { kidspaceFetch } from '@/lib/kidspace-fetch';
 const MuxPlayer = dynamic(() => import('@mux/mux-player-react'), {
   ssr: false,
   loading: () => (
-    <div className="w-full h-full bg-black flex items-center justify-center text-white">
+    <div className="w-full h-full bg-black flex items-center justify-center text-white surface-dark">
       Loading player…
     </div>
   ),
@@ -174,7 +174,7 @@ export default function MoviePlayerPage() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-black flex items-center justify-center">
+      <div className="min-h-screen bg-black flex items-center justify-center surface-dark">
         <div className="text-white text-lg">Loading...</div>
       </div>
     );
@@ -182,7 +182,7 @@ export default function MoviePlayerPage() {
 
   if (!video) {
     return (
-      <div className="min-h-screen bg-black flex items-center justify-center">
+      <div className="min-h-screen bg-black flex items-center justify-center surface-dark">
         <div className="text-center text-white">
           <h1 className="text-2xl font-bold mb-4">Video not found</h1>
           <button
@@ -197,7 +197,7 @@ export default function MoviePlayerPage() {
   }
 
   return (
-    <div className="min-h-screen bg-black">
+    <div className="min-h-screen bg-black surface-dark">
       {/* Header */}
       <div className="absolute top-0 left-0 right-0 z-20 bg-gradient-to-b from-black/80 to-transparent p-4">
         <div className="flex items-center gap-4">

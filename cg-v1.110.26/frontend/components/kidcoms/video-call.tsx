@@ -287,7 +287,7 @@ export default function VideoCall({
 
   if (error) {
     return (
-      <div className="h-full flex items-center justify-center bg-cg-ink rounded-2xl border border-foreground/50">
+      <div className="h-full flex items-center justify-center bg-cg-ink rounded-2xl border border-foreground/50 surface-dark">
         <div className="text-center p-8">
           <div className="w-20 h-20 rounded-full bg-red-500/10 flex items-center justify-center mx-auto mb-4">
             <VideoOff className="h-10 w-10 text-red-400" />
@@ -300,7 +300,7 @@ export default function VideoCall({
           </p>
           <button
             onClick={onLeave}
-            className="px-6 py-2.5 bg-foreground hover:bg-foreground/80 text-white rounded-xl font-medium transition-colors border border-cg-sage/20"
+            className="px-6 py-2.5 bg-foreground hover:bg-foreground/80 text-white rounded-xl font-medium transition-colors border border-cg-sage/20 surface-dark"
             style={{ fontFamily: "'Inter', sans-serif" }}
           >
             Go Back
@@ -312,7 +312,7 @@ export default function VideoCall({
 
   if (isJoining) {
     return (
-      <div className="h-full flex items-center justify-center bg-cg-ink rounded-2xl border border-foreground/50">
+      <div className="h-full flex items-center justify-center bg-cg-ink rounded-2xl border border-foreground/50 surface-dark">
         <div className="text-center">
           <div className="relative">
             <div className="absolute inset-0 bg-cg-sage rounded-full blur-xl opacity-20 animate-pulse" />
@@ -332,7 +332,7 @@ export default function VideoCall({
   const participantList = Array.from(participants.values());
 
   return (
-    <div className="h-full flex flex-col bg-cg-ink rounded-2xl overflow-hidden border border-foreground/50">
+    <div className="h-full flex flex-col bg-cg-ink rounded-2xl overflow-hidden border border-foreground/50 surface-dark">
       {/* Video Grid */}
       <div className="flex-1 p-3">
         {participantList.length === 0 ? (
@@ -441,7 +441,7 @@ function VideoTile({ participant, isLarge = false }: VideoTileProps) {
           className="w-full h-full object-cover"
         />
       ) : (
-        <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-foreground to-cg-ink">
+        <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-foreground to-cg-ink surface-dark">
           <div className="w-20 h-20 rounded-full bg-gradient-to-br from-cg-sage to-cg-slate flex items-center justify-center text-white text-2xl font-bold shadow-lg shadow-cg-sage/20" style={{ fontFamily: "'Space Grotesk', sans-serif" }}>
             {participant.userName[0]?.toUpperCase() || '?'}
           </div>

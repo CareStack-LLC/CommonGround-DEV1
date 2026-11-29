@@ -320,7 +320,7 @@ export default function SessionPage() {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center min-h-screen bg-gray-900">
+      <div className="flex items-center justify-center min-h-screen bg-gray-900 surface-dark">
         <div className="text-center">
           <Loader2 className="h-12 w-12 animate-spin text-cg-sage mx-auto mb-4" />
           <p className="text-white">Connecting to call...</p>
@@ -331,7 +331,7 @@ export default function SessionPage() {
 
   if (error || !session) {
     return (
-      <div className="flex items-center justify-center min-h-screen bg-gray-900">
+      <div className="flex items-center justify-center min-h-screen bg-gray-900 surface-dark">
         <div className="text-center">
           <AlertCircle className="h-12 w-12 text-cg-error mx-auto mb-4" />
           <p className="text-white mb-4">{error || 'Session not found'}</p>
@@ -353,7 +353,7 @@ export default function SessionPage() {
   const remoteParticipants = participantList.filter(p => !p.isLocal);
 
   return (
-    <div className="flex h-screen bg-gray-900">
+    <div className="flex h-screen bg-gray-900 surface-dark">
       {/* Main Video Area */}
       <div className="flex-1 flex flex-col">
         <SupervisionBanner
@@ -751,7 +751,7 @@ function VideoTile({ participant, isFullScreen, isCompact }: VideoTileProps) {
   // Full screen mode for remote participant on mobile
   if (isFullScreen) {
     return (
-      <div className="relative h-full w-full bg-gray-900">
+      <div className="relative h-full w-full bg-gray-900 surface-dark">
         {participant.videoOn && participant.videoTrack ? (
           <video
             ref={videoRef}

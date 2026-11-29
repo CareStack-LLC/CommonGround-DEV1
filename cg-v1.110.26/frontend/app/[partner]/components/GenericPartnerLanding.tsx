@@ -103,7 +103,7 @@ export default function GenericPartnerLanding({ partner }: GenericPartnerLanding
     const ctaUrl = partner.landing_config?.call_to_action_url || "#";
 
     return (
-        <div className="min-h-screen bg-gray-900 text-white font-sans selection:bg-cg-amber/30"
+        <div className="min-h-screen bg-gray-900 text-white font-sans selection:bg-cg-amber/30 surface-dark"
             style={{ '--partner-primary': primaryColor, '--partner-secondary': secondaryColor } as React.CSSProperties}>
 
             {/* Split Hero Section */}
@@ -173,12 +173,12 @@ export default function GenericPartnerLanding({ partner }: GenericPartnerLanding
                     {/* Fallback Gradient */}
                     <div className={`absolute inset-0 w-full h-full bg-gradient-to-br from-[var(--partner-primary)] to-gray-900 ${partner.branding_config.hero_image_url ? 'hidden' : ''}`} style={{ backgroundColor: primaryColor }}></div>
 
-                    <div className="absolute inset-0 bg-gradient-to-t from-gray-900 via-transparent to-transparent lg:bg-gradient-to-l lg:from-transparent lg:via-transparent lg:to-gray-900" />
+                    <div className="absolute inset-0 bg-gradient-to-t from-gray-900 via-transparent to-transparent lg:bg-gradient-to-l lg:from-transparent lg:via-transparent lg:to-gray-900 surface-dark" />
                 </div>
             </div>
 
             {/* Why This Partnership Exists */}
-            <section className="py-24 px-6 bg-gray-900 border-t border-gray-800 relative overflow-hidden">
+            <section className="py-24 px-6 bg-gray-900 border-t border-gray-800 relative overflow-hidden surface-dark">
                 <div className="absolute top-0 right-0 w-[500px] h-[500px] rounded-full blur-[120px] translate-x-1/2 -translate-y-1/2 pointer-events-none opacity-20" style={{ backgroundColor: secondaryColor }} />
 
                 <div className="max-w-4xl mx-auto text-center mb-16">
@@ -195,7 +195,7 @@ export default function GenericPartnerLanding({ partner }: GenericPartnerLanding
             </section>
 
             {/* Features */}
-            <section className="py-24 px-6 bg-gray-900 relative">
+            <section className="py-24 px-6 bg-gray-900 relative surface-dark">
                 <div className="max-w-6xl mx-auto">
                     <div className="text-center mb-16">
                         <h2 className="text-3xl md:text-4xl font-bold text-white mb-4">
@@ -277,7 +277,7 @@ export default function GenericPartnerLanding({ partner }: GenericPartnerLanding
                     </div>
 
                     {/* Logic Box */}
-                    <div className="bg-gray-900 border border-gray-700 rounded-3xl p-8 shadow-2xl relative overflow-hidden">
+                    <div className="bg-gray-900 border border-gray-700 rounded-3xl p-8 shadow-2xl relative overflow-hidden surface-dark">
                         <div className="absolute top-0 right-0 w-64 h-64 rounded-full blur-[80px] -translate-y-1/2 translate-x-1/2 opacity-20" style={{ backgroundColor: secondaryColor }} />
 
                         <h3 className="text-xl font-bold text-white mb-6 relative z-10">Activate your Grant Code</h3>

@@ -460,7 +460,7 @@ export default function StoriesPage() {
       {/* ── Section 5: Community Invitation ───────────────────────── */}
       <section className="py-16 lg:py-24">
         <div className="max-w-3xl mx-auto px-6">
-          <div className="bg-gradient-to-br from-foreground to-cg-slate rounded-2xl p-8 lg:p-14 text-center relative overflow-hidden">
+          <div className="bg-gradient-to-br from-foreground to-cg-slate rounded-2xl p-8 lg:p-14 text-center relative overflow-hidden surface-dark">
             {/* Decorative elements */}
             <div className="absolute top-0 right-0 w-64 h-64 bg-white/[0.03] rounded-full -translate-y-1/2 translate-x-1/2" />
             <div className="absolute bottom-0 left-0 w-48 h-48 bg-white/[0.03] rounded-full translate-y-1/2 -translate-x-1/2" />

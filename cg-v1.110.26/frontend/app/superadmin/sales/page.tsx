@@ -636,7 +636,7 @@ function WinLossTab() {
                           {r.count} ({r.pct_of_losses?.toFixed(1) ?? 0}%)
                         </span>
                       </div>
-                      <div className="h-1.5 bg-foreground rounded-full overflow-hidden">
+                      <div className="h-1.5 bg-foreground rounded-full overflow-hidden surface-dark">
                         <div
                           className="h-full rounded-full bg-gradient-to-r from-red-500/60 to-amber-500/60 transition-all duration-500"
                           style={{ width: `${Math.max(r.pct_of_losses ?? 0, 2)}%` }}
@@ -865,7 +865,7 @@ function UnitEconomicsTab() {
                             <span className="text-xs font-medium text-white">{formatCurrency(info.revenue)}</span>
                           </div>
                         </div>
-                        <div className="h-1.5 bg-foreground rounded-full overflow-hidden">
+                        <div className="h-1.5 bg-foreground rounded-full overflow-hidden surface-dark">
                           <div
                             className="h-full rounded-full bg-gradient-to-r from-cg-sage to-cg-sage-light transition-all duration-500"
                             style={{ width: `${Math.max(pct, 2)}%` }}

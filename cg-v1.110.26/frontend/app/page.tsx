@@ -408,7 +408,7 @@ export default function HomePage() {
                         height={420}
                         className="rounded-2xl object-cover w-full"
                       />
-                      <div className="absolute -top-3 -left-3 w-10 h-10 rounded-full bg-foreground flex items-center justify-center text-white font-bold text-sm">
+                      <div className="absolute -top-3 -left-3 w-10 h-10 rounded-full bg-foreground flex items-center justify-center text-white font-bold text-sm surface-dark">
                         {item.step}
                       </div>
                     </div>
@@ -427,7 +427,7 @@ export default function HomePage() {
         {/* ═══════════════════════════════════════════════════════════════
             ARIA LIVE DEMO — interactive hook above the benefits
         ═══════════════════════════════════════════════════════════════ */}
-        <section className="py-16 sm:py-24 bg-gradient-to-br from-foreground to-cg-slate text-white">
+        <section className="py-16 sm:py-24 bg-gradient-to-br from-foreground to-cg-slate text-white surface-dark">
           <div className="max-w-6xl mx-auto px-6">
             <HomeARIADemo />
           </div>

@@ -360,7 +360,7 @@ export default function PricingPage() {
           <div className="hidden md:block bg-white rounded-2xl border-2 border-gray-100 overflow-hidden shadow-sm">
             <table className="w-full text-sm">
               <thead>
-                <tr className="bg-foreground text-white">
+                <tr className="bg-foreground text-white surface-dark">
                   <th className="text-left py-4 px-6 font-semibold">Feature</th>
                   <th className="text-center py-4 px-4 font-semibold w-[110px]">
                     <div>Web Starter</div>

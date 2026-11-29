@@ -127,7 +127,7 @@ export function BlogContent() {
   return (
     <div className="bg-cg-sand">
       {/* Hero */}
-      <section className="relative py-16 lg:py-20 bg-gradient-to-br from-foreground to-cg-slate overflow-hidden">
+      <section className="relative py-16 lg:py-20 bg-gradient-to-br from-foreground to-cg-slate overflow-hidden surface-dark">
         <div className="absolute inset-0 pointer-events-none">
           <div className="absolute top-10 right-[10%] w-64 h-64 rounded-full bg-cg-sage/10 blur-3xl" />
           <div className="absolute bottom-10 left-[5%] w-48 h-48 rounded-full bg-cg-amber/10 blur-3xl" />

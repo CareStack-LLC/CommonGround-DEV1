@@ -405,7 +405,7 @@ function ChildCallContent() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-gradient-to-b from-cg-ink via-foreground to-cg-ink flex items-center justify-center">
+      <div className="min-h-screen bg-gradient-to-b from-cg-ink via-foreground to-cg-ink flex items-center justify-center surface-dark">
         <div className="text-center">
           <div className="relative">
             <div className="absolute inset-0 bg-cg-sage/20 rounded-full blur-2xl animate-pulse" />
@@ -420,7 +420,7 @@ function ChildCallContent() {
 
   if (error || !callSession) {
     return (
-      <div className="min-h-screen bg-gradient-to-b from-cg-ink via-foreground to-cg-ink flex items-center justify-center p-4">
+      <div className="min-h-screen bg-gradient-to-b from-cg-ink via-foreground to-cg-ink flex items-center justify-center p-4 surface-dark">
         <div className="bg-foreground/80 backdrop-blur-sm rounded-3xl shadow-lg border border-cg-sage/20 p-8 max-w-md w-full text-center">
           <div className="text-6xl mb-4">😕</div>
           <h1 className="text-2xl font-bold text-white mb-2" style={{ fontFamily: "'Space Grotesk', sans-serif" }}>Oops!</h1>
@@ -439,7 +439,7 @@ function ChildCallContent() {
 
   if (callEnded) {
     return (
-      <div className="min-h-screen bg-gradient-to-b from-cg-ink via-foreground to-cg-ink flex items-center justify-center p-4">
+      <div className="min-h-screen bg-gradient-to-b from-cg-ink via-foreground to-cg-ink flex items-center justify-center p-4 surface-dark">
         <div className="bg-foreground/80 backdrop-blur-sm rounded-3xl shadow-lg border border-cg-sage/20 p-8 max-w-md w-full text-center">
           <div className="text-6xl mb-4">👋</div>
           <h1 className="text-2xl font-bold text-white mb-2" style={{ fontFamily: "'Space Grotesk', sans-serif" }}>Call Ended</h1>
@@ -477,7 +477,7 @@ function ChildCallContent() {
   }, [isCallJoined]);
 
   return (
-    <div className="flex h-screen bg-cg-ink">
+    <div className="flex h-screen bg-cg-ink surface-dark">
       {/* Supervised visit break screen (child-facing, calm) */}
       {supervisionBreak && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-cg-ink/90 p-6">
@@ -490,7 +490,7 @@ function ChildCallContent() {
       {/* ARIA Warning Overlay */}
       {ariaWarning && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm">
-          <div className="bg-foreground rounded-3xl p-8 mx-4 max-w-md text-center shadow-2xl border border-cg-sage/20">
+          <div className="bg-foreground rounded-3xl p-8 mx-4 max-w-md text-center shadow-2xl border border-cg-sage/20 surface-dark">
             <div className="w-16 h-16 rounded-full bg-amber-500/10 flex items-center justify-center mx-auto mb-4">
               <AlertTriangle className="h-8 w-8 text-cg-amber" />
             </div>
@@ -545,7 +545,7 @@ function ChildCallContent() {
         {/* Video Area */}
         <div className="flex-1 relative overflow-hidden">
           {!isCallJoined ? (
-            <div className="h-full bg-gradient-to-br from-foreground to-cg-ink flex items-center justify-center">
+            <div className="h-full bg-gradient-to-br from-foreground to-cg-ink flex items-center justify-center surface-dark">
               <div className="text-center">
                 <div className="relative">
                   <div className="absolute inset-0 bg-cg-sage/20 rounded-full blur-2xl animate-pulse" />
@@ -564,7 +564,7 @@ function ChildCallContent() {
                 {remoteParticipants.length > 0 ? (
                   <VideoTile participant={remoteParticipants[0]} isFullScreen />
                 ) : (
-                  <div className="h-full bg-gradient-to-br from-foreground to-cg-ink flex items-center justify-center">
+                  <div className="h-full bg-gradient-to-br from-foreground to-cg-ink flex items-center justify-center surface-dark">
                     <div className="text-center">
                       <div className="text-6xl mb-4">⏳</div>
                       <p className="text-white text-lg font-bold" style={{ fontFamily: "'Space Grotesk', sans-serif" }}>Waiting for {callSession.contactName}...</p>
@@ -611,7 +611,7 @@ function ChildCallContent() {
         </div>
 
         {/* Controls Bar */}
-        <div className="bg-cg-ink px-4 py-4 absolute md:relative bottom-0 left-0 right-0 safe-area-bottom shadow-lg border-t border-cg-sage/10">
+        <div className="bg-cg-ink px-4 py-4 absolute md:relative bottom-0 left-0 right-0 safe-area-bottom shadow-lg border-t border-cg-sage/10 surface-dark">
           <div className="flex items-center justify-center space-x-3 md:space-x-4">
             {/* Audio Toggle */}
             <button aria-label="Toggle microphone"
@@ -719,7 +719,7 @@ function ChildCallContent() {
 
       {/* Side Panel */}
       {activePanel && (
-        <div className="w-80 bg-cg-ink border-l border-cg-sage/10 flex flex-col">
+        <div className="w-80 bg-cg-ink border-l border-cg-sage/10 flex flex-col surface-dark">
           <div className="p-4 border-b border-cg-sage/10">
             <h3 className="text-white font-bold text-lg capitalize flex items-center gap-2" style={{ fontFamily: "'Space Grotesk', sans-serif" }}>
               {activePanel === 'chat' ? '💬' : '👥'} {activePanel}
@@ -759,7 +759,7 @@ function ChildCallContent() {
                       onChange={(e) => setNewMessage(e.target.value)}
                       onKeyPress={(e) => e.key === 'Enter' && handleSendMessage()}
                       placeholder="Type a message..."
-                      className="flex-1 bg-foreground text-white rounded-xl px-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-cg-sage border border-cg-sage/20 placeholder-cg-mist/40"
+                      className="flex-1 bg-foreground text-white rounded-xl px-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-cg-sage border border-cg-sage/20 placeholder-cg-mist/40 surface-dark"
                       style={{ fontFamily: "'Inter', sans-serif" }}
                     />
                     <button aria-label="Send message"
@@ -888,7 +888,7 @@ function VideoTile({ participant, isFullScreen, isCompact }: VideoTileProps) {
   // Compact mode for PiP
   if (isCompact) {
     return (
-      <div className="relative h-full w-full bg-foreground">
+      <div className="relative h-full w-full bg-foreground surface-dark">
         {participant.videoOn && participant.videoTrack ? (
           <video
             ref={videoRef}
@@ -917,7 +917,7 @@ function VideoTile({ participant, isFullScreen, isCompact }: VideoTileProps) {
   // Full screen mode for remote participant on mobile
   if (isFullScreen) {
     return (
-      <div className="relative h-full w-full bg-cg-ink">
+      <div className="relative h-full w-full bg-cg-ink surface-dark">
         {participant.videoOn && participant.videoTrack ? (
           <video
             ref={videoRef}
@@ -927,7 +927,7 @@ function VideoTile({ participant, isFullScreen, isCompact }: VideoTileProps) {
             className="w-full h-full object-cover"
           />
         ) : (
-          <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-foreground to-cg-ink">
+          <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-foreground to-cg-ink surface-dark">
             <div className="w-32 h-32 rounded-full bg-gradient-to-br from-cg-sage to-cg-slate flex items-center justify-center text-white text-5xl font-bold shadow-2xl shadow-cg-sage/20" style={{ fontFamily: "'Space Grotesk', sans-serif" }}>
               {participant.odName[0]?.toUpperCase() || '?'}
             </div>
@@ -969,7 +969,7 @@ function VideoTile({ participant, isFullScreen, isCompact }: VideoTileProps) {
           className="w-full h-full object-cover"
         />
       ) : (
-        <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-foreground to-cg-ink">
+        <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-foreground to-cg-ink surface-dark">
           <div className="w-24 h-24 rounded-full bg-gradient-to-br from-cg-sage to-cg-slate flex items-center justify-center text-white text-4xl font-bold shadow-lg shadow-cg-sage/20" style={{ fontFamily: "'Space Grotesk', sans-serif" }}>
             {participant.odName[0]?.toUpperCase() || '?'}
           </div>
@@ -999,7 +999,7 @@ export default function ChildCallPage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen bg-cg-ink flex items-center justify-center">
+        <div className="min-h-screen bg-cg-ink flex items-center justify-center surface-dark">
           <div className="text-center">
             <Loader2 className="h-16 w-16 animate-spin mx-auto mb-4 text-cg-sage" />
             <p className="text-xl font-bold text-white" style={{ fontFamily: "'Space Grotesk', sans-serif" }}>Loading...</p>

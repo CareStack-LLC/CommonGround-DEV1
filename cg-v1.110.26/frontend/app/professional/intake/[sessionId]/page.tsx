@@ -276,9 +276,9 @@ export default function IntakeDetailPage() {
 
       {/* Header */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-2 border-foreground/30 bg-gradient-to-br from-white via-background/30 to-white shadow-xl rounded-sm p-6">
-        <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-foreground via-[#C8A951] to-foreground"></div>
+        <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-foreground via-[#C8A951] to-foreground surface-dark"></div>
         <div className="flex items-center gap-4">
-          <div className="p-4 bg-gradient-to-br from-foreground to-cg-slate text-background rounded-sm shadow-lg border-2 border-foreground/40">
+          <div className="p-4 bg-gradient-to-br from-foreground to-cg-slate text-background rounded-sm shadow-lg border-2 border-foreground/40 surface-dark">
             <Gavel className="h-8 w-8" strokeWidth={1.5} />
           </div>
           <div>
@@ -310,7 +310,7 @@ export default function IntakeDetailPage() {
           {(session.status === "completed" || session.status === "reviewed") && (
             <Button
               size="sm"
-              className="bg-foreground hover:bg-foreground text-background border-2 border-foreground/40 shadow-lg gap-2 sans"
+              className="bg-foreground hover:bg-foreground text-background border-2 border-foreground/40 shadow-lg gap-2 sans surface-dark"
               onClick={() => setShowConvertModal(true)}
             >
               <Scale className="h-4 w-4" strokeWidth={1.5} />
@@ -428,7 +428,7 @@ export default function IntakeDetailPage() {
             <div className="grid lg:grid-cols-2 gap-4">
               {/* Case Overview */}
               <Card className="border-2 border-foreground/30 bg-gradient-to-br from-white via-background/30 to-white shadow-lg">
-                <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-foreground via-[#C8A951] to-foreground"></div>
+                <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-foreground via-[#C8A951] to-foreground surface-dark"></div>
                 <CardHeader>
                   <CardTitle className="serif text-lg font-bold text-slate-900">Case Overview</CardTitle>
                 </CardHeader>
@@ -439,7 +439,7 @@ export default function IntakeDetailPage() {
 
               {/* Current Situation */}
               <Card className="border-2 border-foreground/30 bg-gradient-to-br from-white via-background/30 to-white shadow-lg">
-                <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-foreground via-[#C8A951] to-foreground"></div>
+                <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-foreground via-[#C8A951] to-foreground surface-dark"></div>
                 <CardHeader>
                   <CardTitle className="serif text-lg font-bold text-slate-900">Current Situation</CardTitle>
                 </CardHeader>
@@ -451,7 +451,7 @@ export default function IntakeDetailPage() {
               {/* Children */}
               {summary.children && summary.children.length > 0 && (
                 <Card className="border-2 border-foreground/30 bg-gradient-to-br from-white via-background/30 to-white shadow-lg">
-                  <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-foreground via-[#C8A951] to-foreground"></div>
+                  <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-foreground via-[#C8A951] to-foreground surface-dark"></div>
                   <CardHeader>
                     <CardTitle className="serif text-lg font-bold text-slate-900 flex items-center gap-2">
                       <Users className="h-5 w-5" strokeWidth={1.5} />
@@ -496,7 +496,7 @@ export default function IntakeDetailPage() {
 
               {/* Concerns */}
               <Card className="border-2 border-foreground/30 bg-gradient-to-br from-white via-background/30 to-white shadow-lg">
-                <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-foreground via-[#C8A951] to-foreground"></div>
+                <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-foreground via-[#C8A951] to-foreground surface-dark"></div>
                 <CardHeader>
                   <CardTitle className="serif text-lg font-bold text-foreground">Key Concerns</CardTitle>
                 </CardHeader>
@@ -514,7 +514,7 @@ export default function IntakeDetailPage() {
 
               {/* Recommended Actions */}
               <Card className="lg:col-span-2 border-2 border-foreground/30 bg-gradient-to-br from-white via-background/30 to-white shadow-lg">
-                <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-foreground via-[#C8A951] to-foreground"></div>
+                <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-foreground via-[#C8A951] to-foreground surface-dark"></div>
                 <CardHeader>
                   <CardTitle className="serif text-lg font-bold text-foreground">
                     Recommended Next Steps
@@ -546,7 +546,7 @@ export default function IntakeDetailPage() {
                     <div className="flex items-center gap-3">
                       <div className="w-32 h-2 bg-foreground/20 rounded-full overflow-hidden">
                         <div
-                          className="h-full bg-foreground rounded-full"
+                          className="h-full bg-foreground rounded-full surface-dark"
                           style={{ width: `${summary.confidence_score * 100}%` }}
                         />
                       </div>
@@ -578,7 +578,7 @@ export default function IntakeDetailPage() {
         {/* Transcript Tab */}
         <TabsContent value="transcript" className="mt-4">
           <Card className="border-2 border-foreground/30 bg-gradient-to-br from-white via-background/30 to-white shadow-lg">
-            <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-foreground via-[#C8A951] to-foreground"></div>
+            <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-foreground via-[#C8A951] to-foreground surface-dark"></div>
             <CardHeader>
               <CardTitle className="serif text-lg font-bold text-slate-900">Conversation Transcript</CardTitle>
               <CardDescription className="sans text-slate-600">
@@ -649,7 +649,7 @@ export default function IntakeDetailPage() {
               {/* Parties */}
               {extractedData.parties && (
                 <Card className="border-2 border-foreground/30 bg-gradient-to-br from-white via-background/30 to-white shadow-lg">
-                  <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-foreground via-[#C8A951] to-foreground"></div>
+                  <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-foreground via-[#C8A951] to-foreground surface-dark"></div>
                   <CardHeader>
                     <CardTitle className="serif text-lg font-bold text-slate-900">Party Information</CardTitle>
                   </CardHeader>
@@ -664,7 +664,7 @@ export default function IntakeDetailPage() {
               {/* Children */}
               {extractedData.children && extractedData.children.length > 0 && (
                 <Card className="border-2 border-foreground/30 bg-gradient-to-br from-white via-background/30 to-white shadow-lg">
-                  <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-foreground via-[#C8A951] to-foreground"></div>
+                  <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-foreground via-[#C8A951] to-foreground surface-dark"></div>
                   <CardHeader>
                     <CardTitle className="serif text-lg font-bold text-slate-900">Children</CardTitle>
                   </CardHeader>
@@ -679,7 +679,7 @@ export default function IntakeDetailPage() {
               {/* Custody Preferences */}
               {extractedData.custody_preferences && (
                 <Card className="border-2 border-foreground/30 bg-gradient-to-br from-white via-background/30 to-white shadow-lg">
-                  <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-foreground via-[#C8A951] to-foreground"></div>
+                  <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-foreground via-[#C8A951] to-foreground surface-dark"></div>
                   <CardHeader>
                     <CardTitle className="serif text-lg font-bold text-slate-900">Custody Preferences</CardTitle>
                   </CardHeader>
@@ -694,7 +694,7 @@ export default function IntakeDetailPage() {
               {/* Schedule Preferences */}
               {extractedData.schedule_preferences && (
                 <Card className="border-2 border-foreground/30 bg-gradient-to-br from-white via-background/30 to-white shadow-lg">
-                  <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-foreground via-[#C8A951] to-foreground"></div>
+                  <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-foreground via-[#C8A951] to-foreground surface-dark"></div>
                   <CardHeader>
                     <CardTitle className="serif text-lg font-bold text-slate-900">Schedule Preferences</CardTitle>
                   </CardHeader>
@@ -710,7 +710,7 @@ export default function IntakeDetailPage() {
               {extractedData.special_considerations &&
                 extractedData.special_considerations.length > 0 && (
                   <Card className="border-2 border-foreground/30 bg-gradient-to-br from-white via-background/30 to-white shadow-lg">
-                    <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-foreground via-[#C8A951] to-foreground"></div>
+                    <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-foreground via-[#C8A951] to-foreground surface-dark"></div>
                     <CardHeader>
                       <CardTitle className="serif text-lg font-bold text-slate-900">Special Considerations</CardTitle>
                     </CardHeader>

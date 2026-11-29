@@ -164,7 +164,7 @@ function OverviewTab() {
           {distribution.map((range) => (
             <div key={range.label} className="flex items-center gap-3">
               <span className="text-xs text-muted-foreground w-12 text-right font-mono">{range.label}</span>
-              <div className="flex-1 bg-cg-slate-deep rounded-full h-6 overflow-hidden">
+              <div className="flex-1 bg-cg-slate-deep rounded-full h-6 overflow-hidden surface-dark">
                 <div
                   className="h-full rounded-full transition-all duration-500 flex items-center justify-end pr-2"
                   style={{
@@ -582,7 +582,7 @@ function InterventionsTab() {
                   <div className="absolute left-[11px] top-6 bottom-0 w-px bg-cg-slate/20" />
                 )}
                 {/* Timeline dot */}
-                <div className="flex-shrink-0 w-6 h-6 rounded-full bg-cg-slate-deep border-2 border-cg-slate/30 flex items-center justify-center mt-0.5">
+                <div className="flex-shrink-0 w-6 h-6 rounded-full bg-cg-slate-deep border-2 border-cg-slate/30 flex items-center justify-center mt-0.5 surface-dark">
                   <div className="w-2 h-2 rounded-full bg-cg-sage" />
                 </div>
                 {/* Content */}

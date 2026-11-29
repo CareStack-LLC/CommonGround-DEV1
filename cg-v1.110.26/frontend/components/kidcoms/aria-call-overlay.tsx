@@ -135,7 +135,7 @@ export default function AriaCallOverlay({
       {/* Mute Acknowledgment Modal - blocks interaction */}
       {showMuteModal && currentIntervention && (
         <div className="absolute inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm">
-          <div className="mx-6 max-w-md w-full bg-slate-900 rounded-2xl p-6 shadow-2xl border border-red-500/30">
+          <div className="mx-6 max-w-md w-full bg-slate-900 rounded-2xl p-6 shadow-2xl border border-red-500/30 surface-dark">
             <div className="text-center">
               <div className="w-16 h-16 rounded-full bg-red-500/20 flex items-center justify-center mx-auto mb-4">
                 {currentIntervention.violation_source === 'video' ? (

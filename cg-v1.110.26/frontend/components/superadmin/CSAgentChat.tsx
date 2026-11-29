@@ -92,7 +92,7 @@ export function CSAgentChat({ onSend, onSearchUser, loading }: CSAgentChatProps)
                 className="w-full bg-transparent text-sm text-cg-slate-tint placeholder-cg-slate-strong outline-none"
               />
               {searchResults.length > 0 && (
-                <div className="absolute top-8 left-0 right-0 bg-foreground border border-cg-slate/30 rounded-lg shadow-xl z-20 max-h-40 overflow-y-auto">
+                <div className="absolute top-8 left-0 right-0 bg-foreground border border-cg-slate/30 rounded-lg shadow-xl z-20 max-h-40 overflow-y-auto surface-dark">
                   {searchResults.map((user: any) => (
                     <button
                       key={user.id}
@@ -149,7 +149,7 @@ export function CSAgentChat({ onSend, onSearchUser, loading }: CSAgentChatProps)
             <div className="w-7 h-7 rounded-full bg-cg-sage/20 flex items-center justify-center">
               <Loader2 className="w-3.5 h-3.5 text-cg-sage animate-spin" />
             </div>
-            <div className="bg-foreground rounded-xl px-4 py-3">
+            <div className="bg-foreground rounded-xl px-4 py-3 surface-dark">
               <div className="flex items-center gap-2 text-xs text-muted-foreground">
                 <span>Analyzing</span>
                 <span className="flex gap-0.5">
@@ -172,7 +172,7 @@ export function CSAgentChat({ onSend, onSearchUser, loading }: CSAgentChatProps)
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={(e) => e.key === 'Enter' && !e.shiftKey && handleSend()}
             placeholder="Describe the customer issue..."
-            className="flex-1 bg-foreground border border-cg-slate/20 rounded-lg px-3 py-2 text-sm text-cg-slate-tint placeholder-cg-slate-strong outline-none focus:border-cg-sage/40"
+            className="flex-1 bg-foreground border border-cg-slate/20 rounded-lg px-3 py-2 text-sm text-cg-slate-tint placeholder-cg-slate-strong outline-none focus:border-cg-sage/40 surface-dark"
             disabled={sending}
           />
           <button aria-label="Send message"

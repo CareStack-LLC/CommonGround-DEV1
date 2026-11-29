@@ -271,7 +271,7 @@ export function BlogPostContent() {
         {/* CTA */}
         <section className="py-16">
           <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="relative overflow-hidden bg-gradient-to-br from-foreground to-cg-slate rounded-2xl p-10 text-center">
+            <div className="relative overflow-hidden bg-gradient-to-br from-foreground to-cg-slate rounded-2xl p-10 text-center surface-dark">
               <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-cg-sage via-[#D4AF37] to-cg-sage" />
               <h2 className="text-xl font-semibold text-white mb-3">Ready to improve your co-parenting journey?</h2>
               <p className="text-[#C8E6DC] mb-8 max-w-lg mx-auto">CommonGround gives you the tools to communicate better, track agreements, and co-parent more effectively.</p>

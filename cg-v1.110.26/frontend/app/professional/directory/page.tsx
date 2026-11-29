@@ -113,7 +113,7 @@ export default function ProfessionalDirectoryPage() {
             `}</style>
 
             {/* Header */}
-            <div className="relative overflow-hidden rounded-sm bg-gradient-to-br from-foreground via-cg-slate to-cg-sage px-8 py-8 shadow-2xl border-2 border-foreground/40">
+            <div className="relative overflow-hidden rounded-sm bg-gradient-to-br from-foreground via-cg-slate to-cg-sage px-8 py-8 shadow-2xl border-2 border-foreground/40 surface-dark">
                 <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-cg-slate via-[#D4AF37] to-cg-slate" />
                 <div className="flex items-start gap-5">
                     <div className="p-4 bg-background border-2 border-foreground/20 rounded-sm shadow-xl shrink-0">

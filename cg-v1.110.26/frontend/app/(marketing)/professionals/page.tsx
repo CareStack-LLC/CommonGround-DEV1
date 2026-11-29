@@ -216,7 +216,7 @@ export default function ProfessionalsPage() {
               <div className="flex flex-col sm:flex-row gap-4">
                 <a
                   href="#demo"
-                  className="inline-flex items-center justify-center px-8 py-4 bg-foreground text-white font-semibold rounded-full hover:bg-cg-slate transition-all shadow-lg hover:shadow-xl hover:-translate-y-0.5 group"
+                  className="inline-flex items-center justify-center px-8 py-4 bg-foreground text-white font-semibold rounded-full hover:bg-cg-slate transition-all shadow-lg hover:shadow-xl hover:-translate-y-0.5 group surface-dark"
                 >
                   Request a Demo
                   <ArrowRight className="ml-2 h-5 w-5 group-hover:translate-x-1 transition-transform" />
@@ -503,7 +503,7 @@ export default function ProfessionalsPage() {
           <div className="space-y-8">
             {steps.map((item) => (
               <div key={item.step} className="flex gap-6 items-start">
-                <div className="flex-shrink-0 w-14 h-14 rounded-2xl bg-foreground flex items-center justify-center">
+                <div className="flex-shrink-0 w-14 h-14 rounded-2xl bg-foreground flex items-center justify-center surface-dark">
                   <span className="text-lg font-bold text-white">{item.step}</span>
                 </div>
                 <div className="flex-1 pt-1">
@@ -524,7 +524,7 @@ export default function ProfessionalsPage() {
       {/* Security & Trust */}
       <section className="py-16 sm:py-24 bg-white" data-section="security">
         <div className="max-w-6xl mx-auto px-6">
-          <div className="bg-gradient-to-br from-foreground to-cg-slate rounded-3xl p-8 sm:p-12 text-white">
+          <div className="bg-gradient-to-br from-foreground to-cg-slate rounded-3xl p-8 sm:p-12 text-white surface-dark">
             <div className="grid lg:grid-cols-2 gap-10 items-center">
               <div>
                 <div className="inline-flex items-center gap-2 px-3 py-1.5 bg-white/15 rounded-full mb-6">
@@ -669,7 +669,7 @@ export default function ProfessionalsPage() {
           <div className="text-center mt-12">
             <a
               href="#demo"
-              className="inline-flex items-center justify-center px-8 py-4 bg-foreground text-white font-semibold rounded-full hover:bg-cg-slate transition-all shadow-lg hover:shadow-xl hover:-translate-y-0.5 group"
+              className="inline-flex items-center justify-center px-8 py-4 bg-foreground text-white font-semibold rounded-full hover:bg-cg-slate transition-all shadow-lg hover:shadow-xl hover:-translate-y-0.5 group surface-dark"
             >
               Request a Demo
               <ArrowRight className="ml-2 h-5 w-5 group-hover:translate-x-1 transition-transform" />
