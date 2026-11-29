@@ -43,6 +43,7 @@ const footerLinks = {
       { label: 'Privacy Policy', href: '/legal/privacy' },
       { label: 'Terms of Service', href: '/legal/terms' },
       { label: 'Security', href: '/security' },
+      { label: 'Accessibility', href: '/legal/accessibility' },
     ],
   },
   support: {

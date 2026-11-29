@@ -19,7 +19,15 @@ export const RESULTS_DIR = path.resolve(__dirname, "../../a11y-results");
 const EXCLUDED_TOP_LEVEL = new Set(["help", "blog", "legal"]);
 
 /** Non-marketing public pages, always included. */
-const EXTRA_ROUTES = ["/", "/login", "/register", "/early-access", "/my-circle/child"];
+const EXTRA_ROUTES = [
+  "/",
+  "/login",
+  "/register",
+  "/early-access",
+  "/my-circle/child",
+  // legal/ is skipped above, but the accessibility statement itself must pass.
+  "/legal/accessibility",
+];
 
 function findMarketingRoutes(dir: string, segments: string[] = []): string[] {
   const routes: string[] = [];
