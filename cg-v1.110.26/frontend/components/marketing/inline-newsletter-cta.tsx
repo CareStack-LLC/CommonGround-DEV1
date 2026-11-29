@@ -121,7 +121,7 @@ export function InlineNewsletterCta({
           </button>
         </form>
         {error && <p className="text-xs text-[#FCA5A5] mt-2">{error}</p>}
-        <p className="text-white/40 text-xs mt-3">No spam. Unsubscribe anytime.</p>
+        <p className="text-white/75 text-xs mt-3">No spam. Unsubscribe anytime.</p>
       </div>
     );
   }

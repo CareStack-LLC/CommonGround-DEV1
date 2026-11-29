@@ -215,7 +215,7 @@ export default function StoriesPage() {
                     >
                       {/* Subtle pattern overlay */}
                       <div className="absolute inset-0 opacity-[0.04]" style={{ backgroundImage: 'radial-gradient(circle at 2px 2px, white 1px, transparent 0)', backgroundSize: '24px 24px' }} />
-                      <IconComponent className="w-20 h-20 text-white/20" strokeWidth={1} />
+                      <IconComponent className="w-20 h-20 text-white/75" strokeWidth={1} />
                       {/* Pull quote overlay on panel */}
                       <div className="absolute bottom-0 left-0 right-0 p-6 bg-gradient-to-t from-black/40 to-transparent">
                         <Quote className="w-5 h-5 text-white/60 mb-2" />

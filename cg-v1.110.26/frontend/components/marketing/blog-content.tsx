@@ -261,7 +261,7 @@ function CommunicationProgress() {
             </div>
             <div className="leading-tight">
               <p className="text-sm font-semibold text-foreground">Co-Parent</p>
-              <p className="text-[11px] text-gray-400">Text Message</p>
+              <p className="text-xs text-gray-400">Text Message</p>
             </div>
           </div>
 
@@ -277,7 +277,7 @@ function CommunicationProgress() {
                   is exactly why we got divorced.
                 </div>
               </div>
-              <p className="flex items-center justify-end gap-1 text-right text-[11px] font-medium text-cg-error mt-1.5 pr-1">
+              <p className="flex items-center justify-end gap-1 text-right text-xs font-medium text-cg-error mt-1.5 pr-1">
                 <XCircle className="w-3.5 h-3.5" /> Reactive — invites a fight
               </p>
             </div>
@@ -291,10 +291,10 @@ function CommunicationProgress() {
                     I can make that work this time. In the future, please let me know schedule
                     changes by Wednesday so we can prepare the kids. Thanks.
                   </div>
-                  <p className="text-right text-[11px] text-gray-400 mt-1 pr-1">Delivered</p>
+                  <p className="text-right text-xs text-gray-400 mt-1 pr-1">Delivered</p>
                 </div>
               </div>
-              <p className="flex items-center justify-end gap-1 text-right text-[11px] font-medium text-cg-sage mt-0.5 pr-1">
+              <p className="flex items-center justify-end gap-1 text-right text-xs font-medium text-cg-sage mt-0.5 pr-1">
                 <CheckCircle className="w-3.5 h-3.5" /> BIFF — brief, informative, friendly, firm
               </p>
             </div>
@@ -1708,7 +1708,7 @@ function DifficultEx() {
             </div>
             <div className="leading-tight">
               <p className="text-sm font-semibold text-foreground">Co-Parent</p>
-              <p className="text-[11px] text-gray-400">Text Message</p>
+              <p className="text-xs text-gray-400">Text Message</p>
             </div>
           </div>
           <div className="px-4 py-5 space-y-6 bg-[#FBFCFC]">
@@ -1718,7 +1718,7 @@ function DifficultEx() {
                   You&apos;re always late and clearly don&apos;t care about the kids. Don&apos;t even bother showing up Friday if you can&apos;t be on time for once.
                 </div>
               </div>
-              <p className="flex items-center justify-end gap-1 text-right text-[11px] font-medium text-cg-error mt-1.5 pr-1">
+              <p className="flex items-center justify-end gap-1 text-right text-xs font-medium text-cg-error mt-1.5 pr-1">
                 <XCircle className="w-3.5 h-3.5" /> Reactive &mdash; takes the bait
               </p>
             </div>
@@ -1728,10 +1728,10 @@ function DifficultEx() {
                   <div className="bg-cg-sage text-white rounded-2xl rounded-br-md px-4 py-2.5 text-[15px] leading-snug shadow-sm">
                     Thanks for the note. I&apos;ll be there Friday at 5pm as scheduled. If anything changes, I&apos;ll let you know right away.
                   </div>
-                  <p className="text-right text-[11px] text-gray-400 mt-1 pr-1">Delivered</p>
+                  <p className="text-right text-xs text-gray-400 mt-1 pr-1">Delivered</p>
                 </div>
               </div>
-              <p className="flex items-center justify-end gap-1 text-right text-[11px] font-medium text-cg-sage mt-0.5 pr-1">
+              <p className="flex items-center justify-end gap-1 text-right text-xs font-medium text-cg-sage mt-0.5 pr-1">
                 <CheckCircle className="w-3.5 h-3.5" /> BIFF &mdash; brief, informative, friendly, firm
               </p>
             </div>

@@ -553,7 +553,7 @@ export function ARIAContent() {
 
           {/* Scenario Picker — horizontal scroll on mobile */}
           <div className="mb-8">
-            <p className="text-xs text-white/40 uppercase tracking-wider font-medium mb-4 text-center">Choose a situation to begin</p>
+            <p className="text-xs text-white/75 uppercase tracking-wider font-medium mb-4 text-center">Choose a situation to begin</p>
             <div className="flex gap-3 overflow-x-auto pb-2 snap-x snap-mandatory md:grid md:grid-cols-3 lg:grid-cols-6 md:overflow-visible scrollbar-hide">
               {SCENARIOS.map(s => {
                 const Icon = s.icon;
@@ -573,12 +573,12 @@ export function ARIAContent() {
                     {s.brandIcon ? (
                       <BrandIcon name={s.brandIcon} size={20} className={`mb-2 ${isSelected ? '' : 'opacity-40'}`} />
                     ) : Icon ? (
-                      <Icon className={`w-5 h-5 mb-2 ${isSelected ? 'text-cg-amber' : 'text-white/40'}`} />
+                      <Icon className={`w-5 h-5 mb-2 ${isSelected ? 'text-cg-amber' : 'text-white/75'}`} />
                     ) : null}
                     <h3 className={`font-semibold text-xs mb-0.5 ${isSelected ? 'text-white' : 'text-white/70'}`}>
                       {s.label}
                     </h3>
-                    <p className="text-[10px] text-white/40 leading-snug">{s.description}</p>
+                    <p className="text-xs text-white/75 leading-snug">{s.description}</p>
                   </button>
                 );
               })}
@@ -596,7 +596,7 @@ export function ARIAContent() {
                   </div>
                   <div>
                     <p className="font-medium text-white text-sm">The other parent (simulated)</p>
-                    <p className="text-[11px] text-white/40">{SCENARIOS.find(s => s.key === scenario)?.label}</p>
+                    <p className="text-xs text-white/75">{SCENARIOS.find(s => s.key === scenario)?.label}</p>
                   </div>
                 </div>
 
@@ -625,7 +625,7 @@ export function ARIAContent() {
                   <div key={msg.id} className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}>
                     <div className="max-w-[80%] space-y-1">
                       {msg.original && (
-                        <div className={`text-[11px] px-3 py-1.5 rounded-lg mb-0.5 bg-cg-error/15 text-cg-error/80 line-through ${msg.role === 'user' ? 'text-right' : ''}`}>
+                        <div className={`text-xs px-3 py-1.5 rounded-lg mb-0.5 bg-cg-error/15 text-cg-error/80 line-through ${msg.role === 'user' ? 'text-right' : ''}`}>
                           {msg.original}
                         </div>
                       )}
@@ -639,13 +639,13 @@ export function ARIAContent() {
                         {msg.text}
                       </div>
                       {msg.original && (
-                        <div className={`flex items-center gap-1 text-[11px] ${msg.role === 'user' ? 'justify-end' : ''}`}>
+                        <div className={`flex items-center gap-1 text-xs ${msg.role === 'user' ? 'justify-end' : ''}`}>
                           <Shield className="w-2.5 h-2.5 text-cg-sage" />
                           <span className="text-cg-sage">Rewritten by ARIA</span>
                         </div>
                       )}
                       {msg.role === 'coparent' && msg.ariaAnalysis?.is_flagged && !msg.original && !ariaEnabled && (
-                        <div className="flex items-center gap-1 text-[11px]">
+                        <div className="flex items-center gap-1 text-xs">
                           <AlertTriangle className="w-2.5 h-2.5 text-amber-500/70" />
                           <span className="text-amber-500/60">{msg.ariaAnalysis.categories.map(c => CATEGORY_LABELS[c] || c).slice(0, 2).join(', ')}</span>
                         </div>
@@ -668,7 +668,7 @@ export function ARIAContent() {
 
                 {offlineMode && !isLoading && (
                   <div className="flex justify-center">
-                    <div className="max-w-[90%] text-center text-[11px] text-white/40 flex items-center gap-1.5 px-3 py-1.5">
+                    <div className="max-w-[90%] text-center text-xs text-white/75 flex items-center gap-1.5 px-3 py-1.5">
                       <Sparkles className="w-3 h-3 text-cg-amber" />
                       Offline preview — showing a simulated ARIA response. The full ARIA runs live inside the app.
                     </div>
@@ -691,7 +691,7 @@ export function ARIAContent() {
                         {pendingIntervention.analysis.categories.slice(0, 3).map(cat => (
                           <span
                             key={cat}
-                            className="text-[10px] px-2 py-0.5 rounded-full font-medium"
+                            className="text-xs px-2 py-0.5 rounded-full font-medium"
                             style={{ backgroundColor: (CATEGORY_COLORS[cat] || '#6b7280') + '25', color: CATEGORY_COLORS[cat] || '#9ca3af' }}
                           >
                             {CATEGORY_LABELS[cat] || cat}
@@ -701,11 +701,11 @@ export function ARIAContent() {
 
                       <div className="space-y-1.5 mb-3">
                         <div className="bg-cg-error/10 rounded-lg px-3 py-2">
-                          <p className="text-[10px] text-cg-error font-medium mb-0.5">Your message</p>
+                          <p className="text-xs text-cg-error font-medium mb-0.5">Your message</p>
                           <p className="text-xs text-cg-error/70">{pendingIntervention.originalText}</p>
                         </div>
                         <div className="bg-white/[0.06] rounded-lg px-3 py-2 border border-cg-sage/20">
-                          <p className="text-[10px] text-cg-sage font-medium mb-0.5">ARIA&apos;s suggestion</p>
+                          <p className="text-xs text-cg-sage font-medium mb-0.5">ARIA&apos;s suggestion</p>
                           <p className="text-xs text-white/80">{pendingIntervention.analysis.suggestion}</p>
                         </div>
                       </div>
@@ -717,7 +717,7 @@ export function ARIAContent() {
                         <button onClick={handleSendOriginal} className="flex items-center gap-1.5 bg-white/10 hover:bg-white/15 text-white/70 text-xs font-medium rounded-full px-4 py-2 transition-colors">
                           Send my original
                         </button>
-                        <button aria-label="Close" onClick={() => setPendingIntervention(null)} className="ml-auto text-white/30 hover:text-white/60 transition-colors">
+                        <button aria-label="Close" onClick={() => setPendingIntervention(null)} className="ml-auto text-white/75 hover:text-white/60 transition-colors">
                           <X className="w-4 h-4" />
                         </button>
                       </div>
@@ -750,10 +750,10 @@ export function ARIAContent() {
                   </div>
                   {ariaEnabled && (
                     <div className="mt-2 px-1 space-y-0.5">
-                      <p className="text-[11px] text-white/30 flex items-center gap-1">
+                      <p className="text-xs text-white/75 flex items-center gap-1">
                         <Shield className="w-2.5 h-2.5" /> ARIA is on. In this demo it swaps in its suggestion right away.
                       </p>
-                      <p className="text-[10px] text-white/40 italic">
+                      <p className="text-xs text-white/75 italic">
                         In the app, you see the suggestion first and decide what to send. The <span className="text-cg-error/70 line-through">crossed-out text</span> shows what you typed.
                       </p>
                     </div>
@@ -765,7 +765,7 @@ export function ARIAContent() {
             /* Empty state — invite to pick a scenario */
             <div className="max-w-md mx-auto text-center py-12">
               <div className="w-16 h-16 mx-auto rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center mb-5">
-                <ChevronDown className="w-7 h-7 text-white/30 animate-bounce" />
+                <ChevronDown className="w-7 h-7 text-white/75 animate-bounce" />
               </div>
               <p className="text-white/60 text-sm">Pick a situation above to start</p>
             </div>
@@ -824,7 +824,7 @@ export function ARIAContent() {
                 ].map((stat, i) => (
                   <div key={i} className="bg-gray-50 rounded-xl p-4 text-center">
                     <p className="text-2xl font-bold mb-0.5" style={{ color: stat.color }}>{stat.value}</p>
-                    <p className="text-[11px] text-gray-500 font-medium">{stat.label}</p>
+                    <p className="text-xs text-gray-500 font-medium">{stat.label}</p>
                   </div>
                 ))}
               </div>
@@ -877,14 +877,14 @@ export function ARIAContent() {
                         <div className="bg-cg-error-subtle border border-cg-error/20 rounded-xl px-4 py-3">
                           <div className="flex items-center gap-1.5 mb-1">
                             <X className="w-3 h-3 text-cg-error" />
-                            <span className="text-[11px] text-cg-error font-medium">Original</span>
+                            <span className="text-xs text-cg-error font-medium">Original</span>
                           </div>
                           <p className="text-sm text-cg-error">{intervention.original}</p>
                         </div>
                         <div className="bg-cg-sage/5 border border-cg-sage/20 rounded-xl px-4 py-3">
                           <div className="flex items-center gap-1.5 mb-1">
                             <CheckCircle2 className="w-3 h-3 text-cg-sage" />
-                            <span className="text-[11px] text-cg-sage font-medium">{intervention.accepted ? 'Accepted' : 'Suggested'}</span>
+                            <span className="text-xs text-cg-sage font-medium">{intervention.accepted ? 'Accepted' : 'Suggested'}</span>
                           </div>
                           <p className="text-sm text-foreground">{intervention.suggestion}</p>
                         </div>
