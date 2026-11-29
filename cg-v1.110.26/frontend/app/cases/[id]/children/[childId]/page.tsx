@@ -1,7 +1,7 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { useParams, useRouter } from 'next/navigation';
+import { useEffect, useId, useState } from 'react';
+import { useParams } from 'next/navigation';
 import Link from 'next/link';
 import { childrenAPI, ChildProfile } from '@/lib/api';
 import { Navigation } from '@/components/navigation';
@@ -22,13 +22,13 @@ import {
   Clock,
   CheckCircle,
   Stethoscope,
-  Calendar,
   Shirt,
   Moon,
   Activity,
   Users,
   Plus,
   Trash2,
+  Baby,
 } from 'lucide-react';
 
 /* =============================================================================
@@ -85,14 +85,17 @@ function TabButton({
   const Icon = tab.icon;
   return (
     <button
+      type="button"
       onClick={onClick}
-      className={`flex items-center gap-2 px-4 py-2.5 rounded-full text-sm font-medium transition-all duration-200 ${
+      aria-pressed={isActive}
+      aria-label={tab.label}
+      className={`flex items-center gap-2 min-h-11 min-w-11 justify-center px-4 py-2.5 rounded-full text-sm font-medium transition-colors duration-200 ${
         isActive
-          ? 'bg-cg-sage text-white shadow-md'
+          ? 'bg-cg-sage text-white'
           : 'bg-transparent text-muted-foreground hover:bg-cg-sage-subtle hover:text-cg-sage'
       }`}
     >
-      <Icon className="h-4 w-4" />
+      <Icon className="h-4 w-4" aria-hidden="true" />
       <span className="hidden sm:inline">{tab.label}</span>
     </button>
   );
@@ -101,17 +104,17 @@ function TabButton({
 function StatusBadge({ status }: { status: string }) {
   const config: Record<string, { icon: React.ReactNode; className: string; label: string }> = {
     active: {
-      icon: <CheckCircle className="h-3.5 w-3.5" />,
-      className: 'bg-cg-success-subtle text-cg-success border-cg-success/20',
+      icon: <CheckCircle className="h-3.5 w-3.5" aria-hidden="true" />,
+      className: 'bg-cg-sage-subtle text-cg-sage border-cg-sage/20',
       label: 'Active',
     },
     pending_approval: {
-      icon: <Clock className="h-3.5 w-3.5" />,
+      icon: <Clock className="h-3.5 w-3.5" aria-hidden="true" />,
       className: 'bg-cg-amber-subtle text-cg-amber border-cg-amber/20',
-      label: 'Pending Approval',
+      label: 'Pending approval',
     },
     archived: {
-      icon: <X className="h-3.5 w-3.5" />,
+      icon: <X className="h-3.5 w-3.5" aria-hidden="true" />,
       className: 'bg-muted text-muted-foreground border-border',
       label: 'Archived',
     },
@@ -120,7 +123,7 @@ function StatusBadge({ status }: { status: string }) {
   const { icon, className, label } = config[status] || config.active;
 
   return (
-    <span className={`inline-flex items-center gap-1.5 px-3 py-1 text-xs font-medium rounded-full border ${className}`}>
+    <span className={`inline-flex items-center gap-1.5 px-3 py-1 text-sm font-medium rounded-full border ${className}`}>
       {icon}
       {label}
     </span>
@@ -140,7 +143,7 @@ function InfoField({
 }) {
   return (
     <div className={className}>
-      <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide mb-1">
+      <p className="text-sm font-medium text-muted-foreground mb-1">
         {label}
       </p>
       <p className={`text-foreground ${value ? '' : 'text-muted-foreground italic'}`}>
@@ -174,37 +177,43 @@ function SectionCard({
   return (
     <div className="cg-card overflow-hidden">
       {/* Header */}
-      <div className="px-6 py-4 border-b border-border bg-gradient-to-r from-cg-sage-subtle/30 to-transparent flex items-center justify-between">
+      <div className="px-6 py-4 border-b border-border bg-cg-sage-subtle/40 flex items-center justify-between">
         <div className="flex items-center gap-3">
-          <div className="w-8 h-8 rounded-lg bg-cg-sage-subtle flex items-center justify-center">
+          <span aria-hidden="true" className="flex items-center">
             {icon}
-          </div>
+          </span>
           <h3 className="font-semibold text-foreground">{title}</h3>
         </div>
 
         {editMode ? (
           <div className="flex items-center gap-2">
-            <button aria-label="Close"
+            <button
+              type="button"
+              aria-label={`Cancel editing ${title.toLowerCase()}`}
               onClick={onCancel}
               disabled={isSaving}
-              className="p-2 rounded-lg hover:bg-muted text-muted-foreground transition-colors"
+              className="inline-flex items-center justify-center min-h-11 min-w-11 rounded-lg hover:bg-muted text-muted-foreground transition-colors"
             >
-              <X className="h-4 w-4" />
+              <X className="h-4 w-4" aria-hidden="true" />
             </button>
             <button
+              type="button"
+              aria-label={isSaving ? 'Saving changes' : `Save ${title.toLowerCase()}`}
               onClick={onSave}
               disabled={isSaving}
-              className="p-2 rounded-lg bg-cg-sage text-white hover:bg-cg-sage-light transition-colors disabled:opacity-50"
+              className="inline-flex items-center justify-center min-h-11 min-w-11 rounded-lg bg-cg-sage text-white hover:bg-cg-sage-dark transition-colors disabled:opacity-50"
             >
-              {isSaving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
+              {isSaving ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Check className="h-4 w-4" aria-hidden="true" />}
             </button>
           </div>
         ) : canEdit ? (
-          <button aria-label="Edit"
+          <button
+            type="button"
+            aria-label={`Edit ${title.toLowerCase()}`}
             onClick={onEdit}
-            className="p-2 rounded-lg hover:bg-muted text-muted-foreground hover:text-cg-sage transition-colors"
+            className="inline-flex items-center justify-center min-h-11 min-w-11 rounded-lg hover:bg-muted text-muted-foreground hover:text-cg-sage transition-colors"
           >
-            <Pencil className="h-4 w-4" />
+            <Pencil className="h-4 w-4" aria-hidden="true" />
           </button>
         ) : null}
       </div>
@@ -230,12 +239,14 @@ function FormInput({
   placeholder?: string;
   className?: string;
 }) {
+  const id = useId();
   return (
     <div className={className}>
-      <label className="block text-xs font-medium text-muted-foreground uppercase tracking-wide mb-1">
+      <label htmlFor={id} className="block text-sm font-medium text-muted-foreground mb-1">
         {label}
       </label>
       <input
+        id={id}
         type={type}
         value={value}
         onChange={(e) => onChange(e.target.value)}
@@ -261,12 +272,14 @@ function FormTextarea({
   rows?: number;
   className?: string;
 }) {
+  const id = useId();
   return (
     <div className={className}>
-      <label className="block text-xs font-medium text-muted-foreground uppercase tracking-wide mb-1">
+      <label htmlFor={id} className="block text-sm font-medium text-muted-foreground mb-1">
         {label}
       </label>
       <textarea
+        id={id}
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
@@ -290,12 +303,13 @@ function FormSelect({
   options: { value: string; label: string }[];
   className?: string;
 }) {
+  const id = useId();
   return (
     <div className={className}>
-      <label className="block text-xs font-medium text-muted-foreground uppercase tracking-wide mb-1">
+      <label htmlFor={id} className="block text-sm font-medium text-muted-foreground mb-1">
         {label}
       </label>
-      <select aria-label={label} value={value} onChange={(e) => onChange(e.target.value)} className="cg-input">
+      <select id={id} value={value} onChange={(e) => onChange(e.target.value)} className="cg-input">
         {options.map((opt) => (
           <option key={opt.value} value={opt.value}>
             {opt.label}
@@ -312,7 +326,6 @@ function FormSelect({
 
 function ChildProfileContent() {
   const params = useParams();
-  const router = useRouter();
   const caseId = params.id as string;
   const childId = params.childId as string;
 
@@ -379,10 +392,6 @@ function ChildProfileContent() {
     emergency_contacts: [],
   });
 
-  useEffect(() => {
-    loadChild();
-  }, [childId]);
-
   const loadChild = async () => {
     try {
       setLoading(true);
@@ -390,8 +399,9 @@ function ChildProfileContent() {
       const data = await childrenAPI.get(childId);
       setChild(data);
       populateForms(data);
-    } catch (err: any) {
-      setError(err.message || 'Failed to load child profile');
+    } catch (err: unknown) {
+      console.error('Failed to load child profile:', err);
+      setError("We couldn't load this profile. Check your connection and try again.");
     } finally {
       setLoading(false);
     }
@@ -459,15 +469,23 @@ function ChildProfileContent() {
     }
   };
 
+  useEffect(() => {
+    const run = async () => {
+      await loadChild();
+    };
+    void run();
+  }, [childId]);
+
   const handleApprove = async () => {
     try {
       setSaving(true);
       setError(null);
       await childrenAPI.approve(childId);
-      setSuccess('Profile approved successfully!');
+      setSuccess('Profile approved.');
       loadChild();
-    } catch (err: any) {
-      setError(err.message || 'Failed to approve profile');
+    } catch (err: unknown) {
+      console.error('Failed to approve profile:', err);
+      setError("We couldn't approve this profile. Try again in a moment.");
     } finally {
       setSaving(false);
     }
@@ -478,12 +496,16 @@ function ChildProfileContent() {
       setSaving(true);
       setError(null);
       await saveFunction();
-      setSuccess('Changes saved!');
+      setSuccess('Changes saved.');
       setEditMode(false);
       loadChild();
       setTimeout(() => setSuccess(null), 3000);
-    } catch (err: any) {
-      setError(err.message || 'Failed to save changes');
+    } catch (err: unknown) {
+      setError(
+        err instanceof Error && err.message
+          ? err.message
+          : "We couldn't save your changes. Check your connection and try again."
+      );
     } finally {
       setSaving(false);
     }
@@ -510,7 +532,7 @@ function ChildProfileContent() {
   const canEdit = child?.status === 'active';
 
   return (
-    <div className="min-h-screen bg-cg-sand">
+    <div className="min-h-screen bg-background">
       <Navigation />
 
       {/* Back Link */}
@@ -520,8 +542,8 @@ function ChildProfileContent() {
             href={`/cases/${caseId}/children`}
             className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-cg-sage transition-colors"
           >
-            <ArrowLeft className="h-4 w-4" />
-            Back to Children
+            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+            Back to children
           </Link>
         </div>
       </div>
@@ -529,43 +551,43 @@ function ChildProfileContent() {
       <main className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {/* Loading State */}
         {loading && (
-          <div className="flex items-center justify-center py-20">
+          <div className="flex items-center justify-center py-20" role="status">
             <div className="text-center">
-              <Loader2 className="h-12 w-12 animate-spin text-cg-sage mx-auto" />
-              <p className="mt-4 text-muted-foreground">Loading profile...</p>
+              <Loader2 className="h-12 w-12 animate-spin text-cg-sage mx-auto" aria-hidden="true" />
+              <p className="mt-4 text-muted-foreground">Loading profile…</p>
             </div>
           </div>
         )}
 
         {/* Error State */}
         {error && !loading && !child && (
-          <div className="cg-card p-6 bg-cg-error-subtle border-cg-error/20">
+          <div role="alert" className="cg-card p-6 bg-cg-error-subtle border-cg-error/20">
             <div className="flex items-start gap-4">
-              <AlertCircle className="h-6 w-6 text-cg-error flex-shrink-0" />
+              <AlertCircle className="h-6 w-6 text-cg-error flex-shrink-0" aria-hidden="true" />
               <div>
-                <p className="font-semibold text-cg-error">Error Loading Profile</p>
-                <p className="text-sm text-cg-error/80 mt-1">{error}</p>
+                <p className="font-semibold text-cg-error-dark">This profile didn&apos;t load</p>
+                <p className="text-sm text-cg-error-dark mt-1">{error}</p>
               </div>
             </div>
-            <button onClick={() => router.push(`/cases/${caseId}/children`)} className="mt-4 cg-btn-secondary">
-              Back to Children
-            </button>
+            <Link href={`/cases/${caseId}/children`} className="mt-4 cg-btn-secondary">
+              Back to children
+            </Link>
           </div>
         )}
 
         {/* Success Message */}
         {success && (
-          <div className="mb-6 p-4 bg-cg-success-subtle border border-cg-success/20 rounded-xl flex items-center gap-3">
-            <CheckCircle className="h-5 w-5 text-cg-success flex-shrink-0" />
-            <p className="text-sm text-cg-success font-medium">{success}</p>
+          <div role="status" className="mb-6 p-4 bg-cg-sage-subtle border border-cg-sage/20 rounded-xl flex items-center gap-3">
+            <CheckCircle className="h-5 w-5 text-cg-sage flex-shrink-0" aria-hidden="true" />
+            <p className="text-sm text-cg-sage-dark font-medium">{success}</p>
           </div>
         )}
 
         {/* Error Message */}
         {error && child && (
-          <div className="mb-6 p-4 bg-cg-error-subtle border border-cg-error/20 rounded-xl flex items-center gap-3">
-            <AlertCircle className="h-5 w-5 text-cg-error flex-shrink-0" />
-            <p className="text-sm text-cg-error font-medium">{error}</p>
+          <div role="alert" className="mb-6 p-4 bg-cg-error-subtle border border-cg-error/20 rounded-xl flex items-center gap-3">
+            <AlertCircle className="h-5 w-5 text-cg-error flex-shrink-0" aria-hidden="true" />
+            <p className="text-sm text-cg-error-dark font-medium">{error}</p>
           </div>
         )}
 
@@ -576,27 +598,26 @@ function ChildProfileContent() {
             {child.status === 'pending_approval' && (
               <div className="cg-card p-5 bg-cg-amber-subtle/50 border-cg-amber/20">
                 <div className="flex items-start gap-4">
-                  <div className="w-12 h-12 rounded-xl bg-cg-amber/20 flex items-center justify-center flex-shrink-0">
-                    <Clock className="h-6 w-6 text-cg-amber" />
-                  </div>
+                  <Clock className="h-6 w-6 text-cg-amber flex-shrink-0" aria-hidden="true" />
                   <div className="flex-1">
-                    <h3 className="font-semibold text-foreground">Pending Approval</h3>
+                    <h3 className="font-semibold text-foreground">Pending approval</h3>
                     <p className="text-sm text-muted-foreground mt-1">
                       This profile is waiting for approval from the other parent. Once both parents approve, the profile
                       becomes active.
                     </p>
                     <button
+                      type="button"
                       onClick={handleApprove}
                       disabled={saving}
-                      className="mt-4 cg-btn-primary text-sm py-2"
+                      className="mt-4 cg-btn-primary text-sm min-h-11 py-2"
                     >
                       {saving ? (
                         <>
-                          <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                          Approving...
+                          <Loader2 className="h-4 w-4 mr-2 animate-spin" aria-hidden="true" />
+                          Approving…
                         </>
                       ) : (
-                        'Approve This Profile'
+                        'Approve this profile'
                       )}
                     </button>
                   </div>
@@ -607,35 +628,18 @@ function ChildProfileContent() {
             {/* Profile Header - Scrapbook Style */}
             <div className="cg-card overflow-hidden">
               {/* Decorative Header */}
-              <div className="h-24 bg-gradient-to-r from-cg-sage via-cg-sage-light to-cg-amber relative">
-                <div className="absolute inset-0 opacity-20">
-                  <svg className="w-full h-full" viewBox="0 0 100 100" preserveAspectRatio="none">
-                    <defs>
-                      <pattern id="hearts" patternUnits="userSpaceOnUse" width="20" height="20">
-                        <path
-                          d="M10 6 Q8 2 5 4 Q2 6 2 9 Q2 12 10 18 Q18 12 18 9 Q18 6 15 4 Q12 2 10 6"
-                          fill="currentColor"
-                          className="text-white"
-                        />
-                      </pattern>
-                    </defs>
-                    <rect width="100%" height="100%" fill="url(#hearts)" />
-                  </svg>
-                </div>
-              </div>
+              <div className="h-24 bg-cg-sage-subtle" aria-hidden="true" />
 
               {/* Profile Photo & Info */}
               <div className="px-6 pb-6 -mt-12">
                 <div className="flex flex-col sm:flex-row sm:items-end gap-4">
                   {/* Photo */}
-                  <div className="w-24 h-24 rounded-2xl bg-white shadow-lg border-4 border-white overflow-hidden flex-shrink-0">
+                  <div className="w-24 h-24 rounded-2xl bg-card border-4 border-card ring-1 ring-border overflow-hidden flex-shrink-0">
                     {child.photo_url ? (
                       <img src={child.photo_url} alt={child.first_name} className="w-full h-full object-cover" />
                     ) : (
-                      <div className="w-full h-full bg-gradient-to-br from-cg-sage-subtle to-cg-amber-subtle flex items-center justify-center">
-                        <span className="text-4xl">
-                          {child.gender === 'male' ? '👦' : child.gender === 'female' ? '👧' : '👶'}
-                        </span>
+                      <div className="w-full h-full bg-cg-sage-subtle flex items-center justify-center">
+                        <Baby className="h-10 w-10 text-cg-sage" aria-hidden="true" />
                       </div>
                     )}
                   </div>
@@ -666,11 +670,9 @@ function ChildProfileContent() {
                 {/* Quick Actions */}
                 {child.status === 'active' && (
                   <div className="mt-6 pt-4 border-t border-border">
-                    <Link href={`/cases/${caseId}/children/${childId}/cubbie`}>
-                      <button className="cg-btn-secondary text-sm py-2.5">
-                        <Package className="h-4 w-4 mr-2" />
-                        {child.first_name}'s Cubbie
-                      </button>
+                    <Link href={`/cases/${caseId}/children/${childId}/cubbie`} className="cg-btn-secondary text-sm min-h-11 py-2.5">
+                      <Package className="h-4 w-4 mr-2" aria-hidden="true" />
+                      Open {child.first_name}&apos;s cubbie
                     </Link>
                   </div>
                 )}
@@ -678,7 +680,7 @@ function ChildProfileContent() {
             </div>
 
             {/* Tabs */}
-            <div className="flex gap-2 overflow-x-auto pb-2 scrollbar-hide">
+            <div className="flex gap-2 overflow-x-auto pb-2 scrollbar-hide" role="group" aria-label="Profile sections">
               {TABS.map((tab) => (
                 <TabButton
                   key={tab.id}
@@ -717,29 +719,29 @@ function ChildProfileContent() {
                   <div className="space-y-4">
                     <div className="grid grid-cols-2 gap-4">
                       <FormInput
-                        label="First Name"
+                        label="First name"
                         value={basicForm.first_name}
                         onChange={(v) => setBasicForm({ ...basicForm, first_name: v })}
                       />
                       <FormInput
-                        label="Middle Name"
+                        label="Middle name"
                         value={basicForm.middle_name}
                         onChange={(v) => setBasicForm({ ...basicForm, middle_name: v })}
                       />
                     </div>
                     <FormInput
-                      label="Last Name"
+                      label="Last name"
                       value={basicForm.last_name}
                       onChange={(v) => setBasicForm({ ...basicForm, last_name: v })}
                     />
                     <FormInput
-                      label="Preferred Name"
+                      label="Preferred name"
                       value={basicForm.preferred_name}
                       onChange={(v) => setBasicForm({ ...basicForm, preferred_name: v })}
                       placeholder="Nickname or name they go by"
                     />
                     <FormInput
-                      label="Date of Birth"
+                      label="Date of birth"
                       type="date"
                       value={basicForm.date_of_birth}
                       onChange={(v) => setBasicForm({ ...basicForm, date_of_birth: v })}
@@ -759,12 +761,12 @@ function ChildProfileContent() {
                   </div>
                 ) : (
                   <div className="grid grid-cols-2 gap-6">
-                    <InfoField label="First Name" value={child.first_name} />
-                    <InfoField label="Middle Name" value={child.middle_name} />
-                    <InfoField label="Last Name" value={child.last_name} />
-                    <InfoField label="Preferred Name" value={child.preferred_name} />
+                    <InfoField label="First name" value={child.first_name} />
+                    <InfoField label="Middle name" value={child.middle_name} />
+                    <InfoField label="Last name" value={child.last_name} />
+                    <InfoField label="Preferred name" value={child.preferred_name} />
                     <InfoField
-                      label="Date of Birth"
+                      label="Date of birth"
                       value={
                         child.date_of_birth
                           ? new Date(child.date_of_birth).toLocaleDateString('en-US', {
@@ -784,7 +786,7 @@ function ChildProfileContent() {
             {/* Medical Tab */}
             {activeTab === 'medical' && (
               <SectionCard
-                title="Medical Information"
+                title="Medical information"
                 icon={<Heart className="h-4 w-4 text-cg-sage" />}
                 canEdit={canEdit}
                 editMode={editMode}
@@ -815,13 +817,13 @@ function ChildProfileContent() {
                       placeholder="Current medications and dosages"
                     />
                     <FormTextarea
-                      label="Medical Conditions"
+                      label="Medical conditions"
                       value={medicalForm.medical_conditions}
                       onChange={(v) => setMedicalForm({ ...medicalForm, medical_conditions: v })}
                       placeholder="Ongoing conditions or health concerns"
                     />
                     <FormSelect
-                      label="Blood Type"
+                      label="Blood type"
                       value={medicalForm.blood_type}
                       onChange={(v) => setMedicalForm({ ...medicalForm, blood_type: v })}
                       options={[
@@ -839,8 +841,8 @@ function ChildProfileContent() {
 
                     <div className="pt-4 border-t border-border">
                       <h4 className="font-medium text-foreground mb-4 flex items-center gap-2">
-                        <Stethoscope className="h-4 w-4 text-cg-sage" />
-                        Healthcare Providers
+                        <Stethoscope className="h-4 w-4 text-cg-sage" aria-hidden="true" />
+                        Healthcare providers
                       </h4>
                       <div className="grid grid-cols-2 gap-4">
                         <FormInput
@@ -849,7 +851,7 @@ function ChildProfileContent() {
                           onChange={(v) => setMedicalForm({ ...medicalForm, pediatrician_name: v })}
                         />
                         <FormInput
-                          label="Pediatrician Phone"
+                          label="Pediatrician phone"
                           value={medicalForm.pediatrician_phone}
                           onChange={(v) => setMedicalForm({ ...medicalForm, pediatrician_phone: v })}
                         />
@@ -859,17 +861,17 @@ function ChildProfileContent() {
                           onChange={(v) => setMedicalForm({ ...medicalForm, dentist_name: v })}
                         />
                         <FormInput
-                          label="Dentist Phone"
+                          label="Dentist phone"
                           value={medicalForm.dentist_phone}
                           onChange={(v) => setMedicalForm({ ...medicalForm, dentist_phone: v })}
                         />
                         <FormInput
-                          label="Therapist/Counselor"
+                          label="Therapist or counselor"
                           value={medicalForm.therapist_name}
                           onChange={(v) => setMedicalForm({ ...medicalForm, therapist_name: v })}
                         />
                         <FormInput
-                          label="Therapist Phone"
+                          label="Therapist phone"
                           value={medicalForm.therapist_phone}
                           onChange={(v) => setMedicalForm({ ...medicalForm, therapist_phone: v })}
                         />
@@ -885,7 +887,7 @@ function ChildProfileContent() {
                           onChange={(v) => setMedicalForm({ ...medicalForm, insurance_provider: v })}
                         />
                         <FormInput
-                          label="Policy Number"
+                          label="Policy number"
                           value={medicalForm.insurance_policy_number}
                           onChange={(v) => setMedicalForm({ ...medicalForm, insurance_policy_number: v })}
                         />
@@ -896,34 +898,34 @@ function ChildProfileContent() {
                   <div className="space-y-6">
                     <div className="grid grid-cols-2 gap-6">
                       <InfoField label="Allergies" value={child.allergies} emptyText="None reported" />
-                      <InfoField label="Blood Type" value={child.blood_type} emptyText="Unknown" />
+                      <InfoField label="Blood type" value={child.blood_type} emptyText="Unknown" />
                     </div>
                     <InfoField label="Medications" value={child.medications} emptyText="None" />
-                    <InfoField label="Medical Conditions" value={child.medical_conditions} emptyText="None reported" />
+                    <InfoField label="Medical conditions" value={child.medical_conditions} emptyText="None reported" />
 
                     <div className="pt-4 border-t border-border">
                       <h4 className="font-medium text-foreground mb-4 flex items-center gap-2">
-                        <Stethoscope className="h-4 w-4 text-cg-sage" />
-                        Healthcare Providers
+                        <Stethoscope className="h-4 w-4 text-cg-sage" aria-hidden="true" />
+                        Healthcare providers
                       </h4>
                       <div className="grid grid-cols-2 gap-6">
                         <div>
-                          <p className="text-xs font-medium text-muted-foreground uppercase mb-1">Pediatrician</p>
+                          <p className="text-sm font-medium text-muted-foreground mb-1">Pediatrician</p>
                           <p className="text-foreground">{child.pediatrician_name || '-'}</p>
                           {child.pediatrician_phone && (
                             <p className="text-sm text-muted-foreground">{child.pediatrician_phone}</p>
                           )}
                         </div>
                         <div>
-                          <p className="text-xs font-medium text-muted-foreground uppercase mb-1">Dentist</p>
+                          <p className="text-sm font-medium text-muted-foreground mb-1">Dentist</p>
                           <p className="text-foreground">{child.dentist_name || '-'}</p>
                           {child.dentist_phone && (
                             <p className="text-sm text-muted-foreground">{child.dentist_phone}</p>
                           )}
                         </div>
                         <div>
-                          <p className="text-xs font-medium text-muted-foreground uppercase mb-1">
-                            Therapist/Counselor
+                          <p className="text-sm font-medium text-muted-foreground mb-1">
+                            Therapist or counselor
                           </p>
                           <p className="text-foreground">{child.therapist_name || '-'}</p>
                           {child.therapist_phone && (
@@ -937,7 +939,7 @@ function ChildProfileContent() {
                       <h4 className="font-medium text-foreground mb-4">Insurance</h4>
                       <div className="grid grid-cols-2 gap-6">
                         <InfoField label="Provider" value={child.insurance_provider} />
-                        <InfoField label="Policy Number" value={child.insurance_policy_number} />
+                        <InfoField label="Policy number" value={child.insurance_policy_number} />
                       </div>
                     </div>
                   </div>
@@ -968,57 +970,57 @@ function ChildProfileContent() {
                   <div className="space-y-4">
                     <div className="grid grid-cols-2 gap-4">
                       <FormInput
-                        label="School Name"
+                        label="School name"
                         value={educationForm.school_name}
                         onChange={(v) => setEducationForm({ ...educationForm, school_name: v })}
                       />
                       <FormInput
-                        label="School Phone"
+                        label="School phone"
                         value={educationForm.school_phone}
                         onChange={(v) => setEducationForm({ ...educationForm, school_phone: v })}
                       />
                     </div>
                     <FormInput
-                      label="Grade Level"
+                      label="Grade level"
                       value={educationForm.grade_level}
                       onChange={(v) => setEducationForm({ ...educationForm, grade_level: v })}
                       placeholder="e.g., 3rd Grade, Kindergarten"
                     />
                     <div className="grid grid-cols-2 gap-4">
                       <FormInput
-                        label="Teacher Name"
+                        label="Teacher name"
                         value={educationForm.teacher_name}
                         onChange={(v) => setEducationForm({ ...educationForm, teacher_name: v })}
                       />
                       <FormInput
-                        label="Teacher Email"
+                        label="Teacher email"
                         type="email"
                         value={educationForm.teacher_email}
                         onChange={(v) => setEducationForm({ ...educationForm, teacher_email: v })}
                       />
                     </div>
                     <div className="flex gap-6">
-                      <label className="flex items-center gap-2 cursor-pointer">
+                      <label className="flex items-center gap-2 min-h-11 cursor-pointer">
                         <input
                           type="checkbox"
                           checked={educationForm.has_iep}
                           onChange={(e) => setEducationForm({ ...educationForm, has_iep: e.target.checked })}
-                          className="w-4 h-4 text-cg-sage border-border rounded"
+                          className="w-5 h-5 accent-[var(--cg-sage)] border-border rounded"
                         />
                         <span className="text-sm">Has IEP</span>
                       </label>
-                      <label className="flex items-center gap-2 cursor-pointer">
+                      <label className="flex items-center gap-2 min-h-11 cursor-pointer">
                         <input
                           type="checkbox"
                           checked={educationForm.has_504_plan}
                           onChange={(e) => setEducationForm({ ...educationForm, has_504_plan: e.target.checked })}
-                          className="w-4 h-4 text-cg-sage border-border rounded"
+                          className="w-5 h-5 accent-[var(--cg-sage)] border-border rounded"
                         />
-                        <span className="text-sm">Has 504 Plan</span>
+                        <span className="text-sm">Has 504 plan</span>
                       </label>
                     </div>
                     <FormTextarea
-                      label="Education Notes"
+                      label="Education notes"
                       value={educationForm.education_notes}
                       onChange={(v) => setEducationForm({ ...educationForm, education_notes: v })}
                       placeholder="Additional notes about education"
@@ -1027,13 +1029,13 @@ function ChildProfileContent() {
                 ) : (
                   <div className="space-y-6">
                     <div>
-                      <p className="text-xs font-medium text-muted-foreground uppercase mb-1">School</p>
+                      <p className="text-sm font-medium text-muted-foreground mb-1">School</p>
                       <p className="text-foreground text-lg font-medium">{child.school_name || '-'}</p>
                       {child.school_phone && <p className="text-sm text-muted-foreground">{child.school_phone}</p>}
                     </div>
-                    <InfoField label="Grade Level" value={child.grade_level} />
+                    <InfoField label="Grade level" value={child.grade_level} />
                     <div>
-                      <p className="text-xs font-medium text-muted-foreground uppercase mb-1">Teacher</p>
+                      <p className="text-sm font-medium text-muted-foreground mb-1">Teacher</p>
                       <p className="text-foreground">{child.teacher_name || '-'}</p>
                       {child.teacher_email && <p className="text-sm text-muted-foreground">{child.teacher_email}</p>}
                     </div>
@@ -1047,7 +1049,7 @@ function ChildProfileContent() {
                         )}
                         {child.has_504_plan && (
                           <span className="px-3 py-1 bg-cg-slate-subtle text-cg-slate-dark text-sm font-medium rounded-full">
-                            Has 504 Plan
+                            Has 504 plan
                           </span>
                         )}
                       </div>
@@ -1062,7 +1064,7 @@ function ChildProfileContent() {
             {/* Preferences Tab */}
             {activeTab === 'preferences' && (
               <SectionCard
-                title="Preferences & Personality"
+                title="Preferences and personality"
                 icon={<Star className="h-4 w-4 text-cg-sage" />}
                 canEdit={canEdit}
                 editMode={editMode}
@@ -1084,13 +1086,13 @@ function ChildProfileContent() {
                       <h4 className="font-medium text-foreground mb-4">Food</h4>
                       <div className="grid grid-cols-2 gap-4">
                         <FormTextarea
-                          label="Favorite Foods"
+                          label="Favorite foods"
                           value={preferencesForm.favorite_foods}
                           onChange={(v) => setPreferencesForm({ ...preferencesForm, favorite_foods: v })}
                           rows={2}
                         />
                         <FormTextarea
-                          label="Food Dislikes"
+                          label="Food dislikes"
                           value={preferencesForm.food_dislikes}
                           onChange={(v) => setPreferencesForm({ ...preferencesForm, food_dislikes: v })}
                           rows={2}
@@ -1100,23 +1102,23 @@ function ChildProfileContent() {
 
                     <div className="pt-4 border-t border-border">
                       <h4 className="font-medium text-foreground mb-4 flex items-center gap-2">
-                        <Activity className="h-4 w-4 text-cg-sage" />
-                        Activities & Comfort
+                        <Activity className="h-4 w-4 text-cg-sage" aria-hidden="true" />
+                        Activities and comfort
                       </h4>
                       <div className="space-y-4">
                         <FormTextarea
-                          label="Favorite Activities"
+                          label="Favorite activities"
                           value={preferencesForm.favorite_activities}
                           onChange={(v) => setPreferencesForm({ ...preferencesForm, favorite_activities: v })}
                         />
                         <FormTextarea
-                          label="Comfort Items"
+                          label="Comfort items"
                           value={preferencesForm.comfort_items}
                           onChange={(v) => setPreferencesForm({ ...preferencesForm, comfort_items: v })}
                           placeholder="Special toys, blankets, or items"
                         />
                         <FormTextarea
-                          label="Bedtime Routine"
+                          label="Bedtime routine"
                           value={preferencesForm.bedtime_routine}
                           onChange={(v) => setPreferencesForm({ ...preferencesForm, bedtime_routine: v })}
                         />
@@ -1125,17 +1127,17 @@ function ChildProfileContent() {
 
                     <div className="pt-4 border-t border-border">
                       <h4 className="font-medium text-foreground mb-4 flex items-center gap-2">
-                        <Shirt className="h-4 w-4 text-cg-sage" />
+                        <Shirt className="h-4 w-4 text-cg-sage" aria-hidden="true" />
                         Sizes
                       </h4>
                       <div className="grid grid-cols-2 gap-4">
                         <FormInput
-                          label="Clothing Size"
+                          label="Clothing size"
                           value={preferencesForm.clothing_size}
                           onChange={(v) => setPreferencesForm({ ...preferencesForm, clothing_size: v })}
                         />
                         <FormInput
-                          label="Shoe Size"
+                          label="Shoe size"
                           value={preferencesForm.shoe_size}
                           onChange={(v) => setPreferencesForm({ ...preferencesForm, shoe_size: v })}
                         />
@@ -1144,23 +1146,23 @@ function ChildProfileContent() {
 
                     <div className="pt-4 border-t border-border">
                       <h4 className="font-medium text-foreground mb-4 flex items-center gap-2">
-                        <Moon className="h-4 w-4 text-cg-sage" />
-                        Temperament & Emotional Needs
+                        <Moon className="h-4 w-4 text-cg-sage" aria-hidden="true" />
+                        Temperament and emotional needs
                       </h4>
                       <div className="space-y-4">
                         <FormTextarea
-                          label="Temperament Notes"
+                          label="Temperament notes"
                           value={preferencesForm.temperament_notes}
                           onChange={(v) => setPreferencesForm({ ...preferencesForm, temperament_notes: v })}
                           placeholder="General personality traits"
                         />
                         <FormTextarea
-                          label="Fears & Anxieties"
+                          label="Fears and anxieties"
                           value={preferencesForm.fears_anxieties}
                           onChange={(v) => setPreferencesForm({ ...preferencesForm, fears_anxieties: v })}
                         />
                         <FormTextarea
-                          label="Calming Strategies"
+                          label="Calming strategies"
                           value={preferencesForm.calming_strategies}
                           onChange={(v) => setPreferencesForm({ ...preferencesForm, calming_strategies: v })}
                           placeholder="What helps them calm down when upset"
@@ -1180,19 +1182,19 @@ function ChildProfileContent() {
 
                     <div className="pt-4 border-t border-border">
                       <h4 className="font-medium text-foreground mb-4 flex items-center gap-2">
-                        <Activity className="h-4 w-4 text-cg-sage" />
-                        Activities & Comfort
+                        <Activity className="h-4 w-4 text-cg-sage" aria-hidden="true" />
+                        Activities and comfort
                       </h4>
                       <div className="space-y-4">
-                        <InfoField label="Favorite Activities" value={child.favorite_activities} />
-                        <InfoField label="Comfort Items" value={child.comfort_items} />
-                        <InfoField label="Bedtime Routine" value={child.bedtime_routine} />
+                        <InfoField label="Favorite activities" value={child.favorite_activities} />
+                        <InfoField label="Comfort items" value={child.comfort_items} />
+                        <InfoField label="Bedtime routine" value={child.bedtime_routine} />
                       </div>
                     </div>
 
                     <div className="pt-4 border-t border-border">
                       <h4 className="font-medium text-foreground mb-4 flex items-center gap-2">
-                        <Shirt className="h-4 w-4 text-cg-sage" />
+                        <Shirt className="h-4 w-4 text-cg-sage" aria-hidden="true" />
                         Sizes
                       </h4>
                       <div className="grid grid-cols-2 gap-6">
@@ -1203,13 +1205,13 @@ function ChildProfileContent() {
 
                     <div className="pt-4 border-t border-border">
                       <h4 className="font-medium text-foreground mb-4 flex items-center gap-2">
-                        <Moon className="h-4 w-4 text-cg-sage" />
-                        Temperament & Emotional Needs
+                        <Moon className="h-4 w-4 text-cg-sage" aria-hidden="true" />
+                        Temperament and emotional needs
                       </h4>
                       <div className="space-y-4">
                         <InfoField label="Temperament" value={child.temperament_notes} />
-                        <InfoField label="Fears & Anxieties" value={child.fears_anxieties} />
-                        <InfoField label="Calming Strategies" value={child.calming_strategies} />
+                        <InfoField label="Fears and anxieties" value={child.fears_anxieties} />
+                        <InfoField label="Calming strategies" value={child.calming_strategies} />
                       </div>
                     </div>
                   </div>
@@ -1220,7 +1222,7 @@ function ChildProfileContent() {
             {/* Emergency Tab */}
             {activeTab === 'emergency' && (
               <SectionCard
-                title="Emergency Contacts"
+                title="Emergency contacts"
                 icon={<Phone className="h-4 w-4 text-cg-sage" />}
                 canEdit={canEdit}
                 editMode={editMode}
@@ -1242,14 +1244,16 @@ function ChildProfileContent() {
                       <div key={index} className="p-4 bg-muted/30 rounded-xl space-y-4">
                         <div className="flex items-center justify-between">
                           <span className="font-medium text-foreground">Contact {index + 1}</span>
-                          <button aria-label="Delete"
+                          <button
+                            type="button"
+                            aria-label={`Remove contact ${index + 1}${contact.name ? ` (${contact.name})` : ''}`}
                             onClick={() => removeEmergencyContact(index)}
-                            className="p-2 rounded-lg hover:bg-cg-error-subtle text-muted-foreground hover:text-cg-error transition-colors"
+                            className="inline-flex items-center justify-center min-h-11 min-w-11 rounded-lg hover:bg-cg-error-subtle text-muted-foreground hover:text-cg-error-dark transition-colors"
                           >
-                            <Trash2 className="h-4 w-4" />
+                            <Trash2 className="h-4 w-4" aria-hidden="true" />
                           </button>
                         </div>
-                        <div className="grid grid-cols-3 gap-4">
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                           <FormInput
                             label="Name"
                             value={contact.name}
@@ -1271,11 +1275,12 @@ function ChildProfileContent() {
                     ))}
 
                     <button
+                      type="button"
                       onClick={addEmergencyContact}
                       className="w-full p-4 border-2 border-dashed border-border rounded-xl text-muted-foreground hover:text-cg-sage hover:border-cg-sage transition-colors flex items-center justify-center gap-2"
                     >
-                      <Plus className="h-4 w-4" />
-                      Add Emergency Contact
+                      <Plus className="h-4 w-4" aria-hidden="true" />
+                      Add emergency contact
                     </button>
                   </div>
                 ) : emergencyForm.emergency_contacts.length > 0 ? (
@@ -1283,7 +1288,7 @@ function ChildProfileContent() {
                     {emergencyForm.emergency_contacts.map((contact, index) => (
                       <div key={index} className="p-4 bg-muted/30 rounded-xl flex items-center gap-4">
                         <div className="w-12 h-12 rounded-full bg-cg-sage-subtle flex items-center justify-center flex-shrink-0">
-                          <Users className="h-5 w-5 text-cg-sage" />
+                          <Users className="h-5 w-5 text-cg-sage" aria-hidden="true" />
                         </div>
                         <div className="flex-1">
                           <p className="font-medium text-foreground">{contact.name}</p>
@@ -1291,7 +1296,8 @@ function ChildProfileContent() {
                         </div>
                         <a
                           href={`tel:${contact.phone}`}
-                          className="px-4 py-2 bg-cg-sage text-white rounded-full text-sm font-medium hover:bg-cg-sage-light transition-colors"
+                          aria-label={`Call ${contact.name || 'contact'} at ${contact.phone}`}
+                          className="inline-flex items-center min-h-11 px-4 py-2 bg-cg-sage text-white rounded-full text-sm font-medium hover:bg-cg-sage-dark transition-colors"
                         >
                           {contact.phone}
                         </a>
@@ -1300,14 +1306,14 @@ function ChildProfileContent() {
                   </div>
                 ) : (
                   <div className="text-center py-8">
-                    <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-muted flex items-center justify-center">
-                      <Phone className="h-8 w-8 text-muted-foreground" />
-                    </div>
-                    <p className="text-muted-foreground mb-4">No emergency contacts added yet</p>
+                    <Phone className="h-8 w-8 mx-auto mb-4 text-muted-foreground" aria-hidden="true" />
+                    <p className="text-muted-foreground mb-4">
+                      No emergency contacts yet. Contacts you add show up here so both parents can reach them quickly.
+                    </p>
                     {canEdit && (
-                      <button onClick={() => setEditMode(true)} className="cg-btn-secondary text-sm py-2">
-                        <Plus className="h-4 w-4 mr-2" />
-                        Add Emergency Contact
+                      <button type="button" onClick={() => setEditMode(true)} className="cg-btn-secondary text-sm min-h-11 py-2">
+                        <Plus className="h-4 w-4 mr-2" aria-hidden="true" />
+                        Add emergency contact
                       </button>
                     )}
                   </div>
@@ -1318,7 +1324,7 @@ function ChildProfileContent() {
             {/* Both Parents Can Add Indicator */}
             <div className="cg-card p-4 bg-cg-sage-subtle/30 border-cg-sage/10">
               <div className="flex items-center gap-3">
-                <Users className="h-5 w-5 text-cg-sage flex-shrink-0" />
+                <Users className="h-5 w-5 text-cg-sage flex-shrink-0" aria-hidden="true" />
                 <p className="text-sm text-muted-foreground">
                   <span className="font-medium text-foreground">Both parents can contribute</span> to this profile.
                   Changes are tracked for transparency.

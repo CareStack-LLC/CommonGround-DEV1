@@ -1,10 +1,10 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { useParams, useRouter } from 'next/navigation';
+import { useParams } from 'next/navigation';
 import Link from 'next/link';
 import { ProtectedRoute } from '@/components/protected-route';
-import { Button } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Alert, AlertDescription } from '@/components/ui/alert';
@@ -56,33 +56,53 @@ import FL341Summary from '@/components/court-forms/FL341Summary';
 import FL342Wizard from '@/components/court-forms/FL342Wizard';
 import FL342Summary from '@/components/court-forms/FL342Summary';
 
+// The API types form_data loosely; this alias keeps that contract in one place.
+type FormDataRecord = NonNullable<CourtFormSubmission['form_data']>;
+
+// Some FL-320 responses include the FL-300 data they answer.
+type FormWithResponse = CourtFormSubmission & { responds_to_form_data?: FormDataRecord };
+
+function errorText(err: unknown, fallback: string): string {
+  return err instanceof Error && err.message ? err.message : fallback;
+}
+
+// Escape values before writing them into the printable HTML document.
+function escapeHtml(value: unknown): string {
+  return String(value)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
 // Form field definitions for each form type
 const FL300_FIELDS = [
-  { key: 'request_type', label: 'Type of Request', type: 'select', options: ['custody', 'visitation', 'support', 'other'] },
-  { key: 'hearing_date_requested', label: 'Requested Hearing Date', type: 'date' },
-  { key: 'facts_in_support', label: 'Facts in Support of Request', type: 'textarea', rows: 6 },
-  { key: 'current_custody', label: 'Current Custody Arrangement', type: 'textarea', rows: 3 },
-  { key: 'requested_orders', label: 'Orders Requested', type: 'textarea', rows: 4 },
-  { key: 'emergency_reasons', label: 'Reasons for Emergency (if applicable)', type: 'textarea', rows: 3 },
+  { key: 'request_type', label: 'Type of request', type: 'select', options: ['custody', 'visitation', 'support', 'other'] },
+  { key: 'hearing_date_requested', label: 'Requested hearing date', type: 'date' },
+  { key: 'facts_in_support', label: 'Facts in support of request', type: 'textarea', rows: 6 },
+  { key: 'current_custody', label: 'Current custody arrangement', type: 'textarea', rows: 3 },
+  { key: 'requested_orders', label: 'Orders requested', type: 'textarea', rows: 4 },
+  { key: 'emergency_reasons', label: 'Reasons for emergency (if applicable)', type: 'textarea', rows: 3 },
 ];
 
 const FL311_FIELDS = [
-  { key: 'legal_custody_request', label: 'Legal Custody Request', type: 'select', options: ['sole_mother', 'sole_father', 'joint'] },
-  { key: 'physical_custody_request', label: 'Physical Custody Request', type: 'select', options: ['sole_mother', 'sole_father', 'joint'] },
-  { key: 'regular_schedule', label: 'Regular Parenting Schedule', type: 'textarea', rows: 6 },
-  { key: 'holiday_schedule', label: 'Holiday Schedule', type: 'textarea', rows: 4 },
-  { key: 'vacation_schedule', label: 'Vacation Schedule', type: 'textarea', rows: 3 },
-  { key: 'transportation', label: 'Transportation Arrangements', type: 'textarea', rows: 3 },
-  { key: 'special_provisions', label: 'Special Provisions', type: 'textarea', rows: 3 },
+  { key: 'legal_custody_request', label: 'Legal custody request', type: 'select', options: ['sole_mother', 'sole_father', 'joint'] },
+  { key: 'physical_custody_request', label: 'Physical custody request', type: 'select', options: ['sole_mother', 'sole_father', 'joint'] },
+  { key: 'regular_schedule', label: 'Regular parenting schedule', type: 'textarea', rows: 6 },
+  { key: 'holiday_schedule', label: 'Holiday schedule', type: 'textarea', rows: 4 },
+  { key: 'vacation_schedule', label: 'Vacation schedule', type: 'textarea', rows: 3 },
+  { key: 'transportation', label: 'Transportation arrangements', type: 'textarea', rows: 3 },
+  { key: 'special_provisions', label: 'Special provisions', type: 'textarea', rows: 3 },
 ];
 
 const FL320_FIELDS = [
-  { key: 'response_type', label: 'Response Type', type: 'select', options: ['agree', 'partially_agree', 'disagree'] },
-  { key: 'agrees_to_items', label: 'Items You Agree With', type: 'textarea', rows: 3 },
-  { key: 'disagrees_with_items', label: 'Items You Disagree With', type: 'textarea', rows: 3 },
-  { key: 'counter_proposal', label: 'Your Counter-Proposal', type: 'textarea', rows: 6 },
-  { key: 'facts_in_support', label: 'Facts in Support', type: 'textarea', rows: 4 },
-  { key: 'requested_orders', label: 'Orders You Request', type: 'textarea', rows: 4 },
+  { key: 'response_type', label: 'Response type', type: 'select', options: ['agree', 'partially_agree', 'disagree'] },
+  { key: 'agrees_to_items', label: 'Items you agree with', type: 'textarea', rows: 3 },
+  { key: 'disagrees_with_items', label: 'Items you disagree with', type: 'textarea', rows: 3 },
+  { key: 'counter_proposal', label: 'Your counter-proposal', type: 'textarea', rows: 6 },
+  { key: 'facts_in_support', label: 'Facts in support', type: 'textarea', rows: 4 },
+  { key: 'requested_orders', label: 'Orders you request', type: 'textarea', rows: 4 },
 ];
 
 const FORM_FIELDS: Record<CourtFormType, typeof FL300_FIELDS> = {
@@ -108,12 +128,12 @@ const STATUS_CONFIG: Record<
   { label: string; variant: 'default' | 'success' | 'warning' | 'error' | 'secondary'; icon: typeof Clock; canEdit: boolean }
 > = {
   draft: { label: 'Draft', variant: 'secondary', icon: Edit, canEdit: true },
-  pending_submission: { label: 'Ready to Submit', variant: 'warning', icon: Send, canEdit: true },
+  pending_submission: { label: 'Ready to submit', variant: 'warning', icon: Send, canEdit: true },
   submitted: { label: 'Submitted', variant: 'default', icon: Clock, canEdit: false },
-  under_court_review: { label: 'Under Review', variant: 'warning', icon: Eye, canEdit: false },
+  under_court_review: { label: 'Under review', variant: 'warning', icon: Eye, canEdit: false },
   approved: { label: 'Approved', variant: 'success', icon: CheckCircle, canEdit: false },
   rejected: { label: 'Rejected', variant: 'error', icon: XCircle, canEdit: false },
-  resubmit_required: { label: 'Resubmission Required', variant: 'error', icon: AlertCircle, canEdit: true },
+  resubmit_required: { label: 'Needs resubmission', variant: 'error', icon: AlertCircle, canEdit: true },
   served: { label: 'Served', variant: 'success', icon: CheckCircle, canEdit: false },
   entered: { label: 'Entered', variant: 'success', icon: Scale, canEdit: false },
   withdrawn: { label: 'Withdrawn', variant: 'secondary', icon: XCircle, canEdit: false },
@@ -130,6 +150,7 @@ function canEditForm(form: CourtFormSubmission): boolean {
 function generateFormPDF(form: CourtFormSubmission, caseData: Case) {
   const formInfo = FORM_LABELS[form.form_type];
   const statusConfig = STATUS_CONFIG[form.status];
+  const county = (caseData as Case & { county?: string | null }).county;
 
   // Format field label helper
   const formatLabel = (key: string) => {
@@ -139,22 +160,22 @@ function generateFormPDF(form: CourtFormSubmission, caseData: Case) {
   };
 
   // Render value helper
-  const renderValue = (value: any): string => {
+  const renderValue = (value: unknown): string => {
     if (value === null || value === undefined) return '<span class="text-gray">Not provided</span>';
     if (typeof value === 'boolean') return value ? 'Yes' : 'No';
     if (Array.isArray(value)) {
       if (value.length === 0) return '<span class="text-gray">None</span>';
-      return '<ul>' + value.map((item) => `<li>${typeof item === 'object' ? JSON.stringify(item) : String(item)}</li>`).join('') + '</ul>';
+      return '<ul>' + value.map((item) => `<li>${escapeHtml(typeof item === 'object' ? JSON.stringify(item) : String(item))}</li>`).join('') + '</ul>';
     }
     if (typeof value === 'object') {
-      return '<div class="nested">' + Object.entries(value)
-        .map(([k, v]) => `<div><strong>${formatLabel(k)}:</strong> ${renderValue(v)}</div>`)
+      return '<div class="nested">' + Object.entries(value as Record<string, unknown>)
+        .map(([k, v]) => `<div><strong>${escapeHtml(formatLabel(k))}:</strong> ${renderValue(v)}</div>`)
         .join('') + '</div>';
     }
     if (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}/.test(value)) {
       return new Date(value).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
     }
-    return String(value);
+    return escapeHtml(value);
   };
 
   // Build form data HTML
@@ -163,7 +184,7 @@ function generateFormPDF(form: CourtFormSubmission, caseData: Case) {
     formDataHtml = Object.entries(form.form_data)
       .map(([key, value]) => `
         <div class="field">
-          <div class="field-label">${formatLabel(key)}</div>
+          <div class="field-label">${escapeHtml(formatLabel(key))}</div>
           <div class="field-value">${renderValue(value)}</div>
         </div>
       `).join('');
@@ -174,11 +195,12 @@ function generateFormPDF(form: CourtFormSubmission, caseData: Case) {
     <!DOCTYPE html>
     <html>
     <head>
-      <title>${form.form_type} - ${caseData.case_name}</title>
+      <title>${escapeHtml(form.form_type)} - ${escapeHtml(caseData.case_name)}</title>
       <style>
+        :root { --cg-slate: #2D6A8F; --cg-slate-dark: #1E4E6B; --cg-slate-subtle: #E0EFF8; --cg-sage-subtle: #E8F4F0; --cg-sage-dark: #16614C; --cg-amber-subtle: #FEF7ED; --cg-amber-dark: #7F3A0C; --cg-error-subtle: #FEE2E2; --cg-error-dark: #9B2C2C; }
         * { margin: 0; padding: 0; box-sizing: border-box; }
         body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; padding: 40px; color: #1f2937; line-height: 1.5; }
-        .header { background: linear-gradient(135deg, var(--cg-slate) 0%, var(--cg-slate-dark) 100%); color: white; padding: 24px 32px; margin: -40px -40px 32px -40px; }
+        .header { background: var(--cg-slate-dark); color: white; padding: 24px 32px; margin: -40px -40px 32px -40px; }
         .header h1 { font-size: 28px; font-weight: bold; margin-bottom: 4px; }
         .header .subtitle { opacity: 0.9; font-size: 14px; }
         .header .form-type { float: right; font-size: 18px; font-weight: 600; margin-top: -36px; }
@@ -195,7 +217,7 @@ function generateFormPDF(form: CourtFormSubmission, caseData: Case) {
         .field-value { color: #4b5563; }
         .field-value ul { margin-left: 20px; margin-top: 4px; }
         .nested { margin-left: 16px; padding-left: 12px; border-left: 2px solid #e5e7eb; margin-top: 8px; }
-        .text-gray { color: #9ca3af; font-style: italic; }
+        .text-gray { color: #4E6775; font-style: italic; }
         .alert { padding: 16px; border-radius: 8px; margin-bottom: 24px; }
         .alert-indigo { background: var(--cg-slate-subtle); border: 1px solid var(--cg-slate-subtle); }
         .alert-red { background: var(--cg-error-subtle); border: 1px solid var(--cg-error-subtle); }
@@ -219,7 +241,7 @@ function generateFormPDF(form: CourtFormSubmission, caseData: Case) {
       <div class="header">
         <h1>CommonGround</h1>
         <div class="subtitle">Court Form Report</div>
-        <div class="form-type">${form.form_type} - ${formInfo?.name || 'Form'}</div>
+        <div class="form-type">${escapeHtml(form.form_type)} - ${escapeHtml(formInfo?.name || 'Form')}</div>
       </div>
 
       <div class="section">
@@ -227,15 +249,15 @@ function generateFormPDF(form: CourtFormSubmission, caseData: Case) {
         <div class="info-grid">
           <div class="info-item">
             <label>Case Name</label>
-            <span>${caseData.case_name}</span>
+            <span>${escapeHtml(caseData.case_name)}</span>
           </div>
           <div class="info-item">
             <label>Case Number</label>
-            <span>${caseData.case_number || 'Not assigned'}</span>
+            <span>${escapeHtml(caseData.case_number || 'Not assigned')}</span>
           </div>
           <div class="info-item">
             <label>State</label>
-            <span>${caseData.state}${(caseData as any).county ? `, ${(caseData as any).county} County` : ''}</span>
+            <span>${escapeHtml(caseData.state)}${county ? `, ${escapeHtml(county)} County` : ''}</span>
           </div>
           <div class="info-item">
             <label>Status</label>
@@ -277,7 +299,7 @@ function generateFormPDF(form: CourtFormSubmission, caseData: Case) {
       ${form.court_notes ? `
       <div class="alert alert-indigo">
         <div class="alert-title">Court Notes</div>
-        <div>${form.court_notes}</div>
+        <div>${escapeHtml(form.court_notes)}</div>
       </div>
       ` : ''}
 
@@ -285,7 +307,7 @@ function generateFormPDF(form: CourtFormSubmission, caseData: Case) {
       <div class="alert alert-red">
         <div class="alert-title">Issues to Address</div>
         <ul style="margin-left: 20px;">
-          ${form.resubmission_issues.map((issue: string) => `<li>${issue}</li>`).join('')}
+          ${form.resubmission_issues.map((issue: string) => `<li>${escapeHtml(issue)}</li>`).join('')}
         </ul>
       </div>
       ` : ''}
@@ -322,8 +344,8 @@ function PDFDocumentCard({ pdfUrl, formType, formId }: { pdfUrl: string; formTyp
     <Card>
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
-          <FileText className="h-5 w-5 text-cg-slate" />
-          Official Court Document
+          <FileText className="h-5 w-5 text-cg-slate" aria-hidden="true" />
+          Official court document
         </CardTitle>
         <CardDescription>
           View or download the official PDF filed with the court
@@ -331,11 +353,11 @@ function PDFDocumentCard({ pdfUrl, formType, formId }: { pdfUrl: string; formTyp
       </CardHeader>
       <CardContent className="space-y-4">
         {/* PDF Preview (iframe) */}
-        <div className="border rounded-lg overflow-hidden bg-gray-100">
+        <div className="border rounded-lg overflow-hidden bg-muted">
           <iframe
             src={pdfUrl}
             className="w-full h-[500px]"
-            title="Court Order PDF"
+            title="Court order PDF"
           />
         </div>
 
@@ -345,8 +367,8 @@ function PDFDocumentCard({ pdfUrl, formType, formId }: { pdfUrl: string; formTyp
             variant="outline"
             onClick={() => window.open(pdfUrl, '_blank')}
           >
-            <ExternalLink className="h-4 w-4 mr-2" />
-            Open in New Tab
+            <ExternalLink className="h-4 w-4 mr-2" aria-hidden="true" />
+            Open in new tab
           </Button>
           <Button
             onClick={() => {
@@ -356,7 +378,7 @@ function PDFDocumentCard({ pdfUrl, formType, formId }: { pdfUrl: string; formTyp
               link.click();
             }}
           >
-            <Download className="h-4 w-4 mr-2" />
+            <Download className="h-4 w-4 mr-2" aria-hidden="true" />
             Download PDF
           </Button>
         </div>
@@ -426,14 +448,14 @@ function CourtOrderDisplay({ form }: { form: CourtFormSubmission }) {
   return (
     <div className="space-y-6">
       {/* AI Summary Card */}
-      <Card className="border-cg-slate-subtle bg-gradient-to-br from-cg-slate-subtle to-white">
+      <Card className="border-cg-slate-subtle bg-cg-slate-subtle">
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-foreground">
-            <Sparkles className="h-5 w-5 text-cg-slate" />
-            Order Summary
+            <Sparkles className="h-5 w-5 text-cg-slate" aria-hidden="true" />
+            Order summary
           </CardTitle>
           <CardDescription>
-            AI-generated summary of this court order
+            A plain-language summary built from this court order. The signed order is the official record.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -441,14 +463,14 @@ function CourtOrderDisplay({ form }: { form: CourtFormSubmission }) {
             {summary.split('\n').map((line, idx) => {
               if (line.startsWith('**') && line.endsWith('**')) {
                 return (
-                  <h4 key={idx} className="font-semibold text-gray-900 mt-4 mb-2">
+                  <h4 key={idx} className="font-semibold text-foreground mt-4 mb-2">
                     {line.replace(/\*\*/g, '')}
                   </h4>
                 );
               }
               if (line.startsWith('- ')) {
                 return (
-                  <p key={idx} className="text-gray-700 ml-4 my-1">
+                  <p key={idx} className="text-foreground ml-4 my-1">
                     {line}
                   </p>
                 );
@@ -457,10 +479,10 @@ function CourtOrderDisplay({ form }: { form: CourtFormSubmission }) {
                 // Parse bold text within the line
                 const parts = line.split(/(\*\*[^*]+\*\*)/);
                 return (
-                  <p key={idx} className="text-gray-700 my-2">
+                  <p key={idx} className="text-foreground my-2">
                     {parts.map((part, i) =>
                       part.startsWith('**') && part.endsWith('**') ? (
-                        <strong key={i} className="text-gray-900">
+                        <strong key={i} className="text-foreground">
                           {part.replace(/\*\*/g, '')}
                         </strong>
                       ) : (
@@ -485,8 +507,8 @@ function CourtOrderDisplay({ form }: { form: CourtFormSubmission }) {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <Gavel className="h-5 w-5 text-gray-600" />
-            Order Details
+            <Gavel className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
+            Order details
           </CardTitle>
           <CardDescription>
             Detailed breakdown of the court&apos;s findings and orders
@@ -496,35 +518,35 @@ function CourtOrderDisplay({ form }: { form: CourtFormSubmission }) {
           {/* Case Information */}
           {(data.case_number || data.hearing_date || data.judge_name) && (
             <div className="border-b pb-4">
-              <h4 className="font-medium text-gray-900 flex items-center gap-2 mb-3">
-                <BookOpen className="h-4 w-4" />
-                Case Information
+              <h4 className="font-medium text-foreground flex items-center gap-2 mb-3">
+                <BookOpen className="h-4 w-4" aria-hidden="true" />
+                Case information
               </h4>
               <dl className="grid grid-cols-2 gap-4 text-sm">
                 {data.case_number && (
                   <div>
-                    <dt className="text-gray-500">Case Number</dt>
-                    <dd className="font-medium text-gray-900">{data.case_number}</dd>
+                    <dt className="text-muted-foreground">Case number</dt>
+                    <dd className="font-medium text-foreground">{data.case_number}</dd>
                   </div>
                 )}
                 {data.hearing_date && (
                   <div>
-                    <dt className="text-gray-500">Hearing Date</dt>
-                    <dd className="font-medium text-gray-900">
+                    <dt className="text-muted-foreground">Hearing date</dt>
+                    <dd className="font-medium text-foreground">
                       {new Date(data.hearing_date).toLocaleDateString()}
                     </dd>
                   </div>
                 )}
                 {data.judge_name && (
                   <div>
-                    <dt className="text-gray-500">Judge</dt>
-                    <dd className="font-medium text-gray-900">{data.judge_name}</dd>
+                    <dt className="text-muted-foreground">Judge</dt>
+                    <dd className="font-medium text-foreground">{data.judge_name}</dd>
                   </div>
                 )}
                 {data.order_date && (
                   <div>
-                    <dt className="text-gray-500">Order Date</dt>
-                    <dd className="font-medium text-gray-900">
+                    <dt className="text-muted-foreground">Order date</dt>
+                    <dd className="font-medium text-foreground">
                       {new Date(data.order_date).toLocaleDateString()}
                     </dd>
                   </div>
@@ -536,14 +558,14 @@ function CourtOrderDisplay({ form }: { form: CourtFormSubmission }) {
           {/* Findings */}
           {data.findings && data.findings.length > 0 && (
             <div className="border-b pb-4">
-              <h4 className="font-medium text-gray-900 flex items-center gap-2 mb-3">
-                <Scale className="h-4 w-4" />
-                Court Findings
+              <h4 className="font-medium text-foreground flex items-center gap-2 mb-3">
+                <Scale className="h-4 w-4" aria-hidden="true" />
+                Court findings
               </h4>
               <ul className="space-y-2">
                 {data.findings.map((finding: string, idx: number) => (
-                  <li key={idx} className="flex items-start gap-2 text-sm text-gray-700">
-                    <CheckCircle className="h-4 w-4 text-cg-sage mt-0.5 flex-shrink-0" />
+                  <li key={idx} className="flex items-start gap-2 text-sm text-foreground">
+                    <CheckCircle className="h-4 w-4 text-cg-sage mt-0.5 flex-shrink-0" aria-hidden="true" />
                     {finding}
                   </li>
                 ))}
@@ -554,39 +576,39 @@ function CourtOrderDisplay({ form }: { form: CourtFormSubmission }) {
           {/* Custody Orders */}
           {data.orders && (
             <div className="border-b pb-4">
-              <h4 className="font-medium text-gray-900 flex items-center gap-2 mb-3">
-                <Users className="h-4 w-4" />
-                Custody Orders
+              <h4 className="font-medium text-foreground flex items-center gap-2 mb-3">
+                <Users className="h-4 w-4" aria-hidden="true" />
+                Custody orders
               </h4>
               <dl className="space-y-3 text-sm">
                 {data.orders.legal_custody && (
-                  <div className="flex justify-between items-center py-2 border-b border-gray-100">
-                    <dt className="text-gray-600">Legal Custody</dt>
-                    <dd className="font-medium text-gray-900 bg-cg-slate-subtle px-3 py-1 rounded">
+                  <div className="flex justify-between items-center py-2 border-b border-border">
+                    <dt className="text-muted-foreground">Legal custody</dt>
+                    <dd className="font-medium text-foreground bg-cg-slate-subtle px-3 py-1 rounded">
                       {data.orders.legal_custody.replace(/_/g, ' ').replace(/\b\w/g, (l: string) => l.toUpperCase())}
                     </dd>
                   </div>
                 )}
                 {data.orders.physical_custody && (
-                  <div className="flex justify-between items-center py-2 border-b border-gray-100">
-                    <dt className="text-gray-600">Physical Custody</dt>
-                    <dd className="font-medium text-gray-900 bg-cg-slate-subtle px-3 py-1 rounded">
+                  <div className="flex justify-between items-center py-2 border-b border-border">
+                    <dt className="text-muted-foreground">Physical custody</dt>
+                    <dd className="font-medium text-foreground bg-cg-slate-subtle px-3 py-1 rounded">
                       {data.orders.physical_custody.replace(/_/g, ' ').replace(/\b\w/g, (l: string) => l.toUpperCase())}
                     </dd>
                   </div>
                 )}
                 {data.orders.parenting_schedule && (
                   <div className="py-2">
-                    <dt className="text-gray-600 mb-1">Parenting Schedule</dt>
-                    <dd className="text-gray-900 bg-gray-50 p-3 rounded">
+                    <dt className="text-muted-foreground mb-1">Parenting schedule</dt>
+                    <dd className="text-foreground bg-background p-3 rounded">
                       {data.orders.parenting_schedule}
                     </dd>
                   </div>
                 )}
                 {data.orders.child_support && (
                   <div className="py-2">
-                    <dt className="text-gray-600 mb-1">Child Support</dt>
-                    <dd className="text-gray-900 bg-gray-50 p-3 rounded">
+                    <dt className="text-muted-foreground mb-1">Child support</dt>
+                    <dd className="text-foreground bg-background p-3 rounded">
                       {data.orders.child_support}
                     </dd>
                   </div>
@@ -598,14 +620,14 @@ function CourtOrderDisplay({ form }: { form: CourtFormSubmission }) {
           {/* Additional Orders */}
           {data.orders?.other_orders && data.orders.other_orders.length > 0 && (
             <div>
-              <h4 className="font-medium text-gray-900 flex items-center gap-2 mb-3">
-                <FileCheck className="h-4 w-4" />
-                Additional Orders
+              <h4 className="font-medium text-foreground flex items-center gap-2 mb-3">
+                <FileCheck className="h-4 w-4" aria-hidden="true" />
+                Additional orders
               </h4>
               <ul className="space-y-2">
                 {data.orders.other_orders.map((order: string, idx: number) => (
-                  <li key={idx} className="flex items-start gap-2 text-sm text-gray-700">
-                    <div className="w-5 h-5 rounded-full bg-cg-slate-subtle text-cg-slate-dark flex items-center justify-center text-xs flex-shrink-0">
+                  <li key={idx} className="flex items-start gap-2 text-sm text-foreground">
+                    <div className="w-5 h-5 rounded-full bg-cg-slate-subtle text-cg-slate-dark flex items-center justify-center text-sm flex-shrink-0" aria-hidden="true">
                       {idx + 1}
                     </div>
                     {order}
@@ -619,9 +641,9 @@ function CourtOrderDisplay({ form }: { form: CourtFormSubmission }) {
           {data.effective_date && (
             <div className="bg-cg-sage-subtle p-4 rounded-lg border border-cg-sage-subtle">
               <div className="flex items-center gap-2 text-foreground">
-                <Calendar className="h-5 w-5" />
+                <Calendar className="h-5 w-5" aria-hidden="true" />
                 <span className="font-medium">
-                  Effective Date: {new Date(data.effective_date).toLocaleDateString('en-US', {
+                  Effective date: {new Date(data.effective_date).toLocaleDateString('en-US', {
                     weekday: 'long',
                     year: 'numeric',
                     month: 'long',
@@ -638,20 +660,20 @@ function CourtOrderDisplay({ form }: { form: CourtFormSubmission }) {
 }
 
 // Read-only view for submitted FL-311 forms
-function FL311ReadOnlyView({ formData }: { formData: Record<string, any> }) {
+function FL311ReadOnlyView({ formData }: { formData: FormDataRecord }) {
   const formatLabel = (key: string) => {
     return key.replace(/_/g, ' ').replace(/\b\w/g, (l) => l.toUpperCase());
   };
 
-  const renderValue = (value: any): React.ReactNode => {
+  const renderValue = (value: unknown): React.ReactNode => {
     if (value === null || value === undefined || value === '') {
-      return <span className="text-gray-400 italic">Not provided</span>;
+      return <span className="text-muted-foreground italic">Not provided</span>;
     }
     if (typeof value === 'boolean') {
       return value ? 'Yes' : 'No';
     }
     if (Array.isArray(value)) {
-      if (value.length === 0) return <span className="text-gray-400 italic">None</span>;
+      if (value.length === 0) return <span className="text-muted-foreground italic">None</span>;
       return (
         <ul className="list-disc list-inside ml-2">
           {value.map((item, idx) => (
@@ -664,10 +686,10 @@ function FL311ReadOnlyView({ formData }: { formData: Record<string, any> }) {
     }
     if (typeof value === 'object') {
       return (
-        <div className="ml-4 border-l-2 border-gray-200 pl-4 space-y-1">
-          {Object.entries(value).map(([k, v]) => (
+        <div className="ml-4 border-l-2 border-border pl-4 space-y-1">
+          {Object.entries(value as Record<string, unknown>).map(([k, v]) => (
             <div key={k}>
-              <span className="font-medium text-gray-700">{formatLabel(k)}:</span>{' '}
+              <span className="font-medium text-foreground">{formatLabel(k)}:</span>{' '}
               {renderValue(v)}
             </div>
           ))}
@@ -757,15 +779,15 @@ function FL311ReadOnlyView({ formData }: { formData: Record<string, any> }) {
           <Card key={section.title}>
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-lg">
-                <Icon className="h-5 w-5 text-cg-slate" />
+                <Icon className="h-5 w-5 text-cg-slate" aria-hidden="true" />
                 {section.title}
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-3">
               {sectionData.map(({ field, value }) => (
-                <div key={field} className="border-b border-gray-100 pb-3 last:border-0">
-                  <dt className="text-sm font-medium text-gray-600">{formatLabel(field)}</dt>
-                  <dd className="mt-1 text-gray-900">{renderValue(value)}</dd>
+                <div key={field} className="border-b border-border pb-3 last:border-0">
+                  <dt className="text-sm font-medium text-muted-foreground">{formatLabel(field)}</dt>
+                  <dd className="mt-1 text-foreground">{renderValue(value)}</dd>
                 </div>
               ))}
             </CardContent>
@@ -778,13 +800,12 @@ function FL311ReadOnlyView({ formData }: { formData: Record<string, any> }) {
 
 function CourtFormDetailContent() {
   const params = useParams();
-  const router = useRouter();
   const caseId = params.id as string;
   const formId = params.formId as string;
 
   const [caseData, setCaseData] = useState<Case | null>(null);
   const [form, setForm] = useState<CourtFormSubmission | null>(null);
-  const [formData, setFormData] = useState<Record<string, any>>({});
+  const [formData, setFormData] = useState<FormDataRecord>({});
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -792,10 +813,6 @@ function CourtFormDetailContent() {
   const [saveSuccess, setSaveSuccess] = useState(false);
   // FL-311 Section editing mode: null = summary view, number = editing specific section
   const [editingSection, setEditingSection] = useState<number | null>(null);
-
-  useEffect(() => {
-    loadData();
-  }, [caseId, formId]);
 
   const loadData = async () => {
     try {
@@ -810,15 +827,22 @@ function CourtFormDetailContent() {
       setCaseData(caseResult);
       setForm(formResult);
       setFormData(formResult.form_data || {});
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Failed to load form:', err);
-      setError(err.message || 'Failed to load form');
+      setError("We couldn't load this form. Check your connection and try again.");
     } finally {
       setIsLoading(false);
     }
   };
 
-  const handleFieldChange = (key: string, value: any) => {
+  useEffect(() => {
+    const run = async () => {
+      await loadData();
+    };
+    void run();
+  }, [caseId, formId]);
+
+  const handleFieldChange = (key: string, value: string) => {
     setFormData((prev) => ({ ...prev, [key]: value }));
     setSaveSuccess(false);
   };
@@ -835,16 +859,16 @@ function CourtFormDetailContent() {
 
       // Clear success message after 3 seconds
       setTimeout(() => setSaveSuccess(false), 3000);
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Failed to save form:', err);
-      setError(err.message || 'Failed to save form');
+      setError(errorText(err, "We couldn't save the form. Check your connection and try again."));
     } finally {
       setIsSaving(false);
     }
   };
 
   const handleSubmit = async () => {
-    if (!confirm('Are you sure you want to submit this form to the court? You will not be able to edit it after submission.')) {
+    if (!confirm('Submit this form to the court? You won\'t be able to edit it after it\'s submitted.')) {
       return;
     }
 
@@ -858,9 +882,9 @@ function CourtFormDetailContent() {
       // Then submit
       const updated = await courtFormsAPI.submitForm(formId);
       setForm(updated);
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Failed to submit form:', err);
-      setError(err.message || 'Failed to submit form');
+      setError(errorText(err, "We couldn't submit the form. Check your connection and try again."));
     } finally {
       setIsSubmitting(false);
     }
@@ -878,25 +902,25 @@ function CourtFormDetailContent() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-cg-slate" />
+      <div className="min-h-screen bg-background flex flex-col items-center justify-center gap-3" role="status">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-cg-slate" aria-hidden="true" />
+        <p className="text-muted-foreground">Loading this form…</p>
       </div>
     );
   }
 
   if (error && (!form || !caseData)) {
     return (
-      <div className="min-h-screen bg-gray-50 p-8">
+      <div className="min-h-screen bg-background p-8">
         <Card className="max-w-lg mx-auto bg-cg-error-subtle border-cg-error-subtle">
           <CardContent className="pt-6">
-            <p className="text-cg-error-dark">{error || 'Form not found'}</p>
-            <Button
-              variant="outline"
-              onClick={() => router.push(`/cases/${caseId}/court-forms`)}
-              className="mt-4"
+            <p className="text-cg-error-dark" role="alert">{error || "We couldn't find this form. Go back to court forms and open it again."}</p>
+            <Link
+              href={`/cases/${caseId}/court-forms`}
+              className={buttonVariants({ variant: 'outline', className: 'mt-4' })}
             >
-              Back to Court Forms
-            </Button>
+              Back to court forms
+            </Link>
           </CardContent>
         </Card>
       </div>
@@ -916,7 +940,7 @@ function CourtFormDetailContent() {
 
   // Handle resubmit (when edits were allowed by court)
   const handleResubmit = async () => {
-    if (!confirm('Are you sure you want to resubmit this form? The court will review your corrections.')) {
+    if (!confirm('Resubmit this form? The court will review your corrections.')) {
       return;
     }
 
@@ -930,48 +954,48 @@ function CourtFormDetailContent() {
       // Then resubmit
       const updated = await courtFormsAPI.resubmitForm(formId);
       setForm(updated);
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Failed to resubmit form:', err);
-      setError(err.message || 'Failed to resubmit form');
+      setError(errorText(err, "We couldn't resubmit the form. Check your connection and try again."));
     } finally {
       setIsSubmitting(false);
     }
   };
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-background">
       {/* Header */}
-      <div className="bg-white border-b">
+      <div className="bg-card border-b border-border">
         <div className="max-w-7xl mx-auto px-4 py-4">
-          <div className="flex items-center gap-2 text-sm text-gray-500 mb-2">
+          <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-sm text-muted-foreground mb-2">
             <Link href="/cases" className="hover:text-cg-slate">Cases</Link>
-            <span>/</span>
+            <span aria-hidden="true">/</span>
             <Link href={`/cases/${caseId}`} className="hover:text-cg-slate">{caseData.case_name}</Link>
-            <span>/</span>
-            <Link href={`/cases/${caseId}/court-forms`} className="hover:text-cg-slate">Court Forms</Link>
-            <span>/</span>
-            <span className="text-gray-900">{form.form_type}</span>
-          </div>
-          <div className="flex items-center justify-between">
+            <span aria-hidden="true">/</span>
+            <Link href={`/cases/${caseId}/court-forms`} className="hover:text-cg-slate">Court forms</Link>
+            <span aria-hidden="true">/</span>
+            <span className="text-foreground" aria-current="page">{form.form_type}</span>
+          </nav>
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
             <div>
               <div className="flex items-center gap-3">
-                <h1 className="text-2xl font-bold text-gray-900">{form.form_type}</h1>
+                <h1 className="text-2xl font-bold text-foreground">{form.form_type}</h1>
                 <Badge variant={statusConfig.variant} className="flex items-center gap-1">
-                  <StatusIcon className="h-3 w-3" />
+                  <StatusIcon className="h-3 w-3" aria-hidden="true" />
                   {statusConfig.label}
                 </Badge>
               </div>
-              <p className="text-gray-500">{formInfo.name} - {formInfo.description}</p>
+              <p className="text-muted-foreground">{formInfo.name} - {formInfo.description}</p>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               {/* PDF buttons - show official format for supported forms */}
               {form.form_type === 'FL-311' && (
                 <Button
                   variant="default"
                   onClick={() => generateFL311PDF(formData, caseData)}
                 >
-                  <FileText className="h-4 w-4 mr-2" />
-                  Official FL-311 PDF
+                  <FileText className="h-4 w-4 mr-2" aria-hidden="true" />
+                  Create official FL-311 PDF
                 </Button>
               )}
               {form.form_type === 'FL-300' && (
@@ -979,8 +1003,8 @@ function CourtFormDetailContent() {
                   variant="default"
                   onClick={() => generateFormPDF(form, caseData)}
                 >
-                  <FileText className="h-4 w-4 mr-2" />
-                  Generate FL-300 Report
+                  <FileText className="h-4 w-4 mr-2" aria-hidden="true" />
+                  Create FL-300 report
                 </Button>
               )}
               {form.form_type === 'FL-320' && (
@@ -988,8 +1012,8 @@ function CourtFormDetailContent() {
                   variant="default"
                   onClick={() => generateFormPDF(form, caseData)}
                 >
-                  <FileText className="h-4 w-4 mr-2" />
-                  Generate FL-320 Report
+                  <FileText className="h-4 w-4 mr-2" aria-hidden="true" />
+                  Create FL-320 report
                 </Button>
               )}
               {form.form_type === 'FL-340' && (
@@ -998,8 +1022,8 @@ function CourtFormDetailContent() {
                   onClick={() => generateFormPDF(form, caseData)}
                   className="bg-cg-amber-dark hover:bg-cg-amber-dark"
                 >
-                  <FileText className="h-4 w-4 mr-2" />
-                  Generate FL-340 Report
+                  <FileText className="h-4 w-4 mr-2" aria-hidden="true" />
+                  Create FL-340 report
                 </Button>
               )}
               {form.form_type === 'FL-341' && (
@@ -1008,26 +1032,26 @@ function CourtFormDetailContent() {
                   onClick={() => generateFormPDF(form, caseData)}
                   className="bg-cg-sage-dark hover:bg-cg-sage-dark"
                 >
-                  <FileText className="h-4 w-4 mr-2" />
-                  Generate FL-341 Report
+                  <FileText className="h-4 w-4 mr-2" aria-hidden="true" />
+                  Create FL-341 report
                 </Button>
               )}
               {form.form_type === 'FL-342' && (
                 <Button
                   variant="default"
                   onClick={() => generateFormPDF(form, caseData)}
-                  className="bg-teal-600 hover:bg-teal-700"
+                  className="bg-cg-slate hover:bg-cg-slate-dark"
                 >
-                  <FileText className="h-4 w-4 mr-2" />
-                  Generate FL-342 Report
+                  <FileText className="h-4 w-4 mr-2" aria-hidden="true" />
+                  Create FL-342 report
                 </Button>
               )}
               <Button
                 variant="outline"
                 onClick={() => generateFormPDF(form, caseData)}
               >
-                <Printer className="h-4 w-4 mr-2" />
-                {form.form_type === 'FL-311' ? 'Summary Report' : 'Generate PDF Report'}
+                <Printer className="h-4 w-4 mr-2" aria-hidden="true" />
+                {form.form_type === 'FL-311' ? 'Print summary report' : 'Print PDF report'}
               </Button>
 
               {/* For wizard-based forms, show edit/save/submit in section editing mode only */}
@@ -1039,11 +1063,11 @@ function CourtFormDetailContent() {
                     disabled={isSaving}
                   >
                     {isSaving ? (
-                      <div className="animate-spin rounded-full h-4 w-4 border-2 border-gray-600 border-t-transparent mr-2" />
+                      <div className="animate-spin rounded-full h-4 w-4 border-2 border-current border-t-transparent mr-2" aria-hidden="true" />
                     ) : (
-                      <Save className="h-4 w-4 mr-2" />
+                      <Save className="h-4 w-4 mr-2" aria-hidden="true" />
                     )}
-                    Save
+                    Save form
                   </Button>
                 </>
               )}
@@ -1057,19 +1081,19 @@ function CourtFormDetailContent() {
                     disabled={isSaving}
                   >
                     {isSaving ? (
-                      <div className="animate-spin rounded-full h-4 w-4 border-2 border-gray-600 border-t-transparent mr-2" />
+                      <div className="animate-spin rounded-full h-4 w-4 border-2 border-current border-t-transparent mr-2" aria-hidden="true" />
                     ) : (
-                      <Save className="h-4 w-4 mr-2" />
+                      <Save className="h-4 w-4 mr-2" aria-hidden="true" />
                     )}
-                    Save Draft
+                    Save draft
                   </Button>
                   <Button onClick={handleSubmit} disabled={isSubmitting}>
                     {isSubmitting ? (
-                      <div className="animate-spin rounded-full h-4 w-4 border-2 border-white border-t-transparent mr-2" />
+                      <div className="animate-spin rounded-full h-4 w-4 border-2 border-white border-t-transparent mr-2" aria-hidden="true" />
                     ) : (
-                      <Send className="h-4 w-4 mr-2" />
+                      <Send className="h-4 w-4 mr-2" aria-hidden="true" />
                     )}
-                    Submit to Court
+                    Submit to court
                   </Button>
                 </>
               )}
@@ -1082,17 +1106,17 @@ function CourtFormDetailContent() {
       <div className="max-w-4xl mx-auto px-4 py-8 space-y-6">
         {/* Error/Success Messages */}
         {error && (
-          <Alert variant="destructive">
-            <AlertCircle className="h-4 w-4" />
+          <Alert variant="destructive" role="alert">
+            <AlertCircle className="h-4 w-4" aria-hidden="true" />
             <AlertDescription>{error}</AlertDescription>
           </Alert>
         )}
 
         {saveSuccess && (
-          <Alert className="bg-cg-sage-subtle border-cg-sage-subtle">
-            <CheckCircle className="h-4 w-4 text-cg-sage-dark" />
+          <Alert className="bg-cg-sage-subtle border-cg-sage-subtle" role="status">
+            <CheckCircle className="h-4 w-4 text-cg-sage-dark" aria-hidden="true" />
             <AlertDescription className="text-cg-sage-dark">
-              Form saved successfully!
+              Form saved.
             </AlertDescription>
           </Alert>
         )}
@@ -1102,16 +1126,16 @@ function CourtFormDetailContent() {
           <Card className="bg-cg-amber-subtle border-cg-amber-subtle">
             <CardContent className="pt-6">
               <div className="flex items-start gap-3">
-                <StatusIcon className="h-5 w-5 text-cg-amber-dark mt-0.5" />
+                <StatusIcon className="h-5 w-5 text-cg-amber-dark mt-0.5" aria-hidden="true" />
                 <div>
                   <h3 className="font-medium text-foreground mb-1">
-                    This form cannot be edited
+                    This form can&apos;t be edited now
                   </h3>
                   <p className="text-sm text-cg-amber-dark">
                     {form.status === 'submitted' && 'This form has been submitted and is awaiting court review.'}
                     {form.status === 'under_court_review' && 'This form is currently under review by court staff.'}
                     {form.status === 'approved' && 'This form has been approved by the court.'}
-                    {form.status === 'rejected' && 'This form was rejected. Please review the feedback below.'}
+                    {form.status === 'rejected' && 'This form was rejected. The court’s feedback is below.'}
                     {form.status === 'served' && 'This form has been served to the other party.'}
                     {form.status === 'entered' && 'This is an official court order.'}
                     {form.status === 'withdrawn' && 'This form has been withdrawn.'}
@@ -1127,8 +1151,8 @@ function CourtFormDetailContent() {
           <Card className="bg-cg-slate-subtle border-cg-slate-subtle">
             <CardHeader>
               <CardTitle className="text-foreground flex items-center gap-2">
-                <Scale className="h-5 w-5" />
-                Court Notes
+                <Scale className="h-5 w-5" aria-hidden="true" />
+                Court notes
               </CardTitle>
             </CardHeader>
             <CardContent>
@@ -1142,8 +1166,8 @@ function CourtFormDetailContent() {
           <Card className="bg-cg-error-subtle border-cg-error-subtle">
             <CardHeader>
               <CardTitle className="text-cg-error-deep flex items-center gap-2">
-                <AlertCircle className="h-5 w-5" />
-                Issues to Address
+                <AlertCircle className="h-5 w-5" aria-hidden="true" />
+                Issues to address
               </CardTitle>
             </CardHeader>
             <CardContent>
@@ -1161,8 +1185,8 @@ function CourtFormDetailContent() {
           <Card className="bg-cg-amber-subtle border-cg-amber-subtle">
             <CardHeader>
               <CardTitle className="text-foreground flex items-center gap-2">
-                <Edit className="h-5 w-5" />
-                Edits Requested by Court
+                <Edit className="h-5 w-5" aria-hidden="true" />
+                Edits requested by the court
               </CardTitle>
               <p className="text-sm text-cg-amber-dark mt-1">
                 The court has reviewed your form and requested corrections. You can now edit and resubmit.
@@ -1170,8 +1194,8 @@ function CourtFormDetailContent() {
             </CardHeader>
             <CardContent className="space-y-3">
               {form.edits_allowed_notes && (
-                <div className="bg-white rounded-lg p-4 border border-cg-amber-subtle">
-                  <h4 className="font-medium text-foreground mb-2">What needs to be corrected:</h4>
+                <div className="bg-card rounded-lg p-4 border border-cg-amber-subtle">
+                  <h4 className="font-medium text-foreground mb-2">What needs to be corrected</h4>
                   <p className="text-cg-amber-dark">{form.edits_allowed_notes}</p>
                 </div>
               )}
@@ -1191,8 +1215,8 @@ function CourtFormDetailContent() {
                   onClick={() => setEditingSection(0)}
                   className="bg-cg-amber-dark hover:bg-cg-amber-dark"
                 >
-                  <Edit className="h-4 w-4 mr-2" />
-                  Make Corrections
+                  <Edit className="h-4 w-4 mr-2" aria-hidden="true" />
+                  Make corrections
                 </Button>
                 <Button
                   variant="outline"
@@ -1202,13 +1226,13 @@ function CourtFormDetailContent() {
                 >
                   {isSubmitting ? (
                     <>
-                      <div className="animate-spin rounded-full h-4 w-4 border-2 border-cg-amber-dark border-t-transparent mr-2" />
-                      Resubmitting...
+                      <div className="animate-spin rounded-full h-4 w-4 border-2 border-cg-amber-dark border-t-transparent mr-2" aria-hidden="true" />
+                      Resubmitting…
                     </>
                   ) : (
                     <>
-                      <Send className="h-4 w-4 mr-2" />
-                      Resubmit to Court
+                      <Send className="h-4 w-4 mr-2" aria-hidden="true" />
+                      Resubmit to court
                     </>
                   )}
                 </Button>
@@ -1228,7 +1252,7 @@ function CourtFormDetailContent() {
                 petitioner_name: caseData.case_name.split(' v. ')[0] || '',
                 respondent_name: caseData.case_name.split(' v. ')[1] || '',
                 case_number: caseData.case_number || '',
-                children: (caseData as any).children?.map((c: any) => ({
+                children: caseData.children?.map((c) => ({
                   first_name: c.first_name,
                   last_name: c.last_name,
                   date_of_birth: c.date_of_birth,
@@ -1236,28 +1260,28 @@ function CourtFormDetailContent() {
               }}
               onSave={async (data) => {
                 try {
-                  setFormData(data as Record<string, any>);
+                  setFormData(data as FormDataRecord);
                   setError(null);
-                  await courtFormsAPI.updateForm(formId, data as Record<string, any>);
+                  await courtFormsAPI.updateForm(formId, data as FormDataRecord);
                   setSaveSuccess(true);
                   setTimeout(() => setSaveSuccess(false), 3000);
-                } catch (err: any) {
+                } catch (err: unknown) {
                   console.error('Failed to save form:', err);
-                  setError(err.message || 'Failed to save form. Please try again.');
+                  setError(errorText(err, "We couldn't save the form. Check your connection and try again."));
                 }
               }}
               onSubmit={async (data) => {
-                if (!confirm('Are you sure you want to submit this FL-311 to the court? You will not be able to edit it after submission.')) {
+                if (!confirm('Submit this FL-311 to the court? You won\'t be able to edit it after it\'s submitted.')) {
                   return;
                 }
                 try {
                   setError(null);
-                  await courtFormsAPI.updateForm(formId, data as Record<string, any>);
+                  await courtFormsAPI.updateForm(formId, data as FormDataRecord);
                   const updated = await courtFormsAPI.submitForm(formId);
                   setForm(updated);
-                } catch (err: any) {
+                } catch (err: unknown) {
                   console.error('Failed to submit form:', err);
-                  setError(err.message || 'Failed to submit form. Please try again.');
+                  setError(errorText(err, "We couldn't submit the form. Check your connection and try again."));
                 }
               }}
               isLoading={isSaving || isSubmitting}
@@ -1283,16 +1307,16 @@ function CourtFormDetailContent() {
                     className="w-full"
                     onClick={() => setEditingSection(0)}
                   >
-                    <Edit className="h-4 w-4 mr-2" />
-                    Edit Full Form
+                    <Edit className="h-4 w-4 mr-2" aria-hidden="true" />
+                    Edit full form
                   </Button>
                   <Button
                     variant="outline"
                     className="w-full"
                     onClick={() => generateFL311PDF(formData, caseData)}
                   >
-                    <FileText className="h-4 w-4 mr-2" />
-                    Preview Official FL-311 PDF
+                    <FileText className="h-4 w-4 mr-2" aria-hidden="true" />
+                    Preview official FL-311 PDF
                   </Button>
                   <Button
                     className="w-full bg-cg-sage-dark hover:bg-cg-sage-dark"
@@ -1301,13 +1325,13 @@ function CourtFormDetailContent() {
                   >
                     {isSubmitting ? (
                       <>
-                        <div className="animate-spin rounded-full h-4 w-4 border-2 border-white border-t-transparent mr-2" />
-                        Submitting...
+                        <div className="animate-spin rounded-full h-4 w-4 border-2 border-white border-t-transparent mr-2" aria-hidden="true" />
+                        Submitting…
                       </>
                     ) : (
                       <>
-                        <Send className="h-4 w-4 mr-2" />
-                        Submit to Court
+                        <Send className="h-4 w-4 mr-2" aria-hidden="true" />
+                        Submit to court
                       </>
                     )}
                   </Button>
@@ -1332,7 +1356,7 @@ function CourtFormDetailContent() {
                 petitioner_name: caseData.case_name.split(' v. ')[0] || '',
                 respondent_name: caseData.case_name.split(' v. ')[1] || '',
                 case_number: caseData.case_number || '',
-                children: (caseData as any).children?.map((c: any) => ({
+                children: caseData.children?.map((c) => ({
                   first_name: c.first_name,
                   last_name: c.last_name,
                   date_of_birth: c.date_of_birth,
@@ -1340,28 +1364,28 @@ function CourtFormDetailContent() {
               }}
               onSave={async (data) => {
                 try {
-                  setFormData(data as Record<string, any>);
+                  setFormData(data as FormDataRecord);
                   setError(null);
-                  await courtFormsAPI.updateForm(formId, data as Record<string, any>);
+                  await courtFormsAPI.updateForm(formId, data as FormDataRecord);
                   setSaveSuccess(true);
                   setTimeout(() => setSaveSuccess(false), 3000);
-                } catch (err: any) {
+                } catch (err: unknown) {
                   console.error('Failed to save form:', err);
-                  setError(err.message || 'Failed to save form. Please try again.');
+                  setError(errorText(err, "We couldn't save the form. Check your connection and try again."));
                 }
               }}
               onSubmit={async (data) => {
-                if (!confirm('Are you sure you want to submit this FL-300 to the court? You will not be able to edit it after submission.')) {
+                if (!confirm('Submit this FL-300 to the court? You won\'t be able to edit it after it\'s submitted.')) {
                   return;
                 }
                 try {
                   setError(null);
-                  await courtFormsAPI.updateForm(formId, data as Record<string, any>);
+                  await courtFormsAPI.updateForm(formId, data as FormDataRecord);
                   const updated = await courtFormsAPI.submitForm(formId);
                   setForm(updated);
-                } catch (err: any) {
+                } catch (err: unknown) {
                   console.error('Failed to submit form:', err);
-                  setError(err.message || 'Failed to submit form. Please try again.');
+                  setError(errorText(err, "We couldn't submit the form. Check your connection and try again."));
                 }
               }}
               isLoading={isSaving || isSubmitting}
@@ -1387,16 +1411,16 @@ function CourtFormDetailContent() {
                     className="w-full"
                     onClick={() => setEditingSection(0)}
                   >
-                    <Edit className="h-4 w-4 mr-2" />
-                    Edit Full Form
+                    <Edit className="h-4 w-4 mr-2" aria-hidden="true" />
+                    Edit full form
                   </Button>
                   <Button
                     variant="outline"
                     className="w-full"
                     onClick={() => generateFormPDF(form, caseData)}
                   >
-                    <FileText className="h-4 w-4 mr-2" />
-                    Preview FL-300 Report
+                    <FileText className="h-4 w-4 mr-2" aria-hidden="true" />
+                    Preview FL-300 report
                   </Button>
                   <Button
                     className="w-full bg-cg-sage-dark hover:bg-cg-sage-dark"
@@ -1405,13 +1429,13 @@ function CourtFormDetailContent() {
                   >
                     {isSubmitting ? (
                       <>
-                        <div className="animate-spin rounded-full h-4 w-4 border-2 border-white border-t-transparent mr-2" />
-                        Submitting...
+                        <div className="animate-spin rounded-full h-4 w-4 border-2 border-white border-t-transparent mr-2" aria-hidden="true" />
+                        Submitting…
                       </>
                     ) : (
                       <>
-                        <Send className="h-4 w-4 mr-2" />
-                        Submit to Court
+                        <Send className="h-4 w-4 mr-2" aria-hidden="true" />
+                        Submit to court
                       </>
                     )}
                   </Button>
@@ -1437,31 +1461,31 @@ function CourtFormDetailContent() {
                 respondent_name: caseData.case_name.split(' v. ')[1] || '',
                 case_number: caseData.case_number || '',
               }}
-              fl300Data={(form as any).responds_to_form_data || {}}
+              fl300Data={(form as FormWithResponse).responds_to_form_data || {}}
               onSave={async (data) => {
                 try {
-                  setFormData(data as Record<string, any>);
+                  setFormData(data as FormDataRecord);
                   setError(null);
-                  await courtFormsAPI.updateForm(formId, data as Record<string, any>);
+                  await courtFormsAPI.updateForm(formId, data as FormDataRecord);
                   setSaveSuccess(true);
                   setTimeout(() => setSaveSuccess(false), 3000);
-                } catch (err: any) {
+                } catch (err: unknown) {
                   console.error('Failed to save form:', err);
-                  setError(err.message || 'Failed to save form. Please try again.');
+                  setError(errorText(err, "We couldn't save the form. Check your connection and try again."));
                 }
               }}
               onSubmit={async (data) => {
-                if (!confirm('Are you sure you want to submit this FL-320 to the court? You will not be able to edit it after submission.')) {
+                if (!confirm('Submit this FL-320 to the court? You won\'t be able to edit it after it\'s submitted.')) {
                   return;
                 }
                 try {
                   setError(null);
-                  await courtFormsAPI.updateForm(formId, data as Record<string, any>);
+                  await courtFormsAPI.updateForm(formId, data as FormDataRecord);
                   const updated = await courtFormsAPI.submitForm(formId);
                   setForm(updated);
-                } catch (err: any) {
+                } catch (err: unknown) {
                   console.error('Failed to submit form:', err);
-                  setError(err.message || 'Failed to submit form. Please try again.');
+                  setError(errorText(err, "We couldn't submit the form. Check your connection and try again."));
                 }
               }}
               isLoading={isSaving || isSubmitting}
@@ -1473,7 +1497,7 @@ function CourtFormDetailContent() {
             <>
               <FL320Summary
                 formData={formData}
-                fl300Data={(form as any).responds_to_form_data || {}}
+                fl300Data={(form as FormWithResponse).responds_to_form_data || {}}
                 canEdit={canEdit}
                 onEditSection={(sectionIndex) => setEditingSection(sectionIndex)}
               />
@@ -1488,16 +1512,16 @@ function CourtFormDetailContent() {
                     className="w-full"
                     onClick={() => setEditingSection(0)}
                   >
-                    <Edit className="h-4 w-4 mr-2" />
-                    Edit Full Form
+                    <Edit className="h-4 w-4 mr-2" aria-hidden="true" />
+                    Edit full form
                   </Button>
                   <Button
                     variant="outline"
                     className="w-full"
                     onClick={() => generateFormPDF(form, caseData)}
                   >
-                    <FileText className="h-4 w-4 mr-2" />
-                    Preview FL-320 Report
+                    <FileText className="h-4 w-4 mr-2" aria-hidden="true" />
+                    Preview FL-320 report
                   </Button>
                   <Button
                     className="w-full bg-cg-sage-dark hover:bg-cg-sage-dark"
@@ -1506,13 +1530,13 @@ function CourtFormDetailContent() {
                   >
                     {isSubmitting ? (
                       <>
-                        <div className="animate-spin rounded-full h-4 w-4 border-2 border-white border-t-transparent mr-2" />
-                        Submitting...
+                        <div className="animate-spin rounded-full h-4 w-4 border-2 border-white border-t-transparent mr-2" aria-hidden="true" />
+                        Submitting…
                       </>
                     ) : (
                       <>
-                        <Send className="h-4 w-4 mr-2" />
-                        Submit to Court
+                        <Send className="h-4 w-4 mr-2" aria-hidden="true" />
+                        Submit to court
                       </>
                     )}
                   </Button>
@@ -1524,7 +1548,7 @@ function CourtFormDetailContent() {
           // Read-only FL-320 summary for submitted forms
           <FL320Summary
             formData={formData}
-            fl300Data={(form as any).responds_to_form_data || {}}
+            fl300Data={(form as FormWithResponse).responds_to_form_data || {}}
             canEdit={false}
             onEditSection={() => {}}
           />
@@ -1540,16 +1564,16 @@ function CourtFormDetailContent() {
                 case_number: caseData.case_number || '',
               }}
               onSave={async (data) => {
-                setFormData(data as Record<string, any>);
-                await courtFormsAPI.updateForm(formId, data as Record<string, any>);
+                setFormData(data as FormDataRecord);
+                await courtFormsAPI.updateForm(formId, data as FormDataRecord);
                 setSaveSuccess(true);
                 setTimeout(() => setSaveSuccess(false), 3000);
               }}
               onSubmit={async (data) => {
-                if (!confirm('Are you sure you want to enter this FL-340 order? This will make it an official court order.')) {
+                if (!confirm('Enter this FL-340 order? It becomes an official court order.')) {
                   return;
                 }
-                await courtFormsAPI.updateForm(formId, data as Record<string, any>);
+                await courtFormsAPI.updateForm(formId, data as FormDataRecord);
                 const updated = await courtFormsAPI.submitForm(formId);
                 setForm(updated);
               }}
@@ -1576,16 +1600,16 @@ function CourtFormDetailContent() {
                     className="w-full bg-cg-amber-dark hover:bg-cg-amber-dark"
                     onClick={() => setEditingSection(0)}
                   >
-                    <Edit className="h-4 w-4 mr-2" />
-                    Edit Court Order
+                    <Edit className="h-4 w-4 mr-2" aria-hidden="true" />
+                    Edit court order
                   </Button>
                   <Button
                     variant="outline"
                     className="w-full"
                     onClick={() => generateFormPDF(form, caseData)}
                   >
-                    <FileText className="h-4 w-4 mr-2" />
-                    Preview FL-340 Report
+                    <FileText className="h-4 w-4 mr-2" aria-hidden="true" />
+                    Preview FL-340 report
                   </Button>
                   <Button
                     className="w-full bg-cg-sage-dark hover:bg-cg-sage-dark"
@@ -1594,13 +1618,13 @@ function CourtFormDetailContent() {
                   >
                     {isSubmitting ? (
                       <>
-                        <div className="animate-spin rounded-full h-4 w-4 border-2 border-white border-t-transparent mr-2" />
-                        Entering Order...
+                        <div className="animate-spin rounded-full h-4 w-4 border-2 border-white border-t-transparent mr-2" aria-hidden="true" />
+                        Entering order…
                       </>
                     ) : (
                       <>
-                        <Send className="h-4 w-4 mr-2" />
-                        Enter Court Order
+                        <Send className="h-4 w-4 mr-2" aria-hidden="true" />
+                        Enter court order
                       </>
                     )}
                   </Button>
@@ -1625,23 +1649,23 @@ function CourtFormDetailContent() {
                 petitioner_name: caseData.case_name.split(' v. ')[0] || '',
                 respondent_name: caseData.case_name.split(' v. ')[1] || '',
                 case_number: caseData.case_number || '',
-                children: (caseData as any).children?.map((c: any) => ({
+                children: caseData.children?.map((c) => ({
                   first_name: c.first_name,
                   last_name: c.last_name,
                   date_of_birth: c.date_of_birth,
                 })),
               }}
               onSave={async (data) => {
-                setFormData(data as Record<string, any>);
-                await courtFormsAPI.updateForm(formId, data as Record<string, any>);
+                setFormData(data as FormDataRecord);
+                await courtFormsAPI.updateForm(formId, data as FormDataRecord);
                 setSaveSuccess(true);
                 setTimeout(() => setSaveSuccess(false), 3000);
               }}
               onSubmit={async (data) => {
-                if (!confirm('Are you sure you want to enter this FL-341 custody order? This will attach it to the parent order.')) {
+                if (!confirm('Enter this FL-341 custody order? It will be attached to the parent order.')) {
                   return;
                 }
-                await courtFormsAPI.updateForm(formId, data as Record<string, any>);
+                await courtFormsAPI.updateForm(formId, data as FormDataRecord);
                 const updated = await courtFormsAPI.submitForm(formId);
                 setForm(updated);
               }}
@@ -1668,16 +1692,16 @@ function CourtFormDetailContent() {
                     className="w-full bg-cg-sage-dark hover:bg-cg-sage-dark"
                     onClick={() => setEditingSection(0)}
                   >
-                    <Edit className="h-4 w-4 mr-2" />
-                    Edit Custody Order
+                    <Edit className="h-4 w-4 mr-2" aria-hidden="true" />
+                    Edit custody order
                   </Button>
                   <Button
                     variant="outline"
                     className="w-full"
                     onClick={() => generateFormPDF(form, caseData)}
                   >
-                    <FileText className="h-4 w-4 mr-2" />
-                    Preview FL-341 Report
+                    <FileText className="h-4 w-4 mr-2" aria-hidden="true" />
+                    Preview FL-341 report
                   </Button>
                   <Button
                     className="w-full bg-cg-slate hover:bg-cg-slate-dark"
@@ -1686,13 +1710,13 @@ function CourtFormDetailContent() {
                   >
                     {isSubmitting ? (
                       <>
-                        <div className="animate-spin rounded-full h-4 w-4 border-2 border-white border-t-transparent mr-2" />
-                        Entering Custody Order...
+                        <div className="animate-spin rounded-full h-4 w-4 border-2 border-white border-t-transparent mr-2" aria-hidden="true" />
+                        Entering custody order…
                       </>
                     ) : (
                       <>
-                        <Send className="h-4 w-4 mr-2" />
-                        Enter Custody Order
+                        <Send className="h-4 w-4 mr-2" aria-hidden="true" />
+                        Enter custody order
                       </>
                     )}
                   </Button>
@@ -1717,23 +1741,23 @@ function CourtFormDetailContent() {
                 petitioner_name: caseData.case_name.split(' v. ')[0] || '',
                 respondent_name: caseData.case_name.split(' v. ')[1] || '',
                 case_number: caseData.case_number || '',
-                children: (caseData as any).children?.map((c: any) => ({
+                children: caseData.children?.map((c) => ({
                   first_name: c.first_name,
                   last_name: c.last_name,
                   date_of_birth: c.date_of_birth,
                 })),
               }}
               onSave={async (data) => {
-                setFormData(data as Record<string, any>);
-                await courtFormsAPI.updateForm(formId, data as Record<string, any>);
+                setFormData(data as FormDataRecord);
+                await courtFormsAPI.updateForm(formId, data as FormDataRecord);
                 setSaveSuccess(true);
                 setTimeout(() => setSaveSuccess(false), 3000);
               }}
               onSubmit={async (data) => {
-                if (!confirm('Are you sure you want to enter this FL-342 child support order? This will attach it to the parent order.')) {
+                if (!confirm('Enter this FL-342 child support order? It will be attached to the parent order.')) {
                   return;
                 }
-                await courtFormsAPI.updateForm(formId, data as Record<string, any>);
+                await courtFormsAPI.updateForm(formId, data as FormDataRecord);
                 const updated = await courtFormsAPI.submitForm(formId);
                 setForm(updated);
               }}
@@ -1757,19 +1781,19 @@ function CourtFormDetailContent() {
                 </CardHeader>
                 <CardContent className="space-y-3">
                   <Button
-                    className="w-full bg-teal-600 hover:bg-teal-700"
+                    className="w-full bg-cg-slate hover:bg-cg-slate-dark"
                     onClick={() => setEditingSection(0)}
                   >
-                    <Edit className="h-4 w-4 mr-2" />
-                    Edit Support Order
+                    <Edit className="h-4 w-4 mr-2" aria-hidden="true" />
+                    Edit support order
                   </Button>
                   <Button
                     variant="outline"
                     className="w-full"
                     onClick={() => generateFormPDF(form, caseData)}
                   >
-                    <FileText className="h-4 w-4 mr-2" />
-                    Preview FL-342 Report
+                    <FileText className="h-4 w-4 mr-2" aria-hidden="true" />
+                    Preview FL-342 report
                   </Button>
                   <Button
                     className="w-full bg-cg-sage-dark hover:bg-cg-sage-dark"
@@ -1778,13 +1802,13 @@ function CourtFormDetailContent() {
                   >
                     {isSubmitting ? (
                       <>
-                        <div className="animate-spin rounded-full h-4 w-4 border-2 border-white border-t-transparent mr-2" />
-                        Entering Support Order...
+                        <div className="animate-spin rounded-full h-4 w-4 border-2 border-white border-t-transparent mr-2" aria-hidden="true" />
+                        Entering support order…
                       </>
                     ) : (
                       <>
-                        <Send className="h-4 w-4 mr-2" />
-                        Enter Support Order
+                        <Send className="h-4 w-4 mr-2" aria-hidden="true" />
+                        Enter support order
                       </>
                     )}
                   </Button>
@@ -1802,11 +1826,11 @@ function CourtFormDetailContent() {
         ) : fields.length > 0 ? (
           <Card>
             <CardHeader>
-              <CardTitle>Form Details</CardTitle>
+              <CardTitle>Form details</CardTitle>
               <CardDescription>
                 {canEdit
                   ? 'Fill out the fields below. Save your progress at any time.'
-                  : 'View the submitted form details below.'}
+                  : 'These are the details you submitted.'}
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-6">
@@ -1827,10 +1851,10 @@ function CourtFormDetailContent() {
                       id={field.key}
                       value={formData[field.key] || ''}
                       onChange={(e) => handleFieldChange(field.key, e.target.value)}
-                      className="mt-1 w-full h-10 rounded-md border border-input bg-background px-3 py-2 text-sm disabled:opacity-50"
+                      className="mt-1 w-full h-11 rounded-md border border-input bg-background px-3 py-2 text-base disabled:opacity-50"
                       disabled={!canEdit}
                     >
-                      <option value="">Select...</option>
+                      <option value="">Choose an option</option>
                       {field.options?.map((opt) => (
                         <option key={opt} value={opt}>
                           {opt.replace(/_/g, ' ').replace(/\b\w/g, (l) => l.toUpperCase())}
@@ -1859,49 +1883,49 @@ function CourtFormDetailContent() {
         {/* Form Metadata */}
         <Card>
           <CardHeader>
-            <CardTitle>Form Information</CardTitle>
+            <CardTitle>Form information</CardTitle>
           </CardHeader>
           <CardContent>
             <dl className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
               <div>
-                <dt className="text-gray-500">Form ID</dt>
-                <dd className="font-mono text-gray-900">{form.id}</dd>
+                <dt className="text-muted-foreground">Form ID</dt>
+                <dd className="font-mono text-foreground">{form.id}</dd>
               </div>
               <div>
-                <dt className="text-gray-500">Form Type</dt>
-                <dd className="text-gray-900">{form.form_type}</dd>
+                <dt className="text-muted-foreground">Form type</dt>
+                <dd className="text-foreground">{form.form_type}</dd>
               </div>
               <div>
-                <dt className="text-gray-500">Status</dt>
+                <dt className="text-muted-foreground">Status</dt>
                 <dd>
                   <Badge variant={statusConfig.variant}>{statusConfig.label}</Badge>
                 </dd>
               </div>
               <div>
-                <dt className="text-gray-500">Source</dt>
-                <dd className="text-gray-900">
+                <dt className="text-muted-foreground">Source</dt>
+                <dd className="text-foreground">
                   {form.submission_source?.replace(/_/g, ' ').replace(/\b\w/g, (l) => l.toUpperCase()) || 'Platform'}
                 </dd>
               </div>
               <div>
-                <dt className="text-gray-500">Created</dt>
-                <dd className="text-gray-900">{formatDate(form.created_at)}</dd>
+                <dt className="text-muted-foreground">Created</dt>
+                <dd className="text-foreground">{formatDate(form.created_at)}</dd>
               </div>
               {form.submitted_at && (
                 <div>
-                  <dt className="text-gray-500">Submitted</dt>
-                  <dd className="text-gray-900">{formatDate(form.submitted_at)}</dd>
+                  <dt className="text-muted-foreground">Submitted</dt>
+                  <dd className="text-foreground">{formatDate(form.submitted_at)}</dd>
                 </div>
               )}
               {form.approved_at && (
                 <div>
-                  <dt className="text-gray-500">Approved</dt>
-                  <dd className="text-gray-900">{formatDate(form.approved_at)}</dd>
+                  <dt className="text-muted-foreground">Approved</dt>
+                  <dd className="text-foreground">{formatDate(form.approved_at)}</dd>
                 </div>
               )}
               {form.aria_assisted && (
                 <div>
-                  <dt className="text-gray-500">ARIA Assisted</dt>
+                  <dt className="text-muted-foreground">ARIA assisted</dt>
                   <dd className="text-cg-sage-dark">Yes</dd>
                 </div>
               )}
@@ -1911,11 +1935,9 @@ function CourtFormDetailContent() {
 
         {/* Back Link */}
         <div className="pt-4">
-          <Link href={`/cases/${caseId}/court-forms`}>
-            <Button variant="ghost" size="sm">
-              <ArrowLeft className="h-4 w-4 mr-2" />
-              Back to Court Forms
-            </Button>
+          <Link href={`/cases/${caseId}/court-forms`} className={buttonVariants({ variant: 'ghost', size: 'sm', className: 'min-h-11' })}>
+            <ArrowLeft className="h-4 w-4 mr-2" aria-hidden="true" />
+            Back to court forms
           </Link>
         </div>
       </div>

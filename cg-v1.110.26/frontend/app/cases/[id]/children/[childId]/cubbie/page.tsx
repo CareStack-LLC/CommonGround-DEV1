@@ -1,8 +1,11 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { useParams, useRouter } from 'next/navigation';
-import { Button } from '@/components/ui/button';
+import { useParams } from 'next/navigation';
+import Link from 'next/link';
+import type { LucideIcon } from 'lucide-react';
+import { BookOpen, Gamepad2, Guitar, Package, Pill, Trophy } from 'lucide-react';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { cubbieAPI, CubbieItem, childrenAPI, ChildProfile } from '@/lib/api';
 
@@ -16,23 +19,22 @@ const CATEGORY_LABELS: Record<string, string> = {
 };
 
 const LOCATION_LABELS: Record<string, string> = {
-  parent_a: "Parent A's Home",
-  parent_b: "Parent B's Home",
-  child_traveling: 'Traveling with Child',
+  parent_a: "Parent A's home",
+  parent_b: "Parent B's home",
+  child_traveling: 'Traveling with child',
 };
 
-const CATEGORY_ICONS: Record<string, string> = {
-  electronics: '🎮',
-  school: '📚',
-  sports: '⚽',
-  medical: '💊',
-  musical: '🎸',
-  other: '📦',
+const CATEGORY_ICONS: Record<string, LucideIcon> = {
+  electronics: Gamepad2,
+  school: BookOpen,
+  sports: Trophy,
+  medical: Pill,
+  musical: Guitar,
+  other: Package,
 };
 
 export default function ChildCubbiePage() {
   const params = useParams();
-  const router = useRouter();
   const caseId = params.id as string;
   const childId = params.childId as string;
 
@@ -40,10 +42,6 @@ export default function ChildCubbiePage() {
   const [error, setError] = useState<string | null>(null);
   const [child, setChild] = useState<ChildProfile | null>(null);
   const [items, setItems] = useState<CubbieItem[]>([]);
-
-  useEffect(() => {
-    loadData();
-  }, [childId]);
 
   const loadData = async () => {
     try {
@@ -55,12 +53,20 @@ export default function ChildCubbiePage() {
 
       const cubbieResponse = await cubbieAPI.listForChild(childId);
       setItems(cubbieResponse.items);
-    } catch (err: any) {
-      setError(err.message || 'Failed to load cubbie items');
+    } catch (err: unknown) {
+      console.error('Failed to load cubbie items:', err);
+      setError("We couldn't load this cubbie. Check your connection and try again.");
     } finally {
       setLoading(false);
     }
   };
+
+  useEffect(() => {
+    const run = async () => {
+      await loadData();
+    };
+    void run();
+  }, [childId]);
 
   const formatCurrency = (value: string | undefined) => {
     if (!value) return '-';
@@ -78,8 +84,9 @@ export default function ChildCubbiePage() {
   if (loading) {
     return (
       <div className="container mx-auto py-8">
-        <div className="flex items-center justify-center min-h-[400px]">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-gray-900" />
+        <div className="flex flex-col items-center justify-center gap-3 min-h-[400px]" role="status">
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-cg-sage" aria-hidden="true" />
+          <p className="text-muted-foreground">Loading the cubbie…</p>
         </div>
       </div>
     );
@@ -90,10 +97,10 @@ export default function ChildCubbiePage() {
       <div className="container mx-auto py-8">
         <Card>
           <CardContent className="pt-6">
-            <div className="text-center text-cg-error">
-              <p>{error}</p>
+            <div className="text-center text-cg-error-dark">
+              <p role="alert">{error}</p>
               <Button onClick={loadData} className="mt-4">
-                Try Again
+                Try again
               </Button>
             </div>
           </CardContent>
@@ -106,25 +113,25 @@ export default function ChildCubbiePage() {
     <div className="container mx-auto py-8">
       {/* Back Button */}
       <div className="mb-6">
-        <Button
-          variant="ghost"
-          onClick={() => router.push(`/cases/${caseId}/children/${childId}`)}
+        <Link
+          href={`/cases/${caseId}/children/${childId}`}
+          className={buttonVariants({ variant: 'ghost' })}
         >
-          ← Back to {child?.first_name}'s Profile
-        </Button>
+          <span aria-hidden="true">←</span> Back to {child?.first_name}&apos;s profile
+        </Link>
       </div>
 
       {/* Header */}
-      <div className="flex justify-between items-center mb-6">
+      <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4 mb-6">
         <div>
-          <h1 className="text-2xl font-bold">{child?.first_name}'s Cubbie</h1>
-          <p className="text-gray-500">
+          <h1 className="text-2xl font-bold">{child?.first_name}&apos;s cubbie</h1>
+          <p className="text-muted-foreground">
             Track high-value items that travel with {child?.first_name}
           </p>
         </div>
-        <Button onClick={() => router.push(`/cases/${caseId}/children/${childId}/cubbie/new`)}>
-          + Add Item
-        </Button>
+        <Link href={`/cases/${caseId}/children/${childId}/cubbie/new`} className={buttonVariants()}>
+          <span aria-hidden="true">+</span> Add item
+        </Link>
       </div>
 
       {/* Summary */}
@@ -134,19 +141,19 @@ export default function ChildCubbiePage() {
             <div className="grid grid-cols-3 gap-4 text-center">
               <div>
                 <p className="text-2xl font-bold">{items.length}</p>
-                <p className="text-gray-500 text-sm">Total Items</p>
+                <p className="text-muted-foreground text-sm">Total items</p>
               </div>
               <div>
                 <p className="text-2xl font-bold">
                   {formatCurrency(totalValue.toString())}
                 </p>
-                <p className="text-gray-500 text-sm">Total Value</p>
+                <p className="text-muted-foreground text-sm">Total value</p>
               </div>
               <div>
                 <p className="text-2xl font-bold">
                   {items.filter((i) => i.current_location === 'child_traveling').length}
                 </p>
-                <p className="text-gray-500 text-sm">Currently Traveling</p>
+                <p className="text-muted-foreground text-sm">Traveling now</p>
               </div>
             </div>
           </CardContent>
@@ -156,31 +163,32 @@ export default function ChildCubbiePage() {
       {/* Items Grid */}
       {items.length > 0 ? (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {items.map((item) => (
-            <Card
+          {items.map((item) => {
+            const CategoryIcon = CATEGORY_ICONS[item.category] || Package;
+            return (
+            <Link
               key={item.id}
-              className="cursor-pointer hover:shadow-lg transition-shadow"
-              onClick={() => router.push(`/cases/${caseId}/children/${childId}/cubbie/${item.id}`)}
+              href={`/cases/${caseId}/children/${childId}/cubbie/${item.id}`}
+              className="block rounded-[var(--portal-radius-lg)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cg-sage"
             >
+            <Card className="h-full hover:border-cg-sage/40 transition-colors">
               <CardContent className="pt-6">
                 {/* Item Photo */}
-                <div className="aspect-square bg-gray-100 rounded-lg mb-4 flex items-center justify-center overflow-hidden">
+                <div className="aspect-square bg-muted rounded-lg mb-4 flex items-center justify-center overflow-hidden">
                   {item.photo_url ? (
                     <img
                       src={item.photo_url}
-                      alt={item.name}
+                      alt=""
                       className="w-full h-full object-cover rounded-lg"
                     />
                   ) : (
-                    <span className="text-4xl">
-                      {CATEGORY_ICONS[item.category] || '📦'}
-                    </span>
+                    <CategoryIcon className="h-12 w-12 text-muted-foreground" aria-hidden="true" />
                   )}
                 </div>
 
                 {/* Item Details */}
                 <h3 className="font-semibold text-lg">{item.name}</h3>
-                <p className="text-gray-500 text-sm mb-2">
+                <p className="text-muted-foreground text-sm mb-2">
                   {CATEGORY_LABELS[item.category]}
                 </p>
 
@@ -189,10 +197,10 @@ export default function ChildCubbiePage() {
                     {formatCurrency(item.estimated_value)}
                   </span>
                   <span
-                    className={`text-xs px-2 py-1 rounded-full ${
+                    className={`text-sm px-2 py-1 rounded-full ${
                       item.current_location === 'child_traveling'
                         ? 'bg-cg-amber-subtle text-cg-amber-dark'
-                        : 'bg-gray-100 text-gray-800'
+                        : 'bg-muted text-foreground'
                     }`}
                   >
                     {LOCATION_LABELS[item.current_location]}
@@ -200,22 +208,24 @@ export default function ChildCubbiePage() {
                 </div>
               </CardContent>
             </Card>
-          ))}
+            </Link>
+            );
+          })}
         </div>
       ) : (
         <Card>
           <CardContent className="pt-6">
             <div className="text-center py-8">
-              <p className="text-4xl mb-4">📦</p>
-              <p className="text-gray-500 mb-4">
-                No items registered for {child?.first_name} yet.
+              <Package className="h-12 w-12 mx-auto mb-4 text-muted-foreground" aria-hidden="true" />
+              <p className="text-muted-foreground mb-4">
+                No items added for {child?.first_name} yet.
               </p>
-              <p className="text-gray-400 text-sm mb-6">
-                Add high-value items like electronics, school laptops, tablets, or sports equipment.
+              <p className="text-muted-foreground text-sm mb-6">
+                Items you add, like a school laptop, tablet or sports gear, show up here with where they are now.
               </p>
-              <Button onClick={() => router.push(`/cases/${caseId}/children/${childId}/cubbie/new`)}>
-                Add First Item
-              </Button>
+              <Link href={`/cases/${caseId}/children/${childId}/cubbie/new`} className={buttonVariants()}>
+                Add first item
+              </Link>
             </div>
           </CardContent>
         </Card>

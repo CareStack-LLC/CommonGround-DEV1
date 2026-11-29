@@ -2,7 +2,9 @@
 
 import { useEffect, useState, useRef } from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import { Button } from '@/components/ui/button';
+import Link from 'next/link';
+import { Camera } from 'lucide-react';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -18,9 +20,9 @@ const CATEGORIES: { value: ItemCategory; label: string }[] = [
 ];
 
 const LOCATIONS: { value: ItemLocation; label: string }[] = [
-  { value: 'parent_a', label: "At Parent A's Home" },
-  { value: 'parent_b', label: "At Parent B's Home" },
-  { value: 'child_traveling', label: 'Traveling with Child' },
+  { value: 'parent_a', label: "At Parent A's home" },
+  { value: 'parent_b', label: "At Parent B's home" },
+  { value: 'child_traveling', label: 'Traveling with child' },
 ];
 
 export default function NewCubbieItemPage() {
@@ -48,21 +50,25 @@ export default function NewCubbieItemPage() {
     current_location: 'parent_a' as ItemLocation,
   });
 
-  useEffect(() => {
-    loadChild();
-  }, [childId]);
-
   const loadChild = async () => {
     try {
       setLoading(true);
       const childData = await childrenAPI.get(childId);
       setChild(childData);
-    } catch (err: any) {
-      setError(err.message || 'Failed to load child');
+    } catch (err: unknown) {
+      console.error('Failed to load child:', err);
+      setError("We couldn't load this child's details. You can still add the item, or go back and try again.");
     } finally {
       setLoading(false);
     }
   };
+
+  useEffect(() => {
+    const run = async () => {
+      await loadChild();
+    };
+    void run();
+  }, [childId]);
 
   const handlePhotoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -114,8 +120,12 @@ export default function NewCubbieItemPage() {
       }
 
       router.push(`/cases/${caseId}/children/${childId}/cubbie`);
-    } catch (err: any) {
-      setError(err.message || 'Failed to create item');
+    } catch (err: unknown) {
+      setError(
+        err instanceof Error && err.message
+          ? err.message
+          : "We couldn't add this item. Check your connection and try again."
+      );
       setSubmitting(false);
     }
   };
@@ -123,8 +133,9 @@ export default function NewCubbieItemPage() {
   if (loading) {
     return (
       <div className="container mx-auto py-8 max-w-2xl">
-        <div className="flex items-center justify-center min-h-[400px]">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-gray-900" />
+        <div className="flex flex-col items-center justify-center gap-3 min-h-[400px]" role="status">
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-cg-sage" aria-hidden="true" />
+          <p className="text-muted-foreground">Loading the cubbie…</p>
         </div>
       </div>
     );
@@ -134,17 +145,17 @@ export default function NewCubbieItemPage() {
     <div className="container mx-auto py-8 max-w-2xl">
       {/* Back Button */}
       <div className="mb-6">
-        <Button
-          variant="ghost"
-          onClick={() => router.push(`/cases/${caseId}/children/${childId}/cubbie`)}
+        <Link
+          href={`/cases/${caseId}/children/${childId}/cubbie`}
+          className={buttonVariants({ variant: 'ghost' })}
         >
-          ← Back to {child?.first_name}'s Cubbie
-        </Button>
+          <span aria-hidden="true">←</span> Back to {child?.first_name}&apos;s cubbie
+        </Link>
       </div>
 
       <Card>
         <CardHeader>
-          <CardTitle>Add Item to {child?.first_name}'s Cubbie</CardTitle>
+          <CardTitle>Add an item to {child?.first_name}&apos;s cubbie</CardTitle>
           <CardDescription>
             Register a high-value item that travels with {child?.first_name}
           </CardDescription>
@@ -153,51 +164,56 @@ export default function NewCubbieItemPage() {
           <form onSubmit={handleSubmit} className="space-y-6">
             {/* Photo Upload */}
             <div className="space-y-2">
-              <Label>Item Photo</Label>
+              <p className="text-sm font-medium" id="item-photo-label">Item photo</p>
               <div className="flex items-start gap-4">
-                <div
-                  className="w-32 h-32 bg-gray-100 rounded-lg flex items-center justify-center overflow-hidden cursor-pointer border-2 border-dashed border-gray-300 hover:border-gray-400"
+                <button
+                  type="button"
+                  aria-labelledby="item-photo-label"
+                  aria-describedby="item-photo-hint"
+                  className="w-32 h-32 bg-muted rounded-lg flex items-center justify-center overflow-hidden cursor-pointer border-2 border-dashed border-border hover:border-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cg-sage"
                   onClick={() => fileInputRef.current?.click()}
                 >
                   {photoPreview ? (
                     <img
                       src={photoPreview}
-                      alt="Preview"
+                      alt="Selected item"
                       className="w-full h-full object-cover"
                     />
                   ) : (
-                    <div className="text-center p-2">
-                      <p className="text-2xl">📷</p>
-                      <p className="text-xs text-gray-500">Click to add photo</p>
-                    </div>
+                    <span className="text-center p-2">
+                      <Camera className="h-7 w-7 mx-auto text-muted-foreground" aria-hidden="true" />
+                      <span className="block text-sm text-muted-foreground">Add photo</span>
+                    </span>
                   )}
-                </div>
+                </button>
                 <input
                   ref={fileInputRef}
                   type="file"
                   accept="image/*"
                   onChange={handlePhotoChange}
                   className="hidden"
+                  aria-label="Item photo"
+                  tabIndex={-1}
                 />
                 {photoPreview && (
                   <Button type="button" variant="outline" size="sm" onClick={removePhoto}>
-                    Remove
+                    Remove photo
                   </Button>
                 )}
               </div>
-              <p className="text-xs text-gray-500">
-                Add a photo for documentation purposes
+              <p className="text-sm text-muted-foreground" id="item-photo-hint">
+                A photo helps if the item is ever lost or damaged
               </p>
             </div>
 
-            {/* Item Name */}
+            {/* Item name */}
             <div className="space-y-2">
-              <Label htmlFor="name">Item Name *</Label>
+              <Label htmlFor="name">Item name *</Label>
               <Input
                 id="name"
                 value={formData.name}
                 onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                placeholder="e.g., Nintendo Switch, School Laptop"
+                placeholder="e.g., Nintendo Switch, school laptop"
                 required
               />
             </div>
@@ -211,7 +227,7 @@ export default function NewCubbieItemPage() {
                 onChange={(e) =>
                   setFormData({ ...formData, category: e.target.value as ItemCategory })
                 }
-                className="w-full p-2 border rounded-md"
+                className="w-full h-11 px-3 border border-border rounded-md bg-card"
                 required
               >
                 {CATEGORIES.map((cat) => (
@@ -230,13 +246,13 @@ export default function NewCubbieItemPage() {
                 value={formData.description}
                 onChange={(e) => setFormData({ ...formData, description: e.target.value })}
                 placeholder="e.g., Red/Blue Joy-Cons, Mario carrying case"
-                className="w-full p-2 border rounded-md min-h-[80px]"
+                className="w-full p-3 border border-border rounded-md bg-card min-h-[80px]"
               />
             </div>
 
             {/* Estimated Value */}
             <div className="space-y-2">
-              <Label htmlFor="estimated_value">Estimated Value ($)</Label>
+              <Label htmlFor="estimated_value">Estimated value ($)</Label>
               <Input
                 id="estimated_value"
                 type="number"
@@ -246,21 +262,21 @@ export default function NewCubbieItemPage() {
                 onChange={(e) => setFormData({ ...formData, estimated_value: e.target.value })}
                 placeholder="299.99"
               />
-              <p className="text-xs text-gray-500">
-                Important for documentation if item is lost or damaged
+              <p className="text-sm text-muted-foreground">
+                Useful for your records if the item is lost or damaged
               </p>
             </div>
 
-            {/* Current Location */}
+            {/* Where is it now? */}
             <div className="space-y-2">
-              <Label htmlFor="current_location">Current Location *</Label>
+              <Label htmlFor="current_location">Where is it now? *</Label>
               <select
                 id="current_location"
                 value={formData.current_location}
                 onChange={(e) =>
                   setFormData({ ...formData, current_location: e.target.value as ItemLocation })
                 }
-                className="w-full p-2 border rounded-md"
+                className="w-full h-11 px-3 border border-border rounded-md bg-card"
                 required
               >
                 {LOCATIONS.map((loc) => (
@@ -273,7 +289,7 @@ export default function NewCubbieItemPage() {
 
             {/* Serial Number */}
             <div className="space-y-2">
-              <Label htmlFor="serial_number">Serial Number (optional)</Label>
+              <Label htmlFor="serial_number">Serial number (optional)</Label>
               <Input
                 id="serial_number"
                 value={formData.serial_number}
@@ -284,7 +300,7 @@ export default function NewCubbieItemPage() {
 
             {/* Purchase Date */}
             <div className="space-y-2">
-              <Label htmlFor="purchase_date">Purchase Date (optional)</Label>
+              <Label htmlFor="purchase_date">Purchase date (optional)</Label>
               <Input
                 id="purchase_date"
                 type="date"
@@ -295,18 +311,18 @@ export default function NewCubbieItemPage() {
 
             {/* Notes */}
             <div className="space-y-2">
-              <Label htmlFor="notes">Special Care Instructions</Label>
+              <Label htmlFor="notes">Special care instructions</Label>
               <textarea
                 id="notes"
                 value={formData.notes}
                 onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
                 placeholder="Any special care or handling instructions"
-                className="w-full p-2 border rounded-md min-h-[80px]"
+                className="w-full p-3 border border-border rounded-md bg-card min-h-[80px]"
               />
             </div>
 
             {error && (
-              <div role="alert" className="p-3 bg-cg-error-subtle border border-cg-error-subtle rounded-md text-cg-error text-sm">
+              <div role="alert" className="p-3 bg-cg-error-subtle border border-cg-error-subtle rounded-md text-cg-error-dark text-sm">
                 {error}
               </div>
             )}
@@ -321,7 +337,7 @@ export default function NewCubbieItemPage() {
                 Cancel
               </Button>
               <Button type="submit" disabled={submitting}>
-                {submitting ? 'Adding...' : 'Add Item'}
+                {submitting ? 'Adding item…' : 'Add item'}
               </Button>
             </div>
           </form>

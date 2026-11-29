@@ -3,7 +3,6 @@
 import { useState, useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { useAuth } from '@/lib/auth-context';
 import { ProtectedRoute } from '@/components/protected-route';
 import { ExportWizard } from '@/components/case-export';
 import { casesAPI, Case } from '@/lib/api';
@@ -23,8 +22,9 @@ function NewExportPageContent() {
         setIsLoading(true);
         const data = await casesAPI.get(caseId);
         setCaseData(data);
-      } catch (err: any) {
-        setError(err.message || 'Failed to load case');
+      } catch (err: unknown) {
+        console.error('Failed to load case:', err);
+        setError("We couldn't load this case. Check your connection and try again.");
       } finally {
         setIsLoading(false);
       }
@@ -35,43 +35,41 @@ function NewExportPageContent() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-cg-slate" />
+      <div className="min-h-screen bg-background flex flex-col items-center justify-center gap-3" role="status">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-cg-slate" aria-hidden="true" />
+        <p className="text-muted-foreground">Loading your case…</p>
       </div>
     );
   }
 
   if (error || !caseData) {
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+      <div className="min-h-screen bg-background flex items-center justify-center">
         <div className="text-center">
-          <p className="text-cg-error mb-4">{error || 'Case not found'}</p>
-          <button
-            onClick={() => router.push('/cases')}
-            className="text-cg-slate hover:underline"
-          >
-            Back to Cases
-          </button>
+          <p className="text-cg-error-dark mb-4" role="alert">{error || "We couldn't find this case. Go back to your cases and pick it again."}</p>
+          <Link href="/cases" className="inline-flex min-h-11 items-center text-cg-slate hover:underline">
+            Back to cases
+          </Link>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-background">
       {/* Header */}
-      <div className="bg-white border-b">
+      <div className="bg-card border-b border-border">
         <div className="max-w-7xl mx-auto px-4 py-4">
-          <div className="flex items-center gap-2 text-sm text-gray-500 mb-2">
+          <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-sm text-muted-foreground mb-2">
             <Link href="/cases" className="hover:text-cg-slate">Cases</Link>
-            <span>/</span>
+            <span aria-hidden="true">/</span>
             <Link href={`/cases/${caseId}`} className="hover:text-cg-slate">{caseData.case_name}</Link>
-            <span>/</span>
-            <Link href={`/cases/${caseId}/exports`} className="hover:text-cg-slate">Exports</Link>
-            <span>/</span>
-            <span className="text-gray-900">New</span>
-          </div>
-          <h1 className="text-2xl font-bold text-gray-900">Create Export Package</h1>
+            <span aria-hidden="true">/</span>
+            <Link href={`/cases/${caseId}/exports`} className="hover:text-cg-slate">Court-ready exports</Link>
+            <span aria-hidden="true">/</span>
+            <span className="text-foreground" aria-current="page">New</span>
+          </nav>
+          <h1 className="text-2xl font-bold text-foreground">Create an export</h1>
         </div>
       </div>
 
