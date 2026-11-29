@@ -36,6 +36,8 @@ import {
   ContactSideThreadInfo,
 } from '@/lib/api';
 import IncomingCallAlert from '@/components/my-circle/incoming-call-alert';
+import { CircleCallConsentDialog } from '@/components/my-circle/circle-call-consent-dialog';
+import { circleConsentAPI, isConsentRequiredError } from '@/lib/circle-consent-api';
 import { cn } from '@/lib/utils';
 import { DARK_MODE_ENABLED } from '@/lib/theme';
 
@@ -241,6 +243,10 @@ export default function CircleContactDashboardPage() {
   const [isStartingCall, setIsStartingCall] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [incomingCall, setIncomingCall] = useState<IncomingCall | null>(null);
+  // Recording consent: null = unknown (let the server decide), false = ask first.
+  const consentedRef = useRef<boolean | null>(null);
+  const pendingCallRef = useRef<(() => void) | null>(null);
+  const [consentOpen, setConsentOpen] = useState(false);
   const [encouragingMessage] = useState(() =>
     ENCOURAGING_MESSAGES[Math.floor(Math.random() * ENCOURAGING_MESSAGES.length)]
   );
@@ -289,6 +295,20 @@ export default function CircleContactDashboardPage() {
     const interval = setInterval(checkIncomingCalls, 3000);
     return () => clearInterval(interval);
   }, [userData, checkIncomingCalls]);
+
+  // One-time recording notice: find out up front whether this contact has
+  // agreed, so the notice shows before the first call instead of after a 409.
+  useEffect(() => {
+    if (!userData) return;
+    circleConsentAPI
+      .getStatus()
+      .then((s) => {
+        consentedRef.current = s.consented;
+      })
+      .catch(() => {
+        // Unknown: the call endpoints still enforce it (409 consent_required).
+      });
+  }, [userData]);
 
   async function loadUserData() {
     try {
@@ -411,6 +431,11 @@ export default function CircleContactDashboardPage() {
       return;
     }
 
+    if (consentedRef.current === false) {
+      askForConsent(() => handleStartCall(child, type));
+      return;
+    }
+
     setIsStartingCall(true);
     setError(null);
 
@@ -436,10 +461,27 @@ export default function CircleContactDashboardPage() {
 
       router.push(`/my-circle/contact/circle-call/${response.session_id}`);
     } catch (err: any) {
+      setIsStartingCall(false);
+      if (isConsentRequiredError(err)) {
+        askForConsent(() => handleStartCall(child, type));
+        return;
+      }
       console.error('Error starting call:', err);
       setError(err?.message || 'Failed to start call. Please try again.');
-      setIsStartingCall(false);
     }
+  }
+
+  function askForConsent(retry: () => void) {
+    consentedRef.current = false;
+    pendingCallRef.current = retry;
+    setConsentOpen(true);
+  }
+
+  function handleConsentAgreed() {
+    consentedRef.current = true;
+    const retry = pendingCallRef.current;
+    pendingCallRef.current = null;
+    retry?.();
   }
 
   function formatTime(timeStr?: string): string {
@@ -578,8 +620,18 @@ export default function CircleContactDashboardPage() {
           onAccept={handleAcceptIncomingCall}
           onReject={() => setIncomingCall(null)}
           onDismiss={() => setIncomingCall(null)}
+          onConsentRequired={askForConsent}
         />
       )}
+
+      <CircleCallConsentDialog
+        open={consentOpen}
+        onOpenChange={(o) => {
+          setConsentOpen(o);
+          if (!o && consentedRef.current !== true) pendingCallRef.current = null;
+        }}
+        onAgreed={handleConsentAgreed}
+      />
 
       {/* Header */}
       <header className="bg-card/80 backdrop-blur-xl border-b border-border sticky top-0 z-40">
