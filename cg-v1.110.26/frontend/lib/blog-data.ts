@@ -90,7 +90,7 @@ export const blogPosts: BlogPost[] = [
     ctaTitle: 'Make this summer run itself',
     ctaDescription: 'CommonGround puts the whole summer — vacation blocks, camp weeks, exchanges, and reminders — on one shared calendar both parents see, so the plan you agreed to is the plan that happens.',
     ctaLink: '/features',
-    ctaLinkText: 'See How TimeBridge Works',
+    ctaLinkText: 'See how the schedule works',
     ctaGradient: 'from-cg-amber-subtle to-cg-sage-subtle',
   },
   {
@@ -223,7 +223,7 @@ export const blogPosts: BlogPost[] = [
     ctaTitle: 'Ready to set a schedule that sticks?',
     ctaDescription: 'CommonGround turns your custody schedule into shared calendars and automatic pickup and drop-off reminders, so neither parent can forget whose day it is.',
     ctaLink: '/features',
-    ctaLinkText: 'See How TimeBridge Works',
+    ctaLinkText: 'See how the schedule works',
     ctaGradient: 'from-cg-amber-subtle to-cg-sage-subtle',
   },
   {

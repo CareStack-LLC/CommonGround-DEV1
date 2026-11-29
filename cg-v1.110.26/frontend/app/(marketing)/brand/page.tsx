@@ -85,7 +85,7 @@ const ICON_GROUPS: { title: string; icons: { name: string; label: string }[] }[]
     title: 'Features',
     icons: [
       { name: 'aria', label: 'ARIA' },
-      { name: 'timebridge', label: 'TimeBridge' },
+      { name: 'timebridge', label: 'Schedule' },
       { name: 'clearfund', label: 'ClearFund' },
       { name: 'kidcoms', label: 'KidComs' },
       { name: 'kidspace', label: 'KidSpace' },

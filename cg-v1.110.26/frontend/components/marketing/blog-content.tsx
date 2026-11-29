@@ -1509,7 +1509,7 @@ function CustodyScheduleGuide() {
         </li>
       </ul>
       <p>
-        Consistency between homes matters as much as the schedule itself. You don&apos;t have to run identical households, but similar bedtimes, homework habits, and house rules help your child feel like one whole life rather than two separate worlds. Shared reminders help too: CommonGround&apos;s TimeBridge sends both parents the same automated schedule and pickup and drop-off alerts, so neither parent can &quot;forget&quot; whose day it is or show up late.
+        Consistency between homes matters as much as the schedule itself. You don&apos;t have to run identical households, but similar bedtimes, homework habits, and house rules help your child feel like one whole life rather than two separate worlds. Shared reminders help too: CommonGround&apos;s shared schedule sends both parents the same schedule and pickup and drop-off alerts, so neither parent can &quot;forget&quot; whose day it is or show up late.
       </p>
 
       <div className="bg-cg-amber-subtle rounded-xl p-6 my-8 not-prose">
@@ -2033,7 +2033,7 @@ function FathersMentalHealthAwareness() {
       </p>
       <ul>
         <li><strong>ARIA</strong> helps keep messages calm and takes the heat out of exchanges, so a quick logistics text doesn&apos;t spiral into a fight.</li>
-        <li><strong>TimeBridge</strong> handles the schedule and reminders, so pickups, drop-offs, and plans aren&apos;t one more thing to argue about.</li>
+        <li><strong>The shared schedule</strong> keeps the calendar and reminders straight, so pickups, drop-offs, and plans aren&apos;t one more thing to argue about.</li>
         <li><strong>ClearFund</strong> removes the friction around shared expenses, so money stays organized instead of personal.</li>
         <li><strong>A clear record</strong> of agreements and conversations means less anxiety and fewer ambushes &mdash; you always know where things stand.</li>
       </ul>
@@ -2142,7 +2142,7 @@ function FatherMentalHealthSelfCare() {
         Let&apos;s be honest about where a lot of a separated dad&apos;s daily stress actually comes from. It&apos;s not usually the big stuff &mdash; it&apos;s the steady drip of co-parenting friction. The cutting text, the schedule mix-up, the argument over who owes what. That weight follows you to work, to the gym, into your time with your kids.
       </p>
       <p>
-        That&apos;s the load CommonGround is built to lift. ARIA helps keep messages calm and on-topic, so a single text doesn&apos;t blow up your whole afternoon. TimeBridge automates the parenting schedule and reminders, so you&apos;re not living in fear of a missed handoff. ClearFund takes the fight out of shared expenses by keeping it all clear and on the record. And KidSpace keeps you connected to your kids even on the other parent&apos;s days. Fewer fires to fight means more energy left over &mdash; for your health, and for them.
+        That&apos;s the load CommonGround is built to lift. ARIA helps keep messages calm and on-topic, so a single text doesn&apos;t blow up your whole afternoon. The shared schedule keeps the parenting schedule and reminders running, so you&apos;re not living in fear of a missed handoff. ClearFund takes the fight out of shared expenses by keeping it all clear and on the record. And KidSpace keeps you connected to your kids even on the other parent&apos;s days. Fewer fires to fight means more energy left over &mdash; for your health, and for them.
       </p>
 
       <div className="bg-cg-amber-subtle rounded-xl p-6 my-8 not-prose">
@@ -2227,7 +2227,7 @@ function SummerBreakGuide() {
 
       <h2>Keep some rhythm in the freedom</h2>
       <p>
-        Kids love summer&apos;s looseness, but they still need to know where they&apos;ll sleep next week. Keep exchange days consistent even if the pattern changed for summer, give younger kids a simple visual calendar in each home, and hold onto a few anchors &mdash; a regular bedtime-ish window, reading time, a weekly call with the other parent. Predictability is what lets the fun feel safe. It also helps both parents to know the plan is actually shared: CommonGround&apos;s TimeBridge keeps the whole summer &mdash; the switched schedule, vacation blocks, camp weeks, and exchange reminders &mdash; on one calendar both parents see, so &quot;I thought this was my week&quot; simply stops being a sentence anyone says.
+        Kids love summer&apos;s looseness, but they still need to know where they&apos;ll sleep next week. Keep exchange days consistent even if the pattern changed for summer, give younger kids a simple visual calendar in each home, and hold onto a few anchors &mdash; a regular bedtime-ish window, reading time, a weekly call with the other parent. Predictability is what lets the fun feel safe. It also helps both parents to know the plan is actually shared: CommonGround&apos;s shared schedule keeps the whole summer &mdash; the switched schedule, vacation blocks, camp weeks, and exchange reminders &mdash; on one calendar both parents see, so &quot;I thought this was my week&quot; simply stops being a sentence anyone says.
       </p>
 
       <div className="bg-cg-sage-subtle rounded-xl p-6 my-8 not-prose">

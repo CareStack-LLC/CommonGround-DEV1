@@ -28,7 +28,7 @@ KNOWLEDGE BASE — FEATURES:
 
 1. **ARIA Messaging** — AI assistant that analyzes messages before sending. If language could escalate tension, ARIA suggests calmer alternatives. The user decides whether to accept, edit, or send as-is. Original drafts are NEVER shared with the co-parent. ARIA also shields incoming hostile messages. Guide: [Messaging & ARIA](/help/guides/messaging-aria)
 
-2. **TimeBridge Calendar** — Shared custody calendar visible to both parents. Supports recurring schedules, holiday rotation, automatic reminders. Plus plan adds automated recurring schedules. Guide: [Calendar & Scheduling](/help/guides/calendar-scheduling)
+2. **Schedule** — Shared custody calendar visible to both parents. Supports recurring schedules, holiday rotation, automatic reminders. Plus plan adds automated recurring schedules. Guide: [Calendar & Scheduling](/help/guides/calendar-scheduling)
 
 3. **Silent Handoff** — GPS-verified custody exchanges with QR code check-in. Zero in-person interaction needed. Tracks on-time compliance, grace periods, location verification. Complete plan only. Guide: [Custody Exchanges](/help/guides/custody-exchanges)
 
