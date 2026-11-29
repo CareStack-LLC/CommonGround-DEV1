@@ -56,18 +56,23 @@ function CheckInPill({
 
     return (
         <button
+            type="button"
             onClick={handleClick}
             disabled={loading || disabled}
-            className={`px-3 py-1.5 text-xs font-bold text-white rounded-lg transition-all duration-200 flex-shrink-0 ${
+            aria-busy={loading || undefined}
+            className={`min-h-[44px] px-3 py-1.5 text-sm font-bold text-white rounded-lg transition-colors duration-200 flex-shrink-0 ${
                 disabled
-                    ? 'bg-[var(--portal-primary)] opacity-40 cursor-not-allowed'
+                    ? 'bg-cg-sage opacity-60 cursor-not-allowed'
                     : pulse
-                        ? 'bg-gradient-to-r from-cg-amber to-cg-amber animate-pulse hover:shadow-md'
-                        : 'bg-gradient-to-r from-[var(--portal-primary)] to-cg-slate hover:shadow-md hover:scale-105'
+                        ? 'bg-cg-amber hover:bg-cg-amber-dark'
+                        : 'bg-cg-sage hover:bg-cg-sage-dark'
             } ${loading ? 'opacity-80 cursor-wait' : ''}`}
         >
             {loading ? (
-                <span className="w-3 h-3 border-2 border-white/30 border-t-white rounded-full animate-spin inline-block" />
+                <>
+                    <span className="w-3 h-3 border-2 border-white/30 border-t-white rounded-full animate-spin inline-block" aria-hidden="true" />
+                    <span className="sr-only">Checking in…</span>
+                </>
             ) : label}
         </button>
     );
@@ -146,17 +151,17 @@ export function DashboardCustodyCard({
         return () => { supabase.removeChannel(channel); };
     }, [childId, familyFileId]);
 
-    // Tick every 60s to keep countdown live
-    const [, setTick] = useState(0);
+    // Tick every 60s to keep countdown live; `now` is state so render stays pure
+    const [now, setNow] = useState(() => Date.now());
     useEffect(() => {
-        const interval = setInterval(() => setTick(t => t + 1), 60000);
+        const interval = setInterval(() => setNow(Date.now()), 60000);
         return () => clearInterval(interval);
     }, []);
 
     // Loading skeleton
     if (loading || !timelineData) {
         return (
-            <div className="bg-card rounded-2xl border-2 border-border p-4 shadow-sm animate-pulse">
+            <div className="bg-card rounded-2xl border border-border p-4 animate-pulse" role="status" aria-label="Loading custody status">
                 <div className="h-4 bg-muted w-2/3 rounded mb-3" />
                 <div className="h-2 bg-muted rounded-full mb-6 mt-8" />
                 <div className="h-4 bg-muted w-1/2 rounded" />
@@ -191,28 +196,28 @@ export function DashboardCustodyCard({
     if (hasCurrentSession) {
         if (isWithYou) {
             statusColor = 'bg-[var(--portal-primary)]';
-            statusText = 'With You';
+            statusText = 'With you';
         } else {
             statusColor = 'bg-cg-slate';
-            statusText = 'With Co-parent';
+            statusText = 'With the other parent';
         }
     } else {
         statusColor = 'bg-cg-amber';
-        statusText = 'Pending Check-in';
+        statusText = 'Waiting for check-in';
     }
 
     // Countdown to next exchange
     const getCountdown = (exchangeTime: string | undefined): string | null => {
         if (!exchangeTime) return null;
-        const diff = new Date(exchangeTime).getTime() - Date.now();
+        const diff = new Date(exchangeTime).getTime() - now;
         if (diff <= 0) return '< 1m';
         const totalMinutes = Math.floor(diff / 60000);
         const totalHours = Math.floor(totalMinutes / 60);
         const totalDays = Math.floor(totalHours / 24);
         const remainingHours = totalHours % 24;
         const remainingMinutes = totalMinutes % 60;
-        if (totalDays >= 2) return `${totalDays} Days`;
-        if (totalDays >= 1) return `${totalDays} Day ${remainingHours}h`;
+        if (totalDays >= 2) return `${totalDays} days`;
+        if (totalDays >= 1) return `${totalDays} day ${remainingHours}h`;
         if (totalHours >= 1) return `${totalHours}h ${remainingMinutes}m`;
         if (totalMinutes >= 1) return `${totalMinutes}m`;
         return '< 1m';
@@ -226,8 +231,7 @@ export function DashboardCustodyCard({
 
     const formatNextExchange = (time: string) => {
         const isToday = isTodayTz(time, timezone);
-        const now = new Date();
-        const tomorrow = new Date(now.getTime() + 86400000).toISOString();
+        const tomorrow = new Date(now + 86400000).toISOString();
         const isTomorrow = formatInUserTimezone(time, timezone, 'yyyy-MM-dd') ===
             formatInUserTimezone(tomorrow, timezone, 'yyyy-MM-dd');
 
@@ -244,7 +248,6 @@ export function DashboardCustodyCard({
         if (!currentSession || !nextExchangeTime) return 0;
         const start = new Date(currentSession.start_time).getTime();
         const end = new Date(nextExchangeTime).getTime();
-        const now = new Date().getTime();
         if (end <= start) return 0;
         return clamp(((now - start) / (end - start)) * 100, 0, 100);
     })();
@@ -254,9 +257,9 @@ export function DashboardCustodyCard({
     const childName = childData?.first_name || '?';
 
     return (
-        <div className={`bg-card rounded-2xl border-2 ${!hasCurrentSession ? 'border-cg-amber/50' : 'border-border'} shadow-lg hover:shadow-xl transition-all duration-300 overflow-hidden`}>
-            {/* Accent bar */}
-            <div className={`h-1.5 ${statusColor}`} />
+        <div className={`bg-card rounded-2xl border ${!hasCurrentSession ? 'border-cg-amber/50' : 'border-border'} overflow-hidden`}>
+            {/* Accent bar (status is also given in words below) */}
+            <div className={`h-1.5 ${statusColor}`} aria-hidden="true" />
 
             <div className="px-4 pt-3 pb-4">
                 {/* Top row: next exchange + With Me button */}
@@ -265,20 +268,20 @@ export function DashboardCustodyCard({
                         {hasCurrentSession && hasNextExchange ? (
                             <>
                                 <p className="text-sm text-foreground">
-                                    <span className="text-[var(--portal-primary)] font-semibold">
-                                        Next {nextAction || 'exchange'}:
+                                    <span className="text-cg-sage font-semibold">
+                                        Next {nextAction === 'dropoff' ? 'drop-off' : nextAction || 'handoff'}:
                                     </span>{' '}
                                     <span className="font-medium">{formatNextExchange(nextExchangeTime!)}</span>
                                 </p>
                                 {nextExchangeLocation && (
-                                    <p className="text-xs text-muted-foreground flex items-center gap-1 mt-0.5 truncate">
-                                        <MapPin className="h-3 w-3 flex-shrink-0" />
+                                    <p className="text-sm text-muted-foreground flex items-center gap-1 mt-0.5 truncate">
+                                        <MapPin className="h-3 w-3 flex-shrink-0" aria-hidden="true" />
                                         {nextExchangeLocation}
                                     </p>
                                 )}
                             </>
                         ) : hasCurrentSession ? (
-                            <p className="text-sm text-muted-foreground italic">No exchanges scheduled</p>
+                            <p className="text-sm text-muted-foreground">No handoffs scheduled</p>
                         ) : (
                             <p className="text-sm text-cg-amber font-medium">Waiting for check-in</p>
                         )}
@@ -287,7 +290,7 @@ export function DashboardCustodyCard({
                     {onWithMe && (
                         <CheckInPill
                             onClick={isWithYou ? () => {} : () => onWithMe(childId)}
-                            label={isWithYou ? 'With Me' : (!hasCurrentSession ? 'Check In' : 'With Me')}
+                            label={isWithYou ? 'With me' : (!hasCurrentSession ? 'Check in' : 'With me')}
                             disabled={isWithYou}
                             pulse={!hasCurrentSession}
                         />
@@ -295,13 +298,13 @@ export function DashboardCustodyCard({
                 </div>
 
                 {/* Progress bar with child photo riding it */}
-                <div className="relative mt-6 mb-5">
+                <div className="relative mt-6 mb-5" aria-hidden="true">
                     {/* Track */}
                     <div className="h-2 w-full bg-muted rounded-full overflow-hidden">
                         <div
                             className={`h-full rounded-full transition-all duration-700 ${
                                 isWithYou
-                                    ? 'bg-gradient-to-r from-[var(--portal-primary)] to-cg-slate'
+                                    ? 'bg-cg-sage'
                                     : hasCurrentSession
                                         ? 'bg-cg-slate/60'
                                         : 'bg-cg-amber/40'
@@ -315,37 +318,38 @@ export function DashboardCustodyCard({
                         className="absolute -top-3.5 -translate-x-1/2 flex flex-col items-center transition-all duration-700"
                         style={{ left: `${clamp(hasCurrentSession ? progress : 5, 8, 92)}%` }}
                     >
-                        <div className="w-8 h-8 rounded-full ring-2 ring-card shadow-md overflow-hidden bg-muted flex items-center justify-center">
+                        <div className="w-8 h-8 rounded-full ring-2 ring-card overflow-hidden bg-muted flex items-center justify-center">
                             {photoUrl && !imageError ? (
                                 <img
                                     src={photoUrl}
-                                    alt={childName}
+                                    alt=""
                                     className="w-full h-full object-cover"
                                     onError={() => setImageError(true)}
                                 />
                             ) : (
-                                <span className="text-xs font-bold text-[var(--portal-primary)]">
+                                <span className="text-xs font-bold text-cg-sage">
                                     {childName.charAt(0)}
                                 </span>
                             )}
                         </div>
-                        <span className="text-[10px] font-bold text-foreground mt-0.5 whitespace-nowrap">
+                        <span className="text-xs font-bold text-foreground mt-0.5 whitespace-nowrap">
                             {childName}
                         </span>
                     </div>
                 </div>
 
                 {/* Bottom stats */}
-                <div className="pt-3 border-t border-border flex items-center justify-between">
+                <p className="sr-only">{childName}: {statusText}.</p>
+                <div className="pt-3 border-t border-border flex items-center justify-between gap-2">
                     {hasCurrentSession && hasNextExchange ? (
-                        <span className="text-xs font-semibold text-cg-amber">
-                            {getCountdown(nextExchangeTime)} till {nextAction === 'pickup' || !isWithYou ? 'pick up' : 'drop off'}
+                        <span className="text-sm font-semibold text-cg-amber">
+                            {getCountdown(nextExchangeTime)} until {nextAction === 'pickup' || !isWithYou ? 'pickup' : 'drop-off'}
                         </span>
                     ) : (
-                        <span className="text-xs text-muted-foreground">{statusText}</span>
+                        <span className="text-sm text-muted-foreground">{statusText}</span>
                     )}
-                    <span className="text-lg font-bold text-[var(--portal-primary)]">
-                        {formatDays(myStats.minutes)} <span className="text-xs font-medium text-muted-foreground">Total Days</span>
+                    <span className="text-lg font-bold text-cg-sage">
+                        {formatDays(myStats.minutes)} <span className="text-sm font-medium text-muted-foreground">days with you</span>
                     </span>
                 </div>
             </div>

@@ -61,13 +61,8 @@ export default function PartnerDashboardPage() {
     const [error, setError] = useState<string | null>(null);
     const [isStaff, setIsStaff] = useState(false);
 
-    useEffect(() => {
-        fetchDashboard();
-    }, [partnerSlug]);
-
     async function fetchDashboard() {
-        setLoading(true);
-        setError(null);
+        // loading starts true and error starts null; this runs once per partner.
         try {
             const token = getAccessToken();
 
@@ -102,9 +97,9 @@ export default function PartnerDashboardPage() {
 
             if (!res.ok) {
                 if (res.status === 404) {
-                    setError('Partner not found');
+                    setError("We couldn't find this partner");
                 } else {
-                    setError('Failed to load impact data');
+                    setError("We couldn't load this partner's impact data");
                 }
                 return;
             }
@@ -112,28 +107,35 @@ export default function PartnerDashboardPage() {
             const publicData = await res.json();
             setData(publicData);
             setIsStaff(false);
-        } catch (err) {
-            setError('Failed to connect to server');
+        } catch {
+            setError("We couldn't reach CommonGround");
         } finally {
             setLoading(false);
         }
     }
 
+    useEffect(() => {
+        // Deferred so no state is set synchronously inside the effect body.
+        void Promise.resolve().then(fetchDashboard);
+        // eslint-disable-next-line react-hooks/exhaustive-deps -- fetchDashboard only reads partnerSlug
+    }, [partnerSlug]);
+
     if (loading) {
         return (
-            <div className="min-h-screen flex items-center justify-center bg-gray-50">
-                <Loader2 className="h-8 w-8 animate-spin text-cg-sage" />
+            <div className="min-h-screen flex flex-col items-center justify-center bg-background" role="status">
+                <Loader2 className="h-8 w-8 animate-spin text-cg-sage" aria-hidden="true" />
+                <p className="mt-3 text-muted-foreground">Loading partner impact data…</p>
             </div>
         );
     }
 
     if (error) {
         return (
-            <div className="min-h-screen flex flex-col items-center justify-center bg-gray-50 p-6 text-center">
-                <AlertCircle className="h-12 w-12 text-cg-error mb-4" />
-                <h1 className="text-xl font-semibold text-gray-900 mb-2">{error}</h1>
-                <p className="text-gray-600 max-w-sm">
-                    We couldn't retrieve the impact data for this partner. Please check the URL or try again later.
+            <div className="min-h-screen flex flex-col items-center justify-center bg-background p-6 text-center" role="alert">
+                <AlertCircle className="h-12 w-12 text-cg-error mb-4" aria-hidden="true" />
+                <h1 className="text-xl font-semibold text-foreground mb-2">{error}</h1>
+                <p className="text-muted-foreground max-w-sm">
+                    Check the link you were given, or try again in a few minutes.
                 </p>
             </div>
         );
