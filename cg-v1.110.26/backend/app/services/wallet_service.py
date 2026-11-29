@@ -567,8 +567,10 @@ class WalletService:
         if not obligation:
             raise ValueError(f"Obligation not found: {obligation_id}")
 
-        if obligation.status in ["completed", "cancelled", "expired"]:
+        if obligation.status in ["completed", "cancelled", "expired", "declined"]:
             raise ValueError(f"Obligation is {obligation.status}")
+        if obligation.status == "pending_approval":
+            raise ValueError("This expense hasn't been approved by the other parent yet.")
 
         # Same "Pay" attempt again (double click, network retry): return the
         # first funding instead of charging twice.

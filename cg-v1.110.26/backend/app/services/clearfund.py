@@ -175,6 +175,19 @@ class ClearFundService:
             petitioner_share = data.total_amount * Decimal(petitioner_percentage) / 100
             respondent_share = data.total_amount - petitioner_share
 
+            # With the expense_approval family flag, a parent's new expense waits
+            # for the other parent's approval before it can be paid.
+            from app.services import feature_flags as _ff
+
+            initial_status = "open"
+            # (Court-ordered and agreement-based expenses are already agreed.)
+            if (
+                data.source_type == "request"
+                and access.is_family_file
+                and await _ff.is_enabled(self.db, data.case_id, "expense_approval")
+            ):
+                initial_status = "pending_approval"
+
             # Create the obligation - set case_id or family_file_id based on access type
             obligation = Obligation(
                 case_id=access.effective_case_id if not access.is_family_file else None,
@@ -191,7 +204,7 @@ class ClearFundService:
                 petitioner_percentage=petitioner_percentage,
                 split_from_agreement=split_from_agreement,
                 due_date=data.due_date,
-                status="open",
+                status=initial_status,
                 verification_required=data.verification_required,
                 receipt_required=data.receipt_required,
                 notes=data.notes,
@@ -240,6 +253,13 @@ class ClearFundService:
 
             await self.db.commit()
             await self.db.refresh(obligation)
+
+            if obligation.status == "pending_approval":
+                await self._notify_other_parent(
+                    obligation, user, "Expense needs your approval",
+                    f"{user.first_name or 'Your co-parent'} added \"{obligation.title}\" "
+                    f"(${obligation.total_amount}). Approve or decline it.",
+                )
 
             # WS5: Broadcast obligation creation via WebSocket
             broadcast_id = obligation.family_file_id or obligation.case_id
@@ -604,6 +624,56 @@ class ClearFundService:
     # Dispute
     # ========================================================================
 
+    async def _notify_other_parent(self, obligation, user, title: str, body: str) -> None:
+        try:
+            from app.models.family_file import FamilyFile
+            from app.services.notification_service import notification_service
+
+            if not obligation.family_file_id:
+                return
+            fam = (
+                await self.db.execute(select(FamilyFile).where(FamilyFile.id == obligation.family_file_id))
+            ).scalar_one_or_none()
+            if not fam:
+                return
+            other = fam.parent_b_id if user.id == fam.parent_a_id else fam.parent_a_id
+            if other:
+                await notification_service.create(
+                    db=self.db, user_id=str(other), notification_type="other", title=title,
+                    body=body, action_url=f"/payments/{obligation.id}", family_file_id=fam.id,
+                )
+        except Exception as exc:  # notification is best-effort
+            logger.warning("obligation notification failed: %s", exc)
+
+    async def respond_to_obligation(
+        self, obligation_id: str, user: User, approve: bool, reason: Optional[str] = None
+    ) -> Obligation:
+        """The other parent approves (opens for payment) or declines a new expense."""
+        obligation = await self.get_obligation(obligation_id, user)
+        if obligation.status != "pending_approval":
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail=f"This expense is {obligation.status.replace('_', ' ')}, not waiting for approval.",
+            )
+        if obligation.created_by == user.id:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="The other parent approves or declines this expense.",
+            )
+        if not approve and not (reason or "").strip():
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Please give a reason.")
+        obligation.status = "open" if approve else "declined"
+        if not approve:
+            obligation.notes = ((obligation.notes or "") + f"\nDeclined: {reason.strip()}").strip()
+        await self.db.commit()
+        await self.db.refresh(obligation)
+        await self._notify_other_parent(
+            obligation, user,
+            "Expense approved" if approve else "Expense declined",
+            f"\"{obligation.title}\" was {'approved and is ready to pay' if approve else 'declined: ' + reason.strip()}.",
+        )
+        return obligation
+
     async def dispute_obligation(
         self,
         obligation_id: str,
@@ -748,6 +818,12 @@ class ClearFundService:
         # Money-path hardening: when a Stripe PaymentIntent is supplied, verify
         # it actually succeeded for (at least) this amount before recording, and
         # claim it atomically so the same payment can never fund twice.
+        if obligation.status in ("pending_approval", "declined"):
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="This expense hasn't been approved by the other parent yet.",
+            )
+
         pi_id = getattr(data, "stripe_payment_intent_id", None)
         _idem_key = f"cf_pi:{pi_id}" if pi_id else None
         _redis = None

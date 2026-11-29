@@ -26,6 +26,7 @@ DEFAULTS: Dict[str, bool] = {
     "checkin_enforcement": False,    # Phase 2: window + geofence enforcement
     "supervised_visits": False,      # Phase 4: AI-supervised parent-child calls
     "kidspace_v2": False,            # Phase 5: new kid space
+    "expense_approval": False,       # Phase 3: the other parent approves new expenses
 }
 
 
