@@ -156,8 +156,22 @@ jobs:
       - name: Downgrade 5 revisions and re-upgrade
         env:
           DATABASE_URL: postgresql+asyncpg://mig_user:mig_password@localhost:5432/mig_fresh
+        # `downgrade -5` is ambiguous across a merge revision, so walk five
+        # steps back along each revision's first parent and target that.
         run: |
-          python -m alembic downgrade -5
+          TARGET=$(python - <<'PY'
+          from alembic.config import Config
+          from alembic.script import ScriptDirectory
+          s = ScriptDirectory.from_config(Config("alembic.ini"))
+          rev = s.get_revision(s.get_current_head())
+          for _ in range(5):
+              down = rev.down_revision
+              rev = s.get_revision(down[0] if isinstance(down, tuple) else down)
+          print(rev.revision)
+          PY
+          )
+          echo "Downgrading to $TARGET"
+          python -m alembic downgrade "$TARGET"
           python -m alembic upgrade head
 
   deploy:
