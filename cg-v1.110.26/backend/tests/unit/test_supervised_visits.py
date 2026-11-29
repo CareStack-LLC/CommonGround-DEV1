@@ -202,3 +202,32 @@ async def test_join_outside_allowed_window_is_refused(ctx):
     with pytest.raises(HTTPException) as exc:
         await _join_as_a(ctx)
     assert exc.value.status_code == 403
+
+
+@pytest.mark.asyncio
+async def test_parents_list_sessions_and_report_has_context(ctx):
+    profile = await _active_profile_for_a(ctx)
+    assert profile.approved_by == ctx["a"].id and profile.created_at is not None
+    sid = (await _join_as_a(ctx)).supervision["session_id"]
+
+    for parent in (ctx["a"], ctx["b"]):
+        rows = await sup_ep.list_sessions(ctx["fam"].id, child_id=None, limit=50,
+                                          db=ctx["db"], current_user=parent)
+        assert [r.id for r in rows] == [sid]
+        assert rows[0].child_id == ctx["ks"].child_id and rows[0].status == "active"
+
+    assert await sup_ep.list_sessions(ctx["fam"].id, child_id=new_id(), limit=50,
+                                      db=ctx["db"], current_user=ctx["b"]) == []
+
+    outsider = make_user("c")
+    ctx["db"].add(outsider)
+    await ctx["db"].commit()
+    with pytest.raises(HTTPException) as exc:
+        await sup_ep.list_sessions(ctx["fam"].id, child_id=None, limit=50,
+                                   db=ctx["db"], current_user=outsider)
+    assert exc.value.status_code == 404
+
+    report = await sup_ep.session_report(sid, db=ctx["db"], current_user=ctx["b"])
+    assert report["family_file_id"] == ctx["fam"].id
+    assert report["child_id"] == ctx["ks"].child_id
+    assert report["supervised_parent_id"] == ctx["a"].id

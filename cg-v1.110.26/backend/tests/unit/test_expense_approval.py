@@ -71,3 +71,16 @@ async def test_court_ordered_expense_skips_approval(ctx):
     svc = ClearFundService(ctx["db"])
     ob = await svc.create_obligation(_data(ctx["fam"].id, source="court_order"), ctx["a"])
     assert ob.status == "open"
+
+
+@pytest.mark.asyncio
+async def test_approval_note_is_kept_in_the_record(ctx):
+    svc = ClearFundService(ctx["db"])
+    ob = await svc.create_obligation(_data(ctx["fam"].id), ctx["a"])
+    ob = await svc.respond_to_obligation(ob.id, ctx["b"], True, "  Thanks, booked for Tuesday ")
+    assert ob.status == "open"
+    assert "Approved: Thanks, booked for Tuesday" in (ob.notes or "")
+
+    plain = await svc.create_obligation(_data(ctx["fam"].id), ctx["a"])
+    plain = await svc.respond_to_obligation(plain.id, ctx["b"], True)
+    assert plain.status == "open" and not plain.notes
