@@ -5,9 +5,10 @@ Handles parent-to-parent communication with AI-powered conflict prevention.
 """
 
 from typing import List, Optional, Dict, Any
-from fastapi import APIRouter, Depends, HTTPException, Request, status, Query, UploadFile, File, BackgroundTasks
+from fastapi import APIRouter, Body, Depends, HTTPException, Request, status, Query, UploadFile, File, BackgroundTasks
+from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select, and_, or_, desc, text
+from sqlalchemy import select, and_, or_, desc, text, func
 from sqlalchemy.orm import selectinload
 
 from app.core.config import settings
@@ -41,7 +42,7 @@ from app.services.storage import (
     validate_attachment,
 )
 from app.core.websocket import manager
-from datetime import datetime
+from datetime import datetime, timedelta
 import uuid
 import hashlib
 import logging
@@ -54,10 +55,17 @@ logger = logging.getLogger(__name__)
 router = APIRouter()
 
 
+class AnalyzeDraftBody(BaseModel):
+    content: str = Field(..., min_length=1, max_length=10000)
+    case_id: Optional[str] = None
+    family_file_id: Optional[str] = None
+
+
 @router.post("/analyze", response_model=ARIAAnalysisResponse)
 async def analyze_message_content(
     request: Request,
-    content: str = Query(..., min_length=1),
+    body: Optional[AnalyzeDraftBody] = Body(None),
+    content: Optional[str] = Query(None, min_length=1, description="Deprecated: send in the body"),
     case_id: Optional[str] = Query(None, description="Case ID for context (legacy)"),
     family_file_id: Optional[str] = Query(None, description="Family File ID for context"),
     db: AsyncSession = Depends(get_db),
@@ -77,6 +85,15 @@ async def analyze_message_content(
     Returns:
         ARIA analysis result
     """
+    # Draft text belongs in the body: query strings end up in access logs and
+    # error reports. The query parameter is kept for older clients.
+    if body is not None:
+        content = body.content
+        case_id = body.case_id or case_id
+        family_file_id = body.family_file_id or family_file_id
+    if not content or not content.strip():
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="content is required")
+
     aria_enabled = True
     ai_provider = settings.ARIA_DEFAULT_PROVIDER
     case_context = {"children": []}
@@ -231,6 +248,7 @@ async def analyze_message_content(
                 recipient_id=analyze_recipient_id,
                 family_file_id=family_file_id,
                 other_parent_name=other_parent_name,
+                record=False,  # a preview is not a sent message
             )
 
             score = v2_result["toxicity_score"]
@@ -1030,8 +1048,12 @@ async def send_message(
         except Exception as e:
             logger.warning("WebSocket broadcast failed: %s", e)
 
-    # ARIA v2: Generate reply suggestions for recipient in background
-    if aria_enabled and aria_mode != "off" and message_data.family_file_id:
+    # ARIA v2: reply suggestions (an LLM call per message). Off unless the
+    # UI that shows them is enabled — nothing currently displays them.
+    if (
+        getattr(settings, "ARIA_REPLY_SUGGESTIONS_ENABLED", False)
+        and aria_enabled and aria_mode != "off" and message_data.family_file_id
+    ):
         background_tasks.add_task(
             _store_reply_suggestions,
             message_id=str(new_message.id),
@@ -1046,13 +1068,13 @@ async def send_message(
     if new_message.recipient_id and new_message.recipient_id != current_user.id:
         try:
             sender_name = f"{current_user.first_name} {current_user.last_name or ''}".strip()
-            # Truncate content for push notification
-            body_preview = new_message.content[:100] + "..." if len(new_message.content) > 100 else new_message.content
+            # No message text in the push: it shows on lock screens and
+            # shared devices. The app shows the message after sign-in.
             await push_service.send_notification(
                 db=db,
                 user_id=new_message.recipient_id,
                 title=f"New message from {sender_name}",
-                body=body_preview,
+                body="Open CommonGround to read it.",
                 url=f"/messages?family_file_id={new_message.family_file_id}" if new_message.family_file_id else "/messages",
                 tag=f"message-{context_id}" if context_id else "message",
                 data={"message_id": str(new_message.id), "sender_id": str(current_user.id)}
@@ -2111,8 +2133,13 @@ async def delete_message(
     current_user: User = Depends(get_current_user)
 ):
     """
-    Delete a message (soft delete or hard delete depending on policy).
-    For now, strict deletion for blocked/failed messages cleanup.
+    Remove an empty attachment placeholder.
+
+    Sent messages are part of the co-parenting record (and court exports), so
+    they can't be deleted. The one exception is the "(Attachment)" placeholder
+    the compose screen creates for an attachment-only message: if every
+    attachment was blocked, the sender may remove the empty placeholder within
+    10 minutes of sending.
     """
     # Get message
     result = await db.execute(
@@ -2133,10 +2160,26 @@ async def delete_message(
             detail="Not authorized to delete this message"
         )
         
-    # Delete attachments first (if any)
-    # We should also clean up storage, but let's stick to DB record for now
-    # or rely on cascades.
-    
+    from app.models.message_attachment import MessageAttachment
+
+    attachment_count = (
+        await db.execute(
+            select(func.count()).select_from(MessageAttachment).where(
+                MessageAttachment.message_id == message.id
+            )
+        )
+    ).scalar_one()
+    is_placeholder = (message.content or "").strip() == "(Attachment)" and attachment_count == 0
+    recent = message.sent_at and (datetime.utcnow() - message.sent_at) <= timedelta(minutes=10)
+    if not (is_placeholder and recent):
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Messages can't be deleted once sent; they're part of your co-parenting record.",
+        )
+
+    logger.info(
+        "Removed empty attachment placeholder %s (sender %s)", message.id, current_user.id
+    )
     await db.delete(message)
     await db.commit()
     

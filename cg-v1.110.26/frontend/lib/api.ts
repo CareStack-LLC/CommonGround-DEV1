@@ -1040,20 +1040,15 @@ export const messagesAPI = {
     content: string,
     options: { caseId?: string; familyFileId?: string }
   ): Promise<ARIAAnalysisResponse> {
-    const params = new URLSearchParams();
-    params.append('content', content);
-    if (options.caseId) {
-      params.append('case_id', options.caseId);
-    }
-    if (options.familyFileId) {
-      params.append('family_file_id', options.familyFileId);
-    }
-    return fetchAPI<ARIAAnalysisResponse>(
-      `/messages/analyze?${params.toString()}`,
-      {
-        method: 'POST',
-      }
-    );
+    // Draft text goes in the body, never the URL (URLs end up in logs).
+    return fetchAPI<ARIAAnalysisResponse>('/messages/analyze', {
+      method: 'POST',
+      body: JSON.stringify({
+        content,
+        case_id: options.caseId ?? null,
+        family_file_id: options.familyFileId ?? null,
+      }),
+    });
   },
 
   /**
