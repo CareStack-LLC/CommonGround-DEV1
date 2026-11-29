@@ -23,7 +23,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, and_, or_
 
 from app.core.database import get_db
-from app.core.security import get_current_user, get_current_participant_user, get_current_child_user
+from app.core.security import (
+    get_current_user,
+    get_current_participant_user,
+    get_current_child_user,
+    get_current_circle_user,
+)
 from app.models.user import User
 from app.models.family_file import FamilyFile
 from pydantic import BaseModel, Field
@@ -50,6 +55,8 @@ from app.schemas.circle_calls import (
     CircleCallHistoryResponse,
 )
 from app.services.circle_call import circle_call_service
+from app.services import circle_call_consent as consent_service
+from app.services.audit_service import get_client_ip
 from app.services.aria_circle_monitor import aria_circle_monitor
 from app.services.aria_vision_monitor import aria_vision_monitor
 from app.services.aria_violation_tracker import ARIAViolationTrackerService
@@ -92,6 +99,66 @@ async def _require_circle_participant(
         detail="You are not a participant in this call",
     )
 
+
+
+class CircleCallConsentIn(BaseModel):
+    agreed: bool
+    text_version: str = Field(..., max_length=40)
+
+
+class CircleCallConsentOut(BaseModel):
+    consented: bool
+    current_version: str
+    text_version: Optional[str] = None
+    consented_at: Optional[datetime] = None
+
+
+@router.get("/consent", response_model=CircleCallConsentOut)
+async def get_my_circle_call_consent(
+    db: AsyncSession = Depends(get_db),
+    circle_user: CircleUser = Depends(get_current_circle_user),
+):
+    """Has this Circle contact agreed to the current recording notice?"""
+    consent = await consent_service.get_consent(db, circle_user.circle_contact_id)
+    return CircleCallConsentOut(
+        consented=consent is not None,
+        current_version=consent_service.CURRENT_CONSENT_VERSION,
+        text_version=consent.text_version if consent else None,
+        consented_at=consent.consented_at if consent else None,
+    )
+
+
+@router.post("/consent", response_model=CircleCallConsentOut)
+async def give_circle_call_consent(
+    body: CircleCallConsentIn,
+    request: Request,
+    db: AsyncSession = Depends(get_db),
+    circle_user: CircleUser = Depends(get_current_circle_user),
+):
+    """Record that this Circle contact agreed to calls being recorded.
+
+    `agreed` must be true and `text_version` must match the current notice;
+    otherwise 409 consent_required (show the notice again).
+    """
+    if not body.agreed:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="You need to agree before joining calls.",
+        )
+    consent = await consent_service.record_consent(
+        db,
+        circle_contact_id=circle_user.circle_contact_id,
+        circle_user_id=circle_user.id,
+        text_version=body.text_version,
+        ip_address=get_client_ip(request),
+        user_agent=request.headers.get("user-agent"),
+    )
+    return CircleCallConsentOut(
+        consented=True,
+        current_version=consent_service.CURRENT_CONSENT_VERSION,
+        text_version=consent.text_version,
+        consented_at=consent.consented_at,
+    )
 
 
 @router.post("/initiate", response_model=CircleCallJoinResponse)
@@ -172,6 +239,8 @@ async def initiate_circle_call(
         initiated_by_type = "circle_contact"
         initiated_by_id = call_create.circle_contact_id
         initiator_name = contact.contact_name
+        # Recording consent: no call token for a contact who hasn't agreed.
+        await consent_service.require_consent(db, contact.id)
         
     elif participant.get("type") == "child":
         child_user = participant.get("user")
@@ -421,6 +490,11 @@ async def join_circle_call(
             detail="You are not a participant in this call"
         )
 
+    # Recording consent: a contact can't join (and so the call can't go
+    # ACTIVE and start recording) until they've agreed to the notice.
+    if user_type == "circle_contact":
+        await consent_service.require_consent(db, session.circle_contact_id)
+
     # Join the call
     try:
         join_response = await circle_call_service.join_call(
@@ -449,7 +523,17 @@ async def join_circle_call(
     await db.refresh(session)
 
     # If call just started (second participant joined), start recording and transcription
-    if session.status == CircleCallStatus.ACTIVE.value:
+    if session.status == CircleCallStatus.ACTIVE.value and not await consent_service.has_consent(
+        db, session.circle_contact_id
+    ):
+        # Belt and braces: never record or transcribe a contact who hasn't agreed.
+        logger.warning(
+            "Circle call %s is active but contact %s has no recording consent; "
+            "not starting recording/transcription",
+            session_id,
+            session.circle_contact_id,
+        )
+    elif session.status == CircleCallStatus.ACTIVE.value:
         try:
             # Build webhook URL for transcript chunks
             api_url = getattr(settings, 'API_URL', 'http://localhost:8000')
@@ -969,6 +1053,14 @@ async def process_circle_call_transcript_chunk(
             detail="Circle call session not found"
         )
 
+    # No transcript is stored for a contact who hasn't agreed to recording.
+    if not await consent_service.has_consent(db, session.circle_contact_id):
+        logger.warning(
+            "Dropping transcript chunk for circle call %s: contact has no recording consent",
+            session_id,
+        )
+        return {"stored": False, "reason": consent_service.CONSENT_REQUIRED}
+
     # Create transcript chunk
     from datetime import datetime, timezone
     chunk = CircleCallTranscriptChunk(
@@ -1103,6 +1195,9 @@ async def upload_circle_call_recording(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="You are not authorized to upload recordings for this call"
         )
+
+    # No recording is kept for a call whose contact hasn't agreed to recording.
+    await consent_service.require_consent(db, session.circle_contact_id)
 
     # Read recording data
     try:
