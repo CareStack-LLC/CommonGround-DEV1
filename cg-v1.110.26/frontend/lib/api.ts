@@ -1489,14 +1489,16 @@ export const agreementsAPI = {
    * Get exchange schedule summary from the active agreement for a family file
    */
   async getExchangeSummary(familyFileId: string): Promise<ExchangeSummaryResponse> {
-    return fetchAPI<ExchangeSummaryResponse>(`/agreements/family-file/${familyFileId}/exchange-summary`);
+    // 404 = no active agreement yet; callers render that state.
+    return fetchAPI<ExchangeSummaryResponse>(`/agreements/family-file/${familyFileId}/exchange-summary`, { silent: true });
   },
 
   /**
    * Get financial summary from the active agreement for a family file
    */
   async getFinancialSummary(familyFileId: string): Promise<FinancialSummaryResponse> {
-    return fetchAPI<FinancialSummaryResponse>(`/agreements/family-file/${familyFileId}/financial-summary`);
+    // 404 = no active agreement yet; callers render that state.
+    return fetchAPI<FinancialSummaryResponse>(`/agreements/family-file/${familyFileId}/financial-summary`, { silent: true });
   },
 };
 
