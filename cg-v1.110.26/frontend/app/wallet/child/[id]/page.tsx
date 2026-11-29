@@ -269,7 +269,6 @@ function ChildWalletContent() {
       {showContributeModal && childWallet && (
         <ContributeModal
           childWallet={childWallet}
-          isGuest={false}
           onSuccess={handleContributeSuccess}
           onClose={() => setShowContributeModal(false)}
         />
