@@ -3,7 +3,6 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Card } from '@/components/ui/card';
-import { CGAvatar } from '@/components/cg';
 import { Clock, Calendar, ChevronRight, FileText, Users } from 'lucide-react';
 import { useAuth } from '@/lib/auth-context';
 import { getImageUrl } from '@/lib/api';
@@ -73,12 +72,6 @@ interface CustodyDashboardWidgetProps {
   onViewReport?: () => void;
 }
 
-const PERIOD_OPTIONS = [
-  { value: '30_days', label: '30 Days' },
-  { value: '90_days', label: '90 Days' },
-  { value: 'ytd', label: 'YTD' },
-];
-
 // Child custody summary row - shows only logged-in parent's time
 function ChildCustodyRow({
   child,
@@ -106,20 +99,21 @@ function ChildCustodyRow({
 
   return (
     <button
+      type="button"
       onClick={onClick}
-      className="w-full flex items-center gap-3 p-3 rounded-lg hover:bg-muted/50 transition-colors text-left"
+      className="w-full min-h-11 flex items-center gap-3 p-3 rounded-lg hover:bg-muted/50 transition-colors text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cg-sage"
     >
       {/* Child Avatar with Photo */}
       <div className="w-10 h-10 rounded-full bg-cg-amber-subtle flex items-center justify-center flex-shrink-0 overflow-hidden ring-2 ring-card">
         {photoUrl && !imageError ? (
           <img
             src={photoUrl}
-            alt={child.child_name}
+            alt=""
             className="w-full h-full object-cover"
             onError={() => setImageError(true)}
           />
         ) : (
-          <span className="text-sm font-semibold text-cg-amber">
+          <span className="text-sm font-semibold text-cg-amber" aria-hidden="true">
             {child.child_name.charAt(0)}
           </span>
         )}
@@ -140,19 +134,19 @@ function ChildCustodyRow({
               />
             </div>
           </div>
-          <span className="text-sm font-bold text-cg-sage whitespace-nowrap">{myDays} {myDays === 1 ? 'day' : 'days'}</span>
+          <span className="text-sm font-bold text-cg-sage whitespace-nowrap">{myDays} {myDays === 1 ? 'day' : 'days'} with you</span>
         </div>
 
         {/* Tracking info */}
         <div className="mt-1">
-          <span className="text-xs text-muted-foreground">
-            {totalTracked > 0 ? `${totalTracked} days tracked` : 'No data yet'}
+          <span className="text-sm text-muted-foreground">
+            {totalTracked > 0 ? `${totalTracked} days tracked` : 'No days tracked yet'}
           </span>
         </div>
       </div>
 
       {/* Arrow */}
-      <ChevronRight className="h-4 w-4 text-muted-foreground flex-shrink-0" />
+      <ChevronRight className="h-4 w-4 text-muted-foreground flex-shrink-0" aria-hidden="true" />
     </button>
   );
 }
@@ -162,8 +156,6 @@ export default function CustodyDashboardWidget({
   familyStats,
   childrenData = [],
   isLoading = false,
-  parentAName = 'Parent A',
-  parentBName = 'Parent B',
   currentUserId,
   className = '',
   onViewReport,
@@ -198,18 +190,16 @@ export default function CustodyDashboardWidget({
     return (
       <Card className={`p-5 ${className}`}>
         <div className="flex items-center gap-2 mb-4">
-          <div className="w-9 h-9 rounded-xl bg-cg-sage/10 flex items-center justify-center">
-            <Clock className="h-4.5 w-4.5 text-cg-sage" />
-          </div>
-          <h3 className="font-semibold text-foreground">Parenting Time</h3>
+          <Clock className="h-5 w-5 text-cg-sage" aria-hidden="true" />
+          <h3 className="font-semibold text-foreground">Parenting time</h3>
         </div>
         <div className="text-center py-6">
-          <Users className="h-10 w-10 text-muted-foreground/30 mx-auto mb-2" />
-          <p className="text-sm text-muted-foreground">
-            No custody data yet
+          <Users className="h-10 w-10 text-muted-foreground mx-auto mb-2" aria-hidden="true" />
+          <p className="text-sm text-foreground">
+            No parenting time tracked yet
           </p>
-          <p className="text-xs text-muted-foreground mt-1">
-            Check-ins and exchanges will appear here
+          <p className="text-sm text-muted-foreground mt-1">
+            When you or the other parent check in at a handoff, the days show up here.
           </p>
         </div>
       </Card>
@@ -221,18 +211,17 @@ export default function CustodyDashboardWidget({
       {/* Header */}
       <div className="flex items-center justify-between mb-4">
         <div className="flex items-center gap-2.5">
-          <div className="w-9 h-9 rounded-xl bg-cg-sage/10 flex items-center justify-center">
-            <Clock className="h-4.5 w-4.5 text-cg-sage" />
-          </div>
-          <h3 className="font-semibold text-foreground">Parenting Time</h3>
+          <Clock className="h-5 w-5 text-cg-sage" aria-hidden="true" />
+          <h3 className="font-semibold text-foreground">Parenting time</h3>
         </div>
         {onViewReport && familyStats && (
           <button
+            type="button"
             onClick={onViewReport}
-            className="text-sm text-cg-sage hover:text-cg-sage/80 flex items-center gap-1 transition-colors"
+            className="min-h-11 px-2 text-sm font-medium text-cg-sage hover:text-cg-sage-dark flex items-center gap-1 transition-colors rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cg-sage"
           >
-            <FileText className="h-4 w-4" />
-            Report
+            <FileText className="h-4 w-4" aria-hidden="true" />
+            View report
           </button>
         )}
       </div>
@@ -259,8 +248,8 @@ export default function CustodyDashboardWidget({
       {familyStats && (
         <div className="mt-4 pt-3 border-t border-border">
           <div className="flex items-center gap-2">
-            <Calendar className="h-3.5 w-3.5 text-muted-foreground" />
-            <span className="text-xs text-muted-foreground">
+            <Calendar className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+            <span className="text-sm text-muted-foreground">
               Last {familyStats.period.total_days || 30} days
             </span>
           </div>
