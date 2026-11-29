@@ -108,7 +108,7 @@ export function KidSpaceContent() {
                             <span className="inline-flex items-center gap-1.5 bg-cg-sage-subtle text-cg-sage-dark px-3 py-1 text-sm font-medium rounded-full">
                                 <Shield className="w-3.5 h-3.5" /> COPPA compliant
                             </span>
-                            <span className="inline-flex items-center gap-1.5 bg-cg-amber-subtle text-[#B26A00] px-3 py-1 text-sm font-medium rounded-full">
+                            <span className="inline-flex items-center gap-1.5 bg-cg-amber-subtle text-cg-amber px-3 py-1 text-sm font-medium rounded-full">
                                 Ages 3–12
                             </span>
                             <span className="inline-flex items-center gap-1.5 bg-cg-slate-subtle text-cg-slate px-3 py-1 text-sm font-medium rounded-full">
