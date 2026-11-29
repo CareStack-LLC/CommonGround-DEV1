@@ -29,6 +29,7 @@ class DeterminationMethod(str, Enum):
     EXCHANGE_COMPLETED = "exchange_completed"  # Exchange instance completed
     MANUAL_OVERRIDE = "manual_override"  # Parent clicked "With Me"
     BACKFILLED = "backfilled"  # Retroactively filled from schedule
+    MISSED_EXCHANGE = "missed_exchange"  # Planned handoff didn't happen; child stayed
 
 
 class CustodyDayRecord(Base, UUIDMixin, TimestampMixin):

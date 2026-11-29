@@ -865,6 +865,8 @@ class CustodyExchangeService:
         instance.updated_at = datetime.utcnow()
         await db.commit()
         await db.refresh(instance)
+        from app.services.schedule_engine.tracker import refresh_after_exchange
+        await refresh_after_exchange(db, exchange, instance)
 
         # WS5: Broadcast check-in via WebSocket
         broadcast_id = exchange.family_file_id or exchange.case_id
@@ -1396,6 +1398,8 @@ class CustodyExchangeService:
         instance.updated_at = now
         await db.commit()
         await db.refresh(instance)
+        from app.services.schedule_engine.tracker import refresh_after_exchange
+        await refresh_after_exchange(db, exchange, instance)
 
         # WS5: Broadcast GPS check-in via WebSocket
         broadcast_id = exchange.family_file_id or exchange.case_id
@@ -1693,6 +1697,9 @@ class CustodyExchangeService:
 
             # Release the row lock before any notification I/O.
             await db.commit()
+
+            from app.services.schedule_engine.tracker import refresh_after_exchange
+            await refresh_after_exchange(db, exchange, instance)
 
             # Notify attorneys on missed exchanges
             if instance.handoff_outcome in ("missed", "one_party_present"):

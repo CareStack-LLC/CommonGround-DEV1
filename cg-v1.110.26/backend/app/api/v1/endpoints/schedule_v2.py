@@ -412,3 +412,56 @@ async def adopt_court_order(
     upload.review_notes = f"Adopted as agreement {agreement.id} (petitioner is parent {body.petitioner_is})"
     await db.commit()
     return AdoptOut(agreement_id=agreement.id, status=agreement.status)
+
+
+# ---------------------------------------------------------------------------
+# Custody tracker v2
+# ---------------------------------------------------------------------------
+
+class CustodyDayOut(BaseModel):
+    day: date
+    planned_parent_id: Optional[str]
+    actual_parent_id: Optional[str]
+    method: str
+    disputed: bool
+
+
+class CustodyDaysResponse(BaseModel):
+    timezone: str
+    parent_a_id: str
+    parent_b_id: Optional[str]
+    days: List[CustodyDayOut]
+    planned_overnights: dict
+    actual_overnights_to_date: dict
+    missed_days: int
+    disputed_days: int
+
+
+@router.get("/family-files/{family_file_id}/custody-days", response_model=CustodyDaysResponse)
+async def custody_days(
+    family_file_id: str,
+    start: date = Query(...),
+    end: date = Query(...),
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> CustodyDaysResponse:
+    """Who has the children each night: planned (schedule) and actual (handoffs)."""
+    from app.services.schedule_engine import tracker
+
+    if end <= start or (end - start).days > MAX_PREVIEW_DAYS:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid date range")
+    fam = await _family_for_parent(db, family_file_id, current_user)
+    views = await tracker.compute_days(db, fam, start, end)
+    summary = tracker.summarize(views, fam.parent_a_id, fam.parent_b_id, until=date.today())
+    return CustodyDaysResponse(
+        timezone=await schedule_sync.resolve_family_timezone(db, fam),
+        parent_a_id=fam.parent_a_id,
+        parent_b_id=fam.parent_b_id,
+        days=[CustodyDayOut(day=v.day, planned_parent_id=v.planned_parent_id,
+                            actual_parent_id=v.actual_parent_id, method=v.method,
+                            disputed=v.disputed) for v in views],
+        planned_overnights={k: v for k, v in summary["planned"].items() if k},
+        actual_overnights_to_date={k: v for k, v in summary["actual"].items() if k},
+        missed_days=summary["missed_days"],
+        disputed_days=summary["disputed_days"],
+    )

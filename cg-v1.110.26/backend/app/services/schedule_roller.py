@@ -386,6 +386,12 @@ async def roll_schedule_v2(db: AsyncSession) -> RollSummary:
                 start=today, end=today + _td(days=schedule_sync.HORIZON_DAYS),
             )
             summary.exchange_instances_created += result.exchanges_created
+            if await feature_flags.is_enabled(db, family.id, "custody_tracker_v2"):
+                from app.services.schedule_engine import tracker
+
+                await tracker.rebuild_day_records(
+                    db, family, child_ids, today - _td(days=14), today + _td(days=schedule_sync.HORIZON_DAYS)
+                )
             await db.commit()
         except Exception as exc:  # one family's failure must not stop the rest
             await db.rollback()
