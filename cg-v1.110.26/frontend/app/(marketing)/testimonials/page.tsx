@@ -5,31 +5,29 @@ import {
   ArrowRight,
   Heart,
   MessageCircle,
-  Shield,
   Users,
-  Scale,
   Quote,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 
 export const metadata: Metadata = {
-  title: 'Co-parenting stories from real families | CommonGround',
+  title: 'Stories from families who found calmer days | CommonGround',
   description:
-    'Read how real parents, kids, and legal professionals use CommonGround to reduce conflict, document custody, and keep kids at the center.',
+    'Three families from community programs share what changed when the messages got calmer. Names changed; experiences real.',
   alternates: { canonical: '/testimonials' },
   openGraph: {
     type: 'website',
-    title: 'Co-parenting stories from real families | CommonGround',
+    title: 'Stories from families who found calmer days | CommonGround',
     description:
-      'Real stories from families and professionals who use CommonGround to co-parent calmly.',
+      'Three families from community programs share what changed when the messages got calmer. Names changed; experiences real.',
     url: 'https://www.find-commonground.com/testimonials',
     siteName: 'CommonGround',
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'CommonGround stories from real families',
+    title: 'Stories from families who found calmer days | CommonGround',
     description:
-      'Real stories from families and professionals who use CommonGround.',
+      'Three families from community programs share what changed when the messages got calmer. Names changed; experiences real.',
   },
 };
 
@@ -110,64 +108,6 @@ const stories: Story[] = [
     gradientFrom: 'var(--cg-amber)',
     gradientTo: 'var(--cg-sage)',
   },
-  {
-    id: 'keisha',
-    name: 'Keisha',
-    contextLine: 'Single mother, cancer survivor',
-    pullQuote:
-      'I didn\u2019t have the energy to fight anymore. I just needed to focus on getting better — and being there for my kids.',
-    paragraphs: [
-      'Keisha was midway through breast cancer treatment when co-parenting communication hit a breaking point. Between chemo appointments and caring for two children, she had nothing left for the constant text arguments with her ex.',
-      'A community organization supporting mothers facing illness connected her with CommonGround. The structured messaging meant she could handle custody logistics in minutes instead of hours. ARIA caught the hostile messages before they reached her — and helped her respond without the emotional spiral.',
-      'Keisha could put her phone down and focus her limited energy where it mattered: healing, and being present with her kids. The fighting didn\u2019t stop because anyone changed their mind. It stopped because the tool changed the dynamic.',
-    ],
-    highlight:
-      'Through a community organization, Keisha found the space to heal and parent at the same time.',
-    icon: Shield,
-    gradientFrom: '#FF6B6B',
-    gradientTo: '#4ECDC4',
-  },
-  {
-    id: 'mediator',
-    name: 'Sarah',
-    contextLine: 'Family mediator, 12 years of practice',
-    pullQuote:
-      'In twelve years of mediation, I\u2019ve never seen a tool change the dynamic between two parents this quickly.',
-    paragraphs: [
-      'Sarah has mediated hundreds of custody cases. The pattern was always the same: parents would make progress in her office, then undo it all over text before the next session. The communication between sessions was where cases fell apart.',
-      'She started recommending CommonGround to her most entrenched couples. What she noticed surprised her. Parents arrived to sessions calmer. They\u2019d already resolved the week\u2019s logistics through the app. The documentation gave both parties confidence that agreements were being honored.',
-      'Now it\u2019s a standard recommendation for every high-conflict case in her practice. Not because it fixes the relationship — but because it gives both parents a structure that makes cooperation possible, even when trust is low.',
-    ],
-    highlight:
-      'Now a standard recommendation for every high-conflict case in her practice.',
-    icon: Scale,
-    gradientFrom: 'var(--cg-slate)',
-    gradientTo: 'var(--foreground)',
-  },
-];
-
-interface Transformation {
-  before: string;
-  after: string;
-}
-
-const transformations: Transformation[] = [
-  {
-    before: '15 hostile texts a day',
-    after: 'Calm check-ins about the kids',
-  },
-  {
-    before: 'Stomach dropping at every notification',
-    after: 'Confidence opening every message',
-  },
-  {
-    before: 'Children asking "is Mom/Dad mad?"',
-    after: 'Children asking "what are we doing this weekend?"',
-  },
-  {
-    before: 'Mediators seeing zero cooperation',
-    after: 'Mediators calling it a breakthrough',
-  },
 ];
 
 interface PartnerHighlight {
@@ -226,15 +166,13 @@ export default function StoriesPage() {
             className="text-4xl sm:text-5xl lg:text-[3.5rem] text-foreground mb-7 leading-[1.15]"
             style={{ fontFamily: 'var(--font-serif)' }}
           >
-            When the fighting stopped,{' '}
-            <span className="text-cg-sage">the family began.</span>
+            If every message makes your stomach drop,{' '}
+            <span className="text-cg-sage">you&rsquo;re not alone.</span>
           </h1>
 
           <p className="text-lg md:text-xl text-gray-600 max-w-2xl mx-auto leading-relaxed">
-            These are the moments families describe — the first calm
-            conversation, the first handoff without tears, the night a child
-            stopped asking if Mom and Dad were angry. CommonGround helped make
-            them possible.
+            Three families describe what changed when their messages got calmer
+            and the schedule stopped being a fight.
           </p>
         </div>
       </section>
@@ -333,53 +271,29 @@ export default function StoriesPage() {
         </div>
       </section>
 
-      {/* ── Section 3: Before & After ────────────────────────────── */}
-      <section className="py-16 lg:py-24 bg-gradient-to-b from-cg-sand to-white">
-        <div className="max-w-4xl mx-auto px-6">
-          <div className="text-center mb-12">
-            <h2
-              className="text-3xl sm:text-4xl text-foreground mb-4"
-              style={{ fontFamily: 'var(--font-serif)' }}
-            >
-              What <span className="text-cg-sage">changed</span>
-            </h2>
-            <p className="text-gray-600 max-w-xl mx-auto">
-              From families in community programs — in their words, not our
-              numbers.
-            </p>
-          </div>
-
-          <div className="space-y-4">
-            {transformations.map((t) => (
-              <div
-                key={t.before}
-                className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 sm:gap-0"
-              >
-                {/* Before */}
-                <div className="flex-1 bg-gray-100 rounded-xl sm:rounded-r-none px-6 py-4">
-                  <p className="text-gray-400 text-xs font-medium uppercase tracking-wide mb-1">
-                    Before
-                  </p>
-                  <p className="text-gray-500 line-through decoration-gray-300 font-medium">
-                    {t.before}
-                  </p>
-                </div>
-
-                {/* Arrow */}
-                <div className="flex items-center justify-center sm:px-4 text-cg-sage">
-                  <ArrowRight className="w-5 h-5 rotate-90 sm:rotate-0" />
-                </div>
-
-                {/* After */}
-                <div className="flex-1 bg-cg-sage/5 border-l-4 border-cg-sage rounded-xl sm:rounded-l-none px-6 py-4">
-                  <p className="text-cg-sage text-xs font-medium uppercase tracking-wide mb-1">
-                    After
-                  </p>
-                  <p className="text-foreground font-semibold">{t.after}</p>
-                </div>
-              </div>
-            ))}
-          </div>
+      {/* ── Section 3: Early access invitation ───────────────────── */}
+      <section className="py-16 lg:py-20 bg-gradient-to-b from-cg-sand to-white">
+        <div className="max-w-2xl mx-auto px-6 text-center">
+          <h2
+            className="text-3xl sm:text-4xl text-foreground mb-4"
+            style={{ fontFamily: 'var(--font-serif)' }}
+          >
+            Living a story like these?
+          </h2>
+          <p className="text-gray-600 mb-8 leading-relaxed">
+            CommonGround is in early access. Join free and you&rsquo;ll be among the
+            first families in.
+          </p>
+          <Link
+            href="/early-access"
+            className="inline-flex items-center justify-center gap-2 bg-cg-sage text-white font-medium px-8 py-4 rounded-full text-lg transition-all duration-300 hover:bg-cg-sage-dark hover:shadow-xl hover:-translate-y-1"
+          >
+            Get early access
+            <ArrowRight className="w-5 h-5" />
+          </Link>
+          <p className="text-sm text-gray-500 mt-4">
+            Free to join &middot; No card &middot; 30% off paid plans for 3 years
+          </p>
         </div>
       </section>
 
@@ -442,7 +356,7 @@ export default function StoriesPage() {
                     {partner.description}
                   </p>
                   <p className="mt-4 text-cg-sage text-sm font-medium flex items-center gap-1 group-hover:gap-2 transition-all">
-                    Learn more
+                    Read about their program
                     <ArrowRight className="w-4 h-4" />
                   </p>
                 </div>
@@ -469,7 +383,7 @@ export default function StoriesPage() {
               <div className="flex items-center justify-center gap-2 mb-6">
                 <Heart className="w-5 h-5 text-cg-amber" />
                 <span className="text-cg-amber text-xs font-medium uppercase tracking-widest">
-                  Community Impact
+                  For organizations
                 </span>
               </div>
 
@@ -483,11 +397,9 @@ export default function StoriesPage() {
               </h2>
 
               <p className="text-white/75 mb-9 max-w-xl mx-auto leading-relaxed">
-                For many families, the path to calmer co-parenting began with a
-                community organization that believed they deserved better tools.
-                If your organization serves families navigating separation,
-                divorce, or custody — we&rsquo;d love to explore how we can support
-                the people you serve.
+                These families found CommonGround through a community program.
+                If you serve parents going through separation or custody, you can
+                give them free access too.
               </p>
 
               <div className="flex flex-col sm:flex-row gap-4 justify-center">
@@ -495,14 +407,14 @@ export default function StoriesPage() {
                   href="/grant-partnership"
                   className="inline-flex items-center justify-center gap-2 bg-white text-foreground font-medium px-8 py-3 rounded-full transition-all duration-200 hover:shadow-lg hover:-translate-y-0.5"
                 >
-                  Explore Partnership
+                  Become a partner
                   <ArrowRight className="w-4 h-4" />
                 </Link>
                 <Link
                   href="/partners"
                   className="inline-flex items-center justify-center gap-2 border border-white/30 text-white font-medium px-8 py-3 rounded-full transition-all duration-200 hover:bg-white/10"
                 >
-                  See Our Partners
+                  See our partners
                 </Link>
               </div>
             </div>
@@ -517,29 +429,29 @@ export default function StoriesPage() {
             className="text-3xl sm:text-4xl text-foreground mb-5"
             style={{ fontFamily: 'var(--font-serif)' }}
           >
-            Your turning point is waiting
+            Want calmer days of your own?
           </h2>
           <p className="text-lg text-gray-600 mb-10 max-w-xl mx-auto leading-relaxed">
-            Every story on this page started with a decision to try something
-            different. CommonGround is free to start.
+            CommonGround is in early access. Join free, and you can start on your
+            own and invite the other parent later.
           </p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
             <Link
               href="/early-access"
               className="inline-flex items-center justify-center gap-2 bg-cg-sage text-white font-medium px-8 py-4 rounded-full text-lg transition-all duration-300 hover:bg-cg-sage-dark hover:shadow-xl hover:-translate-y-1"
             >
-              Get Started Free
+              Get early access
               <ArrowRight className="w-5 h-5" />
             </Link>
             <Link
               href="/how-it-works"
               className="inline-flex items-center justify-center gap-2 border-2 border-cg-sage text-cg-sage font-medium px-8 py-4 rounded-full text-lg transition-all duration-300 hover:bg-cg-sage hover:text-white"
             >
-              See How It Works
+              See how it works
             </Link>
           </div>
           <p className="text-sm text-gray-400 mt-6">
-            No credit card required. Free tier forever.
+            Free to join &middot; No card &middot; 30% off paid plans for 3 years
           </p>
         </div>
       </section>

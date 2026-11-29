@@ -2,23 +2,23 @@ import type { Metadata } from 'next';
 import { SecurityContent } from './_content';
 
 export const metadata: Metadata = {
-  title: 'Security & encryption | CommonGround',
+  title: 'Is my co-parenting data private? | CommonGround',
   description:
-    'How CommonGround protects your family data — bank-level encryption in transit and at rest, SHA-256 tamper-proof records, and a zero-data-sharing policy.',
+    "Encrypted in transit and at rest, never sold, and seen only by professionals you approve. Messages can't be deleted; exports carry a SHA-256 check.",
   alternates: { canonical: '/security' },
   openGraph: {
     type: 'website',
-    title: 'Security & encryption | CommonGround',
+    title: 'Is my co-parenting data private? | CommonGround',
     description:
-      'Encryption, tamper-proof records, and a zero-data-sharing policy for your family data.',
+      'Encrypted, never sold, and seen only by professionals you approve.',
     url: 'https://www.find-commonground.com/security',
     siteName: 'CommonGround',
   },
   twitter: {
     card: 'summary',
-    title: 'Security & encryption | CommonGround',
+    title: 'Is my co-parenting data private? | CommonGround',
     description:
-      'Encryption, tamper-proof records, and zero data sharing.',
+      'Encrypted, never sold, and seen only by professionals you approve.',
   },
 };
 

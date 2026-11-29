@@ -1,6 +1,5 @@
 import type { Metadata } from 'next';
 import Image from 'next/image';
-import Link from 'next/link';
 import { EarlyAdopterForm } from '@/components/marketing/early-adopter-form';
 import { JsonLd } from '@/components/marketing/json-ld';
 import { FaqJsonLd } from '@/components/marketing';
@@ -13,67 +12,64 @@ import {
   ChevronDown,
   Quote,
   Shield,
-  Heart,
   Lock,
-  Scale,
+  FileText,
+  EyeOff,
 } from 'lucide-react';
 
 export const metadata: Metadata = {
-  title: 'Co-parenting app for moms | CommonGround',
+  title: 'Moms: stop being the one who remembers it all | CommonGround',
   description:
-    'Built for moms managing the mental load of co-parenting — automatic expense tracking, exchange reminders, and ARIA coaching that keeps messages calm.',
+    'Carrying the whole mental load? Shared reminders, fair expense splits and calmer messages take some of it off you. Join early access, free.',
   alternates: { canonical: '/for-moms' },
   openGraph: {
     type: 'website',
-    title: 'Co-parenting app for moms | CommonGround',
+    title: 'Moms: stop being the one who remembers it all | CommonGround',
     description:
-      'Expense tracking, exchange reminders, and ARIA coaching built for moms carrying the mental load.',
+      'Handoff reminders for both parents, fair expense splits and calmer messages. Join early access, free.',
     url: 'https://www.find-commonground.com/for-moms',
     siteName: 'CommonGround',
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Co-parenting app for moms | CommonGround',
+    title: 'Moms: stop being the one who remembers it all | CommonGround',
     description:
-      'Expense tracking, reminders, and calm-tone coaching built for moms.',
+      'Shared reminders, fair expense splits and calmer messages for moms.',
   },
 };
 
-const heroTrust = [
-  'Free forever tier',
-  'No credit card',
-  'Works even if he won\'t join',
-  'Court-ready records',
-];
+/* Pre-launch: the primary CTA goes to the early-access form on this page. */
+const PRIMARY_CTA = { label: 'Get early access', href: '#early-adopter' };
+const RISK_REVERSAL = ['Free to join', 'No card', '30% off paid plans for 3 years'];
 
 const outcomes = [
   {
     title: 'No more chasing payments',
-    body: 'Expenses, splits, and reminders run on their own. You stop being the collections department.',
+    body: 'Costs are split and receipts kept in one place. You stop being the collections department.',
   },
   {
     title: 'No more "did you forget?"',
-    body: 'The schedule reminds both of you automatically. Missed pickups stop landing on your shoulders.',
+    body: 'Both of you get reminders before every handoff. Keeping track stops landing on you.',
   },
   {
-    title: 'No more screenshot wars',
-    body: 'Everything is documented as it happens. You never have to scroll back to prove what was said.',
+    title: 'No more screenshot hunts',
+    body: 'Every message is timestamped and kept. You never have to scroll back to prove what was said.',
   },
   {
-    title: 'More presence with your kids',
-    body: 'Less time managing him means more time actually being there — at the table, at the game, at bedtime.',
+    title: 'More of you for your kids',
+    body: 'Less time coordinating means more time at the table, at the game and at bedtime.',
   },
   {
-    title: 'Finally able to breathe',
-    body: 'The mental load gets quieter. You get to be a mom again, not a project manager.',
+    title: 'Room to breathe',
+    body: 'The mental load gets quieter. You get to be a mom, not a project manager.',
   },
 ];
 
 const trustBand = [
-  { icon: Heart, label: 'Built by co-parents' },
-  { icon: Scale, label: 'Attorney-reviewed workflows' },
   { icon: Shield, label: 'Court-ready records' },
-  { icon: Lock, label: 'Encrypted & private' },
+  { icon: FileText, label: 'Messages can’t be deleted' },
+  { icon: Lock, label: 'Encrypted in transit and at rest' },
+  { icon: EyeOff, label: 'Your data is never sold' },
 ];
 
 const testimonials = [
@@ -98,32 +94,32 @@ const story = [
     time: '6:42 PM',
     tone: 'before',
     text:
-      'The text lights up her phone. Maya’s stomach drops before she even reads it — a simple question about Friday’s pickup that somehow, again, becomes about her.',
+      'Your phone lights up. Your stomach drops before you read it: a simple question about Friday’s pickup that somehow, again, turns into something else.',
   },
   {
     time: 'Every night before',
     tone: 'before',
     text:
-      'She used to reread it five times. Draft a reply, delete it, screenshot it just in case. Then carry it into bedtime, into the morning, into the soccer game she barely saw.',
+      'You reread it five times. Draft a reply, delete it, screenshot it just in case. Then carry it into bedtime and the soccer game you barely see.',
   },
   {
-    time: 'The evening it shifted',
+    time: 'The evening it shifts',
     tone: 'turn',
     text:
-      'One night she set the custody schedule once, switched ARIA on, and let CommonGround hold the part she’d been carrying alone.',
+      'You set the custody schedule once, turn on ARIA, and stop carrying it all alone.',
   },
   {
     time: 'This Tuesday',
     tone: 'after',
     text:
-      'Friday’s pickup is already on both their calendars. The reminder went out without her. The cleats receipt is logged. And the text? ARIA kept it about the kids — so she read it once, answered what mattered, and looked back up.',
+      'Friday’s pickup is on both calendars, and both of you get a reminder. The cleats receipt is logged. You read the text once, answer what matters and look back up.',
   },
   {
     time: 'That same night',
     tone: 'after',
     kicker: true,
     text:
-      'Her daughter scored in the second half. For the first time in a long time, Maya saw the whole thing.',
+      'Your daughter scores in the second half. For the first time in a long time, you see the whole game.',
   },
 ];
 
@@ -131,17 +127,17 @@ const features = [
   {
     icon: MessageSquare,
     name: 'ARIA',
-    tagline: 'Messages stay about the kids',
+    tagline: 'Reply once, and move on',
     description:
-      'ARIA gently flags when messages go off-topic or escalate. You see what he wrote, but with context — so you can respond to the part that matters and ignore the noise. Every exchange is documented.',
+      'ARIA reviews your reply before it sends and suggests calmer wording, so you answer what matters and skip the rest. Every message is kept.',
     accent: 'var(--cg-amber)',
   },
   {
     icon: Calendar,
-    name: 'TimeBridge',
-    tagline: 'Reminders he can\'t ignore',
+    name: 'Schedule and reminders',
+    tagline: 'No more “did you forget?”',
     description:
-      'Set the custody schedule once. TimeBridge sends automated reminders for pickups, dropoffs, and events to both parents. No more "I forgot" — because the system doesn\'t forget.',
+      'Set the custody schedule once, or import your court order. Both parents get reminders 24 hours and 2 hours before each handoff.',
     accent: 'var(--cg-sage)',
   },
   {
@@ -149,31 +145,35 @@ const features = [
     name: 'ClearFund',
     tagline: 'Stop chasing payments',
     description:
-      'Upload receipts, set split percentages, and let ClearFund handle the math and the reminders. Every payment is tracked. If you ever need records for court, they\'re already organized.',
+      'Costs split by your agreement. The other parent approves new expenses before payment, can pay by card, and receipts are kept.',
     accent: '#E85D75',
   },
 ];
 
 const faqs = [
   {
-    q: 'What if he refuses to use the app?',
-    a: 'CommonGround works even if only one parent is actively using it. You can document your side of communication, track expenses, and maintain records. If he does join, the experience gets even better — but you don\'t need his cooperation to benefit.',
+    q: 'What if the other parent won’t use it?',
+    a: 'You can start alone. Track expenses, set up the schedule and keep your records, then invite the other parent when you’re ready.',
   },
   {
-    q: 'Is this admissible in court?',
-    a: 'CommonGround creates timestamped, tamper-evident records of all communication, schedules, and financial exchanges. Many family law professionals recommend structured co-parenting platforms. We\'re designed with documentation in mind.',
+    q: 'Is it private?',
+    a: 'Yes. Your data is encrypted in transit and at rest, and it is never sold. An attorney or mediator sees your records only with consent.',
   },
   {
-    q: 'How is this different from just texting or using a shared calendar?',
-    a: 'Texts can be deleted, screenshots can be manipulated, and shared calendars don\'t send enforceable reminders. CommonGround combines AI-assisted communication, automated scheduling, expense tracking, and court-ready documentation in one place.',
+    q: 'Can I use it in court?',
+    a: 'Messages, schedules and expenses are timestamped and kept, and exports carry a SHA-256 integrity check. What a court accepts is up to the court, so ask your attorney.',
+  },
+  {
+    q: 'How is this different from texting or a shared calendar?',
+    a: 'Texts can be deleted and screenshots questioned. Here, messages are kept, reminders go to both parents, and the schedule, expenses and records live in one place.',
   },
   {
     q: 'Will this make co-parenting feel more combative?',
-    a: 'Just the opposite. CommonGround is designed to take the heat out of co-parenting, not add to it. ARIA keeps messages calm and child-focused, reminders go out automatically, and records are kept quietly in the background — so you can step back from the conflict instead of being pulled into it.',
+    a: 'It’s built to lower the temperature. ARIA suggests calmer wording before you send, reminders go out on their own, and the record is kept quietly in the background.',
   },
   {
     q: 'What does "30% off for 3 years" actually mean?',
-    a: 'As one of our first 50 early adopters, your subscription rate is locked at 30% below the standard price for 36 months on any paid plan. The discount stays with your account regardless of future price changes.',
+    a: 'Early-access families get 30% off any paid plan, locked in for 3 years. The discount stays with your account regardless of future price changes.',
   },
 ];
 
@@ -189,7 +189,7 @@ export default function ForMomsPage() {
           '@context': 'https://schema.org',
           '@type': 'WebPage',
           name: 'CommonGround for Moms',
-          description: 'AI-powered co-parenting app designed for moms dealing with unreliable co-parents.',
+          description: 'Co-parenting app for moms carrying the mental load: shared handoff reminders, fair expense splits and calmer messages.',
           url: 'https://www.find-commonground.com/for-moms',
           provider: {
             '@type': 'Organization',
@@ -199,7 +199,7 @@ export default function ForMomsPage() {
           offers: {
             '@type': 'Offer',
             name: 'Early Adopter — 30% Off for 3 Years',
-            description: 'First 50 members get 30% off all subscriptions, locked for 36 months.',
+            description: 'Free to join, no card. Early-access families get 30% off any paid plan, locked in for 3 years.',
             eligibleQuantity: { '@type': 'QuantitativeValue', value: 50 },
           },
         }}
@@ -217,33 +217,30 @@ export default function ForMomsPage() {
             {/* Copy */}
             <div className="text-center lg:text-left">
               <p className="text-[#E85D75] font-medium mb-4 tracking-wide uppercase text-sm">
-                For moms who are done chasing
+                For moms carrying the mental load
               </p>
               <h1
                 className="text-4xl sm:text-5xl lg:text-[3.4rem] text-foreground mb-6 leading-[1.1] tracking-tight"
                 style={{ fontFamily: 'var(--font-serif)' }}
               >
-                Stop Chasing Him.{' '}
-                <span className="text-cg-sage">Start Focusing</span> on Your Kids.
+                You shouldn&apos;t have to be{' '}
+                <span className="text-cg-sage">the one who remembers everything.</span>
               </h1>
               <p className="text-lg text-gray-600 leading-relaxed mb-8 max-w-xl mx-auto lg:mx-0">
-                Forgotten pickups. Texts that turn into something else. You&apos;re not
-                asking for perfection — just someone who shows up. Let TimeBridge
-                send the reminders, ClearFund track the money, and ARIA keep the
-                messages about your kids &mdash; so you can be present for what
-                actually matters.
+                Pickups, payments, forms and the texts that turn into something else.
+                Share the reminders, split costs fairly and keep messages about the kids.
               </p>
               <a
-                href="#early-adopter"
+                href={PRIMARY_CTA.href}
                 className="inline-flex items-center gap-2 bg-cg-sage text-white font-semibold px-8 py-4 rounded-xl transition-all duration-200 hover:bg-[#2E9577] hover:shadow-lg hover:shadow-cg-sage/20 text-base"
               >
-                Lock in 30% off for 3 years
+                {PRIMARY_CTA.label}
                 <ArrowDown className="w-4 h-4" />
               </a>
 
               {/* Trust microbar */}
               <ul className="mt-6 flex flex-wrap justify-center lg:justify-start gap-x-5 gap-y-2">
-                {heroTrust.map((point) => (
+                {RISK_REVERSAL.map((point) => (
                   <li
                     key={point}
                     className="inline-flex items-center gap-1.5 text-sm text-gray-600"
@@ -275,20 +272,19 @@ export default function ForMomsPage() {
       </section>
 
       {/* ═══════════════════════════════════════════════════
-          STORY — A short narrative that captivates
+          STORY — the reader's own week, before and after
       ═══════════════════════════════════════════════════ */}
       <section className="relative overflow-hidden py-20 lg:py-28 bg-gradient-to-b from-background to-white">
         <div className="max-w-3xl mx-auto px-6">
           <div className="text-center mb-16">
             <p className="text-[#E85D75] font-medium mb-3 tracking-wide uppercase text-sm">
-              A day in the life
+              What it can look like
             </p>
             <h2
               className="text-3xl sm:text-4xl lg:text-[2.75rem] text-foreground leading-[1.15]"
               style={{ fontFamily: 'var(--font-serif)' }}
             >
-              The Tuesday Maya stopped
-              <br className="hidden sm:block" /> bracing for her phone
+              The Tuesday you stop bracing for your phone
             </h2>
           </div>
 
@@ -345,8 +341,8 @@ export default function ForMomsPage() {
 
           {/* Transition line to the solution */}
           <p className="text-center text-gray-600 text-lg mt-16 max-w-2xl mx-auto">
-            Maya didn&apos;t find more hours in the day. She just stopped spending
-            them on the chasing. Here&apos;s what carried the weight for her.
+            You won&apos;t find more hours in the day. You can stop spending them
+            on the chasing. Here&apos;s what carries the weight.
           </p>
         </div>
       </section>
@@ -364,11 +360,10 @@ export default function ForMomsPage() {
               className="text-3xl sm:text-4xl text-foreground mb-4"
               style={{ fontFamily: 'var(--font-serif)' }}
             >
-              Three Tools That Change Everything
+              Three jobs you can hand off
             </h2>
             <p className="text-gray-600 text-lg max-w-2xl mx-auto">
-              You don&apos;t need another messaging app. You need one that actually
-              understands what co-parenting requires.
+              Set them up once. Then let them run in the background.
             </p>
           </div>
 
@@ -439,8 +434,7 @@ export default function ForMomsPage() {
                 Your week, lighter
               </h2>
               <p className="text-gray-600 text-lg mb-8 max-w-xl mx-auto lg:mx-0">
-                When the chasing stops, the weight you&apos;ve been carrying alone
-                starts to lift. Here&apos;s what that looks like.
+                When the chasing stops, the weight you&apos;ve carried alone gets lighter.
               </p>
 
               <ul className="space-y-5 text-left">
@@ -458,12 +452,13 @@ export default function ForMomsPage() {
               </ul>
 
               <a
-                href="#early-adopter"
+                href={PRIMARY_CTA.href}
                 className="mt-8 inline-flex items-center gap-2 bg-cg-sage text-white font-semibold px-8 py-4 rounded-xl transition-all duration-200 hover:bg-[#2E9577] hover:shadow-lg hover:shadow-cg-sage/20 text-base"
               >
-                Set it up in 2 minutes &mdash; free
+                {PRIMARY_CTA.label}
                 <ArrowDown className="w-4 h-4" />
               </a>
+              <p className="mt-3 text-sm text-gray-600">{RISK_REVERSAL.join(' · ')}</p>
             </div>
           </div>
         </div>
@@ -494,7 +489,7 @@ export default function ForMomsPage() {
       </section>
 
       {/* ═══════════════════════════════════════════════════
-          SOCIAL PROOF — Two mom-voice testimonials
+          SOCIAL PROOF — 4Ever Forward grant participants
       ═══════════════════════════════════════════════════ */}
       <section className="py-20 lg:py-24 bg-background">
         <div className="max-w-5xl mx-auto px-6">
@@ -503,7 +498,7 @@ export default function ForMomsPage() {
               className="text-3xl sm:text-4xl text-foreground"
               style={{ fontFamily: 'var(--font-serif)' }}
             >
-              Moms who stopped chasing
+              In their words
             </h2>
           </div>
 
@@ -546,40 +541,15 @@ export default function ForMomsPage() {
       </section>
 
       {/* ═══════════════════════════════════════════════════
-          EARLY ADOPTER CTA
-      ═══════════════════════════════════════════════════ */}
-      <section id="early-adopter" className="py-20 lg:py-28 bg-white scroll-mt-20">
-        <div className="max-w-2xl mx-auto px-6">
-          <div className="text-center mb-10">
-            <p className="text-cg-amber font-medium mb-3 tracking-wide uppercase text-sm">
-              Early Adopter Offer
-            </p>
-            <h2
-              className="text-3xl sm:text-4xl text-foreground mb-4"
-              style={{ fontFamily: 'var(--font-serif)' }}
-            >
-              You Deserve Peace of Mind
-            </h2>
-            <p className="text-gray-600 text-lg">
-              Join the first 50 members and lock in 30% off for 3 years.
-              No credit card required. Just your email.
-            </p>
-          </div>
-
-          <EarlyAdopterForm source="for_moms" />
-        </div>
-      </section>
-
-      {/* ═══════════════════════════════════════════════════
           FAQ
       ═══════════════════════════════════════════════════ */}
-      <section className="py-20 lg:py-24 bg-background">
+      <section className="py-20 lg:py-24 bg-white">
         <div className="max-w-3xl mx-auto px-6">
           <h2
             className="text-3xl sm:text-4xl text-foreground mb-12 text-center"
             style={{ fontFamily: 'var(--font-serif)' }}
           >
-            Questions You Might Have
+            Questions you might have
           </h2>
 
           <div className="space-y-4">
@@ -602,17 +572,31 @@ export default function ForMomsPage() {
               </details>
             ))}
           </div>
+        </div>
+      </section>
 
-          {/* Final nudge */}
-          <div className="text-center mt-14">
-            <a
-              href="#early-adopter"
-              className="inline-flex items-center gap-2 text-cg-sage font-semibold hover:text-[#2E9577] transition-colors"
+      {/* ═══════════════════════════════════════════════════
+          EARLY ACCESS — close
+      ═══════════════════════════════════════════════════ */}
+      <section id="early-adopter" className="py-20 lg:py-28 bg-background scroll-mt-20">
+        <div className="max-w-2xl mx-auto px-6">
+          <div className="text-center mb-10">
+            <p className="text-cg-amber font-medium mb-3 tracking-wide uppercase text-sm">
+              Early access
+            </p>
+            <h2
+              className="text-3xl sm:text-4xl text-foreground mb-4"
+              style={{ fontFamily: 'var(--font-serif)' }}
             >
-              <Shield className="w-4 h-4" />
-              Claim your early adopter spot
-            </a>
+              Put some of the weight down
+            </h2>
+            <p className="text-gray-600 text-lg">
+              Free to join, no card needed. Early members get 30% off any paid plan,
+              locked in for 3 years.
+            </p>
           </div>
+
+          <EarlyAdopterForm source="for_moms" />
         </div>
       </section>
     </div>

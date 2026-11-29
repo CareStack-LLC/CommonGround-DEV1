@@ -1,70 +1,102 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, Clock, Percent, Heart } from 'lucide-react';
 import { HeroSection, CtaBand, InlineNewsletterCta } from '@/components/marketing';
-import { CASE_STUDIES } from '@/content/case-studies/case-studies';
+
+/**
+ * Case studies → honest pilot program page.
+ *
+ * CommonGround is pre-launch and has no customer case studies yet. The
+ * former placeholder studies (invented firms, quotes, ratings and outcome
+ * percentages) are no longer rendered. Publish a case study here only after
+ * a real family or firm has agreed to share verified results.
+ */
 
 export const metadata: Metadata = {
-  title: 'Case Studies | CommonGround',
+  title: 'Case studies: join the CommonGround pilot',
   description:
-    'Real families, firms, and mediators. See how CommonGround cuts court motions, shortens parenting plans, and keeps pro se families out of court.',
+    'We publish case studies only after real families and firms use CommonGround. Join the pilot free, with no card and 30% off paid plans for 3 years.',
   alternates: { canonical: '/case-studies' },
   openGraph: {
     type: 'website',
-    title: 'Case Studies | CommonGround',
+    title: 'Case studies: join the CommonGround pilot',
     description:
-      'Real families, firms, and mediators. See how CommonGround changes co-parenting outcomes.',
+      'We publish case studies only after real families and firms use CommonGround. Join the pilot free, with no card and 30% off paid plans for 3 years.',
     url: 'https://www.find-commonground.com/case-studies',
     siteName: 'CommonGround',
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Case Studies | CommonGround',
+    title: 'Case studies: join the CommonGround pilot',
     description:
-      'Real families, firms, and mediators. Measurable co-parenting outcomes.',
+      'Real results take real families. Join the CommonGround pilot free.',
   },
 };
+
+const pilotPerks = [
+  {
+    icon: Clock,
+    title: 'In before public launch',
+    body: 'Early access families are the first to use CommonGround.',
+  },
+  {
+    icon: Percent,
+    title: '30% off for 3 years',
+    body: 'Locked in on any paid plan. The free plan stays free.',
+  },
+  {
+    icon: Heart,
+    title: 'Free to join',
+    body: 'No card needed. Start on your own and invite the other parent later.',
+  },
+];
 
 export default function CaseStudiesIndexPage() {
   return (
     <>
       <HeroSection
         variant="centered"
-        eyebrow="Real families, real outcomes"
-        headline="How families and firms found calmer ground"
-        subheadline="See how firms, mediators, and pro se parents use CommonGround to lower conflict, cut court motions, and keep kids at the center."
-        primaryCta={{ label: 'Start free — no card needed', href: '/signup' }}
-        secondaryCta={{ label: 'Book a 15-min demo', href: '/demo' }}
+        eyebrow="Pilot program"
+        headline="Real results take real families. Yours could be first."
+        headlineAccent="Yours could be first."
+        subheadline="CommonGround is in early access, so there are no case studies yet. We'll publish them only after real families and firms have used it."
+        primaryCta={{ label: 'Get early access', href: '/early-access' }}
+        secondaryCta={{ label: 'For firms: book a 15-min demo', href: '/demo' }}
+        trustItems={['Free to join', 'No card', '30% off paid plans for 3 years']}
       />
 
       <section className="px-6 py-12 sm:py-16">
-        <div className="max-w-6xl mx-auto grid grid-cols-1 md:grid-cols-3 gap-6 lg:gap-8">
-          {CASE_STUDIES.map((study) => (
-            <Link
-              key={study.slug}
-              href={`/case-studies/${study.slug}`}
-              className="cg-card-hover group block rounded-2xl border border-gray-100 bg-white p-6 shadow-sm hover:border-cg-sage/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cg-sage focus-visible:ring-offset-2"
-            >
-              <div className="flex flex-col h-full">
-                <p className="text-xs font-semibold uppercase tracking-[0.18em] text-cg-sage mb-3">
-                  Case study
-                </p>
-                <h3 className="font-serif text-xl text-foreground leading-snug">
-                  {study.title}
-                </h3>
-                <p className="mt-3 text-sm text-gray-600 leading-relaxed flex-1">
-                  {study.subtitle}
-                </p>
-                <div className="mt-5 flex items-center gap-2 text-sm font-semibold text-cg-sage">
-                  Read the story
-                  <ArrowRight
-                    className="h-4 w-4 transition-transform group-hover:translate-x-1"
-                    aria-hidden="true"
-                  />
+        <div className="max-w-6xl mx-auto">
+          <h2 className="font-serif text-2xl sm:text-3xl text-foreground text-center mb-10">
+            What pilot families get
+          </h2>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 lg:gap-8">
+            {pilotPerks.map((perk) => {
+              const Icon = perk.icon;
+              return (
+                <div
+                  key={perk.title}
+                  className="rounded-2xl border border-gray-100 bg-white p-6 shadow-sm"
+                >
+                  <div className="h-12 w-12 rounded-xl bg-cg-sage/10 flex items-center justify-center mb-4">
+                    <Icon className="h-6 w-6 text-cg-sage" aria-hidden="true" />
+                  </div>
+                  <h3 className="font-serif text-xl text-foreground leading-snug">{perk.title}</h3>
+                  <p className="mt-2 text-sm text-gray-600 leading-relaxed">{perk.body}</p>
                 </div>
-              </div>
+              );
+            })}
+          </div>
+          <p className="mt-10 text-center text-gray-600">
+            Want to hear from families already using it?{' '}
+            <Link
+              href="/testimonials"
+              className="inline-flex items-center gap-1 font-semibold text-cg-sage hover:underline"
+            >
+              Read their stories
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Link>
-          ))}
+          </p>
         </div>
       </section>
 
@@ -72,18 +104,18 @@ export default function CaseStudiesIndexPage() {
         <div className="max-w-2xl mx-auto">
           <InlineNewsletterCta
             source="newsletter_case_studies"
-            headline="Want new case studies as they publish?"
-            subtext="One email when we publish a new story — real outcomes, real numbers, nothing else."
+            headline="Want case studies when they're real?"
+            subtext="One email when we publish a case study with a real family or firm. Nothing else."
           />
         </div>
       </section>
 
       <CtaBand
         background="teal"
-        headline="Ready to write your own story?"
-        subheadline="Start free — no credit card, no trial clock, and your data stays yours."
-        primaryCta={{ label: 'Start free — no card needed', href: '/signup' }}
-        secondaryCta={{ label: 'Book a 15-min demo', href: '/demo' }}
+        headline="Be one of the first families in"
+        subheadline="Join early access free. No card, and 30% off any paid plan for 3 years."
+        primaryCta={{ label: 'Get early access', href: '/early-access' }}
+        secondaryCta={{ label: 'For firms: book a demo', href: '/demo' }}
       />
     </>
   );

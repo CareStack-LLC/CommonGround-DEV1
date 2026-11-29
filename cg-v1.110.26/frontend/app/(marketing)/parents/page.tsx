@@ -2,23 +2,23 @@ import type { Metadata } from 'next';
 import { ParentsContent } from './_content';
 
 export const metadata: Metadata = {
-  title: 'Co-parenting app for high-conflict divorce | CommonGround',
+  title: 'Co-parenting app when every text is a fight | CommonGround',
   description:
-    'High-conflict parents get ARIA calm-tone coaching, GPS-verified Silent Handoff exchanges, KidSpace video calls, and court-ready exports.',
+    'Every text turns into an argument? Keep messages calm, handoffs predictable and costs fair, with a court-ready record. Join early access, free.',
   alternates: { canonical: '/parents' },
   openGraph: {
     type: 'website',
-    title: 'Co-parenting app for high-conflict divorce | CommonGround',
+    title: 'Co-parenting app when every text is a fight | CommonGround',
     description:
-      'ARIA calm-tone coaching, GPS-verified handoffs, KidSpace video calls, and court-ready exports for high-conflict co-parents.',
+      'Calmer messages, one-tap GPS check-in at handoffs, fair expense splits and a court-ready record. Join early access, free.',
     url: 'https://www.find-commonground.com/parents',
     siteName: 'CommonGround',
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Co-parenting app for high-conflict divorce | CommonGround',
+    title: 'Co-parenting app when every text is a fight | CommonGround',
     description:
-      'Calm-tone coaching, GPS-verified handoffs, KidSpace video calls, and court-ready exports.',
+      'Calmer messages, quiet handoffs, fair splits and a court-ready record.',
   },
 };
 

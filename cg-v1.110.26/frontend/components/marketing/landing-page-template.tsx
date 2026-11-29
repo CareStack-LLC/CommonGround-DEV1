@@ -60,7 +60,8 @@ export interface LandingPageTemplateProps {
     accent: string;
   }>;
 
-  testimonial: {
+  /** Only real, attributable quotes. Omit until there is one. */
+  testimonial?: {
     quote: string;
     name: string;
     title: string;
@@ -271,33 +272,35 @@ export function LandingPageTemplate({
       </section>
 
       {/* SOCIAL PROOF */}
-      <section className="py-20 lg:py-24 bg-cg-sand" data-section="testimonial">
-        <div className="max-w-4xl mx-auto px-6">
-          <div className="relative bg-white rounded-3xl p-8 sm:p-12 shadow-sm border border-gray-100">
-            <Quote className="w-10 h-10 text-cg-sage/20 mb-6" />
-            <blockquote
-              className="text-xl sm:text-2xl text-foreground leading-relaxed mb-8"
-              style={{ fontFamily: 'var(--font-serif)' }}
-            >
-              {testimonial.quote}
-            </blockquote>
-            <div className="flex items-center gap-4">
-              <div className="w-12 h-12 rounded-full bg-cg-slate/10 flex items-center justify-center">
-                <span className="text-cg-slate font-semibold text-lg">
-                  {testimonial.initial}
-                </span>
+      {testimonial && (
+        <section className="py-20 lg:py-24 bg-cg-sand" data-section="testimonial">
+          <div className="max-w-4xl mx-auto px-6">
+            <div className="relative bg-white rounded-3xl p-8 sm:p-12 shadow-sm border border-gray-100">
+              <Quote className="w-10 h-10 text-cg-sage/20 mb-6" />
+              <blockquote
+                className="text-xl sm:text-2xl text-foreground leading-relaxed mb-8"
+                style={{ fontFamily: 'var(--font-serif)' }}
+              >
+                {testimonial.quote}
+              </blockquote>
+              <div className="flex items-center gap-4">
+                <div className="w-12 h-12 rounded-full bg-cg-slate/10 flex items-center justify-center">
+                  <span className="text-cg-slate font-semibold text-lg">
+                    {testimonial.initial}
+                  </span>
+                </div>
+                <div>
+                  <p className="font-semibold text-foreground">{testimonial.name}</p>
+                  <p className="text-sm text-gray-600">{testimonial.title}</p>
+                </div>
               </div>
-              <div>
-                <p className="font-semibold text-foreground">{testimonial.name}</p>
-                <p className="text-sm text-gray-600">{testimonial.title}</p>
+              <div className="absolute top-0 right-0 w-32 h-32 overflow-hidden rounded-tr-3xl">
+                <div className="absolute -top-16 -right-16 w-32 h-32 rounded-full border-2 border-cg-amber/10" />
               </div>
-            </div>
-            <div className="absolute top-0 right-0 w-32 h-32 overflow-hidden rounded-tr-3xl">
-              <div className="absolute -top-16 -right-16 w-32 h-32 rounded-full border-2 border-cg-amber/10" />
             </div>
           </div>
-        </div>
-      </section>
+        </section>
+      )}
 
       {/* EARLY ADOPTER CTA */}
       <section id="early-adopter" className="py-20 lg:py-28 bg-white scroll-mt-20" data-section="cta">

@@ -91,7 +91,7 @@ SHARED_FEATURES = [
         "icon": "shield",
         "name": "ARIA message coaching",
         "tagline": "Calmer conversations, by default.",
-        "description": "AI rewrites hostile messages before they send and keeps the record clean for court.",
+        "description": "Checks your message before it sends, suggests calmer wording, and keeps a record for court.",
         "accent": "gold",
     },
     {
@@ -103,12 +103,9 @@ SHARED_FEATURES = [
     },
 ]
 
-SHARED_TESTIMONIAL = {
-    "quote": "We went from twelve-hour text fights to a five-minute swap. The kids noticed within a week.",
-    "name": "A. Martinez",
-    "title": "CommonGround parent",
-    "initial": "A",
-}
+# No real, attributable testimonials yet: the landing template hides the
+# quote block when this is None. Never put invented quotes here.
+SHARED_TESTIMONIAL = None
 
 
 # ---------------------------------------------------------------------------
@@ -237,7 +234,7 @@ def build_sections_json(state_payload: dict) -> dict:
         {
             "q": "Is my data private?",
             "a": (
-                "Yes. All PII is encrypted at rest, traffic uses TLS 1.3, "
+                "Yes. Your data is encrypted in transit and at rest, "
                 "and only participants you invite to the Family File can "
                 "see its contents."
             ),
@@ -245,9 +242,9 @@ def build_sections_json(state_payload: dict) -> dict:
         {
             "q": "What does it cost?",
             "a": (
-                "Start free \u2014 no credit card, no trial clock. "
-                "Paid tiers unlock unlimited messaging, ARIA coaching, "
-                "and court exports."
+                "Joining early access is free and needs no card. "
+                "Early families get 30% off any paid plan, locked in for "
+                "3 years. See every plan at /pricing."
             ),
         },
     ]
@@ -257,7 +254,7 @@ def build_sections_json(state_payload: dict) -> dict:
         "headline": state_payload["headline"],
         "headline_accent": state_payload["headline_accent"],
         "subheadline": state_payload["subheadline"],
-        "cta_text": "Start free",
+        "cta_text": "Get early access",
         "pain_points_heading": "Sound familiar?",
         "pain_points_subheading": "The day-to-day friction state orders can\u2019t fix on their own.",
         "pain_points": SHARED_PAIN_POINTS,
@@ -266,9 +263,9 @@ def build_sections_json(state_payload: dict) -> dict:
         "features_subheading": "A shared surface that keeps both homes \u2014 and the court \u2014 aligned.",
         "features": SHARED_FEATURES,
         "testimonial": SHARED_TESTIMONIAL,
-        "early_adopter_label": "Early Adopter Offer",
+        "early_adopter_label": "Early access offer",
         "early_adopter_heading": "Your kids need you present",
-        "early_adopter_subheading": "Join the first 50 members and lock in 30% off for life.",
+        "early_adopter_subheading": "Free to join, no card. Lock in 30% off any paid plan for 3 years.",
         "faq_heading": "Questions you might have",
         "faqs": faqs,
     }
@@ -283,8 +280,8 @@ def build_landing_payload(state_payload: dict) -> dict:
         "headline": state_payload["headline"],
         "subheadline": state_payload["subheadline"],
         "body_html": json.dumps(sections),
-        "cta_text": "Start free",
-        "cta_url": "https://www.find-commonground.com/register",
+        "cta_text": "Get early access",
+        "cta_url": "https://www.find-commonground.com/early-access",
         "target_audience": state_payload["target_audience"],
         "status": "published",
         "seo_title": f"{state_payload['title']} | CommonGround",

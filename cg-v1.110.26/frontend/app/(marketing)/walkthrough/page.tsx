@@ -4,8 +4,6 @@ import { useState, useRef, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import {
   Shield,
-  Brain,
-  RefreshCw,
   Send,
   ToggleLeft,
   ToggleRight,
@@ -25,8 +23,6 @@ import {
   ChevronDown,
   Scale,
   Check,
-  Zap,
-  Target,
 } from 'lucide-react';
 import {
   BarChart,
@@ -85,12 +81,12 @@ if (!_apiUrl.endsWith('/api/v1')) _apiUrl += '/api/v1';
 const API_URL = _apiUrl;
 
 const SCENARIOS: { key: Scenario; label: string; description: string; icon: React.ElementType }[] = [
-  { key: 'schedule', label: 'Schedule Disputes', description: 'Pickup times, weekend swaps, last-minute changes', icon: Calendar },
-  { key: 'medical', label: 'Medical Decisions', description: 'Doctor visits, medications, health insurance', icon: Stethoscope },
-  { key: 'financial', label: 'Financial Issues', description: 'Child support, shared expenses, costs', icon: DollarSign },
-  { key: 'holiday', label: 'Holiday Planning', description: 'Who gets the kids, vacation scheduling', icon: Gift },
-  { key: 'communication', label: 'Communication', description: 'Response times, boundaries, contact methods', icon: MessageCircle },
-  { key: 'new_partner', label: 'New Partner', description: 'Introducing a new partner to the children', icon: Heart },
+  { key: 'schedule', label: 'Schedule changes', description: 'Pickup times, weekend swaps, last-minute changes', icon: Calendar },
+  { key: 'medical', label: 'Medical decisions', description: 'Doctor visits, medications, health insurance', icon: Stethoscope },
+  { key: 'financial', label: 'Money and expenses', description: 'Child support, shared expenses, costs', icon: DollarSign },
+  { key: 'holiday', label: 'Holiday plans', description: 'Who gets the kids, vacation scheduling', icon: Gift },
+  { key: 'communication', label: 'Boundaries', description: 'Response times, boundaries, contact methods', icon: MessageCircle },
+  { key: 'new_partner', label: 'A new partner', description: 'Introducing a new partner to the children', icon: Heart },
 ];
 
 const CATEGORY_COLORS: Record<string, string> = {
@@ -127,18 +123,7 @@ const CATEGORY_LABELS: Record<string, string> = {
   all_caps: 'Aggressive Tone',
 };
 
-const ARIA_TAUNTS = [
-  "Nice try! ARIA saw that coming.",
-  "Caught! ARIA's been training hard.",
-  "That was textbook. Try something more creative!",
-  "ARIA: 1 point. Your move.",
-  "Not bad, but ARIA's seen pettier.",
-  "Close, but ARIA's trained to catch what you'd miss.",
-  "Good effort! ARIA catches these in her sleep.",
-  "You'll have to do better than that!",
-  "ARIA's pattern library says hi.",
-  "Predictable. Try a different angle!",
-];
+const RISK_REVERSAL = 'Free to join · No card · 30% off paid plans for 3 years';
 
 // ---------------------------------------------------------------------------
 // API helpers
@@ -191,9 +176,6 @@ export default function ARIADemoPage() {
     analysis: ARIAAnalysis;
     originalText: string;
   } | null>(null);
-  const [ariaScore, setAriaScore] = useState(0);
-  const [userScore, setUserScore] = useState(0);
-  const [currentTaunt, setCurrentTaunt] = useState('');
 
   const chatEndRef = useRef<HTMLDivElement>(null);
   const simulatorRef = useRef<HTMLDivElement>(null);
@@ -215,19 +197,12 @@ export default function ARIADemoPage() {
     simulatorRef.current?.scrollIntoView({ behavior: 'smooth' });
   };
 
-  const getRandomTaunt = () => {
-    return ARIA_TAUNTS[Math.floor(Math.random() * ARIA_TAUNTS.length)];
-  };
-
   const handleSelectScenario = (s: Scenario) => {
     setScenario(s);
     setMessages([]);
     setInterventions([]);
     setShowReport(false);
     setPendingIntervention(null);
-    setAriaScore(0);
-    setUserScore(0);
-    setCurrentTaunt('');
 
     const openers: Record<Scenario, string> = {
       schedule: "We need to talk about the schedule. You keep messing it up and the kids are confused.",
@@ -304,8 +279,6 @@ export default function ARIADemoPage() {
       try {
         const analysis = await analyzeMessage(inputText);
         if (analysis.is_flagged && analysis.suggestion) {
-          setAriaScore(prev => prev + 1);
-          setCurrentTaunt(getRandomTaunt());
           setPendingIntervention({ analysis, originalText: inputText });
           return;
         }
@@ -314,8 +287,7 @@ export default function ARIADemoPage() {
       }
     }
 
-    // Message got through clean
-    setUserScore(prev => prev + 1);
+    // Nothing to flag — send as written
     await sendMessage(inputText);
   };
 
@@ -399,33 +371,28 @@ export default function ARIADemoPage() {
         <div className="max-w-4xl mx-auto px-6 text-center">
           <p className="text-cg-amber font-medium mb-5 tracking-widest uppercase text-xs flex items-center justify-center gap-3">
             <span className="w-8 h-px bg-cg-amber/40" />
-            The ARIA Challenge
+            Try ARIA
             <span className="w-8 h-px bg-cg-amber/40" />
           </p>
 
           <h1
-            className="text-4xl sm:text-5xl lg:text-[3.5rem] text-foreground mb-6 leading-[1.15]"
+            className="text-4xl sm:text-5xl lg:text-[3.5rem] text-foreground mb-6 leading-[1.15] text-balance"
             style={{ fontFamily: 'var(--font-serif)' }}
           >
-            Think you can get past{' '}
-            <span className="text-cg-sage">ARIA</span>?
+            That text you want to send?{' '}
+            <span className="text-cg-sage">Try it here first.</span>
           </h1>
 
-          <p className="text-lg md:text-xl text-gray-600 max-w-2xl mx-auto leading-relaxed mb-4">
-            Send the pettiest, most passive-aggressive message you can think of. ARIA rewrites the heat
-            out before it lands &mdash; the same AI that keeps real co-parents&apos; messages calm on CommonGround.
+          <p className="text-lg md:text-xl text-gray-600 max-w-2xl mx-auto leading-relaxed mb-10">
+            A simulated parent sends a hard message. Reply the way you feel like replying, and see the calmer version ARIA, the message coach, suggests before anything sends.
           </p>
 
-          <p className="text-sm text-gray-400 mb-10">
-            Powered by layered detection patterns and 3-tier AI analysis — and always improving
-          </p>
-
-          {/* Stats */}
+          {/* What's true in the app */}
           <div className="grid grid-cols-3 gap-4 max-w-lg mx-auto mb-10">
             {[
-              { value: 'Real-time', label: 'Tone coaching', icon: Target },
-              { value: '3-Tier', label: 'AI Analysis', icon: Brain },
-              { value: 'Trained', label: 'On real messages', icon: Zap },
+              { value: 'You decide', label: 'What sends', icon: CheckCircle2 },
+              { value: 'Blocked', label: 'Threats', icon: Shield },
+              { value: 'Kept', label: 'Every message', icon: Scale },
             ].map((stat, i) => (
               <div key={i} className="bg-white rounded-2xl border border-cg-sand-dark p-4">
                 <div className="flex items-center justify-center mb-2">
@@ -439,13 +406,24 @@ export default function ARIADemoPage() {
             ))}
           </div>
 
-          <button
-            onClick={scrollToSimulator}
-            className="inline-flex items-center gap-2 bg-cg-sage hover:bg-cg-sage-dark text-white font-semibold rounded-full px-8 py-4 text-lg transition-all hover:scale-105 shadow-lg"
-          >
-            Take the Challenge
-            <ChevronDown className="w-5 h-5 animate-bounce" />
-          </button>
+          <div className="flex flex-col sm:flex-row gap-4 justify-center items-center">
+            <Link
+              href="/early-access"
+              className="group inline-flex items-center gap-2 bg-cg-sage hover:bg-cg-sage-dark text-white font-semibold rounded-full px-8 py-4 text-lg transition-all hover:-translate-y-0.5 shadow-lg"
+            >
+              Get early access
+              <ArrowRight className="w-5 h-5 group-hover:translate-x-0.5 transition-transform" />
+            </Link>
+            <button
+              type="button"
+              onClick={scrollToSimulator}
+              className="inline-flex items-center gap-2 text-foreground font-medium rounded-full px-6 py-3 hover:text-cg-sage transition-colors"
+            >
+              Try the demo below
+              <ChevronDown className="w-4 h-4" />
+            </button>
+          </div>
+          <p className="mt-5 text-sm text-gray-500">{RISK_REVERSAL}</p>
         </div>
       </section>
 
@@ -456,10 +434,10 @@ export default function ARIADemoPage() {
             className="text-3xl sm:text-4xl text-foreground mb-4"
             style={{ fontFamily: 'var(--font-serif)' }}
           >
-            Choose Your <span className="text-cg-sage">Battle</span>
+            Pick a <span className="text-cg-sage">situation</span>
           </h2>
           <p className="text-lg text-gray-600 max-w-2xl mx-auto">
-            Pick a co-parenting scenario and try to outsmart ARIA. Go ahead — be difficult.
+            Each one starts with a hard message from a simulated parent. ARIA is on, and you can turn it off to compare.
           </p>
         </div>
 
@@ -505,7 +483,7 @@ export default function ARIADemoPage() {
                   <MessageSquare className="w-5 h-5 text-cg-slate" />
                 </div>
                 <div>
-                  <p className="font-semibold text-foreground text-sm">Co-Parent (AI Simulation)</p>
+                  <p className="font-semibold text-foreground text-sm">The other parent (simulated)</p>
                   <p className="text-xs text-gray-500">
                     {SCENARIOS.find(s => s.key === scenario)?.label}
                   </p>
@@ -513,17 +491,10 @@ export default function ARIADemoPage() {
               </div>
 
               <div className="flex items-center gap-4">
-                {/* Petty Score */}
-                {(ariaScore > 0 || userScore > 0) && (
-                  <div className="hidden sm:flex items-center gap-2 bg-foreground/5 rounded-full px-3 py-1.5 text-xs font-medium">
-                    <span className="text-cg-sage">ARIA: {ariaScore}</span>
-                    <span className="text-gray-300">|</span>
-                    <span className="text-cg-amber">You: {userScore}</span>
-                  </div>
-                )}
-
                 {/* ARIA Toggle */}
                 <button
+                  type="button"
+                  aria-pressed={ariaEnabled}
                   onClick={() => setAriaEnabled(!ariaEnabled)}
                   className={`
                     flex items-center gap-2 rounded-full px-4 py-2 text-sm font-medium transition-all
@@ -610,7 +581,7 @@ export default function ARIADemoPage() {
                   </div>
                   <div className="flex-1">
                     <h4 className="font-semibold text-foreground text-sm mb-1">
-                      {currentTaunt || "ARIA caught this one!"}
+                      ARIA suggests a calmer way to say this
                     </h4>
                     <p className="text-xs text-gray-600 mb-3">{pendingIntervention.analysis.explanation}</p>
 
@@ -649,13 +620,13 @@ export default function ARIADemoPage() {
                         className="flex items-center gap-2 bg-cg-sage hover:bg-cg-sage-dark text-white text-sm font-medium rounded-full px-5 py-2 transition-colors"
                       >
                         <CheckCircle2 className="w-4 h-4" />
-                        Use Suggestion
+                        Use suggestion
                       </button>
                       <button
                         onClick={handleSendOriginal}
                         className="flex items-center gap-2 bg-white hover:bg-gray-50 text-gray-600 text-sm font-medium rounded-full px-5 py-2 border border-gray-200 transition-colors"
                       >
-                        Send Original
+                        Send my original
                       </button>
                       <button aria-label="Close"
                         onClick={() => setPendingIntervention(null)}
@@ -679,7 +650,7 @@ export default function ARIADemoPage() {
                     value={inputText}
                     onChange={e => setInputText(e.target.value)}
                     onKeyDown={handleKeyDown}
-                    placeholder={isLoading ? 'Waiting for reply...' : 'Try your pettiest message...'}
+                    placeholder={isLoading ? 'Waiting for a reply…' : 'Type the reply you feel like sending…'}
                     disabled={isLoading}
                     className="flex-1 bg-gray-50 border border-gray-200 rounded-full px-5 py-3 text-sm text-foreground placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-cg-sage focus:border-cg-sage disabled:opacity-50 transition-all"
                   />
@@ -695,7 +666,7 @@ export default function ARIADemoPage() {
                 {ariaEnabled && (
                   <p className="text-xs text-gray-400 mt-2 flex items-center gap-1">
                     <Shield className="w-3 h-3" />
-                    ARIA is active — your messages will be analyzed before sending
+                    ARIA is on. It reviews your reply before it sends.
                   </p>
                 )}
               </div>
@@ -711,13 +682,13 @@ export default function ARIADemoPage() {
               className="inline-flex items-center gap-2 bg-cg-slate hover:bg-foreground text-white font-semibold rounded-full px-8 py-4 transition-all hover:scale-105 shadow-lg"
             >
               <BarChart3 className="w-5 h-5" />
-              See your communication report
+              See a summary of this conversation
             </button>
           </div>
         )}
       </section>
 
-      {/* ======================== TRUST BRIDGE SECTION ======================== */}
+      {/* ======================== IN THE APP SECTION ======================== */}
       <section className="pb-16 lg:pb-24">
         <div className="max-w-5xl mx-auto px-6">
           <div className="text-center mb-10">
@@ -725,31 +696,29 @@ export default function ARIADemoPage() {
               className="text-3xl sm:text-4xl text-foreground mb-4"
               style={{ fontFamily: 'var(--font-serif)' }}
             >
-              This is the <span className="text-cg-sage">real ARIA</span>
+              What happens <span className="text-cg-sage">in the app</span>
             </h2>
             <p className="text-lg text-gray-600 max-w-2xl mx-auto leading-relaxed">
-              Everything you just experienced runs on the exact same detection engine that protects
-              real families on CommonGround. When you try to get past ARIA here, you&apos;re actually
-              helping us improve it for everyone.
+              In CommonGround, ARIA reviews every message between you and the other parent before it sends.
             </p>
           </div>
 
           <div className="grid md:grid-cols-3 gap-6">
             {[
               {
-                icon: Shield,
-                title: 'Same Detection Engine',
-                desc: 'Layered regex patterns + Claude AI analysis. No watered-down demo version — this is the real thing.',
+                icon: CheckCircle2,
+                title: 'You decide what sends',
+                desc: 'ARIA suggests calmer wording. You can use it, edit it, or send your own words.',
               },
               {
-                icon: RefreshCw,
-                title: 'Always Improving',
-                desc: 'Every creative message helps us find new patterns. You\'re literally making ARIA smarter for real families.',
+                icon: Shield,
+                title: 'Threats are blocked',
+                desc: 'A message with a threat can’t be sent. The sender sees why and can rewrite it.',
               },
               {
                 icon: Scale,
-                title: 'Court-Ready',
-                desc: 'In the real platform, ARIA logs every intervention — creating court-ready documentation automatically.',
+                title: 'A record no one can delete',
+                desc: 'Every message is timestamped and kept. Export it as a PDF with a SHA-256 integrity check.',
               },
             ].map((card, i) => (
               <div key={i} className="bg-white rounded-2xl border border-cg-sand-dark p-6 hover:shadow-md transition-shadow">
@@ -760,6 +729,18 @@ export default function ARIADemoPage() {
                 <p className="text-sm text-gray-500 leading-relaxed">{card.desc}</p>
               </div>
             ))}
+          </div>
+
+          {/* Mid-page CTA */}
+          <div className="mt-12 text-center">
+            <Link
+              href="/early-access"
+              className="group inline-flex items-center gap-2 bg-cg-sage hover:bg-cg-sage-dark text-white font-semibold rounded-full px-8 py-4 text-lg transition-all hover:-translate-y-0.5 shadow-lg"
+            >
+              Get early access
+              <ArrowRight className="w-5 h-5 group-hover:translate-x-0.5 transition-transform" />
+            </Link>
+            <p className="mt-4 text-sm text-gray-500">{RISK_REVERSAL}</p>
           </div>
         </div>
       </section>
@@ -776,11 +757,11 @@ export default function ARIADemoPage() {
                   className="text-2xl font-bold"
                   style={{ fontFamily: 'var(--font-serif)' }}
                 >
-                  Communication Report
+                  Conversation summary
                 </h2>
               </div>
               <p className="text-white/70 text-sm">
-                ARIA analysis of your demo conversation — {SCENARIOS.find(s => s.key === scenario)?.label}
+                Your demo conversation — {SCENARIOS.find(s => s.key === scenario)?.label}
               </p>
             </div>
 
@@ -788,10 +769,10 @@ export default function ARIADemoPage() {
               {/* Stats Grid */}
               <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-10">
                 {[
-                  { label: 'Total Messages', value: totalMessages, color: 'var(--cg-slate)' },
-                  { label: 'ARIA Interventions', value: totalInterventions, color: 'var(--cg-amber)' },
-                  { label: 'Suggestions Accepted', value: acceptedInterventions, color: 'var(--cg-sage)' },
-                  { label: 'Acceptance Rate', value: `${acceptanceRate}%`, color: acceptanceRate >= 50 ? 'var(--cg-sage)' : 'var(--cg-error)' },
+                  { label: 'Messages', value: totalMessages, color: 'var(--cg-slate)' },
+                  { label: 'ARIA suggestions', value: totalInterventions, color: 'var(--cg-amber)' },
+                  { label: 'Suggestions used', value: acceptedInterventions, color: 'var(--cg-sage)' },
+                  { label: 'Accept rate', value: `${acceptanceRate}%`, color: acceptanceRate >= 50 ? 'var(--cg-sage)' : 'var(--cg-error)' },
                 ].map((stat, i) => (
                   <div key={i} className="bg-gray-50 rounded-2xl p-5 text-center">
                     <p className="text-3xl font-bold mb-1" style={{ color: stat.color }}>
@@ -802,36 +783,10 @@ export default function ARIADemoPage() {
                 ))}
               </div>
 
-              {/* Petty Score Summary */}
-              {(ariaScore > 0 || userScore > 0) && (
-                <div className="bg-foreground/5 rounded-2xl p-6 mb-10 text-center">
-                  <h3 className="font-semibold text-foreground mb-3">Challenge Score</h3>
-                  <div className="flex items-center justify-center gap-8">
-                    <div>
-                      <p className="text-3xl font-bold text-cg-sage">{ariaScore}</p>
-                      <p className="text-xs text-gray-500 font-medium">ARIA caught</p>
-                    </div>
-                    <div className="text-2xl text-gray-300 font-light">vs</div>
-                    <div>
-                      <p className="text-3xl font-bold text-cg-amber">{userScore}</p>
-                      <p className="text-xs text-gray-500 font-medium">Got through</p>
-                    </div>
-                  </div>
-                  <p className="text-sm text-gray-500 mt-3">
-                    {ariaScore > userScore
-                      ? "ARIA wins this round! But hey, that means your family would be protected."
-                      : ariaScore === userScore
-                        ? "A tie! ARIA is tough, but you found some gaps. We're on it."
-                        : "You found some gaps! We'll use your creativity to make ARIA even better."
-                    }
-                  </p>
-                </div>
-              )}
-
               {/* Category Breakdown Chart */}
               {chartData.length > 0 && (
                 <div className="mb-10">
-                  <h3 className="font-semibold text-foreground mb-4">Intervention Categories</h3>
+                  <h3 className="font-semibold text-foreground mb-4">What ARIA noticed</h3>
                   <div className="h-64">
                     <ResponsiveContainer width="100%" height="100%">
                       <BarChart data={chartData} layout="vertical" margin={{ left: 120, right: 20 }}>
@@ -853,14 +808,14 @@ export default function ARIADemoPage() {
               {/* Toxicity Timeline */}
               {scoreTimeline.length > 1 && (
                 <div className="mb-10">
-                  <h3 className="font-semibold text-foreground mb-4">Co-Parent Toxicity Over Time</h3>
+                  <h3 className="font-semibold text-foreground mb-4">The other parent&apos;s tone over time (higher means more heated)</h3>
                   <div className="h-48">
                     <ResponsiveContainer width="100%" height="100%">
                       <LineChart data={scoreTimeline}>
                         <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
                         <XAxis dataKey="message" tick={{ fontSize: 12 }} label={{ value: 'Message #', position: 'bottom', fontSize: 12 }} />
-                        <YAxis tick={{ fontSize: 12 }} domain={[0, 100]} label={{ value: 'Toxicity %', angle: -90, position: 'insideLeft', fontSize: 12 }} />
-                        <Tooltip formatter={(value) => [`${value}%`, 'Toxicity']} />
+                        <YAxis tick={{ fontSize: 12 }} domain={[0, 100]} label={{ value: 'Heat %', angle: -90, position: 'insideLeft', fontSize: 12 }} />
+                        <Tooltip formatter={(value) => [`${value}%`, 'Heat']} />
                         <Line type="monotone" dataKey="score" stroke="var(--cg-error)" strokeWidth={2} dot={{ fill: 'var(--cg-error)', r: 4 }} />
                       </LineChart>
                     </ResponsiveContainer>
@@ -871,7 +826,7 @@ export default function ARIADemoPage() {
               {/* Sample Before/After */}
               {interventions.length > 0 && (
                 <div className="mb-10">
-                  <h3 className="font-semibold text-foreground mb-4">Sample Interventions</h3>
+                  <h3 className="font-semibold text-foreground mb-4">Before and after</h3>
                   <div className="space-y-4">
                     {interventions.slice(0, 3).map((intervention, i) => (
                       <div key={i} className="grid md:grid-cols-2 gap-3">
@@ -905,10 +860,10 @@ export default function ARIADemoPage() {
                     className="text-xl sm:text-2xl text-foreground mb-2"
                     style={{ fontFamily: 'var(--font-serif)' }}
                   >
-                    Ready to protect your <span className="text-cg-sage">family</span>?
+                    Want this on your <span className="text-cg-sage">real messages</span>?
                   </h3>
                   <p className="text-gray-600 max-w-lg mx-auto">
-                    Join the first 50 early adopters and get 30% off for 3 years. ARIA is waiting.
+                    Join early access free. Get 30% off paid plans for 3 years.
                   </p>
                 </div>
                 <div className="max-w-md mx-auto">
@@ -930,22 +885,22 @@ export default function ARIADemoPage() {
                 className="text-2xl sm:text-3xl text-foreground mb-4"
                 style={{ fontFamily: 'var(--font-serif)' }}
               >
-                Join families who communicate{' '}
-                <span className="text-cg-sage">better</span>
+                Make the next reply{' '}
+                <span className="text-cg-sage">a calmer one</span>
               </h2>
               <p className="text-gray-600 mb-8 leading-relaxed">
-                ARIA is one part of CommonGround &mdash; where messages stay calm, schedules run
-                themselves, and every word is logged court-ready. Start free, no card needed.
+                ARIA comes with a schedule built from your court order, shared expenses and
+                court-ready records. Join early access free.
               </p>
 
               <div className="space-y-4">
                 {[
-                  'ARIA-powered messaging',
-                  'Automated custody calendar',
-                  'Expense tracking with auto-splitting',
-                  'Court-ready documentation',
-                  'KidSpace video calls for children',
-                  'No credit card required',
+                  'Message coaching with ARIA',
+                  'Schedule from your court order',
+                  'Shared expenses, approved first',
+                  'Court-ready exports',
+                  'KidSpace calls for your kids',
+                  'No card to join',
                 ].map((feature, i) => (
                   <div key={i} className="flex items-center gap-3">
                     <div className="w-5 h-5 rounded-full bg-cg-sage/10 flex items-center justify-center flex-shrink-0">
@@ -955,6 +910,11 @@ export default function ARIADemoPage() {
                   </div>
                 ))}
               </div>
+
+              <p className="mt-8 text-sm text-gray-600 leading-relaxed">
+                <span className="font-semibold text-foreground">What if the other parent won&apos;t join?</span>{' '}
+                You can start on your own and invite them later.
+              </p>
             </div>
 
             {/* Right: Early Adopter Form */}

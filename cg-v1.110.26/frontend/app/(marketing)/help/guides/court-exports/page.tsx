@@ -18,7 +18,7 @@ import {
 export const metadata = {
   title: 'Court Documentation Guide | CommonGround Help Center',
   description:
-    'Learn about SHA-256 tamper-proof verification, the 5 export types, generating court-ready PDFs, and working with your attorney.',
+    'Learn about SHA-256 tamper-evident verification, the 5 export types, generating court-ready PDFs, and working with your attorney.',
 };
 
 const tocItems = [
@@ -70,7 +70,7 @@ export default function CourtExportsGuidePage() {
             Court <span className="text-cg-sage">Documentation</span>
           </h1>
           <p className="text-lg text-gray-600 max-w-xl mx-auto">
-            Tamper-proof, court-ready exports with SHA-256 verification, professional access, and acceptance across all 50 states.
+            Tamper-evident, court-ready exports with SHA-256 verification, professional access, and acceptance across all 50 states.
           </p>
         </div>
       </section>
@@ -106,7 +106,7 @@ export default function CourtExportsGuidePage() {
           </p>
           <ul className="space-y-2 mb-4">
             {[
-              'SHA-256 tamper-proof verification on every record and export.',
+              'SHA-256 tamper-evident verification on every record and export.',
               'Complete chain of custody showing who created, viewed, and modified each record.',
               'Precise timestamps on every action, down to the second.',
               'Immutable audit logs that cannot be edited or deleted by either parent.',

@@ -3,7 +3,7 @@ import { Metadata } from 'next';
 export const metadata: Metadata = {
   title: 'Pricing — CommonGround plans from $17.99/mo',
   description:
-    'Start free. Upgrade to Plus ($17.99/mo) or Complete ($34.99/mo) when you need automation, GPS handoffs, and court-ready records.',
+    'Calmer co-parenting messages on a free plan. Plus ($17.99/mo) runs the schedule; Complete ($34.99/mo) adds KidSpace and GPS check-in at handoffs.',
   keywords:
     'co-parenting app pricing, free co-parenting app, custody app cost, co-parenting subscription, CommonGround plans, affordable co-parenting, KidSpace video calls pricing',
   alternates: { canonical: '/pricing' },
@@ -11,7 +11,7 @@ export const metadata: Metadata = {
     type: 'website',
     title: 'Pricing — CommonGround plans from $17.99/mo',
     description:
-      'Start free. Upgrade to Plus ($17.99/mo) or Complete ($34.99/mo) for automation, GPS handoffs, and court-ready records.',
+      'Calmer messages, free. Plus ($17.99/mo) runs the schedule; Complete ($34.99/mo) adds KidSpace and GPS check-in at handoffs.',
     url: 'https://www.find-commonground.com/pricing',
     siteName: 'CommonGround',
   },
@@ -19,7 +19,7 @@ export const metadata: Metadata = {
     card: 'summary_large_image',
     title: 'Pricing — CommonGround plans from $17.99/mo',
     description:
-      'Free tier forever. Paid plans from $17.99/mo for automation, GPS handoffs, and court-ready records.',
+      'Calmer messages, free. Paid plans from $17.99/mo when you want the schedule handled for you.',
   },
 };
 

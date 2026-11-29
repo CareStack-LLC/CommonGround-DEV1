@@ -3,14 +3,14 @@ import { Metadata } from 'next';
 export const metadata: Metadata = {
   title: 'Co-Parenting App for Dads | Stay in Your Kids\' Lives | CommonGround',
   description:
-    'Feeling pushed out of your kids\' lives? CommonGround detects manipulation, documents patterns for court, and lets you bond with your kids through KidSpace — without needing her phone. Early adopter spots available.',
+    'Walking on eggshells with every text? Keep messages calm, your parenting time on the record, and stay close to your kids between visits.',
   keywords:
     'co-parenting app for dads, fathers rights co-parenting, see my kids co-parenting app, co-parent weaponizing kids, parental alienation app, dad co-parenting tool, father custody app',
   alternates: { canonical: 'https://www.find-commonground.com/for-dads' },
   openGraph: {
     title: 'Being a Good Dad Shouldn\'t Feel Like Walking on Eggshells — CommonGround',
     description:
-      'AI that detects manipulation, documents patterns, and lets you bond with your kids through video calls — without needing her cooperation. Be one of the first 50 early adopters.',
+      'Calmer messages, parenting time on the record, and video calls with your kids between visits. Join early access free.',
     type: 'website',
     url: 'https://www.find-commonground.com/for-dads',
   },

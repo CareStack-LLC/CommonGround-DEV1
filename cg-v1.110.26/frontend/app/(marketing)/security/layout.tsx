@@ -2,10 +2,10 @@ import { Metadata } from 'next';
 
 export const metadata: Metadata = {
   title: 'Security | How We Protect Your Family\'s Data | CommonGround',
-  description: 'AES-256 encryption, TLS 1.3, daily backups, and court-ready security. Learn how CommonGround protects your family\'s most sensitive information.',
+  description: 'Your messages, schedule and records are encrypted in transit and at rest and never sold. You decide which professionals can see your case.',
   openGraph: {
     title: 'Security | How We Protect Your Family\'s Data | CommonGround',
-    description: 'AES-256 encryption, TLS 1.3, daily backups, and court-ready security. Learn how CommonGround protects your family\'s most sensitive information.',
+    description: 'Your messages, schedule and records are encrypted in transit and at rest and never sold. You decide which professionals can see your case.',
     type: 'website',
   },
 };

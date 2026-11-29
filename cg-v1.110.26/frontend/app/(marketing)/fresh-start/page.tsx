@@ -9,55 +9,58 @@ import {
   CheckCircle,
   ChevronDown,
   Quote,
-  Shield,
 } from 'lucide-react';
 
 export const metadata: Metadata = {
-  title: 'Starting over? A fresh start for co-parents | CommonGround',
+  title: 'Newly separated? Start co-parenting calmly | CommonGround',
   description:
-    'Reset your co-parenting relationship. Put everything in writing, set a shared schedule, and track expenses — without a lawyer or a fight.',
+    'Newly separated? Put your plan in writing, set the schedule once and split costs fairly before small things become big fights. Join early access.',
   alternates: { canonical: '/fresh-start' },
   openGraph: {
     type: 'website',
-    title: 'Starting over? A fresh start for co-parents | CommonGround',
+    title: 'Newly separated? Start co-parenting calmly | CommonGround',
     description:
-      'Put agreements in writing, set a shared schedule, and track expenses without a lawyer or a fight.',
+      'Put your plan in writing, set the schedule once and split costs fairly. Join early access, free.',
     url: 'https://www.find-commonground.com/fresh-start',
     siteName: 'CommonGround',
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'A fresh start for co-parents | CommonGround',
+    title: 'Newly separated? Start co-parenting calmly | CommonGround',
     description:
-      'Reset your co-parenting relationship with shared agreements and a common calendar.',
+      'A written plan, one shared schedule and fair expense splits for newly separated parents.',
   },
 };
+
+/* Pre-launch: the primary CTA goes to the early-access form on this page. */
+const PRIMARY_CTA = { label: 'Get early access', href: '#early-adopter' };
+const RISK_REVERSAL = ['Free to join', 'No card', '30% off paid plans for 3 years'];
 
 const painPoints = [
   {
     old: 'Verbal agreements that get "remembered" differently every week',
-    cg: 'Quick Accords puts everything in writing — both parents sign off digitally',
+    cg: 'Put it in writing with the Agreement Builder. Both parents review and approve it.',
   },
   {
     old: 'Texting back and forth about who has the kids this weekend',
-    cg: 'TimeBridge sets the custody schedule once and sends reminders automatically',
+    cg: 'Set the schedule once. Handoffs, holidays and reminders follow.',
   },
   {
     old: 'Splitting soccer fees on Venmo with no record of what\'s been paid',
-    cg: 'ClearFund tracks every expense, splits costs automatically, and keeps receipts',
+    cg: 'ClearFund splits costs by your agreement and keeps every receipt.',
   },
   {
     old: 'One bad exchange undoing months of keeping things civil',
-    cg: 'ARIA coaches messages to stay calm and child-focused before they\'re sent',
+    cg: 'ARIA suggests calmer wording before a message sends.',
   },
 ];
 
 const story = [
-  { time: 'For a year', tone: 'before', text: 'Sam’s phone was a tripwire. Every buzz could be a fight, a guilt trip, or a plan changed at the last minute.' },
-  { time: 'Trying to move on', tone: 'before', text: 'It felt impossible when the past kept texting. The old conflict followed Sam into every new morning.' },
-  { time: 'The first week', tone: 'turn', text: 'A fresh start needed a clean system. Sam set the schedule once, switched ARIA on, and let the old patterns hit a wall.' },
-  { time: 'Now', tone: 'after', text: 'The logistics run themselves. Messages stay civil or they don’t get sent. The past is documented and set down — not carried.' },
-  { time: 'One quiet morning', tone: 'after', kicker: true, text: 'Sam made coffee, looked at a phone that wasn’t buzzing, and realized the new chapter had actually started.' },
+  { time: 'For a year', tone: 'before', text: 'Your phone is a tripwire. Every buzz could be a fight, a guilt trip or a plan changed at the last minute.' },
+  { time: 'Trying to move on', tone: 'before', text: 'It’s hard to start over when every plan has to be renegotiated by text.' },
+  { time: 'The first week', tone: 'turn', text: 'You set the schedule once and turn on ARIA. The plan lives in one place you can both see.' },
+  { time: 'Now', tone: 'after', text: 'Reminders go out before every handoff. Your messages are calmer before they send. What happened is on the record, so you can set it down.' },
+  { time: 'One quiet morning', tone: 'after', kicker: true, text: 'You make coffee, glance at a phone that isn’t buzzing, and realize the new chapter has started.' },
 ];
 
 const features: {
@@ -69,26 +72,26 @@ const features: {
 }[] = [
   {
     brandIcon: 'agreement',
-    name: 'Quick Accords',
-    tagline: 'Agreements that stick',
+    name: 'Agreement Builder',
+    tagline: '1. Put the plan in writing',
     description:
-      'Set up parenting agreements in minutes — not months. Both parents review, sign digitally, and get a copy. Holiday schedules, pickup rules, communication boundaries. Everything documented, nothing forgotten.',
+      'Build your parenting plan step by step: schedule, holidays, handoffs, communication. Both parents review and approve it, and each version is kept.',
     accent: 'var(--cg-amber)',
   },
   {
     brandIcon: 'timebridge',
-    name: 'TimeBridge',
-    tagline: 'Autopilot for your schedule',
+    name: 'Schedule',
+    tagline: '2. Set the schedule once',
     description:
-      'Enter your custody arrangement once. TimeBridge creates recurring events, sends reminders to both parents, and handles holiday rotations. The system runs itself so you don\'t have to coordinate anything.',
+      'Week on/week off, 2-2-3 or every other weekend, plus holidays and swaps. Both parents get reminders 24 hours and 2 hours before handoffs.',
     accent: 'var(--cg-sage)',
   },
   {
     brandIcon: 'clearfund',
     name: 'ClearFund',
-    tagline: 'Expenses on autopilot',
+    tagline: '3. Share costs fairly',
     description:
-      'Set percentage splits for shared costs. Upload receipts. ClearFund calculates who owes what and sends reminders. No awkward money conversations. No chasing payments. Just clear, documented records.',
+      'Costs split by your agreement. The other parent approves new expenses before payment, and receipts are kept.',
     accent: 'var(--cg-amber)',
   },
 ];
@@ -96,19 +99,27 @@ const features: {
 const faqs = [
   {
     q: 'We\'re actually getting along right now. Do we need this?',
-    a: 'That\'s exactly the right time to set up structure. CommonGround works best when things are calm — it locks in agreements and automates logistics so small misunderstandings don\'t become big fights. Think of it as insurance for your progress.',
+    a: 'That\'s a good time to set it up. With the plan in writing and the schedule in one place, small misunderstandings are less likely to become big ones.',
+  },
+  {
+    q: 'What if the other parent won\'t join yet?',
+    a: 'You can start alone. Set up the schedule, log expenses and keep your records, then invite the other parent when you\'re ready.',
   },
   {
     q: 'Can we set up our own custody schedule?',
-    a: 'Absolutely. TimeBridge supports any custody arrangement — week on/week off, 2-2-3, every other weekend, custom splits, and holiday rotations. You set it once and the system handles the rest.',
+    a: 'Yes. Week on/week off, 2-2-3, every other weekend or a custom pattern, plus holidays and swaps. Set it once, and handoffs and reminders follow.',
   },
   {
     q: 'What if we already have a court order?',
-    a: 'CommonGround helps you follow your existing court order more easily. Enter your ordered schedule into TimeBridge, document compliance, and keep records that show you\'re meeting your obligations.',
+    a: 'Import it as a PDF or photo and the schedule is built from it. The custody tracker shows planned vs actual overnights, so you can see you\'re following it.',
+  },
+  {
+    q: 'Is it private?',
+    a: 'Yes. Your data is encrypted in transit and at rest, and it is never sold. An attorney or mediator sees your records only with consent.',
   },
   {
     q: 'What does "30% off for 3 years" actually mean?',
-    a: 'As one of our first 50 early adopters, your subscription rate is locked at 30% below the standard price for 36 months on any paid plan. The discount stays with your account regardless of future price changes.',
+    a: 'Early-access families get 30% off any paid plan, locked in for 3 years. The discount stays with your account regardless of future price changes.',
   },
 ];
 
@@ -124,7 +135,7 @@ export default function FreshStartPage() {
           '@context': 'https://schema.org',
           '@type': 'WebPage',
           name: 'CommonGround Fresh Start',
-          description: 'AI-powered co-parenting app for recently divorced parents who want structure and civility.',
+          description: 'Co-parenting app for newly separated parents who want a written plan, one shared schedule and fair expense splits.',
           url: 'https://www.find-commonground.com/fresh-start',
           provider: {
             '@type': 'Organization',
@@ -134,7 +145,7 @@ export default function FreshStartPage() {
           offers: {
             '@type': 'Offer',
             name: 'Early Adopter — 30% Off for 3 Years',
-            description: 'First 50 members get 30% off all subscriptions, locked for 36 months.',
+            description: 'Free to join, no card. Early-access families get 30% off any paid plan, locked in for 3 years.',
             eligibleQuantity: { '@type': 'QuantitativeValue', value: 50 },
           },
         }}
@@ -149,30 +160,28 @@ export default function FreshStartPage() {
           <div className="grid lg:grid-cols-2 gap-12 lg:gap-16 items-center">
             <div>
               <p className="text-cg-sage font-medium mb-4 tracking-wide uppercase text-sm">
-                For your fresh start
+                Newly separated
               </p>
               <h1
                 className="text-4xl sm:text-5xl lg:text-[3.4rem] text-foreground mb-6 leading-[1.1] tracking-tight"
                 style={{ fontFamily: 'var(--font-serif)' }}
               >
-                The Hard Part Is Over.{' '}
-                <span className="text-cg-sage">Don&apos;t Let Co-Parenting Undo It.</span>
+                Who has the kids this weekend?{' '}
+                <span className="text-cg-sage">Settle it once, in writing.</span>
               </h1>
               <p className="text-lg text-gray-600 leading-relaxed mb-8 max-w-xl">
-                Keep the calm you fought for. TimeBridge runs the schedule,
-                ClearFund tracks the money, and ARIA keeps messages civil before
-                they send — everything documented, so a bad week doesn&apos;t
-                become a bad year.
+                Put your plan in writing, set the schedule once and split costs fairly.
+                Small misunderstandings stay small, and everything is on the record.
               </p>
               <a
-                href="#early-adopter"
+                href={PRIMARY_CTA.href}
                 className="inline-flex items-center gap-2 bg-cg-sage text-white font-semibold px-8 py-4 rounded-xl transition-all duration-200 hover:bg-cg-sage-dark hover:shadow-lg hover:shadow-cg-sage/20 text-base"
               >
-                Start free — no card needed
+                {PRIMARY_CTA.label}
                 <ArrowDown className="w-4 h-4" />
               </a>
               <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-gray-600">
-                {['Free forever tier', 'No credit card', 'Set up in minutes', 'Start on your own'].map((t) => (
+                {[...RISK_REVERSAL, 'Start on your own'].map((t) => (
                   <span key={t} className="flex items-center gap-1.5">
                     <CheckCircle className="w-4 h-4 text-cg-sage" />
                     {t}
@@ -208,10 +217,10 @@ export default function FreshStartPage() {
               className="text-3xl sm:text-4xl text-foreground mb-4"
               style={{ fontFamily: 'var(--font-serif)' }}
             >
-              Sound Familiar?
+              Sound familiar?
             </h2>
             <p className="text-gray-600 text-lg">
-              These small cracks are how progress unravels. Structure prevents them.
+              Small cracks like these are how a good start unravels.
             </p>
           </div>
 
@@ -257,20 +266,19 @@ export default function FreshStartPage() {
       </section>
 
       {/* ═══════════════════════════════════════════════════
-          STORY — A short narrative that captivates
+          STORY — the reader's own week, before and after
       ═══════════════════════════════════════════════════ */}
       <section className="relative overflow-hidden py-20 lg:py-28 bg-gradient-to-b from-background to-white">
         <div className="max-w-3xl mx-auto px-6">
           <div className="text-center mb-16">
             <p className="font-medium mb-3 tracking-wide uppercase text-sm" style={{ color: '#E85D75' }}>
-              A day in the life
+              What it can look like
             </p>
             <h2
               className="text-3xl sm:text-4xl lg:text-[2.75rem] text-foreground leading-[1.15]"
               style={{ fontFamily: 'var(--font-serif)' }}
             >
-              The first week that
-              <br className="hidden sm:block" /> felt like a fresh start
+              The first week that feels like a fresh start
             </h2>
           </div>
           <div className="relative">
@@ -315,8 +323,8 @@ export default function FreshStartPage() {
             </div>
           </div>
           <p className="text-center text-gray-600 text-lg mt-16 max-w-2xl mx-auto">
-            A fresh start isn’t forgetting what happened. It’s making sure it can’t
-            keep happening. Here’s what drew the line.
+            A fresh start isn&apos;t forgetting what happened. It&apos;s putting a
+            calmer system in place. Here&apos;s how.
           </p>
         </div>
       </section>
@@ -326,16 +334,16 @@ export default function FreshStartPage() {
         <div className="max-w-6xl mx-auto px-6">
           <div className="text-center mb-14">
             <p className="text-cg-sage font-medium mb-3 tracking-wide uppercase text-sm">
-              Structure that scales
+              How it works
             </p>
             <h2
               className="text-3xl sm:text-4xl text-foreground mb-4"
               style={{ fontFamily: 'var(--font-serif)' }}
             >
-              Automate the Logistics. Protect the Peace.
+              Set it up once. Then get on with your life.
             </h2>
             <p className="text-gray-600 text-lg max-w-2xl mx-auto">
-              Set it up once. Let the system handle the coordination.
+              Put the plan in writing, set the schedule and share costs fairly.
             </p>
           </div>
 
@@ -371,10 +379,22 @@ export default function FreshStartPage() {
               );
             })}
           </div>
+
+          {/* Mid-page CTA */}
+          <div className="mt-12 text-center">
+            <a
+              href={PRIMARY_CTA.href}
+              className="inline-flex items-center gap-2 bg-cg-sage text-white font-semibold px-8 py-4 rounded-xl transition-all duration-200 hover:bg-cg-sage-dark hover:shadow-lg hover:shadow-cg-sage/20 text-base"
+            >
+              {PRIMARY_CTA.label}
+              <ArrowDown className="w-4 h-4" />
+            </a>
+            <p className="mt-3 text-sm text-gray-600">{RISK_REVERSAL.join(' · ')}</p>
+          </div>
         </div>
       </section>
 
-      {/* SOCIAL PROOF — Rivera Family */}
+      {/* SOCIAL PROOF — Rivera Family (4Ever Forward grant) */}
       <section className="py-20 lg:py-24 bg-cg-sand">
         <div className="max-w-4xl mx-auto px-6">
           <div className="relative bg-white rounded-3xl p-8 sm:p-12 shadow-sm border border-gray-100">
@@ -404,36 +424,14 @@ export default function FreshStartPage() {
         </div>
       </section>
 
-      {/* EARLY ADOPTER CTA */}
-      <section id="early-adopter" className="py-20 lg:py-28 bg-white scroll-mt-20">
-        <div className="max-w-2xl mx-auto px-6">
-          <div className="text-center mb-10">
-            <p className="text-cg-amber font-medium mb-3 tracking-wide uppercase text-sm">
-              Early Adopter Offer
-            </p>
-            <h2
-              className="text-3xl sm:text-4xl text-foreground mb-4"
-              style={{ fontFamily: 'var(--font-serif)' }}
-            >
-              Lock in the calm — in minutes
-            </h2>
-            <p className="text-gray-600 text-lg">
-              Join the first 50 members and lock in 30% off for 3 years.
-              No credit card required. Just your email.
-            </p>
-          </div>
-          <EarlyAdopterForm source="fresh_start" />
-        </div>
-      </section>
-
       {/* FAQ */}
-      <section className="py-20 lg:py-24 bg-cg-sand">
+      <section className="py-20 lg:py-24 bg-white">
         <div className="max-w-3xl mx-auto px-6">
           <h2
             className="text-3xl sm:text-4xl text-foreground mb-12 text-center"
             style={{ fontFamily: 'var(--font-serif)' }}
           >
-            Questions You Might Have
+            Questions you might have
           </h2>
           <div className="space-y-4">
             {faqs.map((faq, i) => (
@@ -451,15 +449,28 @@ export default function FreshStartPage() {
               </details>
             ))}
           </div>
-          <div className="text-center mt-14">
-            <a
-              href="#early-adopter"
-              className="inline-flex items-center gap-2 text-cg-sage font-semibold hover:text-cg-sage-dark transition-colors"
+        </div>
+      </section>
+
+      {/* EARLY ACCESS — close */}
+      <section id="early-adopter" className="py-20 lg:py-28 bg-cg-sand scroll-mt-20">
+        <div className="max-w-2xl mx-auto px-6">
+          <div className="text-center mb-10">
+            <p className="text-cg-amber font-medium mb-3 tracking-wide uppercase text-sm">
+              Early access
+            </p>
+            <h2
+              className="text-3xl sm:text-4xl text-foreground mb-4"
+              style={{ fontFamily: 'var(--font-serif)' }}
             >
-              <Shield className="w-4 h-4" />
-              Claim your early adopter spot
-            </a>
+              Start your new chapter on calm footing
+            </h2>
+            <p className="text-gray-600 text-lg">
+              Free to join, no card needed. Early members get 30% off any paid plan,
+              locked in for 3 years.
+            </p>
           </div>
+          <EarlyAdopterForm source="fresh_start" />
         </div>
       </section>
     </div>

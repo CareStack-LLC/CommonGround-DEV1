@@ -6,7 +6,6 @@ import { FaqJsonLd } from '@/components/marketing';
 import { BrandIcon, type BrandIconName } from '@/components/brand/brand-icon';
 import type { LucideIcon } from 'lucide-react';
 import {
-  BookOpen,
   Gamepad2,
   ArrowDown,
   CheckCircle,
@@ -17,43 +16,51 @@ import {
 } from 'lucide-react';
 
 export const metadata: Metadata = {
-  title: 'My Circle — grandparents & extended family | CommonGround',
+  title: 'Call the kids without a go-between | CommonGround',
   description:
-    'Stay connected with your grandkids between visits. Video calls, story time, and game nights through KidSpace — with parent-approved safety.',
+    "Once a parent adds you to their child's Circle, you can video call, play games and share stories with the kids in KidSpace, within limits the parents set.",
   alternates: { canonical: '/my-circle' },
   openGraph: {
     type: 'website',
-    title: 'My Circle — grandparents & extended family | CommonGround',
+    title: 'Call the kids without a go-between | CommonGround',
     description:
-      'Video calls, story time, and games to stay close to your grandkids between visits.',
+      'Grandparents and family: video calls, games and stories with the kids in KidSpace, approved by the parents.',
     url: 'https://www.find-commonground.com/my-circle',
     siteName: 'CommonGround',
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'My Circle | CommonGround',
+    title: 'Call the kids without a go-between | CommonGround',
     description:
-      'Stay connected with your grandkids through KidSpace — safely.',
+      'Video calls, games and stories with the kids, approved by their parents.',
   },
 };
 
+const RISK_REVERSAL = 'Free to join · No card · 30% off paid plans for 3 years';
+
 const painPoints = [
   {
-    old: 'Only seeing your grandchild at holidays — if the parents can agree',
-    cg: 'KidSpace lets you video call, read stories, and watch movies together anytime',
+    old: 'Every call goes through a parent’s phone, and you never know if it’s a good time',
+    cg: 'The parents set calling hours once. Inside those hours, you call the kids directly',
   },
   {
-    old: 'Asking permission through one parent who controls all the access',
-    cg: 'Parents set your access once — then you connect directly through KidSpace',
+    old: 'A phone call with a six-year-old runs out of words after two minutes',
+    cg: 'Play connect four, checkers or memory match together while you talk',
   },
   {
-    old: 'Worrying the child is caught in the middle and losing family connections',
-    cg: 'ARIA monitors every interaction for safety so parents feel confident saying yes',
+    old: 'You worry about stepping on toes or getting pulled into the parents’ disagreements',
+    cg: 'KidSpace is just for you and the kids. Parent business stays out of it',
   },
   {
-    old: 'Feeling like you\'re overstepping by wanting to be part of their life',
-    cg: 'KidSpace is designed for exactly this — family beyond the parents',
+    old: 'The parents want you involved, but they need to know the kids are safe',
+    cg: 'Parents approve every contact, set the limits and can see each call in the activity log',
   },
+];
+
+const steps = [
+  { title: 'A parent adds you', body: 'They invite you to their child’s Circle from CommonGround.' },
+  { title: 'You accept the invite', body: 'Open the email link and set up your account. It takes a few minutes.' },
+  { title: 'Call when the kids are free', body: 'Video call and play together inside the hours the parents set.' },
 ];
 
 const features: {
@@ -66,50 +73,54 @@ const features: {
 }[] = [
   {
     brandIcon: 'kidspace',
-    name: 'KidSpace Video Calls',
-    tagline: 'Face time that matters',
+    name: 'Video calls',
+    tagline: 'Face time that fits their day',
     description:
-      'Video calls designed for kids and family. Read a bedtime story. Watch a movie together. Just talk about their day. Parents control access and can end calls anytime — but you get real quality time, not a rushed phone handoff.',
+      'Call the kids in KidSpace during the hours the parents set. A quick hello or a long catch-up, up to 2 hours.',
     accent: 'var(--cg-sage)',
   },
   {
-    icon: BookOpen,
-    name: 'Shared Activities',
-    tagline: 'More than just a call',
+    icon: Gamepad2,
+    name: 'Play and share',
+    tagline: 'More to do than talk',
     description:
-      'Read stories together with the built-in library. Watch movies side by side. It\'s not just screen time — it\'s bonding time. Kids can show you their drawings, share what they\'re learning, and feel your presence even when you\'re miles away.',
+      'Play games together on the call, or share a book or video from the curated, age-filtered KidSpace library.',
     accent: 'var(--cg-amber)',
   },
   {
-    icon: Gamepad2,
-    name: 'Safe & Monitored',
-    tagline: 'Trust built into every interaction',
+    icon: Shield,
+    name: 'Parent-approved',
+    tagline: 'Why parents feel fine saying yes',
     description:
-      'ARIA monitors all interactions for anything harmful. Parents have complete control — they approve access, can join or end any session, and everything is documented. This is how parents feel comfortable saying yes.',
+      'Parents choose who is in the Circle, set calling hours and can remove anyone at any time.',
     accent: '#E85D75',
   },
 ];
 
 const faqs = [
   {
-    q: 'Do the parents have to agree to let me use KidSpace?',
-    a: 'Yes — and that\'s by design. Parents control who has access to their child through KidSpace. The key difference is that CommonGround makes it easy and safe for parents to say yes. With ARIA monitoring, documented interactions, and full parental controls, there\'s a framework of trust that doesn\'t exist with regular video calls.',
+    q: 'Do the parents have to agree?',
+    a: 'Yes. A parent adds you to their child’s Circle and sets the limits. That is what lets them say yes with confidence.',
   },
   {
-    q: 'What ages is KidSpace designed for?',
-    a: 'KidSpace works for children of all ages. Younger children love the shared storytime and movie features. Older kids enjoy the games and the independence of connecting with family on their own terms. The interface adapts to be age-appropriate.',
+    q: 'Do I have to pay anything?',
+    a: 'No. You join free when a parent on the Complete plan adds you. Each family can approve up to 5 contacts.',
   },
   {
-    q: 'Can both parents give me access, or just one?',
-    a: 'Either parent can add trusted family members to their child\'s KidSpace circle. The setup is simple — they add you, set your access level, and you\'re connected. Both parents can see who has access at any time.',
+    q: 'Can either parent add me?',
+    a: 'Either parent can invite you. Parents can see who is in the Circle and remove anyone at any time.',
   },
   {
-    q: 'How do I get set up, and does it cost me anything?',
-    a: 'You don\'t need your own subscription. KidSpace and My Circle are part of a parent\'s Complete plan — once they add you as one of their up to 5 approved contacts, you\'re in. From there you can video call, read stories, and watch movies together whenever the schedule allows, with parents in full control of the circle.',
+    q: 'What ages is KidSpace for?',
+    a: 'Children ages 3 to 12. Younger kids tap pictures to get around, and books and videos are filtered by age.',
   },
   {
-    q: 'What does "30% off for 3 years" actually mean?',
-    a: 'As one of our first 50 early adopters, your subscription rate is locked at 30% below the standard price for 36 months on any paid plan. The discount stays with your account regardless of future price changes.',
+    q: 'What do I need?',
+    a: 'A phone, tablet or computer with a camera and a web browser.',
+  },
+  {
+    q: 'What is early access?',
+    a: 'CommonGround hasn’t launched yet. Joining the list is free, needs no card, and parents who join get 30% off paid plans for 3 years.',
   },
 ];
 
@@ -124,8 +135,8 @@ export default function MyCirclePage() {
         data={{
           '@context': 'https://schema.org',
           '@type': 'WebPage',
-          name: 'CommonGround My Circle — KidSpace for Extended Family',
-          description: 'Video calls, stories, movies, and games for grandparents and extended family to bond with children safely.',
+          name: 'CommonGround Circle — calls with the kids for grandparents and family',
+          description: 'Video calls, games and stories with the kids in KidSpace for grandparents and family the parents approve.',
           url: 'https://www.find-commonground.com/my-circle',
           provider: {
             '@type': 'Organization',
@@ -134,9 +145,8 @@ export default function MyCirclePage() {
           },
           offers: {
             '@type': 'Offer',
-            name: 'Early Adopter — 30% Off for 3 Years',
-            description: 'First 50 members get 30% off all subscriptions, locked for 36 months.',
-            eligibleQuantity: { '@type': 'QuantitativeValue', value: 50 },
+            name: 'Early access — 30% off paid plans for 3 years',
+            description: 'Free to join, no card. Early-access families get 30% off any paid plan, locked in for 3 years.',
           },
         }}
       />
@@ -151,31 +161,28 @@ export default function MyCirclePage() {
             <div>
               <p className="text-cg-amber font-medium mb-4 tracking-wide uppercase text-sm flex items-center gap-2">
                 <Heart className="w-4 h-4" />
-                For grandparents, aunts, uncles & your village
+                For grandparents, aunts, uncles and family
               </p>
               <h1
                 className="text-4xl sm:text-5xl lg:text-[3.4rem] text-foreground mb-6 leading-[1.1] tracking-tight"
                 style={{ fontFamily: 'var(--font-serif)' }}
               >
-                Family Doesn&apos;t End at{' '}
-                <span className="text-cg-sage">the Front Door</span>
+                Calling the kids shouldn&apos;t need{' '}
+                <span className="text-cg-sage">a go-between</span>
               </h1>
               <p className="text-lg text-gray-600 leading-relaxed mb-8 max-w-xl">
-                Stay close to the grandkids without waiting on a parent to broker
-                every call. Through My Circle, parents approve you once — then you
-                video call, read stories, and watch movies in KidSpace whenever the
-                schedule allows. Safe, monitored, and fully in the parents&apos; control.
+                Once a parent adds you to their child&apos;s Circle, you can video call
+                and play games with the kids in KidSpace, inside the hours the parents set.
+                No more asking for every hello.
               </p>
               <a
                 href="#early-adopter"
                 className="inline-flex items-center gap-2 bg-cg-sage text-white font-semibold px-8 py-4 rounded-xl transition-all duration-200 hover:bg-cg-sage-dark hover:shadow-lg hover:shadow-cg-sage/20 text-base"
               >
-                Reserve your spot &mdash; no card needed
+                Get early access
                 <ArrowDown className="w-4 h-4" />
               </a>
-              <p className="mt-4 text-sm text-gray-600">
-                First 50 members lock in 30% off for 3 years &middot; No credit card &middot; Just your email
-              </p>
+              <p className="mt-4 text-sm text-gray-600">{RISK_REVERSAL}</p>
             </div>
 
             <div className="relative">
@@ -205,10 +212,10 @@ export default function MyCirclePage() {
               className="text-3xl sm:text-4xl text-foreground mb-4"
               style={{ fontFamily: 'var(--font-serif)' }}
             >
-              Sound Familiar?
+              Sound familiar?
             </h2>
             <p className="text-gray-600 text-lg">
-              You love this child. You shouldn&apos;t need to fight to be part of their life.
+              You love these kids. Staying in touch shouldn&apos;t be this hard.
             </p>
           </div>
 
@@ -235,12 +242,12 @@ export default function MyCirclePage() {
                   <div className="sm:hidden flex items-center gap-2">
                     <CheckCircle className="w-4 h-4 text-cg-sage" />
                     <span className="text-xs font-semibold uppercase tracking-wider text-cg-sage">
-                      With KidSpace
+                      In the Circle
                     </span>
                   </div>
                   <div className="flex-1">
                     <span className="hidden sm:block text-xs font-semibold uppercase tracking-wider text-cg-sage mb-2">
-                      With KidSpace
+                      In the Circle
                     </span>
                     <p className="text-foreground font-medium">
                       {point.cg}
@@ -253,24 +260,34 @@ export default function MyCirclePage() {
         </div>
       </section>
 
-      {/* FEATURES */}
+      {/* HOW IT WORKS + FEATURES */}
       <section className="py-20 lg:py-28 bg-gradient-to-b from-white to-cg-sand">
         <div className="max-w-6xl mx-auto px-6">
           <div className="text-center mb-14">
             <p className="text-cg-sage font-medium mb-3 tracking-wide uppercase text-sm">
-              Built for your village
+              How it works
             </p>
             <h2
               className="text-3xl sm:text-4xl text-foreground mb-4"
               style={{ fontFamily: 'var(--font-serif)' }}
             >
-              A Safe Space to Stay Connected
+              Three steps to your first call
             </h2>
-            <p className="text-gray-600 text-lg max-w-2xl mx-auto">
-              KidSpace isn&apos;t just video calls. It&apos;s a whole world where
-              family bonds grow — safely and on the parents&apos; terms.
-            </p>
           </div>
+
+          <ol className="grid md:grid-cols-3 gap-6 lg:gap-8 mb-16">
+            {steps.map((s, i) => (
+              <li key={s.title} className="flex gap-4 items-start">
+                <span className="w-10 h-10 bg-cg-sage rounded-full flex items-center justify-center text-white font-bold flex-shrink-0">
+                  {i + 1}
+                </span>
+                <div>
+                  <h3 className="font-semibold text-foreground mb-1">{s.title}</h3>
+                  <p className="text-gray-600 text-[15px] leading-relaxed">{s.body}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
 
           <div className="grid md:grid-cols-3 gap-6 lg:gap-8">
             {features.map((feature) => {
@@ -309,6 +326,18 @@ export default function MyCirclePage() {
               );
             })}
           </div>
+
+          {/* Mid-page CTA */}
+          <div className="text-center mt-14">
+            <a
+              href="#early-adopter"
+              className="inline-flex items-center gap-2 bg-cg-sage text-white font-semibold px-8 py-4 rounded-xl transition-all duration-200 hover:bg-cg-sage-dark hover:shadow-lg hover:shadow-cg-sage/20 text-base"
+            >
+              Get early access
+              <ArrowDown className="w-4 h-4" />
+            </a>
+            <p className="mt-4 text-sm text-gray-600">{RISK_REVERSAL}</p>
+          </div>
         </div>
       </section>
 
@@ -342,22 +371,21 @@ export default function MyCirclePage() {
         </div>
       </section>
 
-      {/* EARLY ADOPTER CTA */}
+      {/* EARLY ACCESS CTA */}
       <section id="early-adopter" className="py-20 lg:py-28 bg-white scroll-mt-20">
         <div className="max-w-2xl mx-auto px-6">
           <div className="text-center mb-10">
             <p className="text-cg-amber font-medium mb-3 tracking-wide uppercase text-sm">
-              Early Adopter Offer
+              Early access
             </p>
             <h2
               className="text-3xl sm:text-4xl text-foreground mb-4"
               style={{ fontFamily: 'var(--font-serif)' }}
             >
-              Stay Part of Their Story
+              Stay part of their week
             </h2>
             <p className="text-gray-600 text-lg">
-              Join the first 50 members and lock in 30% off for 3 years.
-              No credit card required. Just your email.
+              Join the list and share it with the kids&apos; parents. {RISK_REVERSAL}.
             </p>
           </div>
           <EarlyAdopterForm source="my_circle" />
@@ -371,7 +399,7 @@ export default function MyCirclePage() {
             className="text-3xl sm:text-4xl text-foreground mb-12 text-center"
             style={{ fontFamily: 'var(--font-serif)' }}
           >
-            Questions You Might Have
+            Questions you might have
           </h2>
           <div className="space-y-4">
             {faqs.map((faq, i) => (
@@ -392,11 +420,12 @@ export default function MyCirclePage() {
           <div className="text-center mt-14">
             <a
               href="#early-adopter"
-              className="inline-flex items-center gap-2 text-cg-sage font-semibold hover:text-cg-sage-dark transition-colors"
+              className="inline-flex items-center gap-2 bg-cg-sage text-white font-semibold px-8 py-4 rounded-xl transition-all duration-200 hover:bg-cg-sage-dark hover:shadow-lg hover:shadow-cg-sage/20 text-base"
             >
-              <Heart className="w-4 h-4" />
-              Claim your early adopter spot
+              Get early access
+              <ArrowDown className="w-4 h-4" />
             </a>
+            <p className="mt-4 text-sm text-gray-600">{RISK_REVERSAL}</p>
           </div>
         </div>
       </section>

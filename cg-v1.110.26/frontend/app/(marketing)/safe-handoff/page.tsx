@@ -16,17 +16,28 @@ import {
 } from 'lucide-react';
 
 export const metadata: Metadata = {
-  title: 'Safe Handoff - Custody Exchange Safety | CommonGround',
-  description: 'Safe custody exchanges for survivors of domestic violence. GPS verification, zero-contact documentation, and court-ready records. No direct communication required.',
-  keywords: 'custody exchange app, DV custody, domestic violence co-parenting, safe custody handoff, custody documentation',
+  title: 'Dreading handoffs? Check in without talking | CommonGround',
+  description:
+    'Hand off the kids with one-tap GPS check-in at an agreed spot. No conversation needed, and every handoff is timestamped for a court-ready record.',
+  keywords: 'custody handoff app, safe custody exchange, GPS check-in handoff, no contact co-parenting, custody documentation',
+  alternates: { canonical: '/safe-handoff' },
 };
 
 /**
  * Safe Handoff Landing Page
  *
- * DV-focused marketing page emphasizing safety features,
- * zero-contact workflows, and nonprofit partnership program.
+ * Reader: a parent who dreads handoffs or needs distance from the other
+ * parent. Lead with that, then one-tap GPS check-in, in-app messaging and
+ * court-ready records, plus the nonprofit grant-code path.
  */
+
+const RISK_REVERSAL = 'Free to join · No card · 30% off paid plans for 3 years';
+
+const problems = [
+  'You rehearse what to say in the car before every handoff.',
+  'A two-minute exchange turns into an argument in front of the kids.',
+  'Later, nobody agrees on who was late, or whether they showed up at all.',
+];
 
 const safetyFeatures: {
   brandIcon?: BrandIconName;
@@ -36,56 +47,51 @@ const safetyFeatures: {
 }[] = [
   {
     brandIcon: 'exchange',
-    title: 'GPS Verification',
-    description: 'Silent, automatic location logging at every exchange. Build a timestamped, verifiable record without any interaction.',
+    title: 'One-tap GPS check-in',
+    description: 'Tap once at the handoff spot. The time and place are recorded, with no need to see or speak to anyone.',
   },
   {
     brandIcon: 'aria',
-    title: 'Zero Direct Contact',
-    description: 'All communication runs through ARIA\'s AI filter. No phone calls, no texts, no face-to-face conversation required.',
+    title: 'Messages reviewed before they send',
+    description: 'Plan handoffs in writing. ARIA suggests calmer wording and blocks threats.',
   },
   {
     icon: Eye,
-    title: 'Third-Party Witnesses',
-    description: 'Invite trusted contacts from your Circle to receive real-time exchange notifications and logs.',
+    title: 'Honest about what’s verified',
+    description: 'A check-in without location is marked unverified, so the record says exactly what happened.',
   },
   {
     brandIcon: 'export',
-    title: 'Court-Ready Documentation',
-    description: 'Every exchange creates an immutable, timestamped record with location data ready for legal proceedings.',
+    title: 'Court-ready exports',
+    description: 'Export handoffs and messages by date, with a SHA-256 integrity check.',
   },
   {
     icon: Clock,
-    title: 'Pattern Documentation',
-    description: 'Track late arrivals, no-shows, and schedule violations over time. Generate compliance reports automatically.',
+    title: 'Late and missed handoffs, recorded',
+    description: 'Every check-in time is kept, so a late or missed handoff shows up as a fact, not an argument.',
   },
   {
     icon: Lock,
-    title: 'Privacy Protection',
-    description: 'Your address is never shared. Exchange locations can be set to neutral, public spaces.',
+    title: 'Meet somewhere public',
+    description: 'Set the handoff spot to a neutral public place, like a library or a police station parking lot.',
   },
 ];
 
 const howItWorks = [
   {
     step: 1,
-    title: 'Schedule Through the App',
-    description: 'Set up exchange times and locations without any direct communication. ARIA handles all coordination.',
+    title: 'Set the time and place',
+    description: 'Import your court order or build an agreement. Handoffs and reminders (24 hours and 2 hours before) follow from it.',
   },
   {
     step: 2,
-    title: 'Arrive and Check In',
-    description: 'GPS silently logs your arrival time and location. No need to speak to or see the other parent.',
+    title: 'Check in with one tap',
+    description: 'At the handoff spot, each parent taps to check in. GPS check-in records when and where. QR check-in works too.',
   },
   {
     step: 3,
-    title: 'Complete the Handoff',
-    description: 'Confirm the exchange with one tap. Both parents\' check-ins create a verified record.',
-  },
-  {
-    step: 4,
-    title: 'Automatic Documentation',
-    description: 'Every exchange is logged with timestamps, locations, and compliance status for court records.',
+    title: 'The record keeps itself',
+    description: 'Each handoff is saved with its time, place and check-in status. Export it when you need it.',
   },
 ];
 
@@ -108,27 +114,9 @@ const crisisResources = [
 ];
 
 const partnerBenefits = [
-  'Free Plus tier access for your clients',
-  'Bulk grant codes for your organization',
-  'Co-branded safety resources',
-  'Priority support for survivors',
-  'Training materials for staff',
-  'Quarterly impact reporting',
-];
-
-const testimonials = [
-  {
-    quote: "I haven't had to speak to my ex in 8 months. Every exchange is documented, and my attorney has everything she needs for our case.",
-    context: "Domestic violence survivor",
-  },
-  {
-    quote: "The GPS logging gave me proof when he kept showing up late. The court finally took my concerns seriously because I had documentation.",
-    context: "Using CommonGround for 1 year",
-  },
-  {
-    quote: "I feel safe for the first time since the separation. The app handles everything so I don't have to.",
-    context: "Referred through DV nonprofit",
-  },
+  'Grant codes that unlock a paid plan for free',
+  'For DV shelters, advocacy groups and legal aid',
+  'A simple way to hand codes to the families you serve',
 ];
 
 export default function SafeHandoffPage() {
@@ -147,38 +135,34 @@ export default function SafeHandoffPage() {
               <div className="inline-flex items-center gap-2 px-4 py-2 bg-cg-sage-subtle rounded-full mb-6">
                 <Shield className="w-4 h-4 text-cg-sage" />
                 <span className="text-sm font-medium text-cg-sage">
-                  Safety-First Design
+                  Safety-first design
                 </span>
               </div>
               <h1 className="text-4xl sm:text-5xl lg:text-6xl font-semibold text-foreground mb-6">
-                Safe custody exchanges.{' '}
-                <span className="text-cg-sage">Zero contact.</span>
+                Dreading every handoff?{' '}
+                <span className="text-cg-sage">Hand off the kids without a conversation.</span>
               </h1>
               <p className="text-xl text-muted-foreground mb-6">
-                Hand off the kids without seeing, speaking to, or texting your
-                co-parent. Silent Handoff logs every exchange with GPS
-                verification and QR check-in — no contact required.
-              </p>
-              <p className="text-muted-foreground mb-8">
-                Built in partnership with domestic violence organizations, Safe
-                Handoff timestamps every exchange with location data — a clean,
-                court-ready record instead of a shoebox of screenshots.
+                Each parent taps once at the agreed spot. Silent handoff with one-tap
+                GPS check-in records the time and place, so there&apos;s a clear record
+                without a word exchanged.
               </p>
               <div className="flex flex-col sm:flex-row gap-4">
                 <Link
                   href="/early-access"
                   className="inline-flex items-center justify-center gap-2 bg-cg-sage text-white font-medium px-8 py-4 rounded-full text-lg transition-all duration-300 hover:bg-cg-sage-light hover:shadow-xl hover:-translate-y-1"
                 >
-                  Start free — no card needed
+                  Get early access
                   <ArrowRight className="w-5 h-5" />
                 </Link>
                 <Link
                   href="#grant-code"
-                  className="inline-flex items-center justify-center gap-2 border-2 border-cg-sage text-cg-sage font-medium px-8 py-4 rounded-full text-lg transition-all hover:bg-cg-sage hover:text-white"
+                  className="inline-flex items-center justify-center gap-2 text-cg-sage font-medium px-4 py-4 text-lg underline-offset-4 hover:underline"
                 >
-                  Have a Grant Code?
+                  Have a grant code?
                 </Link>
               </div>
+              <p className="mt-4 text-sm text-muted-foreground">{RISK_REVERSAL}</p>
             </div>
 
             {/* Crisis Resources Sidebar */}
@@ -188,7 +172,7 @@ export default function SafeHandoffPage() {
                   <Phone className="w-5 h-5 text-cg-sage" />
                 </div>
                 <div>
-                  <h3 className="font-semibold text-foreground">Need Help Now?</h3>
+                  <h3 className="font-semibold text-foreground">Need help now?</h3>
                   <p className="text-sm text-muted-foreground">These resources are free and confidential</p>
                 </div>
               </div>
@@ -211,16 +195,31 @@ export default function SafeHandoffPage() {
         </div>
       </section>
 
+      {/* Problem */}
+      <section className="py-16 bg-card">
+        <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
+          <h2 className="text-3xl sm:text-4xl font-semibold text-foreground mb-8 text-center">
+            The handoff shouldn&apos;t be the hardest part of the week
+          </h2>
+          <ul className="space-y-4">
+            {problems.map((p) => (
+              <li key={p} className="bg-background rounded-xl p-5 border border-border/50 text-lg text-foreground">
+                {p}
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+
       {/* Safety Features */}
-      <section className="py-20 bg-card">
+      <section className="py-20">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-16">
             <h2 className="text-3xl sm:text-4xl font-semibold text-foreground mb-4">
-              Safety Built Into Every Feature
+              What makes a handoff calmer
             </h2>
             <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
-              GPS-verified handoffs, ARIA-filtered messaging, and timestamped
-              records — every feature cuts contact and builds your case.
+              Fewer words, fewer surprises, and a record you can trust.
             </p>
           </div>
 
@@ -249,14 +248,14 @@ export default function SafeHandoffPage() {
       </section>
 
       {/* How It Works */}
-      <section className="py-20">
+      <section className="py-20 bg-card">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-16">
             <h2 className="text-3xl sm:text-4xl font-semibold text-foreground mb-4">
-              How Silent Handoff Works
+              How silent handoff works
             </h2>
             <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
-              Four steps, zero contact, every exchange documented.
+              One-tap GPS check-in, no conversation, every handoff recorded.
             </p>
           </div>
 
@@ -278,30 +277,20 @@ export default function SafeHandoffPage() {
         </div>
       </section>
 
-      {/* Testimonials */}
-      <section className="py-20 bg-card">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center mb-16">
-            <h2 className="text-3xl sm:text-4xl font-semibold text-foreground mb-4">
-              Stories of Safety
-            </h2>
-            <p className="text-lg text-muted-foreground">
-              Real experiences from survivors using CommonGround.
-            </p>
-          </div>
-
-          <div className="grid md:grid-cols-3 gap-8">
-            {testimonials.map((testimonial, index) => (
-              <div
-                key={index}
-                className="bg-background rounded-xl p-6 border border-border/50"
-              >
-                <div className="text-cg-sage text-4xl font-serif mb-4">"</div>
-                <p className="text-foreground mb-6">{testimonial.quote}</p>
-                <div className="text-sm text-muted-foreground">{testimonial.context}</div>
-              </div>
-            ))}
-          </div>
+      {/* Mid-page CTA */}
+      <section className="py-16">
+        <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+          <h2 className="text-2xl sm:text-3xl font-semibold text-foreground mb-6">
+            Make your next handoff a quiet one
+          </h2>
+          <Link
+            href="/early-access"
+            className="inline-flex items-center justify-center gap-2 bg-cg-sage text-white font-medium px-8 py-4 rounded-full text-lg transition-all duration-300 hover:bg-cg-sage-light hover:shadow-xl hover:-translate-y-1"
+          >
+            Get early access
+            <ArrowRight className="w-5 h-5" />
+          </Link>
+          <p className="mt-4 text-sm text-muted-foreground">{RISK_REVERSAL}</p>
         </div>
       </section>
 
@@ -313,22 +302,18 @@ export default function SafeHandoffPage() {
               <div className="inline-flex items-center gap-2 px-4 py-2 bg-cg-sage/20 rounded-full mb-6">
                 <Heart className="w-4 h-4 text-cg-sage" />
                 <span className="text-sm font-medium text-cg-sage">
-                  Nonprofit Partner Program
+                  Nonprofit partner program
                 </span>
               </div>
               <h2 className="text-3xl sm:text-4xl font-semibold text-foreground mb-6">
-                Free Access for Survivors
+                Got a grant code? Use CommonGround free
               </h2>
               <p className="text-lg text-muted-foreground mb-6">
-                If you've received a grant code from a domestic violence organization,
-                shelter, or advocacy group, you can access CommonGround Plus for free.
-              </p>
-              <p className="text-muted-foreground mb-8">
-                Grant codes provide full access to all safety features including GPS verification,
-                court documentation, and priority support - at no cost to you.
+                If a domestic violence organization, shelter or advocacy group gave you a
+                grant code, it unlocks a paid plan at no cost to you.
               </p>
               <div className="bg-card rounded-xl p-6 border border-border">
-                <h4 className="font-semibold text-foreground mb-4">How to Redeem Your Code</h4>
+                <h3 className="font-semibold text-foreground mb-4">How to redeem your code</h3>
                 <ol className="space-y-3 text-muted-foreground">
                   <li className="flex items-center gap-3">
                     <span className="w-6 h-6 bg-cg-sage-subtle rounded-full flex items-center justify-center text-sm text-cg-sage font-medium">1</span>
@@ -344,7 +329,7 @@ export default function SafeHandoffPage() {
                   </li>
                   <li className="flex items-center gap-3">
                     <span className="w-6 h-6 bg-cg-sage-subtle rounded-full flex items-center justify-center text-sm text-cg-sage font-medium">4</span>
-                    Instant access to Plus features
+                    Your plan&apos;s features turn on right away
                   </li>
                 </ol>
               </div>
@@ -352,11 +337,10 @@ export default function SafeHandoffPage() {
             <div className="bg-card rounded-2xl p-8 border border-border">
               <h3 className="text-xl font-semibold text-foreground mb-6 flex items-center gap-3">
                 <Users className="w-6 h-6 text-cg-sage" />
-                For Nonprofit Organizations
+                For nonprofit organizations
               </h3>
               <p className="text-muted-foreground mb-6">
-                Partner with CommonGround to provide safe co-parenting tools to your clients.
-                Grant codes are available for DV shelters, advocacy organizations, and legal aid services.
+                Give the parents you serve safer handoffs and a clear record, at no cost to them.
               </p>
               <ul className="space-y-3 mb-8">
                 {partnerBenefits.map((benefit) => (
@@ -367,10 +351,10 @@ export default function SafeHandoffPage() {
                 ))}
               </ul>
               <Link
-                href="mailto:partnerships@commonground.co?subject=Safe Handoff Grant Partnership"
-                className="inline-flex items-center justify-center gap-2 w-full bg-cg-sage text-white font-medium px-6 py-3 rounded-lg transition-all hover:bg-cg-sage-light"
+                href="/grant-partnership"
+                className="inline-flex items-center justify-center gap-2 w-full border-2 border-cg-sage text-cg-sage font-medium px-6 py-3 rounded-lg transition-all hover:bg-cg-sage hover:text-white"
               >
-                Become a Partner Organization
+                See the partner program
                 <ArrowRight className="w-4 h-4" />
               </Link>
             </div>
@@ -385,14 +369,13 @@ export default function SafeHandoffPage() {
             <AlertTriangle className="w-6 h-6 text-amber-600 dark:text-amber-500 flex-shrink-0 mt-1" />
             <div>
               <h3 className="font-semibold text-amber-800 dark:text-amber-400 mb-2">
-                A Note on Safety
+                A note on safety
               </h3>
               <p className="text-amber-700 dark:text-amber-300 text-sm">
-                While CommonGround provides documentation and reduces contact, it cannot guarantee
-                physical safety. If you are in immediate danger, contact law enforcement or the
-                National Domestic Violence Hotline at 1-800-799-7233. If you have a protective order,
-                ensure your co-parent is aware of its terms. CommonGround documentation can support
-                but does not replace legal protections.
+                CommonGround reduces contact and keeps a record, but it can&apos;t guarantee your
+                physical safety. If you are in immediate danger, call 911 or the National Domestic
+                Violence Hotline at 1-800-799-7233. A CommonGround record can support, but doesn&apos;t
+                replace, a protective order or other legal protection.
               </p>
             </div>
           </div>
@@ -404,27 +387,27 @@ export default function SafeHandoffPage() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
           <Shield className="w-12 h-12 text-cg-sage mx-auto mb-6" />
           <h2 className="text-3xl sm:text-4xl font-semibold text-foreground mb-6">
-            You deserve to feel safe
+            You deserve a handoff that doesn&apos;t shake you
           </h2>
           <p className="text-lg text-muted-foreground mb-10 max-w-xl mx-auto">
-            Document your first GPS-verified exchange today. Free forever tier,
-            no credit card, about two minutes to set up.
+            Join early access and be first to set up one-tap GPS check-in for your family.
           </p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
             <Link
               href="/early-access"
               className="inline-flex items-center justify-center gap-2 bg-cg-sage text-white font-medium px-8 py-4 rounded-full text-lg transition-all duration-300 hover:bg-cg-sage-light hover:shadow-xl hover:-translate-y-1"
             >
-              Start free — no card needed
+              Get early access
               <ArrowRight className="w-5 h-5" />
             </Link>
             <Link
               href="/pricing"
-              className="inline-flex items-center justify-center gap-2 border-2 border-border text-foreground font-medium px-8 py-4 rounded-full text-lg transition-all hover:bg-muted"
+              className="inline-flex items-center justify-center gap-2 text-foreground font-medium px-4 py-4 text-lg underline-offset-4 hover:underline"
             >
               See plans &amp; pricing
             </Link>
           </div>
+          <p className="mt-4 text-sm text-muted-foreground">{RISK_REVERSAL}</p>
         </div>
       </section>
     </div>

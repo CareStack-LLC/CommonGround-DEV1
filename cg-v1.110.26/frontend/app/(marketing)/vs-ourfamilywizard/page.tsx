@@ -1,24 +1,25 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import {
   HeroSection,
   ComparisonTable,
-  TestimonialCard,
   CtaBand,
   FaqJsonLd,
   FaqAccordion,
+  ctaPrimaryClasses,
 } from '@/components/marketing';
 import type { ComparisonTableRow } from '@/components/marketing/primitives/comparison-table';
 
 export const metadata: Metadata = {
   title: 'OurFamilyWizard Alternative | CommonGround',
   description:
-    'The simpler ourfamilywizard alternative: AI rewrite coaching, a free child app, and flat $17.99/mo — no $174/yr-per-parent fees, no court add-ons.',
+    'Leaving OurFamilyWizard? Calmer wording before every message sends, a free plan the other parent can join, and a safe space for your kids.',
   alternates: { canonical: '/vs-ourfamilywizard' },
   openGraph: {
     type: 'website',
     title: 'OurFamilyWizard Alternative | CommonGround',
     description:
-      'AI rewrite coaching, a free child-facing app, and flat $17.99/mo pricing — the simpler ourfamilywizard alternative.',
+      'Calmer wording before every message sends, a free plan the other parent can join, and a safe space for your kids.',
     url: 'https://www.find-commonground.com/vs-ourfamilywizard',
     siteName: 'CommonGround',
   },
@@ -26,102 +27,121 @@ export const metadata: Metadata = {
     card: 'summary_large_image',
     title: 'OurFamilyWizard Alternative | CommonGround',
     description:
-      'AI coaching, a free child app, flat $17.99/mo — the simpler ourfamilywizard alternative.',
+      'Calmer messages, a free plan the other parent can join, and a safe space for your kids.',
   },
 };
 
+const PRIMARY_CTA = { label: 'Get early access', href: '/early-access' };
+const TRUST_ITEMS = ['Free to join', 'No card', '30% off paid plans for 3 years'];
+
+/** Why parents start looking — reader's situation first, then the relief. */
+const REASONS = [
+  {
+    problem: 'Every message feels like it could start a fight.',
+    relief:
+      'Before a message sends, ARIA suggests a calmer way to say it and blocks threats. That’s on the free plan.',
+  },
+  {
+    problem: 'The other parent won’t pay for another app.',
+    relief:
+      'They don’t have to. You can start on your own and invite them later. The free plan covers messaging, the calendar and shared expenses.',
+  },
+  {
+    problem: 'Your kids want to talk to you between handoffs.',
+    relief:
+      'KidSpace gives them video calls, games, books and videos with both parents, on a tablet you set up.',
+  },
+];
+
+/*
+ * Competitor cells reflect ourfamilywizard.com/pricing as read on 2026-11-28.
+ * Keep them to what that page states; when unsure, describe what CommonGround
+ * does instead of what they lack.
+ */
 const COMPARISON_ROWS: ComparisonTableRow[] = [
   {
-    feature: 'Price',
-    ours: '$17.99/mo flat',
-    theirs: '$174/yr per parent',
-    note: 'OurFamilyWizard bills each parent separately on an annual plan.',
+    feature: 'Free plan',
+    ours: 'Yes: messaging, calendar, expenses',
+    theirs: 'None listed (fee waivers available)',
   },
   {
-    feature: 'Per-child fees',
-    ours: 'None',
-    theirs: '$12/yr per child',
+    feature: 'Paid plans',
+    ours: '$17.99 or $34.99/mo per parent',
+    theirs: '$110–$299.88/yr per parent',
+    note: 'Both apps bill each parent separately. You can message each other on any plan.',
   },
   {
-    feature: 'AI tone coaching',
-    ours: true,
-    theirs: 'limited',
-    note: 'OFW ships ToneMeter for sentiment detection without rewrite suggestions.',
+    feature: 'Calmer-wording suggestions before you send',
+    ours: 'Every plan, including free',
+    theirs: 'Writing Assistant, Essentials and up',
   },
   {
-    feature: 'AI rewrite suggestions',
-    ours: true,
-    theirs: false,
+    feature: 'GPS check-in at handoffs',
+    ours: 'Complete plan',
+    theirs: 'Essentials and up',
   },
   {
-    feature: 'KidSpace child-facing app',
-    ours: true,
-    theirs: false,
+    feature: 'Shared expenses',
+    ours: 'Tracking free; splits and payments on Plus',
+    theirs: 'Expense tracking and OFWpay',
   },
   {
-    feature: 'Silent Handoff GPS exchanges',
-    ours: true,
-    theirs: false,
+    feature: 'Court-ready records',
+    ours: 'PDF exports on Plus; SHA-256 evidence packages on Complete',
+    theirs: 'PDF records; certified records on Premium',
   },
   {
-    feature: 'Unified family calendar',
-    ours: true,
-    theirs: true,
+    feature: 'A space for your kids',
+    ours: 'KidSpace calls, games, books and videos (Complete)',
+    theirs: 'Free limited-access child accounts',
   },
   {
-    feature: 'Shared expenses ledger',
-    ours: true,
-    theirs: true,
-  },
-  {
-    feature: 'Court-ready PDF exports',
-    ours: 'Included',
-    theirs: 'Paid add-on',
-    note: 'OurFamilyWizard court-certified record uploads are a separate fee.',
-  },
-  {
-    feature: 'Free professional (attorney) access',
-    ours: true,
-    theirs: 'limited',
-    note: 'OFW charges attorneys for practitioner accounts.',
-  },
-  {
-    feature: 'iOS + Android parity',
+    feature: 'Free access for your attorney or mediator',
     ours: true,
     theirs: true,
   },
   {
-    feature: "Free tier for professionals' clients",
-    ours: true,
-    theirs: false,
+    feature: 'Mobile apps',
+    ours: 'Coming soon (works in your phone’s browser)',
+    theirs: true,
   },
 ];
 
 const FAQ_ITEMS = [
   {
+    question: 'What if the other parent won’t join?',
+    answer:
+      'You can set up your schedule and start your record on your own, then invite them when you’re ready. The free plan means they never have to pay to join you.',
+  },
+  {
     question: 'Can I switch from OurFamilyWizard mid-case?',
     answer:
-      'Yes. Families switch between court dates. Export your OFW message history as a certified PDF to preserve the record, then start a clean, timestamped record on CommonGround. Most attorneys prefer this approach.',
+      'Yes. Download your OurFamilyWizard records as a PDF first so you keep them. CommonGround starts a new timestamped record from the day you join.',
   },
   {
-    question: 'Is CommonGround admissible in court?',
+    question: 'Can I use CommonGround records in court?',
     answer:
-      'Yes. Every message, schedule change, exchange, and payment is timestamped. Court-ready PDF exports include a SHA-256 integrity hash so judges and opposing counsel can confirm the record has not been altered — no separate certification fee.',
+      'Every message is timestamped and can’t be deleted. Exports include a SHA-256 integrity check so anyone can confirm the file hasn’t changed. Whether a record is accepted is up to the court.',
   },
   {
-    question: 'What about the OFW ToneMeter?',
+    question: 'How does ARIA help with messages?',
     answer:
-      'ARIA, our AI coaching system, goes further than ToneMeter. It detects toxicity and then suggests a calmer rewrite you can accept, edit, or reject. ToneMeter only flags tone — you still have to rewrite the message yourself.',
+      'ARIA reviews each message before it sends. It suggests calmer wording you can accept, edit or ignore, and it blocks threats. It’s included on the free plan.',
   },
   {
-    question: 'Is pricing really flat?',
+    question: 'What does it cost?',
     answer:
-      'Yes. $17.99 per month covers both parents, every child, unlimited messages, GPS handoffs, KidSpace, court exports, and attorney access. No per-parent fees, no per-child fees, no court-certification add-ons.',
+      'The free plan includes ARIA messaging, the shared calendar and expense tracking. Plus is $17.99/mo and Complete is $34.99/mo, and each parent chooses their own plan. Early-access members get 30% off any paid plan for 3 years.',
   },
   {
-    question: 'Can my attorney still access the case?',
+    question: 'Can my attorney see the case?',
     answer:
-      'Yes, and free of charge to them. Attorneys, mediators, and GALs get scoped read access to verified records. You invite them by email; they confirm, and their access is time-limited and audit-logged.',
+      'Yes, at no cost to them. You invite them by email. Their access covers only what you allow, and every view is logged.',
+  },
+  {
+    question: 'Is it private?',
+    answer:
+      'Your messages and records are encrypted in transit and at rest. Your data is never sold.',
   },
 ];
 
@@ -130,56 +150,74 @@ export default function VsOurFamilyWizardPage() {
     <>
       <HeroSection
         variant="centered"
-        eyebrow="Compare"
-        headline="Everything OurFamilyWizard does — calmer, and for less"
-        headlineAccent="OurFamilyWizard"
-        subheadline="ARIA rewrites the heat out of messages, KidSpace lets your kids reach you directly, and Silent Handoff ends driveway standoffs — all at a flat $17.99/mo that covers both parents. No per-parent fees, no per-child charges, no court add-ons."
-        primaryCta={{ label: 'Start free — no card needed', href: '/signup' }}
-        secondaryCta={{ label: 'See plans & pricing', href: '/pricing' }}
+        eyebrow="Thinking of switching?"
+        headline="Leaving OurFamilyWizard? Keep your record and calm the messages"
+        headlineAccent="calm the messages"
+        subheadline="Before a message sends, ARIA suggests a calmer way to say it. You can start on your own and invite the other parent later, and the free plan means they never have to pay."
+        primaryCta={PRIMARY_CTA}
+        secondaryCta={{ label: 'Compare plans and prices', href: '/pricing' }}
+        trustItems={TRUST_ITEMS}
       />
+
+      {/* Why parents switch: problem → relief */}
+      <section className="px-6 py-12 sm:py-16 bg-cg-sand">
+        <div className="max-w-6xl mx-auto">
+          <h2 className="font-serif text-2xl sm:text-3xl text-foreground text-center mb-10">
+            Why parents look for something different
+          </h2>
+          <div className="grid gap-6 md:grid-cols-3">
+            {REASONS.map((reason) => (
+              <div
+                key={reason.problem}
+                className="rounded-2xl bg-white p-6 border border-gray-100 shadow-sm"
+              >
+                <h3 className="font-semibold text-foreground mb-2">{reason.problem}</h3>
+                <p className="text-sm text-gray-600 leading-relaxed">{reason.relief}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
 
       <section className="px-6 py-12 sm:py-16">
         <div className="max-w-6xl mx-auto">
+          <h2 className="font-serif text-2xl sm:text-3xl text-foreground text-center mb-3">
+            Side by side
+          </h2>
+          <p className="text-center text-gray-600 mb-10 max-w-2xl mx-auto">
+            Both apps keep a record you can take to court. Here&apos;s where they differ.
+          </p>
           <ComparisonTable
             ourProduct="CommonGround"
             competitor="OurFamilyWizard"
             rows={COMPARISON_ROWS}
           />
+          <div className="mt-10 text-center">
+            <Link href={PRIMARY_CTA.href} className={ctaPrimaryClasses}>
+              {PRIMARY_CTA.label}
+            </Link>
+            <p className="mt-3 text-sm text-gray-500">
+              Free to join &middot; No card &middot; 30% off paid plans for 3 years
+            </p>
+          </div>
         </div>
       </section>
 
-      <section className="px-6 py-12 sm:py-16 bg-cg-sand">
-        <div className="max-w-6xl mx-auto" data-seed="placeholder">
-          {/* TODO(marketing): replace with real quote */}
-          <TestimonialCard
-            variant="featured"
-            quote="ARIA actually rewrites the message. OFW just told me my tone was off — CommonGround shows me the calmer version and lets me send it with one tap."
-            name="Alex P."
-            role="Parent, three-child custody case"
-            rating={5}
-          />
-        </div>
-      </section>
-
-      <FaqAccordion
-        heading="Switching from OurFamilyWizard"
-        items={FAQ_ITEMS}
-      />
+      <FaqAccordion heading="Questions about switching" items={FAQ_ITEMS} />
       <FaqJsonLd items={FAQ_ITEMS} />
 
       <CtaBand
         background="teal"
-        headline="Switch in minutes — keep your OFW record for court"
-        subheadline="Start a clean, timestamped record on CommonGround. No credit card, forever-free tier, and your data stays yours."
-        primaryCta={{ label: 'Start free — no card needed', href: '/signup' }}
+        headline="Keep your old record. Start a calmer one."
+        subheadline="Join early access free, with no card. You’ll get 30% off any paid plan for 3 years."
+        primaryCta={PRIMARY_CTA}
       />
 
       <footer className="px-6 py-8 bg-white">
         <p className="max-w-4xl mx-auto text-xs text-gray-500 leading-relaxed text-center">
-          OurFamilyWizard pricing and feature claims based on publicly listed
-          data at ourfamilywizard.com as of 2026-04-18. Feature parity and
-          pricing may change; verify on the vendor&rsquo;s site before making
-          a final decision.
+          OurFamilyWizard plans and prices are taken from ourfamilywizard.com/pricing
+          as of November 28, 2026. They may change; check the vendor&rsquo;s site
+          before you decide.
         </p>
       </footer>
     </>

@@ -227,7 +227,7 @@ export const faqCategories: FaqCategory[] = [
     icon: Gavel,
     faqs: [
       {
-        question: 'Are CommonGround records court-admissible?',
+        question: 'Can I use CommonGround records in court?',
         answer:
           'CommonGround exports include SHA-256 integrity verification — a digital fingerprint that proves records haven\'t been altered. Our records are timestamped and include chain of custody documentation. Accepted in courts across all 50 states, though always discuss specifics with your attorney.',
       },

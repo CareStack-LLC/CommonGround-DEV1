@@ -298,7 +298,7 @@ export default function ExpensesGuidePage() {
             </h2>
           </div>
           <p className="text-gray-600 leading-relaxed mb-4">
-            Every transaction in ClearFund is timestamped, attributed, and stored with tamper-proof verification. This creates a comprehensive financial record that attorneys and courts can rely on.
+            Every transaction in ClearFund is timestamped, attributed, and stored with tamper-evident verification. This creates a comprehensive financial record that attorneys and courts can rely on.
           </p>
           <ul className="space-y-2 mb-4">
             {[

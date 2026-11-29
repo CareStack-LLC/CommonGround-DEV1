@@ -89,7 +89,7 @@ export function PrivacyPolicyContent() {
             </h2>
             <p className="text-white/80 mb-6">
               CommonGround was built by parents who understand the sensitivity of family information.
-              We collect only what's necessary, protect it with bank-level security, and give you
+              We collect only what's necessary, encrypt it in transit and at rest, and give you
               complete control over your data.
             </p>
             <div className="grid sm:grid-cols-3 gap-4">

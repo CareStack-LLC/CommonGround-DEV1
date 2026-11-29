@@ -1,9 +1,9 @@
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: 'CommonGround for Family-Law Professionals | Firm-grade case visibility',
+  title: 'Case records, not screenshots | CommonGround for Pros',
   description:
-    'Attorneys, mediators, and GALs get verified timestamps, ARIA insights, and SHA-256 exports across every case — free for professionals.',
+    'Stop rebuilding he-said-she-said from screenshots. See timestamped messages, handoffs and payments; export a SHA-256 checked PDF. Free for professionals.',
   keywords: [
     'family law software',
     'custody case management',
@@ -21,17 +21,17 @@ export const metadata: Metadata = {
   alternates: { canonical: '/professionals' },
   openGraph: {
     type: 'website',
-    title: 'CommonGround for Family-Law Professionals | Firm-grade case visibility',
+    title: 'Case records, not screenshots | CommonGround for Pros',
     description:
-      'Verified timestamps, ARIA insights, and SHA-256 exports across every case — free for attorneys, mediators, and GALs.',
+      'Timestamped messages, handoffs and payments, exported with a SHA-256 integrity check. Free for attorneys, mediators and GALs.',
     url: 'https://www.find-commonground.com/professionals',
     siteName: 'CommonGround',
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'CommonGround for Family-Law Professionals',
+    title: 'Case records, not screenshots | CommonGround',
     description:
-      'Verified case visibility and court-ready exports, free for family-law professionals.',
+      'Case records, not screenshots. Court-ready exports, free for family law professionals.',
   },
 };
 

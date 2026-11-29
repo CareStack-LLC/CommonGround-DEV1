@@ -10,7 +10,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: 'The Hard Part Is Over. Don\'t Let Co-Parenting Undo the Progress. — CommonGround',
     description:
-      'Automate schedules, split expenses, and keep agreements documented. CommonGround gives your fresh start the structure it needs. Be one of the first 50 early adopters.',
+      'Automate schedules, split expenses, and keep agreements documented. CommonGround gives your fresh start the structure it needs. Join early access free.',
     type: 'website',
     url: 'https://www.find-commonground.com/fresh-start',
   },
