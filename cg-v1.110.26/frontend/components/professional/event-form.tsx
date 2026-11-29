@@ -25,7 +25,7 @@ import { Switch } from "@/components/ui/switch";
 import { DateTimePicker } from "@/components/ui/date-time-picker";
 import { ConflictWarning } from "./conflict-warning";
 
-interface EventFormData {
+export interface EventFormData {
   title: string;
   description: string;
   event_type: string;
@@ -69,9 +69,9 @@ interface EventFormProps {
 
 const EVENT_TYPES = [
   { value: "meeting", label: "Meeting" },
-  { value: "court_hearing", label: "Court Hearing" },
-  { value: "video_call", label: "Video Call" },
-  { value: "document_deadline", label: "Document Deadline" },
+  { value: "court_hearing", label: "Court hearing" },
+  { value: "video_call", label: "Video call" },
+  { value: "document_deadline", label: "Document deadline" },
   { value: "consultation", label: "Consultation" },
   { value: "deposition", label: "Deposition" },
   { value: "mediation", label: "Mediation" },
@@ -92,14 +92,16 @@ const REMINDER_OPTIONS = [
   { value: 1440, label: "1 day before" },
 ];
 
+// Each value must be unique: it is both the Select value and the React key.
+// (Blue/Purple and Amber/Pink used to share a value, so they could not be told apart.)
 const COLOR_OPTIONS = [
   { value: "var(--cg-slate)", label: "Blue" },
   { value: "var(--cg-error)", label: "Red" },
   { value: "var(--cg-sage)", label: "Green" },
   { value: "var(--cg-amber)", label: "Amber" },
-  { value: "var(--cg-slate)", label: "Purple" },
-  { value: "var(--cg-amber)", label: "Pink" },
-  { value: "#6B7280", label: "Gray" },
+  { value: "var(--cg-slate-dark)", label: "Dark blue" },
+  { value: "var(--cg-amber-dark)", label: "Dark amber" },
+  { value: "var(--muted-foreground)", label: "Gray" },
 ];
 
 const defaultFormData: EventFormData = {
@@ -137,7 +139,16 @@ export function EventForm({
   const [checkingConflicts, setCheckingConflicts] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [caseParents, setCaseParents] = useState<{ id: string, name: string }[]>([]);
+  // Parents of the linked case, tagged with the case they were fetched for so a
+  // stale list is never shown after the case changes.
+  const [parentsFor, setParentsFor] = useState<{
+    caseId: string;
+    parents: { id: string; name: string }[];
+  }>({ caseId: "", parents: [] });
+  const caseParents =
+    formData.family_file_id && parentsFor.caseId === formData.family_file_id
+      ? parentsFor.parents
+      : [];
 
   // Check for conflicts when times change
   useEffect(() => {
@@ -183,40 +194,49 @@ export function EventForm({
 
   // Fetch parents when case changes
   useEffect(() => {
+    const caseId = formData.family_file_id;
+    if (!caseId) return;
+    let cancelled = false;
     const fetchCaseParents = async () => {
-      if (!formData.family_file_id) {
-        setCaseParents([]);
-        return;
-      }
       // Note: In real app, we'd use a dedicated endpoint or get this from cases metadata
       try {
-        const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/v1/family-files/${formData.family_file_id}`);
+        const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/v1/family-files/${caseId}`);
         if (res.ok) {
-          const data = await res.json();
-          const parents = [];
-          if (data.parent_a_info) parents.push({ id: data.parent_a_info.id, name: `${data.parent_a_info.first_name} ${data.parent_a_info.last_name}` });
-          if (data.parent_b_info) parents.push({ id: data.parent_b_info.id, name: `${data.parent_b_info.first_name} ${data.parent_b_info.last_name}` });
-          setCaseParents(parents);
+          const data: {
+            parent_a_info?: { id: string; first_name: string; last_name?: string } | null;
+            parent_b_info?: { id: string; first_name: string; last_name?: string } | null;
+          } = await res.json();
+          const parents: { id: string; name: string }[] = [];
+          if (data.parent_a_info) parents.push({ id: data.parent_a_info.id, name: `${data.parent_a_info.first_name} ${data.parent_a_info.last_name ?? ""}`.trim() });
+          if (data.parent_b_info) parents.push({ id: data.parent_b_info.id, name: `${data.parent_b_info.first_name} ${data.parent_b_info.last_name ?? ""}`.trim() });
+          if (!cancelled) setParentsFor({ caseId, parents });
         }
       } catch (err) {
         console.error("Failed to fetch case parents:", err);
       }
     };
     fetchCaseParents();
+    return () => {
+      cancelled = true;
+    };
   }, [formData.family_file_id]);
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    // The shared Switch renders a <button> without type="button", so toggling
+    // "All day" would otherwise submit this form. Ignore submits it triggers.
+    const submitter = (e.nativeEvent as SubmitEvent).submitter;
+    if (submitter?.getAttribute("role") === "switch") return;
     setError(null);
 
     // Validation
     if (!formData.title.trim()) {
-      setError("Title is required");
+      setError("Enter a title for this event.");
       return;
     }
 
     if (!formData.start_time || !formData.end_time) {
-      setError("Start and end times are required");
+      setError("Choose a start and an end time.");
       return;
     }
 
@@ -224,7 +244,7 @@ export function EventForm({
     const endDate = new Date(formData.end_time);
 
     if (endDate <= startDate) {
-      setError("End time must be after start time");
+      setError("The end time is before the start time. Choose a later end time.");
       return;
     }
 
@@ -232,7 +252,11 @@ export function EventForm({
     try {
       await onSubmit(formData);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to save event");
+      setError(
+        err instanceof Error && err.message
+          ? err.message
+          : "We couldn't save this event. Check your connection and try again."
+      );
     } finally {
       setSubmitting(false);
     }
@@ -244,14 +268,14 @@ export function EventForm({
     <form onSubmit={handleSubmit} className="space-y-6">
       {error && (
         <div role="alert" className="flex items-center gap-2 text-cg-error bg-cg-error-subtle p-3 rounded-lg">
-          <AlertTriangle className="h-4 w-4" />
+          <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
           <span className="text-sm">{error}</span>
         </div>
       )}
 
       {/* Title */}
       <div className="space-y-2">
-        <Label htmlFor="title">Title *</Label>
+        <Label htmlFor="title">Title (required)</Label>
         <Input
           id="title"
           value={formData.title}
@@ -264,12 +288,12 @@ export function EventForm({
       {/* Event Type and Color */}
       <div className="grid grid-cols-2 gap-4">
         <div className="space-y-2">
-          <Label>Event Type</Label>
+          <Label htmlFor="event_type" id="event_type-label">Event type</Label>
           <Select
             value={formData.event_type}
             onValueChange={(v) => handleChange("event_type", v)}
           >
-            <SelectTrigger aria-label="Event Type">
+            <SelectTrigger id="event_type" aria-labelledby="event_type-label">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -283,16 +307,17 @@ export function EventForm({
         </div>
 
         <div className="space-y-2">
-          <Label>Color</Label>
+          <Label htmlFor="event_color" id="event_color-label">Color</Label>
           <Select value={formData.color} onValueChange={(v) => handleChange("color", v)}>
-            <SelectTrigger aria-label="Color">
+            <SelectTrigger id="event_color" aria-labelledby="event_color-label">
               <SelectValue>
                 <div className="flex items-center gap-2">
                   <div
                     className="w-4 h-4 rounded-full"
                     style={{ backgroundColor: formData.color }}
+                    aria-hidden="true"
                   />
-                  {COLOR_OPTIONS.find((c) => c.value === formData.color)?.label}
+                  {COLOR_OPTIONS.find((c) => c.value === formData.color)?.label ?? "Custom"}
                 </div>
               </SelectValue>
             </SelectTrigger>
@@ -303,6 +328,7 @@ export function EventForm({
                     <div
                       className="w-4 h-4 rounded-full"
                       style={{ backgroundColor: color.value }}
+                      aria-hidden="true"
                     />
                     {color.label}
                   </div>
@@ -351,7 +377,7 @@ export function EventForm({
       {/* Location */}
       <div className="space-y-2">
         <Label htmlFor="location">
-          <MapPin className="h-4 w-4 inline mr-1" />
+          <MapPin className="h-4 w-4 inline mr-1" aria-hidden="true" />
           Location
         </Label>
         <Input
@@ -365,8 +391,8 @@ export function EventForm({
       {/* Video Meeting URL */}
       <div className="space-y-2">
         <Label htmlFor="virtual_meeting_url">
-          <Video className="h-4 w-4 inline mr-1" />
-          Video Meeting URL
+          <Video className="h-4 w-4 inline mr-1" aria-hidden="true" />
+          Video meeting link
         </Label>
         <Input
           id="virtual_meeting_url"
@@ -380,16 +406,16 @@ export function EventForm({
       {/* Case Link */}
       {cases.length > 0 && (
         <div className="space-y-2">
-          <Label>
-            <FileText className="h-4 w-4 inline mr-1" />
-            Link to Case
+          <Label htmlFor="family_file_id" id="family_file_id-label">
+            <FileText className="h-4 w-4 inline mr-1" aria-hidden="true" />
+            Link to case
           </Label>
           <Select
             value={formData.family_file_id || "none"}
             onValueChange={(v) => handleChange("family_file_id", v === "none" ? "" : v)}
           >
-            <SelectTrigger>
-              <SelectValue placeholder="Select a case (optional)" />
+            <SelectTrigger id="family_file_id" aria-labelledby="family_file_id-label">
+              <SelectValue placeholder="Choose a case (optional)" />
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="none">No case</SelectItem>
@@ -405,15 +431,19 @@ export function EventForm({
 
       {/* Parent Visibility */}
       <div className="space-y-2">
-        <Label>
-          <Users className="h-4 w-4 inline mr-1" />
-          Parent Visibility
+        <Label htmlFor="parent_visibility" id="parent_visibility-label">
+          <Users className="h-4 w-4 inline mr-1" aria-hidden="true" />
+          Who can see this event
         </Label>
         <Select
           value={formData.parent_visibility}
           onValueChange={(v) => handleChange("parent_visibility", v)}
         >
-          <SelectTrigger>
+          <SelectTrigger
+            id="parent_visibility"
+            aria-labelledby="parent_visibility-label"
+            aria-describedby="parent_visibility-help"
+          >
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -424,55 +454,54 @@ export function EventForm({
             ))}
           </SelectContent>
         </Select>
-        <p className="text-xs text-muted-foreground">
-          Controls whether parents can see this event on their calendar
+        <p id="parent_visibility-help" className="text-sm text-muted-foreground">
+          Controls whether parents see this event on their calendar.
         </p>
       </div>
 
       {/* Attendees */}
       {caseParents.length > 0 && (
-        <div className="space-y-3">
-          <Label className="flex items-center gap-2">
-            <Users className="h-4 w-4" />
-            Invite Attendees
-          </Label>
+        <div className="space-y-3" role="group" aria-labelledby="attendees-label">
+          <p id="attendees-label" className="flex items-center gap-2 text-base font-medium text-foreground">
+            <Users className="h-4 w-4" aria-hidden="true" />
+            Invite attendees
+          </p>
           <div className="flex flex-wrap gap-2">
             {caseParents.map(parent => (
               <button
                 key={parent.id}
                 type="button"
                 onClick={() => toggleAttendee(parent.id)}
-                className={`flex items-center gap-2 px-3 py-1.5 rounded-full border text-xs transition-all ${formData.attendee_ids.includes(parent.id)
-                  ? "bg-cg-slate-tint border-cg-slate-tint text-cg-slate-dark font-bold shadow-sm"
-                  : "bg-white border-slate-200 text-slate-600 hover:border-slate-300"
+                aria-pressed={formData.attendee_ids.includes(parent.id)}
+                className={`flex min-h-11 items-center gap-2 px-3 py-1.5 rounded-full border text-sm transition-colors ${formData.attendee_ids.includes(parent.id)
+                  ? "bg-cg-slate-tint border-cg-slate text-cg-slate-dark font-bold"
+                  : "bg-card border-border text-foreground hover:border-cg-slate/40"
                   }`}
               >
-                <div className="h-4 w-4 rounded-full bg-cg-slate-subtle flex items-center justify-center text-[10px]">
+                <span className="h-5 w-5 rounded-full bg-cg-slate-subtle flex items-center justify-center text-xs" aria-hidden="true">
                   {parent.name[0]}
-                </div>
+                </span>
                 {parent.name}
                 {formData.attendee_ids.includes(parent.id) && (
-                  <div className="h-3 w-3 bg-cg-slate rounded-full flex items-center justify-center">
-                    <CheckCircle2 className="h-2 w-2 text-white" />
-                  </div>
+                  <CheckCircle2 className="h-4 w-4 text-cg-slate" aria-hidden="true" />
                 )}
               </button>
             ))}
           </div>
-          <p className="text-[10px] text-slate-400">
-            Invitees will receive a notification and can RSVP.
+          <p className="text-sm text-muted-foreground">
+            Invitees get a notification and can reply to say whether they will attend.
           </p>
         </div>
       )}
 
       {/* Reminder */}
       <div className="space-y-2">
-        <Label>Reminder</Label>
+        <Label htmlFor="reminder_minutes" id="reminder_minutes-label">Reminder</Label>
         <Select
           value={String(formData.reminder_minutes)}
           onValueChange={(v) => handleChange("reminder_minutes", parseInt(v))}
         >
-          <SelectTrigger aria-label="Reminder">
+          <SelectTrigger id="reminder_minutes" aria-labelledby="reminder_minutes-label">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -492,19 +521,19 @@ export function EventForm({
           id="description"
           value={formData.description}
           onChange={(e) => handleChange("description", e.target.value)}
-          placeholder="Event description..."
+          placeholder="What this event is about"
           rows={3}
         />
       </div>
 
       {/* Notes */}
       <div className="space-y-2">
-        <Label htmlFor="notes">Private Notes</Label>
+        <Label htmlFor="notes">Private notes (only you can see these)</Label>
         <Textarea
           id="notes"
           value={formData.notes}
           onChange={(e) => handleChange("notes", e.target.value)}
-          placeholder="Notes visible only to you..."
+
           rows={2}
         />
       </div>
@@ -517,13 +546,13 @@ export function EventForm({
         <Button type="submit" disabled={submitting}>
           {submitting ? (
             <>
-              <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-              {isEdit ? "Saving..." : "Creating..."}
+              <Loader2 className="h-4 w-4 mr-2 animate-spin" aria-hidden="true" />
+              {isEdit ? "Saving event…" : "Creating event…"}
             </>
           ) : isEdit ? (
-            "Save Changes"
+            "Save event"
           ) : (
-            "Create Event"
+            "Create event"
           )}
         </Button>
       </div>

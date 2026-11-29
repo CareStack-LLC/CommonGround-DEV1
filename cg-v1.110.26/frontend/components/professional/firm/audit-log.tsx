@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, type ReactNode } from "react";
 import {
     Clock,
     UserPlus,
@@ -12,11 +12,8 @@ import {
     Filter,
     Loader2,
     RefreshCw,
-    User,
-    ArrowRight,
     AlertCircle,
 } from "lucide-react";
-import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -28,71 +25,80 @@ import {
 } from "@/components/ui/select";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 // ─── Types ───────────────────────────────────────────────────────
 interface AuditEvent {
     id: string;
     event_type: string;
-    actor_name: string;
+    actor_name: string | null;
     actor_email: string | null;
     description: string;
-    metadata: Record<string, any> | null;
+    /** Backend field name (FirmAuditLogResponse.event_metadata). */
+    event_metadata?: Record<string, unknown> | null;
+    /** Legacy name kept as a fallback. */
+    metadata?: Record<string, unknown> | null;
     created_at: string;
 }
 
-const EVENT_CONFIG: Record<string, { icon: React.ReactNode; color: string; label: string }> = {
+const EVENT_CONFIG: Record<string, { icon: ReactNode; color: string; label: string }> = {
     member_invited: {
-        icon: <UserPlus className="h-4 w-4" />,
-        color: "text-cg-slate bg-cg-slate-subtle",
-        label: "Member Invited",
+        icon: <UserPlus className="h-4 w-4" aria-hidden="true" />,
+        color: "text-cg-slate",
+        label: "Member invited",
     },
     member_joined: {
-        icon: <UserPlus className="h-4 w-4" />,
-        color: "text-cg-sage-dark bg-cg-sage-subtle",
-        label: "Member Joined",
+        icon: <UserPlus className="h-4 w-4" aria-hidden="true" />,
+        color: "text-cg-sage-dark",
+        label: "Member joined",
     },
     member_removed: {
-        icon: <UserMinus className="h-4 w-4" />,
-        color: "text-cg-error bg-cg-error-subtle",
-        label: "Member Removed",
+        icon: <UserMinus className="h-4 w-4" aria-hidden="true" />,
+        color: "text-muted-foreground",
+        label: "Member removed",
     },
     role_changed: {
-        icon: <Shield className="h-4 w-4" />,
-        color: "text-cg-amber-dark bg-cg-amber-subtle",
-        label: "Role Changed",
+        icon: <Shield className="h-4 w-4" aria-hidden="true" />,
+        color: "text-cg-amber",
+        label: "Role changed",
     },
     case_assigned: {
-        icon: <FileText className="h-4 w-4" />,
-        color: "text-cg-slate bg-cg-slate-tint",
-        label: "Case Assigned",
+        icon: <FileText className="h-4 w-4" aria-hidden="true" />,
+        color: "text-cg-slate",
+        label: "Case assigned",
     },
     case_unassigned: {
-        icon: <FileText className="h-4 w-4" />,
-        color: "text-slate-600 bg-slate-50",
-        label: "Case Unassigned",
+        icon: <FileText className="h-4 w-4" aria-hidden="true" />,
+        color: "text-muted-foreground",
+        label: "Case unassigned",
     },
     settings_updated: {
-        icon: <Settings className="h-4 w-4" />,
-        color: "text-cg-slate bg-cg-slate-tint",
-        label: "Settings Updated",
+        icon: <Settings className="h-4 w-4" aria-hidden="true" />,
+        color: "text-cg-slate",
+        label: "Settings updated",
     },
     template_created: {
-        icon: <FileText className="h-4 w-4" />,
-        color: "text-teal-600 bg-teal-50",
-        label: "Template Created",
+        icon: <FileText className="h-4 w-4" aria-hidden="true" />,
+        color: "text-cg-sage",
+        label: "Template created",
     },
     template_updated: {
-        icon: <FileText className="h-4 w-4" />,
-        color: "text-teal-600 bg-teal-50",
-        label: "Template Updated",
+        icon: <FileText className="h-4 w-4" aria-hidden="true" />,
+        color: "text-cg-sage",
+        label: "Template updated",
     },
 };
 
 const DEFAULT_CONFIG = {
-    icon: <AlertCircle className="h-4 w-4" />,
-    color: "text-slate-600 bg-slate-50",
+    icon: <AlertCircle className="h-4 w-4" aria-hidden="true" />,
+    color: "text-muted-foreground",
     label: "Activity",
 };
+
+/** Quote a value for CSV, doubling any embedded quotes. */
+function csvCell(value: string | null | undefined): string {
+    return `"${(value ?? "").replace(/"/g, '""')}"`;
+}
 
 // ─── Component ───────────────────────────────────────────────────
 interface AuditLogProps {
@@ -105,18 +111,14 @@ export function FirmAuditLog({ firmId, token }: AuditLogProps) {
     const [loading, setLoading] = useState(true);
     const [eventFilter, setEventFilter] = useState("all");
     const [dateRange, setDateRange] = useState("30d");
+    // Captured when the events load, so the date-range filter stays pure during render.
+    const [loadedAt, setLoadedAt] = useState(0);
 
     const fetchEvents = useCallback(async () => {
         if (!firmId || !token) return;
-        setLoading(true);
         try {
             const params = new URLSearchParams({ limit: "100" });
             if (eventFilter !== "all") params.set("event_type", eventFilter);
-            if (dateRange !== "all" && dateRange !== "custom") { // Handle custom if needed later
-                const days = parseInt(dateRange);
-                // Backend 'since' not yet implemented in get_firm_audit_log, but we can filter client side or add it.
-                // For now, let's just fetch recent 100.
-            }
 
             const res = await fetch(
                 `${API_BASE}/api/v1/professional/firms/${firmId}/audit-log?${params.toString()}`,
@@ -132,20 +134,47 @@ export function FirmAuditLog({ firmId, token }: AuditLogProps) {
             console.error("Error fetching audit log:", err);
             setEvents([]);
         } finally {
+            setLoadedAt(Date.now());
             setLoading(false);
         }
-    }, [firmId, token, eventFilter, dateRange]);
+    }, [firmId, token, eventFilter]);
 
     useEffect(() => {
-        fetchEvents();
+        const run = async () => {
+            await fetchEvents();
+        };
+        run();
     }, [fetchEvents]);
+
+    const refresh = () => {
+        setLoading(true);
+        fetchEvents();
+    };
+
+    const changeEventFilter = (value: string) => {
+        setLoading(true);
+        setEventFilter(value);
+    };
+
+    // The API has no "since" parameter yet, so the date range is applied to the
+    // most recent 100 entries on the client.
+    const visibleEvents =
+        dateRange === "all"
+            ? events
+            : events.filter(
+                  (e) => loadedAt - new Date(e.created_at).getTime() <= parseInt(dateRange, 10) * DAY_MS
+              );
 
     const exportAuditLog = () => {
         const csv = [
             "Date,Event,Actor,Description",
-            ...events.map(
-                (e) =>
-                    `"${new Date(e.created_at).toISOString()}","${e.event_type}","${e.actor_name}","${e.description}"`
+            ...visibleEvents.map((e) =>
+                [
+                    csvCell(new Date(e.created_at).toISOString()),
+                    csvCell(e.event_type),
+                    csvCell(e.actor_name || e.actor_email || "System"),
+                    csvCell(e.description),
+                ].join(",")
             ),
         ].join("\n");
 
@@ -158,19 +187,15 @@ export function FirmAuditLog({ firmId, token }: AuditLogProps) {
         URL.revokeObjectURL(url);
     };
 
-    const formatTime = (dateStr: string) => {
-        const date = new Date(dateStr);
-        return date.toLocaleString("en-US", {
-            month: "short",
-            day: "numeric",
+    const formatTime = (dateStr: string) =>
+        new Date(dateStr).toLocaleTimeString("en-US", {
             hour: "numeric",
             minute: "2-digit",
         });
-    };
 
-    const groupByDate = (events: AuditEvent[]) => {
+    const groupByDate = (list: AuditEvent[]) => {
         const groups: Record<string, AuditEvent[]> = {};
-        events.forEach((event) => {
+        list.forEach((event) => {
             const dateKey = new Date(event.created_at).toLocaleDateString("en-US", {
                 weekday: "long",
                 month: "long",
@@ -183,31 +208,31 @@ export function FirmAuditLog({ firmId, token }: AuditLogProps) {
         return groups;
     };
 
-    const grouped = groupByDate(events);
+    const grouped = groupByDate(visibleEvents);
 
     return (
         <div className="space-y-4">
             {/* Controls */}
             <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 sm:gap-0">
                 <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
-                    <Select value={eventFilter} onValueChange={setEventFilter}>
-                        <SelectTrigger className="flex-1 sm:w-[160px] h-8 text-xs">
-                            <Filter className="h-3 w-3 mr-1" />
+                    <Select value={eventFilter} onValueChange={changeEventFilter}>
+                        <SelectTrigger className="flex-1 sm:w-[180px] text-sm" aria-label="Filter by event type">
+                            <Filter className="h-3 w-3 mr-1" aria-hidden="true" />
                             <SelectValue placeholder="Event type" />
                         </SelectTrigger>
                         <SelectContent>
-                            <SelectItem value="all">All Events</SelectItem>
-                            <SelectItem value="member_invited">Member Invited</SelectItem>
-                            <SelectItem value="member_joined">Member Joined</SelectItem>
-                            <SelectItem value="member_removed">Member Removed</SelectItem>
-                            <SelectItem value="role_changed">Role Changed</SelectItem>
-                            <SelectItem value="case_assigned">Case Assigned</SelectItem>
-                            <SelectItem value="settings_updated">Settings Updated</SelectItem>
+                            <SelectItem value="all">All events</SelectItem>
+                            <SelectItem value="member_invited">Member invited</SelectItem>
+                            <SelectItem value="member_joined">Member joined</SelectItem>
+                            <SelectItem value="member_removed">Member removed</SelectItem>
+                            <SelectItem value="role_changed">Role changed</SelectItem>
+                            <SelectItem value="case_assigned">Case assigned</SelectItem>
+                            <SelectItem value="settings_updated">Settings updated</SelectItem>
                         </SelectContent>
                     </Select>
                     <Select value={dateRange} onValueChange={setDateRange}>
-                        <SelectTrigger className="flex-1 sm:w-[120px] h-8 text-xs">
-                            <Clock className="h-3 w-3 mr-1" />
+                        <SelectTrigger className="flex-1 sm:w-[150px] text-sm" aria-label="Date range">
+                            <Clock className="h-3 w-3 mr-1" aria-hidden="true" />
                             <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
@@ -219,55 +244,70 @@ export function FirmAuditLog({ firmId, token }: AuditLogProps) {
                     </Select>
                 </div>
                 <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
-                    <Button variant="outline" size="sm" onClick={exportAuditLog} className="h-8 text-xs flex-1 sm:flex-none">
-                        <Download className="h-3.5 w-3.5 mr-1.5" />
-                        Export CSV
+                    <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={exportAuditLog}
+                        disabled={visibleEvents.length === 0}
+                        className="min-h-11 text-sm flex-1 sm:flex-none"
+                    >
+                        <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                        Export audit log (CSV)
                     </Button>
-                    <Button aria-label="Refresh" variant="ghost" size="sm" onClick={fetchEvents} className="h-8">
-                        <RefreshCw className="h-3.5 w-3.5" />
+                    <Button aria-label="Refresh audit log" variant="ghost" size="icon" onClick={refresh}>
+                        <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
                     </Button>
                 </div>
             </div>
 
             {/* Timeline */}
             {loading ? (
-                <div className="flex items-center justify-center py-8">
-                    <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
+                <div className="flex items-center justify-center gap-2 py-8 text-sm text-muted-foreground" role="status" aria-live="polite">
+                    <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
+                    Loading firm activity…
                 </div>
-            ) : events.length === 0 ? (
+            ) : visibleEvents.length === 0 ? (
                 <div className="text-center py-8 text-muted-foreground">
-                    <Clock className="h-8 w-8 mx-auto mb-2 opacity-40" />
-                    <p className="text-sm">No activity recorded yet</p>
+                    <Clock className="h-8 w-8 mx-auto mb-2" aria-hidden="true" />
+                    <p className="text-sm">
+                        {events.length === 0
+                            ? "No activity recorded yet. Invitations, role changes and settings updates will be listed here."
+                            : "No activity in this date range. Choose a longer range to see earlier entries."}
+                    </p>
                 </div>
             ) : (
                 <div className="space-y-6">
                     {Object.entries(grouped).map(([dateKey, dayEvents]) => (
-                        <div key={dateKey}>
-                            <p className="text-xs font-medium text-muted-foreground mb-2">{dateKey}</p>
-                            <div className="space-y-1">
+                        <section key={dateKey} aria-label={dateKey}>
+                            <h3 className="text-sm font-medium text-muted-foreground mb-2">{dateKey}</h3>
+                            <ul className="space-y-1">
                                 {dayEvents.map((event) => {
                                     const cfg = EVENT_CONFIG[event.event_type] || DEFAULT_CONFIG;
+                                    const meta = event.event_metadata ?? event.metadata ?? null;
                                     return (
-                                        <div
+                                        <li
                                             key={event.id}
-                                            className="flex flex-col sm:flex-row sm:items-start gap-2 sm:gap-3 py-2 px-3 rounded-lg hover:bg-slate-50/50 transition-colors"
+                                            className="flex flex-col sm:flex-row sm:items-start gap-2 sm:gap-3 py-2 px-3 rounded-lg hover:bg-muted/50 transition-colors"
                                         >
                                             <div className="flex items-start gap-3 flex-1">
-                                                <div className={`p-1.5 rounded-full ${cfg.color} flex-shrink-0 mt-0.5`}>
+                                                <span className={`${cfg.color} flex-shrink-0 mt-0.5`} title={cfg.label}>
                                                     {cfg.icon}
-                                                </div>
+                                                    <span className="sr-only">{cfg.label}:</span>
+                                                </span>
                                                 <div className="min-w-0">
                                                     <p className="text-sm">
-                                                        <span className="font-medium">{event.actor_name}</span>{" "}
+                                                        <span className="font-medium">
+                                                            {event.actor_name || event.actor_email || "System"}
+                                                        </span>{" "}
                                                         <span className="text-muted-foreground">{event.description}</span>
                                                     </p>
-                                                    {event.metadata && Object.keys(event.metadata).length > 0 && (
+                                                    {meta && Object.keys(meta).length > 0 && (
                                                         <div className="flex flex-wrap gap-1 mt-1">
-                                                            {Object.entries(event.metadata).map(([k, v]) => (
+                                                            {Object.entries(meta).map(([k, v]) => (
                                                                 <Badge
                                                                     key={k}
                                                                     variant="outline"
-                                                                    className="text-[10px] py-0"
+                                                                    className="text-xs py-0"
                                                                 >
                                                                     {k}: {String(v)}
                                                                 </Badge>
@@ -276,78 +316,20 @@ export function FirmAuditLog({ firmId, token }: AuditLogProps) {
                                                     )}
                                                 </div>
                                             </div>
-                                            <span className="text-xs text-muted-foreground flex-shrink-0 ml-9 sm:ml-0">
+                                            <time
+                                                dateTime={event.created_at}
+                                                className="text-sm text-muted-foreground flex-shrink-0 ml-7 sm:ml-0"
+                                            >
                                                 {formatTime(event.created_at)}
-                                            </span>
-                                        </div>
+                                            </time>
+                                        </li>
                                     );
                                 })}
-                            </div>
-                        </div>
+                            </ul>
+                        </section>
                     ))}
                 </div>
             )}
         </div>
     );
-}
-
-// ─── Mock Data (for UI development – removed once backend wired) ──
-function generateMockEvents(): AuditEvent[] {
-    const now = Date.now();
-    return [
-        {
-            id: "1",
-            event_type: "member_invited",
-            actor_name: "Sarah Chen",
-            actor_email: "sarah@firm.com",
-            description: "invited John Smith to the firm",
-            metadata: { role: "attorney", email: "john@firm.com" },
-            created_at: new Date(now - 2 * 3600000).toISOString(),
-        },
-        {
-            id: "2",
-            event_type: "case_assigned",
-            actor_name: "Sarah Chen",
-            actor_email: "sarah@firm.com",
-            description: "assigned case Martinez v. Martinez to Dr. Emily Wong",
-            metadata: { case_number: "FF-2024-0891" },
-            created_at: new Date(now - 5 * 3600000).toISOString(),
-        },
-        {
-            id: "3",
-            event_type: "settings_updated",
-            actor_name: "Michael Park",
-            actor_email: "michael@firm.com",
-            description: "updated firm branding settings",
-            metadata: null,
-            created_at: new Date(now - 24 * 3600000).toISOString(),
-        },
-        {
-            id: "4",
-            event_type: "role_changed",
-            actor_name: "Sarah Chen",
-            actor_email: "sarah@firm.com",
-            description: "changed Emily Wong's role from member to admin",
-            metadata: { previous_role: "member", new_role: "admin" },
-            created_at: new Date(now - 48 * 3600000).toISOString(),
-        },
-        {
-            id: "5",
-            event_type: "member_joined",
-            actor_name: "Dr. Emily Wong",
-            actor_email: "emily@firm.com",
-            description: "joined the firm",
-            metadata: { role: "member" },
-            created_at: new Date(now - 72 * 3600000).toISOString(),
-        },
-        {
-            id: "6",
-            event_type: "template_created",
-            actor_name: "Michael Park",
-            actor_email: "michael@firm.com",
-            description: "created intake template 'High-Conflict Screening'",
-            metadata: { template_type: "intake" },
-            created_at: new Date(now - 96 * 3600000).toISOString(),
-        },
-    ];
 }

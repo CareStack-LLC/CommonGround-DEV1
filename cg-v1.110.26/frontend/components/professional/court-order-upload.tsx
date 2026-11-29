@@ -33,7 +33,7 @@ interface ExtractedCourtOrderData {
   case_number?: string;
   jurisdiction?: string;
   custody_split?: string;
-  schedule?: any;
+  schedule?: unknown;
   child_support_amount?: number;
   child_support_frequency?: string;
   restrictions?: string[];
@@ -41,6 +41,19 @@ interface ExtractedCourtOrderData {
 }
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+
+const formatDollars = (amount: number) =>
+  `$${Math.abs(amount).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+/** Show a YYYY-MM-DD date as "March 4, 2026"; anything else is shown as written. */
+const formatFullDate = (value: string) => {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (!match) return value;
+  return new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3])).toLocaleDateString(
+    "en-US",
+    { month: "long", day: "numeric", year: "numeric" }
+  );
+};
 
 export function CourtOrderUpload({
   open,
@@ -61,7 +74,7 @@ export function CourtOrderUpload({
       setFile(selectedFile);
       setError(null);
     } else {
-      setError("Please select a PDF file");
+      setError("That file isn't a PDF. Choose a PDF file to continue.");
     }
   };
 
@@ -88,7 +101,7 @@ export function CourtOrderUpload({
       );
 
       if (!uploadResponse.ok) {
-        throw new Error("Failed to upload document");
+        throw new Error("We couldn't upload this document. Try again in a moment.");
       }
 
       const uploadData = await uploadResponse.json();
@@ -110,15 +123,21 @@ export function CourtOrderUpload({
       );
 
       if (!extractResponse.ok) {
-        throw new Error("Failed to extract data from court order");
+        throw new Error(
+          "We uploaded the document but couldn't read its details. Try again, or enter the details by hand."
+        );
       }
 
       const data = await extractResponse.json();
       setExtractedData(data);
       setExtracting(false);
       setStep("review");
-    } catch (err: any) {
-      setError(err.message || "An error occurred");
+    } catch (err) {
+      setError(
+        err instanceof Error && err.message.startsWith("We ")
+          ? err.message
+          : "We couldn't process this document. Check your connection and try again."
+      );
       setUploading(false);
       setExtracting(false);
     }
@@ -145,22 +164,22 @@ export function CourtOrderUpload({
     if (confidence >= 0.95) {
       return (
         <Badge className="bg-cg-sage-subtle text-cg-sage-dark border border-cg-sage-tint">
-          <CheckCircle2 className="h-3 w-3 mr-1" />
-          High Confidence
+          <CheckCircle2 className="h-3 w-3 mr-1" aria-hidden="true" />
+          High confidence
         </Badge>
       );
     } else if (confidence >= 0.75) {
       return (
-        <Badge className="bg-cg-amber-subtle text-cg-amber-deep border border-cg-amber-tint">
-          <AlertCircle className="h-3 w-3 mr-1" />
-          Medium — Verify
+        <Badge className="bg-cg-amber-subtle text-cg-amber-dark border border-cg-amber-tint">
+          <AlertCircle className="h-3 w-3 mr-1" aria-hidden="true" />
+          Medium confidence — check this
         </Badge>
       );
     } else {
       return (
-        <Badge className="bg-cg-error-subtle text-cg-error-dark border border-cg-error-subtle">
-          <AlertCircle className="h-3 w-3 mr-1" />
-          Low — Review Required
+        <Badge className="bg-cg-amber-subtle text-cg-amber-dark border border-cg-amber">
+          <AlertCircle className="h-3 w-3 mr-1" aria-hidden="true" />
+          Low confidence — review required
         </Badge>
       );
     }
@@ -168,55 +187,56 @@ export function CourtOrderUpload({
 
   return (
     <Dialog open={open} onOpenChange={handleReset}>
-      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto border border-slate-200 rounded-2xl">
+      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2 text-xl font-bold text-slate-900">
-            <FileText className="h-6 w-6 text-cg-sage" />
-            Import Document
+          <DialogTitle className="flex items-center gap-2 text-xl font-semibold text-foreground">
+            <FileText className="h-6 w-6 text-cg-sage" aria-hidden="true" />
+            Import a court order
           </DialogTitle>
           <DialogDescription>
-            Upload a document (court orders, agreements, etc.) to automatically extract
-            custody schedule, support obligations, and case details.
+            Upload a court order or agreement as a PDF. We read the custody schedule, child
+            support and case details from it for you to check.
           </DialogDescription>
         </DialogHeader>
 
         {step === "upload" && (
           <div className="space-y-4">
             {/* File Upload Area */}
-            <div className="border-2 border-dashed border-slate-200 rounded-2xl p-8 text-center hover:border-cg-sage/40 hover:bg-background/30 transition-colors">
+            <div className="border-2 border-dashed border-border rounded-2xl p-8 text-center hover:border-cg-sage/40 transition-colors focus-within:ring-2 focus-within:ring-cg-sage focus-within:ring-offset-2">
               <input
                 type="file"
                 id="court-order-file"
                 accept=".pdf,application/pdf"
                 onChange={handleFileSelect}
-                className="hidden"
+                className="sr-only"
+                aria-describedby="court-order-file-help"
                 disabled={uploading || extracting}
               />
               <label
                 htmlFor="court-order-file"
                 className="cursor-pointer flex flex-col items-center gap-3"
               >
-                <div className="p-4 bg-background rounded-2xl">
-                  <Upload className="h-8 w-8 text-cg-sage" />
-                </div>
+                <Upload className="h-8 w-8 text-cg-sage" aria-hidden="true" />
                 <div>
-                  <p className="text-sm font-semibold text-slate-900 mb-1">
-                    Click to upload or drag and drop
+                  <p className="text-sm font-semibold text-foreground mb-1">
+                    Choose a PDF file
                   </p>
-                  <p className="text-xs text-slate-500">PDF files only (max 10MB)</p>
+                  <p id="court-order-file-help" className="text-sm text-muted-foreground">
+                    PDF files only, up to 10 MB
+                  </p>
                 </div>
               </label>
             </div>
 
             {file && (
-              <Card className="border border-cg-sage/20 bg-background/30 rounded-xl">
+              <Card className="border border-cg-sage/20 bg-cg-sage-subtle rounded-xl">
                 <CardContent className="py-3 flex items-center gap-3">
-                  <FileText className="h-5 w-5 text-cg-sage" />
+                  <FileText className="h-5 w-5 text-cg-sage" aria-hidden="true" />
                   <div className="flex-1 min-w-0">
-                    <p className="text-sm font-medium text-slate-900 truncate">
+                    <p className="text-sm font-medium text-foreground truncate">
                       {file.name}
                     </p>
-                    <p className="text-xs text-slate-600">
+                    <p className="text-sm text-muted-foreground">
                       {(file.size / 1024 / 1024).toFixed(2)} MB
                     </p>
                   </div>
@@ -225,30 +245,31 @@ export function CourtOrderUpload({
                     variant="ghost"
                     onClick={() => setFile(null)}
                     disabled={uploading || extracting}
+                    aria-label={`Remove ${file.name}`}
                   >
-                    Remove
+                    Remove file
                   </Button>
                 </CardContent>
               </Card>
             )}
 
             {(uploading || extracting) && (
-              <div className="space-y-2">
+              <div className="space-y-2" role="status">
                 <div className="flex items-center justify-between text-sm">
-                  <span className="font-medium text-slate-700">
-                    {uploading ? "Uploading document..." : "Extracting data..."}
+                  <span className="font-medium text-foreground">
+                    {uploading ? "Uploading the court order…" : "Reading the court order…"}
                   </span>
-                  <span className="text-slate-600">
+                  <span className="text-muted-foreground">
                     {uploading ? "Step 1 of 2" : "Step 2 of 2"}
                   </span>
                 </div>
-                <Progress value={uploading ? 50 : 100} className="h-2" />
+                <Progress value={uploading ? 50 : 100} className="h-2" aria-label="Import progress" />
               </div>
             )}
 
             {error && (
               <div role="alert" className="p-3 bg-cg-error-subtle border border-cg-error-subtle rounded-xl flex items-start gap-2">
-                <AlertCircle className="h-5 w-5 text-cg-error shrink-0 mt-0.5" />
+                <AlertCircle className="h-5 w-5 text-cg-error shrink-0 mt-0.5" aria-hidden="true" />
                 <p className="text-sm text-cg-error-dark">{error}</p>
               </div>
             )}
@@ -257,24 +278,25 @@ export function CourtOrderUpload({
 
         {step === "review" && extractedData && (
           <div className="space-y-4">
-            <div className="p-3 bg-background border border-cg-sage/20 rounded-xl">
+            <div className="p-3 bg-cg-slate-subtle border border-border rounded-xl">
               <p className="text-sm text-foreground">
-                <strong>Review extracted data:</strong> Green highlights indicate high
-                confidence. Yellow/red require manual verification.
+                <strong>Check the details we read from the document.</strong> Each field shows
+                how confident the reading is. Check every field marked medium or low against
+                the original order.
               </p>
             </div>
 
             <div className="space-y-3">
-              {/* Case Information */}
+              {/* Case information */}
               <Card>
                 <CardContent className="py-4 space-y-3">
-                  <h3 className="font-semibold text-sm text-slate-900">Case Information</h3>
+                  <h3 className="font-semibold text-sm text-foreground">Case information</h3>
 
                   {extractedData.case_number && (
                     <div className="flex items-start justify-between gap-4">
                       <div>
-                        <p className="text-xs text-slate-600">Case Number</p>
-                        <p className="text-sm font-medium text-slate-900">
+                        <p className="text-sm text-muted-foreground">Case number</p>
+                        <p className="text-sm font-medium text-foreground">
                           {extractedData.case_number}
                         </p>
                       </div>
@@ -285,8 +307,8 @@ export function CourtOrderUpload({
                   {extractedData.jurisdiction && (
                     <div className="flex items-start justify-between gap-4">
                       <div>
-                        <p className="text-xs text-slate-600">Jurisdiction</p>
-                        <p className="text-sm font-medium text-slate-900">
+                        <p className="text-sm text-muted-foreground">Jurisdiction</p>
+                        <p className="text-sm font-medium text-foreground">
                           {extractedData.jurisdiction}
                         </p>
                       </div>
@@ -299,13 +321,13 @@ export function CourtOrderUpload({
               {/* Parents */}
               <Card>
                 <CardContent className="py-4 space-y-3">
-                  <h3 className="font-semibold text-sm text-slate-900">Parents</h3>
+                  <h3 className="font-semibold text-sm text-foreground">Parents</h3>
 
                   {extractedData.parent_a_name && (
                     <div className="flex items-start justify-between gap-4">
                       <div>
-                        <p className="text-xs text-slate-600">Parent A (Petitioner)</p>
-                        <p className="text-sm font-medium text-slate-900">
+                        <p className="text-sm text-muted-foreground">Parent A (Petitioner)</p>
+                        <p className="text-sm font-medium text-foreground">
                           {extractedData.parent_a_name}
                         </p>
                       </div>
@@ -316,8 +338,8 @@ export function CourtOrderUpload({
                   {extractedData.parent_b_name && (
                     <div className="flex items-start justify-between gap-4">
                       <div>
-                        <p className="text-xs text-slate-600">Parent B (Respondent)</p>
-                        <p className="text-sm font-medium text-slate-900">
+                        <p className="text-sm text-muted-foreground">Parent B (Respondent)</p>
+                        <p className="text-sm font-medium text-foreground">
                           {extractedData.parent_b_name}
                         </p>
                       </div>
@@ -331,16 +353,16 @@ export function CourtOrderUpload({
               {extractedData.children && extractedData.children.length > 0 && (
                 <Card>
                   <CardContent className="py-4 space-y-3">
-                    <h3 className="font-semibold text-sm text-slate-900">Children</h3>
+                    <h3 className="font-semibold text-sm text-foreground">Children</h3>
                     {extractedData.children.map((child, index) => (
                       <div key={index} className="flex items-start justify-between gap-4">
                         <div>
-                          <p className="text-xs text-slate-600">Child {index + 1}</p>
-                          <p className="text-sm font-medium text-slate-900">
+                          <p className="text-sm text-muted-foreground">Child {index + 1}</p>
+                          <p className="text-sm font-medium text-foreground">
                             {child.name}
                             {child.birthdate && (
-                              <span className="text-slate-600 ml-2">
-                                (DOB: {child.birthdate})
+                              <span className="text-muted-foreground ml-2">
+                                (born {formatFullDate(child.birthdate)})
                               </span>
                             )}
                           </p>
@@ -359,20 +381,20 @@ export function CourtOrderUpload({
               <Card className="border border-cg-slate/20 bg-cg-slate/5 rounded-xl">
                 <CardContent className="py-4 space-y-3">
                   <div className="flex items-center gap-2">
-                    <Lock className="h-4 w-4 text-cg-slate" />
-                    <h3 className="font-semibold text-sm text-slate-900">
-                      Protected Fields
+                    <Lock className="h-4 w-4 text-cg-slate" aria-hidden="true" />
+                    <h3 className="font-semibold text-sm text-foreground">
+                      Court-ordered terms
                     </h3>
                   </div>
-                  <p className="text-xs text-slate-600">
-                    These fields will be locked after creation and can only be updated
-                    by importing a new document.
+                  <p className="text-sm text-muted-foreground">
+                    These fields are locked once the case is created. To change them,
+                    import a new court order.
                   </p>
 
                   {extractedData.custody_split && (
                     <div>
-                      <p className="text-xs text-slate-600">Custody Split</p>
-                      <p className="text-sm font-medium text-slate-900">
+                      <p className="text-sm text-muted-foreground">Custody split</p>
+                      <p className="text-sm font-medium text-foreground">
                         {extractedData.custody_split}
                       </p>
                     </div>
@@ -380,9 +402,9 @@ export function CourtOrderUpload({
 
                   {extractedData.child_support_amount && (
                     <div>
-                      <p className="text-xs text-slate-600">Child Support</p>
-                      <p className="text-sm font-medium text-slate-900">
-                        ${extractedData.child_support_amount}
+                      <p className="text-sm text-muted-foreground">Child support</p>
+                      <p className="text-sm font-medium text-foreground">
+                        {formatDollars(extractedData.child_support_amount)}
                         {extractedData.child_support_frequency &&
                           ` / ${extractedData.child_support_frequency}`}
                       </p>
@@ -403,14 +425,13 @@ export function CourtOrderUpload({
             <Button
               onClick={handleUploadAndExtract}
               disabled={!file || uploading || extracting}
-              className="bg-cg-sage hover:bg-cg-sage-dark text-white rounded-xl shadow-sm font-semibold"
             >
               {uploading || extracting ? (
-                <>Processing...</>
+                <>Importing court order…</>
               ) : (
                 <>
-                  <Upload className="h-4 w-4 mr-2" />
-                  Upload & Extract
+                  <Upload className="h-4 w-4 mr-2" aria-hidden="true" />
+                  Upload and read document
                 </>
               )}
             </Button>
@@ -419,10 +440,9 @@ export function CourtOrderUpload({
           {step === "review" && (
             <Button
               onClick={handleConfirm}
-              className="bg-cg-sage hover:bg-cg-sage-dark text-white rounded-xl shadow-sm font-semibold"
             >
-              <CheckCircle2 className="h-4 w-4 mr-2" />
-              Confirm & Create Case
+              <CheckCircle2 className="h-4 w-4 mr-2" aria-hidden="true" />
+              Confirm and create case
             </Button>
           )}
         </DialogFooter>

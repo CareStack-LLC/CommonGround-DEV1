@@ -28,7 +28,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Checkbox } from "@/components/ui/checkbox";
 import { Card, CardContent } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
@@ -45,6 +44,33 @@ const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
 type ReportSection = "exchange" | "support" | "communication" | "messages" | "data";
 
+interface GeneratedReport {
+  report_url?: string;
+  file_name?: string;
+  date_range_start?: string;
+  date_range_end?: string;
+  sha256_hash?: string;
+}
+
+/** Format a YYYY-MM-DD (or ISO) string as a full local date, e.g. "March 4, 2026". */
+function formatFullDate(value?: string) {
+  if (!value) return "Not recorded";
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  const date = match
+    ? new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]))
+    : new Date(value);
+  if (Number.isNaN(date.getTime())) return value;
+  return date.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
+}
+
+/** Local calendar date as YYYY-MM-DD. */
+function toLocalDateString(date: Date) {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, "0");
+  const d = String(date.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
 export function ComplianceReportGenerator({
   open,
   onClose,
@@ -59,7 +85,7 @@ export function ComplianceReportGenerator({
   );
   const [includeSHA256, setIncludeSHA256] = useState(true);
   const [generating, setGenerating] = useState(false);
-  const [generatedReport, setGeneratedReport] = useState<any>(null);
+  const [generatedReport, setGeneratedReport] = useState<GeneratedReport | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const toggleSection = (section: ReportSection) => {
@@ -91,8 +117,8 @@ export function ComplianceReportGenerator({
             "Content-Type": "application/json",
           },
           body: JSON.stringify({
-            date_range_start: startDate.toISOString().split("T")[0],
-            date_range_end: new Date().toISOString().split("T")[0],
+            date_range_start: toLocalDateString(startDate),
+            date_range_end: toLocalDateString(new Date()),
             format: format,
             include_exchange: includeSections.has("exchange"),
             include_support: includeSections.has("support"),
@@ -105,13 +131,14 @@ export function ComplianceReportGenerator({
       );
 
       if (!response.ok) {
-        throw new Error("Failed to generate report");
+        setError("We couldn't generate this report. Try again in a moment.");
+        return;
       }
 
-      const data = await response.json();
+      const data: GeneratedReport = await response.json();
       setGeneratedReport(data);
-    } catch (err: any) {
-      setError(err.message || "An error occurred while generating the report");
+    } catch {
+      setError("We couldn't generate this report. Check your connection and try again.");
     } finally {
       setGenerating(false);
     }
@@ -127,6 +154,11 @@ export function ComplianceReportGenerator({
         },
       });
 
+      if (!response.ok) {
+        setError("We couldn't download this report. Try again in a moment.");
+        return;
+      }
+
       const blob = await response.blob();
       const url = window.URL.createObjectURL(blob);
       const a = document.createElement("a");
@@ -136,8 +168,8 @@ export function ComplianceReportGenerator({
       a.click();
       window.URL.revokeObjectURL(url);
       document.body.removeChild(a);
-    } catch (err) {
-      setError("Failed to download report");
+    } catch {
+      setError("We couldn't download this report. Check your connection and try again.");
     }
   };
 
@@ -151,46 +183,46 @@ export function ComplianceReportGenerator({
   const reportSections = [
     {
       id: "exchange" as ReportSection,
-      label: "Exchange Compliance",
-      description: "On-time pickups, dropoffs, missed exchanges",
-      icon: <Calendar className="h-4 w-4" />,
+      label: "Handoff compliance",
+      description: "On-time, late and missed handoffs",
+      icon: <Calendar className="h-4 w-4" aria-hidden="true" />,
     },
     {
       id: "support" as ReportSection,
-      label: "Financial Compliance",
-      description: "Child support payments, arrears, disputed amounts",
-      icon: <CheckCircle2 className="h-4 w-4" />,
+      label: "Financial compliance",
+      description: "Child support payments, amounts outstanding and disputed amounts",
+      icon: <CheckCircle2 className="h-4 w-4" aria-hidden="true" />,
     },
     {
       id: "communication" as ReportSection,
-      label: "Communication Compliance",
-      description: "ARIA interventions, conflict patterns, escalations",
-      icon: <AlertCircle className="h-4 w-4" />,
+      label: "Communication compliance",
+      description: "ARIA interventions and escalations",
+      icon: <AlertCircle className="h-4 w-4" aria-hidden="true" />,
     },
     {
       id: "messages" as ReportSection,
-      label: "Message History",
-      description: "Flagged messages only (before/after ARIA)",
-      icon: <FileText className="h-4 w-4" />,
+      label: "Message history",
+      description: "Flagged messages only, with the original and ARIA-rewritten text",
+      icon: <FileText className="h-4 w-4" aria-hidden="true" />,
     },
     {
       id: "data" as ReportSection,
-      label: "Raw Data Appendix",
-      description: "Detailed logs and timestamps",
-      icon: <Shield className="h-4 w-4" />,
+      label: "Raw data appendix",
+      description: "Event logs with timestamps",
+      icon: <Shield className="h-4 w-4" aria-hidden="true" />,
     },
   ];
 
   return (
     <Dialog open={open} onOpenChange={handleReset}>
-      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto border-2 border-cg-amber-deep/20">
+      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2 text-xl font-bold text-slate-900">
-            <FileText className="h-6 w-6 text-cg-amber-deep" />
-            Generate Compliance Report
+          <DialogTitle className="flex items-center gap-2 text-xl font-semibold text-foreground">
+            <FileText className="h-6 w-6 text-cg-amber" aria-hidden="true" />
+            Generate compliance report
           </DialogTitle>
           <DialogDescription>
-            Create a court-ready compliance report for <strong>{caseName}</strong>
+            Create a compliance report for <strong>{caseName}</strong> that can be filed with the court.
           </DialogDescription>
         </DialogHeader>
 
@@ -198,9 +230,9 @@ export function ComplianceReportGenerator({
           <div className="space-y-6">
             {/* Date Range */}
             <div className="space-y-2">
-              <Label className="text-sm font-semibold text-slate-900">Date Range</Label>
+              <Label id="report-date-range-label" htmlFor="report-date-range" className="text-sm font-semibold text-foreground">Date range</Label>
               <Select value={dateRange} onValueChange={setDateRange}>
-                <SelectTrigger aria-label="Date Range" className="border-2 border-slate-300">
+                <SelectTrigger id="report-date-range" aria-labelledby="report-date-range-label" className="border border-border">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -216,94 +248,107 @@ export function ComplianceReportGenerator({
             </div>
 
             {/* Report Sections */}
-            <div className="space-y-3">
-              <Label className="text-sm font-semibold text-slate-900">Include Sections</Label>
+            <fieldset className="space-y-3">
+              <legend className="text-sm font-semibold text-foreground mb-3">Sections to include</legend>
               <div className="space-y-2">
-                {reportSections.map((section) => (
-                  <Card
-                    key={section.id}
-                    className={`cursor-pointer transition-all ${
-                      includeSections.has(section.id)
-                        ? "border-2 border-cg-amber-deep/40 bg-cg-amber-subtle/30"
-                        : "border-2 border-slate-200 hover:border-slate-300"
-                    }`}
-                    onClick={() => toggleSection(section.id)}
-                  >
-                    <CardContent className="py-3 flex items-start gap-3">
-                      <Checkbox
-                        checked={includeSections.has(section.id)}
-                        onCheckedChange={() => toggleSection(section.id)}
-                        className="mt-0.5"
+                {reportSections.map((section) => {
+                  const checked = includeSections.has(section.id);
+                  return (
+                    <label
+                      key={section.id}
+                      htmlFor={`report-section-${section.id}`}
+                      className={`flex cursor-pointer items-start gap-3 rounded-[var(--portal-radius-md)] border px-4 py-3 transition-colors ${
+                        checked
+                          ? "border-cg-amber/40 bg-cg-amber-subtle"
+                          : "border-border bg-card hover:border-cg-slate/40"
+                      }`}
+                    >
+                      <input
+                        id={`report-section-${section.id}`}
+                        type="checkbox"
+                        checked={checked}
+                        onChange={() => toggleSection(section.id)}
+                        aria-describedby={`report-section-${section.id}-desc`}
+                        className="mt-1 h-4 w-4 shrink-0 accent-[var(--cg-sage)]"
                       />
-                      <div className="flex-1">
-                        <div className="flex items-center gap-2 mb-1">
+                      <span className="flex-1">
+                        <span className="flex items-center gap-2 mb-1">
                           {section.icon}
-                          <p className="text-sm font-semibold text-slate-900">
+                          <span className="text-sm font-semibold text-foreground">
                             {section.label}
-                          </p>
-                        </div>
-                        <p className="text-xs text-slate-600">{section.description}</p>
-                      </div>
-                    </CardContent>
-                  </Card>
-                ))}
+                          </span>
+                        </span>
+                        <span
+                          id={`report-section-${section.id}-desc`}
+                          className="block text-sm text-muted-foreground"
+                        >
+                          {section.description}
+                        </span>
+                      </span>
+                    </label>
+                  );
+                })}
               </div>
-            </div>
+            </fieldset>
 
             {/* Format */}
             <div className="space-y-2">
-              <Label className="text-sm font-semibold text-slate-900">Format</Label>
+              <Label id="report-format-label" htmlFor="report-format" className="text-sm font-semibold text-foreground">File format</Label>
               <Select value={format} onValueChange={setFormat}>
-                <SelectTrigger aria-label="Format" className="border-2 border-slate-300">
+                <SelectTrigger id="report-format" aria-labelledby="report-format-label" className="border border-border">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="pdf">PDF (Recommended for court)</SelectItem>
-                  <SelectItem value="docx">Word Document</SelectItem>
-                  <SelectItem value="xlsx">Excel Spreadsheet</SelectItem>
+                  <SelectItem value="pdf">PDF (recommended for court filings)</SelectItem>
+                  <SelectItem value="docx">Word document</SelectItem>
+                  <SelectItem value="xlsx">Excel spreadsheet</SelectItem>
                 </SelectContent>
               </Select>
             </div>
 
             {/* SHA-256 Verification */}
-            <Card className="border-2 border-cg-sage-deep/30 bg-cg-sage-subtle/30">
-              <CardContent className="py-3 flex items-start gap-3">
-                <Checkbox
-                  checked={includeSHA256}
-                  onCheckedChange={(checked) => setIncludeSHA256(!!checked)}
-                  className="mt-0.5"
-                />
-                <div className="flex-1">
-                  <div className="flex items-center gap-2 mb-1">
-                    <Shield className="h-4 w-4 text-cg-sage-deep" />
-                    <p className="text-sm font-semibold text-slate-900">
-                      Include SHA-256 Verification
-                    </p>
-                  </div>
-                  <p className="text-xs text-slate-600">
-                    Adds cryptographic hash for court authentication. Recommended for all
-                    court submissions.
-                  </p>
-                </div>
-              </CardContent>
-            </Card>
+            <label
+              htmlFor="report-sha256"
+              className="flex cursor-pointer items-start gap-3 rounded-[var(--portal-radius-md)] border border-cg-sage/30 bg-cg-sage-subtle px-4 py-3"
+            >
+              <input
+                id="report-sha256"
+                type="checkbox"
+                checked={includeSHA256}
+                onChange={(e) => setIncludeSHA256(e.target.checked)}
+                aria-describedby="report-sha256-desc"
+                className="mt-1 h-4 w-4 shrink-0 accent-[var(--cg-sage)]"
+              />
+              <span className="flex-1">
+                <span className="flex items-center gap-2 mb-1">
+                  <Shield className="h-4 w-4 text-cg-sage-deep" aria-hidden="true" />
+                  <span className="text-sm font-semibold text-foreground">
+                    Include SHA-256 hash
+                  </span>
+                </span>
+                <span id="report-sha256-desc" className="block text-sm text-muted-foreground">
+                  Adds a SHA-256 hash so anyone can confirm the file has not changed since it
+                  was generated. Recommended for court submissions.
+                </span>
+              </span>
+            </label>
 
             {generating && (
-              <div className="space-y-2">
+              <div className="space-y-2" role="status">
                 <div className="flex items-center justify-between text-sm">
-                  <span className="font-medium text-slate-700">Generating report...</span>
-                  <Clock className="h-4 w-4 text-cg-amber-deep animate-spin" />
+                  <span className="font-medium text-foreground">Generating compliance report…</span>
+                  <Clock className="h-4 w-4 text-cg-amber animate-spin" aria-hidden="true" />
                 </div>
-                <Progress value={66} className="h-2" />
-                <p className="text-xs text-slate-600 text-center">
-                  This may take up to 30 seconds for detailed reports
+                <Progress value={66} className="h-2" aria-label="Generating compliance report" />
+                <p className="text-sm text-muted-foreground text-center">
+                  Reports with more sections can take up to 30 seconds.
                 </p>
               </div>
             )}
 
             {error && (
               <div role="alert" className="p-3 bg-cg-error-subtle border border-cg-error-deep/30 rounded-lg flex items-start gap-2">
-                <XCircle className="h-5 w-5 text-cg-error-deep shrink-0 mt-0.5" />
+                <XCircle className="h-5 w-5 text-cg-error-deep shrink-0 mt-0.5" aria-hidden="true" />
                 <p className="text-sm text-cg-error-deep">{error}</p>
               </div>
             )}
@@ -311,17 +356,15 @@ export function ComplianceReportGenerator({
         ) : (
           <div className="space-y-4">
             {/* Success Message */}
-            <Card className="border-2 border-cg-sage-deep/30 bg-cg-sage-subtle/30">
+            <Card className="border border-cg-sage/30 bg-cg-sage-subtle" role="status">
               <CardContent className="py-6 text-center space-y-3">
-                <div className="p-4 bg-cg-sage-subtle rounded-full w-fit mx-auto">
-                  <CheckCircle2 className="h-8 w-8 text-cg-sage-deep" />
-                </div>
+                <CheckCircle2 className="h-8 w-8 text-cg-sage-deep mx-auto" aria-hidden="true" />
                 <div>
-                  <h3 className="font-semibold text-lg text-slate-900 mb-1">
-                    Report Generated Successfully
+                  <h3 className="font-semibold text-lg text-foreground mb-1">
+                    Report generated
                   </h3>
-                  <p className="text-sm text-slate-600">
-                    Your compliance report is ready for download
+                  <p className="text-sm text-muted-foreground">
+                    The compliance report is ready to download.
                   </p>
                 </div>
               </CardContent>
@@ -332,25 +375,28 @@ export function ComplianceReportGenerator({
               <CardContent className="py-4 space-y-3">
                 <div className="flex items-start justify-between">
                   <div>
-                    <p className="text-xs text-slate-600">File Name</p>
-                    <p className="text-sm font-medium text-slate-900">
+                    <p className="text-sm text-muted-foreground">File name</p>
+                    <p className="text-sm font-medium text-foreground">
                       {generatedReport.file_name}
                     </p>
                   </div>
-                  <Badge className="bg-cg-amber-subtle text-cg-amber-deep border-cg-amber-deep/30">
+                  <Badge className="bg-cg-amber-subtle text-cg-amber-dark border-cg-amber/30">
                     {format.toUpperCase()}
                   </Badge>
                 </div>
 
                 <div>
-                  <p className="text-xs text-slate-600">Date Range</p>
-                  <p className="text-sm font-medium text-slate-900">
-                    {generatedReport.date_range_start} to {generatedReport.date_range_end}
+                  <p className="text-sm text-muted-foreground">Date range</p>
+                  <p className="text-sm font-medium text-foreground">
+                    {formatFullDate(generatedReport.date_range_start)} to{" "}
+                    {formatFullDate(generatedReport.date_range_end)}
                   </p>
                 </div>
 
                 <div>
-                  <p className="text-xs text-slate-600">Sections Included</p>
+                  <p className="text-sm text-muted-foreground">
+                    {includeSections.size === 1 ? "1 section included" : `${includeSections.size} sections included`}
+                  </p>
                   <div className="flex flex-wrap gap-1 mt-1">
                     {Array.from(includeSections).map((section) => (
                       <Badge key={section} variant="outline" className="text-xs">
@@ -361,19 +407,26 @@ export function ComplianceReportGenerator({
                 </div>
 
                 {includeSHA256 && generatedReport.sha256_hash && (
-                  <div className="p-3 bg-slate-50 border border-slate-200 rounded-lg">
-                    <p className="text-xs text-slate-600 mb-1">SHA-256 Hash</p>
-                    <p className="text-xs font-mono text-slate-900 break-all">
+                  <div className="p-3 bg-muted border border-border rounded-lg">
+                    <p className="text-sm text-muted-foreground mb-1">SHA-256 hash</p>
+                    <p className="text-xs font-mono text-foreground break-all">
                       {generatedReport.sha256_hash}
                     </p>
-                    <p className="text-[10px] text-slate-500 mt-2">
-                      This cryptographic hash can be used to verify the report's integrity
-                      in court.
+                    <p className="text-xs text-muted-foreground mt-2">
+                      Compare this hash with the file&apos;s hash to confirm the report has not
+                      changed since it was generated.
                     </p>
                   </div>
                 )}
               </CardContent>
             </Card>
+
+            {error && (
+              <div role="alert" className="p-3 bg-cg-error-subtle border border-cg-error-deep/30 rounded-lg flex items-start gap-2">
+                <XCircle className="h-5 w-5 text-cg-error-deep shrink-0 mt-0.5" aria-hidden="true" />
+                <p className="text-sm text-cg-error-deep">{error}</p>
+              </div>
+            )}
           </div>
         )}
 
@@ -386,24 +439,20 @@ export function ComplianceReportGenerator({
             <Button
               onClick={handleGenerate}
               disabled={generating || includeSections.size === 0}
-              className="bg-cg-amber-deep hover:bg-[#3D2808] text-white"
             >
               {generating ? (
-                <>Generating...</>
+                <>Generating report…</>
               ) : (
                 <>
-                  <FileText className="h-4 w-4 mr-2" />
-                  Generate Report
+                  <FileText className="h-4 w-4 mr-2" aria-hidden="true" />
+                  Generate report
                 </>
               )}
             </Button>
           ) : (
-            <Button
-              onClick={handleDownload}
-              className="bg-cg-sage-deep hover:bg-[#123A2E] text-white"
-            >
-              <Download className="h-4 w-4 mr-2" />
-              Download Report
+            <Button onClick={handleDownload} disabled={!generatedReport.report_url}>
+              <Download className="h-4 w-4 mr-2" aria-hidden="true" />
+              Download report
             </Button>
           )}
         </DialogFooter>

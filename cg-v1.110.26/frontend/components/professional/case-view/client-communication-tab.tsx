@@ -1,8 +1,7 @@
 "use client";
 
-import { useState } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { MessageSquare, Phone, FileCheck, Bot, FileText } from "lucide-react";
+import { MessageSquare, Phone, Bot, FileText } from "lucide-react";
 import { CaseCommunicationsTab } from "@/components/professional/case-view/case-communications-tab";
 import { CallsTab } from "@/components/professional/case-view/client-communication/calls-tab";
 import { ReportsTab } from "@/components/professional/case-view/client-communication/reports-tab";
@@ -17,29 +16,29 @@ export function ClientCommunicationTab({ familyFileId, token }: ClientCommunicat
     return (
         <div className="space-y-6">
             <div className="flex flex-col gap-2">
-                <h2 className="text-xl font-bold text-slate-900">Client Communication</h2>
-                <p className="text-sm text-slate-500">
-                    Central hub for all client interactions, call logs, compliance reports, and AI agent controls.
+                <h2 className="text-xl font-bold text-foreground">Client communication</h2>
+                <p className="text-sm text-muted-foreground">
+                    Messages, call logs, compliance reports and ARIA settings for this case.
                 </p>
             </div>
 
             <Tabs defaultValue="messages" className="w-full">
-                <TabsList className="bg-slate-100 p-1 w-full justify-start overflow-x-auto">
-                    <TabsTrigger value="messages" className="data-[state=active]:bg-white data-[state=active]:shadow-sm">
-                        <MessageSquare className="h-4 w-4 mr-2" />
+                <TabsList className="bg-muted p-1 w-full justify-start overflow-x-auto">
+                    <TabsTrigger value="messages" className="data-[state=active]:bg-card">
+                        <MessageSquare className="h-4 w-4 mr-2" aria-hidden="true" />
                         Messages
                     </TabsTrigger>
-                    <TabsTrigger value="calls" className="data-[state=active]:bg-white data-[state=active]:shadow-sm">
-                        <Phone className="h-4 w-4 mr-2" />
-                        Calls & Logs
+                    <TabsTrigger value="calls" className="data-[state=active]:bg-card">
+                        <Phone className="h-4 w-4 mr-2" aria-hidden="true" />
+                        Call logs
                     </TabsTrigger>
-                    <TabsTrigger value="reports" className="data-[state=active]:bg-white data-[state=active]:shadow-sm">
-                        <FileText className="h-4 w-4 mr-2" />
-                        Compliance Reports
+                    <TabsTrigger value="reports" className="data-[state=active]:bg-card">
+                        <FileText className="h-4 w-4 mr-2" aria-hidden="true" />
+                        Compliance reports
                     </TabsTrigger>
-                    <TabsTrigger value="aria" className="data-[state=active]:bg-white data-[state=active]:shadow-sm">
-                        <Bot className="h-4 w-4 mr-2" />
-                        ARIA Controls
+                    <TabsTrigger value="aria" className="data-[state=active]:bg-card">
+                        <Bot className="h-4 w-4 mr-2" aria-hidden="true" />
+                        ARIA settings
                     </TabsTrigger>
                 </TabsList>
 

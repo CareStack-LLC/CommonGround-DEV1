@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import {
@@ -19,9 +19,8 @@ import {
   ArrowRightLeft,
   FileCheck,
   AlertCircle,
-  ExternalLink,
 } from "lucide-react";
-import { Card, CardHeader, CardTitle, CardContent, CardDescription } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -73,36 +72,36 @@ interface ExportHistory {
 const EXPORT_TEMPLATES: ExportTemplate[] = [
   {
     id: "full_case",
-    name: "Full Case Package",
-    description: "Complete case documentation for court submission",
+    name: "Full case package",
+    description: "The complete case record, prepared for court submission",
     sections: ["messages", "schedule", "exchanges", "financials", "compliance", "agreements"],
     icon: "scale",
   },
   {
     id: "communication_log",
-    name: "Communication Log",
+    name: "Communication log",
     description: "All parent-to-parent messages with ARIA interventions",
     sections: ["messages", "interventions"],
     icon: "message",
   },
   {
     id: "custody_schedule",
-    name: "Custody Schedule Report",
-    description: "Exchange history, custody time tracking, and compliance",
+    name: "Custody schedule report",
+    description: "Handoff history, custody time and schedule compliance",
     sections: ["schedule", "exchanges", "compliance"],
     icon: "calendar",
   },
   {
     id: "financial_summary",
-    name: "Financial Summary",
-    description: "ClearFund transactions, obligations, and payment history",
+    name: "Financial summary",
+    description: "ClearFund shared expenses, obligations and payment history",
     sections: ["financials", "obligations"],
     icon: "dollar",
   },
   {
     id: "compliance_report",
-    name: "Compliance Report",
-    description: "Agreement adherence metrics and violations",
+    name: "Compliance report",
+    description: "Agreement adherence metrics and recorded deviations",
     sections: ["compliance", "exchanges", "financials"],
     icon: "shield",
   },
@@ -111,11 +110,11 @@ const EXPORT_TEMPLATES: ExportTemplate[] = [
 const SECTION_OPTIONS = [
   { id: "messages", label: "Messages", icon: MessageSquare },
   { id: "schedule", label: "Schedule", icon: Calendar },
-  { id: "exchanges", label: "Exchanges", icon: ArrowRightLeft },
-  { id: "financials", label: "Financials", icon: DollarSign },
+  { id: "exchanges", label: "Handoffs", icon: ArrowRightLeft },
+  { id: "financials", label: "ClearFund", icon: DollarSign },
   { id: "compliance", label: "Compliance", icon: Shield },
   { id: "agreements", label: "Agreements", icon: FileText },
-  { id: "interventions", label: "ARIA Interventions", icon: AlertCircle },
+  { id: "interventions", label: "ARIA interventions", icon: AlertCircle },
 ];
 
 export default function ExportsPage() {
@@ -125,38 +124,39 @@ export default function ExportsPage() {
   const familyFileId = params.familyFileId as string;
 
   const [history, setHistory] = useState<ExportHistory[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
   const [isGenerating, setIsGenerating] = useState(false);
   const [showCustomDialog, setShowCustomDialog] = useState(false);
   const [selectedSections, setSelectedSections] = useState<string[]>([]);
   const [dateRange, setDateRange] = useState("30");
 
-  useEffect(() => {
-    fetchHistory();
+  // Loading is derived from which request last finished, so the effect never
+  // sets state synchronously.
+  const requestKey = `${familyFileId}|${token ?? ""}`;
+  const [loadedKey, setLoadedKey] = useState<string | null>(null);
+  const isLoading = loadedKey !== requestKey;
+
+  const fetchHistory = useCallback(() => {
+    if (!token || !familyFileId) return Promise.resolve();
+    const key = `${familyFileId}|${token}`;
+
+    return fetch(`${API_BASE}/api/v1/professional/cases/${familyFileId}/exports`, {
+      headers: { Authorization: `Bearer ${token}` },
+    })
+      .then(async (response) => {
+        if (response.ok) {
+          const data = await response.json();
+          setHistory(data.items || []);
+        }
+      })
+      .catch((error) => {
+        console.error("Error fetching export history:", error);
+      })
+      .then(() => setLoadedKey(key));
   }, [familyFileId, token]);
 
-  const fetchHistory = async () => {
-    if (!token || !familyFileId) return;
-
-    setIsLoading(true);
-    try {
-      const response = await fetch(
-        `${API_BASE}/api/v1/professional/cases/${familyFileId}/exports`,
-        {
-          headers: { Authorization: `Bearer ${token}` },
-        }
-      );
-
-      if (response.ok) {
-        const data = await response.json();
-        setHistory(data.items || []);
-      }
-    } catch (error) {
-      console.error("Error fetching export history:", error);
-    } finally {
-      setIsLoading(false);
-    }
-  };
+  useEffect(() => {
+    fetchHistory();
+  }, [fetchHistory]);
 
   const generateExport = async (templateId: string, sections?: string[]) => {
     if (!token || !familyFileId) return;
@@ -183,20 +183,19 @@ export default function ExportsPage() {
       );
 
       if (response.ok) {
-        const data = await response.json();
         toast({
-          title: "Export started",
-          description: "Your export is being generated. It will appear in the history when ready.",
+          title: "Export started.",
+          description: "It appears in the export history when it is ready to download.",
         });
         fetchHistory();
         setShowCustomDialog(false);
       } else {
         throw new Error("Failed to generate export");
       }
-    } catch (error) {
+    } catch {
       toast({
-        title: "Export failed",
-        description: "Unable to generate export. Please try again.",
+        title: "We couldn't start this export.",
+        description: "Try again in a moment. If it keeps failing, refresh the page.",
         variant: "destructive",
       });
     } finally {
@@ -204,8 +203,8 @@ export default function ExportsPage() {
     }
   };
 
-  const downloadExport = async (exportId: string, downloadUrl: string) => {
-    window.open(downloadUrl, "_blank");
+  const downloadExport = (downloadUrl: string) => {
+    window.open(downloadUrl, "_blank", "noopener,noreferrer");
   };
 
   const formatFileSize = (bytes?: number) => {
@@ -216,8 +215,8 @@ export default function ExportsPage() {
   };
 
   const formatDate = (dateStr: string) => {
-    return new Date(dateStr).toLocaleDateString("en-US", {
-      month: "short",
+    return new Date(dateStr).toLocaleString("en-US", {
+      month: "long",
       day: "numeric",
       year: "numeric",
       hour: "numeric",
@@ -228,17 +227,17 @@ export default function ExportsPage() {
   const getTemplateIcon = (iconName: string) => {
     switch (iconName) {
       case "scale":
-        return <Scale className="h-6 w-6" />;
+        return <Scale className="h-6 w-6" aria-hidden="true" />;
       case "message":
-        return <MessageSquare className="h-6 w-6" />;
+        return <MessageSquare className="h-6 w-6" aria-hidden="true" />;
       case "calendar":
-        return <Calendar className="h-6 w-6" />;
+        return <Calendar className="h-6 w-6" aria-hidden="true" />;
       case "dollar":
-        return <DollarSign className="h-6 w-6" />;
+        return <DollarSign className="h-6 w-6" aria-hidden="true" />;
       case "shield":
-        return <Shield className="h-6 w-6" />;
+        return <Shield className="h-6 w-6" aria-hidden="true" />;
       default:
-        return <FileText className="h-6 w-6" />;
+        return <FileText className="h-6 w-6" aria-hidden="true" />;
     }
   };
 
@@ -246,29 +245,29 @@ export default function ExportsPage() {
     switch (status) {
       case "completed":
         return (
-          <Badge className="bg-cg-sage-subtle text-[#236E59]">
-            <CheckCircle2 className="h-3 w-3 mr-1" />
+          <Badge className="bg-cg-sage-subtle text-cg-sage-dark">
+            <CheckCircle2 className="h-3 w-3 mr-1" aria-hidden="true" />
             Ready
           </Badge>
         );
       case "processing":
         return (
-          <Badge className="bg-blue-100 text-blue-800">
-            <Loader2 className="h-3 w-3 mr-1 animate-spin" />
+          <Badge className="bg-cg-slate-subtle text-cg-slate-dark">
+            <Loader2 className="h-3 w-3 mr-1 animate-spin" aria-hidden="true" />
             Processing
           </Badge>
         );
       case "pending":
         return (
-          <Badge className="bg-cg-amber-subtle text-[#8F5E14]">
-            <Clock className="h-3 w-3 mr-1" />
+          <Badge className="bg-cg-amber-subtle text-cg-amber-dark">
+            <Clock className="h-3 w-3 mr-1" aria-hidden="true" />
             Pending
           </Badge>
         );
       case "failed":
         return (
-          <Badge className="bg-red-100 text-red-800">
-            <AlertCircle className="h-3 w-3 mr-1" />
+          <Badge className="bg-cg-error-subtle text-cg-error-dark">
+            <AlertCircle className="h-3 w-3 mr-1" aria-hidden="true" />
             Failed
           </Badge>
         );
@@ -290,42 +289,40 @@ export default function ExportsPage() {
       {/* Back Link */}
       <Link
         href={`/professional/cases/${familyFileId}`}
-        className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
+        className="inline-flex items-center gap-2 min-h-11 text-sm text-muted-foreground hover:text-foreground"
       >
-        <ArrowLeft className="h-4 w-4" />
-        Back to Case
+        <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+        Back to case file
       </Link>
 
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold text-foreground flex items-center gap-3">
-            <div className="p-2 bg-slate-100 text-slate-600 rounded-lg">
-              <Download className="h-6 w-6" />
-            </div>
-            Case Exports
+            <Download className="h-6 w-6 text-slate-600" aria-hidden="true" />
+            Case exports
           </h1>
           <p className="text-muted-foreground mt-1">
-            Generate court-ready documentation packages
+            Generate court-ready exports of this case record.
           </p>
         </div>
-        <Button variant="outline" size="sm" onClick={fetchHistory}>
-          <RefreshCw className="h-4 w-4 mr-2" />
-          Refresh
+        <Button variant="outline" onClick={fetchHistory}>
+          <RefreshCw className="h-4 w-4 mr-2" aria-hidden="true" />
+          Refresh export history
         </Button>
       </div>
 
       {/* Export Templates */}
       <div className="space-y-4">
-        <h2 className="text-lg font-semibold">Quick Export Templates</h2>
+        <h2 className="text-lg font-semibold">Export templates</h2>
         <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
           {EXPORT_TEMPLATES.map((template) => (
-            <Card key={template.id} className="hover:shadow-md transition-shadow">
+            <Card key={template.id}>
               <CardContent className="pt-6">
                 <div className="flex items-start gap-4">
-                  <div className="p-3 bg-slate-100 text-slate-600 rounded-lg">
+                  <span className="text-slate-600 shrink-0">
                     {getTemplateIcon(template.icon)}
-                  </div>
+                  </span>
                   <div className="flex-1">
                     <h3 className="font-semibold">{template.name}</h3>
                     <p className="text-sm text-muted-foreground mt-1">{template.description}</p>
@@ -337,7 +334,7 @@ export default function ExportsPage() {
                       ))}
                       {template.sections.length > 3 && (
                         <Badge variant="outline" className="text-xs">
-                          +{template.sections.length - 3} more
+                          {template.sections.length - 3} more
                         </Badge>
                       )}
                     </div>
@@ -349,27 +346,25 @@ export default function ExportsPage() {
                   disabled={isGenerating}
                 >
                   {isGenerating ? (
-                    <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                    <Loader2 className="h-4 w-4 mr-2 animate-spin" aria-hidden="true" />
                   ) : (
-                    <Download className="h-4 w-4 mr-2" />
+                    <Download className="h-4 w-4 mr-2" aria-hidden="true" />
                   )}
-                  Generate
+                  Generate {template.name.toLowerCase()}
                 </Button>
               </CardContent>
             </Card>
           ))}
 
           {/* Custom Export Card */}
-          <Card className="border-dashed hover:shadow-md transition-shadow">
+          <Card className="border-dashed">
             <CardContent className="pt-6">
               <div className="flex items-start gap-4">
-                <div className="p-3 bg-cg-slate-subtle text-cg-slate rounded-lg">
-                  <FileCheck className="h-6 w-6" />
-                </div>
+                <FileCheck className="h-6 w-6 text-cg-slate shrink-0" aria-hidden="true" />
                 <div className="flex-1">
-                  <h3 className="font-semibold">Custom Export</h3>
+                  <h3 className="font-semibold">Custom export</h3>
                   <p className="text-sm text-muted-foreground mt-1">
-                    Select specific sections and date range
+                    Choose the sections and date range to include.
                   </p>
                 </div>
               </div>
@@ -381,8 +376,8 @@ export default function ExportsPage() {
                   setShowCustomDialog(true);
                 }}
               >
-                <FileCheck className="h-4 w-4 mr-2" />
-                Customize
+                <FileCheck className="h-4 w-4 mr-2" aria-hidden="true" />
+                Build a custom export
               </Button>
             </CardContent>
           </Card>
@@ -391,18 +386,19 @@ export default function ExportsPage() {
 
       {/* Export History */}
       <div className="space-y-4">
-        <h2 className="text-lg font-semibold">Export History</h2>
+        <h2 className="text-lg font-semibold">Export history</h2>
         {isLoading ? (
-          <div className="flex items-center justify-center py-12">
-            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-cg-sage-dark" />
+          <div className="flex items-center justify-center gap-3 py-12" role="status">
+            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-cg-sage-dark" aria-hidden="true" />
+            <span className="text-sm text-muted-foreground">Loading export history…</span>
           </div>
         ) : history.length === 0 ? (
           <Card>
             <CardContent className="py-12 text-center">
-              <Download className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
+              <Download className="h-12 w-12 mx-auto text-muted-foreground mb-4" aria-hidden="true" />
               <h3 className="text-lg font-medium text-foreground mb-2">No exports yet</h3>
               <p className="text-muted-foreground">
-                Generate your first export using the templates above.
+                Exports you generate for this case appear here. Choose a template above to generate the first one.
               </p>
             </CardContent>
           </Card>
@@ -417,20 +413,18 @@ export default function ExportsPage() {
                       className="flex items-center justify-between p-4 hover:bg-muted/50"
                     >
                       <div className="flex items-center gap-4">
-                        <div className="p-2 bg-slate-100 text-slate-600 rounded-lg">
-                          <FileText className="h-5 w-5" />
-                        </div>
+                        <FileText className="h-5 w-5 text-slate-600 shrink-0" aria-hidden="true" />
                         <div>
                           <p className="font-medium capitalize">
-                            {item.export_type.replace("_", " ")}
+                            {item.export_type.replace(/_/g, " ")}
                           </p>
                           <div className="flex items-center gap-2 mt-1">
-                            <span className="text-xs text-muted-foreground">
+                            <time dateTime={item.created_at} className="text-xs text-muted-foreground">
                               {formatDate(item.created_at)}
-                            </span>
+                            </time>
                             {item.file_size && (
                               <>
-                                <span className="text-muted-foreground">•</span>
+                                <span className="text-muted-foreground" aria-hidden="true">•</span>
                                 <span className="text-xs text-muted-foreground">
                                   {formatFileSize(item.file_size)}
                                 </span>
@@ -452,11 +446,11 @@ export default function ExportsPage() {
                         {getStatusBadge(item.status)}
                         {item.status === "completed" && item.download_url && (
                           <Button
-                            size="sm"
-                            onClick={() => downloadExport(item.id, item.download_url!)}
+                            onClick={() => downloadExport(item.download_url!)}
+                            aria-label={`Download ${item.export_type.replace(/_/g, " ")} export from ${formatDate(item.created_at)}`}
                           >
-                            <Download className="h-4 w-4 mr-1" />
-                            Download
+                            <Download className="h-4 w-4 mr-1" aria-hidden="true" />
+                            Download export
                           </Button>
                         )}
                       </div>
@@ -470,16 +464,15 @@ export default function ExportsPage() {
       </div>
 
       {/* Integrity Notice */}
-      <Card className="bg-blue-50 border-blue-200">
+      <Card className="bg-cg-slate-subtle border-cg-slate-tint">
         <CardContent className="pt-4">
           <div className="flex items-start gap-3">
-            <Shield className="h-5 w-5 text-blue-600 mt-0.5" />
+            <Shield className="h-5 w-5 text-cg-slate mt-0.5" aria-hidden="true" />
             <div>
-              <h4 className="font-medium text-blue-900">Court-Ready Documentation</h4>
-              <p className="text-sm text-blue-700 mt-1">
-                All exports include SHA-256 integrity verification hashes and timestamps.
-                Documents are generated in PDF format with professional formatting suitable for
-                court submission.
+              <h2 className="font-medium text-foreground">What each export contains</h2>
+              <p className="text-sm text-foreground mt-1">
+                Each export is a PDF record of the selected sections, with a timestamp and a
+                SHA-256 hash that verifies the file has not changed since it was generated.
               </p>
             </div>
           </div>
@@ -490,17 +483,17 @@ export default function ExportsPage() {
       <Dialog open={showCustomDialog} onOpenChange={setShowCustomDialog}>
         <DialogContent className="max-w-md">
           <DialogHeader>
-            <DialogTitle>Custom Export</DialogTitle>
+            <DialogTitle>Custom export</DialogTitle>
             <DialogDescription>
-              Select the sections you want to include in your export.
+              Choose a date range and the sections to include in the export.
             </DialogDescription>
           </DialogHeader>
 
           <div className="space-y-4 py-4">
             <div className="space-y-2">
-              <Label>Date Range</Label>
+              <Label htmlFor="custom-export-range" className="text-sm">Date range</Label>
               <Select value={dateRange} onValueChange={setDateRange}>
-                <SelectTrigger aria-label="Date Range">
+                <SelectTrigger id="custom-export-range">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -514,28 +507,29 @@ export default function ExportsPage() {
               </Select>
             </div>
 
-            <div className="space-y-2">
-              <Label>Sections to Include</Label>
+            <div className="space-y-2" role="group" aria-labelledby="custom-export-sections">
+              <p id="custom-export-sections" className="text-sm font-medium">Sections to include</p>
               <div className="grid grid-cols-2 gap-2">
                 {SECTION_OPTIONS.map((section) => {
                   const Icon = section.icon;
                   return (
-                    <div
+                    // A wrapping <label> names the checkbox and makes the whole tile
+                    // clickable without toggling twice.
+                    <label
                       key={section.id}
-                      className={`flex items-center gap-2 p-3 rounded-lg border cursor-pointer transition-colors ${
+                      className={`flex items-center gap-2 p-3 min-h-11 rounded-lg border cursor-pointer transition-colors ${
                         selectedSections.includes(section.id)
                           ? "border-cg-sage bg-cg-sage-subtle"
                           : "border-muted hover:bg-muted/50"
                       }`}
-                      onClick={() => toggleSection(section.id)}
                     >
                       <Checkbox
                         checked={selectedSections.includes(section.id)}
                         onCheckedChange={() => toggleSection(section.id)}
                       />
-                      <Icon className="h-4 w-4 text-muted-foreground" />
+                      <Icon className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
                       <span className="text-sm">{section.label}</span>
-                    </div>
+                    </label>
                   );
                 })}
               </div>
@@ -551,11 +545,11 @@ export default function ExportsPage() {
               disabled={isGenerating || selectedSections.length === 0}
             >
               {isGenerating ? (
-                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                <Loader2 className="h-4 w-4 mr-2 animate-spin" aria-hidden="true" />
               ) : (
-                <Download className="h-4 w-4 mr-2" />
+                <Download className="h-4 w-4 mr-2" aria-hidden="true" />
               )}
-              Generate Export
+              {isGenerating ? "Generating export…" : "Generate export"}
             </Button>
           </DialogFooter>
         </DialogContent>

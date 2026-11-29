@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useProfessionalAuth } from "../../layout";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -29,24 +29,24 @@ const FIRM_ROLES = [
   { value: "admin", label: "Admin", description: "Manage members, view all cases" },
   { value: "attorney", label: "Attorney", description: "Handle cases, control ARIA" },
   { value: "paralegal", label: "Paralegal", description: "Assist with cases, limited access" },
-  { value: "intake", label: "Intake Coordinator", description: "Manage intake sessions" },
-  { value: "readonly", label: "Read Only", description: "View cases only" },
+  { value: "intake", label: "Intake coordinator", description: "Manage intake sessions" },
+  { value: "readonly", label: "Read only", description: "View cases only" },
 ];
 
 const ROLE_COLORS: Record<string, string> = {
-  owner: "bg-cg-sage/10 text-foreground border-0",
-  admin: "bg-blue-50 text-blue-700 border-0",
+  owner: "bg-cg-sage-subtle text-foreground border-0",
+  admin: "bg-cg-slate-subtle text-cg-slate-dark border-0",
   attorney: "bg-cg-sage-subtle text-cg-sage-dark border-0",
   paralegal: "bg-cg-slate-tint text-cg-slate-dark border-0",
   intake: "bg-cg-amber-subtle text-cg-amber-deep border-0",
-  readonly: "bg-slate-100 text-slate-600 border-0",
+  readonly: "bg-muted text-muted-foreground border-0",
 };
 
 const STATUS_COLORS: Record<string, string> = {
   active: "bg-cg-sage-subtle text-cg-sage-dark border-0",
-  invited: "bg-blue-50 text-blue-700 border-0",
-  suspended: "bg-red-50 text-red-700 border-0",
-  removed: "bg-slate-100 text-slate-500 border-0",
+  invited: "bg-cg-slate-subtle text-cg-slate-dark border-0",
+  suspended: "bg-cg-error-subtle text-cg-error-dark border-0",
+  removed: "bg-muted text-muted-foreground border-0",
 };
 
 interface Member {
@@ -72,14 +72,10 @@ export default function TeamManagementPage() {
   const [isInviting, setIsInviting] = useState(false);
   const [showInviteDialog, setShowInviteDialog] = useState(false);
   const [inviteData, setInviteData] = useState({ email: "", role: "attorney" });
+  const [memberToRemove, setMemberToRemove] = useState<Member | null>(null);
 
-  useEffect(() => {
-    if (token && activeFirm) fetchMembers();
-  }, [token, activeFirm]);
-
-  const fetchMembers = async () => {
+  const fetchMembers = useCallback(async () => {
     if (!activeFirm) return;
-    setIsLoading(true);
     try {
       const res = await fetch(`${API_BASE}/api/v1/professional/firms/${activeFirm.id}/members`, {
         headers: { Authorization: `Bearer ${token}` },
@@ -90,7 +86,15 @@ export default function TeamManagementPage() {
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [activeFirm, token]);
+
+  useEffect(() => {
+    if (!token || !activeFirm) return;
+    const run = async () => {
+      await fetchMembers();
+    };
+    run();
+  }, [token, activeFirm, fetchMembers]);
 
   const handleInvite = async () => {
     if (!activeFirm || !inviteData.email) return;
@@ -102,16 +106,27 @@ export default function TeamManagementPage() {
         body: JSON.stringify(inviteData),
       });
       if (res.ok) {
-        toast({ title: "Invitation sent", description: `Sent to ${inviteData.email}` });
+        toast({ title: "Invitation sent", description: `Sent to ${inviteData.email}.` });
         setShowInviteDialog(false);
         setInviteData({ email: "", role: "attorney" });
         fetchMembers();
       } else {
-        const error = await res.json();
-        throw new Error(error.detail || "Failed to invite member");
+        const error = await res.json().catch(() => ({}));
+        throw new Error(
+          typeof error.detail === "string"
+            ? error.detail
+            : "We couldn't send the invitation. Check the email address and try again."
+        );
       }
-    } catch (err: any) {
-      toast({ title: "Error", description: err.message, variant: "destructive" });
+    } catch (err: unknown) {
+      toast({
+        title: "Invitation not sent",
+        description:
+          err instanceof Error
+            ? err.message
+            : "We couldn't send the invitation. Check your connection and try again.",
+        variant: "destructive",
+      });
     } finally {
       setIsInviting(false);
     }
@@ -125,8 +140,12 @@ export default function TeamManagementPage() {
         headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
         body: JSON.stringify({ role: newRole }),
       });
-      if (res.ok) { toast({ title: "Role updated" }); fetchMembers(); }
-    } catch { toast({ title: "Error", description: "Failed to update role.", variant: "destructive" }); }
+      if (!res.ok) throw new Error("Failed to update role");
+      toast({ title: "Role updated" });
+      fetchMembers();
+    } catch {
+      toast({ title: "Role not changed", description: "We couldn't update this member's role. Try again.", variant: "destructive" });
+    }
   };
 
   const handleResendInvite = async (memberId: string) => {
@@ -135,18 +154,26 @@ export default function TeamManagementPage() {
       const res = await fetch(`${API_BASE}/api/v1/professional/firms/${activeFirm.id}/members/${memberId}/resend`, {
         method: "POST", headers: { Authorization: `Bearer ${token}` },
       });
-      if (res.ok) toast({ title: "Invitation resent" });
-    } catch { toast({ title: "Error", description: "Failed to resend.", variant: "destructive" }); }
+      if (!res.ok) throw new Error("Failed to resend");
+      toast({ title: "Invitation resent" });
+    } catch {
+      toast({ title: "Invitation not resent", description: "We couldn't resend the invitation. Try again.", variant: "destructive" });
+    }
   };
 
   const handleRemoveMember = async (memberId: string) => {
-    if (!activeFirm || !confirm("Are you sure you want to remove this member?")) return;
+    if (!activeFirm) return;
+    setMemberToRemove(null);
     try {
       const res = await fetch(`${API_BASE}/api/v1/professional/firms/${activeFirm.id}/members/${memberId}`, {
         method: "DELETE", headers: { Authorization: `Bearer ${token}` },
       });
-      if (res.ok) { toast({ title: "Member removed" }); fetchMembers(); }
-    } catch { toast({ title: "Error", description: "Failed to remove member.", variant: "destructive" }); }
+      if (!res.ok) throw new Error("Failed to remove member");
+      toast({ title: "Member removed" });
+      fetchMembers();
+    } catch {
+      toast({ title: "Member not removed", description: "We couldn't remove this member. Try again.", variant: "destructive" });
+    }
   };
 
   const getInitials = (name?: string | null, email?: string | null) => {
@@ -159,13 +186,15 @@ export default function TeamManagementPage() {
 
   const isOwner = (member: Member) => member.role === "owner";
   const hasActions = (member: Member) => !isOwner(member);
+  const memberLabel = (member: Member | null) =>
+    member?.professional_name || member?.professional_email || member?.invite_email || "this member";
 
   if (!activeFirm) {
     return (
       <div className="max-w-4xl mx-auto py-12 text-center">
-        <Users className="h-10 w-10 mx-auto text-slate-300 mb-3" />
-        <h2 className="text-base font-semibold text-slate-900">No Firm Selected</h2>
-        <p className="text-sm text-slate-500 mt-1">Select a firm from the header to manage team members.</p>
+        <Users className="h-10 w-10 mx-auto text-muted-foreground mb-3" aria-hidden="true" />
+        <h2 className="text-base font-semibold text-foreground">No firm selected</h2>
+        <p className="text-sm text-muted-foreground mt-1">Choose a firm from the header to manage its team members.</p>
       </div>
     );
   }
@@ -175,38 +204,38 @@ export default function TeamManagementPage() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <Link href="/professional/firm" className="inline-flex items-center gap-1.5 text-xs text-cg-sage hover:text-cg-sage-dark font-medium mb-2">
-            <ArrowLeft className="h-3.5 w-3.5" /> Firm Settings
+          <Link href="/professional/firm" className="inline-flex items-center gap-1.5 text-sm text-cg-sage hover:text-cg-sage-dark font-medium mb-2 min-h-11">
+            <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" /> Firm settings
           </Link>
-          <h1 className="text-2xl font-bold text-slate-900 tracking-tight">Team Members</h1>
-          <p className="text-sm text-slate-500 mt-1">Manage who has access to your firm's cases and data</p>
+          <h1 className="text-2xl font-bold text-foreground tracking-tight">Team members</h1>
+          <p className="text-sm text-muted-foreground mt-1">Manage who has access to your firm&apos;s cases and data.</p>
         </div>
         <Dialog open={showInviteDialog} onOpenChange={setShowInviteDialog}>
           <DialogTrigger asChild>
-            <Button className="bg-cg-sage hover:bg-cg-sage-dark text-white rounded-xl shadow-sm gap-2">
-              <UserPlus className="h-4 w-4" /> Invite Member
+            <Button className="gap-2">
+              <UserPlus className="h-4 w-4" aria-hidden="true" /> Invite member
             </Button>
           </DialogTrigger>
           <DialogContent className="rounded-2xl">
             <DialogHeader>
-              <DialogTitle>Invite Team Member</DialogTitle>
-              <DialogDescription>They'll receive an email with instructions to join your firm.</DialogDescription>
+              <DialogTitle>Invite a team member</DialogTitle>
+              <DialogDescription>They&apos;ll receive an email with instructions to join your firm.</DialogDescription>
             </DialogHeader>
             <div className="space-y-4 py-2">
               <div className="space-y-1.5">
-                <Label className="text-xs text-slate-500">Email Address</Label>
-                <Input autoComplete="email" aria-label="Email Address" type="email" placeholder="colleague@example.com" value={inviteData.email}
+                <Label htmlFor="invite-email" className="text-sm text-foreground">Email address</Label>
+                <Input id="invite-email" autoComplete="email" type="email" placeholder="colleague@example.com" value={inviteData.email}
                   onChange={(e) => setInviteData({ ...inviteData, email: e.target.value })}
-                  className="border-slate-200 focus:border-cg-sage" />
+                  className="border-border focus:border-cg-sage" />
               </div>
               <div className="space-y-1.5">
-                <Label className="text-xs text-slate-500">Role</Label>
+                <Label htmlFor="invite-role" className="text-sm text-foreground">Role</Label>
                 <Select value={inviteData.role} onValueChange={(v) => setInviteData({ ...inviteData, role: v })}>
-                  <SelectTrigger aria-label="Role" className="border-slate-200"><SelectValue /></SelectTrigger>
+                  <SelectTrigger id="invite-role" className="border-border"><SelectValue /></SelectTrigger>
                   <SelectContent>
                     {FIRM_ROLES.filter((r) => r.value !== "owner").map((role) => (
                       <SelectItem key={role.value} value={role.value}>
-                        <div><span className="font-medium">{role.label}</span><span className="text-xs text-slate-500 ml-2">{role.description}</span></div>
+                        <div><span className="font-medium">{role.label}</span><span className="text-xs text-muted-foreground ml-2">{role.description}</span></div>
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -214,10 +243,9 @@ export default function TeamManagementPage() {
               </div>
             </div>
             <DialogFooter>
-              <Button variant="outline" onClick={() => setShowInviteDialog(false)} className="rounded-lg">Cancel</Button>
-              <Button onClick={handleInvite} disabled={isInviting || !inviteData.email}
-                className="bg-cg-sage hover:bg-cg-sage-dark text-white rounded-lg">
-                {isInviting ? <><Loader2 className="h-4 w-4 animate-spin mr-1.5" />Sending...</> : "Send Invitation"}
+              <Button variant="outline" onClick={() => setShowInviteDialog(false)}>Cancel</Button>
+              <Button onClick={handleInvite} disabled={isInviting || !inviteData.email}>
+                {isInviting ? <><Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />Sending invitation…</> : "Send invitation"}
               </Button>
             </DialogFooter>
           </DialogContent>
@@ -226,50 +254,51 @@ export default function TeamManagementPage() {
 
       {/* Members List */}
       {isLoading ? (
-        <div className="flex items-center justify-center py-12">
-          <Loader2 className="h-8 w-8 animate-spin text-cg-sage" />
+        <div className="flex items-center justify-center gap-2 py-12 text-sm text-muted-foreground" role="status" aria-live="polite">
+          <Loader2 className="h-8 w-8 animate-spin text-cg-sage" aria-hidden="true" />
+          Loading team members…
         </div>
       ) : members.length === 0 ? (
-        <Card className="rounded-2xl border border-slate-200">
+        <Card className="rounded-2xl border border-border">
           <CardContent className="py-12 text-center">
-            <Users className="h-10 w-10 mx-auto text-slate-300 mb-3" />
-            <h2 className="text-base font-semibold text-slate-900">No Team Members Yet</h2>
-            <p className="text-sm text-slate-500 mt-1 mb-4">Invite colleagues to collaborate on cases.</p>
-            <Button onClick={() => setShowInviteDialog(true)} className="bg-cg-sage hover:bg-cg-sage-dark text-white rounded-xl gap-2">
-              <UserPlus className="h-4 w-4" /> Invite Your First Member
+            <Users className="h-10 w-10 mx-auto text-muted-foreground mb-3" aria-hidden="true" />
+            <h2 className="text-base font-semibold text-foreground">No team members yet</h2>
+            <p className="text-sm text-muted-foreground mt-1 mb-4">Colleagues you invite will appear here with their role and status.</p>
+            <Button onClick={() => setShowInviteDialog(true)} className="gap-2">
+              <UserPlus className="h-4 w-4" aria-hidden="true" /> Invite a team member
             </Button>
           </CardContent>
         </Card>
       ) : (
-        <Card className="rounded-2xl border border-slate-200 overflow-hidden">
+        <Card className="rounded-2xl border border-border overflow-hidden">
           <CardContent className="p-0">
-            <div className="divide-y divide-slate-100">
+            <ul className="divide-y divide-border">
               {members.map((member) => (
-                <div key={member.id} className="flex items-center justify-between p-4 hover:bg-slate-50/50 transition-colors">
+                <li key={member.id} className="flex items-center justify-between p-4 hover:bg-muted/50 transition-colors">
                   <div className="flex items-center gap-3.5">
-                    <div className="w-10 h-10 rounded-full bg-gradient-to-br from-cg-sage/20 to-cg-slate/20 flex items-center justify-center text-sm font-bold text-foreground">
+                    <div className="w-10 h-10 rounded-full bg-cg-sage-subtle flex items-center justify-center text-sm font-bold text-foreground" aria-hidden="true">
                       {getInitials(member.professional_name, member.professional_email || member.invite_email)}
                     </div>
                     <div>
                       <div className="flex items-center gap-2">
-                        <p className="text-sm font-semibold text-slate-900">
-                          {member.professional_name || member.invite_email || "Pending Invite"}
+                        <p className="text-sm font-semibold text-foreground">
+                          {member.professional_name || member.invite_email || "Pending invitation"}
                         </p>
                         {member.status === "invited" && (
-                          <Badge variant="outline" className="text-[10px] border-blue-200 text-blue-600 gap-1">
-                            <Clock className="h-2.5 w-2.5" /> Pending
+                          <Badge variant="outline" className="text-xs border-cg-slate/30 text-cg-slate-dark gap-1">
+                            <Clock className="h-3 w-3" aria-hidden="true" /> Pending
                           </Badge>
                         )}
                       </div>
-                      <p className="text-xs text-slate-500">{member.professional_email || member.invite_email}</p>
+                      <p className="text-sm text-muted-foreground">{member.professional_email || member.invite_email}</p>
                     </div>
                   </div>
 
                   <div className="flex items-center gap-2">
-                    <Badge className={`text-[10px] ${ROLE_COLORS[member.role] || "bg-slate-100"}`}>
+                    <Badge className={`text-xs ${ROLE_COLORS[member.role] || "bg-muted"}`}>
                       {FIRM_ROLES.find((r) => r.value === member.role)?.label || member.role}
                     </Badge>
-                    <Badge className={`text-[10px] ${STATUS_COLORS[member.status] || "bg-slate-100"}`}>
+                    <Badge className={`text-xs capitalize ${STATUS_COLORS[member.status] || "bg-muted"}`}>
                       {member.status}
                     </Badge>
 
@@ -277,57 +306,80 @@ export default function TeamManagementPage() {
                     {hasActions(member) ? (
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
-                          <Button aria-label="More options" variant="ghost" size="icon" className="h-8 w-8 rounded-lg">
-                            <MoreVertical className="h-4 w-4 text-slate-400" />
+                          <Button
+                            aria-label={`Actions for ${memberLabel(member)}`}
+                            variant="ghost"
+                            size="icon"
+                            className="rounded-lg"
+                          >
+                            <MoreVertical className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
                           </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end" className="rounded-xl">
-                          <DropdownMenuItem disabled className="text-xs text-slate-400">
-                            <Shield className="h-3.5 w-3.5 mr-2" /> Change Role
+                          <DropdownMenuItem disabled className="text-sm text-muted-foreground">
+                            <Shield className="h-3.5 w-3.5 mr-2" aria-hidden="true" /> Change role
                           </DropdownMenuItem>
                           {FIRM_ROLES.filter((r) => r.value !== "owner" && r.value !== member.role).map((role) => (
-                            <DropdownMenuItem key={role.value} onClick={() => handleUpdateRole(member.id, role.value)} className="pl-8 text-xs">
+                            <DropdownMenuItem key={role.value} onClick={() => handleUpdateRole(member.id, role.value)} className="pl-8 text-sm">
                               {role.label}
                             </DropdownMenuItem>
                           ))}
                           <DropdownMenuSeparator />
                           {member.status === "invited" && (
-                            <DropdownMenuItem onClick={() => handleResendInvite(member.id)} className="text-xs">
-                              <RefreshCw className="h-3.5 w-3.5 mr-2" /> Resend Invitation
+                            <DropdownMenuItem onClick={() => handleResendInvite(member.id)} className="text-sm">
+                              <RefreshCw className="h-3.5 w-3.5 mr-2" aria-hidden="true" /> Resend invitation
                             </DropdownMenuItem>
                           )}
-                          <DropdownMenuItem onClick={() => handleRemoveMember(member.id)} className="text-red-600 text-xs">
-                            <Trash2 className="h-3.5 w-3.5 mr-2" /> Remove Member
+                          <DropdownMenuItem onClick={() => setMemberToRemove(member)} className="text-cg-error text-sm">
+                            <Trash2 className="h-3.5 w-3.5 mr-2" aria-hidden="true" /> Remove member
                           </DropdownMenuItem>
                         </DropdownMenuContent>
                       </DropdownMenu>
                     ) : (
-                      <div className="w-8" /> /* Spacer for owner alignment */
+                      <div className="w-11" aria-hidden="true" /> /* Spacer for owner alignment */
                     )}
                   </div>
-                </div>
+                </li>
               ))}
-            </div>
+            </ul>
           </CardContent>
         </Card>
       )}
 
       {/* Role Legend */}
-      <Card className="rounded-2xl border border-slate-200">
+      <Card className="rounded-2xl border border-border">
         <CardHeader className="pb-3">
-          <CardTitle className="text-sm font-medium text-slate-700">Role Permissions</CardTitle>
+          <CardTitle className="text-sm font-medium text-foreground">Role permissions</CardTitle>
         </CardHeader>
         <CardContent>
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
             {FIRM_ROLES.map((role) => (
               <div key={role.value} className="flex items-center gap-2.5">
-                <Badge className={`text-[10px] ${ROLE_COLORS[role.value]}`}>{role.label}</Badge>
-                <p className="text-xs text-slate-500">{role.description}</p>
+                <Badge className={`text-xs ${ROLE_COLORS[role.value]}`}>{role.label}</Badge>
+                <p className="text-sm text-muted-foreground">{role.description}</p>
               </div>
             ))}
           </div>
         </CardContent>
       </Card>
+
+      {/* Remove member confirmation (replaces window.confirm) */}
+      <Dialog open={memberToRemove !== null} onOpenChange={(open) => { if (!open) setMemberToRemove(null); }}>
+        <DialogContent className="rounded-2xl">
+          <DialogHeader>
+            <DialogTitle>Remove {memberLabel(memberToRemove)}?</DialogTitle>
+            <DialogDescription>
+              They will lose access to your firm&apos;s cases and data.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setMemberToRemove(null)}>Keep member</Button>
+            <Button variant="destructive" onClick={() => memberToRemove && handleRemoveMember(memberToRemove.id)}>
+              Remove member
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

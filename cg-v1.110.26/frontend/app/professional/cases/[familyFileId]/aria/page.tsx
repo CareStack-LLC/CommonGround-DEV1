@@ -17,8 +17,6 @@ import {
   MessageSquare,
   RefreshCw,
   Lock,
-  ChevronDown,
-  ChevronUp,
   Info,
   Layers,
   FileSearch,
@@ -31,12 +29,14 @@ import {
   ShieldCheck,
   BarChart3,
   Eye,
+  Moon,
+  Waves,
+  Loader2,
 } from "lucide-react";
 import { Card, CardHeader, CardTitle, CardContent, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
-import { Slider } from "@/components/ui/slider";
 import { Label } from "@/components/ui/label";
 import {
   Select,
@@ -57,7 +57,6 @@ import {
   TabsList,
   TabsTrigger,
 } from "@/components/ui/tabs";
-import { Progress } from "@/components/ui/progress";
 import { useProfessionalAuth } from "../../../layout";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
@@ -68,7 +67,7 @@ interface ARIASettings {
   auto_rewrite: boolean;
   notify_on_flag: boolean;
   blocked_topics: string[];
-  custom_rules: Record<string, any>;
+  custom_rules: Record<string, unknown>;
 }
 
 /**
@@ -123,7 +122,7 @@ interface ARIAAnalysis {
   facts_for_professional: string[];
   conflict_points: string[];
   professional_recommendation: string;
-  lags: Record<string, any>;
+  lags: Record<string, { average_response_time_hours?: number }>;
   message_count: number;
   analyzed_at: string;
   // V2 AI enrichment
@@ -165,6 +164,67 @@ const SENSITIVITY_LEVELS = [
   { value: "high", label: "High", description: "Catch subtle issues early" },
 ];
 
+const authHeaders = (token: string) => ({ Authorization: `Bearer ${token}` });
+
+interface ARIAPageData {
+  settings: ARIASettings | null;
+  metrics: ARIAMetrics | null;
+  interventions: ARIAIntervention[] | null;
+}
+
+async function requestARIAData(token: string, familyFileId: string): Promise<ARIAPageData> {
+  const result: ARIAPageData = { settings: null, metrics: null, interventions: null };
+
+  // Fetch settings
+  const settingsResponse = await fetch(`${API_BASE}/api/v1/professional/cases/${familyFileId}/aria`, {
+    headers: authHeaders(token),
+  });
+  if (settingsResponse.ok) {
+    result.settings = await settingsResponse.json();
+  }
+
+  // Fetch metrics
+  const metricsResponse = await fetch(`${API_BASE}/api/v1/professional/cases/${familyFileId}/aria/metrics`, {
+    headers: authHeaders(token),
+  });
+  if (metricsResponse.ok) {
+    result.metrics = await metricsResponse.json();
+  }
+
+  // Fetch recent interventions
+  const interventionsResponse = await fetch(
+    `${API_BASE}/api/v1/professional/cases/${familyFileId}/aria/interventions?limit=10`,
+    { headers: authHeaders(token) }
+  );
+  if (interventionsResponse.ok) {
+    const interventionsData = await interventionsResponse.json();
+    result.interventions = interventionsData.items || [];
+  }
+
+  return result;
+}
+
+async function requestAnalysis(token: string, familyFileId: string): Promise<ARIAAnalysis | null> {
+  const response = await fetch(`${API_BASE}/api/v1/professional/cases/${familyFileId}/aria/analysis`, {
+    headers: authHeaders(token),
+  });
+  return response.ok ? response.json() : null;
+}
+
+/** Full date and time for professional surfaces, e.g. "March 4, 2026, 3:15 PM". */
+function formatDateTime(value: string): string {
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return "time not recorded";
+  return d.toLocaleString("en-US", { month: "long", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" });
+}
+
+/** Full date, e.g. "March 4, 2026". */
+function formatDate(value: string): string {
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return "date not recorded";
+  return d.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
+}
+
 export default function ARIAControlPage() {
   const params = useParams();
   const { token, profile } = useProfessionalAuth();
@@ -177,80 +237,61 @@ export default function ARIAControlPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
 
-  useEffect(() => {
-    fetchARIAData();
-  }, [familyFileId, token]);
+  const [loadError, setLoadError] = useState(false);
 
-  const fetchARIAData = async () => {
-    if (!token || !familyFileId) return;
-
-    setIsLoading(true);
-    try {
-      // Fetch settings
-      const settingsResponse = await fetch(
-        `${API_BASE}/api/v1/professional/cases/${familyFileId}/aria`,
-        {
-          headers: { Authorization: `Bearer ${token}` },
-        }
-      );
-
-      if (settingsResponse.ok) {
-        const data = await settingsResponse.json();
-        setSettings(data);
-      }
-
-      // Fetch metrics
-      const metricsResponse = await fetch(
-        `${API_BASE}/api/v1/professional/cases/${familyFileId}/aria/metrics`,
-        {
-          headers: { Authorization: `Bearer ${token}` },
-        }
-      );
-
-      if (metricsResponse.ok) {
-        const metricsData = await metricsResponse.json();
-        setMetrics(metricsData);
-      }
-
-      // Fetch recent interventions
-      const interventionsResponse = await fetch(
-        `${API_BASE}/api/v1/professional/cases/${familyFileId}/aria/interventions?limit=10`,
-        {
-          headers: { Authorization: `Bearer ${token}` },
-        }
-      );
-
-      if (interventionsResponse.ok) {
-        const interventionsData = await interventionsResponse.json();
-        setInterventions(interventionsData.items || []);
-      }
-
-      // Fetch latest analysis
-      fetchAnalysis();
-
-    } catch (error) {
-      console.error("Error fetching ARIA data:", error);
-    } finally {
-      setIsLoading(false);
-    }
+  const applyARIAData = (data: ARIAPageData) => {
+    if (data.settings) setSettings(data.settings);
+    if (data.metrics) setMetrics(data.metrics);
+    if (data.interventions) setInterventions(data.interventions);
+    setLoadError(false);
   };
+
+  useEffect(() => {
+    if (!token || !familyFileId) return;
+    let alive = true;
+    requestARIAData(token, familyFileId)
+      .then((data) => {
+        if (alive) applyARIAData(data);
+      })
+      .catch((error) => {
+        console.error("Error fetching ARIA data:", error);
+        if (alive) setLoadError(true);
+      })
+      .finally(() => {
+        if (alive) setIsLoading(false);
+      });
+    // Latest analysis loads on its own so the page is not held up by it.
+    requestAnalysis(token, familyFileId)
+      .then((data) => {
+        if (alive && data) setAnalysis(data);
+      })
+      .catch((error) => console.error("Error fetching analysis:", error));
+    return () => {
+      alive = false;
+    };
+  }, [familyFileId, token]);
 
   const fetchAnalysis = async () => {
     if (!token || !familyFileId) return;
     try {
-      const response = await fetch(
-        `${API_BASE}/api/v1/professional/cases/${familyFileId}/aria/analysis`,
-        {
-          headers: { Authorization: `Bearer ${token}` },
-        }
-      );
-      if (response.ok) {
-        const data = await response.json();
-        setAnalysis(data);
-      }
+      const data = await requestAnalysis(token, familyFileId);
+      if (data) setAnalysis(data);
     } catch (error) {
       console.error("Error fetching analysis:", error);
     }
+  };
+
+  const fetchARIAData = () => {
+    if (!token || !familyFileId) return;
+    setIsLoading(true);
+    requestARIAData(token, familyFileId)
+      .then(applyARIAData)
+      .catch((error) => {
+        console.error("Error fetching ARIA data:", error);
+        setLoadError(true);
+      })
+      .finally(() => setIsLoading(false));
+    fetchAnalysis();
   };
 
   const runNewAnalysis = async () => {
@@ -284,21 +325,22 @@ export default function ARIAControlPage() {
   };
 
   const getTrendIcon = (trend: string) => {
-    if (trend === "improving") return <TrendingDown className="h-4 w-4 text-cg-sage" />;
-    if (trend === "declining") return <TrendingUp className="h-4 w-4 text-red-500" />;
-    return <Minus className="h-4 w-4 text-muted-foreground" />;
+    if (trend === "improving") return <TrendingDown className="h-4 w-4 text-cg-sage" aria-hidden="true" />;
+    if (trend === "declining") return <TrendingUp className="h-4 w-4 text-cg-amber" aria-hidden="true" />;
+    return <Minus className="h-4 w-4 text-muted-foreground" aria-hidden="true" />;
   };
 
   const getGoodFaithColor = (score: number) => {
     if (score >= 80) return "text-cg-sage-dark";
     if (score >= 60) return "text-cg-amber-dark";
-    return "text-red-600";
+    return "text-cg-error";
   };
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center min-h-[50vh]">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-cg-sage-dark" />
+      <div className="flex items-center justify-center gap-3 min-h-[50vh] text-muted-foreground" role="status">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-cg-sage-dark" aria-hidden="true" />
+        Loading ARIA data…
       </div>
     );
   }
@@ -310,49 +352,54 @@ export default function ARIAControlPage() {
         href={`/professional/cases/${familyFileId}`}
         className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
       >
-        <ArrowLeft className="h-4 w-4" />
-        Back to Case
+        <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+        Back to case
       </Link>
 
       {/* Header */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-foreground flex items-center gap-3">
-            <div className="p-2 bg-cg-sage-subtle text-cg-sage-dark rounded-lg">
-              <Bot className="h-6 w-6" />
-            </div>
-            ARIA Control Panel
+            <Bot className="h-6 w-6 text-cg-sage" aria-hidden="true" />
+            ARIA settings and analysis
           </h1>
           <p className="text-muted-foreground mt-1">
-            Manage AI intervention settings and deep thread analysis
+            ARIA message-coaching settings, interventions and message history analysis for this case
           </p>
         </div>
 
         <div className="flex items-center gap-2">
           <Badge variant="outline" className="mr-2 gap-1">
-            <Lock className="h-3 w-3" />
+            <Lock className="h-3 w-3" aria-hidden="true" />
             Read-only
           </Badge>
-          <Button variant="outline" size="sm" onClick={fetchARIAData}>
-            <RefreshCw className="h-4 w-4 mr-2" />
-            Refresh
+          <Button variant="outline" onClick={fetchARIAData}>
+            <RefreshCw className="h-4 w-4" aria-hidden="true" />
+            Refresh ARIA data
           </Button>
         </div>
       </div>
 
+      {loadError && (
+        <div role="alert" className="flex items-start gap-2 rounded-lg border border-cg-error/30 bg-cg-error-subtle p-4 text-sm text-cg-error-dark">
+          <AlertTriangle className="h-4 w-4 mt-0.5 shrink-0" aria-hidden="true" />
+          We couldn&apos;t load ARIA data for this case. Check your connection and select Refresh ARIA data.
+        </div>
+      )}
+
       <Tabs defaultValue="controls" className="w-full">
         <TabsList className="grid w-full grid-cols-3 max-w-[600px]">
           <TabsTrigger value="controls" className="flex items-center gap-2">
-            <Settings className="h-4 w-4" />
-            Controls
+            <Settings className="h-4 w-4" aria-hidden="true" />
+            Settings
           </TabsTrigger>
           <TabsTrigger value="sentinel" className="flex items-center gap-2">
-            <Shield className="h-4 w-4" />
+            <Shield className="h-4 w-4" aria-hidden="true" />
             Sentinel Shield
           </TabsTrigger>
           <TabsTrigger value="analysis" className="flex items-center gap-2">
-            <FileSearch className="h-4 w-4" />
-            Analysis Report
+            <FileSearch className="h-4 w-4" aria-hidden="true" />
+            Analysis report
           </TabsTrigger>
         </TabsList>
 
@@ -363,18 +410,18 @@ export default function ARIAControlPage() {
           {metrics && (
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
               <MetricCard
-                label="Messages Analyzed"
+                label="Messages analyzed"
                 value={metrics.total_messages ?? 0}
                 icon={<MessageSquare className="h-5 w-5" />}
               />
               <MetricCard
-                label="Flagged Messages"
+                label="Flagged messages"
                 value={metrics.flagged_messages ?? 0}
                 subtitle={`${(metrics.flag_rate ?? 0).toFixed(1)}% flag rate`}
                 icon={<AlertTriangle className="h-5 w-5" />}
               />
               <MetricCard
-                label="Coaching Acceptance"
+                label="Coaching acceptance"
                 value={
                   metrics.v2_coaching_acceptance_rate != null
                     ? `${Math.round(metrics.v2_coaching_acceptance_rate * 100)}%`
@@ -382,17 +429,16 @@ export default function ARIAControlPage() {
                 }
                 subtitle="Messages rewritten after ARIA suggestion"
                 icon={<CheckCircle2 className="h-5 w-5" />}
-                trend={metrics.sentiment_trend}
               />
               <MetricCard
-                label="Trend"
-                value={metrics.sentiment_trend === "improving" ? "Improving" : metrics.sentiment_trend === "declining" ? "Needs Attention" : "Stable"}
+                label="Message tone trend"
+                value={metrics.sentiment_trend === "improving" ? "Improving" : metrics.sentiment_trend === "declining" ? "Needs attention" : "Stable"}
                 icon={getTrendIcon(metrics.sentiment_trend)}
                 valueColor={
                   metrics.sentiment_trend === "improving"
                     ? "text-cg-sage-dark"
                     : metrics.sentiment_trend === "declining"
-                      ? "text-red-600"
+                      ? "text-cg-amber"
                       : "text-muted-foreground"
                 }
               />
@@ -407,8 +453,8 @@ export default function ARIAControlPage() {
             <Card>
               <CardHeader>
                 <CardTitle className="text-base flex items-center gap-2">
-                  <Shield className="h-5 w-5 text-cg-sage-dark" />
-                  Good Faith Score
+                  <Shield className="h-5 w-5 text-cg-sage-dark" aria-hidden="true" />
+                  Good-faith score
                 </CardTitle>
                 <CardDescription>
                   Case-level communication quality over the last {metrics.period_days ?? 30} days
@@ -429,12 +475,12 @@ export default function ARIAControlPage() {
                           ? "bg-cg-sage"
                           : metrics.good_faith_score >= 60
                             ? "bg-cg-amber"
-                            : "bg-red-500"
+                            : "bg-cg-error"
                       }`}
                       style={{ width: `${metrics.good_faith_score}%` }}
                     />
                   </div>
-                  <p className="text-xs text-muted-foreground">
+                  <p className="text-sm text-muted-foreground">
                     Scores reflect flag rate, sentiment trends, heat, legal flags, and severe-domain presence.
                   </p>
                 </div>
@@ -447,8 +493,8 @@ export default function ARIAControlPage() {
             <Card>
               <CardHeader>
                 <CardTitle className="text-base flex items-center gap-2">
-                  <Settings className="h-5 w-5" />
-                  ARIA Settings
+                  <Settings className="h-5 w-5" aria-hidden="true" />
+                  ARIA settings
                 </CardTitle>
                 <CardDescription>
                   Configure how ARIA monitors and intervenes in communications
@@ -458,7 +504,7 @@ export default function ARIAControlPage() {
                 {/* Read-only notice: ARIA (incl. child-safety monitoring) is
                     controlled only by the parents and by court order. */}
                 <div className="flex items-start gap-2 rounded-md border border-cg-amber-tint bg-cg-amber-subtle p-3 text-sm text-cg-amber-deep">
-                  <Lock className="h-4 w-4 mt-0.5 shrink-0" />
+                  <Lock className="h-4 w-4 mt-0.5 shrink-0" aria-hidden="true" />
                   <p>
                     These settings are <span className="font-semibold">read-only</span> for
                     professionals. ARIA — including child-safety monitoring — is controlled
@@ -471,10 +517,10 @@ export default function ARIAControlPage() {
                 <div className="flex items-center justify-between">
                   <div className="space-y-0.5">
                     <Label htmlFor="aria-enabled" className="font-medium">
-                      Enable ARIA Monitoring
+                      ARIA monitoring
                     </Label>
                     <p className="text-sm text-muted-foreground">
-                      When enabled, ARIA analyzes all messages for potential issues
+                      When on, ARIA reviews every message before it is sent
                     </p>
                   </div>
                   <Switch
@@ -488,9 +534,9 @@ export default function ARIAControlPage() {
                   <>
                     {/* Sensitivity Level */}
                     <div className="space-y-3">
-                      <Label className="font-medium">Sensitivity Level</Label>
+                      <Label htmlFor="aria-sensitivity" className="font-medium">Sensitivity level</Label>
                       <Select value={settings.sensitivity_level} disabled>
-                        <SelectTrigger aria-label="Sensitivity Level">
+                        <SelectTrigger id="aria-sensitivity">
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
@@ -500,7 +546,7 @@ export default function ARIAControlPage() {
                                 <span className="font-medium">{level.label}</span>
                                 <span className="text-muted-foreground ml-2">
                                   - {level.description}
-                                </span >
+                                </span>
                               </div>
                             </SelectItem>
                           ))}
@@ -512,7 +558,7 @@ export default function ARIAControlPage() {
                     <div className="flex items-center justify-between">
                       <div className="space-y-0.5">
                         <Label htmlFor="auto-rewrite" className="font-medium">
-                          Auto-Suggest Rewrites
+                          Suggest rewrites
                         </Label>
                         <p className="text-sm text-muted-foreground">
                           Automatically suggest alternative wording for flagged messages
@@ -529,7 +575,7 @@ export default function ARIAControlPage() {
                     <div className="flex items-center justify-between">
                       <div className="space-y-0.5">
                         <Label htmlFor="notify-flag" className="font-medium">
-                          Notify on Intervention
+                          Notify on intervention
                         </Label>
                         <p className="text-sm text-muted-foreground">
                           Receive alerts when ARIA flags a message
@@ -557,7 +603,7 @@ export default function ARIAControlPage() {
             return (
               <Card>
                 <CardHeader>
-                  <CardTitle className="text-base">Intervention Categories</CardTitle>
+                  <CardTitle className="text-base">Intervention categories</CardTitle>
                   <CardDescription>
                     Breakdown of issues flagged by ARIA (V2 Sentinel Shield)
                   </CardDescription>
@@ -596,8 +642,8 @@ export default function ARIAControlPage() {
           <Card>
             <CardHeader>
               <CardTitle className="text-base flex items-center gap-2">
-                <AlertTriangle className="h-5 w-5 text-cg-amber" />
-                Recent Interventions
+                <AlertTriangle className="h-5 w-5 text-cg-amber" aria-hidden="true" />
+                Recent interventions
               </CardTitle>
               <CardDescription>Latest ARIA flags and suggestions</CardDescription>
             </CardHeader>
@@ -622,14 +668,14 @@ export default function ARIAControlPage() {
                             }
                             className="shrink-0"
                           >
-                            {intervention.action_taken}
+                            {intervention.action_taken.replace(/_/g, " ")}
                           </Badge>
                           <div className="min-w-0">
                             <p className="font-medium text-sm capitalize">
                               {intervention.intervention_type.replace(/_/g, " ")}
                             </p>
-                            <p className="text-xs text-muted-foreground">
-                              {new Date(intervention.created_at).toLocaleString()} •{" "}
+                            <p className="text-sm text-muted-foreground">
+                              {formatDateTime(intervention.created_at)} ·{" "}
                               {intervention.sender_role === "parent_a" ? "Parent A" : "Parent B"}
                             </p>
                           </div>
@@ -637,20 +683,20 @@ export default function ARIAControlPage() {
                       </AccordionTrigger>
                       <AccordionContent className="pb-4">
                         <div className="space-y-3 pt-2">
-                          <div className="p-3 bg-red-50 border border-red-200 rounded-lg">
-                            <p className="text-xs font-medium text-red-600 mb-1">Original Text</p>
+                          <div className="p-3 bg-muted border border-border rounded-lg">
+                            <p className="text-sm font-medium text-muted-foreground mb-1">Original wording</p>
                             <p className="text-sm">{intervention.original_text}</p>
                           </div>
                           {intervention.suggested_text && (
                             <div className="p-3 bg-cg-sage-subtle border border-cg-sage-tint rounded-lg">
-                              <p className="text-xs font-medium text-cg-sage-dark mb-1">
-                                Suggested Rewrite
+                              <p className="text-sm font-medium text-cg-sage-dark mb-1">
+                                Suggested rewrite
                               </p>
                               <p className="text-sm">{intervention.suggested_text}</p>
                             </div>
                           )}
-                          <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                            <Info className="h-3.5 w-3.5" />
+                          <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                            <Info className="h-3.5 w-3.5" aria-hidden="true" />
                             <span>Trigger: {intervention.trigger_text}</span>
                           </div>
                         </div>
@@ -660,8 +706,8 @@ export default function ARIAControlPage() {
                 </Accordion>
               ) : (
                 <div className="text-center py-8 text-muted-foreground">
-                  <CheckCircle2 className="h-12 w-12 mx-auto mb-3 text-cg-sage" />
-                  <p>No recent interventions</p>
+                  <CheckCircle2 className="h-12 w-12 mx-auto mb-3 text-cg-sage" aria-hidden="true" />
+                  <p>No ARIA interventions yet. Flags and suggested rewrites appear here when ARIA reviews a message.</p>
                 </div>
               )}
             </CardContent>
@@ -676,7 +722,7 @@ export default function ARIAControlPage() {
           {metrics && (
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
               <MetricCard
-                label="Parent A Heat"
+                label="Parent A heat"
                 value={metrics.v2_heat_parent_a != null ? metrics.v2_heat_parent_a.toFixed(1) : '—'}
                 subtitle="Rolling window score"
                 icon={<Flame className="h-5 w-5" />}
@@ -684,12 +730,12 @@ export default function ARIAControlPage() {
                   (metrics.v2_heat_parent_a ?? 0) >= 3.5
                     ? "text-cg-error"
                     : (metrics.v2_heat_parent_a ?? 0) > 1.5
-                      ? "text-cg-warning"
-                      : "text-cg-success"
+                      ? "text-cg-amber"
+                      : "text-cg-sage"
                 }
               />
               <MetricCard
-                label="Parent B Heat"
+                label="Parent B heat"
                 value={metrics.v2_heat_parent_b != null ? metrics.v2_heat_parent_b.toFixed(1) : '—'}
                 subtitle="Rolling window score"
                 icon={<Flame className="h-5 w-5" />}
@@ -697,19 +743,19 @@ export default function ARIAControlPage() {
                   (metrics.v2_heat_parent_b ?? 0) >= 3.5
                     ? "text-cg-error"
                     : (metrics.v2_heat_parent_b ?? 0) > 1.5
-                      ? "text-cg-warning"
-                      : "text-cg-success"
+                      ? "text-cg-amber"
+                      : "text-cg-sage"
                 }
               />
               <MetricCard
-                label="Avg Heat"
+                label="Average heat"
                 value={metrics.v2_avg_heat != null ? metrics.v2_avg_heat.toFixed(1) : '—'}
                 subtitle="Across all sessions"
                 icon={<TrendingUp className="h-5 w-5" />}
               />
               {metrics.v2_legal_flag_count != null && metrics.v2_legal_flag_count > 0 && (
                 <MetricCard
-                  label="Legal Flags"
+                  label="Legal flags"
                   value={metrics.v2_legal_flag_count}
                   icon={<Scale className="h-5 w-5" />}
                   valueColor="text-cg-error"
@@ -723,8 +769,8 @@ export default function ARIAControlPage() {
             <Card>
               <CardHeader>
                 <CardTitle className="text-base flex items-center gap-2">
-                  <Layers className="h-5 w-5 text-cg-coaching" />
-                  Domain Breakdown
+                  <Layers className="h-5 w-5 text-cg-coaching" aria-hidden="true" />
+                  Domain breakdown
                 </CardTitle>
                 <CardDescription>V2 Sentinel Shield pattern domains detected across all messages</CardDescription>
               </CardHeader>
@@ -734,9 +780,9 @@ export default function ARIAControlPage() {
                     .sort(([, a], [, b]) => b.count - a.count)
                     .map(([domain, data]) => {
                       const domainLabels: Record<string, string> = {
-                        CTRL: 'Coercive Control', THRT: 'Threats', PSYB: 'Psychological',
+                        CTRL: 'Coercive control', THRT: 'Threats', PSYB: 'Psychological',
                         CONT: 'Contempt', ALNT: 'Alienation', ESCP: 'Escalation',
-                        PAGG: 'Passive Aggression', MNIP: 'Manipulation',
+                        PAGG: 'Passive aggression', MNIP: 'Manipulation',
                       };
                       return (
                         <div key={domain} className="flex items-center gap-3">
@@ -757,7 +803,7 @@ export default function ARIAControlPage() {
                             />
                           </div>
                           <span className="text-xs font-semibold tabular-nums text-muted-foreground w-16 text-right">
-                            {data.count} flags
+                            {data.count} {data.count === 1 ? "flag" : "flags"}
                           </span>
                           <span className="text-xs font-semibold tabular-nums text-muted-foreground w-12 text-right">
                             {Math.round(data.avg_score * 100)}%
@@ -775,8 +821,8 @@ export default function ARIAControlPage() {
             <Card>
               <CardHeader>
                 <CardTitle className="text-base flex items-center gap-2">
-                  <History className="h-5 w-5 text-cg-pattern" />
-                  Recurring Patterns
+                  <History className="h-5 w-5 text-cg-amber" aria-hidden="true" />
+                  Recurring patterns
                 </CardTitle>
                 <CardDescription>Cross-session patterns detected over the last 90 days</CardDescription>
               </CardHeader>
@@ -788,7 +834,7 @@ export default function ARIAControlPage() {
                       <div key={pattern} className="flex items-center justify-between py-2 border-b border-border last:border-0">
                         <span className="text-sm text-foreground capitalize">{pattern.replace(/_/g, ' ')}</span>
                         <Badge variant="secondary" className="tabular-nums">
-                          {count} sessions
+                          {count} {count === 1 ? "session" : "sessions"}
                         </Badge>
                       </div>
                     ))}
@@ -804,29 +850,30 @@ export default function ARIAControlPage() {
               <Card>
                 <CardHeader>
                   <CardTitle className="text-base flex items-center gap-2">
-                    <Clock className="h-5 w-5 text-cg-time-signal" />
-                    Time Signals
+                    <Clock className="h-5 w-5 text-cg-time-signal" aria-hidden="true" />
+                    Time signals
                   </CardTitle>
                 </CardHeader>
                 <CardContent>
                   <div className="flex flex-wrap gap-2">
                     {Object.entries(metrics.v2_time_signal_distribution).map(([signal, count]) => {
-                      const icons: Record<string, string> = {
-                        late_night: '🌙', message_storm: '⚡', silence_to_flood: '🌊', sustained_campaign: '📈',
+                      const icons: Record<string, typeof Moon> = {
+                        late_night: Moon, message_storm: Zap, silence_to_flood: Waves, sustained_campaign: TrendingUp,
                       };
                       const labels: Record<string, string> = {
-                        late_night: 'Late Night', message_storm: 'Rapid Messages',
-                        silence_to_flood: 'Silence then Flood', sustained_campaign: 'Sustained Campaign',
+                        late_night: 'Late night', message_storm: 'Rapid messages',
+                        silence_to_flood: 'Silence then many messages', sustained_campaign: 'Sustained over several days',
                       };
+                      const SignalIcon = icons[signal] || Clock;
                       return (
                         <div
                           key={signal}
                           className="flex items-center gap-2 px-3 py-2 rounded-xl bg-cg-time-signal-subtle border border-cg-time-signal/20"
                         >
-                          <span>{icons[signal] || '?'}</span>
+                          <SignalIcon className="h-4 w-4 text-cg-time-signal" aria-hidden="true" />
                           <div>
-                            <p className="text-xs font-semibold text-foreground">{labels[signal] || signal}</p>
-                            <p className="text-[10px] text-muted-foreground">{count} occurrences</p>
+                            <p className="text-sm font-semibold text-foreground">{labels[signal] || signal.replace(/_/g, " ")}</p>
+                            <p className="text-xs text-muted-foreground">{count} {count === 1 ? "occurrence" : "occurrences"}</p>
                           </div>
                         </div>
                       );
@@ -841,8 +888,8 @@ export default function ARIAControlPage() {
               <Card>
                 <CardHeader>
                   <CardTitle className="text-base flex items-center gap-2">
-                    <Lightbulb className="h-5 w-5 text-cg-coaching" />
-                    Coaching Effectiveness
+                    <Lightbulb className="h-5 w-5 text-cg-coaching" aria-hidden="true" />
+                    Coaching acceptance
                   </CardTitle>
                 </CardHeader>
                 <CardContent>
@@ -863,10 +910,10 @@ export default function ARIAControlPage() {
           {metrics && !metrics.v2_avg_heat && !metrics.v2_domain_breakdown && (
             <Card>
               <CardContent className="py-12 text-center">
-                <Shield className="h-12 w-12 text-muted-foreground mx-auto mb-4 opacity-40" />
-                <h3 className="text-lg font-semibold text-foreground mb-2">Sentinel Shield V2 Analytics</h3>
+                <Shield className="h-12 w-12 text-muted-foreground mx-auto mb-4 opacity-40" aria-hidden="true" />
+                <h3 className="text-lg font-semibold text-foreground mb-2">No Sentinel Shield analytics yet</h3>
                 <p className="text-sm text-muted-foreground max-w-md mx-auto">
-                  V2 analytics will appear here once ARIA V2 is enabled and messages have been analyzed with the new pipeline.
+                  Heat, domain and pattern analytics appear here once ARIA has reviewed this family&apos;s messages with Sentinel Shield.
                 </p>
               </CardContent>
             </Card>
@@ -880,28 +927,23 @@ export default function ARIAControlPage() {
               <div className="flex items-center justify-between">
                 <div>
                   <CardTitle className="text-lg flex items-center gap-2">
-                    <Zap className="h-5 w-5 text-[var(--portal-accent)]" />
-                    Deep Thread Analysis
+                    <Zap className="h-5 w-5 text-[var(--portal-accent)]" aria-hidden="true" />
+                    Message history analysis
                   </CardTitle>
                   <CardDescription>
-                    AI-powered communication analysis with V2 Sentinel Shield enrichment
+                    ARIA&apos;s analysis of the message history, with Sentinel Shield data
                   </CardDescription>
                 </div>
-                <Button
-                  size="sm"
-                  onClick={runNewAnalysis}
-                  disabled={isAnalyzing}
-                  className="bg-[var(--portal-accent)] hover:opacity-90 text-white"
-                >
+                <Button onClick={runNewAnalysis} disabled={isAnalyzing}>
                   {isAnalyzing ? (
                     <>
-                      <Bot className="h-4 w-4 mr-2 animate-bounce" />
-                      Analyzing...
+                      <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                      Analyzing messages…
                     </>
                   ) : (
                     <>
-                      <RefreshCw className="h-4 w-4 mr-2" />
-                      Generate New Report
+                      <RefreshCw className="h-4 w-4" aria-hidden="true" />
+                      Generate new analysis
                     </>
                   )}
                 </Button>
@@ -910,9 +952,9 @@ export default function ARIAControlPage() {
             <CardContent>
               {!analysis ? (
                 <div className="py-12 text-center text-muted-foreground">
-                  <FileSearch className="h-12 w-12 mx-auto mb-4 opacity-20" />
-                  <p>No report generated yet.</p>
-                  <p className="text-sm">Click the button above to have ARIA analyze the thread history.</p>
+                  <FileSearch className="h-12 w-12 mx-auto mb-4 opacity-20" aria-hidden="true" />
+                  <p>No analysis yet.</p>
+                  <p className="text-sm">Select Generate new analysis to have ARIA review the message history.</p>
                 </div>
               ) : (
                 <div className="space-y-6">
@@ -922,8 +964,8 @@ export default function ARIAControlPage() {
                     <div className="md:col-span-2 space-y-4">
                       <div>
                         <h3 className="text-sm font-bold text-muted-foreground uppercase flex items-center gap-2 mb-2">
-                          <History className="h-4 w-4" />
-                          Narrative Summary
+                          <History className="h-4 w-4" aria-hidden="true" />
+                          Narrative summary
                         </h3>
                         <p className="text-foreground leading-relaxed whitespace-pre-wrap">
                           {analysis.narrative_summary}
@@ -931,8 +973,8 @@ export default function ARIAControlPage() {
                       </div>
                       <div>
                         <h3 className="text-sm font-bold text-muted-foreground uppercase flex items-center gap-2 mb-2">
-                          <Layers className="h-4 w-4" />
-                          Emotional Climate
+                          <Layers className="h-4 w-4" aria-hidden="true" />
+                          Tone
                         </h3>
                         <Badge variant="secondary" className="bg-[var(--portal-surface)] border-[var(--portal-border)] text-foreground px-3 py-1 text-sm">
                           {analysis.tone_analysis}
@@ -942,14 +984,14 @@ export default function ARIAControlPage() {
                     <div className="space-y-4">
                       {/* Resolution Score */}
                       <div className="p-4 bg-[var(--portal-surface)] rounded-xl border border-[var(--portal-border)] flex flex-col items-center justify-center text-center">
-                        <span className="text-xs font-bold text-muted-foreground uppercase">Resolution Score</span>
+                        <span className="text-xs font-bold text-muted-foreground uppercase">Resolution score</span>
                         <div className={`text-4xl font-extrabold my-2 ${
-                          analysis.resolution_score >= 80 ? "text-cg-success" :
-                          analysis.resolution_score >= 60 ? "text-cg-warning" : "text-cg-error"
+                          analysis.resolution_score >= 80 ? "text-cg-sage" :
+                          analysis.resolution_score >= 60 ? "text-cg-amber" : "text-cg-error"
                         }`}>
                           {analysis.resolution_score}
                         </div>
-                        <p className="text-[10px] text-muted-foreground">Likelihood of self-resolution</p>
+                        <p className="text-xs text-muted-foreground">Likelihood of self-resolution</p>
                       </div>
 
                       {/* Risk Assessment */}
@@ -961,30 +1003,32 @@ export default function ARIAControlPage() {
                             ? "bg-cg-warning-subtle border-cg-warning/20"
                             : "bg-[var(--portal-surface)] border-[var(--portal-border)]"
                         }`}>
-                          <span className="text-xs font-bold text-muted-foreground uppercase">Risk Level</span>
+                          <span className="text-xs font-bold text-muted-foreground uppercase">Risk level</span>
                           <Badge className={`mt-2 text-sm font-bold uppercase ${
                             analysis.v2_risk_assessment.level === "critical" || analysis.v2_risk_assessment.level === "high"
                               ? "bg-cg-error text-white"
                               : analysis.v2_risk_assessment.level === "elevated"
-                              ? "bg-cg-warning text-white"
+                              ? "bg-cg-amber text-white"
                               : "bg-[var(--portal-accent)] text-white"
                           }`}>
                             {analysis.v2_risk_assessment.level}
                           </Badge>
-                          <p className="text-[10px] text-muted-foreground mt-2">{analysis.v2_risk_assessment.summary}</p>
+                          <p className="text-xs text-muted-foreground mt-2">{analysis.v2_risk_assessment.summary}</p>
                         </div>
                       )}
 
                       {/* Response Times */}
                       <div className="space-y-2">
-                        <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest pl-1">Avg Response Times</span>
-                        {Object.entries(analysis.lags).map(([uid, stats]: [string, any]) => (
-                          <div key={uid} className="p-3 bg-[var(--portal-surface)] rounded-lg border border-[var(--portal-border)] flex items-center justify-between text-xs">
+                        <span className="text-xs font-bold text-muted-foreground uppercase tracking-widest pl-1">Average response times</span>
+                        {Object.entries(analysis.lags ?? {}).map(([uid, stats]) => (
+                          <div key={uid} className="p-3 bg-[var(--portal-surface)] rounded-lg border border-[var(--portal-border)] flex items-center justify-between text-sm">
                             <span className="font-medium text-muted-foreground">
                               {uid === profile?.user_id ? "You" :
                                 uid === Object.keys(analysis.lags)[0] ? "Parent A" : "Parent B"}
                             </span>
-                            <span className="font-bold text-foreground">{stats.average_response_time_hours} hrs</span>
+                            <span className="font-bold text-foreground">
+                              {stats.average_response_time_hours != null ? `${stats.average_response_time_hours} hours` : "Not recorded"}
+                            </span>
                           </div>
                         ))}
                       </div>
@@ -995,14 +1039,14 @@ export default function ARIAControlPage() {
                   {analysis.v2_heat_trajectory && (
                     <Card className="border-cg-heat/20 bg-cg-heat-subtle">
                       <CardHeader className="py-3 px-4">
-                        <CardTitle className="text-sm flex items-center gap-2 text-cg-heat">
-                          <Flame className="h-4 w-4" />
-                          Conversation Heat Trend
-                          <Badge variant="outline" className={`text-[10px] ml-auto ${
+                        <CardTitle className="text-sm flex items-center gap-2 text-cg-amber-dark">
+                          <Flame className="h-4 w-4" aria-hidden="true" />
+                          Conversation heat trend
+                          <Badge variant="outline" className={`text-xs ml-auto ${
                             analysis.v2_heat_trajectory.trend === "escalating"
                               ? "border-cg-error/40 text-cg-error"
                               : analysis.v2_heat_trajectory.trend === "cooling"
-                              ? "border-cg-success/40 text-cg-success"
+                              ? "border-cg-success/40 text-cg-sage"
                               : "border-[var(--portal-border)] text-muted-foreground"
                           }`}>
                             {analysis.v2_heat_trajectory.trend === "escalating" ? "↑ Escalating" :
@@ -1017,7 +1061,7 @@ export default function ARIAControlPage() {
                         {/* Heat timeline mini-bars */}
                         {analysis.v2_heat_timeline && analysis.v2_heat_timeline.length > 0 && (
                           <div className="space-y-1.5">
-                            <div className="flex items-center gap-4 text-[10px] text-muted-foreground">
+                            <div className="flex items-center gap-4 text-xs text-muted-foreground">
                               <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-[var(--portal-accent)]" /> Parent A</span>
                               <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-cg-heat" /> Parent B</span>
                             </div>
@@ -1042,10 +1086,10 @@ export default function ARIAControlPage() {
                             </div>
                           </div>
                         )}
-                        <div className="flex gap-4 text-[9px] text-muted-foreground pt-1">
+                        <div className="flex gap-4 text-xs text-muted-foreground pt-1">
                           <span>Low (0-1.5)</span>
                           <span>Moderate (1.5-3.0)</span>
-                          <span className="text-cg-heat">High (3.0-4.0)</span>
+                          <span className="text-cg-amber-dark">High (3.0-4.0)</span>
                           <span className="text-cg-heat-high font-semibold">Critical (4.0-5.0)</span>
                         </div>
                       </CardContent>
@@ -1056,9 +1100,9 @@ export default function ARIAControlPage() {
                   {analysis.v2_domain_analysis && (
                     <div className="space-y-3">
                       <h3 className="text-sm font-bold text-muted-foreground uppercase flex items-center gap-2">
-                        <Shield className="h-4 w-4" />
-                        Communication Domain Breakdown
-                        <Badge variant="outline" className={`text-[10px] ml-2 ${
+                        <Shield className="h-4 w-4" aria-hidden="true" />
+                        Communication domain breakdown
+                        <Badge variant="outline" className={`text-xs ml-2 ${
                           analysis.v2_domain_analysis.domain_trend === "escalating"
                             ? "border-cg-error/40 text-cg-error"
                             : "border-[var(--portal-border)] text-muted-foreground"
@@ -1084,9 +1128,9 @@ export default function ARIAControlPage() {
                                 }`}>
                                   <div className="flex items-center justify-between mb-1">
                                     <span className={`text-xs font-bold ${
-                                      isSevere ? "text-cg-error" : isModerate ? "text-cg-warning" : "text-[var(--portal-accent)]"
+                                      isSevere ? "text-cg-error" : isModerate ? "text-cg-amber" : "text-[var(--portal-accent)]"
                                     }`}>{domain}</span>
-                                    <span className="text-[10px] text-muted-foreground">{data.count}×</span>
+                                    <span className="text-xs text-muted-foreground">{data.count}×</span>
                                   </div>
                                   <div className="w-full h-1.5 rounded-full bg-[var(--portal-border)]">
                                     <div
@@ -1096,7 +1140,7 @@ export default function ARIAControlPage() {
                                       style={{ width: `${Math.min(data.avg_score * 100, 100)}%` }}
                                     />
                                   </div>
-                                  <span className="text-[9px] text-muted-foreground">avg {(data.avg_score * 100).toFixed(0)}%</span>
+                                  <span className="text-xs text-muted-foreground">avg {(data.avg_score * 100).toFixed(0)}%</span>
                                 </div>
                               );
                             })}
@@ -1110,14 +1154,14 @@ export default function ARIAControlPage() {
                     <Card className="bg-[var(--portal-surface)] border-[var(--portal-border)]">
                       <CardHeader className="py-3 px-4">
                         <CardTitle className="text-sm flex items-center gap-2">
-                          <CheckCircle2 className="h-4 w-4 text-cg-success" />
-                          Resolution Facts
+                          <CheckCircle2 className="h-4 w-4 text-cg-sage" aria-hidden="true" />
+                          Facts for review
                         </CardTitle>
                       </CardHeader>
                       <CardContent className="px-4 pb-4">
                         <ul className="space-y-2">
                           {analysis.facts_for_professional.map((fact, i) => (
-                            <li key={i} className="text-xs text-muted-foreground flex gap-2">
+                            <li key={i} className="text-sm text-muted-foreground flex gap-2">
                               <span className="text-[var(--portal-border)]">•</span>
                               <span className="text-foreground">{fact}</span>
                             </li>
@@ -1129,14 +1173,14 @@ export default function ARIAControlPage() {
                     <Card className="bg-[var(--portal-surface)] border-[var(--portal-border)]">
                       <CardHeader className="py-3 px-4">
                         <CardTitle className="text-sm flex items-center gap-2">
-                          <AlertTriangle className="h-4 w-4 text-cg-warning" />
-                          Conflict Points
+                          <AlertTriangle className="h-4 w-4 text-cg-amber" aria-hidden="true" />
+                          Points of disagreement
                         </CardTitle>
                       </CardHeader>
                       <CardContent className="px-4 pb-4">
                         <ul className="space-y-2">
                           {analysis.conflict_points.map((point, i) => (
-                            <li key={i} className="text-xs text-muted-foreground flex gap-2">
+                            <li key={i} className="text-sm text-muted-foreground flex gap-2">
                               <span className="text-[var(--portal-border)]">•</span>
                               <span className="text-foreground">{point}</span>
                             </li>
@@ -1150,16 +1194,16 @@ export default function ARIAControlPage() {
                   {analysis.v2_pattern_insights && analysis.v2_pattern_insights.length > 0 && (
                     <Card className="bg-cg-pattern-subtle border-cg-pattern/20">
                       <CardHeader className="py-3 px-4">
-                        <CardTitle className="text-sm flex items-center gap-2 text-cg-pattern">
-                          <Eye className="h-4 w-4" />
-                          Pattern Insights
+                        <CardTitle className="text-sm flex items-center gap-2 text-cg-amber-dark">
+                          <Eye className="h-4 w-4" aria-hidden="true" />
+                          Pattern insights
                         </CardTitle>
                       </CardHeader>
                       <CardContent className="px-4 pb-4">
                         <ul className="space-y-2">
                           {analysis.v2_pattern_insights.map((insight, i) => (
-                            <li key={i} className="text-xs flex gap-2">
-                              <span className="text-cg-pattern font-bold">{i + 1}.</span>
+                            <li key={i} className="text-sm flex gap-2">
+                              <span className="text-cg-amber-dark font-bold">{i + 1}.</span>
                               <span className="text-foreground">{insight}</span>
                             </li>
                           ))}
@@ -1174,10 +1218,10 @@ export default function ARIAControlPage() {
                     <Card className="bg-cg-legal-subtle border-cg-legal/20">
                       <CardHeader className="py-3 px-4">
                         <CardTitle className="text-sm flex items-center gap-2 text-cg-legal">
-                          <Gavel className="h-4 w-4" />
-                          Legal Observations
+                          <Gavel className="h-4 w-4" aria-hidden="true" />
+                          Legal observations
                           {analysis.v2_legal_flags && (
-                            <Badge className="bg-cg-legal text-white text-[10px] ml-auto">
+                            <Badge className="bg-cg-legal text-white text-xs ml-auto">
                               {analysis.v2_legal_flags.length} flag{analysis.v2_legal_flags.length !== 1 ? "s" : ""}
                             </Badge>
                           )}
@@ -1187,7 +1231,7 @@ export default function ARIAControlPage() {
                         {analysis.v2_legal_observations && analysis.v2_legal_observations.length > 0 && (
                           <ul className="space-y-2">
                             {analysis.v2_legal_observations.map((obs, i) => (
-                              <li key={i} className="text-xs flex gap-2">
+                              <li key={i} className="text-sm flex gap-2">
                                 <span className="text-cg-legal font-bold">{i + 1}.</span>
                                 <span className="text-foreground">{obs}</span>
                               </li>
@@ -1196,7 +1240,7 @@ export default function ARIAControlPage() {
                         )}
                         {analysis.v2_legal_flags && analysis.v2_legal_flags.length > 0 && (
                           <div className="overflow-x-auto">
-                            <table className="w-full text-xs">
+                            <table className="w-full text-sm">
                               <thead>
                                 <tr className="border-b border-cg-legal/20">
                                   <th className="text-left py-1.5 text-cg-legal font-semibold">Date</th>
@@ -1208,12 +1252,12 @@ export default function ARIAControlPage() {
                               <tbody>
                                 {analysis.v2_legal_flags.map((flag, i) => (
                                   <tr key={i} className="border-b border-cg-legal/10">
-                                    <td className="py-1.5 text-muted-foreground">{new Date(flag.date).toLocaleDateString()}</td>
+                                    <td className="py-1.5 text-muted-foreground">{formatDate(flag.date)}</td>
                                     <td className="py-1.5 text-foreground font-medium">{flag.category.replace(/_/g, " ")}</td>
                                     <td className="py-1.5">
-                                      <Badge variant="outline" className={`text-[9px] ${
+                                      <Badge variant="outline" className={`text-xs ${
                                         flag.severity === "severe" ? "border-cg-error/40 text-cg-error" :
-                                        flag.severity === "high" ? "border-cg-warning/40 text-cg-warning" :
+                                        flag.severity === "high" ? "border-cg-warning/40 text-cg-amber" :
                                         "border-[var(--portal-border)] text-muted-foreground"
                                       }`}>{flag.severity}</Badge>
                                     </td>
@@ -1224,8 +1268,8 @@ export default function ARIAControlPage() {
                             </table>
                           </div>
                         )}
-                        <p className="text-[9px] text-cg-legal/70 italic pt-1">
-                          These observations are generated from verified message analysis with SHA-256 integrity hashing.
+                        <p className="text-xs text-muted-foreground pt-1">
+                          ARIA generated these observations from the message record. They describe what the messages contain, not what they prove.
                         </p>
                       </CardContent>
                     </Card>
@@ -1236,8 +1280,8 @@ export default function ARIAControlPage() {
                     <Card className="bg-[var(--portal-surface)] border-[var(--portal-border)]">
                       <CardHeader className="py-3 px-4">
                         <CardTitle className="text-sm flex items-center gap-2">
-                          <BarChart3 className="h-4 w-4 text-[var(--portal-accent)]" />
-                          Category Analysis
+                          <BarChart3 className="h-4 w-4 text-[var(--portal-accent)]" aria-hidden="true" />
+                          Category analysis
                         </CardTitle>
                       </CardHeader>
                       <CardContent className="px-4 pb-4 space-y-2">
@@ -1246,7 +1290,7 @@ export default function ARIAControlPage() {
                           .slice(0, 10)
                           .map(([cat, data]) => (
                             <div key={cat} className="flex items-center gap-3">
-                              <span className="text-xs text-foreground w-40 truncate font-medium">
+                              <span className="text-sm text-foreground w-40 truncate font-medium">
                                 {cat.replace(/_/g, " ")}
                               </span>
                               <div className="flex-1 h-2 rounded-full bg-[var(--portal-border)]">
@@ -1260,9 +1304,9 @@ export default function ARIAControlPage() {
                                   }}
                                 />
                               </div>
-                              <span className="text-[10px] text-muted-foreground w-8 text-right">{data.count}</span>
+                              <span className="text-xs text-muted-foreground w-8 text-right">{data.count}</span>
                               {data.avg_confidence != null && (
-                                <span className="text-[9px] text-muted-foreground w-12 text-right">
+                                <span className="text-xs text-muted-foreground w-12 text-right">
                                   {(data.avg_confidence * 100).toFixed(0)}%
                                 </span>
                               )}
@@ -1273,15 +1317,15 @@ export default function ARIAControlPage() {
                   )}
 
                   {/* Section 7: ARIA Recommendation */}
-                  <div className="p-4 bg-[var(--portal-accent)] rounded-xl text-white shadow-lg">
-                    <h4 className="text-xs font-bold uppercase tracking-widest mb-1 opacity-80">ARIA&apos;s Recommendation</h4>
-                    <p className="text-sm font-medium italic">
-                      &ldquo;{analysis.professional_recommendation}&rdquo;
+                  <div className="p-4 bg-cg-amber-subtle border border-cg-amber/30 rounded-xl text-foreground">
+                    <h4 className="text-xs font-bold uppercase tracking-widest mb-1 text-cg-amber-dark">ARIA&apos;s suggestion for the professional</h4>
+                    <p className="text-sm font-medium">
+                      {analysis.professional_recommendation}
                     </p>
                     {analysis.v2_risk_assessment?.factors && analysis.v2_risk_assessment.factors.length > 0 && (
                       <div className="flex flex-wrap gap-1.5 mt-3">
                         {analysis.v2_risk_assessment.factors.map((factor, i) => (
-                          <Badge key={i} variant="outline" className="border-white/30 text-white/90 text-[9px]">
+                          <Badge key={i} variant="outline" className="border-cg-amber/40 text-cg-amber-dark text-xs">
                             {factor}
                           </Badge>
                         ))}
@@ -1291,26 +1335,23 @@ export default function ARIAControlPage() {
 
                   {/* Footer: Metadata & Verification */}
                   <div className="space-y-2 pt-2">
-                    <div className="flex items-center justify-between text-[10px] text-muted-foreground">
-                      <span>Analyzed {analysis.message_count} messages</span>
-                      <span>Last updated: {new Date(analysis.analyzed_at).toLocaleString()}</span>
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-muted-foreground">
+                      <span>Analyzed {analysis.message_count} {analysis.message_count === 1 ? "message" : "messages"}</span>
+                      <span>Generated {formatDateTime(analysis.analyzed_at)}</span>
                     </div>
                     {analysis.verification && (
                       <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-[var(--portal-surface)] border border-[var(--portal-border)]">
-                        <ShieldCheck className="h-3.5 w-3.5 text-cg-success flex-shrink-0" />
-                        <span className="text-[10px] text-muted-foreground">
-                          Report Integrity: SHA-256{" "}
-                          <code className="font-mono text-foreground">{analysis.verification.data_hash.slice(0, 12)}...</code>
+                        <ShieldCheck className="h-3.5 w-3.5 text-cg-sage flex-shrink-0" aria-hidden="true" />
+                        <span className="text-xs text-muted-foreground">
+                          SHA-256 hash of the analyzed data:{" "}
+                          <code className="font-mono text-foreground" title={analysis.verification.data_hash}>{analysis.verification.data_hash.slice(0, 12)}…</code>
                         </span>
-                        <Badge variant="outline" className="text-[9px] border-cg-success/40 text-cg-success ml-auto">
-                          Verified
-                        </Badge>
                       </div>
                     )}
                     {/* Legend */}
                     <div className="px-3 py-2 rounded-lg bg-[var(--portal-surface)] border border-[var(--portal-border)]">
-                      <p className="text-[9px] font-semibold text-muted-foreground uppercase tracking-wider mb-1">Legend</p>
-                      <div className="flex flex-wrap gap-x-4 gap-y-1 text-[9px] text-muted-foreground">
+                      <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-1">Legend</p>
+                      <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
                         <span><span className="inline-block w-2 h-2 rounded-full bg-cg-error mr-1" />Severe (CTRL, THRT)</span>
                         <span><span className="inline-block w-2 h-2 rounded-full bg-cg-warning mr-1" />Moderate (PSYB, CONT, ALNT, ESCP)</span>
                         <span><span className="inline-block w-2 h-2 rounded-full bg-[var(--portal-accent)] mr-1" />Mild (PAGG, MNIP)</span>
@@ -1335,14 +1376,12 @@ function MetricCard({
   value,
   subtitle,
   icon,
-  trend,
   valueColor,
 }: {
   label: string;
   value: string | number;
   subtitle?: string;
   icon: React.ReactNode;
-  trend?: string;
   valueColor?: string;
 }) {
   return (
@@ -1350,11 +1389,11 @@ function MetricCard({
       <CardContent className="pt-4">
         <div className="flex items-start justify-between">
           <div>
-            <p className="text-xs text-muted-foreground">{label}</p>
+            <p className="text-sm text-muted-foreground">{label}</p>
             <p className={`text-2xl font-bold mt-1 ${valueColor || ""}`}>{value}</p>
-            {subtitle && <p className="text-xs text-muted-foreground mt-0.5">{subtitle}</p>}
+            {subtitle && <p className="text-sm text-muted-foreground mt-0.5">{subtitle}</p>}
           </div>
-          <div className="p-2 bg-muted rounded-lg text-muted-foreground">{icon}</div>
+          <span className="text-muted-foreground" aria-hidden="true">{icon}</span>
         </div>
       </CardContent>
     </Card>

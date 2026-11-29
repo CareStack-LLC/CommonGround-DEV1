@@ -1,13 +1,11 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import {
     Card, CardContent, CardHeader, CardTitle, CardDescription,
 } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
-import { Button } from "@/components/ui/button";
 import {
     AlertTriangle, ShieldAlert, BarChart3, Users, TrendingUp, Activity,
     CheckCircle2, FolderOpen, Clock, Bot, FileText, ArrowRight, Zap, Shield,
@@ -42,13 +40,17 @@ interface FirmAnalyticsDashboardProps {
     token: string;
 }
 
-function ActivityTypIcon({ type }: { type: string }) {
-    if (type?.includes("case")) return <FolderOpen className="h-3.5 w-3.5 text-teal-500" />;
-    if (type?.includes("intake")) return <Bot className="h-3.5 w-3.5 text-[#3D8DB0]" />;
-    if (type?.includes("report")) return <FileText className="h-3.5 w-3.5 text-cg-slate" />;
-    if (type?.includes("member")) return <Users className="h-3.5 w-3.5 text-[#3D8DB0]" />;
-    if (type?.includes("flag") || type?.includes("aria")) return <Zap className="h-3.5 w-3.5 text-cg-amber" />;
-    return <Activity className="h-3.5 w-3.5 text-slate-400" />;
+function plural(n: number, one: string, many: string) {
+    return `${n} ${n === 1 ? one : many}`;
+}
+
+function ActivityTypeIcon({ type }: { type: string }) {
+    if (type?.includes("case")) return <FolderOpen className="h-4 w-4 text-cg-sage" aria-hidden="true" />;
+    if (type?.includes("intake")) return <Bot className="h-4 w-4 text-cg-slate" aria-hidden="true" />;
+    if (type?.includes("report")) return <FileText className="h-4 w-4 text-cg-slate" aria-hidden="true" />;
+    if (type?.includes("member")) return <Users className="h-4 w-4 text-cg-slate" aria-hidden="true" />;
+    if (type?.includes("flag") || type?.includes("aria")) return <Zap className="h-4 w-4 text-cg-amber" aria-hidden="true" />;
+    return <Activity className="h-4 w-4 text-muted-foreground" aria-hidden="true" />;
 }
 
 export function FirmAnalyticsDashboard({ firmId, token }: FirmAnalyticsDashboardProps) {
@@ -56,11 +58,7 @@ export function FirmAnalyticsDashboard({ firmId, token }: FirmAnalyticsDashboard
     const [activity, setActivity] = useState<RecentActivity[]>([]);
     const [loading, setLoading] = useState(true);
 
-    useEffect(() => {
-        if (firmId && token) fetchAll();
-    }, [firmId, token]);
-
-    const fetchAll = async () => {
+    const fetchAll = useCallback(async () => {
         try {
             const [analyticsRes, activityRes] = await Promise.all([
                 fetch(`${API_BASE}/api/v1/professional/firms/${firmId}/analytics`, {
@@ -80,16 +78,25 @@ export function FirmAnalyticsDashboard({ firmId, token }: FirmAnalyticsDashboard
         } finally {
             setLoading(false);
         }
-    };
+    }, [firmId, token]);
+
+    useEffect(() => {
+        if (!firmId || !token) return;
+        const run = async () => {
+            await fetchAll();
+        };
+        run();
+    }, [firmId, token, fetchAll]);
 
     if (loading) {
         return (
-            <div className="space-y-4 animate-pulse">
-                <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-                    {[1, 2, 3, 4].map((i) => <div key={i} className="h-28 bg-slate-100 rounded-xl" />)}
+            <div className="space-y-4 animate-pulse" role="status" aria-live="polite">
+                <span className="sr-only">Loading firm analytics…</span>
+                <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4" aria-hidden="true">
+                    {[1, 2, 3, 4].map((i) => <div key={i} className="h-28 bg-muted rounded-xl" />)}
                 </div>
-                <div className="grid gap-4 md:grid-cols-2">
-                    {[1, 2].map((i) => <div key={i} className="h-56 bg-slate-100 rounded-xl" />)}
+                <div className="grid gap-4 md:grid-cols-2" aria-hidden="true">
+                    {[1, 2].map((i) => <div key={i} className="h-56 bg-muted rounded-xl" />)}
                 </div>
             </div>
         );
@@ -97,9 +104,9 @@ export function FirmAnalyticsDashboard({ firmId, token }: FirmAnalyticsDashboard
 
     if (!analytics) {
         return (
-            <div className="text-center p-12 text-slate-500">
-                <BarChart3 className="h-12 w-12 mx-auto mb-4 opacity-30" />
-                <p>Unable to load firm analytics. Please try refreshing.</p>
+            <div className="text-center p-12 text-muted-foreground" role="alert">
+                <BarChart3 className="h-12 w-12 mx-auto mb-4" aria-hidden="true" />
+                <p>We couldn&apos;t load firm analytics. Refresh the page to try again.</p>
             </div>
         );
     }
@@ -109,61 +116,55 @@ export function FirmAnalyticsDashboard({ firmId, token }: FirmAnalyticsDashboard
         : 0;
 
     const complianceScore = analytics.avg_compliance_score ?? 0;
-    const complianceColor = complianceScore >= 80 ? "text-cg-sage-dark" : complianceScore >= 60 ? "text-cg-amber-dark" : "text-cg-error";
+    const complianceColor = complianceScore >= 80 ? "text-cg-sage-dark" : complianceScore >= 60 ? "text-cg-amber-dark" : "text-cg-amber-deep";
 
     return (
         <div className="space-y-6">
             {/* KPI Cards */}
             <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-                <Card className="bg-gradient-to-br from-teal-50 to-white border-teal-100">
+                <Card>
                     <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                        <CardTitle className="text-sm font-semibold text-slate-600">Active Cases</CardTitle>
-                        <div className="p-1.5 bg-teal-100 rounded-lg">
-                            <FolderOpen className="h-4 w-4 text-teal-600" />
-                        </div>
+                        <CardTitle className="text-sm font-semibold text-muted-foreground">Active cases</CardTitle>
+                        <FolderOpen className="h-4 w-4 text-cg-sage" aria-hidden="true" />
                     </CardHeader>
                     <CardContent>
-                        <div className="text-3xl font-black text-slate-900">{analytics.total_active_cases}</div>
-                        <p className="text-xs text-slate-500 mt-1">Across all professionals</p>
+                        <div className="text-3xl font-bold text-foreground">{analytics.total_active_cases}</div>
+                        <p className="text-sm text-muted-foreground mt-1">Across all professionals</p>
                     </CardContent>
                 </Card>
 
-                <Card className="bg-gradient-to-br from-cg-slate-subtle to-white border-cg-slate-subtle">
+                <Card>
                     <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                        <CardTitle className="text-sm font-semibold text-slate-600">Team</CardTitle>
-                        <div className="p-1.5 bg-cg-slate-subtle rounded-lg">
-                            <Users className="h-4 w-4 text-cg-slate" />
-                        </div>
+                        <CardTitle className="text-sm font-semibold text-muted-foreground">Team</CardTitle>
+                        <Users className="h-4 w-4 text-cg-slate" aria-hidden="true" />
                     </CardHeader>
                     <CardContent>
-                        <div className="text-3xl font-black text-slate-900">{analytics.total_professionals}</div>
-                        <p className="text-xs text-slate-500 mt-1">Active members</p>
+                        <div className="text-3xl font-bold text-foreground">{analytics.total_professionals}</div>
+                        <p className="text-sm text-muted-foreground mt-1">Active members</p>
                     </CardContent>
                 </Card>
 
-                <Card className="bg-gradient-to-br from-cg-amber-subtle to-white border-cg-amber-subtle">
+                <Card>
                     <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                        <CardTitle className="text-sm font-semibold text-slate-600">High Conflict</CardTitle>
-                        <div className="p-1.5 bg-cg-amber-subtle rounded-lg">
-                            <AlertTriangle className="h-4 w-4 text-cg-amber-dark" />
-                        </div>
+                        <CardTitle className="text-sm font-semibold text-muted-foreground">High-conflict cases</CardTitle>
+                        <AlertTriangle className="h-4 w-4 text-cg-amber" aria-hidden="true" />
                     </CardHeader>
                     <CardContent>
-                        <div className="text-3xl font-black text-cg-amber-dark">{analytics.high_conflict_cases}</div>
-                        <p className="text-xs text-slate-500 mt-1">Require attention</p>
+                        <div className="text-3xl font-bold text-cg-amber-dark">{analytics.high_conflict_cases}</div>
+                        <p className="text-sm text-muted-foreground mt-1">Marked high conflict</p>
                     </CardContent>
                 </Card>
 
-                <Card className="bg-gradient-to-br from-cg-slate-tint to-white border-cg-slate-subtle">
+                <Card>
                     <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                        <CardTitle className="text-sm font-semibold text-slate-600">ARIA Rate (30d)</CardTitle>
-                        <div className="p-1.5 bg-cg-slate-subtle rounded-lg">
-                            <ShieldAlert className="h-4 w-4 text-cg-slate" />
-                        </div>
+                        <CardTitle className="text-sm font-semibold text-muted-foreground">ARIA intervention rate (30 days)</CardTitle>
+                        <ShieldAlert className="h-4 w-4 text-cg-slate" aria-hidden="true" />
                     </CardHeader>
                     <CardContent>
-                        <div className="text-3xl font-black text-cg-slate">{analytics.aria_intervention_rate_30d}%</div>
-                        <p className="text-xs text-slate-500 mt-1">{analytics.total_aria_flags_30d} flags this month</p>
+                        <div className="text-3xl font-bold text-cg-slate">{analytics.aria_intervention_rate_30d}%</div>
+                        <p className="text-sm text-muted-foreground mt-1">
+                            {plural(analytics.total_aria_flags_30d, "flag", "flags")} in the last 30 days
+                        </p>
                     </CardContent>
                 </Card>
             </div>
@@ -174,16 +175,16 @@ export function FirmAnalyticsDashboard({ firmId, token }: FirmAnalyticsDashboard
                 <Card>
                     <CardHeader className="pb-3">
                         <CardTitle className="text-sm font-semibold flex items-center gap-2">
-                            <Shield className="h-4 w-4 text-[#3D8DB0]" />
-                            Avg Compliance Score
+                            <Shield className="h-4 w-4 text-cg-slate" aria-hidden="true" />
+                            Average compliance score
                         </CardTitle>
                     </CardHeader>
                     <CardContent>
-                        <div className={`text-4xl font-black mb-2 ${complianceColor}`}>
+                        <div className={`text-4xl font-bold mb-2 ${complianceColor}`}>
                             {Math.round(complianceScore)}%
                         </div>
-                        <Progress value={complianceScore} className="h-2" />
-                        <p className="text-xs text-slate-500 mt-2">Across all active cases</p>
+                        <Progress value={complianceScore} className="h-2" aria-label="Average compliance score" />
+                        <p className="text-sm text-muted-foreground mt-2">Across all active cases</p>
                     </CardContent>
                 </Card>
 
@@ -191,15 +192,15 @@ export function FirmAnalyticsDashboard({ firmId, token }: FirmAnalyticsDashboard
                 <Card>
                     <CardHeader className="pb-3">
                         <CardTitle className="text-sm font-semibold flex items-center gap-2">
-                            <Bot className="h-4 w-4 text-cg-sage" />
-                            Intake Conversion (30d)
+                            <Bot className="h-4 w-4 text-cg-sage" aria-hidden="true" />
+                            Intake conversion (30 days)
                         </CardTitle>
                     </CardHeader>
                     <CardContent>
-                        <div className="text-4xl font-black text-cg-sage-dark mb-2">{conversionRate}%</div>
-                        <Progress value={conversionRate} className="h-2" />
-                        <p className="text-xs text-slate-500 mt-2">
-                            {analytics.intakes_converted_30d ?? 0} of {analytics.total_intakes_30d ?? 0} converted
+                        <div className="text-4xl font-bold text-cg-sage-dark mb-2">{conversionRate}%</div>
+                        <Progress value={conversionRate} className="h-2" aria-label="Intake conversion rate" />
+                        <p className="text-sm text-muted-foreground mt-2">
+                            {analytics.intakes_converted_30d ?? 0} of {plural(analytics.total_intakes_30d ?? 0, "intake", "intakes")} converted to cases
                         </p>
                     </CardContent>
                 </Card>
@@ -208,19 +209,20 @@ export function FirmAnalyticsDashboard({ firmId, token }: FirmAnalyticsDashboard
                 <Card>
                     <CardHeader className="pb-3">
                         <CardTitle className="text-sm font-semibold flex items-center gap-2">
-                            <FileText className="h-4 w-4 text-cg-slate" />
-                            Reports Generated (30d)
+                            <FileText className="h-4 w-4 text-cg-slate" aria-hidden="true" />
+                            Reports generated (30 days)
                         </CardTitle>
                     </CardHeader>
                     <CardContent>
-                        <div className="text-4xl font-black text-cg-slate mb-2">
+                        <div className="text-4xl font-bold text-cg-slate mb-2">
                             {analytics.reports_generated_30d ?? 0}
                         </div>
-                        <p className="text-xs text-slate-500">SHA-256 verified court documents</p>
-                        <Link href="/professional/reports">
-                            <Button variant="link" size="sm" className="text-cg-slate px-0 mt-1 h-auto text-xs gap-1">
-                                View all reports <ArrowRight className="h-3 w-3" />
-                            </Button>
+                        <p className="text-sm text-muted-foreground">Exports with a SHA-256 integrity hash</p>
+                        <Link
+                            href="/professional/reports"
+                            className="inline-flex items-center gap-1 min-h-11 text-sm font-medium text-cg-slate hover:underline underline-offset-4"
+                        >
+                            View all reports <ArrowRight className="h-3 w-3" aria-hidden="true" />
                         </Link>
                     </CardContent>
                 </Card>
@@ -232,41 +234,41 @@ export function FirmAnalyticsDashboard({ firmId, token }: FirmAnalyticsDashboard
                 <Card>
                     <CardHeader>
                         <CardTitle className="text-base flex items-center gap-2">
-                            <Activity className="h-4 w-4 text-slate-500" />
-                            Recent Firm Activity
+                            <Activity className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+                            Recent firm activity
                         </CardTitle>
-                        <CardDescription>Latest actions across the firm</CardDescription>
+                        <CardDescription>The 8 most recent actions across the firm.</CardDescription>
                     </CardHeader>
                     <CardContent>
                         {activity.length === 0 ? (
-                            <div className="text-center py-8 text-slate-400">
-                                <Activity className="h-8 w-8 mx-auto mb-2 opacity-40" />
-                                <p className="text-sm">No recent activity</p>
+                            <div className="text-center py-8 text-muted-foreground">
+                                <Activity className="h-8 w-8 mx-auto mb-2" aria-hidden="true" />
+                                <p className="text-sm">No recent activity. Case, intake and report actions will be listed here.</p>
                             </div>
                         ) : (
-                            <div className="space-y-3">
+                            <ul className="space-y-3">
                                 {activity.map((item) => (
-                                    <div key={item.id} className="flex items-start gap-3">
-                                        <div className="p-1.5 bg-slate-100 rounded-lg shrink-0 mt-0.5">
-                                            <ActivityTypIcon type={item.activity_type} />
-                                        </div>
+                                    <li key={item.id} className="flex items-start gap-3">
+                                        <span className="shrink-0 mt-0.5">
+                                            <ActivityTypeIcon type={item.activity_type} />
+                                        </span>
                                         <div className="flex-1 min-w-0">
-                                            <p className="text-sm text-slate-700 leading-snug">{item.description}</p>
+                                            <p className="text-sm text-foreground leading-snug">{item.description}</p>
                                             <div className="flex items-center gap-2 mt-0.5">
                                                 {item.professional_name && (
-                                                    <span className="text-xs text-slate-400">{item.professional_name}</span>
+                                                    <span className="text-sm text-muted-foreground">{item.professional_name}</span>
                                                 )}
-                                                <span className="text-xs text-slate-400 flex items-center gap-0.5">
-                                                    <Clock className="h-3 w-3" />
+                                                <span className="text-sm text-muted-foreground flex items-center gap-0.5">
+                                                    <Clock className="h-3 w-3" aria-hidden="true" />
                                                     {new Date(item.created_at).toLocaleDateString("en-US", {
-                                                        month: "short", day: "numeric",
+                                                        month: "long", day: "numeric", year: "numeric",
                                                     })}
                                                 </span>
                                             </div>
                                         </div>
-                                    </div>
+                                    </li>
                                 ))}
-                            </div>
+                            </ul>
                         )}
                     </CardContent>
                 </Card>
@@ -275,33 +277,31 @@ export function FirmAnalyticsDashboard({ firmId, token }: FirmAnalyticsDashboard
                 <Card>
                     <CardHeader>
                         <CardTitle className="text-base flex items-center gap-2">
-                            <TrendingUp className="h-4 w-4 text-slate-500" />
-                            Firm Management
+                            <TrendingUp className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+                            Firm management
                         </CardTitle>
-                        <CardDescription>Quick access to all firm sections</CardDescription>
+                        <CardDescription>Go to each firm section.</CardDescription>
                     </CardHeader>
                     <CardContent>
                         <div className="space-y-2">
                             {[
-                                { href: "/professional/firm/team", label: "Team Members", icon: <Users className="h-4 w-4 text-cg-slate" />, desc: "Manage roles & invitations" },
-                                { href: "/professional/firm/queue", label: "Case Queue", icon: <FolderOpen className="h-4 w-4 text-teal-500" />, desc: "Unassigned cases waiting" },
-                                { href: "/professional/firm/templates", label: "Templates", icon: <FileText className="h-4 w-4 text-[#3D8DB0]" />, desc: "Firm document templates" },
-                                { href: "/professional/firm/audit", label: "Audit Log", icon: <Shield className="h-4 w-4 text-slate-500" />, desc: "Full activity trail" },
-                                { href: "/professional/reports", label: "Compliance Reports", icon: <CheckCircle2 className="h-4 w-4 text-cg-sage" />, desc: "SHA-256 verified PDFs" },
+                                { href: "/professional/firm/team", label: "Team members", icon: <Users className="h-4 w-4 text-cg-slate" aria-hidden="true" />, desc: "Manage roles and invitations" },
+                                { href: "/professional/firm/queue", label: "Case queue", icon: <FolderOpen className="h-4 w-4 text-cg-sage" aria-hidden="true" />, desc: "Unassigned cases waiting" },
+                                { href: "/professional/firm/templates", label: "Templates", icon: <FileText className="h-4 w-4 text-cg-slate" aria-hidden="true" />, desc: "Firm document templates" },
+                                { href: "/professional/firm/audit", label: "Audit log", icon: <Shield className="h-4 w-4 text-muted-foreground" aria-hidden="true" />, desc: "Full activity trail" },
+                                { href: "/professional/reports", label: "Compliance reports", icon: <CheckCircle2 className="h-4 w-4 text-cg-sage" aria-hidden="true" />, desc: "PDF exports with SHA-256 hashes" },
                             ].map((link) => (
                                 <Link
                                     key={link.href}
                                     href={link.href}
-                                    className="flex items-center gap-3 p-3 rounded-lg hover:bg-slate-50 border border-transparent hover:border-slate-100 transition-all group"
+                                    className="flex items-center gap-3 p-3 rounded-lg hover:bg-muted border border-transparent hover:border-border transition-colors group"
                                 >
-                                    <div className="p-1.5 bg-slate-100 rounded-lg group-hover:bg-white transition-colors">
-                                        {link.icon}
-                                    </div>
+                                    <span className="shrink-0">{link.icon}</span>
                                     <div className="flex-1 min-w-0">
-                                        <p className="text-sm font-semibold text-slate-800">{link.label}</p>
-                                        <p className="text-xs text-slate-500">{link.desc}</p>
+                                        <p className="text-sm font-semibold text-foreground">{link.label}</p>
+                                        <p className="text-sm text-muted-foreground">{link.desc}</p>
                                     </div>
-                                    <ArrowRight className="h-4 w-4 text-slate-300 group-hover:text-slate-500 transition-colors" />
+                                    <ArrowRight className="h-4 w-4 text-muted-foreground transition-colors" aria-hidden="true" />
                                 </Link>
                             ))}
                         </div>

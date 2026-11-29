@@ -1,11 +1,9 @@
 "use client";
 
-import { Card, Metric, Text, Flex, BadgeDelta, Grid } from "@tremor/react";
+import { Card, Metric, Text, Flex, Grid } from "@tremor/react";
 import {
   FolderOpen,
   MessageSquare,
-  TrendingUp,
-  TrendingDown,
   UserPlus,
   Gavel,
   Clock,
@@ -31,6 +29,15 @@ interface KPICardsProps {
   upcomingCourtDates?: number;
 }
 
+/** Flat token colour for each card's icon (no gradients). */
+const ICON_CLASS: Record<KPIData["color"], string> = {
+  teal: "text-cg-sage",
+  amber: "text-cg-amber",
+  blue: "text-cg-slate",
+  purple: "text-cg-slate-dark",
+  emerald: "text-cg-sage-dark",
+};
+
 export function KPICards({
   caseCount,
   pendingIntakes,
@@ -40,37 +47,37 @@ export function KPICards({
 }: KPICardsProps) {
   const kpiData: KPIData[] = [
     {
-      title: "Active Cases",
+      title: "Active cases",
       metric: caseCount,
-      icon: <FolderOpen className="h-5 w-5" />,
+      icon: <FolderOpen className="h-5 w-5" aria-hidden="true" />,
       href: "/professional/cases",
       color: "teal",
     },
     {
-      title: "New Leads",
+      title: "New leads",
       metric: pendingIntakes,
-      icon: <UserPlus className="h-5 w-5" />,
+      icon: <UserPlus className="h-5 w-5" aria-hidden="true" />,
       href: "/professional/intake?tab=aria&status=pending",
       color: "amber",
     },
     {
-      title: "Court Dates",
+      title: "Court dates",
       metric: upcomingCourtDates,
-      icon: <Gavel className="h-5 w-5" />,
+      icon: <Gavel className="h-5 w-5" aria-hidden="true" />,
       href: "/professional/calendar",
       color: "purple",
     },
     {
-      title: "Unread Messages",
+      title: "Unread messages",
       metric: unreadMessages,
-      icon: <MessageSquare className="h-5 w-5" />,
+      icon: <MessageSquare className="h-5 w-5" aria-hidden="true" />,
       href: "/professional/messages?filter=unread",
       color: "blue",
     },
     {
-      title: "Pending Approvals",
+      title: "Pending approvals",
       metric: pendingApprovals,
-      icon: <Clock className="h-5 w-5" />,
+      icon: <Clock className="h-5 w-5" aria-hidden="true" />,
       href: "/professional/intake?tab=invitations&status=pending",
       color: "emerald",
     },
@@ -78,48 +85,35 @@ export function KPICards({
 
   return (
     <Grid numItemsSm={2} numItemsLg={5} className="gap-4">
-      {kpiData.map((item, index) => (
-        <Link key={index} href={item.href}>
-          <Card
-            className="group cursor-pointer transition-all duration-200 hover:shadow-lg hover:-translate-y-0.5 border-slate-200/60"
-            decoration="top"
-            decorationColor={item.color}
+      {kpiData.map((item, index) => {
+        const value = item.suffix ? `${item.metric}${item.suffix}` : item.metric;
+        return (
+          <Link
+            key={index}
+            href={item.href}
+            aria-label={`${item.title}: ${value}`}
+            className="rounded-[var(--portal-radius-md)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cg-sage focus-visible:ring-offset-2"
           >
-            <Flex justifyContent="start" className="space-x-3">
-              <div
-                className={`p-3 rounded-xl bg-gradient-to-br ${getGradient(item.color)} text-white shadow-md group-hover:scale-110 transition-transform`}
-              >
-                {item.icon}
-              </div>
-              <div className="flex-1 min-w-0">
-                <Text className="text-slate-500 dark:text-slate-400 text-xs font-semibold uppercase tracking-wider truncate">
-                  {item.title}
-                </Text>
-                <Flex
-                  justifyContent="start"
-                  alignItems="baseline"
-                  className="space-x-2 truncate"
-                >
-                  <Metric className="text-slate-900 dark:text-slate-50 truncate">
-                    {item.suffix ? `${item.metric}${item.suffix}` : item.metric}
-                  </Metric>
-                </Flex>
-              </div>
-            </Flex>
-          </Card>
-        </Link>
-      ))}
+            <Card className="transition-colors border-border hover:border-cg-sage/40">
+              <Flex justifyContent="start" className="space-x-3">
+                <div className={`shrink-0 ${ICON_CLASS[item.color]}`}>{item.icon}</div>
+                <div className="flex-1 min-w-0">
+                  <Text className="text-muted-foreground text-sm font-semibold truncate">
+                    {item.title}
+                  </Text>
+                  <Flex
+                    justifyContent="start"
+                    alignItems="baseline"
+                    className="space-x-2 truncate"
+                  >
+                    <Metric className="text-foreground truncate">{value}</Metric>
+                  </Flex>
+                </div>
+              </Flex>
+            </Card>
+          </Link>
+        );
+      })}
     </Grid>
   );
-}
-
-function getGradient(color: string): string {
-  const gradients: Record<string, string> = {
-    teal: "from-teal-500 to-cg-slate",
-    amber: "from-cg-amber to-cg-amber-dark",
-    blue: "from-cg-slate to-cg-slate",
-    purple: "from-[#3D8DB0] to-cg-amber-dark",
-    emerald: "from-cg-sage to-teal-600",
-  };
-  return gradients[color] || gradients.teal;
 }

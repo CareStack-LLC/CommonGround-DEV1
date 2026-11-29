@@ -1,9 +1,8 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useMemo, useId } from "react";
 import { Tag, Plus, X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
@@ -38,10 +37,14 @@ export function CaseTagInput({ caseId, token, allTags = [], onChange, compact = 
     const { toast } = useToast();
     const [tags, setTags] = useState<string[]>([]);
     const [inputValue, setInputValue] = useState("");
-    const [suggestions, setSuggestions] = useState<string[]>([]);
     const [showSuggestions, setShowSuggestions] = useState(false);
     const [isAdding, setIsAdding] = useState(false);
     const inputRef = useRef<HTMLInputElement>(null);
+    const inputId = useId();
+    const onChangeRef = useRef(onChange);
+    useEffect(() => {
+        onChangeRef.current = onChange;
+    });
 
     // Load existing tags for this case
     useEffect(() => {
@@ -54,26 +57,22 @@ export function CaseTagInput({ caseId, token, allTags = [], onChange, compact = 
                 if (res.ok) {
                     const data = await res.json();
                     const loadedTags: string[] = Array.isArray(data)
-                        ? data.map((t: any) => typeof t === "string" ? t : t.tag)
+                        ? data.map((t: string | { tag: string }) => typeof t === "string" ? t : t.tag)
                         : [];
                     setTags(loadedTags);
-                    onChange?.(loadedTags);
+                    onChangeRef.current?.(loadedTags);
                 }
             } catch { /* ignore load errors */ }
         };
         load();
     }, [caseId, token]);
 
-    // Filter suggestions
-    useEffect(() => {
-        if (!inputValue.trim()) {
-            setSuggestions([]);
-            return;
-        }
-        const matches = allTags.filter(
-            t => t.toLowerCase().includes(inputValue.toLowerCase()) && !tags.includes(t)
-        );
-        setSuggestions(matches.slice(0, 6));
+    // Filter suggestions (derived, not stored)
+    const suggestions = useMemo(() => {
+        if (!inputValue.trim()) return [];
+        return allTags
+            .filter(t => t.toLowerCase().includes(inputValue.toLowerCase()) && !tags.includes(t))
+            .slice(0, 6);
     }, [inputValue, allTags, tags]);
 
     const addTag = async (tag: string) => {
@@ -95,10 +94,10 @@ export function CaseTagInput({ caseId, token, allTags = [], onChange, compact = 
                 setTags(newTags);
                 onChange?.(newTags);
             } else {
-                toast({ title: "Failed to add tag", variant: "destructive" });
+                toast({ title: "We couldn't add this tag.", description: "Try again in a moment.", variant: "destructive" });
             }
         } catch {
-            toast({ title: "Network error", variant: "destructive" });
+            toast({ title: "We couldn't add this tag.", description: "Check your connection and try again.", variant: "destructive" });
         } finally {
             setIsAdding(false);
             setInputValue("");
@@ -108,15 +107,19 @@ export function CaseTagInput({ caseId, token, allTags = [], onChange, compact = 
 
     const removeTag = async (tag: string) => {
         try {
-            await fetch(
+            const res = await fetch(
                 `${API_BASE}/api/v1/professional/cases/${caseId}/tags/${encodeURIComponent(tag)}`,
                 { method: "DELETE", headers: { Authorization: `Bearer ${token}` } }
             );
+            if (!res.ok && res.status !== 404) {
+                toast({ title: "We couldn't remove this tag.", description: "Try again in a moment.", variant: "destructive" });
+                return;
+            }
             const newTags = tags.filter(t => t !== tag);
             setTags(newTags);
             onChange?.(newTags);
         } catch {
-            toast({ title: "Failed to remove tag", variant: "destructive" });
+            toast({ title: "We couldn't remove this tag.", description: "Check your connection and try again.", variant: "destructive" });
         }
     };
 
@@ -138,11 +141,15 @@ export function CaseTagInput({ caseId, token, allTags = [], onChange, compact = 
 
     return (
         <div className="relative">
+            {!compact && (
+                <label htmlFor={inputId} className="mb-1 block text-sm font-semibold text-foreground">
+                    Case tags
+                </label>
+            )}
             <div
-                className={`flex flex-wrap items-center gap-1.5 ${compact ? "" : "min-h-[38px] border border-slate-200 rounded-xl px-3 py-2 bg-white focus-within:border-teal-400 transition-colors"}`}
-                onClick={() => !compact && inputRef.current?.focus()}
+                className={`flex flex-wrap items-center gap-1.5 ${compact ? "" : "min-h-[44px] border border-border rounded-xl px-3 py-2 bg-card focus-within:border-cg-sage transition-colors"}`}
             >
-                <Tag className={`shrink-0 ${compact ? "h-3 w-3 text-slate-400" : "h-3.5 w-3.5 text-slate-400"}`} />
+                <Tag className={`shrink-0 text-muted-foreground ${compact ? "h-3 w-3" : "h-3.5 w-3.5"}`} aria-hidden="true" />
 
                 {/* Existing tags */}
                 {tags.map(tag => (
@@ -153,11 +160,13 @@ export function CaseTagInput({ caseId, token, allTags = [], onChange, compact = 
                     >
                         {tag}
                         {!compact && (
-                            <button aria-label="Remove"
+                            <button
+                                type="button"
+                                aria-label={`Remove tag ${tag}`}
                                 onClick={(e) => { e.stopPropagation(); removeTag(tag); }}
-                                className="hover:text-cg-error transition-colors"
+                                className="inline-flex h-6 w-6 items-center justify-center rounded-full hover:bg-muted transition-colors"
                             >
-                                <X className="h-2.5 w-2.5" />
+                                <X className="h-3 w-3" aria-hidden="true" />
                             </button>
                         )}
                     </Badge>
@@ -167,25 +176,27 @@ export function CaseTagInput({ caseId, token, allTags = [], onChange, compact = 
                 {!compact && (
                     <input
                         ref={inputRef}
+                        id={inputId}
                         value={inputValue}
                         onChange={(e) => { setInputValue(e.target.value); setShowSuggestions(true); }}
                         onKeyDown={handleKeyDown}
                         onFocus={() => setShowSuggestions(true)}
                         onBlur={() => setTimeout(() => setShowSuggestions(false), 150)}
-                        placeholder={tags.length === 0 ? "Add tag..." : ""}
+                        placeholder={tags.length === 0 ? "Type a tag and press Enter" : ""}
                         disabled={isAdding}
-                        className="flex-1 min-w-[80px] text-xs outline-none bg-transparent placeholder:text-slate-400"
+                        className="flex-1 min-w-[80px] text-sm outline-none bg-transparent placeholder:text-muted-foreground"
                     />
                 )}
             </div>
 
             {/* Autocomplete dropdown */}
             {showSuggestions && (suggestions.length > 0 || inputValue.trim()) && (
-                <div className="absolute top-full left-0 mt-1 z-50 w-full max-w-xs bg-white border border-slate-200 rounded-xl shadow-lg py-1">
+                <div className="absolute top-full left-0 mt-1 z-50 w-full max-w-xs bg-card border border-border rounded-xl shadow-[var(--portal-shadow-md)] py-1">
                     {suggestions.map(s => (
                         <button
                             key={s}
-                            className="w-full text-left px-3 py-2 text-xs hover:bg-slate-50 flex items-center gap-2"
+                            type="button"
+                            className="w-full text-left px-3 py-2 min-h-[44px] text-sm hover:bg-muted flex items-center gap-2"
                             onMouseDown={() => addTag(s)}
                         >
                             <Badge variant="outline" className={`text-xs border ${tagColor(s)}`}>{s}</Badge>
@@ -193,11 +204,12 @@ export function CaseTagInput({ caseId, token, allTags = [], onChange, compact = 
                     ))}
                     {inputValue.trim() && !tags.includes(inputValue.trim().toLowerCase()) && (
                         <button
-                            className="w-full text-left px-3 py-2 text-xs text-slate-500 hover:bg-slate-50 flex items-center gap-2 border-t border-slate-100"
+                            type="button"
+                            className="w-full text-left px-3 py-2 min-h-[44px] text-sm text-muted-foreground hover:bg-muted flex items-center gap-2 border-t border-border"
                             onMouseDown={() => addTag(inputValue)}
                         >
-                            <Plus className="h-3.5 w-3.5" />
-                            Create "{inputValue.trim()}"
+                            <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                            Create tag &ldquo;{inputValue.trim()}&rdquo;
                         </button>
                     )}
                 </div>

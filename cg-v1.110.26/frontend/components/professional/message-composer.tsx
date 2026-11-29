@@ -1,23 +1,22 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useId } from "react";
+import Link from "next/link";
 import {
     Send,
     X,
-    Paperclip,
     Layout,
     User,
     ChevronDown,
-    Sparkles,
     Loader2,
     CheckCircle2,
-    AlertCircle
+    AlertCircle,
+    Plus,
 } from "lucide-react";
 import { Card, CardHeader, CardTitle, CardContent, CardFooter } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Badge } from "@/components/ui/badge";
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -33,6 +32,17 @@ interface Template {
     name: string;
     template_type: string;
     description?: string;
+}
+
+interface ParentInfo {
+    id: string;
+    first_name: string;
+    last_name?: string;
+}
+
+interface ComposerCaseData {
+    parent_a_info?: ParentInfo | null;
+    parent_b_info?: ParentInfo | null;
 }
 
 interface MessageComposerProps {
@@ -56,18 +66,24 @@ export function MessageComposer({
     const [content, setContent] = useState("");
     const [isLoading, setIsLoading] = useState(false);
     const [isInjecting, setIsInjecting] = useState(false);
-    const [caseData, setCaseData] = useState<any>(null);
+    const [caseData, setCaseData] = useState<ComposerCaseData | null>(null);
+    const uid = useId();
+    const subjectId = `${uid}-subject`;
+    const contentId = `${uid}-content`;
+    const recipientLabelId = `${uid}-recipient`;
 
     useEffect(() => {
+        if (!token) return;
+        let cancelled = false;
         const fetchData = async () => {
-            if (!token) return;
             try {
                 // Fetch case info for recipient details
                 const caseRes = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/v1/family-files/${familyFileId}`, {
                     headers: { Authorization: `Bearer ${token}` }
                 });
                 if (caseRes.ok) {
-                    setCaseData(await caseRes.ok ? await caseRes.json() : null);
+                    const data: ComposerCaseData = await caseRes.json();
+                    if (!cancelled) setCaseData(data);
                 }
 
                 // Fetch email templates
@@ -76,13 +92,17 @@ export function MessageComposer({
                     { headers: { Authorization: `Bearer ${token}` } }
                 );
                 if (templateRes.ok) {
-                    setTemplates(await templateRes.json());
+                    const data: Template[] = await templateRes.json();
+                    if (!cancelled) setTemplates(data);
                 }
             } catch (error) {
                 console.error("Error fetching composer data:", error);
             }
         };
         fetchData();
+        return () => {
+            cancelled = true;
+        };
     }, [familyFileId, token]);
 
     const handleApplyTemplate = async (templateId: string) => {
@@ -93,13 +113,23 @@ export function MessageComposer({
                 { headers: { Authorization: `Bearer ${token}` } }
             );
             if (response.ok) {
-                const data = await response.json();
+                const data: { subject?: string; body?: string } = await response.json();
                 setSubject(data.subject || "");
                 setContent(data.body || "");
-                toast({ title: "Template applied with case variables" });
+                toast({ title: "Template applied. Case details were filled in." });
+            } else {
+                toast({
+                    title: "We couldn't apply this template",
+                    description: "Try again, or write the message yourself.",
+                    variant: "destructive",
+                });
             }
-        } catch (error) {
-            toast({ title: "Failed to apply template", variant: "destructive" });
+        } catch {
+            toast({
+                title: "We couldn't apply this template",
+                description: "Check your connection and try again.",
+                variant: "destructive",
+            });
         } finally {
             setIsInjecting(false);
         }
@@ -107,7 +137,7 @@ export function MessageComposer({
 
     const handleSendMessage = async () => {
         if (!recipient || !content) {
-            toast({ title: "Please select a recipient and enter a message", variant: "destructive" });
+            toast({ title: "Choose a recipient and write a message to send.", variant: "destructive" });
             return;
         }
 
@@ -128,62 +158,78 @@ export function MessageComposer({
             });
 
             if (response.ok) {
-                toast({ title: "Message sent successfully" });
+                toast({ title: "Message sent." });
                 if (onSuccess) onSuccess();
             } else {
-                toast({ title: "Failed to send message", variant: "destructive" });
+                toast({
+                    title: "We couldn't send this message",
+                    description: "Your text is still here. Try again in a moment.",
+                    variant: "destructive",
+                });
             }
-        } catch (error) {
-            toast({ title: "An error occurred while sending", variant: "destructive" });
+        } catch {
+            toast({
+                title: "We couldn't send this message",
+                description: "Check your connection and try again. Your text is still here.",
+                variant: "destructive",
+            });
         } finally {
             setIsLoading(false);
         }
     };
 
+    const parents = [caseData?.parent_a_info, caseData?.parent_b_info].filter(
+        (p): p is ParentInfo => Boolean(p)
+    );
+
     return (
-        <Card className="border-slate-200 shadow-sm overflow-hidden">
-            <CardHeader className="bg-slate-50/50 border-b border-slate-100 py-4">
+        <Card className="border-border overflow-hidden">
+            <CardHeader className="bg-muted border-b border-border py-4">
                 <div className="flex items-center justify-between">
-                    <CardTitle className="text-sm font-semibold flex items-center gap-2 text-slate-700">
-                        <Send className="h-4 w-4 text-teal-600" />
-                        Compose Message
+                    <CardTitle className="text-sm font-semibold flex items-center gap-2 text-foreground">
+                        <Send className="h-4 w-4 text-cg-sage" aria-hidden="true" />
+                        New message
                     </CardTitle>
                     <div className="flex items-center gap-2">
                         <DropdownMenu>
                             <DropdownMenuTrigger asChild>
-                                <Button variant="outline" size="sm" className="h-8 text-xs border-slate-200">
-                                    <Layout className="h-3 w-3 mr-2" />
-                                    Apply Template
-                                    <ChevronDown className="h-3 w-3 ml-2" />
+                                <Button variant="outline" size="sm" className="h-11 text-sm border-border">
+                                    <Layout className="h-3 w-3 mr-2" aria-hidden="true" />
+                                    Apply template
+                                    <ChevronDown className="h-3 w-3 ml-2" aria-hidden="true" />
                                 </Button>
                             </DropdownMenuTrigger>
-                            <DropdownMenuContent align="end" className="w-56">
-                                <DropdownMenuLabel>Select a Template</DropdownMenuLabel>
+                            <DropdownMenuContent align="end" className="w-64">
+                                <DropdownMenuLabel>Email templates</DropdownMenuLabel>
                                 <DropdownMenuSeparator />
                                 {templates.length > 0 ? (
                                     templates.map(t => (
                                         <DropdownMenuItem key={t.id} onClick={() => handleApplyTemplate(t.id)}>
                                             <div>
                                                 <div className="font-medium">{t.name}</div>
-                                                <div className="text-[10px] text-slate-500 line-clamp-1">{t.description}</div>
+                                                {t.description && (
+                                                    <div className="text-xs text-muted-foreground line-clamp-1">{t.description}</div>
+                                                )}
                                             </div>
                                         </DropdownMenuItem>
                                     ))
                                 ) : (
-                                    <div className="px-2 py-3 text-center text-xs text-slate-500 italic">
-                                        No template found
+                                    <div className="px-2 py-3 text-center text-sm text-muted-foreground">
+                                        No email templates yet. Templates your firm creates appear here.
                                     </div>
                                 )}
                                 <DropdownMenuSeparator />
-                                <DropdownMenuItem className="text-teal-600 font-medium">
-                                    <Plus className="h-3 w-3 mr-2" />
-                                    Create Template
+                                <DropdownMenuItem asChild className="text-cg-sage font-medium">
+                                    <Link href="/professional/firm/templates">
+                                        <Plus className="h-3 w-3 mr-2" aria-hidden="true" />
+                                        Create template
+                                    </Link>
                                 </DropdownMenuItem>
                             </DropdownMenuContent>
                         </DropdownMenu>
                         {onCancel && (
-                            <Button aria-label="Close" variant="ghost" size="icon" className="h-8 w-8" onClick={onCancel}>
-                                <X className="h-4 w-4" />
+                            <Button aria-label="Close message" variant="ghost" size="icon" onClick={onCancel}>
+                                <X className="h-4 w-4" aria-hidden="true" />
                             </Button>
                         )}
                     </div>
@@ -192,128 +238,112 @@ export function MessageComposer({
 
             <CardContent className="p-4 space-y-4">
                 {/* Recipient */}
-                <div className="space-y-1.5">
-                    <label className="text-xs font-medium text-slate-500 flex items-center gap-1.5">
-                        <User className="h-3 w-3" />
+                <div className="space-y-1.5" role="group" aria-labelledby={recipientLabelId}>
+                    <p id={recipientLabelId} className="text-sm font-medium text-foreground flex items-center gap-1.5">
+                        <User className="h-3 w-3" aria-hidden="true" />
                         Recipient
-                    </label>
+                    </p>
                     <div className="flex flex-wrap gap-2">
-                        {caseData?.parent_a_info && (
-                            <button
-                                onClick={() => setRecipient(caseData.parent_a_info.id)}
-                                className={`flex items-center gap-2 px-3 py-1.5 rounded-full border text-xs transition-all ${recipient === caseData.parent_a_info.id
-                                    ? "bg-teal-50 border-teal-200 text-teal-700 font-bold shadow-sm"
-                                    : "bg-white border-slate-200 text-slate-600 hover:border-slate-300"
-                                    }`}
-                            >
-                                <div className="h-4 w-4 rounded-full bg-teal-100 flex items-center justify-center text-[10px]">
-                                    {caseData.parent_a_info.first_name[0]}
-                                </div>
-                                {caseData.parent_a_info.first_name} {caseData.parent_a_info.last_name}
-                                {recipient === caseData.parent_a_info.id && <CheckCircle2 className="h-3 w-3" />}
-                            </button>
+                        {parents.length === 0 && (
+                            <p className="text-sm text-muted-foreground">
+                                {caseData === null
+                                    ? "Loading the parents in this case…"
+                                    : "No parents are linked to this case yet."}
+                            </p>
                         )}
-                        {caseData?.parent_b_info && (
-                            <button
-                                onClick={() => setRecipient(caseData.parent_b_info.id)}
-                                className={`flex items-center gap-2 px-3 py-1.5 rounded-full border text-xs transition-all ${recipient === caseData.parent_b_info.id
-                                    ? "bg-teal-50 border-teal-200 text-teal-700 font-bold shadow-sm"
-                                    : "bg-white border-slate-200 text-slate-600 hover:border-slate-300"
-                                    }`}
-                            >
-                                <div className="h-4 w-4 rounded-full bg-teal-100 flex items-center justify-center text-[10px]">
-                                    {caseData.parent_b_info.first_name[0]}
-                                </div>
-                                {caseData.parent_b_info.first_name} {caseData.parent_b_info.last_name}
-                                {recipient === caseData.parent_b_info.id && <CheckCircle2 className="h-3 w-3" />}
-                            </button>
-                        )}
+                        {parents.map((parent) => {
+                            const selected = recipient === parent.id;
+                            return (
+                                <button
+                                    key={parent.id}
+                                    type="button"
+                                    aria-pressed={selected}
+                                    onClick={() => setRecipient(parent.id)}
+                                    className={`flex min-h-11 items-center gap-2 px-3 py-1.5 rounded-full border text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cg-sage focus-visible:ring-offset-2 ${selected
+                                        ? "bg-cg-sage-subtle border-cg-sage text-cg-sage-deep font-bold"
+                                        : "bg-card border-border text-foreground hover:border-cg-sage/40"
+                                        }`}
+                                >
+                                    <span className="h-5 w-5 rounded-full bg-cg-sage-subtle flex items-center justify-center text-xs" aria-hidden="true">
+                                        {parent.first_name?.[0]}
+                                    </span>
+                                    {parent.first_name} {parent.last_name}
+                                    {selected && <CheckCircle2 className="h-3 w-3" aria-hidden="true" />}
+                                </button>
+                            );
+                        })}
                     </div>
                 </div>
 
                 {/* Subject */}
                 <div className="space-y-1.5">
+                    <label htmlFor={subjectId} className="text-sm font-medium text-foreground">
+                        Subject (optional)
+                    </label>
                     <Input
-                        placeholder="Subject (optional)"
+                        id={subjectId}
                         value={subject}
                         onChange={(e) => setSubject(e.target.value)}
-                        className="h-10 border-slate-200 focus-visible:ring-teal-500"
+                        className="h-11 border-border"
                     />
                 </div>
 
                 {/* Content */}
-                <div className="relative">
-                    <Textarea
-                        placeholder="Type your message here..."
-                        className="min-h-[200px] border-slate-200 focus-visible:ring-teal-500 resize-none pb-12"
-                        value={content}
-                        onChange={(e) => setContent(e.target.value)}
-                    />
-                    {isInjecting && (
-                        <div className="absolute inset-0 bg-white/60 backdrop-blur-[1px] flex items-center justify-center z-10 transition-all rounded-md">
-                            <div className="bg-white px-4 py-2 rounded-lg shadow-lg border border-teal-100 flex items-center gap-3 animate-pulse">
-                                <Sparkles className="h-4 w-4 text-teal-500" />
-                                <span className="text-xs font-medium text-slate-700">Injecting case variables...</span>
+                <div className="space-y-1.5">
+                    <label htmlFor={contentId} className="text-sm font-medium text-foreground">
+                        Message
+                    </label>
+                    <div className="relative">
+                        <Textarea
+                            id={contentId}
+                            className="min-h-[200px] border-border resize-none"
+                            value={content}
+                            onChange={(e) => setContent(e.target.value)}
+                            aria-busy={isInjecting}
+                        />
+                        {isInjecting && (
+                            <div className="absolute inset-0 bg-card/80 flex items-center justify-center z-10 rounded-md" role="status">
+                                <div className="bg-card px-4 py-2 rounded-lg border border-border flex items-center gap-3">
+                                    <Loader2 className="h-4 w-4 text-cg-sage animate-spin" aria-hidden="true" />
+                                    <span className="text-sm font-medium text-foreground">Filling in case details…</span>
+                                </div>
                             </div>
-                        </div>
-                    )}
-                    <div className="absolute bottom-3 left-3 flex items-center gap-2">
-                        <Button variant="ghost" size="sm" className="h-8 px-2 text-slate-500 hover:text-teal-600 hover:bg-teal-50">
-                            <Paperclip className="h-4 w-4 mr-1.5" />
-                            <span className="text-xs">Attach Evidence</span>
-                        </Button>
+                        )}
                     </div>
                 </div>
             </CardContent>
 
-            <CardFooter className="bg-slate-50/50 border-t border-slate-100 py-4 flex justify-between items-center">
-                <div className="text-[10px] text-slate-400 flex items-center gap-1.5">
-                    <AlertCircle className="h-3 w-3" />
-                    Messages are logged for court compliance.
+            <CardFooter className="bg-muted border-t border-border py-4 flex justify-between items-center">
+                <div className="text-sm text-muted-foreground flex items-center gap-1.5">
+                    <AlertCircle className="h-3 w-3" aria-hidden="true" />
+                    Messages are kept as part of the case record.
                 </div>
                 <div className="flex gap-2">
                     {onCancel && (
-                        <Button variant="ghost" size="sm" onClick={onCancel} disabled={isLoading}>
-                            Discard
+                        <Button variant="ghost" size="sm" className="h-11" onClick={onCancel} disabled={isLoading}>
+                            Discard message
                         </Button>
                     )}
                     <Button
-                        className="bg-teal-600 hover:bg-teal-700 text-white min-w-[120px]"
+                        className="h-11 min-w-[120px]"
                         size="sm"
                         onClick={handleSendMessage}
                         disabled={isLoading || !recipient || !content}
                     >
                         {isLoading ? (
-                            <Loader2 className="h-4 w-4 animate-spin" />
+                            <>
+                                <Loader2 className="h-4 w-4 animate-spin mr-2" aria-hidden="true" />
+                                Sending message…
+                            </>
                         ) : (
                             <>
-                                <Send className="h-4 w-4 mr-2" />
-                                Send Message
+                                <Send className="h-4 w-4 mr-2" aria-hidden="true" />
+                                Send message
                             </>
                         )}
                     </Button>
                 </div>
             </CardFooter>
         </Card>
-    );
-}
-
-function Plus(props: any) {
-    return (
-        <svg
-            {...props}
-            xmlns="http://www.w3.org/2000/svg"
-            width="24"
-            height="24"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-        >
-            <path d="M5 12h14" />
-            <path d="M12 5v14" />
-        </svg>
     );
 }
