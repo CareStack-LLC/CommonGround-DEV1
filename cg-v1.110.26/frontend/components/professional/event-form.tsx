@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { fetchAPI } from "@/lib/api";
 import {
   MapPin,
   Video,
@@ -198,14 +199,13 @@ export function EventForm({
     if (!caseId) return;
     let cancelled = false;
     const fetchCaseParents = async () => {
-      // Note: In real app, we'd use a dedicated endpoint or get this from cases metadata
+      // Authenticated request (the raw fetch sent no token, so this never loaded).
       try {
-        const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/v1/family-files/${caseId}`);
-        if (res.ok) {
-          const data: {
-            parent_a_info?: { id: string; first_name: string; last_name?: string } | null;
-            parent_b_info?: { id: string; first_name: string; last_name?: string } | null;
-          } = await res.json();
+        const data = await fetchAPI<{
+          parent_a_info?: { id: string; first_name: string; last_name?: string } | null;
+          parent_b_info?: { id: string; first_name: string; last_name?: string } | null;
+        }>(`/family-files/${caseId}`, { silent: true });
+        {
           const parents: { id: string; name: string }[] = [];
           if (data.parent_a_info) parents.push({ id: data.parent_a_info.id, name: `${data.parent_a_info.first_name} ${data.parent_a_info.last_name ?? ""}`.trim() });
           if (data.parent_b_info) parents.push({ id: data.parent_b_info.id, name: `${data.parent_b_info.first_name} ${data.parent_b_info.last_name ?? ""}`.trim() });

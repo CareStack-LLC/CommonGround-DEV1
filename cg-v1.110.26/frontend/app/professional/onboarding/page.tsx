@@ -378,8 +378,8 @@ export default function ProfessionalOnboardingPage() {
                           License verification
                         </p>
                         <p className="text-sm text-muted-foreground mt-0.5">
-                          We'll verify your license with state bar records. This typically takes
-                          1-2 business days.
+                          We check your license against state bar records. Your profile shows as
+                          verified once that check is done; we&apos;ll email you.
                         </p>
                       </div>
                     </div>

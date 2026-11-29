@@ -460,7 +460,7 @@ export default function ProfessionalPortalLayout({
               <div className="flex items-center gap-4 text-xs">
                 <span className="flex items-center gap-1.5 bg-[var(--portal-primary)]/5 text-[var(--portal-primary)] px-2.5 py-1 rounded-full font-medium">
                   <span className="w-1.5 h-1.5 rounded-full bg-[var(--portal-primary)]" aria-hidden="true" />
-                  HIPAA Compliant
+                  Encrypted in transit and at rest
                 </span>
                 <span className="flex items-center gap-1.5 bg-muted text-muted-foreground px-2.5 py-1 rounded-full font-medium">
                   <span className="w-1.5 h-1.5 rounded-full bg-muted-foreground" aria-hidden="true" />
