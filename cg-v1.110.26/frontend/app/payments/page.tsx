@@ -10,6 +10,9 @@ import { Navigation } from '@/components/navigation';
 import ObligationCard from '@/components/clearfund/obligation-card';
 import { AgreementTermsCard } from '@/components/clearfund/agreement-terms-card';
 import { PayObligationModal } from '@/components/wallet';
+import { ExpenseApprovalPanel } from '@/components/clearfund/expense-approval-panel';
+import { useFamilyFeatures } from '@/hooks/use-family-features';
+import { isAwaitingApproval } from '@/lib/expense-approval-api';
 import {
   Wallet,
   Plus,
@@ -294,6 +297,11 @@ function PaymentsContent() {
   const [showPayModal, setShowPayModal] = useState(false);
   const [selectedObligation, setSelectedObligation] = useState<Obligation | null>(null);
 
+  // Expense approval (flag): the other parent approves a new expense before anyone pays.
+  const familyFeatures = useFamilyFeatures(selectedFamilyFile?.id);
+  const approvalOn = familyFeatures.isOn('expense_approval');
+  const [approvalNotice, setApprovalNotice] = useState<string | null>(null);
+
   useEffect(() => {
     if (user) {
       loadFamilyFilesAndAgreements();
@@ -448,11 +456,11 @@ function PaymentsContent() {
   const getFilteredObligations = (): Obligation[] => {
     switch (activeTab) {
       case 'pending':
-        return obligations.filter(o => ['open', 'partially_funded'].includes(o.status));
+        return obligations.filter(o => ['pending_approval', 'open', 'partially_funded'].includes(o.status));
       case 'active':
         return obligations.filter(o => ['funded', 'pending_verification', 'verified'].includes(o.status));
       case 'completed':
-        return obligations.filter(o => ['completed', 'cancelled', 'expired'].includes(o.status));
+        return obligations.filter(o => ['completed', 'cancelled', 'expired', 'declined'].includes(o.status));
       default:
         return obligations;
     }
@@ -516,6 +524,9 @@ function PaymentsContent() {
   }
 
   const filteredObligations = getFilteredObligations();
+  const needsMyApproval = approvalOn
+    ? obligations.filter(o => isAwaitingApproval(o) && o.created_by !== user?.id)
+    : [];
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-muted via-background to-muted pb-32 lg:pb-8">
@@ -733,6 +744,43 @@ function PaymentsContent() {
           </div>
         )}
 
+        {approvalNotice && (
+          <p role="status" className="flex items-center gap-2 rounded-2xl border border-border bg-cg-sage-subtle p-4 font-medium text-foreground">
+            <CheckCircle className="h-5 w-5 flex-shrink-0 text-cg-sage" aria-hidden="true" />
+            {approvalNotice}
+          </p>
+        )}
+
+        {/* Expenses waiting for this parent's approval */}
+        {needsMyApproval.length > 0 && (
+          <section aria-labelledby="needs-approval-heading" className="space-y-3">
+            <h2
+              id="needs-approval-heading"
+              className="text-xl font-semibold text-foreground"
+              style={{ fontFamily: 'var(--font-serif)' }}
+            >
+              Waiting for your approval
+            </h2>
+            <p className="text-sm text-muted-foreground">
+              The other parent added {needsMyApproval.length === 1 ? 'this expense' : 'these expenses'}.
+              Nobody can pay until you approve.
+            </p>
+            {needsMyApproval.map((o) => (
+              <ExpenseApprovalPanel
+                key={o.id}
+                obligation={o}
+                userId={user?.id}
+                petitionerId={selectedFamilyFile.parent_a_id}
+                showSummary
+                onResponded={(_updated, line) => {
+                  setApprovalNotice(line);
+                  loadClearFundData();
+                }}
+              />
+            ))}
+          </section>
+        )}
+
         {/* Tabs */}
         <div className="flex items-center gap-2 p-1.5 bg-card rounded-2xl border-2 border-border shadow-lg overflow-x-auto">
           <button
@@ -846,6 +894,7 @@ function PaymentsContent() {
                   <ObligationCard
                     key={obligation.id}
                     obligation={obligation}
+                    currentUserId={approvalOn ? user?.id : undefined}
                     onClick={() => handleObligationClick(obligation)}
                   />
                 ))

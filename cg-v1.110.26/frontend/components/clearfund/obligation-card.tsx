@@ -1,6 +1,7 @@
 'use client';
 
-import { Obligation, ObligationCategory, ObligationStatus } from '@/lib/api';
+import { Obligation, ObligationCategory } from '@/lib/api';
+import { canPay, type ObligationWithApproval } from '@/lib/expense-approval-api';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import FundingProgress from './funding-progress';
@@ -23,11 +24,13 @@ import {
 } from 'lucide-react';
 
 interface ObligationCardProps {
-  obligation: Obligation;
+  obligation: Obligation | ObligationWithApproval;
   onClick?: () => void;
   showActions?: boolean;
   onFund?: () => void;
   onVerify?: () => void;
+  /** When set, a waiting expense says whose turn it is. */
+  currentUserId?: string;
 }
 
 const categoryIcons: Record<ObligationCategory, React.ReactNode> = {
@@ -58,7 +61,9 @@ const categoryColors: Record<ObligationCategory, string> = {
   other: 'bg-muted text-foreground border-border',
 };
 
-const statusConfig: Record<ObligationStatus, { label: string; className: string; icon: React.ReactNode }> = {
+const statusConfig: Record<string, { label: string; className: string; icon: React.ReactNode }> = {
+  pending_approval: { label: 'Waiting for approval', className: 'bg-cg-amber-subtle text-cg-amber-dark', icon: <Clock className="h-3 w-3" /> },
+  declined: { label: 'Declined', className: 'bg-muted text-foreground', icon: <XCircle className="h-3 w-3" /> },
   open: { label: 'Open', className: 'bg-cg-amber-subtle text-cg-amber-dark', icon: <Clock className="h-3 w-3" /> },
   partially_funded: { label: 'Partially Funded', className: 'bg-cg-amber-subtle text-cg-amber-dark', icon: <Clock className="h-3 w-3" /> },
   funded: { label: 'Funded', className: 'bg-cg-slate-subtle text-cg-slate-dark', icon: <CheckCircle className="h-3 w-3" /> },
@@ -89,14 +94,25 @@ export default function ObligationCard({
   onClick,
   showActions = false,
   onFund,
-  onVerify
+  onVerify,
+  currentUserId,
 }: ObligationCardProps) {
   const category = obligation.purpose_category;
-  const status = statusConfig[obligation.status];
+  const status = { ...(statusConfig[obligation.status] ?? {
+    label: capitalizeFirst(obligation.status),
+    className: 'bg-muted text-foreground',
+    icon: <Clock className="h-3 w-3" />,
+  }) };
+  if (obligation.status === 'pending_approval' && currentUserId) {
+    status.label = obligation.created_by === currentUserId
+      ? 'Waiting for the other parent'
+      : 'Waiting for your approval';
+  }
   const categoryColor = categoryColors[category];
   const categoryIcon = categoryIcons[category];
 
-  const needsFunding = ['open', 'partially_funded'].includes(obligation.status);
+  // Never offer to pay an expense the other parent hasn't approved (or declined).
+  const needsFunding = canPay(obligation);
   const needsVerification = ['funded', 'pending_verification'].includes(obligation.status) && obligation.verification_required;
 
   return (

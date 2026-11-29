@@ -34,6 +34,9 @@ import { ProtectedRoute } from '@/components/protected-route';
 import { Navigation } from '@/components/navigation';
 import FundingProgress from '@/components/clearfund/funding-progress';
 import PayObligationModal from '@/components/wallet/pay-obligation-modal';
+import { ExpenseApprovalPanel } from '@/components/clearfund/expense-approval-panel';
+import { useFamilyFeatures } from '@/hooks/use-family-features';
+import { canPay, obligationFamilyId } from '@/lib/expense-approval-api';
 
 function formatCurrency(amount: string | number): string {
   const num = typeof amount === 'string' ? parseFloat(amount) : amount;
@@ -65,6 +68,13 @@ const statusColors: Record<string, string> = {
   completed: 'bg-cg-success-subtle text-cg-success',
   expired: 'bg-muted text-muted-foreground',
   cancelled: 'bg-cg-error-subtle text-cg-error',
+  pending_approval: 'bg-cg-amber-subtle text-cg-amber-dark',
+  declined: 'bg-muted text-foreground',
+};
+
+const statusLabels: Record<string, string> = {
+  pending_approval: 'Waiting for approval',
+  declined: 'Declined',
 };
 
 function ObligationDetailContent() {
@@ -83,6 +93,8 @@ function ObligationDetailContent() {
   const [reviewingArtifact, setReviewingArtifact] = useState<string | null>(null);
 
   const obligationId = params.id as string;
+  const familyFeatures = useFamilyFeatures(obligation ? obligationFamilyId(obligation) : null);
+  const approvalOn = familyFeatures.isOn('expense_approval');
 
   useEffect(() => {
     if (obligationId) {
@@ -200,7 +212,8 @@ function ObligationDetailContent() {
     );
   }
 
-  const needsFunding = ['open', 'partially_funded'].includes(obligation.status);
+  // Pay buttons stay hidden until the other parent approves (expense_approval).
+  const needsFunding = canPay(obligation);
   const needsVerification = ['funded', 'pending_verification'].includes(obligation.status) && obligation.verification_required;
   const canComplete = obligation.status === 'verified' || (obligation.status === 'funded' && !obligation.verification_required);
   const canCancel = ['open', 'partially_funded'].includes(obligation.status);
@@ -250,7 +263,7 @@ function ObligationDetailContent() {
                 </div>
                 <h1 className="text-2xl font-bold text-foreground">{obligation.title}</h1>
                 <span className={`px-3 py-1 rounded-full text-sm font-medium ${statusColors[obligation.status]}`}>
-                  {capitalizeFirst(obligation.status)}
+                  {statusLabels[obligation.status] ?? capitalizeFirst(obligation.status)}
                 </span>
               </div>
               <p className="text-muted-foreground mt-2 ml-[52px]">
@@ -278,6 +291,19 @@ function ObligationDetailContent() {
             <AlertTriangle className="h-5 w-5 text-cg-error flex-shrink-0" />
             <p className="text-sm text-cg-error">{error}</p>
           </div>
+        )}
+
+        {/* Expense approval (flag): approve / decline, or waiting for the other parent */}
+        {approvalOn && (
+          <ExpenseApprovalPanel
+            obligation={obligation}
+            userId={user.id}
+            petitionerId={fundingStatus?.petitioner_funding?.parent_id}
+            onResponded={(updated) => {
+              // The API's status union is wider than the shared Obligation type.
+              setObligation(updated as unknown as Obligation);
+            }}
+          />
         )}
 
         {/* Funding Status */}
