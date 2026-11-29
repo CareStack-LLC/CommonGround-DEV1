@@ -143,3 +143,57 @@ async def test_roller_extends_flagged_families_only(db):
     await feature_flags.set_flag(db, fam.id, "schedule_v2", False, None)
     second = await roll_schedule_v2(db)
     assert second.exchanges_scanned == 0
+
+
+@pytest.mark.asyncio
+async def test_preview_and_intervals_endpoints(db):
+    from fastapi import FastAPI
+    from httpx import ASGITransport, AsyncClient
+
+    from app.api.v1.endpoints import schedule_v2
+    from app.core.database import get_db
+    from app.core.security import get_current_user
+
+    a, b, fam, ag = await _build(db, pattern="2-2-3")
+    outsider = make_user("x")
+    db.add(outsider)
+    await db.commit()
+
+    app = FastAPI()
+    app.include_router(schedule_v2.router, prefix="/s")
+
+    async def _db():
+        yield db
+
+    who = {"user": a}
+    app.dependency_overrides[get_db] = _db
+    app.dependency_overrides[get_current_user] = lambda: who["user"]
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://t") as c:
+        r = await c.post(f"/s/agreements/{ag.id}/preview", params={"days": 28})
+        assert r.status_code == 200, r.text
+        body = r.json()
+        assert body["rules_origin"] == "agreement_section"
+        assert body["parent_a_days"] + body["parent_b_days"] == pytest.approx(28, abs=0.1)
+        assert all(h["at_local"].endswith("18:00:00") for h in body["handoffs"])
+
+        # "what if" rules from the review screen
+        alt = {"pattern": "week_on_week_off", "anchor_date": str(date.today()), "timezone": TZ}
+        r = await c.post(f"/s/agreements/{ag.id}/preview", params={"days": 28}, json=alt)
+        assert r.json()["rules_origin"] == "request" and len(r.json()["handoffs"]) <= 4
+
+        who["user"] = outsider
+        r = await c.post(f"/s/agreements/{ag.id}/preview")
+        assert r.status_code == 404
+
+        who["user"] = a
+        await feature_flags.set_flag(db, fam.id, "schedule_v2", True, None)
+        await AgreementActivationService(db).activate_agreement(ag, a.id)
+        today = date.today()
+        r = await c.get(f"/s/family-files/{fam.id}/intervals",
+                        params={"start": str(today), "end": str(today + timedelta(days=14))})
+        assert r.status_code == 200 and len(r.json()) >= 5
+
+        who["user"] = outsider
+        r = await c.get(f"/s/family-files/{fam.id}/intervals",
+                        params={"start": str(today), "end": str(today + timedelta(days=14))})
+        assert r.status_code == 404
