@@ -256,6 +256,9 @@ class CustodyExchangeInstance(Base):
     # Exchange window tracking
     window_start: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
     window_end: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
+    # When each reminder went out (DB-backed so it's sent once, even if Redis is down)
+    reminder_24h_sent_at: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
+    reminder_2h_sent_at: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
     auto_closed: Mapped[bool] = mapped_column(Boolean, default=False)
     auto_closed_at: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
 
