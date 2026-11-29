@@ -226,3 +226,50 @@ def test_rules_validation():
         ScheduleRules(pattern="2-2-3", anchor_date=MON, timezone="Mars/Olympus")
     with pytest.raises(ValueError):
         HolidayRule(name="x", date_kind="fixed", assignment="A")
+
+
+# ---------------------------------------------------------------------------
+# Primary parent with visits (court-order style)
+# ---------------------------------------------------------------------------
+
+from app.services.schedule_engine import VisitRule  # noqa: E402
+
+
+def test_first_third_fifth_weekends():
+    rules = ScheduleRules(
+        pattern="primary_with_visits", anchor_date=date(2027, 1, 1),
+        visits=[VisitRule(kind="month_weekends", weekends=[1, 3, 5],
+                          start_weekday=4, start_time=time(18), end_weekday=6, end_time=time(18))],
+    )
+    start, end = date(2027, 1, 1), date(2027, 3, 1)
+    sched = generate(rules, start, end)
+    _assert_tiling(sched, start, end, rules.timezone)
+    b_starts = sorted(_local(iv.start, rules.timezone).date() for iv in sched.intervals if iv.parent == "B")
+    # Fridays in Jan 2027: 1, 8, 15, 22, 29 -> 1st, 3rd, 5th = 1, 15, 29; Feb: 5, 19
+    assert b_starts == [date(2027, 1, 1), date(2027, 1, 15), date(2027, 1, 29),
+                        date(2027, 2, 5), date(2027, 2, 19)]
+
+
+def test_weekday_dinner_visit_and_alternate_weekends():
+    rules = ScheduleRules(
+        pattern="primary_with_visits", anchor_date=date(2026, 12, 4),  # a Friday
+        visits=[
+            VisitRule(kind="weekly", start_weekday=2, start_time=time(15), end_weekday=2, end_time=time(19)),
+            VisitRule(kind="weekly", every_other=True, start_weekday=4, start_time=time(18),
+                      end_weekday=6, end_time=time(18)),
+        ],
+    )
+    start, end = date(2026, 11, 30), date(2026, 12, 28)
+    sched = generate(rules, start, end)
+    _assert_tiling(sched, start, end, rules.timezone)
+    b = [(_local(iv.start, rules.timezone), _local(iv.end, rules.timezone))
+         for iv in sched.intervals if iv.parent == "B"]
+    wednesdays = [s for s, e in b if s.weekday() == 2]
+    assert len(wednesdays) == 4 and all(s.time() == time(15) for s in wednesdays)
+    weekends = [s.date() for s, e in b if s.weekday() == 4]
+    assert weekends == [date(2026, 12, 4), date(2026, 12, 18)]
+
+
+def test_primary_with_visits_requires_visits():
+    with pytest.raises(ValueError):
+        ScheduleRules(pattern="primary_with_visits", anchor_date=MON)

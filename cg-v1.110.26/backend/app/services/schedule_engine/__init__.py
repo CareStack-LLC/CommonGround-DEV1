@@ -12,4 +12,5 @@ from app.services.schedule_engine.rules import (  # noqa: F401
     PATTERN_CYCLES,
     ScheduleRules,
     SeasonOverride,
+    VisitRule,
 )

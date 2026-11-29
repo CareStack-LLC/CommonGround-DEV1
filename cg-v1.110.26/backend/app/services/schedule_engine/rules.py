@@ -29,7 +29,8 @@ PATTERN_CYCLES = {
 }
 
 PatternName = Literal[
-    "week_on_week_off", "2-2-3", "2-2-5-5", "3-4-4-3", "every_other_weekend", "custom"
+    "week_on_week_off", "2-2-3", "2-2-5-5", "3-4-4-3", "every_other_weekend", "custom",
+    "primary_with_visits",
 ]
 
 
@@ -66,6 +67,38 @@ class HolidayRule(BaseModel):
             self.month is None or self.weekday is None or not self.n
         ):
             raise ValueError("nth_weekday holidays need month, weekday and n")
+        return self
+
+
+class VisitRule(BaseModel):
+    """Time the non-primary parent has, on top of a primary-parent base.
+
+    Court orders (e.g. California FL-311) usually say "Respondent has the
+    1st, 3rd and 5th weekends from Friday 6 PM to Sunday 6 PM" or "every
+    Wednesday 3-7 PM". `kind`:
+      - weekly:          every week (or every other week if `every_other`,
+                         counted from the schedule anchor) from
+                         start_weekday/start_time to end_weekday/end_time
+      - month_weekends:  the weekends of each month whose start day is the
+                         nth such weekday of the month, for n in `weekends`
+                         (1-5); e.g. [1, 3, 5] Fridays
+    """
+
+    kind: Literal["weekly", "month_weekends"]
+    parent: Parent = "B"
+    start_weekday: int = Field(4, ge=0, le=6)
+    start_time: time = time(18, 0)
+    end_weekday: int = Field(6, ge=0, le=6)
+    end_time: time = time(18, 0)
+    every_other: bool = False
+    weekends: List[int] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def _check(self):
+        if self.kind == "month_weekends" and (
+            not self.weekends or any(n < 1 or n > 5 for n in self.weekends)
+        ):
+            raise ValueError("month_weekends needs weekends between 1 and 5")
         return self
 
 
@@ -107,6 +140,10 @@ class ScheduleRules(BaseModel):
     weekend_end_weekday: int = Field(6, ge=0, le=6)  # Sunday
     weekend_end_time: time = time(18, 0)
 
+    # primary_with_visits: first_parent is primary; these add the other
+    # parent's time.
+    visits: List[VisitRule] = Field(default_factory=list)
+
     holidays: List[HolidayRule] = Field(default_factory=list)
     seasons: List[SeasonOverride] = Field(default_factory=list)
 
@@ -123,11 +160,15 @@ class ScheduleRules(BaseModel):
         if self.pattern == "custom":
             if not self.custom_cycle or len(self.custom_cycle) < 2:
                 raise ValueError("custom pattern needs a custom_cycle of at least 2 days")
+        if self.pattern == "primary_with_visits" and not self.visits:
+            raise ValueError("primary_with_visits needs at least one visit rule")
         if self.pattern == "every_other_weekend" and self.anchor_date.weekday() != self.weekend_start_weekday:
             raise ValueError("every_other_weekend anchor_date must fall on weekend_start_weekday")
         return self
 
     def cycle(self) -> List[Parent]:
+        if self.pattern == "primary_with_visits":
+            return [self.first_parent]
         base = self.custom_cycle if self.pattern == "custom" else PATTERN_CYCLES[self.pattern]
         if self.first_parent == "B":
             return ["B" if p == "A" else "A" for p in base]

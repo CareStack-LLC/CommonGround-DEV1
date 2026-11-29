@@ -96,6 +96,27 @@ def _every_other_weekend(rules: ScheduleRules, start: datetime, end: datetime) -
     return segs
 
 
+def _visit_windows(rules: ScheduleRules, visit, start: datetime, end: datetime):
+    """Yield (start, end) local windows for one VisitRule within [start, end)."""
+    span = (visit.end_weekday - visit.start_weekday) % 7
+    if span == 0 and visit.end_time <= visit.start_time:
+        span = 7
+    day = start.date() - timedelta(days=7)
+    day += timedelta(days=(visit.start_weekday - day.weekday()) % 7)
+    while _at(day, visit.start_time) < end:
+        include = True
+        if visit.kind == "weekly" and visit.every_other:
+            include = ((day - rules.anchor_date).days // 7) % 2 == 0
+        elif visit.kind == "month_weekends":
+            include = ((day.day - 1) // 7 + 1) in visit.weekends
+        if include:
+            ws = _at(day, visit.start_time)
+            we = _at(day + timedelta(days=span), visit.end_time)
+            if we > start and ws < end:
+                yield max(ws, start), min(we, end)
+        day += timedelta(days=7)
+
+
 def _overlay(segs: List[_Seg], ws: datetime, we: datetime, parent: str, source: str) -> List[_Seg]:
     """Replace [ws, we) in the segment list with `parent`."""
     out: List[_Seg] = []
@@ -178,6 +199,11 @@ def generate(rules: ScheduleRules, start: date, end: date) -> GeneratedSchedule:
 
     if rules.pattern == "every_other_weekend":
         segs = _every_other_weekend(rules, lo, hi)
+    elif rules.pattern == "primary_with_visits":
+        segs = [(lo, hi, rules.first_parent, "base")]
+        for visit in rules.visits:
+            for ws, we in _visit_windows(rules, visit, lo, hi):
+                segs = _overlay(segs, ws, we, visit.parent, "base")
     else:
         segs = _cycle_segments(rules.cycle(), rules.anchor_date, rules.exchange_time, lo, hi, "base")
 
