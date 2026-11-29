@@ -5,6 +5,15 @@ import { useAuth } from '@/lib/auth-context';
 import { usersAPI, getAccessToken } from '@/lib/api';
 import { TIMEZONE_OPTIONS } from '@/lib/timezone';
 import { Input } from '@/components/ui/input';
+import { Button } from '@/components/ui/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import {
   Card,
@@ -61,7 +70,7 @@ export default function AccountSettingsPage() {
       const res = await fetch(`${API_BASE}/api/v1/users/me/export`, {
         headers: { Authorization: `Bearer ${token}` },
       });
-      if (!res.ok) throw new Error(`Export failed (${res.status})`);
+      if (!res.ok) throw new Error('export_failed');
       const data = await res.json();
       const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
@@ -75,8 +84,8 @@ export default function AccountSettingsPage() {
       URL.revokeObjectURL(url);
       setExportStatus('done');
       setTimeout(() => setExportStatus('idle'), 4000);
-    } catch (err: any) {
-      setExportError(err?.message || 'Could not prepare your data. Try again in a moment.');
+    } catch {
+      setExportError("We couldn't prepare your data. Try again in a moment.");
       setExportStatus('error');
     }
   }
@@ -92,11 +101,19 @@ export default function AccountSettingsPage() {
       });
       if (!res.ok) {
         const body = await res.json().catch(() => ({}));
-        throw new Error(body?.detail || `Deletion request failed (${res.status})`);
+        throw new Error(
+          typeof body?.detail === 'string' && body.detail
+            ? body.detail
+            : "We couldn't schedule the deletion. Try again, or contact support."
+        );
       }
       setDeleteStatus('done');
-    } catch (err: any) {
-      setDeleteError(err?.message || 'Could not schedule deletion. Please contact support.');
+    } catch (err: unknown) {
+      setDeleteError(
+        err instanceof Error && err.message
+          ? err.message
+          : "We couldn't schedule the deletion. Try again, or contact support."
+      );
       setDeleteStatus('error');
     }
   }
@@ -188,7 +205,7 @@ export default function AccountSettingsPage() {
       setTimeout(() => setShowSuccess(false), 3000);
     } catch (err) {
       console.error('Failed to save profile:', err);
-      setError('Failed to save changes. Please try again.');
+      setError("We couldn't save your changes. Check your connection and try again.");
     } finally {
       setIsSaving(false);
     }
@@ -198,12 +215,10 @@ export default function AccountSettingsPage() {
     <div className="space-y-6">
       {/* Page Header - matches app design system */}
       <div className="flex items-center gap-3">
-        <div className="w-12 h-12 bg-gradient-to-br from-cg-slate/10 to-cg-slate/5 rounded-2xl flex items-center justify-center shadow-md">
-          <User className="w-6 h-6 text-cg-slate" />
-        </div>
+        <User className="w-6 h-6 text-cg-slate" aria-hidden="true" />
         <div>
           <h2 className="text-xl font-semibold text-foreground" style={{ fontFamily: 'var(--font-serif)' }}>
-            Account Settings
+            Account settings
           </h2>
           <p className="text-sm text-muted-foreground font-medium">
             Manage your profile and contact information
@@ -213,30 +228,28 @@ export default function AccountSettingsPage() {
 
       {/* Success Alert */}
       {showSuccess && (
-        <Alert className="bg-cg-sage-subtle dark:bg-foreground/20 border-cg-sage-subtle dark:border-foreground/40 rounded-2xl shadow-lg">
-          <CheckCircle className="h-4 w-4 text-cg-sage-dark" />
+        <Alert role="status" className="bg-cg-sage-subtle dark:bg-foreground/20 border-cg-sage-subtle dark:border-foreground/40 rounded-2xl">
+          <CheckCircle className="h-4 w-4 text-cg-sage-dark" aria-hidden="true" />
           <AlertDescription className="text-cg-sage-dark font-medium">
-            Your changes have been saved successfully.
+            Changes saved.
           </AlertDescription>
         </Alert>
       )}
 
       {/* Error Alert */}
       {error && (
-        <Alert variant="destructive" className="rounded-2xl shadow-lg">
+        <Alert variant="destructive" className="rounded-2xl">
           <AlertDescription>{error}</AlertDescription>
         </Alert>
       )}
 
       <form onSubmit={handleSubmit} className="space-y-6">
         {/* Profile Information */}
-        <Card className="border-2 border-border rounded-2xl shadow-lg">
+        <Card className="border-2 border-border rounded-2xl">
           <CardHeader className="pb-4">
             <CardTitle className="flex items-center gap-3 text-lg font-bold" style={{ fontFamily: 'var(--font-serif)' }}>
-              <div className="p-2 bg-gradient-to-br from-cg-slate/10 to-cg-slate/5 rounded-xl shadow-md">
-                <User className="h-5 w-5 text-cg-slate" />
-              </div>
-              Profile Information
+              <User className="h-5 w-5 text-cg-slate" aria-hidden="true" />
+              Profile information
             </CardTitle>
             <CardDescription className="font-medium">
               Your name as it appears throughout the app
@@ -245,7 +258,7 @@ export default function AccountSettingsPage() {
           <CardContent className="space-y-4">
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-2">
-                <Label htmlFor="first_name">First Name</Label>
+                <Label htmlFor="first_name">First name</Label>
                 <Input
                   id="first_name"
                   name="first_name"
@@ -255,7 +268,7 @@ export default function AccountSettingsPage() {
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="last_name">Last Name</Label>
+                <Label htmlFor="last_name">Last name</Label>
                 <Input
                   id="last_name"
                   name="last_name"
@@ -268,7 +281,7 @@ export default function AccountSettingsPage() {
 
             <div className="space-y-2">
               <Label htmlFor="preferred_name">
-                Preferred Name{' '}
+                Preferred name{' '}
                 <span className="text-muted-foreground font-normal">
                   (optional)
                 </span>
@@ -279,22 +292,21 @@ export default function AccountSettingsPage() {
                 value={formData.preferred_name}
                 onChange={handleChange}
                 placeholder="What should we call you?"
+                aria-describedby="preferred_name_hint"
               />
-              <p className="text-xs text-muted-foreground">
-                This is how you'll be greeted in the app
+              <p id="preferred_name_hint" className="text-sm text-muted-foreground">
+                This is how you&apos;ll be greeted in the app
               </p>
             </div>
           </CardContent>
         </Card>
 
         {/* Contact Information */}
-        <Card className="border-2 border-border rounded-2xl shadow-lg">
+        <Card className="border-2 border-border rounded-2xl">
           <CardHeader className="pb-4">
             <CardTitle className="flex items-center gap-3 text-lg font-bold" style={{ fontFamily: 'var(--font-serif)' }}>
-              <div className="p-2 bg-gradient-to-br from-cg-sage/10 to-cg-sage-dark/5 rounded-xl shadow-md">
-                <Mail className="h-5 w-5 text-cg-sage-dark" />
-              </div>
-              Contact Information
+              <Mail className="h-5 w-5 text-cg-sage-dark" aria-hidden="true" />
+              Contact information
             </CardTitle>
             <CardDescription className="font-medium">
               How we can reach you for important updates
@@ -302,22 +314,23 @@ export default function AccountSettingsPage() {
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="email">Email Address</Label>
+              <Label htmlFor="email">Email address</Label>
               <Input autoComplete="email"
                 id="email"
                 type="email"
                 value={user?.email || ''}
                 disabled
                 className="bg-muted"
+                aria-describedby="email_hint"
               />
-              <p className="text-xs text-muted-foreground">
+              <p id="email_hint" className="text-sm text-muted-foreground">
                 Contact support to change your email address
               </p>
             </div>
 
             <div className="space-y-2">
               <Label htmlFor="phone">
-                Phone Number{' '}
+                Phone number{' '}
                 <span className="text-muted-foreground font-normal">
                   (optional)
                 </span>
@@ -329,25 +342,27 @@ export default function AccountSettingsPage() {
                 value={formData.phone}
                 onChange={handleChange}
                 placeholder="(555) 123-4567"
+                aria-describedby="phone_hint"
               />
-              <p className="text-xs text-muted-foreground">
-                For SMS reminders about exchanges and court dates
+              <p id="phone_hint" className="text-sm text-muted-foreground">
+                For text reminders about handoffs and court dates
               </p>
             </div>
 
             <div className="space-y-2">
               <Label htmlFor="timezone">
-                <div className="flex items-center gap-2">
-                  <Clock className="h-4 w-4 text-muted-foreground" />
-                  Timezone
-                </div>
+                <span className="flex items-center gap-2">
+                  <Clock className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+                  Time zone
+                </span>
               </Label>
               <select
                 id="timezone"
                 name="timezone"
                 value={formData.timezone}
                 onChange={handleChange}
-                className="flex h-10 w-full rounded-xl border-2 border-border bg-card px-3 py-2 text-sm font-medium focus:border-[var(--portal-primary)] focus:outline-none focus:ring-0 transition-colors"
+                aria-describedby="timezone_hint"
+                className="flex h-11 w-full rounded-xl border-2 border-border bg-card px-3 py-2 text-sm font-medium focus:border-[var(--portal-primary)] focus:outline-none focus:ring-0 transition-colors"
               >
                 {TIMEZONE_OPTIONS.map((tz) => (
                   <option key={tz.value} value={tz.value}>
@@ -355,29 +370,27 @@ export default function AccountSettingsPage() {
                   </option>
                 ))}
               </select>
-              <p className="text-xs text-muted-foreground">
-                All schedule times will display in this timezone
+              <p id="timezone_hint" className="text-sm text-muted-foreground">
+                All schedule times show in this time zone
               </p>
             </div>
           </CardContent>
         </Card>
 
         {/* Address Information */}
-        <Card className="border-2 border-border rounded-2xl shadow-lg">
+        <Card className="border-2 border-border rounded-2xl">
           <CardHeader className="pb-4">
             <CardTitle className="flex items-center gap-3 text-lg font-bold" style={{ fontFamily: 'var(--font-serif)' }}>
-              <div className="p-2 bg-gradient-to-br from-cg-amber/10 to-cg-amber-dark/5 rounded-xl shadow-md">
-                <MapPin className="h-5 w-5 text-cg-amber-dark" />
-              </div>
+              <MapPin className="h-5 w-5 text-cg-amber-dark" aria-hidden="true" />
               Address
             </CardTitle>
             <CardDescription className="font-medium">
-              Used for court forms and exchange location defaults
+              Used for court forms and default handoff locations
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="address_line1">Street Address</Label>
+              <Label htmlFor="address_line1">Street address</Label>
               <Input
                 id="address_line1"
                 name="address_line1"
@@ -389,7 +402,7 @@ export default function AccountSettingsPage() {
 
             <div className="space-y-2">
               <Label htmlFor="address_line2">
-                Apartment, Suite, etc.{' '}
+                Apartment, suite, etc.{' '}
                 <span className="text-muted-foreground font-normal">
                   (optional)
                 </span>
@@ -426,7 +439,7 @@ export default function AccountSettingsPage() {
                 />
               </div>
               <div className="space-y-2 sm:col-span-2">
-                <Label htmlFor="zip_code">ZIP Code</Label>
+                <Label htmlFor="zip_code">ZIP code</Label>
                 <Input
                   id="zip_code"
                   name="zip_code"
@@ -442,8 +455,9 @@ export default function AccountSettingsPage() {
 
         {/* Save Button */}
         <div className="flex justify-end gap-3">
-          <button
+          <Button
             type="button"
+            variant="outline"
             onClick={() => {
               // Reset to profile data
               if (profile) {
@@ -476,35 +490,28 @@ export default function AccountSettingsPage() {
               setError(null);
               setShowSuccess(false);
             }}
-            className="px-6 py-2.5 bg-card border-2 border-border text-foreground rounded-xl font-bold hover:border-[var(--portal-primary)]/30 hover:shadow-lg transition-all duration-300"
           >
-            Cancel
-          </button>
-          <button
-            type="submit"
-            disabled={isSaving}
-            className="px-6 py-2.5 bg-gradient-to-r from-[var(--portal-primary)] to-cg-slate text-white rounded-xl font-bold hover:shadow-lg transition-all duration-300 disabled:opacity-50"
-          >
+            Discard changes
+          </Button>
+          <Button type="submit" disabled={isSaving}>
             {isSaving ? (
-              <span className="flex items-center gap-2">
-                <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                Saving...
-              </span>
+              <>
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                Saving…
+              </>
             ) : (
-              'Save Changes'
+              'Save changes'
             )}
-          </button>
+          </Button>
         </div>
       </form>
 
       {/* Data & Privacy */}
-      <Card className="border-2 border-border rounded-2xl shadow-lg">
+      <Card className="border-2 border-border rounded-2xl">
         <CardHeader className="pb-4">
           <CardTitle className="flex items-center gap-3 text-lg font-bold" style={{ fontFamily: 'var(--font-serif)' }}>
-            <div className="p-2 bg-gradient-to-br from-slate-500/10 to-slate-600/5 rounded-xl shadow-md">
-              <ShieldCheck className="h-5 w-5 text-slate-700" />
-            </div>
-            Data &amp; Privacy
+              <ShieldCheck className="h-5 w-5 text-cg-slate" aria-hidden="true" />
+            Data and privacy
           </CardTitle>
           <CardDescription className="font-medium">
             Your data belongs to you. Download a copy anytime — or delete your account.
@@ -519,164 +526,160 @@ export default function AccountSettingsPage() {
                 Get a JSON file with your profile, agreements, messages, schedules, and financial records.
               </p>
               {exportStatus === 'done' && (
-                <p className="text-xs text-cg-sage-dark font-semibold mt-1.5">
-                  Download started — check your browser's downloads folder.
+                <p className="text-sm text-cg-sage-dark font-semibold mt-1.5" role="status">
+                  Download started. Check your browser&apos;s downloads folder.
                 </p>
               )}
               {exportStatus === 'error' && exportError && (
-                <p className="text-xs text-cg-amber-dark font-semibold mt-1.5">{exportError}</p>
+                <p className="text-sm text-cg-error font-semibold mt-1.5" role="alert">{exportError}</p>
               )}
             </div>
-            <button
+            <Button
               type="button"
+              variant="outline"
               onClick={handleExport}
               disabled={exportStatus === 'working'}
-              className="shrink-0 inline-flex items-center gap-2 px-4 py-2.5 bg-card border-2 border-[var(--portal-primary)]/30 text-[var(--portal-primary)] rounded-xl font-bold hover:bg-[var(--portal-primary)]/5 hover:shadow-md transition-all disabled:opacity-60"
+              className="shrink-0 text-[var(--portal-primary)]"
             >
               {exportStatus === 'working' ? (
                 <>
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                  Preparing…
+                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                  Preparing your data…
                 </>
               ) : (
                 <>
-                  <Download className="h-4 w-4" />
-                  Download
+                  <Download className="h-4 w-4" aria-hidden="true" />
+                  Download my data
                 </>
               )}
-            </button>
+            </Button>
           </div>
 
           {/* Delete */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-xl border-2 border-cg-amber-subtle bg-cg-amber-subtle/40">
             <div className="flex-1">
               <p className="font-bold text-foreground">Delete my account</p>
-              <p className="text-sm text-cg-amber-dark/80 font-medium">
+              <p className="text-sm text-cg-amber-dark font-medium">
                 Schedules your account for deletion in 30 days. You can cancel by contacting
                 support before then. This is permanent once the grace period ends.
               </p>
             </div>
-            <button
+            <Button
               type="button"
+              variant="outline"
               onClick={() => {
                 setDeleteModalOpen(true);
                 setDeleteStatus('idle');
                 setDeleteConfirmText('');
                 setDeleteError(null);
               }}
-              className="shrink-0 inline-flex items-center gap-2 px-4 py-2.5 bg-white border-2 border-cg-amber text-cg-amber-dark rounded-xl font-bold hover:bg-cg-amber-subtle hover:border-cg-amber transition-all"
+              className="shrink-0 bg-card border-cg-amber text-cg-amber-dark hover:bg-cg-amber-subtle hover:border-cg-amber"
             >
-              <Trash2 className="h-4 w-4" />
+              <Trash2 className="h-4 w-4" aria-hidden="true" />
               Delete account
-            </button>
+            </Button>
           </div>
         </CardContent>
       </Card>
 
-      {/* Delete confirmation modal */}
-      {deleteModalOpen && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
-          onClick={() => deleteStatus !== 'working' && setDeleteModalOpen(false)}
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className="bg-card rounded-2xl shadow-2xl w-full max-w-md overflow-hidden border-2 border-border"
-          >
-            <div className="bg-cg-amber-subtle border-b-2 border-cg-amber-subtle p-5 flex items-start gap-3">
-              <div className="p-2 bg-cg-amber-subtle rounded-xl">
-                <AlertTriangle className="h-6 w-6 text-cg-amber-dark" />
-              </div>
-              <div>
-                <h3 className="text-lg font-bold text-foreground" style={{ fontFamily: 'var(--font-serif)' }}>
-                  Delete your CommonGround account?
-                </h3>
-                <p className="text-sm text-cg-amber-dark/90 mt-1 font-medium">
-                  Your account will be scheduled for deletion on a 30-day timer.
+      {/* Delete confirmation dialog */}
+      <Dialog
+        open={deleteModalOpen}
+        onOpenChange={(open) => {
+          if (!open && deleteStatus === 'working') return;
+          setDeleteModalOpen(open);
+        }}
+      >
+        <DialogContent className="max-w-md p-0 overflow-hidden gap-0">
+          <DialogHeader className="bg-cg-amber-subtle border-b-2 border-cg-amber-subtle p-5 flex-row items-start gap-3 space-y-0 text-left">
+            <AlertTriangle className="h-6 w-6 text-cg-amber-dark flex-shrink-0" aria-hidden="true" />
+            <div>
+              <DialogTitle className="text-lg font-bold text-foreground" style={{ fontFamily: 'var(--font-serif)' }}>
+                Delete your CommonGround account?
+              </DialogTitle>
+              <DialogDescription className="text-sm text-cg-amber-dark mt-1 font-medium">
+                Your account will be scheduled for deletion on a 30-day timer.
+              </DialogDescription>
+            </div>
+          </DialogHeader>
+
+          <div className="p-5 space-y-4">
+            {deleteStatus === 'done' ? (
+              <div className="flex flex-col items-center gap-3 py-4" role="status">
+                <CheckCircle className="h-12 w-12 text-cg-sage" aria-hidden="true" />
+                <p className="font-bold text-foreground text-center">Deletion scheduled</p>
+                <p className="text-sm text-muted-foreground text-center">
+                  We&apos;ve sent a confirmation email. Your data will be removed in 30 days
+                  unless you contact support to cancel.
                 </p>
+                <Button type="button" variant="outline" className="mt-2" onClick={() => setDeleteModalOpen(false)}>
+                  Close
+                </Button>
               </div>
-            </div>
-
-            <div className="p-5 space-y-4">
-              {deleteStatus === 'done' ? (
-                <div className="flex flex-col items-center gap-3 py-4">
-                  <CheckCircle className="h-12 w-12 text-cg-sage" />
-                  <p className="font-bold text-foreground text-center">Deletion scheduled</p>
-                  <p className="text-sm text-muted-foreground text-center">
-                    We've sent a confirmation email. Your data will be removed in 30 days
-                    unless you contact support to cancel.
-                  </p>
-                  <button
-                    onClick={() => setDeleteModalOpen(false)}
-                    className="mt-2 px-4 py-2 bg-card border-2 border-border rounded-xl font-bold"
-                  >
-                    Close
-                  </button>
+            ) : (
+              <>
+                <div className="text-sm text-foreground space-y-2">
+                  <p className="font-semibold">What happens next:</p>
+                  <ul className="list-disc list-inside space-y-1 text-muted-foreground">
+                    <li>We email you a confirmation with the exact deletion date.</li>
+                    <li>The other parent keeps access to shared family-file records.</li>
+                    <li>Court-ordered audit logs are retained per legal requirement.</li>
+                    <li>You can cancel by emailing support within 30 days.</li>
+                  </ul>
                 </div>
-              ) : (
-                <>
-                  <div className="text-sm text-foreground space-y-2">
-                    <p className="font-semibold">What happens next:</p>
-                    <ul className="list-disc list-inside space-y-1 text-muted-foreground">
-                      <li>We email you a confirmation with the exact deletion date.</li>
-                      <li>Your co-parent keeps access to shared family-file records.</li>
-                      <li>Court-ordered audit logs are retained per legal requirement.</li>
-                      <li>You can cancel by emailing support within 30 days.</li>
-                    </ul>
-                  </div>
 
-                  <label className="block">
-                    <span className="text-sm font-semibold text-foreground">
-                      Type <span className="font-mono text-cg-amber-dark">DELETE</span> to confirm
-                    </span>
-                    <Input
-                      value={deleteConfirmText}
-                      onChange={(e) => setDeleteConfirmText(e.target.value)}
-                      placeholder="DELETE"
-                      className="mt-1.5"
-                      disabled={deleteStatus === 'working'}
-                      autoFocus
-                    />
-                  </label>
+                <div>
+                  <Label htmlFor="delete_confirm" className="text-sm font-semibold text-foreground">
+                    Type <span className="font-mono text-cg-amber-dark">DELETE</span> to confirm
+                  </Label>
+                  <Input
+                    id="delete_confirm"
+                    value={deleteConfirmText}
+                    onChange={(e) => setDeleteConfirmText(e.target.value)}
+                    placeholder="DELETE"
+                    className="mt-1.5"
+                    disabled={deleteStatus === 'working'}
+                    autoComplete="off"
+                  />
+                </div>
 
-                  {deleteError && (
-                    <p className="text-sm text-cg-amber-dark font-medium">{deleteError}</p>
-                  )}
+                {deleteError && (
+                  <p className="text-sm text-cg-error font-medium" role="alert">{deleteError}</p>
+                )}
 
-                  <div className="flex justify-end gap-2 pt-2">
-                    <button
-                      onClick={() => setDeleteModalOpen(false)}
-                      disabled={deleteStatus === 'working'}
-                      className="px-4 py-2.5 bg-card border-2 border-border rounded-xl font-bold hover:shadow-md transition"
-                    >
-                      Cancel
-                    </button>
-                    <button
-                      onClick={handleRequestDeletion}
-                      disabled={deleteConfirmText !== 'DELETE' || deleteStatus === 'working'}
-                      className="px-4 py-2.5 bg-cg-amber-dark hover:bg-cg-amber-dark text-white rounded-xl font-bold transition disabled:opacity-50 disabled:cursor-not-allowed inline-flex items-center gap-2"
-                    >
-                      {deleteStatus === 'working' ? (
-                        <>
-                          <Loader2 className="h-4 w-4 animate-spin" />
-                          Scheduling…
-                        </>
-                      ) : (
-                        <>
-                          <Trash2 className="h-4 w-4" />
-                          Schedule deletion
-                        </>
-                      )}
-                    </button>
-                  </div>
-                </>
-              )}
-            </div>
+                <DialogFooter className="gap-2 pt-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => setDeleteModalOpen(false)}
+                    disabled={deleteStatus === 'working'}
+                  >
+                    Keep my account
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="warning"
+                    onClick={handleRequestDeletion}
+                    disabled={deleteConfirmText !== 'DELETE' || deleteStatus === 'working'}
+                  >
+                    {deleteStatus === 'working' ? (
+                      <>
+                        <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                        Scheduling deletion…
+                      </>
+                    ) : (
+                      <>
+                        <Trash2 className="h-4 w-4" aria-hidden="true" />
+                        Schedule deletion
+                      </>
+                    )}
+                  </Button>
+                </DialogFooter>
+              </>
+            )}
           </div>
-        </div>
-      )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
