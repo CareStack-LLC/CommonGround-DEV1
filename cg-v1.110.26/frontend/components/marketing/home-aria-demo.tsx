@@ -274,8 +274,8 @@ export function HomeARIADemo() {
               className={`
                 flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition-all
                 ${ariaEnabled
-                  ? 'bg-cg-sage/30 text-cg-sage-light border border-cg-sage/40'
-                  : 'bg-white/10 text-white/70 border border-white/20'
+                  ? 'bg-cg-sage/30 text-white border border-cg-sage/40'
+                  : 'bg-white/10 text-white/90 border border-white/20'
                 }
               `}
             >

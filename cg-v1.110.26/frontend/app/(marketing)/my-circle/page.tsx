@@ -93,7 +93,7 @@ const features: {
     tagline: 'Why parents feel fine saying yes',
     description:
       'Parents choose who is in the Circle, set calling hours and can remove anyone at any time.',
-    accent: '#E85D75',
+    accent: '#B83A55',
   },
 ];
 

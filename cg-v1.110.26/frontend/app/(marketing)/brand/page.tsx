@@ -258,7 +258,7 @@ export default function BrandPage() {
               ))}
             </div>
             <div className="surface-dark mt-4 rounded-xl bg-foreground p-4">
-              <p className="text-sm font-semibold text-cg-sage-bright">Bright Sage on Ink Navy</p>
+              <p className="text-xl font-bold text-cg-sage-bright">Bright Sage on Ink Navy</p>
               <p className="text-sm text-cg-amber-bright">Lantern Gold on Ink Navy</p>
               <p className="mt-1 text-xs text-white">
                 On dark sections add <code>.surface-dark</code> to swap the bright hues back in.

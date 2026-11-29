@@ -146,7 +146,7 @@ const features = [
     tagline: 'Stop chasing payments',
     description:
       'Costs split by your agreement. The other parent approves new expenses before payment, can pay by card, and receipts are kept.',
-    accent: '#E85D75',
+    accent: '#B83A55',
   },
 ];
 
