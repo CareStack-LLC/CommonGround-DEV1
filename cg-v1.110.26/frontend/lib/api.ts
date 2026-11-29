@@ -936,6 +936,10 @@ export interface SendMessageRequest {
   thread_id?: string;
   message_type?: string;
   intervention_action?: InterventionAction;
+  /** Set when the sender sends ARIA's rewrite as-is. */
+  aria_accepted_rewrite?: boolean;
+  /** HMAC token the backend issued with that rewrite; proves the text is ARIA's. */
+  aria_rewrite_token?: string;
 }
 
 export interface MessageAttachment {
