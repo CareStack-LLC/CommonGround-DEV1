@@ -5,7 +5,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 
 export function CaseDetailSkeleton() {
   return (
-    <div className="space-y-6">
+    <div className="space-y-6" role="status" aria-label="Loading the case file">
+      <span className="sr-only">Loading the case file…</span>
       {/* Back Link Skeleton */}
       <Skeleton className="h-5 w-24" />
 
@@ -33,7 +34,7 @@ export function CaseDetailSkeleton() {
       {/* Quick Stats Grid Skeleton */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         {[...Array(4)].map((_, i) => (
-          <Card key={i} className="border-slate-200">
+          <Card key={i} className="border-border">
             <CardContent className="pt-5 pb-5">
               <div className="flex items-center justify-between">
                 <div className="space-y-2 flex-1">
@@ -50,7 +51,7 @@ export function CaseDetailSkeleton() {
       {/* Content Grid Skeleton */}
       <div className="grid md:grid-cols-3 gap-6">
         <div className="md:col-span-2">
-          <Card className="border-slate-200">
+          <Card className="border-border">
             <CardHeader>
               <Skeleton className="h-5 w-32" />
             </CardHeader>
@@ -69,7 +70,7 @@ export function CaseDetailSkeleton() {
         </div>
 
         <div className="space-y-4">
-          <Card className="border-slate-200">
+          <Card className="border-border">
             <CardHeader>
               <Skeleton className="h-5 w-28" />
             </CardHeader>
@@ -100,7 +101,7 @@ export function DashboardSkeleton() {
       {/* KPI Cards Skeleton */}
       <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
         {[...Array(5)].map((_, i) => (
-          <Card key={i} className="border-slate-200">
+          <Card key={i} className="border-border">
             <CardContent className="pt-5">
               <div className="flex items-start justify-between">
                 <div className="space-y-2">
@@ -115,7 +116,7 @@ export function DashboardSkeleton() {
       </div>
 
       {/* Chart Skeleton */}
-      <Card className="border-slate-200">
+      <Card className="border-border">
         <div className="p-6 space-y-4">
           <div className="flex justify-between">
             <Skeleton className="h-6 w-48" />
@@ -128,7 +129,7 @@ export function DashboardSkeleton() {
       {/* Cases Grid Skeleton */}
       <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
         {[...Array(6)].map((_, i) => (
-          <Card key={i} className="border-slate-200">
+          <Card key={i} className="border-border">
             <CardContent className="p-4 space-y-3">
               <div className="flex items-center gap-2">
                 <Skeleton className="h-8 w-8 rounded-full" />
@@ -154,7 +155,7 @@ export function CaseListSkeleton() {
   return (
     <div className="space-y-4">
       {[...Array(5)].map((_, i) => (
-        <Card key={i} className="border-slate-200">
+        <Card key={i} className="border-border">
           <CardContent className="p-4">
             <div className="flex items-start justify-between">
               <div className="flex items-center gap-3 flex-1">

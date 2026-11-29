@@ -7,12 +7,9 @@ import {
     Calendar,
     FileText,
     Scale,
-    Filter,
     Bot,
     RefreshCw,
-    Download,
 } from "lucide-react";
-import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 
@@ -24,56 +21,58 @@ interface TimelineEvent {
     title: string;
     description?: string;
     timestamp: string;
-    metadata?: Record<string, any>;
+    metadata?: Record<string, unknown>;
     severity?: string;
     status?: string;
 }
 
 const EVENT_TYPES = [
-    { value: "message", label: "Messages", icon: MessageSquare, color: "purple" },
-    { value: "exchange", label: "Exchanges", icon: Calendar, color: "amber" },
-    { value: "agreement", label: "Agreement", icon: FileText, color: "slate" },
-    { value: "court", label: "Court Events", icon: Scale, color: "blue" },
-    { value: "aria", label: "ARIA Flags", icon: Bot, color: "emerald" },
+    { value: "message", label: "Messages", icon: MessageSquare },
+    { value: "exchange", label: "Handoffs", icon: Calendar },
+    { value: "agreement", label: "Agreement", icon: FileText },
+    { value: "court", label: "Court events", icon: Scale },
+    { value: "aria", label: "ARIA flags", icon: Bot },
 ];
+
+async function loadTimeline(familyFileId: string, token: string, types: string[]): Promise<TimelineEvent[]> {
+    const queryParams = new URLSearchParams();
+    types.forEach((t) => queryParams.append("event_types", t));
+    queryParams.append("limit", "50");
+    try {
+        const response = await fetch(
+            `${API_BASE}/api/v1/professional/cases/${familyFileId}/timeline?${queryParams.toString()}`,
+            { headers: { Authorization: `Bearer ${token}` } }
+        );
+        if (response.ok) {
+            const data = await response.json();
+            return data.events || [];
+        }
+    } catch (error) {
+        console.error("Error fetching timeline:", error);
+    }
+    return [];
+}
 
 export function CaseTimelineTab({ familyFileId, token }: { familyFileId: string, token: string }) {
     const [events, setEvents] = useState<TimelineEvent[]>([]);
-    const [isLoading, setIsLoading] = useState(true);
     const [selectedTypes, setSelectedTypes] = useState<string[]>([]);
+    const [reloadCount, setReloadCount] = useState(0);
+    const [loadedKey, setLoadedKey] = useState<string | null>(null);
+    const requestKey = `${familyFileId}:${token}:${selectedTypes.join(",")}:${reloadCount}`;
+    const isLoading = loadedKey !== requestKey;
 
     useEffect(() => {
-        fetchTimeline();
-    }, [familyFileId, token, selectedTypes]);
-
-    const fetchTimeline = async () => {
         if (!token || !familyFileId) return;
-
-        setIsLoading(true);
-        try {
-            const queryParams = new URLSearchParams();
-            if (selectedTypes.length > 0) {
-                selectedTypes.forEach((t) => queryParams.append("event_types", t));
-            }
-            queryParams.append("limit", "50");
-
-            const response = await fetch(
-                `${API_BASE}/api/v1/professional/cases/${familyFileId}/timeline?${queryParams.toString()}`,
-                {
-                    headers: { Authorization: `Bearer ${token}` },
-                }
-            );
-
-            if (response.ok) {
-                const data = await response.json();
-                setEvents(data.events || []);
-            }
-        } catch (error) {
-            console.error("Error fetching timeline:", error);
-        } finally {
-            setIsLoading(false);
-        }
-    };
+        let cancelled = false;
+        loadTimeline(familyFileId, token, selectedTypes).then((result) => {
+            if (cancelled) return;
+            setEvents(result);
+            setLoadedKey(requestKey);
+        });
+        return () => {
+            cancelled = true;
+        };
+    }, [familyFileId, token, selectedTypes, requestKey]);
 
     const toggleEventType = (type: string) => {
         setSelectedTypes((prev) =>
@@ -100,111 +99,140 @@ export function CaseTimelineTab({ familyFileId, token }: { familyFileId: string,
 
     return (
         <div className="space-y-6">
-            <div className="flex items-center justify-between">
-                <div className="flex flex-wrap gap-2">
-                    {EVENT_TYPES.map((type) => (
-                        <Button
-                            key={type.value}
-                            variant={selectedTypes.includes(type.value) ? "default" : "outline"}
-                            size="sm"
-                            onClick={() => toggleEventType(type.value)}
-                            className={selectedTypes.includes(type.value) ? "bg-cg-slate hover:bg-cg-slate-dark" : "h-8"}
-                        >
-                            <type.icon className="h-3.5 w-3.5 mr-1.5" />
-                            {type.label}
-                        </Button>
-                    ))}
+            <div className="flex items-center justify-between gap-4">
+                <div className="flex flex-wrap gap-2" role="group" aria-label="Filter timeline by event type">
+                    {EVENT_TYPES.map((type) => {
+                        const active = selectedTypes.includes(type.value);
+                        return (
+                            <Button
+                                key={type.value}
+                                type="button"
+                                variant={active ? "default" : "outline"}
+                                size="sm"
+                                aria-pressed={active}
+                                onClick={() => toggleEventType(type.value)}
+                            >
+                                <type.icon className="h-3.5 w-3.5" aria-hidden="true" />
+                                {type.label}
+                            </Button>
+                        );
+                    })}
                 </div>
-                <div className="flex gap-2">
-                    <Button aria-label="Refresh" variant="outline" size="sm" onClick={fetchTimeline} className="h-8">
-                        <RefreshCw className="h-4 w-4" />
-                    </Button>
-                </div>
+                <Button
+                    type="button"
+                    aria-label="Refresh timeline"
+                    variant="outline"
+                    size="icon"
+                    onClick={() => setReloadCount((n) => n + 1)}
+                >
+                    <RefreshCw className="h-4 w-4" aria-hidden="true" />
+                </Button>
             </div>
 
             {isLoading ? (
-                <div className="flex items-center justify-center py-12">
-                    <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-slate-600" />
+                <div className="flex items-center justify-center gap-3 py-12" role="status">
+                    <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-muted-foreground" aria-hidden="true" />
+                    <span className="text-sm text-muted-foreground">Loading the case timeline…</span>
                 </div>
             ) : events.length > 0 ? (
-                <div className="space-y-6 relative before:absolute before:inset-0 before:ml-5 before:-translate-x-px md:before:mx-auto md:before:translate-x-0 before:h-full before:w-0.5 before:bg-gradient-to-b before:from-transparent before:via-slate-200 before:to-transparent">
+                <div className="space-y-6 relative before:absolute before:inset-0 before:ml-5 before:-translate-x-px md:before:mx-auto md:before:translate-x-0 before:h-full before:w-0.5 before:bg-border">
+                    <p className="sr-only">{events.length} {events.length === 1 ? "event" : "events"} shown.</p>
                     {Object.entries(groupedEvents).map(([date, dateEvents]) => (
-                        <div key={date} className="relative">
+                        <section key={date} className="relative" aria-label={date}>
                             <div className="md:flex md:items-center md:justify-center mb-4">
-                                <div className="bg-slate-50 text-slate-500 text-xs font-bold uppercase tracking-widest px-3 py-1 rounded-full border border-slate-200 relative z-10">
-                                    {date}
-                                </div>
+                                <h3 className="inline-block bg-muted text-muted-foreground text-xs font-bold px-3 py-1 rounded-full border border-border relative z-10">
+                                    {date} · {dateEvents.length} {dateEvents.length === 1 ? "event" : "events"}
+                                </h3>
                             </div>
-                            <div className="space-y-4">
+                            <ul className="space-y-4">
                                 {dateEvents.map((event) => (
                                     <TimelineItem key={event.id} event={event} />
                                 ))}
-                            </div>
-                        </div>
+                            </ul>
+                        </section>
                     ))}
                 </div>
             ) : (
-                <div className="text-center py-12 bg-slate-50 rounded-xl border border-dashed border-slate-200">
-                    <Clock className="h-12 w-12 mx-auto text-slate-300 mb-3" />
-                    <p className="text-slate-500 font-medium">No events matching your filters.</p>
+                <div className="text-center py-12 bg-muted rounded-xl border border-dashed border-border">
+                    <Clock className="h-12 w-12 mx-auto text-muted-foreground mb-3" aria-hidden="true" />
+                    {selectedTypes.length > 0 ? (
+                        <>
+                            <p className="text-foreground font-medium mb-4">No events match these filters.</p>
+                            <Button type="button" variant="outline" size="sm" onClick={() => setSelectedTypes([])}>
+                                Clear filters
+                            </Button>
+                        </>
+                    ) : (
+                        <p className="text-foreground font-medium">
+                            No events recorded yet. Messages, handoffs, agreement changes and court events will appear here.
+                        </p>
+                    )}
                 </div>
             )}
         </div>
     );
 }
 
+const EVENT_TYPE_LABELS: Record<string, string> = {
+    message: "Message",
+    exchange: "Handoff",
+    agreement: "Agreement",
+    court: "Court event",
+    aria: "ARIA flag",
+};
+
 function TimelineItem({ event }: { event: TimelineEvent }) {
     const getEventIcon = (type: string) => {
         const iconMap: Record<string, React.ReactNode> = {
-            message: <MessageSquare className="h-4 w-4" />,
-            exchange: <Calendar className="h-4 w-4" />,
-            agreement: <FileText className="h-4 w-4" />,
-            court: <Scale className="h-4 w-4" />,
-            aria: <Bot className="h-4 w-4" />,
+            message: <MessageSquare className="h-4 w-4" aria-hidden="true" />,
+            exchange: <Calendar className="h-4 w-4" aria-hidden="true" />,
+            agreement: <FileText className="h-4 w-4" aria-hidden="true" />,
+            court: <Scale className="h-4 w-4" aria-hidden="true" />,
+            aria: <Bot className="h-4 w-4" aria-hidden="true" />,
         };
-        return iconMap[type] || <Clock className="h-4 w-4" />;
+        return iconMap[type] || <Clock className="h-4 w-4" aria-hidden="true" />;
     };
 
     const getEventColor = (type: string) => {
         const colorMap: Record<string, string> = {
-            message: "bg-cg-slate-tint text-cg-slate border-cg-slate-subtle",
-            exchange: "bg-cg-amber-subtle text-cg-amber-dark border-cg-amber-subtle",
-            agreement: "bg-slate-50 text-slate-600 border-slate-100",
-            court: "bg-cg-slate-subtle text-cg-slate border-cg-slate-subtle",
-            aria: "bg-cg-sage-subtle text-cg-sage-dark border-cg-sage-subtle",
+            message: "bg-cg-slate-subtle text-cg-slate border-border",
+            exchange: "bg-cg-amber-subtle text-cg-amber border-border",
+            agreement: "bg-muted text-muted-foreground border-border",
+            court: "bg-cg-slate-subtle text-cg-slate border-border",
+            aria: "bg-cg-sage-subtle text-cg-sage-dark border-border",
         };
-        return colorMap[type] || "bg-slate-50 text-slate-600 border-slate-100";
+        return colorMap[type] || "bg-muted text-muted-foreground border-border";
     };
 
+    const when = new Date(event.timestamp);
+    const label = EVENT_TYPE_LABELS[event.event_type] ?? event.event_type.replace(/_/g, " ");
+
     return (
-        <div className="relative flex items-center justify-between md:justify-normal md:odd:flex-row-reverse group">
-            {/* Dot */}
-            <div className="flex items-center justify-center w-10 h-10 rounded-full border border-white bg-slate-200 shadow shrink-0 md:order-1 md:group-odd:-translate-x-1/2 md:group-even:translate-x-1/2 z-10 transition-colors group-hover:bg-[#3D8DB0] group-hover:text-white group-hover:scale-110 duration-300">
-                <div className="group-hover:hidden">
-                    {getEventIcon(event.event_type)}
-                </div>
-                <div className="hidden group-hover:block">
-                    {getEventIcon(event.event_type)}
-                </div>
+        <li className="relative flex items-center justify-between md:justify-normal md:odd:flex-row-reverse group">
+            <div className="flex items-center justify-center w-10 h-10 rounded-full border border-card bg-muted text-foreground shrink-0 md:order-1 md:group-odd:-translate-x-1/2 md:group-even:translate-x-1/2 z-10">
+                {getEventIcon(event.event_type)}
             </div>
 
-            {/* Content */}
-            <div className="w-[calc(100%-4rem)] md:w-[calc(50%-2.5rem)] p-4 rounded-xl border border-slate-100 bg-white shadow-sm transition-all group-hover:shadow-md group-hover:border-cg-slate-subtle duration-300">
-                <div className="flex items-center justify-between mb-1">
-                    <time className="text-xs font-bold text-[#3D8DB0]">
-                        {new Date(event.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+            <div className="w-[calc(100%-4rem)] md:w-[calc(50%-2.5rem)] p-4 rounded-xl border border-border bg-card">
+                <div className="flex items-center justify-between gap-2 mb-1">
+                    <time
+                        dateTime={event.timestamp}
+                        className="text-xs font-bold text-cg-slate"
+                        title={when.toLocaleString("en-US", { dateStyle: "long", timeStyle: "short" })}
+                    >
+                        {when.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}
                     </time>
-                    <Badge variant="outline" className={`text-[10px] capitalize ${getEventColor(event.event_type)}`}>
-                        {event.event_type}
+                    <Badge variant="outline" className={`text-xs ${getEventColor(event.event_type)}`}>
+                        {label}
                     </Badge>
                 </div>
-                <h4 className="text-sm font-bold text-slate-900 mb-1">{event.title}</h4>
+                <h4 className="text-sm font-bold text-foreground mb-1">{event.title}</h4>
                 {event.description && (
-                    <p className="text-xs text-slate-600 leading-relaxed line-clamp-2">
+                    <p className="text-sm text-muted-foreground leading-relaxed line-clamp-2">
                         {event.description}
                     </p>
                 )}
             </div>
-        </div>
+        </li>
     );
 }

@@ -8,7 +8,7 @@ import {
     Clock,
     AlertCircle,
 } from "lucide-react";
-import { Card, CardHeader, CardTitle, CardContent, CardDescription } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -45,39 +45,68 @@ interface ComplianceReport {
     created_at: string;
 }
 
+async function loadReports(familyFileId: string, token: string): Promise<ComplianceReport[]> {
+    try {
+        const reportsRes = await fetch(`${API_BASE}/api/v1/professional/cases/${familyFileId}/reports`, {
+            headers: { Authorization: `Bearer ${token}` }
+        });
+        if (reportsRes.ok) {
+            const data = await reportsRes.json();
+            return Array.isArray(data) ? data : [];
+        }
+    } catch (error) {
+        console.error("Error fetching reports:", error);
+    }
+    return [];
+}
+
+function toDateInput(d: Date): string {
+    return d.toISOString().split("T")[0];
+}
+
+function formatFullDate(value: string): string {
+    const d = new Date(value);
+    if (Number.isNaN(d.getTime())) return "Date not recorded";
+    return d.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
+}
+
+function humanize(value: string): string {
+    const text = value.replace(/_/g, " ").trim();
+    return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
 export function ReportsTab({ familyFileId, token }: { familyFileId: string, token: string }) {
     const [reports, setReports] = useState<ComplianceReport[]>([]);
-    const [isLoading, setIsLoading] = useState(true);
+    const [reloadCount, setReloadCount] = useState(0);
+    const [loadedKey, setLoadedKey] = useState<string | null>(null);
+    const requestKey = `${familyFileId}:${token}:${reloadCount}`;
+    const isLoading = loadedKey !== requestKey;
 
-    // New Report Form State
+    // New report form state
     const [isGenReportOpen, setIsGenReportOpen] = useState(false);
-    const [reportForm, setReportForm] = useState({
-        report_type: "standard_compliance",
-        date_range_start: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
-        date_range_end: new Date().toISOString().split('T')[0]
+    const [reportForm, setReportForm] = useState(() => {
+        const now = new Date();
+        const start = new Date(now);
+        start.setDate(start.getDate() - 30);
+        return {
+            report_type: "standard_compliance",
+            date_range_start: toDateInput(start),
+            date_range_end: toDateInput(now),
+        };
     });
 
     useEffect(() => {
-        fetchReports();
-    }, [familyFileId, token]);
-
-    const fetchReports = async () => {
         if (!token || !familyFileId) return;
-        setIsLoading(true);
-        try {
-            const reportsRes = await fetch(`${API_BASE}/api/v1/professional/cases/${familyFileId}/reports`, {
-                headers: { Authorization: `Bearer ${token}` }
-            });
-            if (reportsRes.ok) {
-                const data = await reportsRes.json();
-                setReports(data);
-            }
-        } catch (error) {
-            console.error("Error fetching reports:", error);
-        } finally {
-            setIsLoading(false);
-        }
-    };
+        let cancelled = false;
+        loadReports(familyFileId, token).then((result) => {
+            if (cancelled) return;
+            setReports(result);
+            setLoadedKey(requestKey);
+        });
+        return () => {
+            cancelled = true;
+        };
+    }, [familyFileId, token, requestKey]);
 
     const handleGenerateReport = async () => {
         try {
@@ -91,14 +120,15 @@ export function ReportsTab({ familyFileId, token }: { familyFileId: string, toke
             });
 
             if (res.ok) {
-                toast({ title: "Report generation started" });
+                toast({ title: "Report requested.", description: "It will appear in the list when it is ready." });
                 setIsGenReportOpen(false);
-                fetchReports();
+                setReloadCount((n) => n + 1);
             } else {
-                toast({ title: "Failed to generate report", variant: "destructive" });
+                toast({ title: "We couldn't start this report.", description: "Check the dates and try again.", variant: "destructive" });
             }
         } catch (error) {
-            toast({ title: "An error occurred", variant: "destructive" });
+            console.error("Error generating report:", error);
+            toast({ title: "We couldn't start this report.", description: "Check your connection and try again.", variant: "destructive" });
         }
     };
 
@@ -115,140 +145,135 @@ export function ReportsTab({ familyFileId, token }: { familyFileId: string, toke
                 a.download = filename;
                 document.body.appendChild(a);
                 a.click();
+                a.remove();
                 window.URL.revokeObjectURL(url);
-                toast({ title: "Report downloaded" });
+                toast({ title: "Report downloaded." });
             } else {
-                toast({ title: "Failed to download report", variant: "destructive" });
+                toast({ title: "We couldn't download this report.", description: "Try again in a moment.", variant: "destructive" });
             }
         } catch (error) {
-            toast({ title: "Error downloading report", variant: "destructive" });
+            console.error("Error downloading report:", error);
+            toast({ title: "We couldn't download this report.", description: "Check your connection and try again.", variant: "destructive" });
         }
     };
 
     if (isLoading) {
         return (
-            <div className="flex items-center justify-center py-12">
-                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-slate-600" />
+            <div className="flex items-center justify-center gap-3 py-12" role="status">
+                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-muted-foreground" aria-hidden="true" />
+                <span className="text-sm text-muted-foreground">Loading compliance reports…</span>
             </div>
         );
     }
 
     return (
-        <div className="space-y-6 animate-in fade-in slide-in-from-bottom-2 duration-300">
-            {/* Header Actions */}
+        <div className="space-y-6">
             <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
                 <div>
-                    <h3 className="text-lg font-bold text-foreground">Compliance Reports</h3>
-                    <p className="text-sm text-muted-foreground">Generate and download case documentation</p>
+                    <h3 className="text-lg font-bold text-foreground">Compliance reports</h3>
+                    <p className="text-sm text-muted-foreground">
+                        {reports.length} {reports.length === 1 ? "report" : "reports"} for this case
+                    </p>
                 </div>
-                <div className="flex gap-2">
-                    <Button
-                        onClick={() => setIsGenReportOpen(true)}
-                        variant="outline"
-                        className="border-cg-slate-tint text-cg-slate-dark hover:bg-cg-slate-tint"
-                    >
-                        <FileText className="h-4 w-4 mr-2" />
-                        Generate Report
-                    </Button>
-                </div>
+                <Button type="button" onClick={() => setIsGenReportOpen(true)}>
+                    <FileText className="h-4 w-4" aria-hidden="true" />
+                    Generate report
+                </Button>
             </div>
 
-            {/* Compliance Reports Section */}
             <div className="space-y-4">
                 {reports.length > 0 ? (
-                    <div className="space-y-3">
-                        {reports.map((report) => (
-                            <Card key={report.id} className="overflow-hidden border-border hover:border-cg-sage-tint transition-colors group">
-                                <div className="p-4 flex items-center justify-between">
-                                    <div className="flex items-center gap-4">
-                                        <div className="h-10 w-10 rounded-lg bg-cg-sage-subtle flex items-center justify-center text-cg-sage">
-                                            <FileText className="h-5 w-5" />
+                    <ul className="space-y-3">
+                        {reports.map((report) => {
+                            const title = humanize(report.report_type);
+                            const generated = formatFullDate(report.created_at);
+                            return (
+                                <li key={report.id}>
+                                    <Card className="overflow-hidden border-border">
+                                        <div className="p-4 flex items-center justify-between gap-4">
+                                            <div className="flex items-center gap-4">
+                                                <FileText className="h-5 w-5 text-cg-sage shrink-0" aria-hidden="true" />
+                                                <div>
+                                                    <h4 className="font-semibold text-foreground text-sm">{title}</h4>
+                                                    <p className="text-sm text-muted-foreground">
+                                                        Generated {generated}
+                                                        {report.date_range_start && report.date_range_end &&
+                                                            ` · Covers ${formatFullDate(report.date_range_start)} to ${formatFullDate(report.date_range_end)}`}
+                                                    </p>
+                                                </div>
+                                            </div>
+                                            <div className="flex items-center gap-3">
+                                                <Badge variant={report.status === "completed" ? "success" : "secondary"} size="sm">
+                                                    {humanize(report.status)}
+                                                </Badge>
+                                                {report.status === "completed" ? (
+                                                    <Button
+                                                        type="button"
+                                                        aria-label={`Download ${title} report generated ${generated}`}
+                                                        size="icon"
+                                                        variant="ghost"
+                                                        className="text-cg-slate"
+                                                        onClick={() => handleDownloadReport(report.id, `Report-${report.id.slice(0, 8)}.${report.export_format === "excel" ? "csv" : "pdf"}`)}
+                                                    >
+                                                        <Download className="h-4 w-4" aria-hidden="true" />
+                                                    </Button>
+                                                ) : (
+                                                    <span className="flex h-11 w-11 items-center justify-center text-muted-foreground" title="Report is being prepared">
+                                                        <Clock className="h-4 w-4" aria-hidden="true" />
+                                                        <span className="sr-only">Report is being prepared</span>
+                                                    </span>
+                                                )}
+                                            </div>
                                         </div>
-                                        <div>
-                                            <h4 className="font-semibold text-foreground text-sm">
-                                                {report.report_type.split('_').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ')}
-                                            </h4>
-                                            <p className="text-xs text-muted-foreground">
-                                                Generated on {new Date(report.created_at).toLocaleDateString()}
-                                            </p>
-                                        </div>
-                                    </div>
-                                    <div className="flex items-center gap-3">
-                                        <Badge
-                                            variant={report.status === 'completed' ? 'success' : 'secondary'}
-                                            className="text-[10px] h-5"
-                                        >
-                                            {report.status}
-                                        </Badge>
-                                        {report.status === 'completed' ? (
-                                            <Button aria-label="Download"
-                                                size="icon"
-                                                variant="ghost"
-                                                className="h-8 w-8 text-cg-slate"
-                                                onClick={() => handleDownloadReport(report.id, `Report-${report.id.slice(0, 8)}.${report.export_format === 'excel' ? 'csv' : 'pdf'}`)}
-                                            >
-                                                <Download className="h-4 w-4" />
-                                            </Button>
-                                        ) : (
-                                            <Button size="icon" variant="ghost" disabled className="h-8 w-8 text-muted-foreground/40">
-                                                <Clock className="h-4 w-4" />
-                                            </Button>
-                                        )}
-                                    </div>
-                                </div>
-                            </Card>
-                        ))}
-                    </div>
+                                    </Card>
+                                </li>
+                            );
+                        })}
+                    </ul>
                 ) : (
                     <div className="bg-muted border border-dashed border-border rounded-xl p-8 text-center">
-                        <FileCheck className="h-10 w-10 mx-auto text-muted-foreground/40 mb-3" />
-                        <p className="text-muted-foreground font-medium">No reports generated yet.</p>
-                        <Button
-                            variant="link"
-                            className="text-cg-slate"
-                            onClick={() => setIsGenReportOpen(true)}
-                        >
-                            Generate case report
+                        <FileCheck className="h-10 w-10 mx-auto text-muted-foreground mb-3" aria-hidden="true" />
+                        <p className="text-foreground font-medium mb-2">No reports generated yet. Reports you generate will appear here.</p>
+                        <Button type="button" variant="link" onClick={() => setIsGenReportOpen(true)}>
+                            Generate report
                         </Button>
                     </div>
                 )}
 
-                {/* Tips Card */}
-                <Card className="bg-cg-slate-tint border-none mt-6">
+                <Card className="bg-cg-slate-subtle border-none mt-6">
                     <CardContent className="p-4 flex gap-3">
-                        <AlertCircle className="h-5 w-5 text-[#3D8DB0] shrink-0" />
-                        <div className="text-xs text-cg-slate-dark leading-relaxed">
-                            <p className="font-bold mb-1">Professional Advisory</p>
-                            Compliance reports aggregate ARIA flags, exchange metadata, and message sentiment. Use them for court submissions or mediation preparations.
+                        <AlertCircle className="h-5 w-5 text-cg-slate shrink-0" aria-hidden="true" />
+                        <div className="text-sm text-foreground leading-relaxed">
+                            <p className="font-bold mb-1">About compliance reports</p>
+                            Compliance reports combine ARIA flags, handoff records and message sentiment for the dates you choose. They describe the record; they do not draw conclusions.
                         </div>
                     </CardContent>
                 </Card>
             </div>
 
-            {/* Generate Report Dialog */}
             <Dialog open={isGenReportOpen} onOpenChange={setIsGenReportOpen}>
                 <DialogContent className="sm:max-w-[425px]">
                     <DialogHeader>
-                        <DialogTitle>Generate Compliance Report</DialogTitle>
+                        <DialogTitle>Generate compliance report</DialogTitle>
                         <DialogDescription>
-                            Create a comprehensive PDF summary of case activity.
+                            Create a PDF summary of case activity for the dates you choose.
                         </DialogDescription>
                     </DialogHeader>
                     <div className="grid gap-4 py-4">
                         <div className="grid grid-cols-2 gap-4">
                             <div className="space-y-2">
-                                <Label htmlFor="start">Start Date</Label>
+                                <Label htmlFor="reports-tab-start">Start date</Label>
                                 <Input
-                                    id="start"
+                                    id="reports-tab-start"
                                     type="date"
                                     value={reportForm.date_range_start}
                                     onChange={(e) => setReportForm({ ...reportForm, date_range_start: e.target.value })}
                                 />
                             </div>
                             <div className="space-y-2">
-                                <Label htmlFor="end">End Date</Label>
+                                <Label htmlFor="reports-tab-end">End date</Label>
                                 <Input
-                                    id="end"
+                                    id="reports-tab-end"
                                     type="date"
                                     value={reportForm.date_range_end}
                                     onChange={(e) => setReportForm({ ...reportForm, date_range_end: e.target.value })}
@@ -256,27 +281,25 @@ export function ReportsTab({ familyFileId, token }: { familyFileId: string, toke
                             </div>
                         </div>
                         <div className="space-y-2">
-                            <Label>Report Template</Label>
+                            <Label htmlFor="reports-tab-template">Report template</Label>
                             <Select
                                 value={reportForm.report_type}
                                 onValueChange={(v) => setReportForm({ ...reportForm, report_type: v })}
                             >
-                                <SelectTrigger aria-label="Report Template">
+                                <SelectTrigger id="reports-tab-template">
                                     <SelectValue />
                                 </SelectTrigger>
                                 <SelectContent>
-                                    <SelectItem value="standard_compliance">Standard Compliance Review</SelectItem>
-                                    <SelectItem value="communication_audit">Communication Audit (Sentiments & Flags)</SelectItem>
-                                    <SelectItem value="financial_reconciliation">Financial Reconciliation</SelectItem>
+                                    <SelectItem value="standard_compliance">Standard compliance review</SelectItem>
+                                    <SelectItem value="communication_audit">Communication audit (sentiment and flags)</SelectItem>
+                                    <SelectItem value="financial_reconciliation">Financial reconciliation</SelectItem>
                                 </SelectContent>
                             </Select>
                         </div>
                     </div>
                     <DialogFooter>
-                        <Button variant="outline" onClick={() => setIsGenReportOpen(false)}>Cancel</Button>
-                        <Button onClick={handleGenerateReport} className="bg-cg-slate hover:bg-cg-slate-dark">
-                            Generate PDF
-                        </Button>
+                        <Button type="button" variant="outline" onClick={() => setIsGenReportOpen(false)}>Cancel</Button>
+                        <Button type="button" onClick={handleGenerateReport}>Generate PDF report</Button>
                     </DialogFooter>
                 </DialogContent>
             </Dialog>
