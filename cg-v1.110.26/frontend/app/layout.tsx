@@ -177,10 +177,8 @@ export default function RootLayout({
             __html: `
               (function() {
                 try {
-                  var pref = localStorage.getItem('cg_theme_preference');
-                  if (pref === 'dark' || (!pref && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
-                    document.documentElement.classList.add('dark');
-                  }
+                  // Light mode only for now (lib/theme.ts DARK_MODE_ENABLED).
+                  document.documentElement.classList.remove('dark');
                 } catch(e) {}
               })();
             `,

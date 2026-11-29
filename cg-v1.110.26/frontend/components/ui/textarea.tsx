@@ -25,7 +25,7 @@ const Textarea = React.forwardRef<
         // Placeholder - portal-aware muted color
         "placeholder:text-[var(--portal-text-light)]",
         // Focus - portal-aware primary color ring
-        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--portal-primary)]/50 focus-visible:border-[var(--portal-primary)]",
+        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--portal-primary)] focus-visible:border-[var(--portal-primary)]",
         // Disabled state
         "disabled:cursor-not-allowed disabled:opacity-50 disabled:bg-[var(--portal-background)]",
         // Error state (applied via parent) - semantic red

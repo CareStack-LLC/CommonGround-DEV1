@@ -34,7 +34,7 @@ const Switch = React.forwardRef<HTMLButtonElement, SwitchProps>(
           // Smooth transitions
           "transition-smooth",
           // Focus states - portal-aware
-          "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--portal-primary)]/50 focus-visible:ring-offset-2",
+          "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--portal-primary)] focus-visible:ring-offset-2",
           // Disabled state
           "disabled:cursor-not-allowed disabled:opacity-50",
           // Color states - portal primary when checked, muted when off

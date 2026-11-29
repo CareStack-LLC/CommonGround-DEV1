@@ -79,7 +79,7 @@ export function InlineNewsletterCta({
             onChange={(e) => setEmail(e.target.value)}
             placeholder="you@example.com"
             required
-            className="flex-1 px-3 py-2 rounded-lg border border-gray-200 bg-white text-sm text-foreground placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-cg-sage/50 focus:border-transparent"
+            className="flex-1 px-3 py-2 rounded-lg border border-gray-200 bg-white text-sm text-foreground placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-cg-sage focus:border-transparent"
           />
           <button
             type="submit"
@@ -146,7 +146,7 @@ export function InlineNewsletterCta({
           onChange={(e) => setEmail(e.target.value)}
           placeholder="Enter your email"
           required
-          className="flex-1 px-4 py-3 rounded-lg border border-gray-200 bg-white text-foreground placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-cg-sage/50 focus:border-transparent"
+          className="flex-1 px-4 py-3 rounded-lg border border-gray-200 bg-white text-foreground placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-cg-sage focus:border-transparent"
         />
         <button
           type="submit"

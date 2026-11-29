@@ -421,7 +421,7 @@ export function HomeARIADemo() {
                   // responses without having to pinch-zoom back out.
                   // Desktop: drops to text-sm to match the visual density
                   // of the rest of the card.
-                  className="flex-1 bg-white/10 border border-white/10 rounded-full px-4 py-2.5 text-base sm:text-sm text-white placeholder:text-white/30 focus:outline-none focus:ring-1 focus:ring-cg-sage/50 focus:border-cg-sage/50 disabled:opacity-50 transition-all"
+                  className="flex-1 bg-white/10 border border-white/10 rounded-full px-4 py-2.5 text-base sm:text-sm text-white placeholder:text-white/30 focus:outline-none focus:ring-1 focus:ring-cg-sage focus:border-cg-sage/50 disabled:opacity-50 transition-all"
                   autoCapitalize="sentences"
                   autoComplete="off"
                   autoCorrect="on"

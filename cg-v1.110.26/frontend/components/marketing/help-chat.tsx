@@ -308,7 +308,7 @@ export function HelpChat() {
               placeholder="Ask ARIA a question..."
               disabled={isLoading}
               rows={1}
-              className="flex-1 px-4 py-3 bg-cg-sand rounded-xl border border-gray-200 text-[15px] text-foreground placeholder:text-gray-400 focus:outline-none focus:border-cg-sage focus:ring-2 focus:ring-cg-sage/20 transition-all disabled:opacity-50 resize-none"
+              className="flex-1 px-4 py-3 bg-cg-sand rounded-xl border border-gray-200 text-[15px] text-foreground placeholder:text-gray-400 focus:outline-none focus:border-cg-sage focus:ring-2 focus:ring-cg-sage transition-all disabled:opacity-50 resize-none"
               maxLength={2000}
             />
             <button

@@ -85,7 +85,7 @@ export function ApprovalDisclaimerModal({
                 type="checkbox"
                 checked={acceptedTerms}
                 onChange={(e) => setAcceptedTerms(e.target.checked)}
-                className="mt-1 h-4 w-4 rounded border-border text-cg-sage focus:ring-cg-sage/50 shrink-0"
+                className="mt-1 h-4 w-4 rounded border-border text-cg-sage focus:ring-cg-sage shrink-0"
               />
               <span className="text-sm text-foreground leading-relaxed">
                 I have read and agree to the{' '}
@@ -116,7 +116,7 @@ export function ApprovalDisclaimerModal({
                 type="checkbox"
                 checked={acceptedBinding}
                 onChange={(e) => setAcceptedBinding(e.target.checked)}
-                className="mt-1 h-4 w-4 rounded border-border text-cg-sage focus:ring-cg-sage/50 shrink-0"
+                className="mt-1 h-4 w-4 rounded border-border text-cg-sage focus:ring-cg-sage shrink-0"
               />
               <span className="text-sm text-foreground leading-relaxed">
                 I understand this creates a formal agreement between both parents

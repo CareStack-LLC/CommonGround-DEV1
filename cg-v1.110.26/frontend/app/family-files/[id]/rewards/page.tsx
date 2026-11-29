@@ -620,14 +620,14 @@ function RewardFormInline({
         value={title}
         onChange={(e) => setTitle(e.target.value)}
         placeholder="Title"
-        className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-cg-sage/40"
+        className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-cg-sage"
       />
       <textarea
         value={description}
         onChange={(e) => setDescription(e.target.value)}
         rows={2}
         placeholder="Description (optional)"
-        className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-cg-sage/40"
+        className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-cg-sage"
       />
       <div className="grid grid-cols-2 gap-2">
         <input
@@ -637,7 +637,7 @@ function RewardFormInline({
           value={cost}
           onChange={(e) => setCost(e.target.value)}
           placeholder="Cost"
-          className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-cg-sage/40"
+          className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-cg-sage"
         />
         <input
           type="number"
@@ -646,7 +646,7 @@ function RewardFormInline({
           value={stock}
           onChange={(e) => setStock(e.target.value)}
           placeholder="Stock (optional)"
-          className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-cg-sage/40"
+          className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-cg-sage"
         />
       </div>
       {err && <p className="text-xs text-cg-error">{err}</p>}
@@ -775,7 +775,7 @@ function RewardFormModal({
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="e.g. Extra screen time"
-              className="w-full rounded-lg border border-border bg-background px-3 py-2 focus:outline-none focus:ring-2 focus:ring-cg-sage/40"
+              className="w-full rounded-lg border border-border bg-background px-3 py-2 focus:outline-none focus:ring-2 focus:ring-cg-sage"
             />
           </div>
 
@@ -788,7 +788,7 @@ function RewardFormModal({
               onChange={(e) => setDescription(e.target.value)}
               rows={3}
               placeholder="e.g. 30 extra minutes after homework"
-              className="w-full rounded-lg border border-border bg-background px-3 py-2 focus:outline-none focus:ring-2 focus:ring-cg-sage/40"
+              className="w-full rounded-lg border border-border bg-background px-3 py-2 focus:outline-none focus:ring-2 focus:ring-cg-sage"
             />
           </div>
 
@@ -804,7 +804,7 @@ function RewardFormModal({
                 value={cost}
                 onChange={(e) => setCost(e.target.value)}
                 placeholder="5.00"
-                className="w-full rounded-lg border border-border bg-background px-3 py-2 focus:outline-none focus:ring-2 focus:ring-cg-sage/40"
+                className="w-full rounded-lg border border-border bg-background px-3 py-2 focus:outline-none focus:ring-2 focus:ring-cg-sage"
               />
             </div>
             <div>
@@ -818,7 +818,7 @@ function RewardFormModal({
                 value={stock}
                 onChange={(e) => setStock(e.target.value)}
                 placeholder="Unlimited"
-                className="w-full rounded-lg border border-border bg-background px-3 py-2 focus:outline-none focus:ring-2 focus:ring-cg-sage/40"
+                className="w-full rounded-lg border border-border bg-background px-3 py-2 focus:outline-none focus:ring-2 focus:ring-cg-sage"
               />
             </div>
           </div>

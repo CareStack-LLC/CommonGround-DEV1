@@ -265,7 +265,7 @@ export default function MessagesPage() {
                 placeholder="Search messages..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="pl-10 border-slate-200 focus:border-cg-sage focus:ring-cg-sage/20"
+                className="pl-10 border-slate-200 focus:border-cg-sage focus:ring-cg-sage"
               />
             </div>
             <Select value={readFilter} onValueChange={setReadFilter}>
@@ -506,7 +506,7 @@ function ComposeDialog({
               value={subject}
               onChange={(e) => setSubject(e.target.value)}
               placeholder="Message subject..."
-              className="border-slate-200 focus:border-cg-sage focus:ring-cg-sage/20"
+              className="border-slate-200 focus:border-cg-sage focus:ring-cg-sage"
             />
           </div>
 
@@ -516,7 +516,7 @@ function ComposeDialog({
               value={content}
               onChange={(e) => setContent(e.target.value)}
               placeholder="Type your message..."
-              className="min-h-[140px] border-slate-200 focus:border-cg-sage focus:ring-cg-sage/20 text-sm leading-relaxed resize-y"
+              className="min-h-[140px] border-slate-200 focus:border-cg-sage focus:ring-cg-sage text-sm leading-relaxed resize-y"
             />
           </div>
         </div>

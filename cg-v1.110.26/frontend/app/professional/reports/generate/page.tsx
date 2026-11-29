@@ -191,7 +191,7 @@ export default function GenerateReportPage() {
               </div>
             ) : (
               <Select value={familyFileId} onValueChange={setFamilyFileId}>
-                <SelectTrigger className="border-slate-200 focus:border-cg-sage focus:ring-cg-sage/20">
+                <SelectTrigger className="border-slate-200 focus:border-cg-sage focus:ring-cg-sage">
                   <SelectValue placeholder="Select a case..." />
                 </SelectTrigger>
                 <SelectContent>
@@ -209,7 +209,7 @@ export default function GenerateReportPage() {
           <div className="space-y-2">
             <Label className="text-sm font-medium text-slate-700">Report Type</Label>
             <Select value={reportType} onValueChange={setReportType}>
-              <SelectTrigger className="border-slate-200 focus:border-cg-sage focus:ring-cg-sage/20">
+              <SelectTrigger className="border-slate-200 focus:border-cg-sage focus:ring-cg-sage">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>

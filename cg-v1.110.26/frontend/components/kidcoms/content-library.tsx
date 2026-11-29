@@ -218,7 +218,7 @@ export function ContentLibrary({ isOpen, onClose, onSelect }: ContentLibraryProp
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search content..."
-                className="w-full bg-slate-800/60 text-white rounded-xl pl-12 pr-4 py-3.5 focus:outline-none focus:ring-2 focus:ring-cg-sage/50 border border-slate-700/50 placeholder:text-slate-500 transition-all"
+                className="w-full bg-slate-800/60 text-white rounded-xl pl-12 pr-4 py-3.5 focus:outline-none focus:ring-2 focus:ring-cg-sage border border-slate-700/50 placeholder:text-slate-500 transition-all"
               />
             </div>
           </div>
@@ -380,7 +380,7 @@ export function ContentLibrary({ isOpen, onClose, onSelect }: ContentLibraryProp
                     setYoutubeError('');
                   }}
                   placeholder="https://www.youtube.com/watch?v=..."
-                  className="flex-1 bg-slate-800/60 text-white rounded-xl px-5 py-4 focus:outline-none focus:ring-2 focus:ring-cg-sage/50 border border-slate-700/50 placeholder:text-slate-500 transition-all"
+                  className="flex-1 bg-slate-800/60 text-white rounded-xl px-5 py-4 focus:outline-none focus:ring-2 focus:ring-cg-sage border border-slate-700/50 placeholder:text-slate-500 transition-all"
                 />
                 <button
                   onClick={handleYoutubeSubmit}

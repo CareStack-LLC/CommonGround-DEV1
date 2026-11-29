@@ -141,7 +141,7 @@ export default function ParentingTimeCard({
           <select
             value={currentPeriod}
             onChange={(e) => onPeriodChange(e.target.value)}
-            className="text-sm border border-border rounded-lg px-3 py-1.5 bg-background text-foreground focus:ring-2 focus:ring-cg-sage/30 focus:border-cg-sage transition-all"
+            className="text-sm border border-border rounded-lg px-3 py-1.5 bg-background text-foreground focus:ring-2 focus:ring-cg-sage focus:border-cg-sage transition-all"
           >
             {PERIOD_OPTIONS.map((option) => (
               <option key={option.value} value={option.value}>

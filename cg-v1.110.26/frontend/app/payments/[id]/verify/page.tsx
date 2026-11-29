@@ -358,7 +358,7 @@ function VerifyReceiptContent() {
                     value={amount}
                     onChange={(e) => handleAmountChange(e.target.value)}
                     placeholder="0.00"
-                    className="w-full pl-10 pr-4 py-3 text-lg font-mono bg-card border border-border rounded-xl focus:outline-none focus:ring-2 focus:ring-cg-sage/20 focus:border-cg-sage"
+                    className="w-full pl-10 pr-4 py-3 text-lg font-mono bg-card border border-border rounded-xl focus:outline-none focus:ring-2 focus:ring-cg-sage focus:border-cg-sage"
                     required
                   />
                 </div>
@@ -379,7 +379,7 @@ function VerifyReceiptContent() {
                     value={vendorName}
                     onChange={(e) => setVendorName(e.target.value)}
                     placeholder="e.g., Target, Amazon, CVS"
-                    className="w-full pl-10 pr-4 py-3 bg-card border border-border rounded-xl focus:outline-none focus:ring-2 focus:ring-cg-sage/20 focus:border-cg-sage"
+                    className="w-full pl-10 pr-4 py-3 bg-card border border-border rounded-xl focus:outline-none focus:ring-2 focus:ring-cg-sage focus:border-cg-sage"
                   />
                 </div>
               </div>

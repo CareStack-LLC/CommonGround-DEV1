@@ -511,7 +511,7 @@ function ProofSheet({
             onChange={(e) => setNote(e.target.value.slice(0, 500))}
             rows={2}
             placeholder="e.g. did dishes AND floor"
-            className="w-full rounded-xl bg-black/20 border border-white/10 px-3 py-2 text-sm text-white placeholder:text-white/40 focus:outline-none focus:ring-2 focus:ring-cg-sage/40"
+            className="w-full rounded-xl bg-black/20 border border-white/10 px-3 py-2 text-sm text-white placeholder:text-white/40 focus:outline-none focus:ring-2 focus:ring-cg-sage"
           />
         </div>
 

@@ -413,7 +413,7 @@ export default function NewIntakePage() {
                 onChange={(e) => setFormData((prev) => ({ ...prev, client_name: e.target.value }))}
                 placeholder="Jane Smith"
                 required
-                className="border-slate-200 focus:border-cg-sage focus:ring-cg-sage/20 rounded-lg"
+                className="border-slate-200 focus:border-cg-sage focus:ring-cg-sage rounded-lg"
               />
             </div>
             <div className="space-y-1.5">
@@ -427,7 +427,7 @@ export default function NewIntakePage() {
                 onChange={(e) => setFormData((prev) => ({ ...prev, client_email: e.target.value }))}
                 placeholder="jane@example.com"
                 required
-                className="border-slate-200 focus:border-cg-sage focus:ring-cg-sage/20 rounded-lg"
+                className="border-slate-200 focus:border-cg-sage focus:ring-cg-sage rounded-lg"
               />
             </div>
           </div>
@@ -443,7 +443,7 @@ export default function NewIntakePage() {
               value={formData.client_phone}
               onChange={(e) => setFormData((prev) => ({ ...prev, client_phone: e.target.value }))}
               placeholder="(555) 123-4567"
-              className="border-slate-200 focus:border-cg-sage focus:ring-cg-sage/20 rounded-lg"
+              className="border-slate-200 focus:border-cg-sage focus:ring-cg-sage rounded-lg"
             />
           </div>
 
@@ -458,7 +458,7 @@ export default function NewIntakePage() {
               onChange={(e) => setFormData((prev) => ({ ...prev, notes: e.target.value }))}
               placeholder="Notes for your team about this intake..."
               rows={3}
-              className="border-slate-200 focus:border-cg-sage focus:ring-cg-sage/20 rounded-lg resize-none"
+              className="border-slate-200 focus:border-cg-sage focus:ring-cg-sage rounded-lg resize-none"
             />
             <p className="text-[10px] text-slate-400">Not shared with the client.</p>
           </div>

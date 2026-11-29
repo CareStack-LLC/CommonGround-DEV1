@@ -806,7 +806,7 @@ export function ARIAContent() {
                       onKeyDown={handleKeyDown}
                       placeholder={isLoading ? 'Waiting for reply...' : 'Type something petty, hostile, or creative...'}
                       disabled={isLoading}
-                      className="flex-1 bg-white/[0.06] border border-white/[0.08] rounded-full px-5 py-2.5 text-sm text-white placeholder:text-white/25 focus:outline-none focus:ring-1 focus:ring-cg-sage/40 focus:border-cg-sage/30 disabled:opacity-40 transition-all"
+                      className="flex-1 bg-white/[0.06] border border-white/[0.08] rounded-full px-5 py-2.5 text-sm text-white placeholder:text-white/25 focus:outline-none focus:ring-1 focus:ring-cg-sage focus:border-cg-sage/30 disabled:opacity-40 transition-all"
                     />
                     <button aria-label="Send message"
                       onClick={handleSend}

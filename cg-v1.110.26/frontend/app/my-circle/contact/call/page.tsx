@@ -707,7 +707,7 @@ function CircleContactCallContent() {
                       onChange={(e) => setNewMessage(e.target.value)}
                       onKeyPress={(e) => e.key === 'Enter' && handleSendMessage()}
                       placeholder="Type a message..."
-                      className="flex-1 bg-foreground/60 text-white rounded-xl px-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-cg-sage/50 border border-cg-sage/10 placeholder-cg-mist/30"
+                      className="flex-1 bg-foreground/60 text-white rounded-xl px-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-cg-sage border border-cg-sage/10 placeholder-cg-mist/30"
                       style={{ fontFamily: "'Inter', sans-serif" }}
                     />
                     <button aria-label="Send message"

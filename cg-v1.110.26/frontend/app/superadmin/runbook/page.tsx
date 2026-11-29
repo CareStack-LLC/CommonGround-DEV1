@@ -511,7 +511,7 @@ function RunbookModal({
               type="checkbox"
               checked={enabled}
               onChange={(e) => setEnabled(e.target.checked)}
-              className="rounded border-cg-slate/40 bg-zinc-900/80 text-cg-sage focus:ring-cg-sage/30"
+              className="rounded border-cg-slate/40 bg-zinc-900/80 text-cg-sage focus:ring-cg-sage"
             />
             <span className="text-sm text-cg-slate-tint">Enabled (show in the list)</span>
           </label>

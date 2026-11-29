@@ -88,7 +88,7 @@ export function EarlyAdopterForm({ source, className = '' }: EarlyAdopterFormPro
           value={firstName}
           onChange={(e) => setFirstName(e.target.value)}
           placeholder="First name (optional)"
-          className="w-full px-4 py-3 rounded-lg border border-cg-sage/20 bg-white text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-cg-sage/40 focus:border-transparent"
+          className="w-full px-4 py-3 rounded-lg border border-cg-sage/20 bg-white text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-cg-sage focus:border-transparent"
         />
         <input aria-label="Email address"
           type="email"
@@ -96,7 +96,7 @@ export function EarlyAdopterForm({ source, className = '' }: EarlyAdopterFormPro
           onChange={(e) => setEmail(e.target.value)}
           placeholder="Your email address"
           required
-          className="w-full px-4 py-3 rounded-lg border border-cg-sage/20 bg-white text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-cg-sage/40 focus:border-transparent"
+          className="w-full px-4 py-3 rounded-lg border border-cg-sage/20 bg-white text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-cg-sage focus:border-transparent"
         />
         <button
           type="submit"

@@ -21,7 +21,7 @@ const SelectTrigger = React.forwardRef<
   <SelectPrimitive.Trigger
     ref={ref}
     className={cn(
-      "flex h-10 w-full items-center justify-between rounded-[var(--portal-radius-md)] border border-[var(--portal-border)] bg-[var(--portal-surface)] text-[var(--portal-text)] px-3 py-2 text-sm shadow-[var(--portal-shadow-sm)] placeholder:text-[var(--portal-text-light)] focus:outline-none focus:ring-2 focus:ring-[var(--portal-primary)]/50 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 [&>span]:line-clamp-1",
+      "flex h-10 w-full items-center justify-between rounded-[var(--portal-radius-md)] border border-[var(--portal-border)] bg-[var(--portal-surface)] text-[var(--portal-text)] px-3 py-2 text-sm shadow-[var(--portal-shadow-sm)] placeholder:text-[var(--portal-text-light)] focus:outline-none focus:ring-2 focus:ring-[var(--portal-primary)] focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 [&>span]:line-clamp-1",
       className
     )}
     {...props}
@@ -165,7 +165,7 @@ const SimpleSelect = React.forwardRef<
           "appearance-none cursor-pointer",
           "shadow-[var(--portal-shadow-sm)]",
           "transition-smooth",
-          "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--portal-primary)]/50 focus-visible:border-[var(--portal-primary)]",
+          "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--portal-primary)] focus-visible:border-[var(--portal-primary)]",
           "disabled:cursor-not-allowed disabled:opacity-50 disabled:bg-[var(--portal-background)]",
           "aria-invalid:border-destructive aria-invalid:ring-destructive/50",
           "pr-10",

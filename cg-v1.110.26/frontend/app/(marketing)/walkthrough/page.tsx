@@ -681,7 +681,7 @@ export default function ARIADemoPage() {
                     onKeyDown={handleKeyDown}
                     placeholder={isLoading ? 'Waiting for reply...' : 'Try your pettiest message...'}
                     disabled={isLoading}
-                    className="flex-1 bg-gray-50 border border-gray-200 rounded-full px-5 py-3 text-sm text-foreground placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-cg-sage/30 focus:border-cg-sage disabled:opacity-50 transition-all"
+                    className="flex-1 bg-gray-50 border border-gray-200 rounded-full px-5 py-3 text-sm text-foreground placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-cg-sage focus:border-cg-sage disabled:opacity-50 transition-all"
                   />
                   <button aria-label="Send message"
                     onClick={handleSend}

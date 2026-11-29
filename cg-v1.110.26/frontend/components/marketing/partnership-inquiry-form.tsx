@@ -165,7 +165,7 @@ export function PartnershipInquiryForm({
           }
           placeholder="Organization name *"
           required
-          className="w-full px-4 py-3 rounded-lg border border-gray-200 bg-white text-foreground placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-cg-sage/50 focus:border-transparent"
+          className="w-full px-4 py-3 rounded-lg border border-gray-200 bg-white text-foreground placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-cg-sage focus:border-transparent"
         />
 
         {/* Name Fields */}
@@ -177,7 +177,7 @@ export function PartnershipInquiryForm({
               setFormState({ ...formState, first_name: e.target.value })
             }
             placeholder="Your first name"
-            className="w-full px-4 py-3 rounded-lg border border-gray-200 bg-white text-foreground placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-cg-sage/50 focus:border-transparent"
+            className="w-full px-4 py-3 rounded-lg border border-gray-200 bg-white text-foreground placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-cg-sage focus:border-transparent"
           />
           <input aria-label="Last name"
             type="text"
@@ -186,7 +186,7 @@ export function PartnershipInquiryForm({
               setFormState({ ...formState, last_name: e.target.value })
             }
             placeholder="Your last name"
-            className="w-full px-4 py-3 rounded-lg border border-gray-200 bg-white text-foreground placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-cg-sage/50 focus:border-transparent"
+            className="w-full px-4 py-3 rounded-lg border border-gray-200 bg-white text-foreground placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-cg-sage focus:border-transparent"
           />
         </div>
 
@@ -199,7 +199,7 @@ export function PartnershipInquiryForm({
           }
           placeholder="Work email *"
           required
-          className="w-full px-4 py-3 rounded-lg border border-gray-200 bg-white text-foreground placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-cg-sage/50 focus:border-transparent"
+          className="w-full px-4 py-3 rounded-lg border border-gray-200 bg-white text-foreground placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-cg-sage focus:border-transparent"
         />
 
         {/* Families served */}
@@ -210,7 +210,7 @@ export function PartnershipInquiryForm({
             setFormState({ ...formState, families_served: e.target.value })
           }
           placeholder="Approx. families served per year"
-          className="w-full px-4 py-3 rounded-lg border border-gray-200 bg-white text-foreground placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-cg-sage/50 focus:border-transparent"
+          className="w-full px-4 py-3 rounded-lg border border-gray-200 bg-white text-foreground placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-cg-sage focus:border-transparent"
         />
 
         {/* Message */}
@@ -221,7 +221,7 @@ export function PartnershipInquiryForm({
           }
           placeholder="Tell us about the families you serve (optional)"
           rows={3}
-          className="w-full px-4 py-3 rounded-lg border border-gray-200 bg-white text-foreground placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-cg-sage/50 focus:border-transparent resize-none"
+          className="w-full px-4 py-3 rounded-lg border border-gray-200 bg-white text-foreground placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-cg-sage focus:border-transparent resize-none"
         />
 
         {/* Submit */}

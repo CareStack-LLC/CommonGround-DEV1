@@ -210,7 +210,7 @@ function DepositFormInner({
             value={amount}
             onChange={(e) => handleAmountChange(e.target.value)}
             placeholder="0.00"
-            className="w-full pl-10 pr-4 py-3 text-2xl font-mono bg-card border border-border rounded-xl focus:outline-none focus:ring-2 focus:ring-cg-sage/20 focus:border-cg-sage transition-colors"
+            className="w-full pl-10 pr-4 py-3 text-2xl font-mono bg-card border border-border rounded-xl focus:outline-none focus:ring-2 focus:ring-cg-sage focus:border-cg-sage transition-colors"
           />
         </div>
 

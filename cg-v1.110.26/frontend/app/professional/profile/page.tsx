@@ -159,7 +159,7 @@ function ListEditor({
           value={inputValue}
           onChange={(e) => setInputValue(e.target.value)}
           placeholder={placeholder}
-          className="h-9 text-sm border-slate-200 focus:border-cg-sage focus:ring-cg-sage/20"
+          className="h-9 text-sm border-slate-200 focus:border-cg-sage focus:ring-cg-sage"
           onKeyDown={(e) => {
             if (e.key === "Enter") {
               e.preventDefault();
@@ -294,7 +294,7 @@ function SocialLinksEditor({
             value={links[sn.id] || ""}
             onChange={(e) => onChange({ ...links, [sn.id]: e.target.value })}
             placeholder={`${sn.label} URL`}
-            className="pl-10 h-10 border-slate-200 focus:border-cg-sage focus:ring-cg-sage/20 text-sm"
+            className="pl-10 h-10 border-slate-200 focus:border-cg-sage focus:ring-cg-sage text-sm"
           />
         </div>
       ))}
@@ -751,7 +751,7 @@ export default function ProfilePage() {
                         value={formData.headline}
                         onChange={(e) => setFormData((prev) => ({ ...prev, headline: e.target.value }))}
                         placeholder="e.g. Board Certified Family Law Specialist"
-                        className="border-slate-200 focus:border-cg-sage focus:ring-cg-sage/20"
+                        className="border-slate-200 focus:border-cg-sage focus:ring-cg-sage"
                         maxLength={150}
                       />
                       <p className="text-[11px] text-slate-400">Appears below your name on the team page</p>
@@ -787,7 +787,7 @@ export default function ProfilePage() {
                   value={formData.bio}
                   onChange={(e) => setFormData((prev) => ({ ...prev, bio: e.target.value }))}
                   placeholder="Tell parents about your approach to family law, your experience with high-conflict cases, and what makes your practice different..."
-                  className="min-h-[140px] border-slate-200 focus:border-cg-sage focus:ring-cg-sage/20 text-sm leading-relaxed resize-y"
+                  className="min-h-[140px] border-slate-200 focus:border-cg-sage focus:ring-cg-sage text-sm leading-relaxed resize-y"
                 />
               </FormSection>
 
@@ -914,7 +914,7 @@ export default function ProfilePage() {
                             value={firmFormData.headline}
                             onChange={(e) => setFirmFormData((p) => ({ ...p, headline: e.target.value }))}
                             placeholder="e.g. Leading Family Law Firm in California"
-                            className="border-slate-200 focus:border-cg-sage focus:ring-cg-sage/20"
+                            className="border-slate-200 focus:border-cg-sage focus:ring-cg-sage"
                           />
                           <p className="text-[11px] text-slate-400">Appears below your firm name on the directory card</p>
                         </div>
@@ -937,7 +937,7 @@ export default function ProfilePage() {
                       value={firmFormData.description}
                       onChange={(e) => setFirmFormData((p) => ({ ...p, description: e.target.value }))}
                       placeholder="Describe your firm's approach to family law, specializations, and what sets you apart..."
-                      className="min-h-[120px] border-slate-200 focus:border-cg-sage focus:ring-cg-sage/20 text-sm leading-relaxed resize-y"
+                      className="min-h-[120px] border-slate-200 focus:border-cg-sage focus:ring-cg-sage text-sm leading-relaxed resize-y"
                     />
                   </FormSection>
 
@@ -989,7 +989,7 @@ export default function ProfilePage() {
                             onChange={(e) =>
                               setFirmFormData((p) => ({ ...p, [item.key]: e.target.checked }))
                             }
-                            className="h-5 w-5 rounded border-slate-300 text-cg-sage focus:ring-cg-sage/20"
+                            className="h-5 w-5 rounded border-slate-300 text-cg-sage focus:ring-cg-sage"
                           />
                         </label>
                       ))}

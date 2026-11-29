@@ -309,7 +309,7 @@ export default function ParentChoresPage() {
                                       title: chore.title,
                                     })
                                   }
-                                  className="relative group rounded-lg overflow-hidden border-2 border-cg-amber-subtle flex-shrink-0 focus:outline-none focus:ring-2 focus:ring-cg-sage/40"
+                                  className="relative group rounded-lg overflow-hidden border-2 border-cg-amber-subtle flex-shrink-0 focus:outline-none focus:ring-2 focus:ring-cg-sage"
                                   aria-label="View full photo"
                                 >
                                   {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -338,7 +338,7 @@ export default function ParentChoresPage() {
                                 onChange={(e) => setRejectReason(e.target.value)}
                                 rows={2}
                                 placeholder="What still needs doing? (optional)"
-                                className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-cg-sage/40"
+                                className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-cg-sage"
                               />
                               <div className="flex gap-2">
                                 <button
@@ -593,14 +593,14 @@ function ChoreRow({
         <input
           value={title}
           onChange={(e) => setTitle(e.target.value)}
-          className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-cg-sage/40"
+          className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-cg-sage"
         />
         <textarea
           value={description}
           onChange={(e) => setDescription(e.target.value)}
           rows={2}
           placeholder="Description (optional)"
-          className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-cg-sage/40"
+          className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-cg-sage"
         />
         <input
           type="number"
@@ -609,7 +609,7 @@ function ChoreRow({
           value={reward}
           onChange={(e) => setReward(e.target.value)}
           placeholder="Reward (optional)"
-          className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-cg-sage/40"
+          className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-cg-sage"
         />
         {err && <p className="text-xs text-cg-error">{err}</p>}
         <div className="flex gap-2">
@@ -773,7 +773,7 @@ function CreateChoreModal({
             <select
               value={childId}
               onChange={(e) => setChildId(e.target.value)}
-              className="w-full rounded-lg border border-border bg-background px-3 py-2 focus:outline-none focus:ring-2 focus:ring-cg-sage/40"
+              className="w-full rounded-lg border border-border bg-background px-3 py-2 focus:outline-none focus:ring-2 focus:ring-cg-sage"
             >
               {children.map((c) => (
                 <option key={c.id} value={c.id}>
@@ -791,7 +791,7 @@ function CreateChoreModal({
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="e.g. Take out the trash"
-              className="w-full rounded-lg border border-border bg-background px-3 py-2 focus:outline-none focus:ring-2 focus:ring-cg-sage/40"
+              className="w-full rounded-lg border border-border bg-background px-3 py-2 focus:outline-none focus:ring-2 focus:ring-cg-sage"
             />
           </div>
 
@@ -804,7 +804,7 @@ function CreateChoreModal({
               onChange={(e) => setDescription(e.target.value)}
               rows={3}
               placeholder="Any details or instructions"
-              className="w-full rounded-lg border border-border bg-background px-3 py-2 focus:outline-none focus:ring-2 focus:ring-cg-sage/40"
+              className="w-full rounded-lg border border-border bg-background px-3 py-2 focus:outline-none focus:ring-2 focus:ring-cg-sage"
             />
           </div>
 
@@ -820,7 +820,7 @@ function CreateChoreModal({
                 value={reward}
                 onChange={(e) => setReward(e.target.value)}
                 placeholder="0.00"
-                className="w-full rounded-lg border border-border bg-background px-3 py-2 focus:outline-none focus:ring-2 focus:ring-cg-sage/40"
+                className="w-full rounded-lg border border-border bg-background px-3 py-2 focus:outline-none focus:ring-2 focus:ring-cg-sage"
               />
             </div>
             <div>
@@ -831,7 +831,7 @@ function CreateChoreModal({
                 type="datetime-local"
                 value={dueAt}
                 onChange={(e) => setDueAt(e.target.value)}
-                className="w-full rounded-lg border border-border bg-background px-3 py-2 focus:outline-none focus:ring-2 focus:ring-cg-sage/40"
+                className="w-full rounded-lg border border-border bg-background px-3 py-2 focus:outline-none focus:ring-2 focus:ring-cg-sage"
               />
             </div>
           </div>

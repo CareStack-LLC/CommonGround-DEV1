@@ -37,6 +37,7 @@ import {
 } from '@/lib/api';
 import IncomingCallAlert from '@/components/my-circle/incoming-call-alert';
 import { cn } from '@/lib/utils';
+import { DARK_MODE_ENABLED } from '@/lib/theme';
 
 /* =============================================================================
    CommonGround SVG Logo — same logo used across the entire platform
@@ -102,6 +103,10 @@ function CircleThemeToggle() {
 
   function applyTheme(pref: ThemePreference) {
     const root = document.documentElement;
+    if (!DARK_MODE_ENABLED) {
+      root.classList.remove('dark');
+      return;
+    }
     if (pref === 'dark') {
       root.classList.add('dark');
     } else if (pref === 'light') {

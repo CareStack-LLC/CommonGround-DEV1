@@ -296,7 +296,7 @@ export default function CasesListPage() {
                     placeholder="Search by file number, name, or firm..."
                     value={searchQuery}
                     onChange={(e) => { setSearchQuery(e.target.value); setPage(1); }}
-                    className="pl-10 border-slate-200 focus:border-cg-sage focus:ring-cg-sage/20"
+                    className="pl-10 border-slate-200 focus:border-cg-sage focus:ring-cg-sage"
                   />
                 </div>
                 <Select value={statusFilter} onValueChange={(v) => { setStatusFilter(v); setPage(1); }}>
