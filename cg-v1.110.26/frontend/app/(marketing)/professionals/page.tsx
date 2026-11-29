@@ -212,17 +212,17 @@ export default function ProfessionalsPage() {
               <p className="text-base text-[var(--portal-primary)] font-medium mb-8">
                 Free for professionals. Your clients pay for their own plans.
               </p>
-              <div className="flex flex-col sm:flex-row gap-4">
+              <div className="flex flex-col sm:flex-row flex-wrap gap-4">
                 <a
                   href="#demo"
-                  className="inline-flex items-center justify-center px-8 py-4 bg-foreground text-white font-semibold rounded-full hover:bg-cg-slate transition-all shadow-lg hover:shadow-xl hover:-translate-y-0.5 group surface-dark"
+                  className="inline-flex items-center justify-center whitespace-nowrap px-8 py-4 bg-foreground text-white font-semibold rounded-full hover:bg-cg-slate transition-all shadow-lg hover:shadow-xl hover:-translate-y-0.5 group surface-dark"
                 >
                   Request a demo
-                  <ArrowRight className="ml-2 h-5 w-5 group-hover:translate-x-1 transition-transform" />
+                  <ArrowRight className="ml-2 h-5 w-5 group-hover:translate-x-1 transition-transform" aria-hidden="true" />
                 </a>
                 <Link
                   href="/features"
-                  className="inline-flex items-center justify-center px-8 py-4 bg-white text-foreground font-semibold rounded-full border-2 border-foreground/20 hover:border-foreground/40 hover:bg-foreground/5 transition-all"
+                  className="inline-flex items-center justify-center whitespace-nowrap px-7 py-4 bg-white text-foreground font-semibold rounded-full border-2 border-foreground/20 hover:border-foreground/40 hover:bg-foreground/5 transition-all"
                 >
                   See what your clients get
                 </Link>
