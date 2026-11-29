@@ -160,3 +160,150 @@ def test_document_parts_for_each_format():
     assert img[0]["image_url"]["url"].startswith("data:image/jpeg;base64,")
     with pytest.raises(ValueError):
         svc._document_parts(b"x", "text/plain")
+
+
+# ---------------------------------------------------------------------------
+# Review screen support: list, preview, terms, re-adopt, confirmation state
+# ---------------------------------------------------------------------------
+
+TERMS = {
+    "exchange_location": "Main St Police Station",
+    "decision_making": "joint",
+    "right_of_first_refusal": {"enabled": True, "threshold_hours": 4},
+    "child_support": {"payer": "B", "amount": 650, "frequency": "monthly"},
+}
+
+
+async def _completed_upload(c, fam) -> str:
+    r = await c.post(f"/s/family-files/{fam.id}/court-orders",
+                     files={"file": ("order.pdf", _pdf_bytes(), "application/pdf")})
+    assert r.status_code == 200, r.text
+    return r.json()["upload_id"]
+
+
+def test_extraction_accepts_new_optional_fields_and_clamps_confidence():
+    old = CustodyOrderExtraction(**FL311)  # older payloads still parse
+    assert old.child_support is None and old.right_of_first_refusal is None
+    assert old.field_confidence == {}
+
+    new = CustodyOrderExtraction(**{
+        **FL311,
+        "child_support": {"payer": "respondent", "amount": 650, "frequency": "monthly"},
+        "right_of_first_refusal": {"enabled": True, "threshold_hours": 4},
+        "field_confidence": {"physical_custody": 0.9, "exchange_rules": 1.7,
+                             "child_support": -2, "junk": "n/a"},
+    })
+    assert new.child_support.amount == 650
+    assert new.right_of_first_refusal.threshold_hours == 4
+    assert new.field_confidence == {"physical_custody": 0.9, "exchange_rules": 1.0,
+                                    "child_support": 0.0}
+    assert CustodyOrderExtraction(**{**FL311, "field_confidence": None}).field_confidence == {}
+
+
+@pytest.mark.asyncio
+async def test_preview_from_upload_writes_nothing_and_accepts_edits(ctx):
+    c, fam, db = ctx["c"], ctx["fam"], ctx["db"]
+    upload_id = await _completed_upload(c, fam)
+
+    r = await c.post(f"/s/court-orders/{upload_id}/preview", json={"petitioner_is": "A"})
+    assert r.status_code == 200, r.text
+    mapped = r.json()
+    assert mapped["rules_origin"] == "court_order"
+    assert mapped["blocks"] and mapped["parent_a_days"] > mapped["parent_b_days"]
+
+    r = await c.post(f"/s/court-orders/{upload_id}/preview")  # no body -> mapped rules
+    assert r.status_code == 200, r.text
+
+    edited = {**mapped["rules"], "pattern": "week_on_week_off", "visits": []}
+    r = await c.post(f"/s/court-orders/{upload_id}/preview?days=14", json={"rules": edited})
+    assert r.status_code == 200, r.text
+    assert r.json()["rules_origin"] == "request"
+    assert abs(r.json()["parent_a_days"] - 7) <= 1
+
+    assert (await db.execute(select(Agreement))).scalars().all() == []
+    ctx["who"]["user"] = ctx["outsider"]
+    assert (await c.post(f"/s/court-orders/{upload_id}/preview", json={})).status_code == 404
+
+
+@pytest.mark.asyncio
+async def test_adopt_stores_terms_and_activation_uses_location(ctx):
+    c, fam, db = ctx["c"], ctx["fam"], ctx["db"]
+    upload_id = await _completed_upload(c, fam)
+    r = await c.post(f"/s/court-orders/{upload_id}/adopt",
+                     json={"petitioner_is": "A", "terms": TERMS})
+    assert r.status_code == 200, r.text
+    ag = (await db.execute(select(Agreement))).scalar_one()
+    stored = ag.rules["court_order_terms"]
+    assert stored["source_upload_id"] == upload_id and stored["petitioner_is"] == "A"
+    assert stored["child_support"]["amount"] == 650
+    assert "Main St Police Station" in ag.summary and "recorded only" in ag.summary
+    assert "Parent B pays $650.00 monthly" in ag.summary
+
+    review = (await c.get(f"/s/court-orders/{upload_id}")).json()
+    adopted = review["adopted"]
+    assert adopted["agreement_id"] == ag.id and adopted["status"] == "pending_approval"
+    assert adopted["parent_a_confirmed"] is False and adopted["parent_b_confirmed"] is False
+    assert adopted["terms"]["decision_making"] == "joint"
+    assert adopted["rules"]["pattern"] == "primary_with_visits"
+
+    ag.status = "active"
+    await db.commit()
+    result = await AgreementActivationService(db).activate_agreement(ag, ctx["a"].id)
+    assert not result.errors, result.errors
+    from app.models.custody_exchange import CustodyExchange
+    series = (await db.execute(select(CustodyExchange))).scalars().all()
+    assert series and all(s.location == "Main St Police Station" for s in series)
+
+
+@pytest.mark.asyncio
+async def test_readopt_reuses_pending_agreement_then_409_after_confirmation(ctx):
+    c, fam, db = ctx["c"], ctx["fam"], ctx["db"]
+    upload_id = await _completed_upload(c, fam)
+    first = (await c.post(f"/s/court-orders/{upload_id}/adopt", json={})).json()
+    assert first["reused"] is False
+
+    r = await c.post(f"/s/court-orders/{upload_id}/adopt",
+                     json={"petitioner_is": "B", "terms": {"exchange_location": "School"}})
+    assert r.status_code == 200, r.text
+    assert r.json() == {"agreement_id": first["agreement_id"], "status": "pending_approval",
+                        "reused": True}
+    rows = (await db.execute(select(Agreement))).scalars().all()
+    assert len(rows) == 1 and rows[0].rules["court_order_terms"]["petitioner_is"] == "B"
+
+    rows[0].petitioner_approved = True  # parent A confirmed
+    await db.commit()
+    r = await c.post(f"/s/court-orders/{upload_id}/adopt", json={})
+    assert r.status_code == 409
+    review = (await c.get(f"/s/court-orders/{upload_id}")).json()
+    assert review["adopted"]["parent_a_confirmed"] is True
+
+
+@pytest.mark.asyncio
+async def test_list_court_orders_links_agreements(ctx):
+    c, fam = ctx["c"], ctx["fam"]
+    adopted_id = await _completed_upload(c, fam)
+    other_id = await _completed_upload(c, fam)
+    ag_id = (await c.post(f"/s/court-orders/{adopted_id}/adopt", json={})).json()["agreement_id"]
+
+    r = await c.get(f"/s/family-files/{fam.id}/court-orders")
+    assert r.status_code == 200, r.text
+    items = {i["upload_id"]: i for i in r.json()}
+    assert set(items) == {adopted_id, other_id}
+    assert items[adopted_id]["agreement_id"] == ag_id
+    assert items[adopted_id]["agreement_status"] == "pending_approval"
+    assert items[other_id]["agreement_id"] is None
+    assert items[other_id]["filename"] == "order.pdf" and items[other_id]["status"] == "completed"
+
+    ctx["who"]["user"] = ctx["outsider"]
+    assert (await c.get(f"/s/family-files/{fam.id}/court-orders")).status_code == 404
+
+
+@pytest.mark.asyncio
+async def test_adopt_rejects_bad_terms(ctx):
+    c, fam = ctx["c"], ctx["fam"]
+    upload_id = await _completed_upload(c, fam)
+    r = await c.post(f"/s/court-orders/{upload_id}/adopt",
+                     json={"terms": {"child_support": {"amount": -5}}})
+    assert r.status_code == 422
+    r = await c.post(f"/s/court-orders/{upload_id}/adopt", json={"petitioner_is": "C"})
+    assert r.status_code == 422

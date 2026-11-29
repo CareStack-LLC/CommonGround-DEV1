@@ -375,6 +375,9 @@ class AgreementActivationService:
         location = None
         if logistics_data:
             location = logistics_data.exchange_location_address or logistics_data.exchange_location
+        if not location:  # adopted court orders keep it with the confirmed terms
+            terms = (agreement.rules or {}).get("court_order_terms") or {}
+            location = terms.get("exchange_location") or None
         summary = await schedule_sync.materialize(
             self.db, family_file, agreement, mapping.rules, child_ids, created_by,
             start=today, end=today + _td(days=schedule_sync.HORIZON_DAYS), location=location,
