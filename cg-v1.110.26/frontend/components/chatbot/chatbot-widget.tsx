@@ -38,7 +38,7 @@ const SESSION_KEY = "cg_chatbot_session_id";
 
 const DEFAULT_GREETING =
   "Hi! I'm Aria from CommonGround. " +
-  "Ask me anything about our co-parenting platform — features, pricing, or getting started. How can I help?";
+  "Ask me anything about CommonGround for separated parents — features, pricing, or getting started. How can I help?";
 
 export default function ChatbotWidget() {
   const pathname = usePathname();
@@ -130,7 +130,7 @@ export default function ChatbotWidget() {
               id: `error-${Date.now()}`,
               role: "assistant",
               content:
-                "I'm having trouble connecting right now. Please reach out to our team at hello@find-commonground.com and they'll be happy to help!",
+                "I can't connect right now. Email our team at hello@find-commonground.com and they'll help.",
             },
           ]);
           setIsLoading(false);
@@ -146,8 +146,8 @@ export default function ChatbotWidget() {
           ...prev,
           { id: message_id, role: "assistant", content: reply },
         ]);
-      } catch (err: any) {
-        const errorMsg = err.message || "";
+      } catch (err: unknown) {
+        const errorMsg = err instanceof Error ? err.message : "";
         // If the session has ended or is invalid, clear it and start fresh
         if (
           errorMsg.includes("session has ended") ||
@@ -168,8 +168,7 @@ export default function ChatbotWidget() {
               id: `error-${Date.now()}`,
               role: "assistant",
               content:
-                errorMsg ||
-                "Sorry, something went wrong. Please try again or email hello@find-commonground.com.",
+                "I couldn't send that. Try again, or email hello@find-commonground.com.",
             },
           ]);
         }
@@ -197,7 +196,7 @@ export default function ChatbotWidget() {
           {
             id: `system-${Date.now()}`,
             role: "system",
-            content: `Welcome, ${info.name}! How can I help you today?`,
+            content: `Welcome, ${info.name}. How can I help today?`,
           },
         ]);
         setAssistantMsgCount(1);
