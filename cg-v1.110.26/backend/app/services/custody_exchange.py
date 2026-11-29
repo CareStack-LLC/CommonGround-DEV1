@@ -27,6 +27,36 @@ from app.utils.timezone import strip_tz
 from app.services.access_control import check_case_or_family_file_access
 
 
+class CheckInNotAllowed(Exception):
+    """Raised when a check-in is outside its window (checkin_enforcement flag)."""
+
+
+async def _enforce_check_in_window(db: AsyncSession, exchange, instance, now: datetime) -> bool:
+    """With the checkin_enforcement flag, refuse check-ins outside the window.
+
+    Returns True when enforcement is on for this family (callers then also
+    label off-site GPS check-ins as unverified).
+    """
+    from app.services import feature_flags
+
+    if not exchange.family_file_id or not await feature_flags.is_enabled(
+        db, exchange.family_file_id, "checkin_enforcement"
+    ):
+        return False
+    if not instance.window_start or not instance.window_end:
+        instance.window_start, instance.window_end = CustodyExchangeService.calculate_exchange_window(
+            instance.scheduled_time,
+            exchange.check_in_window_before_minutes or 30,
+            exchange.check_in_window_after_minutes or 30,
+        )
+    if now < instance.window_start:
+        mins = int((instance.window_start - now).total_seconds() // 60) + 1
+        raise CheckInNotAllowed(f"Check-in opens in {mins} minute{'s' if mins != 1 else ''}.")
+    if now > instance.window_end or instance.status in ("completed", "missed", "cancelled"):
+        raise CheckInNotAllowed("This handoff's check-in window has closed.")
+    return True
+
+
 async def _is_exchange_parent(db: AsyncSession, exchange, user_id: str) -> bool:
     """True if the user is a parent in the exchange's family (case or family file).
 
@@ -795,6 +825,8 @@ class CustodyExchangeService:
         if not await _is_exchange_parent(db, exchange, user_id):
             return None
 
+        await _enforce_check_in_window(db, exchange, instance, datetime.utcnow())
+
         # Determine which parent is checking in. Every check-in records its
         # evidence source so the court export can reconstruct the chain.
         if user_id == exchange.from_parent_id:
@@ -825,6 +857,10 @@ class CustodyExchangeService:
         if instance.from_parent_checked_in and instance.to_parent_checked_in:
             CustodyExchangeService._guard_completion(instance, exchange)
             instance.status = "completed"
+            if "gps_unverified" in (
+                instance.from_parent_check_in_source, instance.to_parent_check_in_source
+            ):
+                instance.handoff_outcome = "completed_unverified"
             instance.completed_at = datetime.utcnow()
 
             # Update custody day record when exchange completes
@@ -1296,6 +1332,7 @@ class CustodyExchangeService:
         if not await _is_exchange_parent(db, exchange, user_id):
             return None
         now = datetime.utcnow()
+        enforcing = await _enforce_check_in_window(db, exchange, instance, now)
 
         # Calculate exchange window if not set
         if not instance.window_start or not instance.window_end:
@@ -1326,6 +1363,9 @@ class CustodyExchangeService:
         # (a passive, zero-tap handoff); otherwise plain 'gps' (manual tap
         # with location enabled but fence missed or unset).
         gps_source = "silent_geofence" if in_geofence is True else "gps"
+        if enforcing and in_geofence is False:
+            # Recorded as evidence, but not a verified on-site handoff.
+            gps_source = "gps_unverified"
         if user_id == exchange.from_parent_id:
             instance.from_parent_checked_in = True
             instance.from_parent_check_in_time = now
@@ -1389,6 +1429,10 @@ class CustodyExchangeService:
             instance.to_parent_checked_in):
             CustodyExchangeService._guard_completion(instance, exchange)
             instance.status = "completed"
+            if "gps_unverified" in (
+                instance.from_parent_check_in_source, instance.to_parent_check_in_source
+            ):
+                instance.handoff_outcome = "completed_unverified"
             instance.completed_at = now
 
             # Update custody day record when exchange completes

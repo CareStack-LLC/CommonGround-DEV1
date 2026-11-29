@@ -431,12 +431,17 @@ async def check_in(
 
     notes = check_in_data.notes if check_in_data else None
 
-    instance = await CustodyExchangeService.check_in(
-        db=db,
-        instance_id=instance_id,
-        user_id=current_user.id,
-        notes=notes
-    )
+    from app.services.custody_exchange import CheckInNotAllowed
+
+    try:
+        instance = await CustodyExchangeService.check_in(
+            db=db,
+            instance_id=instance_id,
+            user_id=current_user.id,
+            notes=notes
+        )
+    except CheckInNotAllowed as exc:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc))
 
     if not instance:
         raise HTTPException(
@@ -615,15 +620,20 @@ async def check_in_with_gps(
     - **device_accuracy_meters**: Device-reported GPS accuracy
     - **notes**: Optional check-in notes
     """
-    instance = await CustodyExchangeService.check_in_with_gps(
-        db=db,
-        instance_id=instance_id,
-        user_id=current_user.id,
-        latitude=check_in_data.latitude,
-        longitude=check_in_data.longitude,
-        device_accuracy=check_in_data.device_accuracy_meters,
-        notes=check_in_data.notes
-    )
+    from app.services.custody_exchange import CheckInNotAllowed
+
+    try:
+        instance = await CustodyExchangeService.check_in_with_gps(
+            db=db,
+            instance_id=instance_id,
+            user_id=current_user.id,
+            latitude=check_in_data.latitude,
+            longitude=check_in_data.longitude,
+            device_accuracy=check_in_data.device_accuracy_meters,
+            notes=check_in_data.notes
+        )
+    except CheckInNotAllowed as exc:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc))
 
     if not instance:
         raise HTTPException(
