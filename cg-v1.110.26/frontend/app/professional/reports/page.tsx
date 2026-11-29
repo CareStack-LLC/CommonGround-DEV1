@@ -15,9 +15,9 @@ import {
   Shield,
 } from "lucide-react";
 import { Card, CardHeader, CardTitle, CardContent, CardDescription } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { useProfessionalAuth } from "../layout";
+import { cn } from "@/lib/utils";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
@@ -25,16 +25,13 @@ const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 const REPORT_TYPES = [
   {
     id: "full_compliance",
-    title: "Full Compliance Report",
-    description: "Complete overview of parenting plan adherence across all areas",
+    title: "Full compliance report",
+    description: "Adherence to the parenting plan across handoffs, payments and messages",
     icon: FileText,
-    color: "from-cg-sage to-cg-slate",
-    bgColor: "bg-background",
-    borderColor: "border-cg-sage/20",
-    textColor: "text-foreground",
+    iconColor: "text-cg-sage",
     roles: ["Attorney", "GAL", "Mediator"],
     includes: [
-      "Exchange compliance (on-time rates, GPS verification)",
+      "Handoff compliance (on-time rates, GPS check-ins)",
       "Financial compliance (support payments, arrears)",
       "Communication compliance (ARIA interventions)",
       "Overall compliance score and trends",
@@ -42,47 +39,38 @@ const REPORT_TYPES = [
   },
   {
     id: "aria_analysis",
-    title: "Communication Analysis",
-    description: "Detailed communication patterns with before/after ARIA intervention examples",
+    title: "Communication analysis",
+    description: "Message patterns, with ARIA rewrites shown before and after",
     icon: MessageCircle,
-    color: "from-cg-amber to-cg-amber-dark",
-    bgColor: "bg-cg-amber-subtle",
-    borderColor: "border-cg-amber-tint",
-    textColor: "text-cg-amber-deep",
-    roles: ["Attorney", "GAL", "Parenting Coordinator"],
+    iconColor: "text-cg-amber",
+    roles: ["Attorney", "GAL", "Parenting coordinator"],
     includes: [
       "ARIA intervention history with before/after examples",
       "Sentiment analysis and tone trends",
       "Communication pattern analysis (time of day, triggers)",
-      "Escalation detection and risk flags",
+      "Escalations and flagged messages",
     ],
   },
   {
     id: "exchange_compliance",
-    title: "Exchange Compliance Report",
-    description: "Custody exchange patterns, GPS tracking, and schedule adherence",
+    title: "Handoff compliance report",
+    description: "Handoff patterns, GPS check-ins and schedule adherence",
     icon: RefreshCw,
-    color: "from-cg-sage to-cg-sage-light",
-    bgColor: "bg-background",
-    borderColor: "border-cg-sage/20",
-    textColor: "text-foreground",
+    iconColor: "text-cg-sage",
     roles: ["Attorney", "GAL"],
     includes: [
-      "On-time vs late vs missed exchanges",
-      "GPS verification tracking",
+      "On-time, late and missed handoffs",
+      "GPS check-in records",
       "Per-parent compliance breakdown",
       "Pattern analysis (days of week, locations)",
     ],
   },
   {
     id: "financial_compliance",
-    title: "Financial Compliance Report",
-    description: "Support payment history, arrears tracking, and transaction records",
+    title: "Financial compliance report",
+    description: "Support payment history, arrears and transaction records",
     icon: DollarSign,
-    color: "from-foreground to-cg-slate",
-    bgColor: "bg-slate-50",
-    borderColor: "border-slate-200",
-    textColor: "text-foreground",
+    iconColor: "text-cg-slate",
     roles: ["Attorney", "Mediator"],
     includes: [
       "Payment history (on-time, late, missed)",
@@ -93,33 +81,27 @@ const REPORT_TYPES = [
   },
   {
     id: "aria_assessment",
-    title: "ARIA Assessment",
-    description: "AI-powered good-faith scoring and cooperation analysis per parent",
+    title: "ARIA assessment",
+    description: "Good-faith scores and cooperation measures for each parent, from ARIA",
     icon: Shield,
-    color: "from-cg-sage to-cg-slate",
-    bgColor: "bg-cg-sage-subtle",
-    borderColor: "border-cg-sage/30",
-    textColor: "text-foreground",
-    roles: ["GAL", "Parenting Coordinator", "Mediator"],
+    iconColor: "text-cg-sage",
+    roles: ["GAL", "Parenting coordinator", "Mediator"],
     includes: [
       "Good-faith scores per parent",
       "Communication tone analysis over time",
       "ARIA intervention summary and outcomes",
-      "Cooperation vs conflict ratio",
+      "Ratio of cooperative to conflict messages",
     ],
   },
   {
     id: "monthly_summary",
-    title: "Monthly Summary",
-    description: "Rolling 30-day snapshot for ongoing case monitoring",
+    title: "Monthly summary",
+    description: "The last 30 days of case activity, for ongoing monitoring",
     icon: Calendar,
-    color: "from-slate-500 to-slate-700",
-    bgColor: "bg-slate-50",
-    borderColor: "border-slate-200",
-    textColor: "text-slate-700",
-    roles: ["Attorney", "GAL", "Parenting Coordinator", "Mediator"],
+    iconColor: "text-cg-slate",
+    roles: ["Attorney", "GAL", "Parenting coordinator", "Mediator"],
     includes: [
-      "Exchange compliance for the period",
+      "Handoff compliance for the period",
       "Message volume and ARIA flags",
       "Financial activity summary",
       "Key events and timeline highlights",
@@ -138,34 +120,53 @@ interface RecentReport {
   status: string;
 }
 
+async function loadRecentReports(token: string): Promise<RecentReport[] | null> {
+  try {
+    const res = await fetch(`${API_BASE}/api/v1/professional/reports?limit=5`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    if (!res.ok) return null;
+    const data = await res.json();
+    return Array.isArray(data) ? data : data.reports || [];
+  } catch (e) {
+    console.error("Failed to fetch recent reports:", e);
+    return null;
+  }
+}
+
+function formatFullDate(value: string): string {
+  return new Date(value).toLocaleDateString("en-US", {
+    month: "long",
+    day: "numeric",
+    year: "numeric",
+  });
+}
+
 export default function ReportsPage() {
   const { token } = useProfessionalAuth();
   const [recentReports, setRecentReports] = useState<RecentReport[]>([]);
-  const [isLoading, setIsLoading] = useState(false);
+  const [reloadCount, setReloadCount] = useState(0);
+  const [loadedKey, setLoadedKey] = useState<string | null>(null);
+  const [downloadError, setDownloadError] = useState<string | null>(null);
+
+  const requestKey = `${token ?? ""}|${reloadCount}`;
+  const isLoading = !!token && loadedKey !== requestKey;
 
   useEffect(() => {
-    if (token) {
-      fetchRecentReports();
-    }
-  }, [token]);
-
-  const fetchRecentReports = async () => {
     if (!token) return;
-    setIsLoading(true);
-    try {
-      const res = await fetch(`${API_BASE}/api/v1/professional/reports?limit=5`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      if (res.ok) {
-        const data = await res.json();
-        setRecentReports(Array.isArray(data) ? data : data.reports || []);
-      }
-    } catch (e) {
-      console.error("Failed to fetch recent reports:", e);
-    } finally {
-      setIsLoading(false);
-    }
-  };
+    let cancelled = false;
+    const key = `${token}|${reloadCount}`;
+    loadRecentReports(token).then((reports) => {
+      if (cancelled) return;
+      if (reports) setRecentReports(reports);
+      setLoadedKey(key);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [token, reloadCount]);
+
+  const fetchRecentReports = () => setReloadCount((n) => n + 1);
 
   const getReportTypeInfo = (reportType: string) => {
     return REPORT_TYPES.find((t) => t.id === reportType) || REPORT_TYPES[0];
@@ -173,6 +174,7 @@ export default function ReportsPage() {
 
   const downloadReport = async (reportId: string) => {
     if (!token) return;
+    setDownloadError(null);
     try {
       const res = await fetch(
         `${API_BASE}/api/v1/professional/reports/${reportId}/download`,
@@ -192,6 +194,7 @@ export default function ReportsPage() {
       window.URL.revokeObjectURL(url);
     } catch (e) {
       console.error("Failed to download report:", e);
+      setDownloadError("We couldn't download this report. Check your connection and try again.");
     }
   };
 
@@ -200,11 +203,11 @@ export default function ReportsPage() {
 
       {/* Header */}
       <div className="pb-2">
-        <h1 className="text-2xl font-bold text-slate-900 tracking-tight">
+        <h1 className="font-serif text-2xl font-bold text-foreground tracking-tight">
           Reports
         </h1>
-        <p className="text-sm text-slate-500 mt-1">
-          Generate verified evidence packages and compliance summaries
+        <p className="text-sm text-muted-foreground mt-1">
+          Generate compliance reports and case summaries. Each report records a SHA-256 hash of its contents.
         </p>
       </div>
 
@@ -215,44 +218,40 @@ export default function ReportsPage() {
           return (
             <Card
               key={reportType.id}
-              className="border border-slate-200 bg-white hover:shadow-md transition-all duration-200 rounded-2xl overflow-hidden"
+              className="border border-border bg-card rounded-2xl overflow-hidden"
             >
-              <CardHeader className="border-b border-slate-100">
+              <CardHeader className="border-b border-border">
                 <div className="flex items-start gap-4">
-                  <div
-                    className={`p-3 bg-gradient-to-br ${reportType.color} text-white rounded-xl shadow-sm`}
-                  >
-                    <Icon className="h-5 w-5" />
-                  </div>
+                  <Icon className={`h-6 w-6 mt-0.5 shrink-0 ${reportType.iconColor}`} aria-hidden="true" />
                   <div className="flex-1">
-                    <CardTitle className="text-base text-slate-900 font-semibold">
+                    <CardTitle className="text-base text-foreground font-semibold">
                       {reportType.title}
                     </CardTitle>
                     <CardDescription className="text-sm mt-1">
                       {reportType.description}
                     </CardDescription>
                     {reportType.roles && (
-                      <div className="flex flex-wrap gap-1 mt-2">
+                      <ul className="flex flex-wrap gap-1 mt-2" aria-label="Typically used by">
                         {reportType.roles.map((role) => (
-                          <span key={role} className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-background text-foreground border border-cg-sage/15">
+                          <li key={role} className="text-xs font-semibold px-2 py-0.5 rounded-full bg-background text-foreground border border-cg-sage/20">
                             {role}
-                          </span>
+                          </li>
                         ))}
-                      </div>
+                      </ul>
                     )}
                   </div>
                 </div>
               </CardHeader>
               <CardContent className="space-y-4 pt-4">
                 {/* What's Included */}
-                <div className="bg-slate-50 border border-slate-100 rounded-xl p-4">
-                  <p className="text-xs font-semibold uppercase tracking-wide mb-2 text-slate-500">
-                    What's Included
+                <div className="bg-muted/50 border border-border rounded-xl p-4">
+                  <p className="text-sm font-semibold mb-2 text-muted-foreground">
+                    What it includes
                   </p>
                   <ul className="space-y-1.5">
                     {reportType.includes.map((item, index) => (
-                      <li key={index} className="flex items-start gap-2 text-sm text-slate-700">
-                        <CheckCircle2 className="h-4 w-4 mt-0.5 shrink-0 text-cg-sage" />
+                      <li key={index} className="flex items-start gap-2 text-sm text-foreground">
+                        <CheckCircle2 className="h-4 w-4 mt-0.5 shrink-0 text-cg-sage" aria-hidden="true" />
                         <span>{item}</span>
                       </li>
                     ))}
@@ -260,19 +259,13 @@ export default function ReportsPage() {
                 </div>
 
                 {/* Generate Button */}
-                <div className="flex items-center gap-2">
-                  <Link href={`/professional/reports/generate?type=${reportType.id}`} className="flex-1">
-                    <Button className="w-full bg-cg-sage hover:bg-cg-sage-dark text-white rounded-xl shadow-sm font-semibold">
-                      Generate Report
-                      <ArrowRight className="ml-2 h-4 w-4" />
-                    </Button>
-                  </Link>
-                  <Button variant="outline" size="icon" asChild className="border border-slate-200 rounded-xl">
-                    <Link href={`/professional/reports/examples?type=${reportType.id}`}>
-                      <FileText className="h-4 w-4 text-slate-500" />
-                    </Link>
-                  </Button>
-                </div>
+                <Link
+                  href={`/professional/reports/generate?type=${reportType.id}`}
+                  className={cn(buttonVariants(), "w-full rounded-xl font-semibold")}
+                >
+                  {`Generate ${/^[A-Z]{2}/.test(reportType.title) ? reportType.title : reportType.title.charAt(0).toLowerCase() + reportType.title.slice(1)}`}
+                  <ArrowRight className="ml-2 h-4 w-4" aria-hidden="true" />
+                </Link>
               </CardContent>
             </Card>
           );
@@ -282,24 +275,41 @@ export default function ReportsPage() {
       {/* Recent Reports Section */}
       <div>
         <div className="flex items-center justify-between mb-4">
-          <h2 className="text-lg font-semibold text-slate-900">
-            Recent Reports
+          <h2 className="text-lg font-semibold text-foreground">
+            Recent reports
           </h2>
-          <Button variant="outline" size="sm" onClick={fetchRecentReports} disabled={isLoading} className="border-slate-200 hover:bg-background rounded-xl h-9">
-            <RefreshCw className={`h-4 w-4 ${isLoading ? "animate-spin" : ""}`} />
+          <Button
+            variant="outline"
+            size="icon"
+            onClick={fetchRecentReports}
+            disabled={isLoading}
+            aria-label="Refresh recent reports"
+            className="rounded-xl"
+          >
+            <RefreshCw className={`h-4 w-4 ${isLoading ? "animate-spin" : ""}`} aria-hidden="true" />
           </Button>
         </div>
 
-        {recentReports.length === 0 ? (
-          <Card className="border border-dashed border-slate-200 bg-white rounded-2xl">
+        {downloadError && (
+          <p role="alert" className="mb-4 text-sm text-cg-error">{downloadError}</p>
+        )}
+
+        {isLoading && recentReports.length === 0 ? (
+          <p role="status" className="py-8 text-sm text-muted-foreground">Loading recent reports…</p>
+        ) : recentReports.length === 0 ? (
+          <Card className="border border-dashed border-border bg-card rounded-2xl">
             <CardContent className="py-16 flex flex-col items-center justify-center text-center">
-              <div className="p-4 bg-background rounded-2xl mb-5">
-                <FileText className="h-10 w-10 text-cg-sage" />
-              </div>
-              <p className="text-lg font-semibold text-slate-900 mb-1.5">No reports generated yet</p>
-              <p className="text-sm text-slate-500 max-w-sm">
-                Select a report type above to get started
+              <FileText className="h-10 w-10 text-cg-sage mb-5" aria-hidden="true" />
+              <p className="text-lg font-semibold text-foreground mb-1.5">No reports generated yet</p>
+              <p className="text-sm text-muted-foreground max-w-sm">
+                Reports you generate appear here, with their date and SHA-256 hash.
               </p>
+              <Link
+                href="/professional/reports/generate"
+                className={cn(buttonVariants({ variant: "outline" }), "mt-5 rounded-xl")}
+              >
+                Generate a report
+              </Link>
             </CardContent>
           </Card>
         ) : (
@@ -309,35 +319,30 @@ export default function ReportsPage() {
               const Icon = reportTypeInfo.icon;
 
               return (
-                <Card key={report.id} className="border border-slate-200 bg-white hover:shadow-md transition-all rounded-2xl overflow-hidden">
+                <Card key={report.id} className="border border-border bg-card rounded-2xl overflow-hidden">
                   <CardContent className="pt-5">
                     <div className="flex items-start gap-3 mb-3">
-                      <div className={`p-2 bg-gradient-to-br ${reportTypeInfo.color} text-white rounded-xl shadow-sm`}>
-                        <Icon className="h-4 w-4" />
-                      </div>
+                      <Icon className={`h-5 w-5 mt-0.5 shrink-0 ${reportTypeInfo.iconColor}`} aria-hidden="true" />
                       <div className="flex-1 min-w-0">
-                        <p className="font-semibold text-sm text-slate-900 truncate">
+                        <p className="font-semibold text-sm text-foreground truncate">
                           {report.title || reportTypeInfo.title}
                         </p>
                         <div className="flex items-center gap-2 mt-1">
-                          <Calendar className="h-3 w-3 text-slate-400" />
-                          <span className="text-xs text-slate-500">
-                            {new Date(report.created_at).toLocaleDateString("en-US", {
-                              month: "short",
-                              day: "numeric",
-                              year: "numeric",
-                            })}
-                          </span>
+                          <Calendar className="h-3 w-3 text-muted-foreground" aria-hidden="true" />
+                          <time dateTime={report.created_at} className="text-sm text-muted-foreground">
+                            {formatFullDate(report.created_at)}
+                          </time>
                         </div>
                       </div>
                     </div>
 
                     {/* SHA-256 Hash */}
                     {report.sha256_hash && (
-                      <div className="flex items-center gap-1.5 mb-3 px-2.5 py-1.5 bg-slate-50 rounded-lg border border-slate-100">
-                        <Hash className="h-3 w-3 text-slate-400 shrink-0" />
-                        <span className="text-[10px] font-mono text-slate-500 truncate">
-                          {report.sha256_hash.slice(0, 24)}...
+                      <div className="flex items-center gap-1.5 mb-3 px-2.5 py-1.5 bg-muted/50 rounded-lg border border-border">
+                        <Hash className="h-3 w-3 text-muted-foreground shrink-0" aria-hidden="true" />
+                        <span className="sr-only">SHA-256 hash:</span>
+                        <span className="text-xs font-mono text-muted-foreground truncate" title={report.sha256_hash}>
+                          {report.sha256_hash.slice(0, 24)}…
                         </span>
                       </div>
                     )}
@@ -345,18 +350,22 @@ export default function ReportsPage() {
                     {/* Actions */}
                     <div className="flex items-center gap-2">
                       <Button
-                        size="sm"
-                        className="flex-1 text-xs bg-cg-sage hover:bg-cg-sage-dark text-white rounded-lg shadow-sm"
+                        className="flex-1 text-sm rounded-lg"
                         onClick={() => downloadReport(report.id)}
                       >
-                        <Download className="h-3.5 w-3.5 mr-1.5" />
-                        Download
+                        <Download className="h-4 w-4 mr-1.5" aria-hidden="true" />
+                        Download report
                       </Button>
-                      <Link href={`/professional/reports/${report.id}/verify`}>
-                        <Button size="sm" variant="outline" className="text-xs border-slate-200 rounded-lg">
-                          <Shield className="h-3.5 w-3.5" />
-                        </Button>
-                      </Link>
+                      {report.sha256_hash && (
+                        <Link
+                          href={`/verify/${encodeURIComponent(report.sha256_hash)}`}
+                          aria-label={`Verify ${report.title || reportTypeInfo.title}, ${formatFullDate(report.created_at)}`}
+                          title="Verify report"
+                          className={cn(buttonVariants({ variant: "outline", size: "icon" }), "rounded-lg")}
+                        >
+                          <Shield className="h-4 w-4" aria-hidden="true" />
+                        </Link>
+                      )}
                     </div>
                   </CardContent>
                 </Card>
@@ -366,14 +375,14 @@ export default function ReportsPage() {
         )}
 
         {/* SHA-256 Info Box */}
-        <div className="mt-6 p-4 rounded-2xl bg-background border border-cg-sage/10">
+        <div className="mt-6 p-4 rounded-2xl bg-background border border-border">
           <div className="flex items-start gap-3">
-            <Shield className="h-5 w-5 text-cg-sage mt-0.5 shrink-0" />
+            <Shield className="h-5 w-5 text-cg-sage mt-0.5 shrink-0" aria-hidden="true" />
             <div>
-              <p className="text-sm font-semibold text-foreground">SHA-256 Verification</p>
-              <p className="text-xs text-slate-600 mt-1 leading-relaxed">
-                Every report is cryptographically signed with a SHA-256 hash. Any modification after export
-                invalidates the hash, ensuring tamper-evident documents that can be verified at any time.
+              <p className="text-sm font-semibold text-foreground">SHA-256 verification</p>
+              <p className="text-sm text-muted-foreground mt-1 leading-relaxed">
+                Each report records a SHA-256 hash of its contents when it is generated. If the file is changed
+                after export, its hash no longer matches. Anyone can check a copy on the public verification page.
               </p>
             </div>
           </div>

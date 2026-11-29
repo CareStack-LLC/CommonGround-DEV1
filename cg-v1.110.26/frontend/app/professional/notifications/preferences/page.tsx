@@ -6,7 +6,8 @@ import {
     ArrowLeft, Mail, Bell, Smartphone, MessageSquare,
     Moon, Save, Settings2,
 } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -47,24 +48,24 @@ const DEFAULT_PREFS: Prefs = {
 };
 
 const TYPE_LABELS: Record<NotifType, string> = {
-    intake_pending: "New Intake Submissions",
-    access_request: "Case Invitations",
-    court_event: "Court Events & Hearings",
-    message: "New Messages",
-    compliance: "Compliance Alerts",
-    task_due: "Task Due Reminders",
+    intake_pending: "New intake submissions",
+    access_request: "Case invitations",
+    court_event: "Court events and hearings",
+    message: "New messages",
+    compliance: "Compliance alerts",
+    task_due: "Task due reminders",
 };
 
 const CHANNEL_ICONS: Record<Channel, React.ReactNode> = {
-    email: <Mail className="h-4 w-4" />,
-    in_app: <Bell className="h-4 w-4" />,
-    push: <Smartphone className="h-4 w-4" />,
-    sms: <MessageSquare className="h-4 w-4" />,
+    email: <Mail className="h-4 w-4" aria-hidden="true" />,
+    in_app: <Bell className="h-4 w-4" aria-hidden="true" />,
+    push: <Smartphone className="h-4 w-4" aria-hidden="true" />,
+    sms: <MessageSquare className="h-4 w-4" aria-hidden="true" />,
 };
 
 const CHANNEL_LABELS: Record<Channel, string> = {
     email: "Email",
-    in_app: "In-App",
+    in_app: "In-app",
     push: "Push",
     sms: "SMS",
 };
@@ -139,12 +140,12 @@ export default function NotificationPreferencesPage() {
                 }
             );
             if (res.ok) {
-                toast({ title: "Preferences saved", description: "Your notification settings have been updated." });
+                toast({ title: "Notification preferences saved." });
             } else {
-                toast({ title: "Save failed", description: "Please try again.", variant: "destructive" });
+                toast({ title: "We couldn't save your preferences", description: "Try again in a moment.", variant: "destructive" });
             }
         } catch {
-            toast({ title: "Network error", variant: "destructive" });
+            toast({ title: "We couldn't save your preferences", description: "Check your connection and try again.", variant: "destructive" });
         } finally {
             setIsSaving(false);
         }
@@ -152,8 +153,9 @@ export default function NotificationPreferencesPage() {
 
     if (isLoading) {
         return (
-            <div className="flex items-center justify-center min-h-[50vh]">
-                <div className="animate-spin rounded-full h-7 w-7 border-b-2 border-blue-600" />
+            <div className="flex flex-col items-center justify-center gap-3 min-h-[50vh]" role="status">
+                <div className="animate-spin rounded-full h-7 w-7 border-b-2 border-cg-sage" aria-hidden="true" />
+                <p className="text-sm text-muted-foreground">Loading your notification preferences…</p>
             </div>
         );
     }
@@ -162,54 +164,59 @@ export default function NotificationPreferencesPage() {
         <div className="max-w-3xl mx-auto space-y-6">
             {/* Header */}
             <div className="flex items-center gap-3">
-                <Link href="/professional/notifications">
-                    <Button variant="ghost" size="sm" className="gap-1.5 text-slate-500 hover:text-slate-700">
-                        <ArrowLeft className="h-4 w-4" />
-                        Notifications
-                    </Button>
+                <Link
+                    href="/professional/notifications"
+                    className={cn(buttonVariants({ variant: "ghost" }), "gap-1.5 text-sm text-muted-foreground hover:text-foreground")}
+                >
+                    <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+                    Back to notifications
                 </Link>
-                <span className="text-slate-300">/</span>
-                <h1 className="text-lg font-bold text-slate-800 flex items-center gap-2">
-                    <Settings2 className="h-5 w-5 text-blue-500" />
-                    Notification Preferences
+                <span className="text-muted-foreground" aria-hidden="true">/</span>
+                <h1 className="font-serif text-xl font-bold text-foreground flex items-center gap-2">
+                    <Settings2 className="h-5 w-5 text-cg-slate" aria-hidden="true" />
+                    Notification preferences
                 </h1>
             </div>
 
             {/* Channel matrix */}
-            <Card className="border-slate-200">
+            <Card className="border-border">
                 <CardHeader className="pb-3">
-                    <CardTitle className="text-base">Notification Channels</CardTitle>
+                    <CardTitle className="text-base">Notification channels</CardTitle>
                     <CardDescription>Choose how you receive each type of notification.</CardDescription>
                 </CardHeader>
                 <CardContent className="overflow-x-auto">
                     <table className="w-full">
+                        <caption className="sr-only">Delivery channel for each notification type</caption>
                         <thead>
-                            <tr className="border-b border-slate-100">
-                                <th className="text-left pb-3 pr-4 text-xs font-semibold text-slate-500 uppercase tracking-wider w-1/2">
-                                    Notification Type
+                            <tr className="border-b border-border">
+                                <th scope="col" className="text-left pb-3 pr-4 text-sm font-semibold text-muted-foreground w-1/2">
+                                    Notification type
                                 </th>
                                 {CHANNELS.map(ch => (
-                                    <th key={ch} className="pb-3 px-3 text-center">
+                                    <th key={ch} scope="col" className="pb-3 px-3 text-center">
                                         <div className="flex flex-col items-center gap-1">
-                                            <div className="text-slate-400">{CHANNEL_ICONS[ch]}</div>
-                                            <span className="text-xs font-semibold text-slate-500">{CHANNEL_LABELS[ch]}</span>
+                                            <div className="text-muted-foreground">{CHANNEL_ICONS[ch]}</div>
+                                            <span className="text-sm font-semibold text-muted-foreground">{CHANNEL_LABELS[ch]}</span>
                                         </div>
                                     </th>
                                 ))}
                             </tr>
                         </thead>
-                        <tbody className="divide-y divide-slate-50">
+                        <tbody className="divide-y divide-border">
                             {NOTIF_TYPES.map(type => (
-                                <tr key={type} className="hover:bg-slate-50/50 transition-colors">
-                                    <td className="py-3 pr-4 text-sm font-medium text-slate-700">
+                                <tr key={type} className="hover:bg-muted/50 transition-colors">
+                                    <th scope="row" className="py-3 pr-4 text-left text-sm font-medium text-foreground">
                                         {TYPE_LABELS[type]}
-                                    </td>
+                                    </th>
                                     {CHANNELS.map(ch => (
                                         <td key={ch} className="py-3 px-3 text-center">
+                                            <label htmlFor={`pref-${type}-${ch}`} className="sr-only">
+                                                {`${CHANNEL_LABELS[ch]} for ${TYPE_LABELS[type].toLowerCase()}`}
+                                            </label>
                                             <Switch
+                                                id={`pref-${type}-${ch}`}
                                                 checked={prefs.channel_prefs[type][ch]}
                                                 onCheckedChange={() => toggleChannel(type, ch)}
-                                                className="data-[state=checked]:bg-blue-600"
                                             />
                                         </td>
                                     ))}
@@ -221,42 +228,42 @@ export default function NotificationPreferencesPage() {
             </Card>
 
             {/* Quiet Hours */}
-            <Card className="border-slate-200">
+            <Card className="border-border">
                 <CardHeader className="pb-3">
                     <CardTitle className="text-base flex items-center gap-2">
-                        <Moon className="h-4 w-4 text-[#3D8DB0]" />
-                        Quiet Hours
+                        <Moon className="h-4 w-4 text-cg-slate" aria-hidden="true" />
+                        Quiet hours
                     </CardTitle>
-                    <CardDescription>Suppress push & SMS notifications during specific hours.</CardDescription>
+                    <CardDescription>Hold push and SMS notifications during the hours you set.</CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4">
                     <div className="flex items-center justify-between">
-                        <Label className="text-sm font-medium text-slate-700">Enable Quiet Hours</Label>
+                        <Label htmlFor="quiet-hours-enabled" className="text-sm font-medium text-foreground">Turn on quiet hours</Label>
                         <Switch
+                            id="quiet-hours-enabled"
                             checked={prefs.quiet_hours_enabled}
                             onCheckedChange={v => setPrefs(p => ({ ...p, quiet_hours_enabled: v }))}
-                            className="data-[state=checked]:bg-cg-slate"
                         />
                     </div>
 
                     {prefs.quiet_hours_enabled && (
                         <div className="flex items-center gap-4 pl-4">
                             <div className="flex items-center gap-2">
-                                <Label className="text-sm text-slate-600 w-10">From</Label>
-                                <input aria-label="From"
+                                <Label htmlFor="quiet-hours-start" className="text-sm text-muted-foreground w-10">From</Label>
+                                <input id="quiet-hours-start"
                                     type="time"
                                     value={prefs.quiet_hours_start}
                                     onChange={(e) => setPrefs(p => ({ ...p, quiet_hours_start: e.target.value }))}
-                                    className="h-8 px-2 text-sm border border-slate-200 rounded-lg text-slate-700 focus:outline-none focus:border-cg-slate-light"
+                                    className="h-11 px-3 text-sm border border-border rounded-xl bg-card text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-cg-sage"
                                 />
                             </div>
                             <div className="flex items-center gap-2">
-                                <Label className="text-sm text-slate-600 w-10">Until</Label>
-                                <input aria-label="Until"
+                                <Label htmlFor="quiet-hours-end" className="text-sm text-muted-foreground w-10">Until</Label>
+                                <input id="quiet-hours-end"
                                     type="time"
                                     value={prefs.quiet_hours_end}
                                     onChange={(e) => setPrefs(p => ({ ...p, quiet_hours_end: e.target.value }))}
-                                    className="h-8 px-2 text-sm border border-slate-200 rounded-lg text-slate-700 focus:outline-none focus:border-cg-slate-light"
+                                    className="h-11 px-3 text-sm border border-border rounded-xl bg-card text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-cg-sage"
                                 />
                             </div>
                         </div>
@@ -265,22 +272,23 @@ export default function NotificationPreferencesPage() {
             </Card>
 
             {/* Weekend Mode */}
-            <Card className="border-slate-200">
+            <Card className="border-border">
                 <CardHeader className="pb-3">
-                    <CardTitle className="text-base">Weekend Mode</CardTitle>
-                    <CardDescription>Control how notifications are delivered on weekends.</CardDescription>
+                    <CardTitle className="text-base">Weekend mode</CardTitle>
+                    <CardDescription>Choose which notifications reach you on Saturdays and Sundays.</CardDescription>
                 </CardHeader>
-                <CardContent>
+                <CardContent className="space-y-2">
+                    <Label htmlFor="weekend-mode" className="text-sm font-medium text-foreground">Weekend delivery</Label>
                     <Select
                         value={prefs.weekend_mode}
                         onValueChange={(v) => setPrefs(p => ({ ...p, weekend_mode: v as Prefs["weekend_mode"] }))}
                     >
-                        <SelectTrigger className="w-56 border-slate-200">
+                        <SelectTrigger id="weekend-mode" className="w-64 h-11">
                             <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
                             <SelectItem value="normal">Normal (all notifications)</SelectItem>
-                            <SelectItem value="urgent_only">Urgent Only</SelectItem>
+                            <SelectItem value="urgent_only">Urgent only</SelectItem>
                             <SelectItem value="off">Off (no notifications)</SelectItem>
                         </SelectContent>
                     </Select>
@@ -292,10 +300,10 @@ export default function NotificationPreferencesPage() {
                 <Button
                     onClick={handleSave}
                     disabled={isSaving}
-                    className="gap-2 bg-blue-600 hover:bg-blue-700 text-white"
+                    className="gap-2"
                 >
-                    <Save className="h-4 w-4" />
-                    {isSaving ? "Saving..." : "Save Preferences"}
+                    <Save className="h-4 w-4" aria-hidden="true" />
+                    {isSaving ? "Saving preferences…" : "Save preferences"}
                 </Button>
             </div>
         </div>

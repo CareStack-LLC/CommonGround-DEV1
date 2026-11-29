@@ -5,7 +5,6 @@ import {
     Search,
     MapPin,
     Star,
-    Shield,
     CheckCircle2,
     Filter,
     Users,
@@ -16,9 +15,10 @@ import {
     LayoutGrid,
     List as ListIcon,
     Scale,
-    Gavel,
+    ChevronDown,
+    ChevronUp,
 } from "lucide-react";
-import { Card, CardHeader, CardTitle, CardContent, CardDescription } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -50,12 +50,12 @@ interface DirectoryProfile {
 }
 
 const PROFESSIONAL_TYPE_INFO: Record<string, { label: string; color: string }> = {
-    attorney: { label: "Attorney", color: "bg-background text-foreground border-2 border-foreground/30" },
-    paralegal: { label: "Paralegal", color: "bg-blue-50 text-blue-900 border-2 border-blue-900/30" },
-    mediator: { label: "Mediator", color: "bg-cg-slate-tint text-[#163A50] border-2 border-[#163A50]/30" },
-    parenting_coordinator: { label: "Parenting Coordinator", color: "bg-cg-sage-subtle text-cg-sage-deep border-2 border-cg-sage-deep/30" },
-    intake_coordinator: { label: "Intake Coordinator", color: "bg-cg-slate-tint text-[#163A50] border-2 border-[#163A50]/30" },
-    practice_admin: { label: "Practice Admin", color: "bg-slate-50 text-slate-900 border-2 border-slate-900/30" },
+    attorney: { label: "Attorney", color: "bg-background text-foreground border border-foreground/30" },
+    paralegal: { label: "Paralegal", color: "bg-cg-slate-subtle text-cg-slate-dark border border-cg-slate/30" },
+    mediator: { label: "Mediator", color: "bg-cg-slate-tint text-cg-slate-deep border border-cg-slate-deep/30" },
+    parenting_coordinator: { label: "Parenting coordinator", color: "bg-cg-sage-subtle text-cg-sage-deep border border-cg-sage-deep/30" },
+    intake_coordinator: { label: "Intake coordinator", color: "bg-cg-slate-tint text-cg-slate-deep border border-cg-slate-deep/30" },
+    practice_admin: { label: "Practice administrator", color: "bg-muted text-foreground border border-border" },
 };
 
 const US_STATES = [
@@ -68,9 +68,10 @@ const US_STATES = [
 export default function ProfessionalDirectoryPage() {
     const [profiles, setProfiles] = useState<DirectoryProfile[]>([]);
     const [isLoading, setIsLoading] = useState(true);
+    const [loadError, setLoadError] = useState(false);
     const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
 
-    // Filters
+    // Filters ("" means no filter)
     const [searchQuery, setSearchQuery] = useState("");
     const [stateFilter, setStateFilter] = useState("");
     const [typeFilter, setTypeFilter] = useState("");
@@ -79,6 +80,7 @@ export default function ProfessionalDirectoryPage() {
 
     const fetchProfiles = useCallback(async () => {
         setIsLoading(true);
+        setLoadError(false);
         try {
             const params = new URLSearchParams();
             if (searchQuery) params.set("query", searchQuery);
@@ -91,9 +93,12 @@ export default function ProfessionalDirectoryPage() {
             if (res.ok) {
                 const data = await res.json();
                 setProfiles(data.items || []);
+            } else {
+                setLoadError(true);
             }
         } catch (err) {
             console.error("Error fetching directory:", err);
+            setLoadError(true);
         } finally {
             setIsLoading(false);
         }
@@ -104,77 +109,101 @@ export default function ProfessionalDirectoryPage() {
         return () => clearTimeout(timer);
     }, [fetchProfiles]);
 
+    const clearFilters = () => {
+        setStateFilter("");
+        setTypeFilter("");
+        setFeaturedOnly(false);
+        setSearchQuery("");
+    };
+
     return (
         <div className="space-y-6">
 
             {/* Header */}
-            <div className="relative overflow-hidden rounded-sm bg-gradient-to-br from-foreground via-cg-slate to-cg-sage px-8 py-8 shadow-2xl border-2 border-foreground/40 surface-dark">
-                <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-cg-slate via-[#D4AF37] to-cg-slate" />
+            <div className="rounded-2xl bg-card border border-border px-8 py-8">
                 <div className="flex items-start gap-5">
-                    <div className="p-4 bg-background border-2 border-foreground/20 rounded-sm shadow-xl shrink-0">
-                        <Scale className="h-8 w-8 text-foreground" strokeWidth={1.5} />
-                    </div>
+                    <Scale className="h-8 w-8 text-cg-sage shrink-0 mt-1" strokeWidth={1.5} aria-hidden="true" />
                     <div>
-                        <h1 className="font-serif text-3xl lg:text-4xl font-bold text-white leading-tight tracking-tight">
-                            Professional Directory
+                        <h1 className="font-serif text-3xl lg:text-4xl font-bold text-foreground leading-tight tracking-tight">
+                            Professional directory
                         </h1>
-                        <p className="font-sans text-cg-sage-subtle mt-2 text-sm tracking-wide leading-relaxed">
-                            Verified Family Law Practitioners & Specialists
+                        <p className="text-muted-foreground mt-2 text-sm leading-relaxed">
+                            Family law attorneys, mediators and parenting coordinators listed on CommonGround.
+                            A &ldquo;License verified&rdquo; label means the license was checked.
                         </p>
                     </div>
                 </div>
             </div>
 
             {/* Search Bar */}
-            <div className="flex gap-3">
-                <div className="relative flex-1">
-                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-foreground/60" />
-                    <Input
-                        placeholder="Search by name, headline, or specialty..."
-                        className="pl-10 h-11 border-2 border-slate-300 focus:border-foreground focus:ring-foreground font-sans"
-                        value={searchQuery}
-                        onChange={(e: React.ChangeEvent<HTMLInputElement>) => setSearchQuery(e.target.value)}
-                    />
+            <div className="flex flex-wrap items-end gap-3">
+                <div className="flex-1 min-w-[16rem] space-y-1.5">
+                    <label htmlFor="directory-search" className="text-sm font-semibold text-foreground">
+                        Search the directory
+                    </label>
+                    <div className="relative">
+                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" aria-hidden="true" />
+                        <Input
+                            id="directory-search"
+                            type="search"
+                            placeholder="Name, headline or specialty"
+                            className="pl-10 h-11 border border-border focus:border-foreground focus:ring-foreground"
+                            value={searchQuery}
+                            onChange={(e: React.ChangeEvent<HTMLInputElement>) => setSearchQuery(e.target.value)}
+                        />
+                    </div>
                 </div>
                 <Button
                     variant="outline"
-                    className={`border-2 font-sans ${showFilters ? "bg-background border-foreground/30" : "border-slate-300 hover:bg-background"}`}
+                    aria-expanded={showFilters}
+                    aria-controls="directory-filters"
+                    className={showFilters ? "bg-background border-foreground/30" : ""}
                     onClick={() => setShowFilters(!showFilters)}
                 >
-                    <Filter className="h-4 w-4 mr-2" />
-                    Filters {showFilters ? "▴" : "▾"}
+                    <Filter className="h-4 w-4 mr-2" aria-hidden="true" />
+                    {showFilters ? "Hide filters" : "Show filters"}
+                    {showFilters
+                        ? <ChevronUp className="h-4 w-4 ml-1" aria-hidden="true" />
+                        : <ChevronDown className="h-4 w-4 ml-1" aria-hidden="true" />}
                 </Button>
-                <div className="hidden sm:flex border-2 border-foreground/20 rounded-sm overflow-hidden">
+                <div className="hidden sm:flex border border-border rounded-xl overflow-hidden" role="group" aria-label="Result layout">
                     <Button
                         variant="ghost"
-                        size="sm"
-                        className={`rounded-none px-3 ${viewMode === "grid" ? "bg-background" : ""}`}
+                        size="icon"
+                        aria-label="Show as grid"
+                        aria-pressed={viewMode === "grid"}
+                        className={`rounded-none ${viewMode === "grid" ? "bg-background" : ""}`}
                         onClick={() => setViewMode("grid")}
                     >
-                        <LayoutGrid className="h-4 w-4" />
+                        <LayoutGrid className="h-4 w-4" aria-hidden="true" />
                     </Button>
                     <Button
                         variant="ghost"
-                        size="sm"
-                        className={`rounded-none px-3 ${viewMode === "list" ? "bg-background" : ""}`}
+                        size="icon"
+                        aria-label="Show as list"
+                        aria-pressed={viewMode === "list"}
+                        className={`rounded-none ${viewMode === "list" ? "bg-background" : ""}`}
                         onClick={() => setViewMode("list")}
                     >
-                        <ListIcon className="h-4 w-4" />
+                        <ListIcon className="h-4 w-4" aria-hidden="true" />
                     </Button>
                 </div>
             </div>
 
             {/* Filters */}
             {showFilters && (
-                <Card className="border-2 border-foreground/30 bg-gradient-to-br from-white via-background/30 to-white shadow-md">
+                <Card id="directory-filters" className="border border-border bg-card">
                     <CardContent className="pt-4 pb-4">
                         <div className="grid sm:grid-cols-4 gap-3">
                             <div>
-                                <label className="font-sans text-xs font-bold text-foreground/60 block mb-1.5 tracking-[0.1em] uppercase">License State</label>
-                                <Select value={stateFilter} onValueChange={setStateFilter}>
-                                    <SelectTrigger aria-label="License State" className="bg-white border-2 border-slate-300 font-sans"><SelectValue placeholder="All states" /></SelectTrigger>
+                                <label htmlFor="directory-state" className="text-sm font-semibold text-foreground block mb-1.5">License state</label>
+                                <Select
+                                    value={stateFilter || "all"}
+                                    onValueChange={(v) => setStateFilter(v === "all" ? "" : v)}
+                                >
+                                    <SelectTrigger id="directory-state" className="h-11 bg-card border border-border"><SelectValue placeholder="All states" /></SelectTrigger>
                                     <SelectContent>
-                                        <SelectItem value="all">All States</SelectItem>
+                                        <SelectItem value="all">All states</SelectItem>
                                         {US_STATES.map((s) => (
                                             <SelectItem key={s} value={s}>{s}</SelectItem>
                                         ))}
@@ -182,11 +211,14 @@ export default function ProfessionalDirectoryPage() {
                                 </Select>
                             </div>
                             <div>
-                                <label className="font-sans text-xs font-bold text-foreground/60 block mb-1.5 tracking-[0.1em] uppercase">Professional Type</label>
-                                <Select value={typeFilter} onValueChange={setTypeFilter}>
-                                    <SelectTrigger aria-label="Professional Type" className="bg-white border-2 border-slate-300 font-sans"><SelectValue placeholder="All types" /></SelectTrigger>
+                                <label htmlFor="directory-type" className="text-sm font-semibold text-foreground block mb-1.5">Professional type</label>
+                                <Select
+                                    value={typeFilter || "all"}
+                                    onValueChange={(v) => setTypeFilter(v === "all" ? "" : v)}
+                                >
+                                    <SelectTrigger id="directory-type" className="h-11 bg-card border border-border"><SelectValue placeholder="All types" /></SelectTrigger>
                                     <SelectContent>
-                                        <SelectItem value="all">All Types</SelectItem>
+                                        <SelectItem value="all">All types</SelectItem>
                                         {Object.entries(PROFESSIONAL_TYPE_INFO).map(([k, v]) => (
                                             <SelectItem key={k} value={k}>{v.label}</SelectItem>
                                         ))}
@@ -196,26 +228,16 @@ export default function ProfessionalDirectoryPage() {
                             <div className="flex items-end">
                                 <Button
                                     variant={featuredOnly ? "default" : "outline"}
-                                    size="sm"
-                                    className={featuredOnly ? "bg-foreground hover:bg-foreground text-background border-2 border-foreground/40 shadow-md font-sans" : "border-2 border-slate-300 hover:bg-background font-sans"}
+                                    aria-pressed={featuredOnly}
                                     onClick={() => setFeaturedOnly(!featuredOnly)}
                                 >
-                                    <Star className="h-3.5 w-3.5 mr-1.5" strokeWidth={2} />
-                                    Featured Only
+                                    <Star className="h-4 w-4 mr-1.5" strokeWidth={2} aria-hidden="true" />
+                                    Featured only
                                 </Button>
                             </div>
                             <div className="flex items-end">
-                                <Button
-                                    variant="ghost"
-                                    size="sm"
-                                    onClick={() => {
-                                        setStateFilter("");
-                                        setTypeFilter("");
-                                        setFeaturedOnly(false);
-                                        setSearchQuery("");
-                                    }}
-                                >
-                                    Clear Filters
+                                <Button variant="ghost" onClick={clearFilters}>
+                                    Clear search and filters
                                 </Button>
                             </div>
                         </div>
@@ -225,37 +247,47 @@ export default function ProfessionalDirectoryPage() {
 
             {/* Results */}
             {isLoading ? (
-                <div className="flex items-center justify-center py-12">
-                    <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-teal-600" />
+                <div className="flex flex-col items-center justify-center gap-3 py-12" role="status">
+                    <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-cg-sage" aria-hidden="true" />
+                    <p className="text-sm text-muted-foreground">Loading the professional directory…</p>
                 </div>
+            ) : loadError ? (
+                <Card>
+                    <CardContent className="py-12 text-center" role="alert">
+                        <h2 className="text-lg font-medium text-foreground mb-2">We couldn&apos;t load the directory</h2>
+                        <p className="text-muted-foreground mb-4">Check your connection and try again.</p>
+                        <Button variant="outline" onClick={fetchProfiles}>Try again</Button>
+                    </CardContent>
+                </Card>
             ) : profiles.length === 0 ? (
                 <Card>
                     <CardContent className="py-12 text-center">
-                        <Users className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
-                        <h3 className="text-lg font-medium text-foreground mb-2">No professionals found</h3>
-                        <p className="text-muted-foreground">
-                            Try adjusting your search criteria or removing some filters.
+                        <Users className="h-12 w-12 mx-auto text-muted-foreground mb-4" aria-hidden="true" />
+                        <h2 className="text-lg font-medium text-foreground mb-2">No professionals match your search</h2>
+                        <p className="text-muted-foreground mb-4">
+                            Professionals who match your search and filters appear here.
                         </p>
+                        <Button variant="outline" onClick={clearFilters}>Clear search and filters</Button>
                     </CardContent>
                 </Card>
             ) : (
                 <>
-                    <p className="text-sm text-muted-foreground">
-                        {profiles.length} professional{profiles.length !== 1 ? "s" : ""} found
+                    <p className="text-sm text-muted-foreground" role="status">
+                        {profiles.length} {profiles.length === 1 ? "professional" : "professionals"} found
                     </p>
 
                     {viewMode === "grid" ? (
-                        <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
+                        <ul className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
                             {profiles.map((p) => (
-                                <ProfileCard key={p.id} profile={p} />
+                                <li key={p.id}><ProfileCard profile={p} /></li>
                             ))}
-                        </div>
+                        </ul>
                     ) : (
-                        <div className="space-y-3">
+                        <ul className="space-y-3">
                             {profiles.map((p) => (
-                                <ProfileListItem key={p.id} profile={p} />
+                                <li key={p.id}><ProfileListItem profile={p} /></li>
                             ))}
-                        </div>
+                        </ul>
                     )}
                 </>
             )}
@@ -263,37 +295,41 @@ export default function ProfessionalDirectoryPage() {
     );
 }
 
+function hasExperience(profile: DirectoryProfile): profile is DirectoryProfile & { years_experience: number } {
+    return typeof profile.years_experience === "number" && profile.years_experience > 0;
+}
+
 // ---- Profile Card (Grid View) ----
 function ProfileCard({ profile }: { profile: DirectoryProfile }) {
     const typeInfo = PROFESSIONAL_TYPE_INFO[profile.professional_type] || {
         label: profile.professional_type,
-        color: "bg-slate-100 text-slate-700",
+        color: "bg-muted text-foreground",
     };
 
     return (
-        <Card className={`group hover:shadow-lg transition-all ${profile.is_featured ? "ring-2 ring-[#D4AF37] bg-gradient-to-br from-background/30 to-white" : ""}`}>
+        <Card className={`h-full ${profile.is_featured ? "border-2 border-cg-amber/60" : ""}`}>
             <CardContent className="pt-5">
                 {/* Featured Badge */}
                 {profile.is_featured && (
                     <div className="flex items-center gap-1.5 mb-3">
-                        <Badge className="bg-gradient-to-r from-[#D4AF37] to-[#C49B2C] text-white border-0 text-[10px] font-semibold shadow-sm">
-                            <Star className="h-3 w-3 mr-1 fill-current" />
-                            Featured Professional
+                        <Badge className="bg-cg-amber-subtle text-cg-amber-deep border border-cg-amber/30 text-xs font-semibold">
+                            <Star className="h-3 w-3 mr-1 fill-current" aria-hidden="true" />
+                            Featured professional
                         </Badge>
                     </div>
                 )}
 
                 {/* Profile Header */}
                 <div className="flex items-start gap-3 mb-3">
-                    <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-slate-200 to-slate-300 flex items-center justify-center text-slate-500">
+                    <div className="w-12 h-12 rounded-xl bg-muted flex items-center justify-center text-muted-foreground" aria-hidden="true">
                         <Briefcase className="h-5 w-5" />
                     </div>
                     <div className="flex-1 min-w-0">
-                        <Badge className={`${typeInfo.color} text-[10px] border-0 mb-1`}>
+                        <Badge className={`${typeInfo.color} text-xs mb-1`}>
                             {typeInfo.label}
                         </Badge>
                         {profile.headline && (
-                            <h3 className="text-sm font-semibold text-slate-900 line-clamp-2 leading-tight">
+                            <h3 className="text-sm font-semibold text-foreground line-clamp-2 leading-tight">
                                 {profile.headline}
                             </h3>
                         )}
@@ -302,74 +338,66 @@ function ProfileCard({ profile }: { profile: DirectoryProfile }) {
 
                 {/* Bio */}
                 {profile.bio && (
-                    <p className="text-xs text-slate-500 line-clamp-3 mb-3 leading-relaxed">
+                    <p className="text-sm text-muted-foreground line-clamp-3 mb-3 leading-relaxed">
                         {profile.bio}
                     </p>
                 )}
 
                 {/* Details */}
-                <div className="space-y-1.5">
+                <ul className="space-y-1.5">
                     {profile.license_state && (
-                        <div className="flex items-center gap-2 text-xs text-slate-600">
-                            <MapPin className="h-3 w-3 text-slate-400 flex-shrink-0" />
-                            <span>{profile.license_state}</span>
+                        <li className="flex items-center gap-2 text-sm text-muted-foreground">
+                            <MapPin className="h-3 w-3 flex-shrink-0" aria-hidden="true" />
+                            <span>{`Licensed in ${profile.license_state}`}</span>
                             {profile.license_verified && (
                                 <span className="flex items-center gap-0.5 text-cg-sage-dark">
-                                    <CheckCircle2 className="h-3 w-3" /> Verified
+                                    <CheckCircle2 className="h-3 w-3" aria-hidden="true" /> License verified
                                 </span>
                             )}
-                        </div>
+                        </li>
                     )}
-                    {profile.years_experience && (
-                        <div className="flex items-center gap-2 text-xs text-slate-600">
-                            <Award className="h-3 w-3 text-slate-400 flex-shrink-0" />
-                            <span>{profile.years_experience} years experience</span>
-                        </div>
+                    {hasExperience(profile) && (
+                        <li className="flex items-center gap-2 text-sm text-muted-foreground">
+                            <Award className="h-3 w-3 flex-shrink-0" aria-hidden="true" />
+                            <span>{profile.years_experience} {profile.years_experience === 1 ? "year" : "years"} of experience</span>
+                        </li>
                     )}
                     {profile.hourly_rate && (
-                        <div className="flex items-center gap-2 text-xs text-slate-600">
-                            <DollarSign className="h-3 w-3 text-slate-400 flex-shrink-0" />
-                            <span>{profile.hourly_rate}/hr</span>
+                        <li className="flex items-center gap-2 text-sm text-muted-foreground">
+                            <DollarSign className="h-3 w-3 flex-shrink-0" aria-hidden="true" />
+                            <span>{profile.hourly_rate} per hour</span>
                             {profile.consultation_fee && (
-                                <span className="text-muted-foreground">· {profile.consultation_fee} consult</span>
+                                <span>· {profile.consultation_fee} consultation</span>
                             )}
-                        </div>
+                        </li>
                     )}
                     {profile.languages && profile.languages.length > 0 && (
-                        <div className="flex items-center gap-2 text-xs text-slate-600">
-                            <Globe className="h-3 w-3 text-slate-400 flex-shrink-0" />
+                        <li className="flex items-center gap-2 text-sm text-muted-foreground">
+                            <Globe className="h-3 w-3 flex-shrink-0" aria-hidden="true" />
                             <span>{profile.languages.join(", ")}</span>
-                        </div>
+                        </li>
                     )}
-                </div>
+                </ul>
 
                 {/* Practice Areas */}
                 {profile.practice_areas && profile.practice_areas.length > 0 && (
-                    <div className="flex flex-wrap gap-1 mt-3">
+                    <ul className="flex flex-wrap gap-1 mt-3" aria-label="Practice areas">
                         {profile.practice_areas.slice(0, 3).map((area) => (
-                            <Badge key={area} variant="outline" className="text-[10px] px-2 py-0.5">
-                                {area}
-                            </Badge>
+                            <li key={area}>
+                                <Badge variant="outline" className="text-xs px-2 py-0.5">
+                                    {area}
+                                </Badge>
+                            </li>
                         ))}
                         {profile.practice_areas.length > 3 && (
-                            <Badge variant="outline" className="text-[10px] px-2 py-0.5 text-muted-foreground">
-                                +{profile.practice_areas.length - 3} more
-                            </Badge>
+                            <li>
+                                <Badge variant="outline" className="text-xs px-2 py-0.5 text-muted-foreground">
+                                    {profile.practice_areas.length - 3} more
+                                </Badge>
+                            </li>
                         )}
-                    </div>
+                    </ul>
                 )}
-
-                {/* Action */}
-                <div className="mt-4 pt-3 border-t">
-                    <Button
-                        variant="outline"
-                        size="sm"
-                        className="w-full text-xs border-teal-200 text-teal-700 hover:bg-teal-50"
-                    >
-                        <Users className="h-3.5 w-3.5 mr-1.5" />
-                        Invite to Case
-                    </Button>
-                </div>
             </CardContent>
         </Card>
     );
@@ -379,47 +407,43 @@ function ProfileCard({ profile }: { profile: DirectoryProfile }) {
 function ProfileListItem({ profile }: { profile: DirectoryProfile }) {
     const typeInfo = PROFESSIONAL_TYPE_INFO[profile.professional_type] || {
         label: profile.professional_type,
-        color: "bg-slate-100 text-slate-700",
+        color: "bg-muted text-foreground",
     };
 
     return (
-        <Card className={`hover:shadow-md transition-all ${profile.is_featured ? "ring-1 ring-[#D4AF37]/50 bg-background/30" : ""}`}>
+        <Card className={profile.is_featured ? "border-2 border-cg-amber/60" : ""}>
             <CardContent className="py-4">
                 <div className="flex items-center gap-4">
-                    <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-slate-200 to-slate-300 flex items-center justify-center text-slate-500 flex-shrink-0">
+                    <div className="w-10 h-10 rounded-xl bg-muted flex items-center justify-center text-muted-foreground flex-shrink-0" aria-hidden="true">
                         <Briefcase className="h-4 w-4" />
                     </div>
                     <div className="flex-1 min-w-0">
-                        <div className="flex items-center gap-2">
-                            <Badge className={`${typeInfo.color} text-[10px] border-0`}>{typeInfo.label}</Badge>
+                        <div className="flex flex-wrap items-center gap-2">
+                            <Badge className={`${typeInfo.color} text-xs`}>{typeInfo.label}</Badge>
                             {profile.is_featured && (
-                                <Badge className="bg-[#D4AF37]/20 text-[#B8960F] border-0 text-[10px]">
-                                    <Star className="h-2.5 w-2.5 mr-0.5 fill-current" /> Featured
+                                <Badge className="bg-cg-amber-subtle text-cg-amber-deep border-0 text-xs">
+                                    <Star className="h-3 w-3 mr-0.5 fill-current" aria-hidden="true" /> Featured
                                 </Badge>
                             )}
                             {profile.license_verified && (
-                                <span className="flex items-center gap-0.5 text-[10px] text-cg-sage-dark">
-                                    <CheckCircle2 className="h-3 w-3" /> Verified
+                                <span className="flex items-center gap-0.5 text-xs text-cg-sage-dark">
+                                    <CheckCircle2 className="h-3 w-3" aria-hidden="true" /> License verified
                                 </span>
                             )}
                         </div>
                         {profile.headline && (
-                            <p className="text-sm font-medium text-slate-900 mt-0.5 truncate">{profile.headline}</p>
+                            <p className="text-sm font-medium text-foreground mt-0.5 truncate">{profile.headline}</p>
                         )}
-                        <div className="flex items-center gap-3 mt-1 text-xs text-muted-foreground">
+                        <div className="flex flex-wrap items-center gap-3 mt-1 text-sm text-muted-foreground">
                             {profile.license_state && (
-                                <span className="flex items-center gap-1"><MapPin className="h-3 w-3" /> {profile.license_state}</span>
+                                <span className="flex items-center gap-1"><MapPin className="h-3 w-3" aria-hidden="true" /> {`Licensed in ${profile.license_state}`}</span>
                             )}
-                            {profile.years_experience && (
-                                <span>{profile.years_experience} yrs exp</span>
+                            {hasExperience(profile) && (
+                                <span>{profile.years_experience} {profile.years_experience === 1 ? "year" : "years"} of experience</span>
                             )}
-                            {profile.hourly_rate && <span>{profile.hourly_rate}/hr</span>}
+                            {profile.hourly_rate && <span>{profile.hourly_rate} per hour</span>}
                         </div>
                     </div>
-                    <Button variant="outline" size="sm" className="text-xs border-teal-200 text-teal-700 hover:bg-teal-50 flex-shrink-0">
-                        <Users className="h-3.5 w-3.5 mr-1.5" />
-                        Invite
-                    </Button>
                 </div>
             </CardContent>
         </Card>
