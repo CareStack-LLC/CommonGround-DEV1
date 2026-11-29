@@ -4,7 +4,6 @@ import Link from 'next/link';
 import { LandingPageTemplate } from '@/components/marketing/landing-page-template';
 import { LpAnalytics } from '@/components/marketing/lp-analytics';
 import { JsonLd } from '@/components/marketing/json-ld';
-import { sanitizeHtml } from '@/lib/sanitize';
 
 const API_BASE = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000').replace(/\/api\/v1\/?$/, '');
 
@@ -175,6 +174,11 @@ export default async function DynamicLandingPage({ params }: Props) {
   }
 
   // Legacy V1 fallback: raw HTML rendering
+  // Legacy raw-HTML pages only: load the sanitizer (and its server-side DOM)
+  // on demand, so structured V2 pages never pull jsdom into the request.
+  const { sanitizeHtml } = await import('@/lib/sanitize');
+  const safeBody = sanitizeHtml(data.body_html);
+
   return (
     <div className="min-h-screen bg-white">
       <LpAnalytics slug={slug} />
@@ -211,7 +215,7 @@ export default async function DynamicLandingPage({ params }: Props) {
       <section className="max-w-4xl mx-auto px-4 py-16">
         <div
           className="prose prose-lg max-w-none prose-headings:text-foreground prose-p:text-gray-600"
-          dangerouslySetInnerHTML={{ __html: sanitizeHtml(data.body_html) }}
+          dangerouslySetInnerHTML={{ __html: safeBody }}
         />
       </section>
 
