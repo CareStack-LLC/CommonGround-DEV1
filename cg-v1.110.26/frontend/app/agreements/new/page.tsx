@@ -35,10 +35,10 @@ function CreateAgreementRedirect(): React.ReactElement {
   }, [router, familyFileId, caseId]);
 
   return (
-    <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-      <div className="text-center">
-        <div className="animate-spin rounded-full h-10 w-10 border-2 border-cg-slate border-t-transparent mx-auto" />
-        <p className="mt-4 text-gray-600">Redirecting...</p>
+    <div className="min-h-screen bg-background flex items-center justify-center">
+      <div className="text-center" role="status">
+        <div className="animate-spin rounded-full h-10 w-10 border-2 border-cg-slate border-t-transparent mx-auto" aria-hidden="true" />
+        <p className="mt-4 text-muted-foreground">Opening your agreements…</p>
       </div>
     </div>
   );

@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { MapPin, Clock, CheckCircle, XCircle, Loader2, Navigation, Users, Package, ArrowDown, ArrowUp, Hand, AlertTriangle } from 'lucide-react';
+import { MapPin, Clock, CheckCircle, Loader2, Navigation, Users, Package, ArrowDown, ArrowUp, Hand, FlaskConical } from 'lucide-react';
 import { useGeolocation } from '@/hooks/use-geolocation';
 import {
   exchangesAPI,
@@ -11,12 +11,22 @@ import {
   FamilyFileChild,
 } from '@/lib/api';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import dynamic from 'next/dynamic';
 
 // Dynamically import GeofenceMap to avoid SSR issues with Mapbox
 const GeofenceMap = dynamic(() => import('./geofence-map'), { ssr: false });
+
+function errorMessage(err: unknown, fallback: string): string {
+  return err instanceof Error && err.message ? err.message : fallback;
+}
 
 interface SilentHandoffCheckInProps {
   instance: CustodyExchangeInstance;
@@ -31,7 +41,7 @@ export default function SilentHandoffCheckIn({
   onCheckInComplete,
   onClose,
 }: SilentHandoffCheckInProps) {
-  const { position, error: geoError, isLoading: geoLoading, getCurrentPosition, isSupported } = useGeolocation();
+  const { error: geoError, isLoading: geoLoading, getCurrentPosition, isSupported } = useGeolocation();
   const [windowStatus, setWindowStatus] = useState<WindowStatusResponse | null>(null);
   const [isCheckingIn, setIsCheckingIn] = useState(false);
   const [checkInError, setCheckInError] = useState<string | null>(null);
@@ -42,7 +52,6 @@ export default function SilentHandoffCheckIn({
   const [withMeSuccess, setWithMeSuccess] = useState(false);
 
   const exchange = instance.exchange;
-  const hasSilentHandoff = exchange?.silent_handoff_enabled;
   const hasGeofence = exchange?.location_lat != null && exchange?.location_lng != null;
 
   // Get the viewer's role in this exchange (pickup or dropoff from their perspective)
@@ -57,37 +66,43 @@ export default function SilentHandoffCheckIn({
   // Get display title based on viewer's role
   const getExchangeTitle = () => {
     if (viewerRole === 'pickup') return 'Pickup';
-    if (viewerRole === 'dropoff') return 'Dropoff';
-    if (viewerRole === 'both') return 'Exchange';
-    return exchange?.title || 'Exchange';
+    if (viewerRole === 'dropoff') return 'Drop-off';
+    if (viewerRole === 'both') return 'Handoff';
+    return exchange?.title || 'Handoff';
   };
+
+  const childrenFileId = familyFileId || exchange?.case_id;
 
   useEffect(() => {
+    let cancelled = false;
+
+    const loadWindowStatus = async () => {
+      try {
+        const status = await exchangesAPI.getWindowStatus(instance.id);
+        if (!cancelled) setWindowStatus(status);
+      } catch (err: unknown) {
+        console.error('Failed to load window status:', err);
+      }
+    };
+
+    const loadChildren = async () => {
+      // Try to load children from family file
+      if (!childrenFileId) return;
+
+      try {
+        const result = await familyFilesAPI.getChildren(childrenFileId);
+        if (!cancelled) setChildren(result.items || []);
+      } catch (err) {
+        console.log('Could not load children:', err);
+      }
+    };
+
     loadWindowStatus();
     loadChildren();
-  }, [instance.id]);
-
-  const loadWindowStatus = async () => {
-    try {
-      const status = await exchangesAPI.getWindowStatus(instance.id);
-      setWindowStatus(status);
-    } catch (err: any) {
-      console.error('Failed to load window status:', err);
-    }
-  };
-
-  const loadChildren = async () => {
-    // Try to load children from family file
-    const fileId = familyFileId || exchange?.case_id;
-    if (!fileId) return;
-
-    try {
-      const result = await familyFilesAPI.getChildren(fileId);
-      setChildren(result.items || []);
-    } catch (err) {
-      console.log('Could not load children:', err);
-    }
-  };
+    return () => {
+      cancelled = true;
+    };
+  }, [instance.id, childrenFileId]);
 
   const handleCheckIn = async () => {
     setIsCheckingIn(true);
@@ -107,12 +122,8 @@ export default function SilentHandoffCheckIn({
 
       setCheckInSuccess(result);
       onCheckInComplete?.(result);
-    } catch (err: any) {
-      if (err.message) {
-        setCheckInError(err.message);
-      } else {
-        setCheckInError('Failed to check in. Please try again.');
-      }
+    } catch (err: unknown) {
+      setCheckInError(errorMessage(err, "We couldn't check you in. Check your connection and try again."));
     } finally {
       setIsCheckingIn(false);
     }
@@ -120,7 +131,7 @@ export default function SilentHandoffCheckIn({
 
   const handleWithMe = async () => {
     if (!familyFileId) {
-      setCheckInError('Family file not found. Cannot record override.');
+      setCheckInError("We couldn't find this family file, so nothing was recorded. Close this and open the handoff again.");
       return;
     }
 
@@ -135,15 +146,15 @@ export default function SilentHandoffCheckIn({
       ];
 
       if (allChildIds.length === 0) {
-        setCheckInError('No children found for this exchange.');
+        setCheckInError("No children are linked to this handoff, so nothing was recorded. Edit the handoff to add children.");
         setIsWithMe(false);
         return;
       }
 
       await familyFilesAPI.overrideCustody(familyFileId, allChildIds, notes || 'Manual check-in via Silent Handoff');
       setWithMeSuccess(true);
-    } catch (err: any) {
-      setCheckInError(err.message || 'Failed to record custody override.');
+    } catch (err: unknown) {
+      setCheckInError(errorMessage(err, "We couldn't record that the children are with you. Try again."));
     } finally {
       setIsWithMe(false);
     }
@@ -189,25 +200,29 @@ export default function SilentHandoffCheckIn({
     const bothCheckedIn = checkInSuccess.from_parent_checked_in && checkInSuccess.to_parent_checked_in;
 
     return (
-      <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-        <Card className="w-full max-w-md max-h-[90vh] bg-background flex flex-col">
-          <CardContent className="p-6 overflow-y-auto">
+      <Dialog open onOpenChange={(open) => { if (!open) onClose(); }}>
+        <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto bg-background">
             <div className="text-center">
-              <div className="mx-auto w-16 h-16 rounded-full bg-cg-sage-subtle dark:bg-foreground/30 flex items-center justify-center mb-4">
-                <CheckCircle className="h-8 w-8 text-cg-sage-dark" />
+              <div className="mx-auto w-16 h-16 rounded-full bg-cg-sage-subtle flex items-center justify-center mb-4">
+                <CheckCircle className="h-8 w-8 text-cg-sage-dark" aria-hidden="true" />
               </div>
 
-              <h2 className="text-xl font-bold text-foreground mb-2">Check-in Successful</h2>
+              <DialogHeader className="sm:text-center">
+                <DialogTitle className="text-xl font-semibold text-foreground mb-2 text-center">You&apos;re checked in</DialogTitle>
+                <DialogDescription className="sr-only">Your GPS check-in for this handoff was recorded.</DialogDescription>
+              </DialogHeader>
 
               {hasGeofence && (
                 <div className="mb-4 space-y-3">
                   {isInGeofence ? (
-                    <Badge variant="default" className="bg-cg-sage-dark">
-                      Within geofence ({formatDistance(distance)})
+                    <Badge variant="default" className="bg-cg-sage-dark text-sm">
+                      <MapPin className="h-3.5 w-3.5 mr-1" aria-hidden="true" />
+                      At the handoff location ({formatDistance(distance)} away)
                     </Badge>
                   ) : (
-                    <Badge variant="secondary" className="bg-cg-amber-subtle text-cg-amber-dark dark:bg-foreground/30 dark:text-cg-amber">
-                      Outside geofence ({formatDistance(distance)})
+                    <Badge variant="secondary" className="bg-cg-amber-subtle text-cg-amber-dark text-sm">
+                      <MapPin className="h-3.5 w-3.5 mr-1" aria-hidden="true" />
+                      Outside the handoff area ({formatDistance(distance)} away)
                     </Badge>
                   )}
 
@@ -220,7 +235,7 @@ export default function SilentHandoffCheckIn({
                         ...(checkInSuccess.from_parent_check_in_lat && checkInSuccess.from_parent_check_in_lng ? [{
                           lat: checkInSuccess.from_parent_check_in_lat,
                           lng: checkInSuccess.from_parent_check_in_lng,
-                          name: exchange.other_parent_name || 'Parent A',
+                          name: exchange.other_parent_name || 'The other parent',
                           inGeofence: checkInSuccess.from_parent_in_geofence || false,
                         }] : []),
                         ...(checkInSuccess.to_parent_check_in_lat && checkInSuccess.to_parent_check_in_lng ? [{
@@ -239,40 +254,35 @@ export default function SilentHandoffCheckIn({
 
               <p className="text-muted-foreground mb-4">
                 {bothCheckedIn
-                  ? 'Both parents have checked in. Exchange complete!'
-                  : 'Waiting for other parent to check in.'}
+                  ? 'Both parents have checked in. The handoff is complete.'
+                  : "The other parent hasn't checked in yet."}
               </p>
 
               <Button onClick={onClose} variant="outline" className="w-full">
                 Close
               </Button>
             </div>
-          </CardContent>
-        </Card>
-      </div>
+        </DialogContent>
+      </Dialog>
     );
   }
 
   return (
-    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-      <Card className="w-full max-w-md max-h-[90vh] bg-background flex flex-col">
-        <CardContent className="p-6 overflow-y-auto">
+    <Dialog open onOpenChange={(open) => { if (!open) onClose(); }}>
+      <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto bg-background">
           {/* Header */}
-          <div className="flex items-center justify-between mb-6">
-            <div className="flex items-center gap-2">
-              <Navigation className="h-6 w-6 text-cg-sage" />
-              <h2 className="text-xl font-bold text-foreground">Silent Handoff Check-in</h2>
+          <DialogHeader className="mb-2">
+            <div className="flex items-center gap-2 pr-8">
+              <Navigation className="h-6 w-6 text-cg-sage" aria-hidden="true" />
+              <DialogTitle className="text-xl font-semibold text-foreground">Silent handoff: one-tap GPS check-in</DialogTitle>
             </div>
-            <button aria-label="Close"
-              onClick={onClose}
-              className="text-muted-foreground hover:text-foreground"
-            >
-              <XCircle className="h-6 w-6" />
-            </button>
-          </div>
+            <DialogDescription className="text-muted-foreground">
+              Check in when you arrive so both parents have a record of the handoff.
+            </DialogDescription>
+          </DialogHeader>
 
           {/* Exchange Info */}
-          <div className="bg-cg-cream rounded-xl p-4 mb-6 space-y-3 border border-cg-sand-dark shadow-sm">
+          <div className="bg-cg-cream rounded-xl p-4 mb-6 space-y-3 border border-cg-sand-dark">
             <p className="font-semibold text-foreground text-lg">{getExchangeTitle()}</p>
             {exchange?.other_parent_name && (
               <p className="text-sm text-muted-foreground">
@@ -281,12 +291,12 @@ export default function SilentHandoffCheckIn({
             )}
             {exchange?.location && (
               <p className="text-sm text-foreground flex items-center gap-2">
-                <MapPin className="h-4 w-4 flex-shrink-0 text-cg-sage" />
+                <MapPin className="h-4 w-4 flex-shrink-0 text-cg-sage" aria-hidden="true" />
                 {exchange.location}
               </p>
             )}
             <p className="text-sm text-foreground flex items-center gap-2">
-              <Clock className="h-4 w-4 flex-shrink-0 text-cg-sage" />
+              <Clock className="h-4 w-4 flex-shrink-0 text-cg-sage" aria-hidden="true" />
               {formatTime(instance.scheduled_time)}
             </p>
 
@@ -294,7 +304,7 @@ export default function SilentHandoffCheckIn({
             {hasChildren && (
               <div className="pt-3 border-t border-cg-sand-dark">
                 <p className="text-sm font-medium text-foreground flex items-center gap-2 mb-2">
-                  <Users className="h-4 w-4 flex-shrink-0 text-cg-amber" />
+                  <Users className="h-4 w-4 flex-shrink-0 text-cg-amber" aria-hidden="true" />
                   Children
                 </p>
                 <div className="space-y-2">
@@ -302,9 +312,9 @@ export default function SilentHandoffCheckIn({
                     <div className="flex flex-wrap gap-2">
                       {dropoffChildren.map(child => (
                         <Badge key={child.id} className="bg-cg-slate text-white px-3 py-1">
-                          <ArrowUp className="h-3 w-3 mr-1.5" />
+                          <ArrowUp className="h-3 w-3 mr-1.5" aria-hidden="true" />
                           {child.first_name}
-                          <span className="ml-1.5 opacity-80 text-xs">drop off</span>
+                          <span className="ml-1.5 text-sm">drop off</span>
                         </Badge>
                       ))}
                     </div>
@@ -313,9 +323,9 @@ export default function SilentHandoffCheckIn({
                     <div className="flex flex-wrap gap-2">
                       {pickupChildren.map(child => (
                         <Badge key={child.id} className="bg-cg-sage text-white px-3 py-1">
-                          <ArrowDown className="h-3 w-3 mr-1.5" />
+                          <ArrowDown className="h-3 w-3 mr-1.5" aria-hidden="true" />
                           {child.first_name}
-                          <span className="ml-1.5 opacity-80 text-xs">pick up</span>
+                          <span className="ml-1.5 text-sm">pick up</span>
                         </Badge>
                       ))}
                     </div>
@@ -328,7 +338,7 @@ export default function SilentHandoffCheckIn({
             {exchange?.items_to_bring && (
               <div className="pt-3 border-t border-cg-sand-dark">
                 <p className="text-sm font-medium text-foreground flex items-center gap-2 mb-1">
-                  <Package className="h-4 w-4 flex-shrink-0 text-cg-amber" />
+                  <Package className="h-4 w-4 flex-shrink-0 text-cg-amber" aria-hidden="true" />
                   Items
                 </p>
                 <p className="text-sm text-foreground pl-6">
@@ -347,8 +357,8 @@ export default function SilentHandoffCheckIn({
                 height="180px"
                 interactive
               />
-              <p className="text-xs text-muted-foreground text-center mt-1.5">
-                Geofence radius: {exchange.geofence_radius_meters || 100}m
+              <p className="text-sm text-muted-foreground text-center mt-1.5">
+                Check-in area: within {exchange.geofence_radius_meters || 100} m of the handoff location
               </p>
             </div>
           )}
@@ -357,33 +367,33 @@ export default function SilentHandoffCheckIn({
           {windowStatus && (
             <div className="mb-6 space-y-3">
               {windowStatus.is_within_window ? (
-                <div className="bg-cg-sage-subtle dark:bg-foreground/30 border border-cg-sage-light dark:border-cg-sage-dark rounded-lg p-3">
-                  <p className="text-foreground dark:text-cg-sage-light font-medium">
+                <div className="bg-cg-sage-subtle border border-cg-sage-light rounded-lg p-3">
+                  <p className="text-foreground font-medium">
                     Check-in window is open
                   </p>
-                  <p className="text-sm text-cg-sage-dark dark:text-cg-sage-light">
+                  <p className="text-sm text-cg-sage-dark">
                     {formatMinutesHumanReadable(windowStatus.minutes_remaining)} remaining
                   </p>
-                  <p className="text-xs text-cg-sage-dark/80 dark:text-cg-sage-light/80 mt-1">
-                    You can check in now to confirm your arrival at the exchange location.
+                  <p className="text-sm text-cg-sage-dark mt-1">
+                    You can check in now to confirm you&apos;ve arrived at the handoff location.
                   </p>
                 </div>
               ) : windowStatus.is_before_window ? (
-                <div className="bg-cg-amber-subtle dark:bg-foreground/30 border border-cg-amber dark:border-cg-amber-dark rounded-lg p-3">
-                  <p className="text-cg-amber-dark dark:text-cg-amber font-medium">
+                <div className="bg-cg-amber-subtle border border-cg-amber rounded-lg p-3">
+                  <p className="text-cg-amber-dark font-medium">
                     Check-in window opens in {formatMinutesHumanReadable(windowStatus.minutes_until_window)}
                   </p>
-                  <p className="text-xs text-cg-amber-dark/80 dark:text-cg-amber/80 mt-1">
-                    The check-in window is a set time frame around your scheduled exchange when GPS check-in becomes available. You&apos;ll be able to confirm your arrival once the window opens.
+                  <p className="text-sm text-cg-amber-dark mt-1">
+                    The check-in window is a set time around your scheduled handoff when GPS check-in becomes available. You&apos;ll be able to confirm your arrival once the window opens.
                   </p>
                 </div>
               ) : (
-                <div className="bg-cg-error-subtle dark:bg-cg-error-deep/30 border border-[#FCA5A5] dark:border-cg-error-dark rounded-lg p-3">
-                  <p className="text-cg-error-dark dark:text-[#FCA5A5] font-medium">
+                <div className="bg-cg-amber-subtle border border-cg-amber rounded-lg p-3">
+                  <p className="text-cg-amber-dark font-medium">
                     Check-in window has closed
                   </p>
-                  <p className="text-xs text-cg-error-dark/80 dark:text-cg-error-light/80 mt-1">
-                    The GPS check-in window has passed. You can still record this exchange using the &quot;Child is With Me&quot; button below.
+                  <p className="text-sm text-cg-amber-dark mt-1">
+                    The GPS check-in window has passed. You can still record this handoff with &quot;The children are with me&quot; below.
                   </p>
                   {familyFileId && !withMeSuccess && (
                     <Button
@@ -391,19 +401,19 @@ export default function SilentHandoffCheckIn({
                       disabled={isWithMe}
                       variant="outline"
                       size="sm"
-                      className="mt-2 w-full border-[#FCA5A5] text-cg-error-dark hover:bg-cg-error-subtle dark:border-cg-error-dark dark:text-cg-error-light dark:hover:bg-cg-error-deep/20"
+                      className="mt-2 w-full min-h-11 border-cg-amber text-cg-amber-dark hover:bg-cg-amber-subtle"
                     >
                       {isWithMe ? (
-                        <><Loader2 className="h-3 w-3 animate-spin mr-1" /> Recording...</>
+                        <><Loader2 className="h-3 w-3 animate-spin mr-1" aria-hidden="true" /> Recording…</>
                       ) : (
-                        <><Hand className="h-3 w-3 mr-1" /> Child is With Me</>
+                        <><Hand className="h-3 w-3 mr-1" aria-hidden="true" /> The children are with me</>
                       )}
                     </Button>
                   )}
                   {withMeSuccess && (
-                    <div className="mt-2 flex items-center gap-1.5 text-cg-sage-dark dark:text-cg-sage-light">
-                      <CheckCircle className="h-4 w-4" />
-                      <span className="text-sm font-medium">Recorded! The other parent has been notified.</span>
+                    <div className="mt-2 flex items-center gap-1.5 text-cg-sage-dark" role="status">
+                      <CheckCircle className="h-4 w-4" aria-hidden="true" />
+                      <span className="text-sm font-medium">Recorded. The other parent was notified.</span>
                     </div>
                   )}
                 </div>
@@ -412,9 +422,9 @@ export default function SilentHandoffCheckIn({
               {/* What is the check-in window? - only show within 12 hours */}
               {windowStatus.minutes_until_window != null && windowStatus.minutes_until_window <= 720 && (
                 <div className="bg-muted rounded-lg p-3">
-                  <p className="text-xs font-medium text-foreground mb-1">What is the check-in window?</p>
-                  <p className="text-xs text-muted-foreground">
-                    The check-in window is a scheduled time period before and after your custody exchange when you can use GPS to verify your arrival at the designated meeting point. Both parents check in to confirm the handoff happened on time and at the right place — creating a reliable record for everyone&apos;s peace of mind.
+                  <p className="text-sm font-medium text-foreground mb-1">What is the check-in window?</p>
+                  <p className="text-sm text-muted-foreground">
+                    The check-in window is a set time before and after your handoff when you can use GPS to confirm you arrived at the meeting point. Both parents check in to confirm the handoff happened on time and at the right place — creating a reliable record for everyone&apos;s peace of mind.
                   </p>
                 </div>
               )}
@@ -423,36 +433,37 @@ export default function SilentHandoffCheckIn({
 
           {/* Geolocation Support */}
           {!isSupported && (
-            <div className="bg-cg-error-subtle dark:bg-cg-error-deep/30 border border-[#FCA5A5] dark:border-cg-error-dark rounded-lg p-3 mb-6">
-              <p className="text-cg-error-dark dark:text-[#FCA5A5]">
-                GPS location is not supported in your browser.
+            <div role="alert" className="bg-cg-error-subtle border border-cg-error-light rounded-lg p-3 mb-6">
+              <p className="text-cg-error-dark">
+                This browser can&apos;t share your location. Try another browser, or record that the children are with you instead.
               </p>
             </div>
           )}
 
           {/* GPS Error */}
           {geoError && (
-            <div className="bg-cg-error-subtle dark:bg-cg-error-deep/30 border border-[#FCA5A5] dark:border-cg-error-dark rounded-lg p-3 mb-6">
-              <p className="text-cg-error-dark dark:text-[#FCA5A5]">{geoError.message}</p>
+            <div role="alert" className="bg-cg-error-subtle border border-cg-error-light rounded-lg p-3 mb-6">
+              <p className="text-cg-error-dark">{geoError.message}</p>
             </div>
           )}
 
           {/* Check-in Error */}
           {checkInError && (
-            <div className="bg-cg-error-subtle dark:bg-cg-error-deep/30 border border-[#FCA5A5] dark:border-cg-error-dark rounded-lg p-3 mb-6">
-              <p className="text-cg-error-dark dark:text-[#FCA5A5]">{checkInError}</p>
+            <div role="alert" className="bg-cg-error-subtle border border-cg-error-light rounded-lg p-3 mb-6">
+              <p className="text-cg-error-dark">{checkInError}</p>
             </div>
           )}
 
           {/* Notes */}
           <div className="mb-6">
-            <label className="block text-sm font-medium text-foreground mb-1">
+            <label htmlFor="silent-handoff-notes" className="block text-sm font-medium text-foreground mb-1">
               Notes (optional)
             </label>
-            <textarea aria-label="Notes (optional)"
+            <textarea
+              id="silent-handoff-notes"
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
-              placeholder="Any notes about this check-in..."
+              placeholder="Anything to note about this check-in"
               rows={2}
               className="w-full px-3 py-2 border border-input rounded-md bg-background text-foreground placeholder:text-muted-foreground"
             />
@@ -460,8 +471,8 @@ export default function SilentHandoffCheckIn({
 
           {/* Privacy Notice */}
           <div className="bg-cg-sage-subtle border border-cg-sage/30 rounded-lg p-3 mb-6">
-            <p className="text-sm text-cg-sage-dark dark:text-cg-sage-light">
-              <strong>Privacy:</strong> Your GPS location is captured only at this moment for verification.
+            <p className="text-sm text-cg-sage-dark">
+              <strong>Privacy:</strong> Your location is captured only at the moment you check in.
               No continuous tracking or location history is recorded.
             </p>
           </div>
@@ -479,17 +490,17 @@ export default function SilentHandoffCheckIn({
               <Button
                 onClick={handleCheckIn}
                 disabled={!isSupported || isCheckingIn || geoLoading || (windowStatus !== null && !windowStatus.is_within_window)}
-                className="flex-1 bg-cg-sage hover:bg-cg-sage-dark"
+                className="flex-1"
               >
                 {isCheckingIn || geoLoading ? (
                   <>
-                    <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                    Getting Location...
+                    <Loader2 className="h-4 w-4 mr-2 animate-spin" aria-hidden="true" />
+                    Getting your location…
                   </>
                 ) : (
                   <>
-                    <MapPin className="h-4 w-4 mr-2" />
-                    Check In with GPS
+                    <MapPin className="h-4 w-4 mr-2" aria-hidden="true" />
+                    Check in with GPS
                   </>
                 )}
               </Button>
@@ -501,19 +512,19 @@ export default function SilentHandoffCheckIn({
                 onClick={handleWithMe}
                 disabled={isWithMe}
                 variant="outline"
-                className="w-full border-cg-amber/50 text-cg-amber-dark hover:bg-cg-amber/10"
+                className="w-full border-cg-amber text-cg-amber-dark hover:bg-cg-amber-subtle"
               >
                 {isWithMe ? (
-                  <><Loader2 className="h-4 w-4 animate-spin mr-2" /> Recording...</>
+                  <><Loader2 className="h-4 w-4 animate-spin mr-2" aria-hidden="true" /> Recording…</>
                 ) : (
-                  <><Hand className="h-4 w-4 mr-2" /> Child is With Me (Manual Override)</>
+                  <><Hand className="h-4 w-4 mr-2" aria-hidden="true" /> The children are with me (manual record)</>
                 )}
               </Button>
             )}
             {withMeSuccess && (
-              <div className="flex items-center justify-center gap-2 p-2 bg-cg-sage-subtle dark:bg-foreground/20 rounded-lg border border-cg-sage-subtle dark:border-foreground">
-                <CheckCircle className="h-4 w-4 text-cg-sage-dark" />
-                <span className="text-sm font-medium text-cg-sage-dark dark:text-cg-sage-light">Custody override recorded. Other parent notified.</span>
+              <div role="status" className="flex items-center justify-center gap-2 p-2 bg-cg-sage-subtle rounded-lg border border-cg-sage-subtle">
+                <CheckCircle className="h-4 w-4 text-cg-sage-dark" aria-hidden="true" />
+                <span className="text-sm font-medium text-cg-sage-dark">Recorded that the children are with you. The other parent was notified.</span>
               </div>
             )}
 
@@ -533,22 +544,22 @@ export default function SilentHandoffCheckIn({
                     });
                     setCheckInSuccess(result);
                     onCheckInComplete?.(result);
-                  } catch (err: any) {
-                    setCheckInError(err.message || 'Failed to check in');
+                  } catch (err: unknown) {
+                    setCheckInError(errorMessage(err, "We couldn't check you in. Try again."));
                   } finally {
                     setIsCheckingIn(false);
                   }
                 }}
                 disabled={isCheckingIn || (windowStatus !== null && !windowStatus.is_within_window)}
                 variant="outline"
-                className="w-full border-cg-amber text-cg-amber-dark hover:bg-cg-amber-subtle dark:border-cg-amber-dark dark:text-cg-amber dark:hover:bg-foreground/20"
+                className="w-full border-cg-amber text-cg-amber-dark hover:bg-cg-amber-subtle"
               >
-                🧪 Test: Check In at Exchange Location
+                <FlaskConical className="h-4 w-4 mr-2" aria-hidden="true" />
+                Test: check in at the handoff location
               </Button>
             )}
           </div>
-        </CardContent>
-      </Card>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 }

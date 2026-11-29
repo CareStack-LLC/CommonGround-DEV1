@@ -22,6 +22,7 @@ import { Label } from '@/components/ui/label';
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
@@ -45,7 +46,6 @@ export default function EventForm({
   const [children, setChildren] = useState<FamilyFileChild[]>([]);
   const [conflicts, setConflicts] = useState<ConflictWarning[]>([]);
   const [isLoading, setIsLoading] = useState(false);
-  const [isChecking, setIsChecking] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   // Form state
@@ -74,46 +74,41 @@ export default function EventForm({
 
   const [isGeocoding, setIsGeocoding] = useState(false);
 
+  // Load children from family file
   useEffect(() => {
-    loadInitialData();
+    let alive = true;
+    familyFilesAPI
+      .get(caseId)
+      .then((familyFileData) => {
+        if (alive) setChildren(familyFileData.children || []);
+      })
+      .catch((err: unknown) => {
+        console.error('Error loading data:', err);
+        if (alive) setError(errorText(err, "We couldn't load your children's details. Close this form and try again."));
+      });
+    return () => {
+      alive = false;
+    };
   }, [caseId]);
 
   // Check for conflicts when times change
   useEffect(() => {
-    if (formData.start_time && formData.end_time) {
-      checkConflicts();
-    }
-  }, [formData.start_time, formData.end_time]);
-
-  const loadInitialData = async () => {
-    try {
-      // Load children from family file
-      const familyFileData = await familyFilesAPI.get(caseId);
-      setChildren(familyFileData.children || []);
-    } catch (err: any) {
-      setError(err.message || 'Failed to load data');
-      console.error('Error loading data:', err);
-    }
-  };
-
-  const checkConflicts = async () => {
     if (!formData.start_time || !formData.end_time) return;
-
-    try {
-      setIsChecking(true);
-      const result = await eventsAPI.checkConflicts(
+    let alive = true;
+    eventsAPI
+      .checkConflicts(
         caseId,
         new Date(formData.start_time).toISOString(),
         new Date(formData.end_time).toISOString()
-      );
-
-      setConflicts(result.conflicts);
-    } catch (err) {
-      console.error('Error checking conflicts:', err);
-    } finally {
-      setIsChecking(false);
-    }
-  };
+      )
+      .then((result) => {
+        if (alive) setConflicts(result.conflicts);
+      })
+      .catch((err) => console.error('Error checking conflicts:', err));
+    return () => {
+      alive = false;
+    };
+  }, [caseId, formData.start_time, formData.end_time]);
 
   const handleGeocodeAddress = async () => {
     if (!formData.location) return;
@@ -168,8 +163,8 @@ export default function EventForm({
       await eventsAPI.create(eventData);
       onSuccess?.();
       onClose();
-    } catch (err: any) {
-      setError(err.message || 'Failed to create event');
+    } catch (err: unknown) {
+      setError(errorText(err, "We couldn't create this event. Check the details and try again."));
       console.error('Error creating event:', err);
     } finally {
       setIsLoading(false);
@@ -189,7 +184,10 @@ export default function EventForm({
     <Dialog open={true} onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto sm:max-w-[650px]">
         <DialogHeader>
-          <DialogTitle className="text-2xl font-serif">Create Event</DialogTitle>
+          <DialogTitle className="text-2xl font-serif">Add event</DialogTitle>
+          <DialogDescription>
+            Add an event to the shared calendar, or keep it private to you.
+          </DialogDescription>
         </DialogHeader>
 
         <div className="py-2">
@@ -204,16 +202,16 @@ export default function EventForm({
           {conflicts.length > 0 && (
             <div className="mb-4 bg-[var(--cg-warning-subtle)] border border-[var(--cg-warning)]/20 rounded-lg p-4">
               <div className="flex items-start gap-2">
-                <AlertTriangle className="h-5 w-5 text-[var(--cg-warning)] mt-0.5" />
+                <AlertTriangle className="h-5 w-5 text-cg-amber mt-0.5" aria-hidden="true" />
                 <div className="flex-1">
-                  <p className="font-semibold text-foreground mb-2">Scheduling Conflict</p>
+                  <p className="font-semibold text-foreground mb-2">This overlaps another event</p>
                   {conflicts.map((conflict, i) => (
                     <div key={i} className="text-sm text-muted-foreground mb-2">
                       <p>{conflict.message}</p>
-                      <p className="text-xs mt-1">{conflict.suggestion}</p>
+                      <p className="mt-1">{conflict.suggestion}</p>
                     </div>
                   ))}
-                  <p className="text-xs text-muted-foreground mt-2">
+                  <p className="text-sm text-muted-foreground mt-2">
                     You can still create this event, but consider choosing a different time.
                   </p>
                 </div>
@@ -224,7 +222,7 @@ export default function EventForm({
           <form onSubmit={handleSubmit} className="space-y-4">
             {/* Event Category */}
             <div>
-              <Label htmlFor="event_category">Event Type</Label>
+              <Label htmlFor="event_category">Event type</Label>
               <select
                 id="event_category"
                 value={formData.event_category}
@@ -233,24 +231,24 @@ export default function EventForm({
                   event_category: e.target.value as EventCategory,
                   category_data: {} // Reset category data when type changes
                 })}
-                className="w-full mt-1 px-3 py-2 border border-border rounded-md bg-card text-foreground"
+                className="w-full min-h-11 mt-1 px-3 py-2 border border-border rounded-md bg-card text-foreground"
               >
-                <option value="general">General Event</option>
-                <option value="medical">Medical/Doctor Appointment</option>
-                <option value="school">School Activity</option>
-                <option value="sports">Sports/Recreation</option>
-                <option value="exchange">Custody Exchange</option>
+                <option value="general">General event</option>
+                <option value="medical">Medical or doctor appointment</option>
+                <option value="school">School activity</option>
+                <option value="sports">Sports and activities</option>
+                <option value="exchange">Handoff</option>
               </select>
             </div>
 
             {/* Title */}
             <div>
-              <Label htmlFor="title">Event Title *</Label>
+              <Label htmlFor="title">Event title (required)</Label>
               <Input
                 id="title"
                 value={formData.title}
                 onChange={(e) => setFormData({ ...formData, title: e.target.value })}
-                placeholder="e.g., School Play, Doctor Appointment"
+                placeholder="e.g., School play, doctor appointment"
                 required
                 className="mt-1"
               />
@@ -259,7 +257,7 @@ export default function EventForm({
             {/* Date and Time */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <Label htmlFor="start_time">Start Time *</Label>
+                <Label htmlFor="start_time">Start time (required)</Label>
                 <Input
                   id="start_time"
                   type="datetime-local"
@@ -270,7 +268,7 @@ export default function EventForm({
                 />
               </div>
               <div>
-                <Label htmlFor="end_time">End Time *</Label>
+                <Label htmlFor="end_time">End time (required)</Label>
                 <Input
                   id="end_time"
                   type="datetime-local"
@@ -289,7 +287,7 @@ export default function EventForm({
                 id="all_day"
                 checked={formData.all_day}
                 onChange={(e) => setFormData({ ...formData, all_day: e.target.checked })}
-                className="rounded"
+                className="rounded h-5 w-5"
               />
               <Label htmlFor="all_day" className="cursor-pointer">
                 All-day event
@@ -298,8 +296,8 @@ export default function EventForm({
 
             {/* Children */}
             {children.length > 0 && (
-              <div>
-                <Label>Children Involved</Label>
+              <fieldset>
+                <legend className="text-sm font-medium">Children involved</legend>
                 <div className="mt-2 space-y-2">
                   {children.map((child) => (
                     <div key={child.id} className="flex items-center gap-2">
@@ -308,7 +306,7 @@ export default function EventForm({
                         id={`child_${child.id}`}
                         checked={formData.child_ids.includes(child.id)}
                         onChange={() => toggleChild(child.id)}
-                        className="rounded"
+                        className="rounded h-5 w-5"
                       />
                       <Label htmlFor={`child_${child.id}`} className="cursor-pointer">
                         {child.first_name} {child.last_name}
@@ -316,7 +314,7 @@ export default function EventForm({
                     </div>
                   ))}
                 </div>
-              </div>
+              </fieldset>
             )}
 
             {/* Category-specific fields */}
@@ -347,12 +345,12 @@ export default function EventForm({
 
             {/* Description */}
             <div>
-              <Label htmlFor="description">Description (Optional)</Label>
+              <Label htmlFor="description">Description (optional)</Label>
               <textarea
                 id="description"
                 value={formData.description}
                 onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                placeholder="Add details about this event..."
+                placeholder="Add details about this event…"
                 rows={3}
                 className="w-full mt-1 px-3 py-2 border border-border rounded-md bg-card text-foreground"
               />
@@ -360,9 +358,10 @@ export default function EventForm({
 
             {/* Location */}
             <div>
-              <Label htmlFor="location">Location (Optional)</Label>
+              <Label htmlFor="location">Location (optional)</Label>
               <Input
                 id="location"
+                value={formData.location}
                 onChange={(e) => setFormData({
                   ...formData,
                   location: e.target.value,
@@ -370,7 +369,7 @@ export default function EventForm({
                   location_lat: undefined,
                   location_lng: undefined
                 })}
-                placeholder="e.g., School Auditorium"
+                placeholder="e.g., School auditorium"
                 className="mt-1"
               />
               <div className="flex items-center gap-2 mt-2">
@@ -379,10 +378,10 @@ export default function EventForm({
                   id="location_shared"
                   checked={formData.location_shared}
                   onChange={(e) => setFormData({ ...formData, location_shared: e.target.checked })}
-                  className="rounded"
+                  className="rounded h-5 w-5"
                 />
                 <Label htmlFor="location_shared" className="cursor-pointer text-sm">
-                  Share location with co-parent
+                  Share location with the other parent
                 </Label>
               </div>
             </div>
@@ -400,9 +399,9 @@ export default function EventForm({
                   />
                 </div>
                 <div>
-                  <Label htmlFor="silent_handoff" className="font-semibold text-foreground">Enable Silent Handoff</Label>
+                  <Label htmlFor="silent_handoff" className="font-semibold text-foreground">Turn on silent handoff (one-tap GPS check-in)</Label>
                   <p className="text-sm text-muted-foreground mt-1">
-                    GPS-verified check-ins for custody exchanges. Location is captured only at check-in moment.
+                    Each parent checks in with GPS at the handoff. Location is captured only at the moment of check-in.
                   </p>
                 </div>
               </div>
@@ -412,22 +411,22 @@ export default function EventForm({
                   {/* Geolocation Status */}
                   <div className="bg-muted p-4 rounded-lg border border-border">
                     <div className="flex items-center justify-between mb-3">
-                      <Label className="text-sm font-medium text-foreground">Event Location GPS</Label>
+                      <p className="text-sm font-medium text-foreground">Event location for GPS</p>
                       {formData.location_lat && formData.location_lng ? (
-                        <span className="text-xs bg-cg-sage-subtle text-cg-sage-dark px-2.5 py-1 rounded-full flex items-center gap-1.5 font-medium border border-cg-sage-subtle">
-                          <Navigation className="w-3.5 h-3.5" />
-                          Verified
+                        <span className="text-sm bg-cg-sage-subtle text-cg-sage-dark px-2.5 py-1 rounded-full flex items-center gap-1.5 font-medium border border-cg-sage-subtle">
+                          <Navigation className="w-3.5 h-3.5" aria-hidden="true" />
+                          Location found
                         </span>
                       ) : (
-                        <span className="text-xs bg-cg-amber-subtle text-cg-amber-dark px-2.5 py-1 rounded-full flex items-center gap-1.5 font-medium border border-cg-amber-subtle">
-                          <AlertTriangle className="w-3.5 h-3.5" />
-                          Required
+                        <span className="text-sm bg-cg-amber-subtle text-cg-amber-dark px-2.5 py-1 rounded-full flex items-center gap-1.5 font-medium border border-cg-amber-subtle">
+                          <AlertTriangle className="w-3.5 h-3.5" aria-hidden="true" />
+                          Needed
                         </span>
                       )}
                     </div>
 
                     {formData.location_lat && formData.location_lng && (
-                      <div className="text-xs text-muted-foreground mb-3 font-mono bg-card p-2 rounded border border-border">
+                      <div className="text-sm text-muted-foreground mb-3 font-mono bg-card p-2 rounded border border-border">
                         {formData.location_lat.toFixed(6)}, {formData.location_lng.toFixed(6)}
                       </div>
                     )}
@@ -435,34 +434,33 @@ export default function EventForm({
                     <Button
                       type="button"
                       variant="outline"
-                      size="sm"
                       onClick={handleGeocodeAddress}
                       disabled={isGeocoding || !formData.location}
-                      className="w-full text-xs bg-card hover:bg-muted border-border text-foreground"
+                      className="w-full text-sm bg-card hover:bg-muted border-border text-foreground"
                     >
-                      {isGeocoding ? <Loader2 className="w-3.5 h-3.5 animate-spin mr-2" /> : <Navigation className="w-3.5 h-3.5 mr-2" />}
-                      {formData.location_lat ? 'Update GPS Coordinates' : 'Verify Address for GPS'}
+                      {isGeocoding ? <Loader2 className="w-3.5 h-3.5 animate-spin mr-2" aria-hidden="true" /> : <Navigation className="w-3.5 h-3.5 mr-2" aria-hidden="true" />}
+                      {formData.location_lat ? 'Update GPS location' : 'Find address for GPS'}
                     </Button>
                     {!formData.location && (
-                      <p className="text-xs text-[var(--cg-warning)] mt-2">
-                        Please enter a location address above first.
+                      <p className="text-sm text-cg-amber mt-2">
+                        Enter a location address above first.
                       </p>
                     )}
                   </div>
 
                   {/* Geofence Radius */}
                   <div>
-                    <Label htmlFor="geofence_radius" className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Geofence Radius</Label>
+                    <Label htmlFor="geofence_radius" className="text-sm font-medium text-foreground">Check-in area size</Label>
                     <select
                       id="geofence_radius"
                       value={formData.geofence_radius_meters}
                       onChange={(e) => setFormData({ ...formData, geofence_radius_meters: parseInt(e.target.value) })}
-                      className="w-full mt-1.5 text-sm border-border rounded-md shadow-sm bg-card text-foreground focus:border-[var(--portal-primary)] focus:ring-[var(--portal-primary)]"
+                      className="w-full min-h-11 mt-1.5 px-3 text-sm border border-border rounded-md bg-card text-foreground focus:border-[var(--portal-primary)] focus:ring-[var(--portal-primary)]"
                     >
-                      <option value="50">50m (Strict - Good for buildings)</option>
-                      <option value="100">100m (Standard - Recommended)</option>
-                      <option value="200">200m (Relaxed - Parks/Large venues)</option>
-                      <option value="500">500m (Wide Area)</option>
+                      <option value="50">50 m (strict, good for buildings)</option>
+                      <option value="100">100 m (standard, recommended)</option>
+                      <option value="200">200 m (relaxed, parks and large venues)</option>
+                      <option value="500">500 m (wide area)</option>
                     </select>
                   </div>
 
@@ -474,8 +472,8 @@ export default function EventForm({
             </div>
 
             {/* Visibility */}
-            <div>
-              <Label>Visibility</Label>
+            <fieldset>
+              <legend className="text-sm font-medium">Who can see this</legend>
               <div className="mt-2 space-y-2">
                 <div className="flex items-center gap-2">
                   <input
@@ -484,12 +482,12 @@ export default function EventForm({
                     name="visibility"
                     value="co_parent"
                     checked={formData.visibility === 'co_parent'}
-                    onChange={(e) => setFormData({ ...formData, visibility: 'co_parent' })}
-                    className="rounded-full"
+                    onChange={() => setFormData({ ...formData, visibility: 'co_parent' })}
+                    className="rounded-full h-5 w-5"
                   />
                   <Label htmlFor="visibility_coparent" className="cursor-pointer">
-                    <div className="font-medium">Shared with co-parent</div>
-                    <div className="text-xs text-muted-foreground">Both parents can see this event</div>
+                    <span className="block font-medium">Shared with the other parent</span>
+                    <span className="block text-sm text-muted-foreground">Both parents can see this event</span>
                   </Label>
                 </div>
                 <div className="flex items-center gap-2">
@@ -499,24 +497,24 @@ export default function EventForm({
                     name="visibility"
                     value="private"
                     checked={formData.visibility === 'private'}
-                    onChange={(e) => setFormData({ ...formData, visibility: 'private' })}
-                    className="rounded-full"
+                    onChange={() => setFormData({ ...formData, visibility: 'private' })}
+                    className="rounded-full h-5 w-5"
                   />
                   <Label htmlFor="visibility_private" className="cursor-pointer">
-                    <div className="font-medium">Private</div>
-                    <div className="text-xs text-muted-foreground">Only you can see this event</div>
+                    <span className="block font-medium">Private</span>
+                    <span className="block text-sm text-muted-foreground">Only you can see this event</span>
                   </Label>
                 </div>
               </div>
-            </div>
+            </fieldset>
 
             {/* KidSpace Calendar Sync */}
             {formData.visibility === 'co_parent' && formData.child_ids.length > 0 && (
               <div className="p-4 bg-muted rounded-xl border border-border">
                 <div className="flex items-center justify-between">
                   <div>
-                    <Label className="font-medium">Sync to KidSpace Calendar</Label>
-                    <p className="text-xs text-muted-foreground mt-0.5">
+                    <p id="sync_kidspace_label" className="text-sm font-medium">Show on KidSpace calendar</p>
+                    <p id="sync_kidspace_desc" className="text-sm text-muted-foreground mt-0.5">
                       This event will appear on the selected children&apos;s KidSpace calendars
                     </p>
                   </div>
@@ -524,6 +522,8 @@ export default function EventForm({
                     type="button"
                     role="switch"
                     aria-checked={formData.sync_to_kidspace}
+                    aria-labelledby="sync_kidspace_label"
+                    aria-describedby="sync_kidspace_desc"
                     onClick={() => setFormData({ ...formData, sync_to_kidspace: !formData.sync_to_kidspace })}
                     className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
                       formData.sync_to_kidspace ? 'bg-[var(--portal-primary)]' : 'bg-muted-foreground/30'
@@ -554,7 +554,7 @@ export default function EventForm({
                 disabled={isLoading}
                 className="flex-1"
               >
-                {isLoading ? 'Creating...' : 'Create Event'}
+                {isLoading ? 'Adding event…' : 'Add event'}
               </Button>
             </div>
           </form>
@@ -562,6 +562,10 @@ export default function EventForm({
       </DialogContent>
     </Dialog>
   );
+}
+
+function errorText(err: unknown, fallback: string) {
+  return err instanceof Error && err.message ? err.message : fallback;
 }
 
 function formatDateTime(date: Date): string {

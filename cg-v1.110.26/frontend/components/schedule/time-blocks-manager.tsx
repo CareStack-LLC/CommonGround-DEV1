@@ -56,33 +56,46 @@ export default function TimeBlocksManager({
   });
 
   useEffect(() => {
-    loadCollections();
+    let alive = true;
+    collectionsAPI
+      .listForCase(caseId, false)
+      .then((data) => {
+        if (!alive) return;
+        setCollections(data);
+        // Set default collection if none selected
+        if (data.length > 0) {
+          const defaultCollection = data.find(c => c.is_default) || data[0];
+          setFormData(prev => (prev.collection_id ? prev : { ...prev, collection_id: defaultCollection.id }));
+        }
+      })
+      .catch((err: unknown) => {
+        console.error('Error loading collections:', err);
+        if (alive) setError(errorText(err, "We couldn't load your collections. Refresh the page to try again."));
+      })
+      .finally(() => {
+        if (alive) setIsLoading(false);
+      });
+    return () => {
+      alive = false;
+    };
   }, [caseId]);
 
   useEffect(() => {
-    if (formData.collection_id) {
-      loadTimeBlocks();
-    }
+    if (!formData.collection_id) return;
+    let alive = true;
+    timeBlocksAPI
+      .listForCollection(formData.collection_id)
+      .then((data) => {
+        if (alive) setTimeBlocks(data);
+      })
+      .catch((err: unknown) => {
+        console.error('Error loading time blocks:', err);
+        if (alive) setError(errorText(err, "We couldn't load your time blocks. Refresh the page to try again."));
+      });
+    return () => {
+      alive = false;
+    };
   }, [formData.collection_id]);
-
-  const loadCollections = async () => {
-    try {
-      setIsLoading(true);
-      const data = await collectionsAPI.listForCase(caseId, false);
-      setCollections(data);
-
-      // Set default collection if none selected
-      if (!formData.collection_id && data.length > 0) {
-        const defaultCollection = data.find(c => c.is_default) || data[0];
-        setFormData(prev => ({ ...prev, collection_id: defaultCollection.id }));
-      }
-    } catch (err: any) {
-      setError(err.message || 'Failed to load collections');
-      console.error('Error loading collections:', err);
-    } finally {
-      setIsLoading(false);
-    }
-  };
 
   const loadTimeBlocks = async () => {
     if (!formData.collection_id) return;
@@ -90,8 +103,8 @@ export default function TimeBlocksManager({
     try {
       const data = await timeBlocksAPI.listForCollection(formData.collection_id);
       setTimeBlocks(data);
-    } catch (err: any) {
-      setError(err.message || 'Failed to load time blocks');
+    } catch (err: unknown) {
+      setError(errorText(err, "We couldn't load your time blocks. Refresh the page to try again."));
       console.error('Error loading time blocks:', err);
     }
   };
@@ -101,7 +114,7 @@ export default function TimeBlocksManager({
     setError(null);
 
     try {
-      const blockData: any = {
+      const blockData: CreateTimeBlockRequest = {
         collection_id: formData.collection_id,
         title: formData.title,
         start_time: new Date(formData.start_time).toISOString(),
@@ -131,7 +144,7 @@ export default function TimeBlocksManager({
         } as UpdateTimeBlockRequest);
       } else {
         // Create new
-        await timeBlocksAPI.create(blockData as CreateTimeBlockRequest);
+        await timeBlocksAPI.create(blockData);
       }
 
       // Reload blocks
@@ -139,8 +152,8 @@ export default function TimeBlocksManager({
 
       // Reset form
       resetForm();
-    } catch (err: any) {
-      setError(err.message || 'Failed to save time block');
+    } catch (err: unknown) {
+      setError(errorText(err, "We couldn't save this time block. Check the times and try again."));
       console.error('Error saving time block:', err);
     }
   };
@@ -168,8 +181,8 @@ export default function TimeBlocksManager({
     try {
       await timeBlocksAPI.delete(blockId);
       await loadTimeBlocks();
-    } catch (err: any) {
-      setError(err.message || 'Failed to delete time block');
+    } catch (err: unknown) {
+      setError(errorText(err, "We couldn't delete this time block. Try again."));
       console.error('Error deleting time block:', err);
     }
   };
@@ -203,7 +216,7 @@ export default function TimeBlocksManager({
   if (isLoading) {
     return (
       <div className="flex items-center justify-center p-8">
-        <div className="text-gray-500">Loading...</div>
+        <div className="text-muted-foreground">Loading your time blocks…</div>
       </div>
     );
   }
@@ -213,12 +226,12 @@ export default function TimeBlocksManager({
       {/* Privacy Notice */}
       <div className="bg-cg-slate-subtle border border-cg-slate-subtle rounded-lg p-4">
         <div className="flex items-start gap-2">
-          <Lock className="h-5 w-5 text-cg-slate mt-0.5" />
+          <Lock className="h-5 w-5 text-cg-slate mt-0.5" aria-hidden="true" />
           <div className="flex-1">
-            <p className="font-semibold text-foreground">Private Availability Blocks</p>
+            <p className="font-semibold text-foreground">Private availability blocks</p>
             <p className="text-sm text-cg-slate-dark mt-1">
-              Time blocks are completely private. The co-parent will never see these details.
-              They're only used by ARIA to warn about potential scheduling conflicts.
+              Time blocks are private. The other parent never sees these details.
+              They&apos;re only used to warn you about scheduling conflicts.
             </p>
           </div>
         </div>
@@ -231,11 +244,11 @@ export default function TimeBlocksManager({
           id="collection_select"
           value={formData.collection_id}
           onChange={(e) => setFormData({ ...formData, collection_id: e.target.value })}
-          className="w-full mt-1 px-3 py-2 border border-gray-300 rounded-md"
+          className="w-full min-h-11 mt-1 px-3 py-2 border border-input bg-background rounded-md text-foreground"
         >
           {collections.map((collection) => (
             <option key={collection.id} value={collection.id}>
-              {collection.name} {collection.is_default && '(Default)'}
+              {collection.name} {collection.is_default && '(default)'}
             </option>
           ))}
         </select>
@@ -243,15 +256,15 @@ export default function TimeBlocksManager({
 
       {/* Header */}
       <div className="flex items-center justify-between">
-        <h3 className="text-lg font-semibold">Time Blocks</h3>
+        <h3 className="text-lg font-semibold">Time blocks</h3>
         {!showForm && (
           <Button
+            type="button"
             onClick={() => setShowForm(true)}
-            size="sm"
             className="flex items-center gap-2"
           >
-            <Plus className="h-4 w-4" />
-            Add Block
+            <Plus className="h-4 w-4" aria-hidden="true" />
+            Add time block
           </Button>
         )}
       </div>
@@ -264,27 +277,27 @@ export default function TimeBlocksManager({
 
       {/* Create/Edit Form */}
       {showForm && (
-        <Card className="p-4 border-2 border-cg-slate-subtle bg-cg-slate-subtle">
+        <Card className="p-4 border border-cg-slate-subtle bg-cg-slate-subtle">
           <form onSubmit={handleSubmit} className="space-y-4">
             {/* Title */}
             <div>
-              <Label htmlFor="title">Title (Private) *</Label>
+              <Label htmlFor="block_title">Title (private, required)</Label>
               <Input
-                id="title"
+                id="block_title"
                 value={formData.title}
                 onChange={(e) => setFormData({ ...formData, title: e.target.value })}
-                placeholder="e.g., Work Hours, Gym Time"
+                placeholder="e.g., Work hours, gym time"
                 required
                 className="mt-1"
               />
             </div>
 
             {/* Time Range */}
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <Label htmlFor="start_time">Start Time *</Label>
+                <Label htmlFor="block_start_time">Start time (required)</Label>
                 <Input
-                  id="start_time"
+                  id="block_start_time"
                   type="datetime-local"
                   value={formData.start_time}
                   onChange={(e) => setFormData({ ...formData, start_time: e.target.value })}
@@ -293,9 +306,9 @@ export default function TimeBlocksManager({
                 />
               </div>
               <div>
-                <Label htmlFor="end_time">End Time *</Label>
+                <Label htmlFor="block_end_time">End time (required)</Label>
                 <Input
-                  id="end_time"
+                  id="block_end_time"
                   type="datetime-local"
                   value={formData.end_time}
                   onChange={(e) => setFormData({ ...formData, end_time: e.target.value })}
@@ -309,12 +322,12 @@ export default function TimeBlocksManager({
             <div className="flex items-center gap-2">
               <input
                 type="checkbox"
-                id="all_day"
+                id="block_all_day"
                 checked={formData.all_day}
                 onChange={(e) => setFormData({ ...formData, all_day: e.target.checked })}
-                className="rounded"
+                className="rounded h-5 w-5"
               />
-              <Label htmlFor="all_day" className="cursor-pointer">
+              <Label htmlFor="block_all_day" className="cursor-pointer">
                 All-day block
               </Label>
             </div>
@@ -327,10 +340,10 @@ export default function TimeBlocksManager({
                   id="is_recurring"
                   checked={formData.is_recurring}
                   onChange={(e) => setFormData({ ...formData, is_recurring: e.target.checked })}
-                  className="rounded"
+                  className="rounded h-5 w-5"
                 />
                 <Label htmlFor="is_recurring" className="cursor-pointer flex items-center gap-2">
-                  <Repeat className="h-4 w-4" />
+                  <Repeat className="h-4 w-4" aria-hidden="true" />
                   Recurring block
                 </Label>
               </div>
@@ -338,60 +351,61 @@ export default function TimeBlocksManager({
               {formData.is_recurring && (
                 <>
                   {/* Recurrence Pattern */}
-                  <div>
-                    <Label>Pattern</Label>
+                  <fieldset>
+                    <legend className="text-sm font-medium">Pattern</legend>
                     <div className="flex gap-4 mt-2">
-                      <label className="flex items-center gap-2">
+                      <label className="flex min-h-11 items-center gap-2">
                         <input
                           type="radio"
                           name="recurrence_pattern"
                           value="daily"
                           checked={formData.recurrence_pattern === 'daily'}
-                          onChange={(e) => setFormData({ ...formData, recurrence_pattern: 'daily' })}
-                          className="rounded-full"
+                          onChange={() => setFormData({ ...formData, recurrence_pattern: 'daily' })}
+                          className="rounded-full h-5 w-5"
                         />
                         <span>Daily</span>
                       </label>
-                      <label className="flex items-center gap-2">
+                      <label className="flex min-h-11 items-center gap-2">
                         <input
                           type="radio"
                           name="recurrence_pattern"
                           value="weekly"
                           checked={formData.recurrence_pattern === 'weekly'}
-                          onChange={(e) => setFormData({ ...formData, recurrence_pattern: 'weekly' })}
-                          className="rounded-full"
+                          onChange={() => setFormData({ ...formData, recurrence_pattern: 'weekly' })}
+                          className="rounded-full h-5 w-5"
                         />
                         <span>Weekly</span>
                       </label>
                     </div>
-                  </div>
+                  </fieldset>
 
                   {/* Weekday Selection (for weekly) */}
                   {formData.recurrence_pattern === 'weekly' && (
-                    <div>
-                      <Label>Repeat on</Label>
-                      <div className="flex gap-2 mt-2">
+                    <fieldset>
+                      <legend className="text-sm font-medium">Repeat on</legend>
+                      <div className="flex flex-wrap gap-2 mt-2">
                         {WEEKDAYS.map((day) => (
                           <button
                             key={day.value}
                             type="button"
                             onClick={() => toggleWeekday(day.value)}
-                            className={`px-3 py-2 rounded-md text-sm font-medium transition-colors ${
+                            aria-pressed={formData.recurrence_days.includes(day.value)}
+                            className={`min-h-11 min-w-11 px-3 py-2 rounded-md text-sm font-medium transition-colors ${
                               formData.recurrence_days.includes(day.value)
                                 ? 'bg-cg-slate text-white'
-                                : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
+                                : 'bg-muted text-foreground hover:bg-muted/70'
                             }`}
                           >
                             {day.label}
                           </button>
                         ))}
                       </div>
-                    </div>
+                    </fieldset>
                   )}
 
                   {/* End Date */}
                   <div>
-                    <Label htmlFor="recurrence_end_date">End Recurrence (Optional)</Label>
+                    <Label htmlFor="recurrence_end_date">Stop repeating on (optional)</Label>
                     <Input
                       id="recurrence_end_date"
                       type="date"
@@ -406,21 +420,21 @@ export default function TimeBlocksManager({
 
             {/* Notes */}
             <div>
-              <Label htmlFor="notes">Notes (Private)</Label>
+              <Label htmlFor="block_notes">Notes (private)</Label>
               <textarea
-                id="notes"
+                id="block_notes"
                 value={formData.notes}
                 onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
-                placeholder="Private notes about this time block..."
+                placeholder="Private notes about this time block…"
                 rows={2}
-                className="w-full mt-1 px-3 py-2 border border-gray-300 rounded-md"
+                className="w-full mt-1 px-3 py-2 border border-input bg-background rounded-md text-foreground"
               />
             </div>
 
             {/* Actions */}
             <div className="flex gap-2">
               <Button type="submit" className="flex-1">
-                {editingId ? 'Update' : 'Create'} Block
+                {editingId ? 'Save time block' : 'Add time block'}
               </Button>
               <Button type="button" onClick={resetForm} variant="outline">
                 Cancel
@@ -433,26 +447,26 @@ export default function TimeBlocksManager({
       {/* Time Blocks List */}
       {timeBlocks.length === 0 ? (
         <Card className="p-8 text-center">
-          <Lock className="h-12 w-12 text-gray-400 mx-auto mb-4" />
-          <p className="text-gray-500 mb-2">No time blocks yet</p>
-          <p className="text-sm text-gray-400">
-            Add blocks to mark when you're unavailable (e.g., work hours, appointments)
+          <Lock className="h-12 w-12 text-muted-foreground mx-auto mb-4" aria-hidden="true" />
+          <p className="text-foreground mb-2">No time blocks yet</p>
+          <p className="text-sm text-muted-foreground">
+            Blocks you add to mark when you&apos;re unavailable (like work hours or appointments) show up here. Choose Add time block to start.
           </p>
         </Card>
       ) : (
         <div className="grid gap-3">
           {timeBlocks.map((block) => (
-            <Card key={block.id} className="p-4 hover:shadow-md transition-shadow">
+            <Card key={block.id} className="p-4">
               <div className="flex items-start justify-between">
                 <div className="flex-1">
                   <div className="flex items-center gap-2 mb-2">
                     <h4 className="font-semibold">{block.title}</h4>
                     {block.is_recurring && (
-                      <Repeat className="h-4 w-4 text-cg-slate" />
+                      <Repeat className="h-4 w-4 text-cg-slate" aria-label="Repeats" />
                     )}
                   </div>
 
-                  <div className="text-sm text-gray-600 space-y-1">
+                  <div className="text-sm text-muted-foreground space-y-1">
                     <p>
                       {formatTime(block.start_time)} - {formatTime(block.end_time)}
                       {block.all_day && ' (All day)'}
@@ -471,28 +485,31 @@ export default function TimeBlocksManager({
                     )}
 
                     {block.notes && (
-                      <p className="text-gray-500 italic">{block.notes}</p>
+                      <p className="text-muted-foreground italic">{block.notes}</p>
                     )}
                   </div>
                 </div>
 
                 {/* Actions */}
                 <div className="flex items-center gap-2">
-                  <Button aria-label="Edit"
-                    size="sm"
+                  <Button
+                    type="button"
+                    aria-label={`Edit ${block.title}`}
+                    size="icon"
                     variant="ghost"
                     onClick={() => handleEdit(block)}
-                    className="h-8 w-8 p-0"
                   >
-                    <Edit2 className="h-4 w-4" />
+                    <Edit2 className="h-4 w-4" aria-hidden="true" />
                   </Button>
-                  <Button aria-label="Delete"
-                    size="sm"
+                  <Button
+                    type="button"
+                    aria-label={`Delete ${block.title}`}
+                    size="icon"
                     variant="ghost"
                     onClick={() => handleDelete(block.id)}
-                    className="h-8 w-8 p-0 text-cg-error hover:text-cg-error-dark hover:bg-cg-error-subtle"
+                    className="text-cg-error hover:text-cg-error-dark hover:bg-cg-error-subtle"
                   >
-                    <Trash2 className="h-4 w-4" />
+                    <Trash2 className="h-4 w-4" aria-hidden="true" />
                   </Button>
                 </div>
               </div>
@@ -502,6 +519,10 @@ export default function TimeBlocksManager({
       )}
     </div>
   );
+}
+
+function errorText(err: unknown, fallback: string) {
+  return err instanceof Error && err.message ? err.message : fallback;
 }
 
 function formatDateTime(date: Date): string {

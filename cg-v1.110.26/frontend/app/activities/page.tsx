@@ -2,12 +2,12 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
-import { useAuth } from '@/lib/auth-context';
 import { useNotification } from '@/contexts/notification-context';
 import { useRealtimeActivities } from '@/hooks/use-realtime-activities';
 import { ProtectedRoute } from '@/components/protected-route';
 import { Navigation } from '@/components/navigation';
-import { formatDistanceToNow, isToday, isYesterday, format } from 'date-fns';
+import { Button } from '@/components/ui/button';
+import { formatDistanceToNow, isToday, isYesterday } from 'date-fns';
 import {
   familyFilesAPI,
   activitiesAPI,
@@ -43,12 +43,12 @@ const iconMap: Record<string, React.ComponentType<{ className?: string }>> = {
 };
 
 // Map categories to colors
-const categoryColors: Record<string, { bg: string; text: string; gradient: string }> = {
-  communication: { bg: 'bg-cg-slate-subtle dark:bg-foreground/30', text: 'text-cg-slate dark:text-cg-slate-light', gradient: 'from-cg-slate-subtle to-cg-slate-subtle dark:from-foreground/30 dark:to-foreground/10' },
-  custody: { bg: 'bg-cg-sage-subtle dark:bg-foreground/30', text: 'text-cg-sage-dark dark:text-cg-sage-light', gradient: 'from-cg-sage-subtle to-cg-sage-subtle dark:from-foreground/30 dark:to-foreground/10' },
-  schedule: { bg: 'bg-cg-amber-subtle dark:bg-foreground/30', text: 'text-cg-amber-dark dark:text-cg-amber', gradient: 'from-cg-amber-subtle to-cg-amber-subtle dark:from-foreground/30 dark:to-foreground/10' },
-  financial: { bg: 'bg-cg-slate-subtle dark:bg-foreground/30', text: 'text-cg-slate dark:text-cg-slate-light', gradient: 'from-cg-slate-subtle to-cg-slate-subtle dark:from-foreground/30 dark:to-foreground/10' },
-  system: { bg: 'bg-slate-100 dark:bg-slate-800/50', text: 'text-slate-500 dark:text-slate-400', gradient: 'from-slate-100 to-slate-50 dark:from-slate-800/50 dark:to-slate-800/30' },
+const categoryColors: Record<string, { bg: string; text: string }> = {
+  communication: { bg: 'bg-cg-slate-subtle', text: 'text-cg-slate' },
+  custody: { bg: 'bg-cg-sage-subtle', text: 'text-cg-sage-dark' },
+  schedule: { bg: 'bg-cg-amber-subtle', text: 'text-cg-amber-dark' },
+  financial: { bg: 'bg-cg-slate-subtle', text: 'text-cg-slate' },
+  system: { bg: 'bg-muted', text: 'text-muted-foreground' },
 };
 
 interface GroupedActivities {
@@ -94,13 +94,15 @@ function ActivityItem({
 
   return (
     <button
+      type="button"
       onClick={() => onNavigate(activity)}
-      className={`w-full p-4 flex items-start gap-4 text-left transition-all duration-300 hover:bg-muted/50 ${
+      className={`w-full min-h-11 p-4 flex items-start gap-4 text-left transition-colors hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--portal-primary)] ${
         !activity.is_read ? 'bg-[var(--portal-primary)]/5 border-l-4 border-l-[var(--portal-primary)]' : ''
       }`}
     >
       <div
-        className={`w-12 h-12 bg-gradient-to-br ${colors.gradient} rounded-xl flex items-center justify-center flex-shrink-0 shadow-sm`}
+        className={`w-12 h-12 ${colors.bg} rounded-xl flex items-center justify-center flex-shrink-0`}
+        aria-hidden="true"
       >
         <Icon className={`w-5 h-5 ${colors.text}`} />
       </div>
@@ -117,10 +119,13 @@ function ActivityItem({
             {activity.description}
           </p>
         )}
-        <p className="text-xs text-muted-foreground mt-1 font-medium">{timeAgo}</p>
+        <p className="text-sm text-muted-foreground mt-1 font-medium">{timeAgo}</p>
       </div>
       {!activity.is_read && (
-        <div className="w-2.5 h-2.5 bg-[var(--portal-primary)] rounded-full flex-shrink-0 mt-2" />
+        <>
+          <span className="w-2.5 h-2.5 bg-[var(--portal-primary)] rounded-full flex-shrink-0 mt-2" aria-hidden="true" />
+          <span className="sr-only">Unread</span>
+        </>
       )}
     </button>
   );
@@ -139,10 +144,10 @@ function ActivitySection({
 
   return (
     <div className="mb-6">
-      <h3 className="text-xs font-bold text-muted-foreground uppercase tracking-wide mb-3 px-1" style={{ fontFamily: 'var(--font-serif)' }}>
+      <h3 className="text-sm font-semibold text-muted-foreground mb-3 px-1">
         {title}
       </h3>
-      <div className="bg-card rounded-2xl border-2 border-border shadow-lg divide-y divide-border overflow-hidden">
+      <div className="bg-card rounded-2xl border border-border divide-y divide-border overflow-hidden">
         {activities.map((activity) => (
           <ActivityItem
             key={activity.id}
@@ -157,8 +162,7 @@ function ActivitySection({
 
 function ActivitiesContent() {
   const router = useRouter();
-  const { user } = useAuth();
-  const { refreshUnreadCount, markAllRead: markAllReadInContext, decrementUnread } = useNotification();
+  const { markAllRead: markAllReadInContext, decrementUnread } = useNotification();
   const [activities, setActivities] = useState<RecentActivity[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
@@ -185,40 +189,36 @@ function ActivitiesContent() {
     onNewActivity: handleNewActivity,
   });
 
+  // Load the active family file, then its activity, once on mount.
   useEffect(() => {
-    loadActivities();
+    let alive = true;
+    familyFilesAPI
+      .list()
+      .then(async (familyFilesResponse) => {
+        const activeFile = familyFilesResponse.items.find(
+          (ff: FamilyFile) => ff.status === 'active'
+        );
+        if (!activeFile || !alive) return;
+
+        setFamilyFileId(activeFile.id);
+
+        // Fetch activities (backend limit is max 20 for recent, use regular activities for more)
+        const [activitiesData, unreadData] = await Promise.all([
+          activitiesAPI.getActivities(activeFile.id, { limit: 50 }),
+          activitiesAPI.getUnreadCount(activeFile.id),
+        ]);
+        if (!alive) return;
+        setActivities(activitiesData.items);
+        setUnreadCount(unreadData.unread_count);
+      })
+      .catch((error) => console.error('Failed to load activities:', error))
+      .finally(() => {
+        if (alive) setIsLoading(false);
+      });
+    return () => {
+      alive = false;
+    };
   }, []);
-
-  const loadActivities = async () => {
-    try {
-      setIsLoading(true);
-      // Get the active family file
-      const familyFilesResponse = await familyFilesAPI.list();
-      const activeFile = familyFilesResponse.items.find(
-        (ff: FamilyFile) => ff.status === 'active'
-      );
-
-      if (!activeFile) {
-        setIsLoading(false);
-        return;
-      }
-
-      setFamilyFileId(activeFile.id);
-
-      // Fetch activities (backend limit is max 20 for recent, use regular activities for more)
-      const [activitiesData, unreadData] = await Promise.all([
-        activitiesAPI.getActivities(activeFile.id, { limit: 50 }),
-        activitiesAPI.getUnreadCount(activeFile.id),
-      ]);
-
-      setActivities(activitiesData.items);
-      setUnreadCount(unreadData.unread_count);
-    } catch (error) {
-      console.error('Failed to load activities:', error);
-    } finally {
-      setIsLoading(false);
-    }
-  };
 
   const handleMarkAllRead = async () => {
     if (!familyFileId || unreadCount === 0) return;
@@ -293,13 +293,13 @@ function ActivitiesContent() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-background via-background to-background">
+      <div className="min-h-screen bg-background">
         <Navigation />
         <main className="max-w-3xl mx-auto px-4 py-8 pb-24 lg:pb-8">
           <div className="flex items-center justify-center h-[60vh]">
             <div className="text-center">
               <div className="w-14 h-14 border-3 border-[var(--portal-primary)]/20 border-t-[var(--portal-primary)] rounded-full animate-spin mx-auto" />
-              <p className="mt-4 text-muted-foreground font-medium">Loading activities...</p>
+              <p className="mt-4 text-muted-foreground font-medium">Loading your activity…</p>
             </div>
           </div>
         </main>
@@ -308,23 +308,21 @@ function ActivitiesContent() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-background via-background to-background">
+    <div className="min-h-screen bg-background">
       <Navigation />
 
       <main className="max-w-3xl mx-auto px-4 py-6 pb-24 lg:pb-8">
         {/* Header */}
         <div className="flex items-center justify-between mb-6">
           <div className="flex items-center gap-4">
-            <button aria-label="Back"
+            <button type="button" aria-label="Go back"
               onClick={() => router.back()}
-              className="p-2.5 rounded-xl bg-card border-2 border-border hover:border-[var(--portal-primary)]/30 hover:shadow-lg transition-all duration-300"
+              className="w-11 h-11 flex items-center justify-center rounded-xl bg-card border border-border hover:border-[var(--portal-primary)]/30 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--portal-primary)]"
             >
-              <ArrowLeft className="w-5 h-5 text-muted-foreground" />
+              <ArrowLeft className="w-5 h-5 text-muted-foreground" aria-hidden="true" />
             </button>
             <div className="flex items-center gap-3">
-              <div className="w-12 h-12 bg-gradient-to-br from-[var(--portal-primary)]/10 to-[var(--portal-primary)]/5 rounded-2xl flex items-center justify-center shadow-md">
-                <Bell className="w-5 h-5 text-[var(--portal-primary)]" />
-              </div>
+              <Bell className="w-6 h-6 text-[var(--portal-primary)]" aria-hidden="true" />
               <div>
                 <h1 className="text-xl font-semibold text-foreground" style={{ fontFamily: 'var(--font-serif)' }}>Activity</h1>
                 {unreadCount > 0 && (
@@ -337,29 +335,29 @@ function ActivitiesContent() {
           </div>
 
           {unreadCount > 0 && (
-            <button
+            <Button
+              type="button"
+              variant="outline"
               onClick={handleMarkAllRead}
               disabled={isMarkingRead}
-              className="flex items-center gap-2 px-4 py-2.5 text-sm font-bold text-[var(--portal-primary)] bg-card border-2 border-border hover:border-[var(--portal-primary)]/30 hover:shadow-lg rounded-xl transition-all duration-300 disabled:opacity-50"
+              className="text-sm font-semibold text-[var(--portal-primary)]"
             >
-              <CheckCheck className="w-4 h-4" />
-              {isMarkingRead ? 'Marking...' : 'Mark all read'}
-            </button>
+              <CheckCheck className="w-4 h-4" aria-hidden="true" />
+              {isMarkingRead ? 'Marking as read…' : 'Mark all as read'}
+            </Button>
           )}
         </div>
 
         {/* Activities */}
         {activities.length === 0 ? (
-          <div className="bg-card rounded-2xl border-2 border-border shadow-lg p-8 text-center">
-            <div className="w-14 h-14 bg-gradient-to-br from-muted to-muted/50 rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-md">
-              <Bell className="w-7 h-7 text-muted-foreground" />
-            </div>
+          <div className="bg-card rounded-2xl border border-border p-8 text-center">
+            <Bell className="w-8 h-8 text-muted-foreground mx-auto mb-4" aria-hidden="true" />
             <h3 className="text-lg font-semibold text-foreground mb-2" style={{ fontFamily: 'var(--font-serif)' }}>
               No activity yet
             </h3>
             <p className="text-muted-foreground max-w-sm mx-auto font-medium">
-              When you or your co-parent send messages, update profiles, or
-              complete exchanges, you&apos;ll see the activity here.
+              When you or the other parent send messages, update profiles or
+              complete handoffs, it shows up here.
             </p>
           </div>
         ) : (

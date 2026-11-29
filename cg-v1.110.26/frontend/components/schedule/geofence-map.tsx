@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useCallback } from 'react';
+import { useMemo } from 'react';
 import Map, { Source, Layer, Marker, NavigationControl } from 'react-map-gl/mapbox';
 import type { FillLayer, LineLayer } from 'mapbox-gl';
 import 'mapbox-gl/dist/mapbox-gl.css';
@@ -66,27 +66,41 @@ function getZoomForRadius(radiusMeters: number): number {
   return 14;
 }
 
-// Layer styles
-const geofenceFillStyle: FillLayer = {
-  id: 'geofence-fill',
-  type: 'fill',
-  source: 'geofence',
-  paint: {
-    'fill-color': 'var(--cg-sage)',
-    'fill-opacity': 0.1,
-  },
-};
+/**
+ * Mapbox paint properties are parsed by Mapbox GL, not the browser, so CSS
+ * custom properties like `var(--cg-sage)` are invalid there. Resolve the
+ * design token to its computed value at runtime instead.
+ */
+function resolveCssToken(name: string): string {
+  if (typeof window === 'undefined') return '';
+  return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+}
 
-const geofenceLineStyle: LineLayer = {
-  id: 'geofence-line',
-  type: 'line',
-  source: 'geofence',
-  paint: {
-    'line-color': 'var(--cg-sage)',
-    'line-width': 2,
-    'line-dasharray': [3, 2],
-  },
-};
+// Layer styles
+function geofenceFillStyle(color: string): FillLayer {
+  return {
+    id: 'geofence-fill',
+    type: 'fill',
+    source: 'geofence',
+    paint: {
+      'fill-color': color,
+      'fill-opacity': 0.1,
+    },
+  };
+}
+
+function geofenceLineStyle(color: string): LineLayer {
+  return {
+    id: 'geofence-line',
+    type: 'line',
+    source: 'geofence',
+    paint: {
+      'line-color': color,
+      'line-width': 2,
+      'line-dasharray': [3, 2],
+    },
+  };
+}
 
 /**
  * Interactive Mapbox map showing a geofence boundary and optional parent positions.
@@ -100,11 +114,14 @@ export default function GeofenceMap({
   interactive = false,
 }: GeofenceMapProps) {
   const circleGeoJSON = useMemo(
-    () => createGeoJSONCircle(center, radiusMeters),
+    () => createGeoJSONCircle({ lat: center.lat, lng: center.lng }, radiusMeters),
     [center.lat, center.lng, radiusMeters]
   );
 
   const zoom = useMemo(() => getZoomForRadius(radiusMeters), [radiusMeters]);
+
+  // Falls back to Mapbox's default (black) only if the token is missing.
+  const sageColor = useMemo(() => resolveCssToken('--cg-sage') || 'black', []);
 
   const initialViewState = useMemo(
     () => ({
@@ -116,7 +133,18 @@ export default function GeofenceMap({
   );
 
   return (
-    <div style={{ height, width: '100%' }} className="rounded-lg overflow-hidden border border-border">
+    <div
+      style={{ height, width: '100%' }}
+      className="rounded-lg overflow-hidden border border-border"
+      role="img"
+      aria-label={`Map of the handoff location with a ${radiusMeters} m check-in area${
+        parentPositions.length > 0
+          ? `. ${parentPositions
+              .map((p) => `${p.name} is ${p.inGeofence ? 'inside' : 'outside'} the area`)
+              .join('; ')}`
+          : ''
+      }`}
+    >
       <Map
         initialViewState={initialViewState}
         mapboxAccessToken={MAPBOX_TOKEN}
@@ -134,8 +162,8 @@ export default function GeofenceMap({
 
         {/* Geofence circle */}
         <Source id="geofence" type="geojson" data={circleGeoJSON}>
-          <Layer {...geofenceFillStyle} />
-          <Layer {...geofenceLineStyle} />
+          <Layer {...geofenceFillStyle(sageColor)} />
+          <Layer {...geofenceLineStyle(sageColor)} />
         </Source>
 
         {/* Center marker (exchange location) */}
@@ -150,22 +178,24 @@ export default function GeofenceMap({
           <Marker key={idx} longitude={parent.lng} latitude={parent.lat} anchor="bottom">
             <div className="flex flex-col items-center">
               <div
-                className={`w-8 h-8 rounded-full flex items-center justify-center text-white text-xs font-bold shadow-lg ${
+                className={`w-8 h-8 rounded-full flex items-center justify-center text-white text-xs font-bold shadow-md ${
                   parent.inGeofence
                     ? 'bg-cg-sage border-2 border-cg-sage-light'
-                    : 'bg-cg-amber border-2 border-cg-amber'
+                    : 'bg-cg-amber border-2 border-dashed border-white'
                 }`}
+                aria-hidden="true"
               >
                 {parent.name.charAt(0).toUpperCase()}
               </div>
               <div
-                className={`mt-0.5 px-1.5 py-0.5 rounded text-[10px] font-medium whitespace-nowrap shadow-sm ${
+                className={`mt-0.5 px-1.5 py-0.5 rounded text-xs font-medium whitespace-nowrap shadow-sm ${
                   parent.inGeofence
                     ? 'bg-cg-sage-subtle text-foreground'
                     : 'bg-cg-amber-subtle text-cg-amber-dark'
                 }`}
               >
                 {parent.name.split(' ')[0]}
+                {parent.inGeofence ? '' : ' (outside)'}
               </div>
             </div>
           </Marker>
