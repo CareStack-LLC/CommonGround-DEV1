@@ -2,15 +2,20 @@
 KidSpace Media API - admin CRUD and public read for movies, books, authors, genres.
 
 Admin endpoints handle file uploads to Supabase kidspace-media bucket.
-Public endpoints serve visible content for the KidSpace frontend.
+Library endpoints serve visible content to signed-in parents, children and
+Circle contacts only. Lists carry no playable address: playback goes through
+``/kidspace/playback/start``, which checks approval, age band, hidden titles
+and today's screen time before it hands out a short-lived grant
+(see ``app/services/kidspace_access.py``).
 """
 
 import logging
-from datetime import datetime
-from typing import Optional
+from datetime import datetime, timedelta
+from typing import List, Optional
 from uuid import uuid4
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Request, UploadFile, status
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import select, desc
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -18,8 +23,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.database import get_db
 from app.core.security import get_current_admin_user, decode_token
 from app.models.user import User
-from app.models.child import Child
 from app.models.kidspace_media import KidSpaceGenre, KidSpaceAuthor, KidSpaceMovie, KidSpaceBook
+from app.services import kidspace_access as access
+from app.services.kidspace_access import ChildPolicy, Viewer
 from app.services.storage import SupabaseStorageService
 
 logger = logging.getLogger(__name__)
@@ -28,36 +34,9 @@ router = APIRouter()
 KIDSPACE_MEDIA_BUCKET = "kidspace-media"
 
 
-async def _optional_child_age(
-    request: Request,
-    db: AsyncSession = Depends(get_db),
-) -> Optional[int]:
-    """If the caller is an authenticated child, return their actual age.
-
-    Used to ENFORCE age-appropriate media for children: when present, this
-    overrides the client-supplied ``age`` filter so a child can't request older
-    content. Returns None for public/marketing (non-child) callers, leaving the
-    optional ``age`` query param in effect.
-    """
-    auth = request.headers.get("authorization") or ""
-    if not auth.lower().startswith("bearer "):
-        return None
-    token = auth.split(" ", 1)[1].strip()
-    try:
-        payload = decode_token(token)
-        if payload.get("type") != "child_user":
-            return None
-        child_id = payload.get("child_id")
-        if not child_id:
-            return None
-        child = (
-            await db.execute(select(Child).where(Child.id == child_id))
-        ).scalar_one_or_none()
-        if child and child.date_of_birth:
-            return child.age
-    except Exception:
-        return None
-    return None
+async def get_media_viewer(request: Request, db: AsyncSession = Depends(get_db)) -> Viewer:
+    """Signed-in parent, child or Circle contact. Everyone else gets 401."""
+    return await access.authenticate_viewer(request, db)
 
 
 # =============================================================================
@@ -141,8 +120,29 @@ def _book_to_dict(b: KidSpaceBook) -> dict:
     }
 
 
+# Playable addresses. Admin responses keep them; library lists never do.
+_MOVIE_SOURCE_FIELDS = ("video_url", "trailer_url", "mux_playback_id")
+_BOOK_SOURCE_FIELDS = ("pdf_url",)
+
+
+def _movie_meta(m: KidSpaceMovie) -> dict:
+    """A movie as the library shows it: details only, nothing playable."""
+    data = _movie_to_dict(m)
+    for key in _MOVIE_SOURCE_FIELDS:
+        data.pop(key, None)
+    return data
+
+
+def _book_meta(b: KidSpaceBook) -> dict:
+    """A book as the library shows it: details only, no file address."""
+    data = _book_to_dict(b)
+    for key in _BOOK_SOURCE_FIELDS:
+        data.pop(key, None)
+    return data
+
+
 # =============================================================================
-# PUBLIC ENDPOINTS
+# LIBRARY ENDPOINTS (signed-in parents, children and Circle contacts)
 # =============================================================================
 
 async def _child_blocked_ids(request: Request, db: AsyncSession = Depends(get_db)) -> set:
@@ -182,31 +182,17 @@ class UsageOut(BaseModel):
     locked: bool
 
 
+def _usage_out(usage: access.Usage) -> UsageOut:
+    return UsageOut(
+        used_minutes=usage.used_minutes,
+        limit_minutes=usage.limit_minutes,
+        remaining_minutes=usage.remaining_minutes,
+        locked=usage.locked,
+    )
+
+
 async def _usage_summary(db: AsyncSession, child_id: str, family_file_id: Optional[str]) -> UsageOut:
-    from datetime import date as _date
-
-    from app.models.kidcoms import KidComsSettings, KidSpaceUsage
-
-    row = (
-        await db.execute(
-            select(KidSpaceUsage).where(
-                KidSpaceUsage.child_id == child_id, KidSpaceUsage.usage_date == _date.today()
-            )
-        )
-    ).scalar_one_or_none()
-    used = row.minutes if row else 0
-    limit = None
-    if family_file_id:
-        limit = (
-            await db.execute(
-                select(KidComsSettings.media_daily_minutes).where(
-                    KidComsSettings.family_file_id == family_file_id
-                )
-            )
-        ).scalar_one_or_none()
-    remaining = None if limit is None else max(0, limit - used)
-    return UsageOut(used_minutes=used, limit_minutes=limit, remaining_minutes=remaining,
-                    locked=remaining == 0)
+    return _usage_out(await access.usage_for(db, child_id, family_file_id))
 
 
 @router.get("/usage/today", response_model=UsageOut, summary="Child's screen time today")
@@ -221,106 +207,95 @@ async def usage_today(request: Request, db: AsyncSession = Depends(get_db)) -> U
 async def usage_heartbeat(request: Request, db: AsyncSession = Depends(get_db)) -> UsageOut:
     """Sent once a minute while a child is watching or reading. Counts at most
     one minute per 50 seconds, so a looping client can't burn the budget."""
-    from datetime import date as _date, timedelta as _td
-
-    from app.models.kidcoms import KidSpaceUsage
-
     ctx = _child_claims(request)
     if not ctx:
         raise HTTPException(status_code=401, detail="Child sign-in required")
-    today, now = _date.today(), datetime.utcnow()
-    row = (
-        await db.execute(
-            select(KidSpaceUsage).where(
-                KidSpaceUsage.child_id == ctx["child_id"], KidSpaceUsage.usage_date == today
-            ).with_for_update()
-        )
-    ).scalar_one_or_none()
-    if row is None:
-        row = KidSpaceUsage(child_id=ctx["child_id"], usage_date=today, minutes=0)
-        db.add(row)
-    if not row.last_heartbeat_at or now - row.last_heartbeat_at >= _td(seconds=50):
-        row.minutes = (row.minutes or 0) + 1
-        row.last_heartbeat_at = now
-    await db.commit()
+    await access.count_minute(db, ctx["child_id"])
     return await _usage_summary(db, ctx["child_id"], ctx["family_file_id"])
+
+
+async def _visible_titles(
+    db: AsyncSession,
+    model,
+    policies: List[ChildPolicy],
+    *,
+    genre_id: Optional[str] = None,
+    search: Optional[str] = None,
+    preview_age: Optional[int] = None,
+) -> list:
+    """Approved, visible titles that suit every child whose limits apply.
+
+    ``preview_age`` only narrows further and is honoured for parents alone
+    (callers pass None for children and contacts).
+    """
+    query = select(model).where(model.is_visible == True, model.is_approved == True)  # noqa: E712
+    if genre_id:
+        query = query.where(model.genre_id == genre_id)
+    if search:
+        query = query.where(model.title.ilike(f"%{search}%"))
+    ages = [p.age for p in policies]
+    if preview_age is not None:
+        ages.append(preview_age)
+    for a in ages:
+        query = query.where(model.age_min <= a, model.age_max >= a)
+    query = query.order_by(desc(model.is_featured), desc(model.created_at))
+    rows = (await db.execute(query)).scalars().all()
+    # Hidden titles are dropped before paging so a page is never short.
+    return [t for t in rows if access.refusal_reason(t, policies) is None]
 
 
 @router.get(
     "/movies",
-    summary="List visible movies (public)",
+    summary="List movies this viewer may see (sign-in required)",
 )
 async def list_visible_movies(
     genre_id: Optional[str] = Query(None),
     age: Optional[int] = Query(None, ge=1, le=18),
     limit: int = Query(50, ge=1, le=200),
     offset: int = Query(0, ge=0),
+    session_id: Optional[str] = Query(None),
+    child_id: Optional[str] = Query(None),
     db: AsyncSession = Depends(get_db),
-    child_age: Optional[int] = Depends(_optional_child_age),
-    blocked: set = Depends(_child_blocked_ids),
+    viewer: Viewer = Depends(get_media_viewer),
 ) -> dict:
-    """List visible and approved movies for the KidSpace theater."""
-    query = select(KidSpaceMovie).where(
-        KidSpaceMovie.is_visible == True,
-        KidSpaceMovie.is_approved == True,
+    """Approved movies, filtered on the server.
+
+    A child always gets their own age band and never the titles their parents
+    hid; a client-sent ``age`` is ignored for them. A contact or parent in a
+    call (``session_id``) gets the filter of the child on that call. The list
+    holds details only; nothing in it can be played.
+    """
+    policies = await access.resolve_policies(db, viewer, session_id, child_id)
+    movies = await _visible_titles(
+        db, KidSpaceMovie, policies,
+        genre_id=genre_id,
+        preview_age=age if viewer.kind == "parent" else None,
     )
-
-    if genre_id:
-        query = query.where(KidSpaceMovie.genre_id == genre_id)
-    # A child's real age (from their profile) overrides any client-supplied age,
-    # so children only ever see age-appropriate content.
-    effective_age = child_age if child_age is not None else age
-    if effective_age is not None:
-        query = query.where(
-            KidSpaceMovie.age_min <= effective_age,
-            KidSpaceMovie.age_max >= effective_age,
-        )
-
-    query = query.order_by(desc(KidSpaceMovie.is_featured), desc(KidSpaceMovie.created_at))
-    query = query.offset(offset).limit(limit)
-
-    result = await db.execute(query)
-    movies = [m for m in result.scalars().all() if str(m.id) not in blocked]
-
-    return {"movies": [_movie_to_dict(m) for m in movies]}
+    return {"movies": [_movie_meta(m) for m in movies[offset:offset + limit]]}
 
 
 @router.get(
     "/books",
-    summary="List visible books (public)",
+    summary="List books this viewer may see (sign-in required)",
 )
 async def list_visible_books(
     genre_id: Optional[str] = Query(None),
     age: Optional[int] = Query(None, ge=1, le=18),
     limit: int = Query(50, ge=1, le=200),
     offset: int = Query(0, ge=0),
+    session_id: Optional[str] = Query(None),
+    child_id: Optional[str] = Query(None),
     db: AsyncSession = Depends(get_db),
-    child_age: Optional[int] = Depends(_optional_child_age),
-    blocked: set = Depends(_child_blocked_ids),
+    viewer: Viewer = Depends(get_media_viewer),
 ) -> dict:
-    """List visible and approved books for the KidSpace reading section."""
-    query = select(KidSpaceBook).where(
-        KidSpaceBook.is_visible == True,
-        KidSpaceBook.is_approved == True,
+    """Approved books, filtered on the server the same way as movies."""
+    policies = await access.resolve_policies(db, viewer, session_id, child_id)
+    books = await _visible_titles(
+        db, KidSpaceBook, policies,
+        genre_id=genre_id,
+        preview_age=age if viewer.kind == "parent" else None,
     )
-
-    if genre_id:
-        query = query.where(KidSpaceBook.genre_id == genre_id)
-    # A child's real age (from their profile) overrides any client-supplied age.
-    effective_age = child_age if child_age is not None else age
-    if effective_age is not None:
-        query = query.where(
-            KidSpaceBook.age_min <= effective_age,
-            KidSpaceBook.age_max >= effective_age,
-        )
-
-    query = query.order_by(desc(KidSpaceBook.is_featured), desc(KidSpaceBook.created_at))
-    query = query.offset(offset).limit(limit)
-
-    result = await db.execute(query)
-    books = [b for b in result.scalars().all() if str(b.id) not in blocked]
-
-    return {"books": [_book_to_dict(b) for b in books]}
+    return {"books": [_book_meta(b) for b in books[offset:offset + limit]]}
 
 
 @router.get(
@@ -1065,7 +1040,7 @@ async def approve_book(
 
 @router.get(
     "/theater/content",
-    summary="List all theater content (unified movies + books)",
+    summary="List Watch Together content this viewer may see (sign-in required)",
 )
 async def list_theater_content(
     category: Optional[str] = Query(None),
@@ -1074,41 +1049,31 @@ async def list_theater_content(
     age: Optional[int] = Query(None, ge=1, le=18),
     limit: int = Query(50, ge=1, le=200),
     offset: int = Query(0, ge=0),
+    session_id: Optional[str] = Query(None),
+    child_id: Optional[str] = Query(None),
     db: AsyncSession = Depends(get_db),
+    viewer: Viewer = Depends(get_media_viewer),
 ) -> dict:
     """
-    Unified content endpoint that aggregates movies and books.
+    Movies and books in one list, filtered on the server like ``/movies``.
 
-    Returns content in the TheaterContent format expected by the API client.
+    Items carry an id and details only. To play one, send its ``kind`` and
+    ``id`` to ``POST /kidspace/playback/start``.
     """
+    policies = await access.resolve_policies(db, viewer, session_id, child_id)
+    preview_age = age if viewer.kind == "parent" else None
     items = []
 
-    # Fetch movies (unless type is "story")
     if content_type != "story":
-        movie_query = select(KidSpaceMovie).where(
-            KidSpaceMovie.is_visible == True,
-            KidSpaceMovie.is_approved == True,
-        )
-        if age is not None:
-            movie_query = movie_query.where(
-                KidSpaceMovie.age_min <= age,
-                KidSpaceMovie.age_max >= age,
-            )
-        if search:
-            movie_query = movie_query.where(
-                KidSpaceMovie.title.ilike(f"%{search}%")
-            )
-        movie_query = movie_query.order_by(
-            desc(KidSpaceMovie.is_featured), desc(KidSpaceMovie.created_at)
-        )
-        result = await db.execute(movie_query)
-        for movie in result.scalars().all():
+        for movie in await _visible_titles(
+            db, KidSpaceMovie, policies, search=search, preview_age=preview_age
+        ):
             items.append({
                 "id": movie.id,
+                "kind": access.KIND_MOVIE,
                 "title": movie.title,
                 "description": movie.description or "",
                 "thumbnail_url": movie.poster_url or "",
-                "content_url": movie.video_url or "",
                 "content_type": "video",
                 "category": "fun",  # Could map from genre
                 "duration_seconds": (movie.duration_minutes or 0) * 60,
@@ -1117,32 +1082,16 @@ async def list_theater_content(
                 "created_at": movie.created_at.isoformat() if movie.created_at else "",
             })
 
-    # Fetch books (unless type is "video")
     if content_type != "video":
-        book_query = select(KidSpaceBook).where(
-            KidSpaceBook.is_visible == True,
-            KidSpaceBook.is_approved == True,
-        )
-        if age is not None:
-            book_query = book_query.where(
-                KidSpaceBook.age_min <= age,
-                KidSpaceBook.age_max >= age,
-            )
-        if search:
-            book_query = book_query.where(
-                KidSpaceBook.title.ilike(f"%{search}%")
-            )
-        book_query = book_query.order_by(
-            desc(KidSpaceBook.is_featured), desc(KidSpaceBook.created_at)
-        )
-        result = await db.execute(book_query)
-        for book in result.scalars().all():
+        for book in await _visible_titles(
+            db, KidSpaceBook, policies, search=search, preview_age=preview_age
+        ):
             items.append({
                 "id": book.id,
+                "kind": access.KIND_BOOK,
                 "title": book.title,
                 "description": book.description or "",
                 "thumbnail_url": book.cover_url or "",
-                "content_url": book.pdf_url or "",
                 "content_type": "story",
                 "category": "stories",
                 "duration_seconds": (book.page_count or 0) * 60,  # Estimate reading time
@@ -1151,11 +1100,261 @@ async def list_theater_content(
                 "created_at": book.created_at.isoformat() if book.created_at else "",
             })
 
-    # Apply pagination
     total = len(items)
-    items = items[offset:offset + limit]
+    return {"items": items[offset:offset + limit], "total": total}
 
-    return {"items": items, "total": total}
+
+# =============================================================================
+# PLAYBACK (grants)
+# =============================================================================
+# The only way to get something playable. No endpoint here accepts a video
+# address from a client, and none returns one that was not checked first.
+
+_UNAVAILABLE = "This title isn't available."
+_TIME_UP = "Time's up for today."
+# Movie bytes go out in slices this size, so each slice is a fresh check.
+_MEDIA_SLICE_BYTES = 8 * 1024 * 1024
+
+
+class PlaybackStartIn(BaseModel):
+    kind: str = Field(..., pattern=r"^(movie|book)$")
+    id: str = Field(..., min_length=1, max_length=64)
+    # A call's session id: a contact or parent then gets that child's limits.
+    session_id: Optional[str] = Field(None, max_length=64)
+    child_id: Optional[str] = Field(None, max_length=64)
+
+
+class PlaybackRenewIn(BaseModel):
+    grant: str = Field(..., min_length=1, max_length=4096)
+
+
+async def _load_title(db: AsyncSession, kind: str, title_id: str):
+    model = KidSpaceMovie if kind == access.KIND_MOVIE else KidSpaceBook
+    return (await db.execute(select(model).where(model.id == title_id))).scalar_one_or_none()
+
+
+async def _check_title(db: AsyncSession, viewer: Viewer, policies: List[ChildPolicy],
+                       kind: str, title_id: str):
+    """Approved and visible, right age band, not hidden. Refuses otherwise."""
+    title = await _load_title(db, kind, title_id)
+    reason = access.refusal_reason(title, policies)
+    if reason:
+        # Recorded so a refused attempt leaves a trace for safety review.
+        logger.warning(
+            "kidspace playback refused: reason=%s viewer=%s:%s %s=%s",
+            reason, viewer.kind, viewer.subject_id, kind, title_id,
+        )
+        raise access.refuse(404 if reason == "not_available" else 403, reason, _UNAVAILABLE)
+    return title
+
+
+async def _spend_minute(db: AsyncSession, viewer: Viewer) -> Optional[access.Usage]:
+    """Screen time for a child: refuse when today's time is used up, otherwise
+    count the minute this grant covers. Each grant is paid for when it is
+    issued, so a player that stops reporting simply runs out of grants."""
+    if viewer.kind != "child":
+        return None
+    usage = await access.usage_for(db, viewer.child_id, viewer.family_file_id)
+    if usage.locked:
+        raise access.refuse(403, "time_up", _TIME_UP)
+    await access.count_minute(db, viewer.child_id)
+    return await access.usage_for(db, viewer.child_id, viewer.family_file_id)
+
+
+def _source_url(kind: str, title) -> Optional[str]:
+    url = (title.video_url if kind == access.KIND_MOVIE else title.pdf_url) or ""
+    return url if url.lower().startswith(("https://", "http://")) else None
+
+
+def _grant_response(viewer: Viewer, policies: List[ChildPolicy], kind: str, title,
+                    usage: Optional[access.Usage], *, media_token: Optional[str] = None) -> dict:
+    grant = access.issue_grant(viewer, policies, kind, str(title.id))
+    out = {
+        "grant": grant,
+        "expires_in": access.GRANT_TTL_SECONDS,
+        "renew_after": access.RENEW_AFTER_SECONDS,
+        "expires_at": (
+            datetime.utcnow() + timedelta(seconds=access.GRANT_TTL_SECONDS)
+        ).isoformat() + "Z",
+        "kind": kind,
+        "id": str(title.id),
+        "title": title.title,
+        "usage": _usage_out(usage).model_dump() if usage else None,
+    }
+    if media_token is None:
+        return out  # a renewal: same stream, new grant
+
+    is_mux = (
+        kind == access.KIND_MOVIE
+        and getattr(title, "playback_provider", "direct") == "mux"
+        and title.mux_playback_id
+    )
+    if is_mux:
+        ttl = access.MUX_TOKEN_MAX_SECONDS
+        if usage and usage.limit_minutes is not None:
+            # Bound to what is left of today's time (plus the minute just counted).
+            ttl = min(ttl, ((usage.remaining_minutes or 0) + 1) * 60)
+        out["playback"] = {
+            "provider": "mux",
+            "mux_playback_id": title.mux_playback_id,
+            # None until MUX_SIGNING_KEY_ID / MUX_SIGNING_PRIVATE_KEY are set.
+            "mux_token": access.sign_mux_playback_token(title.mux_playback_id, ttl),
+        }
+    else:
+        if _source_url(kind, title) is None:
+            raise access.refuse(404, "not_available", _UNAVAILABLE)
+        out["playback"] = {
+            "provider": "pdf" if kind == access.KIND_BOOK else "direct",
+            # Relative to the API origin. The token is checked on every request.
+            "media_path": f"/api/v1/kidspace/playback/media/{media_token}",
+        }
+    return out
+
+
+@router.post(
+    "/playback/start",
+    summary="Start watching or reading: checks limits, returns a short-lived grant",
+)
+async def playback_start(
+    body: PlaybackStartIn,
+    db: AsyncSession = Depends(get_db),
+    viewer: Viewer = Depends(get_media_viewer),
+) -> dict:
+    """Checks, in order: the title is approved and visible, it suits the
+    child's age band, the parents have not hidden it, and (for a child) there
+    is screen time left today. Only then is anything playable returned."""
+    policies = await access.resolve_policies(db, viewer, body.session_id, body.child_id)
+    title = await _check_title(db, viewer, policies, body.kind, body.id)
+    if _source_url(body.kind, title) is None and not (
+        body.kind == access.KIND_MOVIE and title.mux_playback_id
+    ):
+        raise access.refuse(404, "not_available", _UNAVAILABLE)
+    usage = await _spend_minute(db, viewer)
+    media_token = access.issue_media_token(viewer, policies, body.kind, str(title.id))
+    return _grant_response(viewer, policies, body.kind, title, usage, media_token=media_token)
+
+
+@router.post(
+    "/playback/renew",
+    summary="Keep watching: re-checks limits and returns a fresh grant",
+)
+async def playback_renew(
+    body: PlaybackRenewIn,
+    db: AsyncSession = Depends(get_db),
+    viewer: Viewer = Depends(get_media_viewer),
+) -> dict:
+    """An expired grant cannot be renewed; the player has to start again,
+    which runs every check. A renewal is refused when the title was hidden or
+    withdrawn in the meantime, or when today's screen time is used up."""
+    claims = access.read_grant(body.grant, access.GRANT_TYPE)
+    if claims.get("vk") != viewer.kind or claims.get("vid") != viewer.subject_id:
+        raise access.refuse(401, "grant_invalid", "This playback grant is not valid")
+    if viewer.kind == "child":
+        # The sign-in, not the grant, says whose limits apply.
+        policies = await access.resolve_policies(db, viewer)
+    else:
+        policies = await access.policies_from_claims(db, claims)
+    title = await _check_title(db, viewer, policies, claims["k"], claims["tid"])
+    usage = await _spend_minute(db, viewer)
+    return _grant_response(viewer, policies, claims["k"], title, usage)
+
+
+def _clamp_range(range_header: Optional[str], cap: int) -> str:
+    """Turn any byte range into one of at most ``cap`` bytes."""
+    start, end = 0, None
+    if range_header and range_header.strip().lower().startswith("bytes="):
+        spec = range_header.strip()[6:].split(",")[0].strip()
+        first, _, last = spec.partition("-")
+        if first.isdigit():
+            start = int(first)
+            end = int(last) if last.isdigit() else None
+        elif last.isdigit():
+            return f"bytes=-{min(int(last), cap)}"
+    limit = start + cap - 1
+    return f"bytes={start}-{limit if end is None else min(end, limit)}"
+
+
+@router.get(
+    "/playback/media/{token}",
+    summary="Stream a granted movie or book (token checked on every request)",
+)
+async def playback_media(
+    token: str,
+    request: Request,
+    db: AsyncSession = Depends(get_db),
+):
+    """Serves the file behind a grant. The address is never given to the
+    client; every request re-checks the title, the hidden list, the age band
+    and, for a child, that screen time is left and the player is still
+    renewing. When any check fails the stream stops."""
+    import httpx
+
+    claims = access.read_grant(token, access.MEDIA_TYPE)
+    viewer = access.viewer_from_claims(claims)
+    policies = await access.policies_from_claims(db, claims)
+    kind = claims["k"]
+    title = await _check_title(db, viewer, policies, kind, claims["tid"])
+
+    if viewer.kind == "child":
+        usage = await access.usage_for(db, viewer.child_id, viewer.family_file_id)
+        over = usage.limit_minutes is not None and usage.used_minutes > usage.limit_minutes
+        issued = datetime.utcfromtimestamp(int(claims.get("iat") or 0))
+        last_seen = max(issued, usage.last_heartbeat_at or issued)
+        idle = (datetime.utcnow() - last_seen).total_seconds()
+        if over or idle > access.LIVENESS_SECONDS:
+            if usage.locked:
+                raise access.refuse(403, "time_up", _TIME_UP)
+            raise access.refuse(403, "grant_expired", "This playback grant has expired")
+
+    url = _source_url(kind, title)
+    if url is None:
+        raise access.refuse(404, "not_available", _UNAVAILABLE)
+    # Checks are done: hand the connection back before a long stream.
+    await db.close()
+
+    headers = {}
+    range_header = request.headers.get("range")
+    if kind == access.KIND_MOVIE:
+        headers["Range"] = _clamp_range(range_header, _MEDIA_SLICE_BYTES)
+    elif range_header:
+        headers["Range"] = range_header
+
+    client = httpx.AsyncClient(
+        timeout=httpx.Timeout(10.0, read=30.0), follow_redirects=True
+    )
+    try:
+        upstream = await client.send(client.build_request("GET", url, headers=headers), stream=True)
+    except Exception as exc:
+        await client.aclose()
+        logger.error("kidspace media fetch failed for %s %s: %s", kind, claims["tid"], exc)
+        raise access.refuse(502, "unavailable", "We couldn't open this right now.") from exc
+    if upstream.status_code >= 400:
+        status_code = upstream.status_code
+        await upstream.aclose()
+        await client.aclose()
+        if status_code == 416:
+            raise HTTPException(status_code=416, detail="Range not satisfiable")
+        raise access.refuse(502, "unavailable", "We couldn't open this right now.")
+
+    async def body():
+        try:
+            async for chunk in upstream.aiter_bytes(64 * 1024):
+                yield chunk
+        finally:
+            await upstream.aclose()
+            await client.aclose()
+
+    out_headers = {"Cache-Control": "private, no-store", "Accept-Ranges": "bytes"}
+    for name in ("content-range", "content-length"):
+        if upstream.headers.get(name):
+            out_headers[name] = upstream.headers[name]
+    default_type = "application/pdf" if kind == access.KIND_BOOK else "video/mp4"
+    return StreamingResponse(
+        body(),
+        status_code=upstream.status_code,
+        media_type=upstream.headers.get("content-type") or default_type,
+        headers=out_headers,
+    )
 
 
 # =============================================================================
@@ -1168,8 +1367,9 @@ async def list_theater_content(
 )
 async def record_movie_view(
     movie_id: str,
-    minutes_watched: int = Query(0, ge=0),
+    minutes_watched: int = Query(0, ge=0, le=600),
     db: AsyncSession = Depends(get_db),
+    viewer: Viewer = Depends(get_media_viewer),
 ) -> dict:
     """Increment view count and total minutes watched for a movie."""
     result = await db.execute(
@@ -1192,8 +1392,9 @@ async def record_movie_view(
 )
 async def record_book_read(
     book_id: str,
-    pages_turned: int = Query(0, ge=0),
+    pages_turned: int = Query(0, ge=0, le=2000),
     db: AsyncSession = Depends(get_db),
+    viewer: Viewer = Depends(get_media_viewer),
 ) -> dict:
     """Increment read count and total pages turned for a book."""
     result = await db.execute(

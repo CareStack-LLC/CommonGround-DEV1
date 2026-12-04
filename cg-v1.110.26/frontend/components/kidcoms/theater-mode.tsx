@@ -8,23 +8,34 @@ import {
   Library,
   Mic,
   MicOff,
+  Moon,
   Video,
   VideoOff,
 } from 'lucide-react';
 import { TheaterVideoPlayer } from './theater-video-player';
 import { TheaterPdfViewer } from './theater-pdf-viewer';
-import { TheaterYoutubePlayer, extractYoutubeId } from './theater-youtube-player';
-import { ContentLibrary } from './content-library';
+import { ContentLibrary, type SelectedContent } from './content-library';
 import {
-  TheaterSyncMessage,
-  createTheaterMessage,
-} from '@/lib/theater-content';
+  currentCallSessionId,
+  readTheaterMessage,
+  theaterMessage,
+  type PlaybackKind,
+} from './theater-playback';
+import { usePlaybackGrant } from '@/hooks/use-screen-time';
 
-type ContentType = 'video' | 'pdf' | 'youtube';
-
+/**
+ * Watch Together.
+ *
+ * Peers only ever exchange a library title id (plus play/pause/seek). Each
+ * device asks the server to start that title with its own sign-in, so the
+ * child's age band, the titles the parents hid and today's screen time apply
+ * on the child's device whatever the other side sends. There is no code path
+ * here that plays an address received from a peer.
+ */
 interface TheaterContent {
-  type: ContentType;
-  url: string;
+  kind: PlaybackKind;
+  id: string;
+  /** Shown until the server names the title; never taken from a peer. */
   title: string;
 }
 
@@ -88,6 +99,22 @@ export function TheaterMode({
   // echoing each other's timestamps.
   const [isPresenter, setIsPresenter] = useState(false);
 
+  // The call this theater runs in (so a contact or parent gets the child's
+  // limits). Call pages that don't pass it keep it in their call session.
+  const callSessionId = currentCallSessionId(sessionId);
+
+  // Ask the server for this title with OUR sign-in. Nothing plays until it
+  // answers, and the player is taken away when it later refuses a renewal.
+  const playback = usePlaybackGrant(content?.kind ?? null, content?.id ?? null, {
+    active: isActive && !!content && (content.kind === 'book' || theaterState.isPlaying),
+    autoStart: isActive && !!content,
+    sessionId: callSessionId,
+  });
+  const playbackRef = useRef(playback);
+  useEffect(() => {
+    playbackRef.current = playback;
+  }, [playback]);
+
   const presenterIdRef = useRef<string | null>(null);
   // Live mirrors so the periodic-sync interval and sync replies can read the
   // latest state without being torn down on every timeupdate.
@@ -99,6 +126,10 @@ export function TheaterMode({
   useEffect(() => {
     contentRef.current = content;
   }, [content]);
+
+  // When the server says no (time's up, or not for this viewer) the player is
+  // not on the page at all, and this device stops driving the shared clock.
+  const blocked = playback.status === 'time_up' || playback.status === 'unavailable';
 
   // Server-side audit trail (Wave 2 B5). Non-blocking — localStorage and
   // peer-to-peer sync remain the source of truth for live playback; the
@@ -115,8 +146,9 @@ export function TheaterMode({
       const payload = {
         session_id: sessionId,
         action,
-        content_type: content?.type,
-        content_url: content?.url,
+        content_type: content ? (content.kind === 'movie' ? 'video' : 'pdf') : undefined,
+        // A library reference, never an address.
+        content_url: content ? `library:${content.kind}:${content.id}` : undefined,
         content_title: content?.title,
         current_time: theaterState.currentTime,
         current_page: theaterState.currentPage,
@@ -140,32 +172,35 @@ export function TheaterMode({
     const call = callRef.current;
     if (!call) return;
 
-    const handleAppMessage = (event: { data: TheaterSyncMessage; fromId: string }) => {
-      const message = event.data;
-      if (message.type !== 'theater_control') return;
-      if (message.data.senderId === userId) return;
+    const handleAppMessage = (event: { data: unknown; fromId: string }) => {
+      // Only well-formed library messages get through. A message carrying an
+      // address (older clients, or anyone trying) is dropped here.
+      const data = readTheaterMessage(event.data);
+      if (!data) return;
+      if (data.senderId === userId) return;
 
-      const { action, contentType, contentUrl, currentTime, currentPage, isPlaying, contentTitle } = message.data;
-
-      console.log('Theater message received:', action, { contentType, contentUrl, currentTime, isPlaying });
+      const { action, contentKind, contentId, currentTime, currentPage, isPlaying } = data;
 
       switch (action) {
-        case 'start':
-          setContent({
-            type: contentType,
-            url: contentUrl,
-            title: contentTitle || 'Theater',
-          });
+        case 'start': {
+          if (!contentKind || !contentId) return;
+          const same =
+            contentRef.current?.kind === contentKind && contentRef.current?.id === contentId;
+          if (!same) {
+            // Just the id: our own sign-in decides whether it plays here.
+            setContent({ kind: contentKind, id: contentId, title: 'Watch Together' });
+          }
           setTheaterState({
             isPlaying: isPlaying ?? false,
             currentTime: currentTime ?? 0,
             currentPage: currentPage,
           });
           // Remember the presenter so we can detect when they drop (B6).
-          presenterIdRef.current = message.data.senderId;
+          presenterIdRef.current = data.senderId;
           setIsPresenter(false); // content came from the peer — we follow
           setPresenterDisconnected(false);
           break;
+        }
 
         case 'stop':
           setContent(null);
@@ -211,20 +246,17 @@ export function TheaterMode({
           const c = contentRef.current;
           const st = theaterStateRef.current;
           if (c && callRef.current) {
-            const syncMessage = createTheaterMessage(
-              'start',
-              c.type,
-              c.url,
-              userId,
-              {
-                contentTitle: c.title,
+            callRef.current.sendAppMessage(
+              theaterMessage('start', userId, {
+                contentKind: c.kind,
+                contentId: c.id,
                 currentTime: st.currentTime,
                 currentPage: st.currentPage,
                 isPlaying: st.isPlaying,
                 senderName: userName,
-              }
+              }),
+              '*',
             );
-            callRef.current.sendAppMessage(syncMessage, '*');
           }
           break;
         }
@@ -247,14 +279,14 @@ export function TheaterMode({
       }
     };
 
-    call.on('app-message', handleAppMessage);
+    call.on('app-message', handleAppMessage as Parameters<typeof call.on>[1]);
     call.on('participant-left', handleParticipantLeft as Parameters<typeof call.on>[1]);
 
     return () => {
-      call.off('app-message', handleAppMessage);
+      call.off('app-message', handleAppMessage as Parameters<typeof call.on>[1]);
       call.off('participant-left', handleParticipantLeft as Parameters<typeof call.on>[1]);
     };
-  }, [callRef, userId, content, reportTheaterEvent]);
+  }, [callRef, userId, userName, content, reportTheaterEvent]);
 
   // Request current state on entry, retrying until content arrives. This fixes
   // the "joined late / first request dropped" case where a follower would never
@@ -263,7 +295,7 @@ export function TheaterMode({
     if (!isActive || content) return;
     const send = () =>
       callRef.current?.sendAppMessage(
-        createTheaterMessage('sync_request', 'video', '', userId, { senderName: userName }),
+        theaterMessage('sync_request', userId, { senderName: userName }),
         '*',
       );
     const first = setTimeout(send, 400);
@@ -282,141 +314,91 @@ export function TheaterMode({
     };
   }, [isActive, content, userId, userName, callRef]);
 
+  /** Send a control message about the current title (id only). */
+  const broadcast = useCallback(
+    (
+      action: 'start' | 'play' | 'pause' | 'seek' | 'page',
+      c: TheaterContent,
+      options: { currentTime?: number; currentPage?: number; isPlaying?: boolean },
+    ) => {
+      callRef.current?.sendAppMessage(
+        theaterMessage(action, userId, {
+          contentKind: c.kind,
+          contentId: c.id,
+          senderName: userName,
+          ...options,
+        }),
+        '*',
+      );
+    },
+    [callRef, userId, userName],
+  );
+
   // Periodic clock sync — ONLY the presenter broadcasts, so the two players
   // can't drift-fight by echoing each other's times. Reads from refs with a
   // stable interval (not recreated on every timeupdate, which is the bug that
   // previously kept the 2s interval from ever firing).
   useEffect(() => {
-    if (!isPresenter || !content || !theaterState.isPlaying) return;
+    if (!isPresenter || !content || !theaterState.isPlaying || blocked) return;
     const id = setInterval(() => {
-      const call = callRef.current;
       const c = contentRef.current;
       const st = theaterStateRef.current;
-      if (!call || !c) return;
-      call.sendAppMessage(
-        createTheaterMessage('seek', c.type, c.url, userId, {
-          contentTitle: c.title,
-          currentTime: st.currentTime,
-          currentPage: st.currentPage,
-          isPlaying: st.isPlaying,
-          senderName: userName,
-        }),
-        '*',
-      );
+      if (!c) return;
+      broadcast('seek', c, {
+        currentTime: st.currentTime,
+        currentPage: st.currentPage,
+        isPlaying: st.isPlaying,
+      });
     }, 2000);
     return () => clearInterval(id);
-  }, [isPresenter, content, theaterState.isPlaying, callRef, userId, userName]);
+  }, [isPresenter, content, theaterState.isPlaying, blocked, broadcast]);
 
-  const handleContentSelect = (selected: { type: ContentType; url: string; title: string }) => {
-    setContent(selected);
+  const handleContentSelect = (selected: SelectedContent) => {
+    const next: TheaterContent = { kind: selected.kind, id: selected.id, title: selected.title };
+    setContent(next);
     setShowLibrary(false);
     setTheaterState({ isPlaying: false, currentTime: 0, currentPage: 1 });
     presenterIdRef.current = userId; // we are now the presenter
     setIsPresenter(true);
     setPresenterDisconnected(false);
 
-    if (callRef.current) {
-      const message = createTheaterMessage(
-        'start',
-        selected.type,
-        selected.url,
-        userId,
-        {
-          contentTitle: selected.title,
-          currentTime: 0,
-          currentPage: 1,
-          isPlaying: false,
-          senderName: userName,
-        }
-      );
-      callRef.current.sendAppMessage(message, '*');
-    }
+    broadcast('start', next, { currentTime: 0, currentPage: 1, isPlaying: false });
     reportTheaterEvent('content_selected', {
-      content_type: selected.type,
-      content_url: selected.url,
-      content_title: selected.title,
+      content_type: next.kind === 'movie' ? 'video' : 'pdf',
+      content_url: `library:${next.kind}:${next.id}`,
+      content_title: next.title,
     });
   };
 
-  const handlePlay = () => {
+  const handlePlay = async () => {
+    // After a pause the grant may have run out: the server checks again
+    // (today's time included) before anything plays.
+    if (!(await playbackRef.current.resume())) return;
     setTheaterState((prev) => ({ ...prev, isPlaying: true }));
-    const call = callRef.current;
-    if (call && content) {
-      const message = createTheaterMessage(
-        'play',
-        content.type,
-        content.url,
-        userId,
-        {
-          contentTitle: content.title,
-          currentTime: theaterState.currentTime,
-          isPlaying: true,
-          senderName: userName,
-        }
-      );
-      call.sendAppMessage(message, '*');
+    if (content) {
+      broadcast('play', content, { currentTime: theaterState.currentTime, isPlaying: true });
     }
     reportTheaterEvent('play');
   };
 
   const handlePause = () => {
     setTheaterState((prev) => ({ ...prev, isPlaying: false }));
-    const call = callRef.current;
-    if (call && content) {
-      const message = createTheaterMessage(
-        'pause',
-        content.type,
-        content.url,
-        userId,
-        {
-          contentTitle: content.title,
-          currentTime: theaterState.currentTime,
-          isPlaying: false,
-          senderName: userName,
-        }
-      );
-      call.sendAppMessage(message, '*');
+    if (content) {
+      broadcast('pause', content, { currentTime: theaterState.currentTime, isPlaying: false });
     }
     reportTheaterEvent('pause');
   };
 
   const handleSeek = (time: number) => {
     setTheaterState((prev) => ({ ...prev, currentTime: time }));
-    const call = callRef.current;
-    if (call && content) {
-      const message = createTheaterMessage(
-        'seek',
-        content.type,
-        content.url,
-        userId,
-        {
-          contentTitle: content.title,
-          currentTime: time,
-          isPlaying: theaterState.isPlaying,
-          senderName: userName,
-        }
-      );
-      call.sendAppMessage(message, '*');
+    if (content) {
+      broadcast('seek', content, { currentTime: time, isPlaying: theaterState.isPlaying });
     }
   };
 
   const handlePageChange = (page: number) => {
     setTheaterState((prev) => ({ ...prev, currentPage: page }));
-    const call = callRef.current;
-    if (call && content) {
-      const message = createTheaterMessage(
-        'page',
-        content.type,
-        content.url,
-        userId,
-        {
-          contentTitle: content.title,
-          currentPage: page,
-          senderName: userName,
-        }
-      );
-      call.sendAppMessage(message, '*');
-    }
+    if (content) broadcast('page', content, { currentPage: page });
   };
 
   const handleTimeUpdate = (time: number, duration: number) => {
@@ -424,10 +406,7 @@ export function TheaterMode({
   };
 
   const handleExit = () => {
-    if (callRef.current) {
-      const message = createTheaterMessage('stop', 'video', '', userId, { senderName: userName });
-      callRef.current.sendAppMessage(message, '*');
-    }
+    callRef.current?.sendAppMessage(theaterMessage('stop', userId, { senderName: userName }), '*');
     reportTheaterEvent('stop');
     presenterIdRef.current = null;
     setIsPresenter(false);
@@ -442,6 +421,15 @@ export function TheaterMode({
   const participantList = Array.from(participants.values());
   const localParticipant = participantList.find((p) => p.isLocal);
   const remoteParticipants = participantList.filter((p) => !p.isLocal);
+
+  // The server names the title; a peer never does.
+  const shownTitle = playback.title || content?.title || '';
+  // What the server granted for THIS device. Null until it does.
+  const source = playback.source;
+  const videoSrc =
+    source?.provider === 'mux' && source.mux_playback_id
+      ? `mux:${source.mux_playback_id}`
+      : playback.url;
 
   return (
     <div className="fixed inset-0 z-40 bg-cg-ink flex flex-col surface-dark">
@@ -465,7 +453,7 @@ export function TheaterMode({
           </span>
           {content && (
             <span className="text-white/80 font-medium hidden sm:inline text-sm" style={{ fontFamily: 'var(--font-kid-body)' }}>
-              {content.title}
+              {shownTitle}
             </span>
           )}
         </div>
@@ -547,11 +535,37 @@ export function TheaterMode({
                 </button>
               </div>
             </div>
-          ) : content.type === 'video' ? (
+          ) : playback.status === 'time_up' ? (
+            // Calm, and the call carries on: only watching and reading stop.
+            <TheaterNotice
+              icon={<Moon className="h-12 w-12 text-cg-sage mx-auto" aria-hidden="true" />}
+              title="Time's up for today"
+              body="Today's watching and reading time is used up. You can keep talking."
+            />
+          ) : playback.status === 'unavailable' ? (
+            <TheaterNotice
+              icon={<Library className="h-12 w-12 text-cg-sage mx-auto" aria-hidden="true" />}
+              title="This one can't be played here"
+              body="Pick something else from the library to watch together."
+            />
+          ) : playback.status === 'error' ? (
+            <TheaterNotice
+              icon={<Library className="h-12 w-12 text-cg-sage mx-auto" aria-hidden="true" />}
+              title="We couldn't open this right now"
+              body="Try again in a little while, or pick something else."
+            />
+          ) : !source ? (
+            <TheaterNotice
+              icon={<Library className="h-12 w-12 text-cg-sage mx-auto" aria-hidden="true" />}
+              title="Getting it ready…"
+              body=""
+            />
+          ) : content.kind === 'movie' && videoSrc ? (
             <div className="flex-1 min-h-0">
               <TheaterVideoPlayer
-                src={content.url}
-                title={content.title}
+                src={videoSrc}
+                muxToken={source.mux_token}
+                title={shownTitle}
                 isController={true}
                 currentTime={theaterState.currentTime}
                 isPlaying={theaterState.isPlaying}
@@ -561,24 +575,11 @@ export function TheaterMode({
                 onTimeUpdate={handleTimeUpdate}
               />
             </div>
-          ) : content.type === 'youtube' ? (
-            <div className="flex-1 min-h-0">
-              <TheaterYoutubePlayer
-                videoId={extractYoutubeId(content.url) || content.url}
-                title={content.title}
-                currentTime={theaterState.currentTime}
-                isPlaying={theaterState.isPlaying}
-                onPlay={handlePlay}
-                onPause={handlePause}
-                onSeek={handleSeek}
-                onTimeUpdate={handleTimeUpdate}
-              />
-            </div>
-          ) : content.type === 'pdf' ? (
+          ) : content.kind === 'book' && playback.url ? (
             <div className="flex-1 min-h-0">
               <TheaterPdfViewer
-                src={content.url}
-                title={content.title}
+                src={playback.url}
+                title={shownTitle}
                 currentPage={theaterState.currentPage}
                 onPageChange={handlePageChange}
               />
@@ -618,7 +619,27 @@ export function TheaterMode({
         isOpen={showLibrary}
         onClose={() => setShowLibrary(false)}
         onSelect={handleContentSelect}
+        sessionId={callSessionId}
       />
+    </div>
+  );
+}
+
+// Plain message in place of the player (waiting, time's up, not available).
+function TheaterNotice({ icon, title, body }: { icon: React.ReactNode; title: string; body: string }) {
+  return (
+    <div className="flex-1 flex flex-col items-center justify-center" role="status" aria-live="polite">
+      <div className="text-center px-4 max-w-md">
+        <div className="mb-4">{icon}</div>
+        <h2 className="text-lg md:text-xl text-white mb-2 font-bold" style={{ fontFamily: 'var(--font-kid-heading)' }}>
+          {title}
+        </h2>
+        {body && (
+          <p className="text-white/80 text-sm md:text-base" style={{ fontFamily: 'var(--font-kid-body)' }}>
+            {body}
+          </p>
+        )}
+      </div>
     </div>
   );
 }

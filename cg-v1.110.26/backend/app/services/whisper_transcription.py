@@ -14,6 +14,7 @@ import tempfile
 import os
 import time
 from collections import defaultdict
+from dataclasses import dataclass
 from typing import Optional, Tuple, Dict, List
 from datetime import datetime
 
@@ -56,6 +57,24 @@ class AudioBuffer:
         return combined
 
 
+# Whisper request timeout for live monitoring clips (seconds).
+LIVE_CLIP_TIMEOUT = 12.0
+
+
+@dataclass
+class TranscriptionResult:
+    """Outcome of one transcription attempt.
+
+    `ok=False` means the audio was NOT checked (no client, API error, timeout).
+    `ok=True` with empty `text` means it was checked and nothing was said.
+    Callers that protect a child must treat the two differently.
+    """
+
+    ok: bool
+    text: str = ""
+    error: Optional[str] = None
+
+
 class WhisperTranscriptionService:
     """Service for transcribing audio using OpenAI Whisper with buffering."""
 
@@ -74,26 +93,24 @@ class WhisperTranscriptionService:
         else:
             logger.warning("OPENAI_API_KEY not configured - Whisper transcription unavailable")
 
-    async def transcribe_audio(
+    async def transcribe_checked(
         self,
         audio_data: bytes,
         audio_format: str = "webm",
-        language: str = "en"
-    ) -> Tuple[Optional[str], float]:
-        """
-        Transcribe audio data using OpenAI Whisper.
+        language: str = "en",
+        timeout: float = LIVE_CLIP_TIMEOUT,
+    ) -> TranscriptionResult:
+        """Transcribe one clip and say whether the attempt worked.
 
-        Returns:
-            Tuple of (transcribed text, confidence score)
-            Returns (None, 0.0) if transcription fails
+        Silence (`ok=True, text=""`) and failure (`ok=False`) are distinct, so
+        live monitoring never mistakes an outage for a quiet moment.
         """
         if not self.client:
             logger.error("Whisper client not initialized - missing API key")
-            return None, 0.0
+            return TranscriptionResult(ok=False, error="not_configured")
 
         if not audio_data or len(audio_data) < 100:
-            logger.debug("Audio data too small to transcribe")
-            return None, 0.0
+            return TranscriptionResult(ok=False, error="empty_audio")
 
         try:
             suffix = f".{audio_format}"
@@ -108,16 +125,10 @@ class WhisperTranscriptionService:
                         file=audio_file,
                         language=language,
                         response_format="verbose_json",
+                        timeout=timeout,
                     )
-
-                text = response.text.strip() if hasattr(response, 'text') else ""
-                confidence = 0.9 if text else 0.0
-
-                if text:
-                    logger.info(f"Whisper transcribed: '{text[:50]}...' (confidence: {confidence})")
-
-                return text, confidence
-
+                text = (getattr(response, "text", "") or "").strip()
+                return TranscriptionResult(ok=True, text=text)
             finally:
                 try:
                     os.unlink(temp_file_path)
@@ -127,7 +138,29 @@ class WhisperTranscriptionService:
         except Exception as e:
             logger.error(f"Whisper transcription failed: {e}")
             capture_error(e)
+            return TranscriptionResult(ok=False, error=type(e).__name__)
+
+    async def transcribe_audio(
+        self,
+        audio_data: bytes,
+        audio_format: str = "webm",
+        language: str = "en"
+    ) -> Tuple[Optional[str], float]:
+        """
+        Transcribe audio data using OpenAI Whisper.
+
+        Returns:
+            Tuple of (transcribed text, confidence score)
+            Returns (None, 0.0) if transcription fails. Live child-safety
+            monitoring must use `transcribe_checked` instead, which keeps
+            failure and silence apart.
+        """
+        result = await self.transcribe_checked(audio_data, audio_format, language, timeout=60.0)
+        if not result.ok:
             return None, 0.0
+        if result.text:
+            logger.info("Whisper transcribed %d characters", len(result.text))
+        return result.text, (0.9 if result.text else 0.0)
 
     async def transcribe_audio_stream(
         self,

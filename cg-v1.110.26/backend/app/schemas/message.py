@@ -3,7 +3,7 @@
 from __future__ import annotations
 from datetime import datetime
 from typing import Optional, Dict, Any, List, TYPE_CHECKING
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, computed_field, field_validator
 from app.utils.sanitize import sanitize_text
 
 
@@ -297,8 +297,22 @@ class TrendResponse(BaseModel):
 
 # Message Attachments
 
+# Only images are checked by ARIA (and saved only after the check). Video,
+# audio and documents are not reviewed, and every response says so.
+ATTACHMENT_REVIEWED = "reviewed"
+ATTACHMENT_NOT_REVIEWED = "not_reviewed"
+ATTACHMENT_NOT_REVIEWED_NOTE = (
+    "Not reviewed: only images are checked. Open files only from people you trust."
+)
+
+
 class MessageAttachmentResponse(BaseModel):
-    """Response model for message attachment."""
+    """Response model for message attachment.
+
+    ``review_status`` / ``review_note`` are worked out from ``file_category``
+    on every response (message lists included), so the screen can label
+    files that were not reviewed.
+    """
 
     id: str
     message_id: str
@@ -313,6 +327,20 @@ class MessageAttachmentResponse(BaseModel):
     virus_scanned: bool
     uploaded_by: str
     uploaded_at: datetime
+
+    @computed_field  # type: ignore[prop-decorator]
+    @property
+    def review_status(self) -> str:
+        if self.file_category == "image":
+            return ATTACHMENT_REVIEWED
+        return ATTACHMENT_NOT_REVIEWED
+
+    @computed_field  # type: ignore[prop-decorator]
+    @property
+    def review_note(self) -> Optional[str]:
+        if self.review_status == ATTACHMENT_REVIEWED:
+            return None
+        return ATTACHMENT_NOT_REVIEWED_NOTE
 
     class Config:
         from_attributes = True

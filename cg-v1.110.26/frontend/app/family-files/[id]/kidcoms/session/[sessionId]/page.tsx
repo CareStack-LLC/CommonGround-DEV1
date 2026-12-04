@@ -27,6 +27,8 @@ import { ArcadeMode } from '@/components/kidcoms/arcade-mode';
 import { WhiteboardMode } from '@/components/kidcoms/whiteboard-mode';
 import { useSupervisedVisit } from '@/hooks/use-supervised-visit';
 import { SupervisionBanner } from '@/components/kidcoms/supervision-banner';
+import { useCallMonitor } from '@/hooks/use-call-monitor';
+import { CallSafetyBadge, CallSafetyNotices } from '@/components/kidcoms/call-safety-status';
 import type { SupervisionInfo } from '@/lib/api';
 
 interface VideoParticipant {
@@ -63,6 +65,18 @@ export default function SessionPage() {
     supervision,
     call: isCallJoined ? joinedCall : null,
     joined: isCallJoined,
+  });
+
+  // Ordinary (not supervised) calls: when the family has call monitoring on,
+  // this device relays its own microphone for checking and shows what the
+  // server reports. A supervised visit uses its own relay above instead.
+  const safety = useCallMonitor({
+    kind: 'kidcoms',
+    sessionId,
+    auth: 'parent',
+    call: isCallJoined ? joinedCall : null,
+    joined: isCallJoined,
+    enabled: !supervision,
   });
   const [isJoiningCall, setIsJoiningCall] = useState(false);
 
@@ -369,6 +383,18 @@ export default function SessionPage() {
           pauseReason={sv.pauseReason}
           onAcknowledge={sv.acknowledge}
         />
+        {!sv.isSupervised && (
+          <CallSafetyNotices
+            state={safety.state}
+            pauseKind={safety.pauseKind}
+            notice={safety.notice}
+            warning={safety.warning}
+            onDismissWarning={safety.dismissWarning}
+            message={safety.message}
+            onAcknowledge={safety.acknowledge}
+            isRelaying={safety.isRelaying}
+          />
+        )}
         {/* Minimal Header - hidden on mobile during call */}
         <header className="bg-gray-800/50 px-4 py-2 flex items-center justify-between md:flex hidden">
           <div className="flex items-center space-x-3">
@@ -384,6 +410,11 @@ export default function SessionPage() {
               <p className="text-sm text-gray-300">
                 {isCallJoined ? 'Connected' : isJoiningCall ? 'Connecting…' : session.status}
               </p>
+              {isCallJoined && !sv.isSupervised && (
+                <p className="text-sm">
+                  <CallSafetyBadge state={safety.state} variant="adult" onDark />
+                </p>
+              )}
             </div>
           </div>
           <span className={`px-2 py-1 rounded text-sm ${isCallJoined ? 'bg-cg-sage/20 text-cg-sage-bright' : 'bg-cg-amber/20 text-cg-amber-bright'

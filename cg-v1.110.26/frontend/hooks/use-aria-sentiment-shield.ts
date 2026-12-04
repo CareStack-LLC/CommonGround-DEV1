@@ -1,31 +1,26 @@
 'use client';
 
-import { useState, useCallback, useRef, useEffect } from 'react';
-import type {
-  DailyCall,
-  DailyEventObjectTranscriptionMessage,
-  DailyEventObjectTranscriptionStarted,
-  DailyEventObjectTranscriptionStopped,
-  DailyEventObjectTranscriptionError,
-} from '@daily-co/daily-js';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import type { DailyCall } from '@daily-co/daily-js';
+import { useCallMonitor, type CallMonitorAuth, type CallMonitorState } from '@/hooks/use-call-monitor';
 
 /**
- * ARIA Sentiment Shield - Real-time call monitoring using Daily.co transcription
+ * ARIA Sentiment Shield: compatibility wrapper over the call monitor.
  *
- * Provides:
- * - Automatic speech-to-text via Daily.co's Deepgram integration
- * - Real-time ARIA sentiment analysis
- * - Intervention handling (warnings, mutes, terminations)
+ * This hook used to start Daily's client-side transcription (which needs an
+ * owner token and a paid plan) and post each line to
+ * `/api/v1/calls/{id}/transcript-chunk`, a route that never existed. Nothing
+ * was checked, yet `isMonitoring` turned true and screens showed "Protected".
  *
- * Usage:
- * const { startMonitoring, stopMonitoring, isMonitoring, interventions } = useARIASentimentShield({
- *   callRef,
- *   sessionId,
- *   userId,
- *   userName,
- *   sensitivityLevel: 'moderate',
- *   onIntervention: (intervention) => handleIntervention(intervention),
- * });
+ * It now delegates to `useCallMonitor` (hooks/use-call-monitor.ts), the one
+ * working path: an adult's device relays its own microphone to the server,
+ * which transcribes, checks and enforces. The return shape is unchanged so
+ * existing call pages keep working, with one honest difference:
+ *
+ *   `isMonitoring` is true only while the SERVER confirmed a check in the
+ *   last 30 seconds. It is not "we asked for monitoring".
+ *
+ * New code should use `useCallMonitor` directly.
  */
 
 export type SensitivityLevel = 'strict' | 'moderate' | 'relaxed' | 'off';
@@ -51,25 +46,45 @@ export interface TranscriptChunk {
 
 export interface UseARIASentimentShieldOptions {
   callRef: React.MutableRefObject<DailyCall | null>;
+  /** KidComs session id. */
   sessionId: string;
   sessionType: 'parent_call' | 'my_circle';
   userId: string;
   userName: string;
+  /** Kept for compatibility. Sensitivity is decided by the server, never the client. */
   sensitivityLevel?: SensitivityLevel;
   callStartTime?: number;
+  /** Whose device this is. Defaults from the page: /my-circle/child is a child, otherwise a contact. */
+  auth?: CallMonitorAuth;
   onIntervention?: (intervention: ARIAIntervention) => void;
+  /** Never called: transcripts stay on the server. */
   onTranscript?: (chunk: TranscriptChunk) => void;
   onError?: (error: Error) => void;
 }
 
 export interface UseARIASentimentShieldReturn {
+  /** True only while the server confirmed a check in the last 30 seconds. */
   isMonitoring: boolean;
+  /** True while this device is relaying its microphone for checking. */
   isTranscribing: boolean;
   startMonitoring: () => Promise<void>;
   stopMonitoring: () => void;
   interventions: ARIAIntervention[];
+  /** Always empty: transcripts stay on the server. */
   latestTranscript: string;
   clearInterventions: () => void;
+  /** Server-reported state, for screens that show more than a badge. */
+  monitorState: CallMonitorState;
+  pauseKind: string | null | undefined;
+  acknowledge: () => Promise<unknown> | void;
+}
+
+/** A contact paused for something they said is let back in after this long on
+ * pages that have no "I understand" button of their own. One more ends the call. */
+
+function defaultAuth(): CallMonitorAuth {
+  if (typeof window !== 'undefined' && window.location.pathname.includes('/my-circle/child')) return 'child';
+  return 'circle';
 }
 
 export function useARIASentimentShield({
@@ -77,252 +92,106 @@ export function useARIASentimentShield({
   sessionId,
   sessionType,
   userId,
-  userName,
-  sensitivityLevel = 'moderate',
-  callStartTime,
+  auth,
   onIntervention,
-  onTranscript,
-  onError,
 }: UseARIASentimentShieldOptions): UseARIASentimentShieldReturn {
-  const [isMonitoring, setIsMonitoring] = useState(false);
-  const [isTranscribing, setIsTranscribing] = useState(false);
+  const [call, setCall] = useState<DailyCall | null>(null);
   const [interventions, setInterventions] = useState<ARIAIntervention[]>([]);
-  const [latestTranscript, setLatestTranscript] = useState('');
-
-  const transcriptionStartedRef = useRef(false);
-  const eventHandlersSetRef = useRef(false);
-  const startTimeRef = useRef<number>(callStartTime || Date.now());
-
-  // Send transcript chunk to backend for ARIA analysis
-  const sendTranscriptChunk = useCallback(async (
-    text: string,
-    speakerId: string,
-    speakerName: string,
-  ) => {
-    if (!sessionId || sensitivityLevel === 'off') return;
-
-    const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
-    const now = Date.now();
-    const startTime = (now - startTimeRef.current) / 1000;
-
-    try {
-      // Determine endpoint based on session type
-      const endpoint = sessionType === 'parent_call'
-        ? `/api/v1/parent-calls/${sessionId}/transcript-chunk`
-        : `/api/v1/calls/${sessionId}/transcript-chunk`;
-
-      const response = await fetch(`${apiUrl}${endpoint}`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${localStorage.getItem('access_token')}`,
-        },
-        body: JSON.stringify({
-          speaker_id: speakerId,
-          speaker_name: speakerName,
-          content: text,
-          confidence: 0.9, // Daily/Deepgram typically has high accuracy
-          start_time: startTime,
-          end_time: startTime + (text.length * 0.06), // Rough estimate
-          sensitivity_level: sensitivityLevel,
-        }),
-      });
-
-      if (!response.ok) {
-        const errorText = await response.text();
-        console.warn('[ARIA Shield] Failed to send chunk:', errorText);
-        return;
-      }
-
-      // Check for ARIA intervention in response
-      const result = await response.json();
-      if (result.intervention) {
-        const intervention: ARIAIntervention = {
-          id: result.intervention.flag_id || `int-${Date.now()}`,
-          type: result.intervention.intervention_type,
-          message: result.intervention.warning_message,
-          severity: result.intervention.severity,
-          speakerId: result.intervention.mute_speaker_id,
-          muteDurationSeconds: result.intervention.mute_duration_seconds,
-          timestamp: new Date(),
-        };
-
-        setInterventions(prev => [...prev, intervention]);
-        onIntervention?.(intervention);
-      }
-    } catch (err) {
-      console.error('[ARIA Shield] Error sending chunk:', err);
-      onError?.(err instanceof Error ? err : new Error(String(err)));
-    }
-  }, [sessionId, sessionType, sensitivityLevel, onIntervention, onError]);
-
-  // Handle transcription message from Daily.co
-  const handleTranscriptionMessage = useCallback((event: DailyEventObjectTranscriptionMessage) => {
-    // DailyEventObjectTranscriptionMessage has: participantId, text, timestamp, rawResponse
-    const { participantId, text } = event;
-
-    if (!text) return;
-
-    console.log('[ARIA Shield] Transcript:', text, `(speaker: ${participantId})`);
-
-    setLatestTranscript(text);
-
-    // Build transcript chunk
-    const chunk: TranscriptChunk = {
-      sessionId,
-      speakerId: participantId || userId,
-      speakerName: userName, // Daily doesn't provide user_name in this event
-      text,
-      timestamp: new Date(),
-      isFinal: true,
-    };
-
-    onTranscript?.(chunk);
-
-    // Send to backend for ARIA analysis
-    if (text.trim()) {
-      sendTranscriptChunk(text.trim(), chunk.speakerId, chunk.speakerName);
-    }
-  }, [sessionId, userId, userName, sendTranscriptChunk, onTranscript]);
-
-  // Handle transcription started event
-  const handleTranscriptionStarted = useCallback((event: DailyEventObjectTranscriptionStarted) => {
-    console.log('[ARIA Shield] Transcription started', event.language);
-    setIsTranscribing(true);
-  }, []);
-
-  // Handle transcription stopped event
-  const handleTranscriptionStopped = useCallback((event: DailyEventObjectTranscriptionStopped) => {
-    console.log('[ARIA Shield] Transcription stopped', event.updatedBy);
-    setIsTranscribing(false);
-  }, []);
-
-  // Handle transcription error
-  const handleTranscriptionError = useCallback((event: DailyEventObjectTranscriptionError) => {
-    console.error('[ARIA Shield] Transcription error:', event.errorMsg);
-    setIsTranscribing(false);
-    onError?.(new Error(event.errorMsg || 'Transcription error'));
-  }, [onError]);
-
-  // Start ARIA monitoring with Daily.co transcription
-  const startMonitoring = useCallback(async () => {
-    const call = callRef.current;
-    if (!call) {
-      console.warn('[ARIA Shield] No call object available');
-      return;
-    }
-
-    if (sensitivityLevel === 'off') {
-      console.log('[ARIA Shield] Monitoring disabled (sensitivity: off)');
-      return;
-    }
-
-    if (transcriptionStartedRef.current) {
-      console.log('[ARIA Shield] Already monitoring');
-      return;
-    }
-
-    try {
-      console.log('[ARIA Shield] Starting monitoring with sensitivity:', sensitivityLevel);
-
-      // Set up event listeners if not already done
-      if (!eventHandlersSetRef.current) {
-        call.on('transcription-message', handleTranscriptionMessage);
-        call.on('transcription-started', handleTranscriptionStarted);
-        call.on('transcription-stopped', handleTranscriptionStopped);
-        call.on('transcription-error', handleTranscriptionError);
-        eventHandlersSetRef.current = true;
-      }
-
-      // Start Daily.co transcription
-      await call.startTranscription({
-        language: 'en',
-        model: 'nova-2', // Deepgram's latest model
-        profanity_filter: false, // We want raw text for ARIA analysis
-        punctuate: true,
-        includeRawResponse: false,
-      });
-
-      transcriptionStartedRef.current = true;
-      setIsMonitoring(true);
-      startTimeRef.current = callStartTime || Date.now();
-
-      console.log('[ARIA Shield] Monitoring started successfully');
-    } catch (err) {
-      console.error('[ARIA Shield] Failed to start monitoring:', err);
-      onError?.(err instanceof Error ? err : new Error(String(err)));
-    }
-  }, [
-    callRef,
-    sensitivityLevel,
-    callStartTime,
-    handleTranscriptionMessage,
-    handleTranscriptionStarted,
-    handleTranscriptionStopped,
-    handleTranscriptionError,
-    onError,
-  ]);
-
-  // Stop ARIA monitoring
-  const stopMonitoring = useCallback(() => {
-    const call = callRef.current;
-
-    if (!transcriptionStartedRef.current) {
-      return;
-    }
-
-    try {
-      console.log('[ARIA Shield] Stopping monitoring');
-
-      if (call) {
-        call.stopTranscription();
-
-        // Remove event listeners
-        call.off('transcription-message', handleTranscriptionMessage);
-        call.off('transcription-started', handleTranscriptionStarted);
-        call.off('transcription-stopped', handleTranscriptionStopped);
-        call.off('transcription-error', handleTranscriptionError);
-      }
-
-      eventHandlersSetRef.current = false;
-      transcriptionStartedRef.current = false;
-      setIsMonitoring(false);
-      setIsTranscribing(false);
-
-      console.log('[ARIA Shield] Monitoring stopped');
-    } catch (err) {
-      console.error('[ARIA Shield] Error stopping monitoring:', err);
-    }
-  }, [
-    callRef,
-    handleTranscriptionMessage,
-    handleTranscriptionStarted,
-    handleTranscriptionStopped,
-    handleTranscriptionError,
-  ]);
-
-  // Clear interventions
-  const clearInterventions = useCallback(() => {
-    setInterventions([]);
-  }, []);
-
-  // Clean up on unmount
+  const onInterventionRef = useRef(onIntervention);
   useEffect(() => {
+    onInterventionRef.current = onIntervention;
+  }, [onIntervention]);
+
+  const who = auth ?? defaultAuth();
+  const monitor = useCallMonitor({
+    kind: 'kidcoms',
+    sessionId: sessionId || null,
+    auth: who,
+    call,
+    joined: !!call,
+    // Parent-to-parent calls have no child on them and are not covered here.
+    enabled: sessionType === 'my_circle',
+  });
+
+  const startMonitoring = useCallback(async () => {
+    setCall(callRef.current);
+  }, [callRef]);
+
+  const stopMonitoring = useCallback(() => {
+    setCall(null);
+  }, []);
+
+  // Stop when the call is left, even if the page never calls stopMonitoring.
+  useEffect(() => {
+    if (!call) return;
+    const onLeft = () => setCall(null);
+    call.on('left-meeting', onLeft);
     return () => {
-      if (transcriptionStartedRef.current) {
-        stopMonitoring();
-      }
+      call.off('left-meeting', onLeft);
     };
-  }, [stopMonitoring]);
+  }, [call]);
+
+  const emit = useCallback((type: ARIAIntervention['type'], message: string, severity: string) => {
+    const intervention: ARIAIntervention = {
+      id: `monitor-${Date.now()}`,
+      type,
+      message,
+      severity,
+      speakerId: userId,
+      muteDurationSeconds: undefined,
+      timestamp: new Date(),
+    };
+    // Deferred: this is called from effects that mirror server state.
+    setTimeout(() => {
+      setInterventions((prev) => [...prev, intervention]);
+      onInterventionRef.current?.(intervention);
+    }, 0);
+  }, [userId]);
+
+  // Adults only: turn the server's private messages into the old intervention shape.
+  const { warning, dismissWarning, state, pauseKind, message, acknowledge } = monitor;
+  const adult = who !== 'child';
+  useEffect(() => {
+    if (!adult || !warning) return;
+    emit('warning', warning, 'medium');
+    const timer = setTimeout(dismissWarning, 0);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [adult, warning, emit]);
+
+  useEffect(() => {
+    if (!adult) return;
+    if (state === 'paused' && pauseKind === 'violation') {
+      emit(
+        'mute',
+        `${message || 'Your microphone and camera are paused.'} Choose "I understand" to carry on.`,
+        'high',
+      );
+      // No automatic resume: a pause for something that was said lifts only
+      // when the adult acknowledges it (the page calls `acknowledge`).
+      return undefined;
+    }
+    if (state === 'paused') {
+      emit('mute', message || "Safety checks aren't available right now, so your microphone and camera are paused.", 'medium');
+    }
+    if (state === 'ended' && message) emit('terminate', message, 'severe');
+    return undefined;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [adult, state, pauseKind, emit]);
+
+  const clearInterventions = useCallback(() => setInterventions([]), []);
 
   return {
-    isMonitoring,
-    isTranscribing,
+    isMonitoring: monitor.isProtected,
+    isTranscribing: monitor.isRelaying,
     startMonitoring,
     stopMonitoring,
     interventions,
-    latestTranscript,
+    latestTranscript: '',
     clearInterventions,
+    monitorState: monitor.state,
+    pauseKind: monitor.pauseKind,
+    acknowledge,
   };
 }
 

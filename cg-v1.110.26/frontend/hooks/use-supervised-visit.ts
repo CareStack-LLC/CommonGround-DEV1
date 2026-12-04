@@ -29,9 +29,12 @@ const API = process.env.NEXT_PUBLIC_API_URL || '';
  *
  * Supervised parent: records their OWN microphone in self-contained clips
  * (a fresh MediaRecorder per clip, so each upload is a complete file) and
- * sends them for checking. While muted it sends a tiny heartbeat instead, so
- * the server knows the relay is alive. If uploads stop, the server pauses and
- * then ends the visit.
+ * sends them for checking. Every upload carries the Daily local-audio state
+ * (`mic_state`: live | muted). While muted it sends a tiny heartbeat instead;
+ * the server only counts a heartbeat that says "muted", checks that against
+ * Daily when it can, and otherwise lists it as a self-reported mute. If
+ * uploads stop, or clips can't be checked, the server pauses and then ends
+ * the visit.
  *
  * Every participant: reacts to the server's warn / pause / resume / end
  * messages, delivered through Daily app messages.
@@ -47,7 +50,8 @@ export function useSupervisedVisit({ supervision, call, joined }: Options) {
     if (action === 'warn') setWarning(reason || 'Please keep to the visit rules.');
     if (action === 'pause') {
       setState('paused');
-      setPauseReason(reason || null);
+      // The room-wide pause message carries no reason; keep the one we have.
+      setPauseReason((prev) => reason || prev);
     }
     if (action === 'resume') {
       setState(isSupervised ? 'active' : 'off');
@@ -86,9 +90,10 @@ export function useSupervisedVisit({ supervision, call, joined }: Options) {
     const clipMs = Math.max(4, supervision.audio_chunk_seconds || 8) * 1000;
     let timer: ReturnType<typeof setTimeout> | null = null;
 
-    const upload = async (blob: Blob) => {
+    const upload = async (blob: Blob, micState: 'live' | 'muted') => {
       const form = new FormData();
       form.append('audio', blob, blob.type.includes('mp4') ? 'clip.mp4' : 'clip.webm');
+      form.append('mic_state', micState);
       try {
         const res = await fetch(`${API}/api/v1/supervision/sessions/${supervision.session_id}/audio`, {
           method: 'POST',
@@ -112,7 +117,7 @@ export function useSupervisedVisit({ supervision, call, joined }: Options) {
       const live = !!track && local?.tracks?.audio?.state === 'playable';
       if (!live || typeof MediaRecorder === 'undefined') {
         // Muted (or no recorder support): heartbeat only.
-        void upload(new Blob([new Uint8Array(8)], { type: 'audio/webm' }));
+        void upload(new Blob([new Uint8Array(8)], { type: 'audio/webm' }), 'muted');
         timer = setTimeout(recordClip, clipMs);
         return;
       }
@@ -121,7 +126,7 @@ export function useSupervisedVisit({ supervision, call, joined }: Options) {
       const parts: BlobPart[] = [];
       recorder.ondataavailable = (e) => e.data.size && parts.push(e.data);
       recorder.onstop = () => {
-        void upload(new Blob(parts, { type: mime }));
+        void upload(new Blob(parts, { type: mime }), 'live');
         if (!stopped.current) recordClip();
       };
       recorder.start();

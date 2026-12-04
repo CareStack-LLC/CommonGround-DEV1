@@ -14,6 +14,7 @@ from typing import Optional
 from uuid import uuid4
 
 from fastapi import APIRouter, Depends, HTTPException, status, Query, File, UploadFile
+from fastapi.responses import JSONResponse
 from sqlalchemy import select, and_, or_, func, desc
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -29,7 +30,13 @@ from app.models.kidcoms import (
     CirclePermission,
     KidComsCommunicationLog,
 )
-from app.models.circle_message import CircleMessage, SenderType
+from app.models.circle_message import (
+    ChatSafetyAction,
+    ChatSafetyEvent,
+    CircleMessage,
+    CircleMessageUpload,
+    SenderType,
+)
 from app.models.audit import EventLog
 from app.models.case import Case
 from app.schemas.circle_message import (
@@ -44,8 +51,11 @@ from app.schemas.circle_message import (
     InterventionRecord,
     InterventionListResponse,
     InterventionStatsResponse,
+    ChatSafetyEventRecord,
+    ChatSafetyEventListResponse,
 )
 from app.services.aria_child_chat import ARIAChildChatMonitor, SeverityLevel as AriaSeverity
+from app.services import child_chat_guard as chat_guard
 from app.services.push import push_service
 from app.services.realtime import RealtimeService
 from app.services.activity import ActivityService
@@ -194,10 +204,10 @@ async def _get_parent_user_ids(db: AsyncSession, family_file_id: str) -> list[st
         return []
 
     parent_ids = []
-    if family_file.user_a_id:
-        parent_ids.append(family_file.user_a_id)
-    if family_file.user_b_id:
-        parent_ids.append(family_file.user_b_id)
+    if family_file.parent_a_id:
+        parent_ids.append(str(family_file.parent_a_id))
+    if family_file.parent_b_id:
+        parent_ids.append(str(family_file.parent_b_id))
     return parent_ids
 
 
@@ -206,9 +216,13 @@ async def _send_message_notifications(
     message: CircleMessage,
     family_file_id: str,
     child_name: str,
+    skip_user_id: Optional[str] = None,
 ):
     """Send push notifications for a new circle message."""
-    parent_ids = await _get_parent_user_ids(db, family_file_id)
+    parent_ids = [
+        p for p in await _get_parent_user_ids(db, family_file_id)
+        if not skip_user_id or p != str(skip_user_id)
+    ]
 
     # Always notify parents about all child communications
     for parent_id in parent_ids:
@@ -349,7 +363,7 @@ async def _create_communication_log(
 
 
 # ============================================================
-# POST /circle-messages/upload-attachment — Upload media/file
+# POST /circle-messages/upload-attachment — Upload a picture
 # ============================================================
 
 MAX_CIRCLE_ATTACHMENT_SIZE = 10 * 1024 * 1024  # 10 MB
@@ -358,43 +372,58 @@ ALLOWED_CIRCLE_ATTACHMENT_TYPES = {
 }
 ALLOWED_CIRCLE_ATTACHMENT_EXTENSIONS = {".jpg", ".jpeg", ".png", ".gif", ".webp"}
 
+UPLOADER_CHILD = "child"
+UPLOADER_CONTACT = "circle_contact"
+UPLOADER_PARENT = "parent"
 
-@router.post("/upload-attachment", status_code=status.HTTP_200_OK)
-async def upload_circle_attachment(
-    file: UploadFile = File(...),
-    current_user: User = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db),
-):
+IMAGE_UNCHECKED_ADULT = (
+    "Pictures can't be checked right now, so this one wasn't sent. "
+    "Please try again shortly."
+)
+IMAGE_UNCHECKED_CHILD = "Pictures can't be sent right now. You can still send words."
+IMAGE_REFUSED_ADULT = (
+    "This picture didn't pass the safety check, so it wasn't sent. "
+    "The attempt is on record for the family's parents."
+)
+IMAGE_REFUSED_CHILD = "That picture can't be sent. Try a different one."
+
+
+async def _store_checked_upload(
+    *,
+    db: AsyncSession,
+    file: UploadFile,
+    uploader_type: str,
+    uploader_id: str,
+    uploader_name: str,
+    family_file_id: Optional[str],
+    child: Optional[Child],
+) -> dict:
     """
-    Upload a media attachment for a circle message.
+    Validate, store, and image-check one picture.
 
-    Accepts image files (jpg, png, gif, webp) up to 10 MB.
-    Uploads to Supabase storage and returns the URL + metadata.
-    This is a parent-auth endpoint; child and contact uploads
-    go through their own upload endpoints below.
+    The picture is checked BEFORE the upload is recorded. A picture that fails
+    the check, or that cannot be checked, is deleted and never gets an upload
+    record, so no message can reference it.
     """
     import os
 
-    # Validate file extension
+    is_child = uploader_type == UPLOADER_CHILD
+
     _, ext = os.path.splitext(file.filename or "")
     if ext.lower() not in ALLOWED_CIRCLE_ATTACHMENT_EXTENSIONS:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"File type '{ext}' not allowed. Accepted: {', '.join(ALLOWED_CIRCLE_ATTACHMENT_EXTENSIONS)}",
+            detail=f"File type '{ext}' not allowed. Accepted: {', '.join(sorted(ALLOWED_CIRCLE_ATTACHMENT_EXTENSIONS))}",
         )
 
-    # Read file content
     file_content = await file.read()
     file_size = len(file_content)
-
-    # Validate size
     if file_size > MAX_CIRCLE_ATTACHMENT_SIZE:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=f"File too large ({file_size / 1024 / 1024:.1f} MB). Maximum is 10 MB.",
         )
 
-    # Validate content type
     content_type = file.content_type or "application/octet-stream"
     if content_type not in ALLOWED_CIRCLE_ATTACHMENT_TYPES:
         raise HTTPException(
@@ -402,13 +431,8 @@ async def upload_circle_attachment(
             detail=f"Content type '{content_type}' not allowed.",
         )
 
-    # Determine attachment type category
-    attachment_type = "image"
-
-    # Build storage path
-    unique_id = str(uuid4())[:8]
     safe_name = sanitize_filename(file.filename or "attachment")
-    storage_path = f"circle-messages/{unique_id}_{safe_name}"
+    storage_path = f"circle-messages/{uploader_type}/{uploader_id}/{uuid4().hex}_{safe_name}"
 
     try:
         file_url = await storage_service.upload_file(
@@ -418,19 +442,147 @@ async def upload_circle_attachment(
             content_type=content_type,
         )
     except Exception as e:
-        logger.error(f"Failed to upload circle attachment: {e}")
+        logger.error(f"Failed to upload circle attachment ({uploader_type}): {e}")
         capture_error(e)
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="Failed to upload file",
         )
 
+    async def _discard() -> None:
+        try:
+            await storage_service.delete_file(
+                bucket=StorageBucket.MESSAGE_ATTACHMENTS, path=storage_path
+            )
+        except Exception as cleanup_error:
+            logger.error(f"Failed to delete refused circle attachment: {cleanup_error}")
+
+    check = await chat_guard.check_image(file_url)
+
+    if not check.checked:
+        # Fail closed: an unchecked picture never reaches the conversation.
+        await _discard()
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=IMAGE_UNCHECKED_CHILD if is_child else IMAGE_UNCHECKED_ADULT,
+        )
+
+    if not check.ok:
+        await _discard()
+        if family_file_id:
+            try:
+                event = await chat_guard.record_event(
+                    db,
+                    family_file_id=family_file_id,
+                    child_id=child.id if child else None,
+                    channel="circle",
+                    sender_type=uploader_type,
+                    sender_id=uploader_id,
+                    sender_name=uploader_name,
+                    recipient_type=None if is_child else SenderType.CHILD,
+                    recipient_id=None if is_child else (child.id if child else None),
+                    action_taken=ChatSafetyAction.IMAGE_REFUSED,
+                    severity=check.severity,
+                    category="unsafe_image",
+                    reason=check.explanation,
+                    attachment_name=(file.filename or "attachment")[:255],
+                    analysis_source="vision",
+                )
+                await db.commit()
+                await chat_guard.notify_parents(
+                    db,
+                    event,
+                    family_file=await chat_guard.get_family_file(db, family_file_id),
+                    sender_role=uploader_type,
+                    child_name=(child.first_name if child else None) or "your child",
+                )
+                await db.commit()
+            except Exception as e:
+                logger.error(f"Failed to record refused circle picture: {e}")
+                capture_error(e)
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail=IMAGE_REFUSED_CHILD if is_child else IMAGE_REFUSED_ADULT,
+        )
+
+    db.add(
+        CircleMessageUpload(
+            uploader_type=uploader_type,
+            uploader_id=str(uploader_id),
+            family_file_id=family_file_id,
+            storage_path=storage_path,
+            url=file_url,
+            url_hash=chat_guard.url_hash(file_url),
+            file_name=(file.filename or "attachment")[:255],
+            content_type=content_type,
+            file_size=file_size,
+        )
+    )
+    await db.commit()
+
     return {
         "url": file_url,
-        "type": attachment_type,
+        "type": "image",
         "name": file.filename or "attachment",
         "size": file_size,
     }
+
+
+async def _child_in_family(
+    db: AsyncSession, child_id: Optional[str], family_file_id: Optional[str]
+) -> Optional[Child]:
+    if not child_id:
+        return None
+    result = await db.execute(select(Child).where(Child.id == child_id))
+    child = result.scalar_one_or_none()
+    if child is None:
+        return None
+    if family_file_id and str(child.family_file_id) != str(family_file_id):
+        return None
+    return child
+
+
+@router.post("/upload-attachment", status_code=status.HTTP_200_OK)
+async def upload_circle_attachment(
+    file: UploadFile = File(...),
+    child_id: Optional[str] = Query(None, description="The child this picture is for"),
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """
+    Upload a picture for a circle message (parent auth).
+
+    Accepts jpg, png, gif, webp up to 10 MB. The picture is checked before it
+    is accepted; one that fails or cannot be checked is refused.
+    """
+    child = await _child_in_family(db, child_id, None)
+    family_file_id: Optional[str] = None
+    if child is not None:
+        ff = await chat_guard.get_family_file(db, child.family_file_id)
+        if ff and str(current_user.id) in (str(ff.parent_a_id), str(ff.parent_b_id)):
+            family_file_id = str(ff.id)
+        else:
+            child = None
+    if family_file_id is None:
+        ff_result = await db.execute(
+            select(FamilyFile.id).where(
+                or_(
+                    FamilyFile.parent_a_id == current_user.id,
+                    FamilyFile.parent_b_id == current_user.id,
+                )
+            ).limit(1)
+        )
+        family_file_id = ff_result.scalar_one_or_none()
+
+    return await _store_checked_upload(
+        db=db,
+        file=file,
+        uploader_type=UPLOADER_PARENT,
+        uploader_id=str(current_user.id),
+        uploader_name=f"{current_user.first_name or ''} {current_user.last_name or ''}".strip() or "Parent",
+        family_file_id=family_file_id,
+        child=child,
+    )
 
 
 @router.post("/upload-attachment/child", status_code=status.HTTP_200_OK)
@@ -439,116 +591,42 @@ async def upload_circle_attachment_as_child(
     current_child: ChildUser = Depends(get_current_child_user),
     db: AsyncSession = Depends(get_db),
 ):
-    """Upload a media attachment as a child user."""
-    import os
-
-    _, ext = os.path.splitext(file.filename or "")
-    if ext.lower() not in ALLOWED_CIRCLE_ATTACHMENT_EXTENSIONS:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"File type '{ext}' not allowed. Accepted: {', '.join(ALLOWED_CIRCLE_ATTACHMENT_EXTENSIONS)}",
-        )
-
-    file_content = await file.read()
-    file_size = len(file_content)
-
-    if file_size > MAX_CIRCLE_ATTACHMENT_SIZE:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"File too large ({file_size / 1024 / 1024:.1f} MB). Maximum is 10 MB.",
-        )
-
-    content_type = file.content_type or "application/octet-stream"
-    if content_type not in ALLOWED_CIRCLE_ATTACHMENT_TYPES:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"Content type '{content_type}' not allowed.",
-        )
-
-    unique_id = str(uuid4())[:8]
-    safe_name = sanitize_filename(file.filename or "attachment")
-    storage_path = f"circle-messages/{unique_id}_{safe_name}"
-
-    try:
-        file_url = await storage_service.upload_file(
-            bucket=StorageBucket.MESSAGE_ATTACHMENTS,
-            path=storage_path,
-            file_content=file_content,
-            content_type=content_type,
-        )
-    except Exception as e:
-        logger.error(f"Failed to upload circle attachment (child): {e}")
-        capture_error(e)
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="Failed to upload file",
-        )
-
-    return {
-        "url": file_url,
-        "type": "image",
-        "name": file.filename or "attachment",
-        "size": file_size,
-    }
+    """Upload a picture as a child. Checked before it is accepted."""
+    child = await _child_in_family(db, current_child.child_id, current_child.family_file_id)
+    return await _store_checked_upload(
+        db=db,
+        file=file,
+        uploader_type=UPLOADER_CHILD,
+        uploader_id=str(current_child.child_id),
+        uploader_name=(child.first_name if child else None) or "Child",
+        family_file_id=current_child.family_file_id,
+        child=child,
+    )
 
 
 @router.post("/upload-attachment/contact", status_code=status.HTTP_200_OK)
 async def upload_circle_attachment_as_contact(
     file: UploadFile = File(...),
+    child_id: Optional[str] = Query(None, description="The child this picture is for"),
     current_circle_user: CircleUser = Depends(get_current_circle_user),
     db: AsyncSession = Depends(get_db),
 ):
-    """Upload a media attachment as a circle contact."""
-    import os
-
-    _, ext = os.path.splitext(file.filename or "")
-    if ext.lower() not in ALLOWED_CIRCLE_ATTACHMENT_EXTENSIONS:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"File type '{ext}' not allowed. Accepted: {', '.join(ALLOWED_CIRCLE_ATTACHMENT_EXTENSIONS)}",
-        )
-
-    file_content = await file.read()
-    file_size = len(file_content)
-
-    if file_size > MAX_CIRCLE_ATTACHMENT_SIZE:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"File too large ({file_size / 1024 / 1024:.1f} MB). Maximum is 10 MB.",
-        )
-
-    content_type = file.content_type or "application/octet-stream"
-    if content_type not in ALLOWED_CIRCLE_ATTACHMENT_TYPES:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"Content type '{content_type}' not allowed.",
-        )
-
-    unique_id = str(uuid4())[:8]
-    safe_name = sanitize_filename(file.filename or "attachment")
-    storage_path = f"circle-messages/{unique_id}_{safe_name}"
-
-    try:
-        file_url = await storage_service.upload_file(
-            bucket=StorageBucket.MESSAGE_ATTACHMENTS,
-            path=storage_path,
-            file_content=file_content,
-            content_type=content_type,
-        )
-    except Exception as e:
-        logger.error(f"Failed to upload circle attachment (contact): {e}")
-        capture_error(e)
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="Failed to upload file",
-        )
-
-    return {
-        "url": file_url,
-        "type": "image",
-        "name": file.filename or "attachment",
-        "size": file_size,
-    }
+    """Upload a picture as a circle contact. Checked before it is accepted."""
+    family_file_id = current_circle_user.family_file_id
+    child = await _child_in_family(db, child_id, family_file_id)
+    contact_result = await db.execute(
+        select(CircleContact).where(CircleContact.id == current_circle_user.contact_id)
+    )
+    contact = contact_result.scalar_one_or_none()
+    return await _store_checked_upload(
+        db=db,
+        file=file,
+        uploader_type=UPLOADER_CONTACT,
+        uploader_id=str(current_circle_user.contact_id),
+        uploader_name=(contact.contact_name if contact else None) or current_circle_user.email,
+        family_file_id=family_file_id,
+        child=child,
+    )
 
 
 # ============================================================
@@ -711,180 +789,315 @@ async def analyze_circle_message_as_contact(
 # POST /circle-messages/ — Send a message
 # ============================================================
 
-@router.post("/", response_model=CircleMessageResponse, status_code=status.HTTP_201_CREATED)
-async def send_circle_message_as_child(
+VIEWER_CHILD = "child"
+VIEWER_CONTACT = "circle_contact"
+VIEWER_PARENT = "parent"
+
+
+def _message_view(message: CircleMessage, viewer: str) -> CircleMessageResponse:
+    """
+    Shape one message for the person asking.
+
+    Parents see everything (their oversight view). A child or a contact never
+    receives the text of a hidden message, any original (pre-rewrite) text, or
+    the adult-facing analysis notes.
+    """
+    view = CircleMessageResponse.model_validate(message)
+    if viewer == VIEWER_PARENT:
+        return view
+
+    view.original_content = None
+    view.aria_flagged = False
+    view.aria_intervention_level = None
+    view.user_action = None
+    view.aria_reason = None
+    view.aria_suggested_rewrite = None
+    view.aria_all_categories = None
+    view.aria_score = None
+    view.aria_category = None
+    view.unreviewed_by_ai = False
+    if message.is_hidden:
+        view.content = chat_guard.HIDDEN_PLACEHOLDER
+        view.attachment_url = None
+        view.attachment_type = None
+        view.attachment_name = None
+        view.attachment_size = None
+    return view
+
+
+def _blocked_response(verdict: "chat_guard.Verdict", sender_role: str) -> JSONResponse:
+    """4xx for a refused message. ``detail`` stays a plain string for old clients."""
+    return JSONResponse(
+        status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+        content={
+            "detail": chat_guard.sender_copy(verdict, sender_role),
+            "code": "message_blocked",
+            "blocked": True,
+            "severity": verdict.severity,
+        },
+    )
+
+
+def _rewrite_response(
+    verdict: "chat_guard.Verdict",
+    sender_role: str,
+    original: str,
+    rewrite: Optional[str],
+    token: Optional[str],
+) -> JSONResponse:
+    is_child = sender_role == chat_guard.ROLE_CHILD
+    return JSONResponse(
+        status_code=status.HTTP_202_ACCEPTED,
+        content={
+            "aria_flagged": True,
+            # Messages to or from a child: there is no "send original" option.
+            "aria_mode": "strict",
+            "original_message": original,
+            "suggested_rewrite": rewrite,
+            "rewrite_token": token,
+            "explanation": (
+                aria_monitor.get_child_safe_warning(verdict.analysis)
+                if is_child
+                else chat_guard.sender_copy(verdict, sender_role)
+            ),
+            "categories": [] if is_child else verdict.categories,
+            "severity": verdict.severity,
+            "response_time_ms": verdict.analysis.response_time_ms,
+        },
+    )
+
+
+async def _moderate_and_save(
+    db: AsyncSession,
+    *,
     data: CircleMessageCreate,
-    current_child: ChildUser = Depends(get_current_child_user),
-    db: AsyncSession = Depends(get_db),
+    family_file: FamilyFile,
+    child: Child,
+    sender_role: str,
+    sender_type: str,
+    sender_id: str,
+    sender_name: str,
+    recipient_id: str,
+    recipient_type: str,
 ):
     """
-    Send a message as a child to a circle contact or parent.
+    The one path every circle message takes before it is saved.
 
-    - Validates chat permission + availability window (for circle contacts)
-    - Runs ARIA child-safety analysis
-    - If SEVERE → message is hidden (not shown to recipient)
-    - Always notifies parents via push
-    - Creates communication log entry
+    Returns the saved CircleMessage, or a JSONResponse (202 rewrite needed /
+    422 blocked). Nothing is saved to the conversation in the latter cases;
+    the attempt is written to chat_safety_events instead.
     """
-    # Get child record
-    child_result = await db.execute(
-        select(Child).where(Child.id == data.child_id)
-    )
-    child = child_result.scalar_one_or_none()
-    if not child:
-        raise HTTPException(status_code=404, detail="Child not found")
+    family_file_id = str(family_file.id)
+    child_name = child.first_name or "Child"
+    subject = chat_guard.token_subject(sender_role, sender_id, "circle")
 
-    # Verify this child user matches the child_id
-    if current_child.child_id != data.child_id:
-        raise HTTPException(status_code=403, detail="Not authorized for this child")
-
-    family_file_id = current_child.family_file_id
-
-    # For circle contacts, validate permission
-    if data.recipient_type == SenderType.CIRCLE_CONTACT:
-        await _validate_chat_permission(db, data.child_id, data.recipient_id, family_file_id)
-
-    # Run ARIA hybrid analysis (regex + LLM)
-    analysis = await aria_monitor.analyze_message_hybrid(
-        content=data.content,
-        sender_type="child",
-        sender_name=child.first_name or "Child",
-        channel="circle",
-    )
-
-    # 202 INTERCEPT: If flagged and NOT pre-approved, return intervention payload
-    if analysis.should_flag and not data.aria_accepted_rewrite:
-        from fastapi.responses import JSONResponse
-
-        # Generate contextual rewrite if not already provided by LLM
-        rewrite = analysis.suggested_rewrite
-        if not rewrite and analysis.severity in (AriaSeverity.MODERATE, AriaSeverity.SEVERE):
-            try:
-                from app.services.aria import ARIAService
-                aria_service = ARIAService()
-                rewrite = await aria_service.generate_contextual_rewrite(
-                    flagged_message=data.content,
-                    thread_history=[],
-                    flag_reason=analysis.reason or "Content flagged",
-                    aria_mode="strict",  # Children always get strict mode
-                )
-            except Exception:
-                rewrite = None
-
-        return JSONResponse(
-            status_code=202,
-            content={
-                "aria_flagged": True,
-                "aria_mode": "strict",  # Children: no "send original" option
-                "original_message": data.content,
-                "suggested_rewrite": rewrite,
-                "explanation": analysis.reason,
-                "categories": analysis.all_categories,
-                "severity": analysis.severity.value,
-                "confidence_score": analysis.confidence_score,
-                "response_time_ms": analysis.response_time_ms,
-            }
+    # Attachments: only a picture this server stored and checked for this sender.
+    upload = None
+    if data.attachment_url:
+        upload = await chat_guard.find_issued_upload(
+            db, url=data.attachment_url, uploader_type=sender_role, uploader_id=sender_id
         )
+        if upload is None:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="That attachment isn't one we can send. Please add the picture again.",
+            )
 
-    # Determine final content
-    final_content = data.content
-    original_content = None
-    user_action = data.intervention_action
+    verdict = await chat_guard.review_text(
+        content=data.content,
+        sender_role=sender_role,
+        analyser_sender_type=sender_type,
+        sender_name=sender_name,
+        subject=subject,
+        family_file_id=family_file_id,
+        recipient_is_parent=recipient_type in (SenderType.PARENT_A, SenderType.PARENT_B),
+        channel="circle",
+        rewrite_token=data.aria_rewrite_token,
+    )
+    analysis = verdict.analysis
 
-    if data.aria_accepted_rewrite and analysis.suggested_rewrite:
-        original_content = data.content
-        final_content = data.content  # Frontend sends the accepted/edited version as content
-        if not user_action:
-            user_action = "accepted"
+    who = dict(
+        family_file_id=family_file_id,
+        child_id=child.id,
+        channel="circle",
+        sender_type=sender_type,
+        sender_id=sender_id,
+        sender_name=sender_name,
+        recipient_type=recipient_type,
+        recipient_id=recipient_id,
+    )
 
-    # Map severity to intervention level
+    if verdict.action in (chat_guard.ACTION_BLOCK, chat_guard.ACTION_REWRITE):
+        blocked = verdict.action == chat_guard.ACTION_BLOCK
+        rewrite, token = (None, None)
+        if not blocked:
+            rewrite, token = await chat_guard.suggest_rewrite(
+                verdict,
+                content=data.content,
+                sender_role=sender_role,
+                analyser_sender_type=sender_type,
+                subject=subject,
+                family_file_id=family_file_id,
+            )
+        event = await chat_guard.record_verdict(
+            db,
+            verdict,
+            action_taken=ChatSafetyAction.BLOCKED if blocked else ChatSafetyAction.REWRITE_OFFERED,
+            original_content=data.content,
+            suggested_rewrite=rewrite,
+            **who,
+        )
+        try:
+            await ActivityService.create_activity(
+                db=db,
+                family_file_id=family_file_id,
+                activity_type=ActivityType.CIRCLE_MESSAGE_FLAGGED.value,
+                actor_id=str(sender_id),
+                actor_name=sender_name,
+                subject_type="chat_safety_event",
+                subject_id=event.id,
+                subject_name=child_name,
+                title=(
+                    f"A message from {sender_name} was "
+                    + ("blocked" if blocked else "held back for rewording")
+                ),
+                description="Not delivered. Recorded by the safety check.",
+                severity="critical" if blocked else "warning",
+            )
+        except Exception as e:
+            logger.error(f"Failed to log safety activity: {e}")
+            capture_error(e)
+        await _create_event_log(
+            db=db,
+            family_file_id=family_file_id,
+            event_type="circle_message_blocked" if blocked else "circle_message_held",
+            category="safety",
+            actor_id=str(sender_id),
+            severity="critical" if blocked else "warning",
+            related_resource_type="chat_safety_event",
+            related_resource_id=event.id,
+            event_data={
+                "sender_type": str(sender_type),
+                "sender_name": sender_name,
+                "recipient_type": str(recipient_type),
+                "recipient_id": recipient_id,
+                "child_id": child.id,
+                "safety_event_id": event.id,
+                "categories": verdict.categories,
+                "severity": verdict.severity,
+                "content_sha256": hashlib.sha256(data.content.encode()).hexdigest(),
+            },
+        )
+        await db.commit()
+        await chat_guard.notify_parents(
+            db, event, family_file=family_file, sender_role=sender_role, child_name=child_name
+        )
+        await db.commit()
+        if blocked:
+            return _blocked_response(verdict, sender_role)
+        return _rewrite_response(verdict, sender_role, data.content, rewrite, token)
+
+    # ---- Deliver ----
     severity_level_map = {"safe": 0, "mild": 1, "moderate": 2, "severe": 3}
-    intervention_level = severity_level_map.get(analysis.severity.value, 0) if analysis.should_flag else None
+    flagged = verdict.flagged
+    intervention_level = severity_level_map.get(analysis.severity.value, 0) if flagged else None
 
-    # Create message
     message = CircleMessage(
         id=str(uuid4()),
         family_file_id=family_file_id,
-        child_id=data.child_id,
-        sender_id=current_child.child_id,
-        sender_type=SenderType.CHILD,
-        sender_name=child.first_name or "Child",
-        recipient_id=data.recipient_id,
-        recipient_type=data.recipient_type,
-        content=final_content,
-        original_content=original_content,
-        attachment_url=data.attachment_url,
-        attachment_type=data.attachment_type,
-        attachment_name=data.attachment_name,
-        attachment_size=data.attachment_size,
+        child_id=child.id,
+        sender_id=sender_id,
+        sender_type=sender_type,
+        sender_name=sender_name,
+        recipient_id=recipient_id,
+        recipient_type=recipient_type,
+        content=data.content,
+        original_content=None,
+        attachment_url=upload.url if upload else None,
+        attachment_type="image" if upload else None,
+        attachment_name=upload.file_name if upload else None,
+        attachment_size=upload.file_size if upload else None,
         aria_analyzed=True,
-        aria_flagged=analysis.should_flag,
-        aria_category=analysis.category.value if analysis.category else None,
-        aria_reason=analysis.reason,
+        aria_flagged=flagged,
+        aria_category=verdict.category if flagged else None,
+        aria_reason=analysis.reason if flagged else None,
         aria_score=analysis.confidence_score,
-        is_hidden=analysis.should_hide,
-        user_action=user_action,
+        is_hidden=False,  # anything that would be hidden is never saved here
+        unreviewed_by_ai=verdict.unreviewed_by_ai,
+        user_action="accepted" if verdict.used_rewrite else None,
         aria_intervention_level=intervention_level,
-        aria_all_categories=json.dumps(analysis.all_categories) if analysis.all_categories else None,
-        aria_suggested_rewrite=analysis.suggested_rewrite,
+        aria_all_categories=json.dumps(verdict.categories) if verdict.categories else None,
+        aria_suggested_rewrite=None,
         aria_response_time_ms=analysis.response_time_ms,
         sent_at=datetime.utcnow(),
     )
-
     db.add(message)
     await db.flush()
 
-    # Communication log
+    event = None
+    if flagged:
+        # A child's distress message: delivered, recorded, parents told calmly.
+        event = await chat_guard.record_verdict(
+            db,
+            verdict,
+            action_taken=ChatSafetyAction.DELIVERED_FLAGGED,
+            original_content=data.content,
+            message_id=message.id,
+            **who,
+        )
+
     await _create_communication_log(db, message, family_file_id)
 
-    # Push notifications
-    await _send_message_notifications(db, message, family_file_id, child.first_name or "Child")
+    # Parents always hear about messages in their child's circle.
+    skip_parent = sender_id if sender_role == chat_guard.ROLE_PARENT else None
+    await _send_message_notifications(
+        db, message, family_file_id, child_name, skip_user_id=skip_parent
+    )
 
-    # Activity feed logging
     try:
-        activity_type = ActivityType.CIRCLE_MESSAGE_FLAGGED if analysis.should_flag else ActivityType.CIRCLE_MESSAGE_SENT
-        attachment_note = " with attachment" if data.attachment_url else ""
+        activity_type = ActivityType.CIRCLE_MESSAGE_FLAGGED if flagged else ActivityType.CIRCLE_MESSAGE_SENT
+        attachment_note = " with a picture" if upload else ""
         await ActivityService.create_activity(
             db=db,
             family_file_id=family_file_id,
             activity_type=activity_type.value,
-            actor_id=str(current_child.child_id),
-            actor_name=child.first_name or "Child",
+            actor_id=str(sender_id),
+            actor_name=sender_name,
             subject_type="circle_message",
             subject_id=message.id,
-            subject_name=child.first_name,
-            title=f"{child.first_name or 'Child'} sent a message{attachment_note}" + (" (flagged by ARIA)" if analysis.should_flag else ""),
-            description=f"Circle message from {child.first_name} to {data.recipient_type}",
-            severity="warning" if analysis.should_flag else "info",
+            subject_name=child_name,
+            title=f"{sender_name} sent a message{attachment_note}" + (" (flagged by ARIA)" if flagged else ""),
+            description=f"Circle message from {sender_type} to {recipient_type}",
+            severity="warning" if flagged else "info",
         )
     except Exception as e:
         logger.error(f"Failed to log circle message activity: {e}")
         capture_error(e)
 
-    # Court-evidence EventLog entry
     await _create_event_log(
         db=db,
         family_file_id=family_file_id,
         event_type="circle_message_sent",
         category="communication",
-        actor_id=str(current_child.child_id),
-        severity="warning" if analysis.should_flag else "info",
+        actor_id=str(sender_id),
+        severity="warning" if flagged else "info",
         related_resource_type="circle_message",
         related_resource_id=message.id,
         event_data={
-            "sender_type": SenderType.CHILD,
-            "sender_name": child.first_name or "Child",
-            "recipient_type": str(data.recipient_type),
-            "recipient_id": data.recipient_id,
-            "child_id": data.child_id,
+            "sender_type": str(sender_type),
+            "sender_name": sender_name,
+            "recipient_type": str(recipient_type),
+            "recipient_id": recipient_id,
+            "child_id": child.id,
             "message_id": message.id,
-            "aria_flagged": analysis.should_flag,
-            "aria_category": analysis.category.value if analysis.category else None,
-            "has_attachment": bool(data.attachment_url),
+            "aria_flagged": flagged,
+            "aria_category": verdict.category if flagged else None,
+            "user_action": message.user_action,
+            "unreviewed_by_ai": verdict.unreviewed_by_ai,
+            "has_attachment": bool(upload),
         },
     )
 
-    # Broadcast realtime event
     try:
         await realtime_service.broadcast_to_family_file(
             family_file_id=family_file_id,
@@ -903,8 +1116,77 @@ async def send_circle_message_as_child(
         capture_error(e)
 
     await db.commit()
+
+    if event is not None:
+        await chat_guard.notify_parents(
+            db,
+            event,
+            family_file=family_file,
+            sender_role=sender_role,
+            child_name=child_name,
+            is_distress=verdict.is_distress,
+        )
+        await db.commit()
+
     await db.refresh(message)
     return message
+
+
+@router.post("/", response_model=CircleMessageResponse, status_code=status.HTTP_201_CREATED)
+async def send_circle_message_as_child(
+    data: CircleMessageCreate,
+    current_child: ChildUser = Depends(get_current_child_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """
+    Send a message as a child to a circle contact or parent.
+
+    - Validates chat permission + availability window (for circle contacts)
+    - The server checks the message before saving it. Blocked content gets a
+      422 and is not saved; other flagged content gets a 202 and must be
+      reworded (there is no "send original" path).
+    - A message that signals distress is always delivered and parents are told.
+    """
+    if current_child.child_id != data.child_id:
+        raise HTTPException(status_code=403, detail="Not authorized for this child")
+
+    child_result = await db.execute(select(Child).where(Child.id == data.child_id))
+    child = child_result.scalar_one_or_none()
+    if not child:
+        raise HTTPException(status_code=404, detail="Child not found")
+
+    family_file = await chat_guard.get_family_file(db, current_child.family_file_id)
+    if not family_file:
+        raise HTTPException(status_code=404, detail="Family file not found")
+
+    recipient_type = data.recipient_type
+    if recipient_type == SenderType.CIRCLE_CONTACT:
+        await _validate_chat_permission(db, data.child_id, data.recipient_id, str(family_file.id))
+    elif recipient_type in (SenderType.PARENT_A, SenderType.PARENT_B):
+        if str(family_file.parent_a_id) == str(data.recipient_id):
+            recipient_type = SenderType.PARENT_A
+        elif family_file.parent_b_id and str(family_file.parent_b_id) == str(data.recipient_id):
+            recipient_type = SenderType.PARENT_B
+        else:
+            raise HTTPException(status_code=403, detail="That person isn't in your circle")
+    else:
+        raise HTTPException(status_code=400, detail="Invalid recipient")
+
+    result = await _moderate_and_save(
+        db,
+        data=data,
+        family_file=family_file,
+        child=child,
+        sender_role=chat_guard.ROLE_CHILD,
+        sender_type=SenderType.CHILD,
+        sender_id=str(current_child.child_id),
+        sender_name=child.first_name or "Child",
+        recipient_id=data.recipient_id,
+        recipient_type=recipient_type,
+    )
+    if isinstance(result, JSONResponse):
+        return result
+    return _message_view(result, VIEWER_CHILD)
 
 
 @router.post("/from-contact", response_model=CircleMessageResponse, status_code=status.HTTP_201_CREATED)
@@ -917,184 +1199,45 @@ async def send_circle_message_as_contact(
     Send a message as a circle contact to a child.
 
     - Validates chat permission + availability window
-    - Runs ARIA child-safety analysis
-    - Always notifies parents via push
+    - The server checks the message before saving it (422 blocked / 202 reword)
+    - Parents are told about every message, and about every held-back attempt
+      of moderate or higher severity
     """
     family_file_id = current_circle_user.family_file_id
+    contact_id = str(current_circle_user.contact_id)
 
-    # Validate permission
-    await _validate_chat_permission(db, data.child_id, current_circle_user.contact_id, family_file_id)
+    await _validate_chat_permission(db, data.child_id, contact_id, family_file_id)
 
-    # Get contact info
+    family_file = await chat_guard.get_family_file(db, family_file_id)
+    if not family_file:
+        raise HTTPException(status_code=404, detail="Family file not found")
+
     contact_result = await db.execute(
-        select(CircleContact).where(CircleContact.id == current_circle_user.contact_id)
+        select(CircleContact).where(CircleContact.id == contact_id)
     )
     contact = contact_result.scalar_one_or_none()
-    contact_name = contact.display_name if contact else current_circle_user.email
+    contact_name = (contact.contact_name if contact else None) or current_circle_user.email
 
-    # Get child name for notifications
     child_result = await db.execute(select(Child).where(Child.id == data.child_id))
     child = child_result.scalar_one_or_none()
-    child_name = child.first_name if child else "Child"
+    if not child or str(child.family_file_id) != str(family_file.id):
+        raise HTTPException(status_code=404, detail="Child not found")
 
-    # Run ARIA hybrid analysis (regex + LLM)
-    analysis = await aria_monitor.analyze_message_hybrid(
-        content=data.content,
-        sender_type="circle_contact",
-        sender_name=contact_name,
-        channel="circle",
-    )
-
-    # 202 INTERCEPT: If flagged and NOT pre-approved, return intervention payload
-    if analysis.should_flag and not data.aria_accepted_rewrite:
-        from fastapi.responses import JSONResponse
-
-        # Generate contextual rewrite if not already provided by LLM
-        rewrite = analysis.suggested_rewrite
-        if not rewrite and analysis.severity in (AriaSeverity.MODERATE, AriaSeverity.SEVERE):
-            try:
-                from app.services.aria import ARIAService
-                aria_service = ARIAService()
-                rewrite = await aria_service.generate_contextual_rewrite(
-                    flagged_message=data.content,
-                    thread_history=[],
-                    flag_reason=analysis.reason or "Content flagged",
-                    aria_mode="standard",  # Contacts get standard mode
-                )
-            except Exception:
-                rewrite = None
-
-        return JSONResponse(
-            status_code=202,
-            content={
-                "aria_flagged": True,
-                "aria_mode": "standard",  # Contacts can choose to send original (logged)
-                "original_message": data.content,
-                "suggested_rewrite": rewrite,
-                "explanation": analysis.reason,
-                "categories": analysis.all_categories,
-                "severity": analysis.severity.value,
-                "confidence_score": analysis.confidence_score,
-                "response_time_ms": analysis.response_time_ms,
-            }
-        )
-
-    # Determine final content
-    final_content = data.content
-    original_content = None
-    user_action = data.intervention_action
-
-    if data.aria_accepted_rewrite and analysis.suggested_rewrite:
-        original_content = data.content
-        final_content = data.content  # Frontend sends accepted/edited version as content
-        if not user_action:
-            user_action = "accepted"
-
-    # Map severity to intervention level
-    severity_level_map = {"safe": 0, "mild": 1, "moderate": 2, "severe": 3}
-    intervention_level = severity_level_map.get(analysis.severity.value, 0) if analysis.should_flag else None
-
-    # Create message
-    message = CircleMessage(
-        id=str(uuid4()),
-        family_file_id=family_file_id,
-        child_id=data.child_id,
-        sender_id=current_circle_user.contact_id,
+    result = await _moderate_and_save(
+        db,
+        data=data,
+        family_file=family_file,
+        child=child,
+        sender_role=chat_guard.ROLE_CONTACT,
         sender_type=SenderType.CIRCLE_CONTACT,
+        sender_id=contact_id,
         sender_name=contact_name,
-        recipient_id=data.child_id,
+        recipient_id=child.id,
         recipient_type=SenderType.CHILD,
-        content=final_content,
-        original_content=original_content,
-        attachment_url=data.attachment_url,
-        attachment_type=data.attachment_type,
-        attachment_name=data.attachment_name,
-        attachment_size=data.attachment_size,
-        aria_analyzed=True,
-        aria_flagged=analysis.should_flag,
-        aria_category=analysis.category.value if analysis.category else None,
-        aria_reason=analysis.reason,
-        aria_score=analysis.confidence_score,
-        is_hidden=analysis.should_hide,
-        user_action=user_action,
-        aria_intervention_level=intervention_level,
-        aria_all_categories=json.dumps(analysis.all_categories) if analysis.all_categories else None,
-        aria_suggested_rewrite=analysis.suggested_rewrite,
-        aria_response_time_ms=analysis.response_time_ms,
-        sent_at=datetime.utcnow(),
     )
-
-    db.add(message)
-    await db.flush()
-
-    await _create_communication_log(db, message, family_file_id)
-    await _send_message_notifications(db, message, family_file_id, child_name)
-
-    # Activity feed logging
-    try:
-        activity_type = ActivityType.CIRCLE_MESSAGE_FLAGGED if analysis.should_flag else ActivityType.CIRCLE_MESSAGE_SENT
-        await ActivityService.create_activity(
-            db=db,
-            family_file_id=family_file_id,
-            activity_type=activity_type.value,
-            actor_id=str(current_circle_user.contact_id),
-            actor_name=contact_name,
-            subject_type="circle_message",
-            subject_id=message.id,
-            subject_name=child_name,
-            title=f"{contact_name} sent a message to {child_name}" + (" (flagged by ARIA)" if analysis.should_flag else ""),
-            description=f"Circle contact message to {child_name}",
-            severity="warning" if analysis.should_flag else "info",
-        )
-    except Exception as e:
-        logger.error(f"Failed to log circle message activity: {e}")
-        capture_error(e)
-
-    # Court-evidence EventLog entry
-    await _create_event_log(
-        db=db,
-        family_file_id=family_file_id,
-        event_type="circle_message_sent",
-        category="communication",
-        actor_id=str(current_circle_user.contact_id),
-        severity="warning" if analysis.should_flag else "info",
-        related_resource_type="circle_message",
-        related_resource_id=message.id,
-        event_data={
-            "sender_type": SenderType.CIRCLE_CONTACT,
-            "sender_name": contact_name,
-            "recipient_type": SenderType.CHILD,
-            "recipient_id": data.child_id,
-            "child_id": data.child_id,
-            "message_id": message.id,
-            "aria_flagged": analysis.should_flag,
-            "aria_category": analysis.category.value if analysis.category else None,
-            "user_action": user_action,
-            "aria_all_categories": analysis.all_categories,
-            "has_attachment": bool(data.attachment_url),
-        },
-    )
-
-    try:
-        await realtime_service.broadcast_to_family_file(
-            family_file_id=family_file_id,
-            event_type="circle_message_new",
-            data={
-                "message_id": message.id,
-                "child_id": message.child_id,
-                "sender_id": message.sender_id,
-                "sender_type": message.sender_type,
-                "recipient_id": message.recipient_id,
-                "recipient_type": message.recipient_type,
-            },
-        )
-    except Exception as e:
-        logger.error(f"Failed to broadcast realtime event: {e}")
-        capture_error(e)
-
-    await db.commit()
-    await db.refresh(message)
-    return message
+    if isinstance(result, JSONResponse):
+        return result
+    return _message_view(result, VIEWER_CONTACT)
 
 
 @router.post("/from-parent", response_model=CircleMessageResponse, status_code=status.HTTP_201_CREATED)
@@ -1106,209 +1249,44 @@ async def send_circle_message_as_parent(
     """
     Send a message as a parent to their child.
 
-    - Parents bypass permission checks (they are the permission authority)
-    - ARIA hybrid analysis runs with pre-send 202 intercept
-    - Standard mode: parents can accept, edit, or send original (logged)
-    - Other parent is notified
+    - Parents bypass contact permission checks (they are the permission authority)
+    - The same server check applies: 422 blocked / 202 reword, no "send original"
+    - The other parent is told about the message, and about a held-back attempt
+      of moderate or higher severity
     """
-    # Verify the parent belongs to the family with this child
-    child_result = await db.execute(
-        select(Child).where(Child.id == data.child_id)
-    )
+    child_result = await db.execute(select(Child).where(Child.id == data.child_id))
     child = child_result.scalar_one_or_none()
     if not child:
         raise HTTPException(status_code=404, detail="Child not found")
 
-    # Get family file to determine parent role
-    family_result = await db.execute(
-        select(FamilyFile).where(FamilyFile.id == child.family_file_id)
-    )
-    family_file = family_result.scalar_one_or_none()
+    family_file = await chat_guard.get_family_file(db, child.family_file_id)
     if not family_file:
         raise HTTPException(status_code=404, detail="Family file not found")
 
-    # Determine sender type
-    if str(family_file.user_a_id) == str(current_user.id):
+    if str(family_file.parent_a_id) == str(current_user.id):
         sender_type = SenderType.PARENT_A
-    elif str(family_file.user_b_id) == str(current_user.id):
+    elif family_file.parent_b_id and str(family_file.parent_b_id) == str(current_user.id):
         sender_type = SenderType.PARENT_B
     else:
         raise HTTPException(status_code=403, detail="Not authorized for this child's family")
 
     sender_name = f"{current_user.first_name or ''} {current_user.last_name or ''}".strip() or "Parent"
 
-    # Run ARIA hybrid analysis (regex + LLM)
-    analysis = await aria_monitor.analyze_message_hybrid(
-        content=data.content,
+    result = await _moderate_and_save(
+        db,
+        data=data,
+        family_file=family_file,
+        child=child,
+        sender_role=chat_guard.ROLE_PARENT,
         sender_type=sender_type,
-        sender_name=sender_name,
-        channel="circle",
-    )
-
-    # 202 INTERCEPT: If flagged and NOT pre-approved, return intervention payload
-    if analysis.should_flag and not data.aria_accepted_rewrite:
-        from fastapi.responses import JSONResponse
-
-        # Generate contextual rewrite if not already provided by LLM
-        rewrite = analysis.suggested_rewrite
-        if not rewrite and analysis.severity in (AriaSeverity.MODERATE, AriaSeverity.SEVERE):
-            try:
-                from app.services.aria import ARIAService
-                aria_service = ARIAService()
-                rewrite = await aria_service.generate_contextual_rewrite(
-                    flagged_message=data.content,
-                    thread_history=[],
-                    flag_reason=analysis.reason or "Content flagged",
-                    aria_mode="standard",  # Parents get standard mode
-                )
-            except Exception:
-                rewrite = None
-
-        return JSONResponse(
-            status_code=202,
-            content={
-                "aria_flagged": True,
-                "aria_mode": "standard",  # Parents can choose to send original (logged)
-                "original_message": data.content,
-                "suggested_rewrite": rewrite,
-                "explanation": analysis.reason,
-                "categories": analysis.all_categories,
-                "severity": analysis.severity.value,
-                "confidence_score": analysis.confidence_score,
-                "response_time_ms": analysis.response_time_ms,
-            }
-        )
-
-    # Determine final content
-    final_content = data.content
-    original_content = None
-    user_action = data.intervention_action
-
-    if data.aria_accepted_rewrite:
-        original_content = data.content
-        final_content = data.content  # Frontend sends accepted/edited version as content
-        if not user_action:
-            user_action = "accepted"
-
-    # Map severity to intervention level
-    severity_level_map = {"safe": 0, "mild": 1, "moderate": 2, "severe": 3}
-    intervention_level = severity_level_map.get(analysis.severity.value, 0) if analysis.should_flag else None
-
-    message = CircleMessage(
-        id=str(uuid4()),
-        family_file_id=family_file.id,
-        child_id=data.child_id,
         sender_id=str(current_user.id),
-        sender_type=sender_type,
         sender_name=sender_name,
-        recipient_id=data.child_id,
+        recipient_id=child.id,
         recipient_type=SenderType.CHILD,
-        content=final_content,
-        original_content=original_content,
-        attachment_url=data.attachment_url,
-        attachment_type=data.attachment_type,
-        attachment_name=data.attachment_name,
-        attachment_size=data.attachment_size,
-        aria_analyzed=True,
-        aria_flagged=analysis.should_flag,
-        aria_category=analysis.category.value if analysis.category else None,
-        aria_reason=analysis.reason,
-        aria_score=analysis.confidence_score,
-        is_hidden=False,  # Parent messages are never hidden
-        user_action=user_action,
-        aria_intervention_level=intervention_level,
-        aria_all_categories=json.dumps(analysis.all_categories) if analysis.all_categories else None,
-        aria_suggested_rewrite=analysis.suggested_rewrite,
-        aria_response_time_ms=analysis.response_time_ms,
-        sent_at=datetime.utcnow(),
     )
-
-    db.add(message)
-    await db.flush()
-
-    await _create_communication_log(db, message, family_file.id)
-
-    # Notify the other parent
-    other_parent_id = family_file.user_b_id if sender_type == SenderType.PARENT_A else family_file.user_a_id
-    if other_parent_id:
-        try:
-            await push_service.send_notification(
-                db=db,
-                user_id=other_parent_id,
-                title="My Circle Message",
-                body=f"{sender_name} sent a message to {child.first_name or 'your child'}",
-                url="/kidcoms/circle",
-                tag=f"circle-msg-{data.child_id}",
-            )
-        except Exception as e:
-            logger.error(f"Failed to notify other parent: {e}")
-            capture_error(e)
-
-    # Activity feed logging
-    try:
-        activity_type = ActivityType.CIRCLE_MESSAGE_FLAGGED if analysis.should_flag else ActivityType.CIRCLE_MESSAGE_SENT
-        await ActivityService.create_activity(
-            db=db,
-            family_file_id=family_file.id,
-            activity_type=activity_type.value,
-            actor_id=str(current_user.id),
-            actor_name=sender_name,
-            subject_type="circle_message",
-            subject_id=message.id,
-            subject_name=child.first_name,
-            title=f"{sender_name} sent a message to {child.first_name or 'child'}" + (" (flagged by ARIA)" if analysis.should_flag else ""),
-            description="Parent message via My Circle",
-            severity="warning" if analysis.should_flag else "info",
-        )
-    except Exception as e:
-        logger.error(f"Failed to log circle message activity: {e}")
-        capture_error(e)
-
-    # Court-evidence EventLog entry
-    await _create_event_log(
-        db=db,
-        family_file_id=family_file.id,
-        event_type="circle_message_sent",
-        category="communication",
-        actor_id=str(current_user.id),
-        severity="warning" if analysis.should_flag else "info",
-        related_resource_type="circle_message",
-        related_resource_id=message.id,
-        event_data={
-            "sender_type": str(sender_type),
-            "sender_name": sender_name,
-            "recipient_type": SenderType.CHILD,
-            "recipient_id": data.child_id,
-            "child_id": data.child_id,
-            "message_id": message.id,
-            "aria_flagged": analysis.should_flag,
-            "aria_category": analysis.category.value if analysis.category else None,
-            "user_action": user_action,
-            "aria_all_categories": analysis.all_categories,
-            "has_attachment": bool(data.attachment_url),
-        },
-    )
-
-    try:
-        await realtime_service.broadcast_to_family_file(
-            family_file_id=family_file.id,
-            event_type="circle_message_new",
-            data={
-                "message_id": message.id,
-                "child_id": message.child_id,
-                "sender_id": message.sender_id,
-                "sender_type": message.sender_type,
-                "recipient_id": message.recipient_id,
-                "recipient_type": message.recipient_type,
-            },
-        )
-    except Exception as e:
-        logger.error(f"Failed to broadcast realtime event: {e}")
-        capture_error(e)
-
-    await db.commit()
-    await db.refresh(message)
-    return message
+    if isinstance(result, JSONResponse):
+        return result
+    return _message_view(result, VIEWER_PARENT)
 
 
 # ============================================================
@@ -1372,7 +1350,7 @@ async def get_conversation_messages(
     total = total_result.scalar() or 0
 
     return CircleMessageListResponse(
-        items=[CircleMessageResponse.model_validate(m) for m in messages],
+        items=[_message_view(m, VIEWER_CHILD) for m in messages],
         total=total,
         skip=skip,
         limit=limit,
@@ -1430,7 +1408,7 @@ async def get_conversation_messages_as_contact(
     total = total_result.scalar() or 0
 
     return CircleMessageListResponse(
-        items=[CircleMessageResponse.model_validate(m) for m in messages],
+        items=[_message_view(m, VIEWER_CONTACT) for m in messages],
         total=total,
         skip=skip,
         limit=limit,
@@ -1463,7 +1441,7 @@ async def get_conversation_messages_as_parent(
         select(FamilyFile).where(FamilyFile.id == child.family_file_id)
     )
     family_file = family_result.scalar_one_or_none()
-    if not family_file or str(current_user.id) not in [str(family_file.user_a_id), str(family_file.user_b_id)]:
+    if not family_file or str(current_user.id) not in [str(family_file.parent_a_id), str(family_file.parent_b_id)]:
         raise HTTPException(status_code=403, detail="Not authorized for this child")
 
     query = (
@@ -1501,7 +1479,7 @@ async def get_conversation_messages_as_parent(
     total = total_result.scalar() or 0
 
     return CircleMessageListResponse(
-        items=[CircleMessageResponse.model_validate(m) for m in messages],
+        items=[_message_view(m, VIEWER_PARENT) for m in messages],
         total=total,
         skip=skip,
         limit=limit,
@@ -1572,7 +1550,7 @@ async def get_conversations_as_child(
                 "partner_id": partner_id,
                 "partner_type": partner_type,
                 "partner_name": partner_name,
-                "last_message": "Message filtered for safety" if msg.is_hidden else msg.content,
+                "last_message": chat_guard.HIDDEN_PLACEHOLDER if msg.is_hidden else msg.content,
                 "last_message_at": msg.sent_at,
                 "child_id": child_id,
             }
@@ -1601,7 +1579,7 @@ async def get_conversations_as_child(
             )
             contact = contact_result.scalar_one_or_none()
             if contact:
-                conv["partner_name"] = contact.display_name
+                conv["partner_name"] = contact.contact_name
             else:
                 # Try user (parent)
                 user_result = await db.execute(
@@ -1657,7 +1635,7 @@ async def get_conversations_as_contact(
                 "partner_id": child_id,
                 "partner_type": SenderType.CHILD,
                 "partner_name": "",
-                "last_message": "Message filtered for safety" if msg.is_hidden else msg.content,
+                "last_message": chat_guard.HIDDEN_PLACEHOLDER if msg.is_hidden else msg.content,
                 "last_message_at": msg.sent_at,
                 "child_id": child_id,
             }
@@ -1811,7 +1789,7 @@ async def get_interventions(
         select(FamilyFile).where(FamilyFile.id == family_file_id)
     )
     family_file = family_result.scalar_one_or_none()
-    if not family_file or str(current_user.id) not in [str(family_file.user_a_id), str(family_file.user_b_id)]:
+    if not family_file or str(current_user.id) not in [str(family_file.parent_a_id), str(family_file.parent_b_id)]:
         raise HTTPException(status_code=403, detail="Not authorized for this family file")
 
     # Build query for flagged messages
@@ -1910,7 +1888,7 @@ async def get_intervention_stats(
         select(FamilyFile).where(FamilyFile.id == family_file_id)
     )
     family_file = family_result.scalar_one_or_none()
-    if not family_file or str(current_user.id) not in [str(family_file.user_a_id), str(family_file.user_b_id)]:
+    if not family_file or str(current_user.id) not in [str(family_file.parent_a_id), str(family_file.parent_b_id)]:
         raise HTTPException(status_code=403, detail="Not authorized for this family file")
 
     # Date filters
@@ -2037,6 +2015,61 @@ async def get_intervention_stats(
 
 
 # ============================================================
+# GET /circle-messages/safety-events/{family_file_id}
+# Every flagged or blocked attempt, including ones never delivered
+# ============================================================
+
+@router.get(
+    "/safety-events/{family_file_id}",
+    response_model=ChatSafetyEventListResponse,
+)
+async def get_chat_safety_events(
+    family_file_id: str,
+    child_id: Optional[str] = Query(None),
+    action: Optional[str] = Query(
+        None, pattern=r"^(blocked|rewrite_offered|delivered_flagged|image_refused)$"
+    ),
+    skip: int = Query(0, ge=0),
+    limit: int = Query(50, ge=1, le=200),
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """
+    Parent oversight: the record of every flagged or blocked attempt in chats
+    their child takes part in (My Circle and the parent-child inbox), with the
+    original text. Blocked messages appear only here; they are never saved to
+    the conversation.
+    """
+    family_file = await chat_guard.get_family_file(db, family_file_id)
+    if not family_file or str(current_user.id) not in [
+        str(family_file.parent_a_id), str(family_file.parent_b_id)
+    ]:
+        raise HTTPException(status_code=403, detail="Not authorized for this family file")
+
+    filters = [ChatSafetyEvent.family_file_id == family_file_id]
+    if child_id:
+        filters.append(ChatSafetyEvent.child_id == child_id)
+    if action:
+        filters.append(ChatSafetyEvent.action_taken == action)
+
+    result = await db.execute(
+        select(ChatSafetyEvent)
+        .where(and_(*filters))
+        .order_by(desc(ChatSafetyEvent.created_at))
+        .offset(skip)
+        .limit(limit)
+    )
+    events = result.scalars().all()
+    total_result = await db.execute(
+        select(func.count(ChatSafetyEvent.id)).where(and_(*filters))
+    )
+    return ChatSafetyEventListResponse(
+        items=[ChatSafetyEventRecord.model_validate(e) for e in events],
+        total=total_result.scalar() or 0,
+    )
+
+
+# ============================================================
 # Child-initiated safety: report/block a circle contact + SOS
 # ============================================================
 
@@ -2100,7 +2133,8 @@ async def child_report_contact(
         "reason": reason or "(no reason given — child-initiated)",
         "auto_blocked": True,
     }
-    event_log = EventLog(
+    await _create_event_log(
+        db=db,
         family_file_id=str(contact.family_file_id),
         event_type="circle_contact_reported",
         category="safety",
@@ -2110,7 +2144,6 @@ async def child_report_contact(
         related_resource_id=str(contact.id),
         event_data=event_data,
     )
-    db.add(event_log)
 
     # Notify BOTH parents — high priority, not silent
     parent_ids = []
@@ -2195,7 +2228,8 @@ async def child_sos(
     child = child_result.scalar_one_or_none()
     child_name = (child.first_name if child else None) or current_child.username or "Your child"
 
-    event_log = EventLog(
+    await _create_event_log(
+        db=db,
         family_file_id=str(current_child.family_file_id),
         event_type="child_safety_sos",
         category="safety",
@@ -2210,7 +2244,6 @@ async def child_sos(
             "note": note,
         },
     )
-    db.add(event_log)
 
     parent_ids = []
     if family_file:

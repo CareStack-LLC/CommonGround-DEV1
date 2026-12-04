@@ -32,6 +32,11 @@ from app.utils.sentry_helpers import capture_error
 
 logger = logging.getLogger(__name__)
 
+# What a Circle call participant may do in the Daily room: send their own
+# camera/microphone and be seen. No admin rights, so nobody on the call can
+# undo a server-side mute, eject the other person, or stop the recording.
+PARTICIPANT_PERMISSIONS = {"hasPresence": True, "canSend": True, "canAdmin": []}
+
 
 class CircleCallService:
     """Service for managing circle contact-child video/audio calls."""
@@ -357,14 +362,36 @@ class CircleCallService:
         requested_duration = session.permission_snapshot.get("max_call_duration_minutes") or 60
         max_duration = min(requested_duration, KIDSPACE_MAX_CALL_MINUTES)
 
+        # Fail closed: the contact gets no token unless their speech monitor
+        # exists. It starts its 45s clock now; the watchdog mutes and then ends
+        # the call if the contact's device never starts sending audio.
+        monitoring = None
+        if user_type == "circle_contact":
+            from app.services import call_monitor
+
+            monitor = await call_monitor.start(
+                db,
+                policy="circle",
+                family_file_id=session.family_file_id,
+                room_name=session.daily_room_name,
+                child_id=session.child_id,
+                party_type="circle_contact",
+                party_id=session.circle_contact_id,
+                daily_user_id=str(user_id),
+                circle_call_session_id=session.id,
+            )
+            monitoring = call_monitor.relay_info(monitor)
+
+        # Neither the contact nor the child owns the room. Recording and
+        # moderation are driven by the server through Daily's REST API.
         token = await self.daily_service.create_meeting_token(
             room_name=session.daily_room_name,
             user_name=user_name,
-            user_id=user_id,
-            is_owner=True,
+            user_id=str(user_id),
+            is_owner=False,
             exp_minutes=max_duration,
-            enable_recording=True,
             start_video_off=is_audio_only,
+            permissions=dict(PARTICIPANT_PERMISSIONS),
         )
 
         # Update session status
@@ -390,6 +417,54 @@ class CircleCallService:
             "token": token,
             "call_type": session.call_type,
             "status": session.status,
+            "monitoring": monitoring,
+        }
+
+    async def start_media(self, db: AsyncSession, session: CircleCallSession) -> Dict[str, Any]:
+        """Start recording and (if the Daily plan has it) transcription.
+
+        The two are independent: one failing never hides or blocks the other.
+        A recording that did not start is written to the call's monitor record
+        and the parents are told, so nothing claims the call was recorded.
+        """
+        from app.services import call_monitor
+
+        recording_started, recording_error = False, None
+        try:
+            result = await self.daily_service.start_recording(
+                room_name=session.daily_room_name, webhook_url=None
+            )
+            if isinstance(result, dict) and result.get("recording_disabled"):
+                recording_error = str(result.get("reason") or "recording is not configured")
+            else:
+                recording_started = True
+        except Exception as e:
+            recording_error = str(e)
+            capture_error(e)
+        if recording_started:
+            logger.info(f"Started recording for circle call session {session.id}")
+        else:
+            logger.error(f"Recording did NOT start for circle call {session.id}: {recording_error}")
+            note = "Recording could not start. This call was not recorded."
+            session.notes = f"{session.notes}\n{note}" if session.notes else note
+
+        for monitor in await call_monitor.monitors_for_call(db, circle_call_session_id=session.id):
+            await call_monitor.record_recording(db, monitor, recording_started, recording_error)
+
+        # Daily-side transcription is optional (paid plans). Live moderation
+        # does not depend on it: the contact's device relays its microphone.
+        transcription_started = False
+        try:
+            result = await self.daily_service.start_transcription(room_name=session.daily_room_name)
+            transcription_started = not (isinstance(result, dict) and result.get("transcription_disabled"))
+        except Exception as e:
+            logger.info(f"Daily transcription not started for circle call {session.id}: {e}")
+
+        await db.commit()
+        return {
+            "recording_started": recording_started,
+            "recording_error": recording_error,
+            "transcription_started": transcription_started,
         }
 
     async def end_call(
@@ -421,6 +496,12 @@ class CircleCallService:
 
         # End the session
         session.end(terminated_by_aria=terminated_by_aria, reason=termination_reason)
+
+        # Close the speech monitor and send the parents their summary if
+        # anything was flagged, missed, or not recorded.
+        from app.services import call_monitor
+
+        await call_monitor.finish_for_call(db, circle_call_session_id=session.id)
 
         await db.commit()
         await db.refresh(session)

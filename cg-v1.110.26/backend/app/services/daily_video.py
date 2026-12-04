@@ -197,6 +197,7 @@ class DailyVideoService:
         start_audio_off: bool = False,
         enable_recording: bool = False,
         enable_transcription: bool = True,
+        permissions: Optional[Dict[str, Any]] = None,
     ) -> str:
         """
         Create a meeting token for a participant.
@@ -243,6 +244,11 @@ class DailyVideoService:
             token_config["properties"]["start_video_off"] = True
         if start_audio_off:
             token_config["properties"]["start_audio_off"] = True
+        # Explicit participant permissions (canSend / canAdmin / hasPresence).
+        # Non-owners with canAdmin=[] can't change anyone's permissions, so a
+        # server-side mute (set_can_send False) can't be undone from the client.
+        if permissions is not None:
+            token_config["properties"]["permissions"] = permissions
 
         # Note: Transcription permissions for ARIA are granted via is_owner=True
         # Daily.co owners can start/stop transcription automatically
@@ -624,6 +630,56 @@ class DailyVideoService:
             if sid:
                 out[str(uid or sid)] = str(sid)
         return out
+
+    async def presence_user_ids(self, room_name: str) -> Optional[set]:
+        """User ids verified present in the room, or None when Daily can't say.
+
+        Unlike `present_session_ids` this keeps "nobody is there" apart from
+        "we couldn't ask" (no API key, error, non-200), so callers that fail
+        closed don't treat an outage as an empty room.
+        """
+        if not self.api_key:
+            return None
+        try:
+            async with httpx.AsyncClient() as client:
+                response = await client.get(
+                    f"{DAILY_API_BASE}/rooms/{room_name}/presence",
+                    headers=self.headers,
+                    timeout=10.0,
+                )
+            if response.status_code != 200:
+                return None
+            return {
+                str(p.get("userId") or p.get("user_id"))
+                for p in (response.json() or {}).get("data", []) or []
+                if p.get("userId") or p.get("user_id")
+            }
+        except Exception as e:
+            logger.error("Daily presence check failed: %s", e)
+            return None
+
+    async def participant_audio_on(self, room_name: str, user_id: str) -> Optional[bool]:
+        """Whether a participant is sending microphone audio, if Daily reports it.
+
+        Daily's REST presence endpoint lists who is in a room but not their
+        track state, so this returns None (not verifiable) unless the payload
+        happens to carry an audio field. Callers record a muted heartbeat as
+        "self-reported" when this is None.
+        """
+        presence = await self.get_room_presence(room_name)
+        for p in (presence or {}).get("data", []) or []:
+            if str(p.get("userId") or p.get("user_id") or "") != str(user_id):
+                continue
+            for key in ("audio", "audioOn", "audio_on"):
+                if isinstance(p.get(key), bool):
+                    return p[key]
+            tracks = p.get("tracks")
+            if isinstance(tracks, dict) and isinstance(tracks.get("audio"), dict):
+                state = tracks["audio"].get("state")
+                if state:
+                    return state in ("playable", "sendable", "loading")
+            return None
+        return None
 
     async def end_session(self, room_name: str) -> bool:
         """End the call for everyone in the room.

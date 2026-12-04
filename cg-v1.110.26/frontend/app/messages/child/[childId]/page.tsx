@@ -6,7 +6,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import { AlertTriangle, ArrowLeft, Send, Shield, Sparkles } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, Send, Shield, ShieldX, Sparkles } from 'lucide-react';
 
 import { ProtectedRoute } from '@/components/protected-route';
 import { Navigation } from '@/components/navigation';
@@ -16,6 +16,13 @@ import {
   type ParentChildMessage,
 } from '@/lib/api';
 import { useRealtimeParentChildMessages } from '@/hooks/use-realtime-parent-child-messages';
+import { ARIARewriteModal } from '@/components/messages/aria-rewrite-modal';
+import {
+  sendFamilyMessage,
+  rewriteTokenFor,
+  type AiReviewMarker,
+  type HeldPayload,
+} from '@/lib/circle-chat';
 
 function formatTime(iso: string): string {
   const date = new Date(iso);
@@ -101,6 +108,11 @@ function Bubble({
             </div>
           )}
         </div>
+        {(message as ParentChildMessage & AiReviewMarker).unreviewed_by_ai && (
+          <p className={`text-sm text-muted-foreground mt-1 ${mine ? 'text-right mr-1' : 'ml-1'}`}>
+            The AI check was unavailable for this message. It passed the word-pattern check only.
+          </p>
+        )}
         <p
           className={`text-sm text-muted-foreground mt-1 ${
             mine ? 'text-right mr-1' : 'ml-1'
@@ -124,6 +136,10 @@ function ThreadDetailContent() {
   const [sending, setSending] = useState(false);
   const [draft, setDraft] = useState('');
   const [error, setError] = useState<string | null>(null);
+  // The server held a message back: reword it, or send ARIA's wording.
+  const [held, setHeld] = useState<HeldPayload | null>(null);
+  // The server refused a message outright. Nothing was delivered.
+  const [blockedNotice, setBlockedNotice] = useState<string | null>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -175,19 +191,41 @@ function ThreadDetailContent() {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages]);
 
-  const handleSend = async () => {
-    const text = draft.trim();
+  const handleSend = async (override?: string, rewriteToken?: string) => {
+    const text = (override ?? draft).trim();
     if (!text || sending) return;
     try {
       setSending(true);
-      const created = await familyMessagingAPI.sendParentMessage(childId, text);
-      setMessages((prev) => [...prev, created]);
+      setBlockedNotice(null);
+      const result = await sendFamilyMessage('parent', childId, text, rewriteToken);
+      if (result.type === 'blocked') {
+        // Refused by the server. Nothing was delivered.
+        setHeld(null);
+        setBlockedNotice(result.message);
+        return;
+      }
+      if (result.type === 'held') {
+        setHeld(result.payload);
+        return;
+      }
+      setHeld(null);
+      setMessages((prev) =>
+        prev.some((m) => m.id === result.message.id) ? prev : [...prev, result.message],
+      );
       setDraft('');
     } catch {
       setError("We couldn't send your message. Check your connection and try again.");
     } finally {
       setSending(false);
     }
+  };
+
+  const handleUseRewrite = (content: string) => {
+    // ARIA's own wording goes with its signed token. Edited wording is
+    // checked again by the server.
+    const token = rewriteTokenFor(held, content);
+    setHeld(null);
+    handleSend(content, token);
   };
 
   const childName =
@@ -268,6 +306,39 @@ function ThreadDetailContent() {
           <div ref={bottomRef} />
         </div>
 
+        {blockedNotice && (
+          <div role="alert" className="px-4 py-3 bg-cg-error-subtle border-t border-cg-error/30 text-sm text-foreground flex items-start gap-2 flex-shrink-0">
+            <ShieldX className="h-5 w-5 text-cg-error flex-shrink-0 mt-0.5" aria-hidden="true" />
+            <span className="flex-1">{blockedNotice}</span>
+            <button
+              type="button"
+              onClick={() => setBlockedNotice(null)}
+              className="min-h-11 px-2 underline hover:no-underline"
+            >
+              Dismiss
+            </button>
+          </div>
+        )}
+
+        {held && (
+          <ARIARewriteModal
+            payload={{
+              aria_flagged: true,
+              aria_mode: 'strict',
+              original_message: held.original_message,
+              suggested_rewrite: held.suggested_rewrite,
+              explanation: held.explanation || 'This message was not delivered as written.',
+              categories: held.categories || [],
+              severity: held.severity,
+            }}
+            onUseRewrite={handleUseRewrite}
+            onEditRewrite={() => setHeld(null)}
+            onCancel={() => setHeld(null)}
+            isSending={sending}
+            context="parent"
+          />
+        )}
+
         <div className="border-t border-border p-3 bg-card flex-shrink-0">
           <div className="flex items-end gap-2">
             <label htmlFor="child-thread-input" className="sr-only">Message {childName}</label>
@@ -287,7 +358,7 @@ function ThreadDetailContent() {
               disabled={sending}
             />
             <button
-              onClick={handleSend}
+              onClick={() => handleSend()}
               disabled={!draft.trim() || sending}
               type="button"
               className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-[var(--portal-primary)] text-white hover:bg-[var(--portal-primary-hover)] disabled:opacity-50 disabled:cursor-not-allowed transition-colors"

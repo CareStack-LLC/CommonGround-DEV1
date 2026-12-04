@@ -7,7 +7,7 @@ import { ArrowLeft, Play, Pause, Volume2, VolumeX, Maximize } from 'lucide-react
 import { cn } from '@/lib/utils';
 import { OriginalsBadge } from '@/components/kidcoms/originals-badge';
 import { kidspaceFetch } from '@/lib/kidspace-fetch';
-import { useScreenTime } from '@/hooks/use-screen-time';
+import { usePlaybackGrant } from '@/hooks/use-screen-time';
 import { TimesUp } from '@/components/kidcoms/times-up';
 
 // MuxPlayer ships its own media element (Web Components) — dynamic import
@@ -24,16 +24,15 @@ const MuxPlayer = dynamic(() => import('@mux/mux-player-react'), {
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
 
+// The library list holds details only. What to play comes from the server
+// when playback starts (see usePlaybackGrant).
 interface ApiMovie {
   id: string;
   title: string;
   description: string;
-  video_url: string;
   poster_url: string;
   duration_minutes: number;
   is_featured: boolean;
-  playback_provider?: 'direct' | 'mux' | 'archive';
-  mux_playback_id?: string | null;
 }
 
 interface ChildUserData {
@@ -53,7 +52,10 @@ export default function MoviePlayerPage() {
   const [userData, setUserData] = useState<ChildUserData | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isPlaying, setIsPlaying] = useState(false);
-  const screenTime = useScreenTime(isPlaying);
+  // The server decides whether this movie may play (age, hidden titles,
+  // today's time) and counts the minutes while it does.
+  const playback = usePlaybackGrant('movie', videoId || null, { active: isPlaying });
+  const timeUp = playback.status === 'time_up';
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
   const [volume, setVolume] = useState(1);
@@ -64,14 +66,13 @@ export default function MoviePlayerPage() {
   const [video, setVideo] = useState<{
     id: string;
     title: string;
-    url: string;
     thumbnail: string;
     description: string;
-    playbackProvider: 'direct' | 'mux' | 'archive';
-    muxPlaybackId: string | null;
   } | null>(null);
+  const [movieLoaded, setMovieLoaded] = useState(false);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/immutability -- function declaration below (hoisted)
     validateAndLoadUser();
     // Fetch movie from API
     const fetchMovie = async () => {
@@ -85,16 +86,15 @@ export default function MoviePlayerPage() {
             setVideo({
               id: found.id,
               title: found.title,
-              url: found.video_url || '',
               thumbnail: found.poster_url || '',
               description: found.description || '',
-              playbackProvider: found.playback_provider || 'direct',
-              muxPlaybackId: found.mux_playback_id ?? null,
             });
           }
         }
       } catch {
         // API unavailable
+      } finally {
+        setMovieLoaded(true);
       }
     };
     fetchMovie();
@@ -128,15 +128,27 @@ export default function MoviePlayerPage() {
     }
   }
 
-  function togglePlay() {
+  // First press of Play: ask the server. The player only appears once the
+  // server has granted this movie; it starts by itself (autoPlay).
+  async function startWatching() {
+    await playback.begin();
+  }
+
+  async function togglePlay() {
+    if (!playback.source) {
+      await startWatching();
+      return;
+    }
     if (!videoRef.current) return;
 
     if (isPlaying) {
       videoRef.current.pause();
-    } else {
-      videoRef.current.play();
+      setIsPlaying(false);
+      return;
     }
-    setIsPlaying(!isPlaying);
+    // After a pause the grant may have run out: get a fresh one first.
+    if (!(await playback.resume())) return;
+    videoRef.current?.play().catch(() => {});
   }
 
   function toggleMute() {
@@ -175,7 +187,7 @@ export default function MoviePlayerPage() {
     return `${mins}:${secs.toString().padStart(2, '0')}`;
   }
 
-  if (isLoading) {
+  if (isLoading || !movieLoaded) {
     return (
       <div className="min-h-screen bg-kid-cream flex items-center justify-center">
         <div className="text-kid-muted text-lg" style={{ fontFamily: 'var(--font-kid-body)' }}>Loading…</div>
@@ -183,7 +195,10 @@ export default function MoviePlayerPage() {
     );
   }
 
-  if (!video) {
+  const isMux = playback.source?.provider === 'mux';
+
+  // Not in this child's library, or the server would not start it.
+  if (!video || playback.status === 'unavailable') {
     return (
       <div className="min-h-screen bg-kid-cream flex items-center justify-center px-6">
         <div className="text-center">
@@ -226,14 +241,26 @@ export default function MoviePlayerPage() {
       </div>
 
       {/* Video Player */}
-      {screenTime?.locked && <TimesUp />}
+      {timeUp && <TimesUp />}
       <div className="relative h-screen flex items-center justify-center">
-        {video.playbackProvider === 'mux' && video.muxPlaybackId ? (
+        {!playback.source || timeUp ? (
+          // Nothing playable is on the page until the server grants it, and
+          // the player is taken away again when today's time is used up.
+          video.thumbnail ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={video.thumbnail} alt="" className="max-w-full max-h-full object-contain" />
+          ) : null
+        ) : isMux && playback.source.mux_playback_id ? (
           // Mux player handles HLS/adaptive bitrate, Safari iOS, analytics,
           // and the play/mute/fullscreen controls natively. We hide the
           // custom controls below in this branch to avoid double UI.
           <MuxPlayer
-            playbackId={video.muxPlaybackId}
+            playbackId={playback.source.mux_playback_id}
+            tokens={playback.source.mux_token ? { playback: playback.source.mux_token } : undefined}
+            autoPlay
+            onPlay={() => setIsPlaying(true)}
+            onPause={() => setIsPlaying(false)}
+            onEnded={() => setIsPlaying(false)}
             streamType="on-demand"
             accentColor="var(--cg-sage)"
             poster={video.thumbnail || undefined}
@@ -253,38 +280,47 @@ export default function MoviePlayerPage() {
         ) : (
           <video
             ref={videoRef}
-            src={video.url}
+            src={playback.url || undefined}
+            autoPlay
             className="max-w-full max-h-full"
             onTimeUpdate={(e) => {
               setCurrentTime(e.currentTarget.currentTime);
               setDuration(e.currentTarget.duration);
             }}
-            onPlay={(e: any) => {
-              if (screenTime?.locked) { e?.target?.pause?.(); return; }
-              setIsPlaying(true);
-            }}
+            onPlay={() => setIsPlaying(true)}
             onPause={() => setIsPlaying(false)}
             onEnded={() => setIsPlaying(false)}
           />
         )}
 
-        {/* Custom controls only apply to the fallback <video> element —
-            MuxPlayer renders its own play button + scrubber + volume.
-            Render nothing over Mux so we don't double up the UI. */}
-        {video.playbackProvider !== 'mux' && !isPlaying && (
-          <div className="absolute inset-0 flex items-center justify-center">
+        {/* Before playback starts (any provider) and while the fallback
+            <video> is paused: one big Play button. MuxPlayer renders its own
+            controls once it is on the page, so nothing is drawn over it. */}
+        {!timeUp && (!playback.source || (!isMux && !isPlaying)) && (
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-4">
             <button
               onClick={togglePlay}
-              className="w-20 h-20 rounded-full bg-kid-go hover:bg-kid-go-hover flex items-center justify-center transition-colors"
+              disabled={playback.status === 'starting'}
+              className="w-20 h-20 rounded-full bg-kid-go hover:bg-kid-go-hover flex items-center justify-center transition-colors disabled:opacity-60"
               aria-label="Play video"
             >
               <Play className="w-10 h-10 text-white ml-1" fill="white" />
             </button>
+            {playback.status === 'starting' && (
+              <p role="status" className="text-white text-lg" style={{ fontFamily: 'var(--font-kid-body)' }}>
+                Getting your movie ready…
+              </p>
+            )}
+            {playback.status === 'error' && (
+              <p role="alert" className="text-white text-lg text-center px-6" style={{ fontFamily: 'var(--font-kid-body)' }}>
+                We couldn&apos;t start this movie right now. Try again in a little while.
+              </p>
+            )}
           </div>
         )}
 
         {/* Controls */}
-        {video.playbackProvider !== 'mux' && <div
+        {playback.source && !isMux && !timeUp && <div
           className={cn(
             'absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/90 to-transparent p-6 transition-opacity duration-300',
             showControls ? 'opacity-100' : 'opacity-0'

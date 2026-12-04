@@ -7,13 +7,22 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { ArrowLeft, Hand, MessageCircle, Send, Sparkles } from 'lucide-react';
+import { ArrowLeft, Hand, MessageCircle, Send, Shield } from 'lucide-react';
 
 import {
   familyMessagingAPI,
   type ParentChildMessage,
 } from '@/lib/api';
 import { useRealtimeParentChildMessages } from '@/hooks/use-realtime-parent-child-messages';
+import { ARIARewriteModal } from '@/components/messages/aria-rewrite-modal';
+import {
+  sendFamilyMessage,
+  rewriteTokenFor,
+  CHILD_BLOCKED_COPY,
+  CHILD_HELD_COPY,
+  HIDDEN_MESSAGE_COPY,
+  type HeldPayload,
+} from '@/lib/circle-chat';
 
 interface ChildUserData {
   userId: string;
@@ -51,16 +60,11 @@ function Bubble({
           }`}
         >
           {message.aria_hidden ? (
-            <div className="space-y-1.5">
-              <p className="text-base italic opacity-80 flex items-center gap-1.5">
-                <Sparkles className="h-5 w-5" aria-hidden="true" />
-                {/* Generic placeholder — never surface the raw flagged text */}
-                This message is being reviewed
-              </p>
-              <p className="text-base">
-                A grown-up will check it soon.
-              </p>
-            </div>
+            // The server never sends the text of a hidden message to a child.
+            <p className="text-base italic flex items-center gap-1.5">
+              <Shield className="h-5 w-5" aria-hidden="true" />
+              {HIDDEN_MESSAGE_COPY}
+            </p>
           ) : (
             <p className="text-lg leading-relaxed whitespace-pre-wrap break-words">
               {message.content}
@@ -87,32 +91,43 @@ export default function KidSpaceMessagesPage() {
   const [sending, setSending] = useState(false);
   const [draft, setDraft] = useState('');
   const [error, setError] = useState<string | null>(null);
+  // The server held a message back: reword it, or send ARIA's wording.
+  const [held, setHeld] = useState<HeldPayload | null>(null);
+  // The server refused a message outright. Nothing was sent.
+  const [notice, setNotice] = useState<string | null>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    const token = localStorage.getItem('child_token');
-    const userStr = localStorage.getItem('child_user');
-    if (!token || !userStr) {
-      router.push('/my-circle/child');
-      return;
-    }
-    try {
-      const parsed = JSON.parse(userStr) as ChildUserData;
-      setUserData(parsed);
-    } catch {
-      router.push('/my-circle/child');
-    }
+    let alive = true;
+    // Read the saved session after mount; state is set from the async callback.
+    void Promise.resolve().then(() => {
+      if (!alive) return;
+      const token = localStorage.getItem('child_token');
+      const userStr = localStorage.getItem('child_user');
+      if (!token || !userStr) {
+        router.push('/my-circle/child');
+        return;
+      }
+      try {
+        setUserData(JSON.parse(userStr) as ChildUserData);
+      } catch {
+        router.push('/my-circle/child');
+      }
+    });
+    return () => {
+      alive = false;
+    };
   }, [router]);
 
   const loadMessages = useCallback(async (childId: string) => {
     try {
-      setError(null);
       const data = await familyMessagingAPI.listMessagesAsChild(childId, {
         limit: 100,
       });
       setMessages([...data.items].reverse());
-    } catch (err: any) {
-      setError(err?.message || "We couldn't open your messages just now.");
+      setError(null);
+    } catch {
+      setError("We couldn't open your messages just now.");
     } finally {
       setLoading(false);
     }
@@ -120,8 +135,9 @@ export default function KidSpaceMessagesPage() {
 
   useEffect(() => {
     if (!userData) return;
-    loadMessages(userData.childId);
-    familyMessagingAPI.markThreadReadAsChild(userData.childId).catch(() => {});
+    const { childId } = userData;
+    void Promise.resolve().then(() => loadMessages(childId));
+    familyMessagingAPI.markThreadReadAsChild(childId).catch(() => {});
   }, [userData, loadMessages]);
 
   // Live updates — new messages from a parent appear without refocusing the tab.
@@ -133,21 +149,19 @@ export default function KidSpaceMessagesPage() {
   // which is RLS-free and just says "a new message landed — re-fetch".
   useRealtimeParentChildMessages({
     childId: userData?.childId ?? null,
+    // Rows from realtime are only a signal. What is shown always comes from
+    // the API, which never returns hidden or original text to a child.
     onNewMessage: (incoming) => {
-      setMessages((prev) => {
-        if (prev.some((m) => m.id === incoming.id)) return prev;
-        return [...prev, incoming];
-      });
-      if (userData && incoming.sender_type === 'parent') {
+      if (!userData) return;
+      loadMessages(userData.childId);
+      if (incoming.sender_type === 'parent') {
         familyMessagingAPI
           .markThreadReadAsChild(userData.childId)
           .catch(() => {});
       }
     },
-    onMessageUpdated: (updated) => {
-      setMessages((prev) =>
-        prev.map((m) => (m.id === updated.id ? updated : m)),
-      );
+    onMessageUpdated: () => {
+      if (userData) loadMessages(userData.childId);
     },
     onBroadcastPoke: () => {
       if (!userData) return;
@@ -164,24 +178,45 @@ export default function KidSpaceMessagesPage() {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages]);
 
-  const handleSend = async () => {
+  const handleSend = async (override?: string, rewriteToken?: string) => {
     if (!userData) return;
-    const text = draft.trim();
+    const text = (override ?? draft).trim();
     if (!text || sending) return;
     try {
       setSending(true);
-      const created = await familyMessagingAPI.sendChildMessage(
+      setNotice(null);
+      const result = await sendFamilyMessage(
+        'child',
         userData.childId,
         text,
+        rewriteToken,
       );
-      setMessages((prev) => [...prev, created]);
+      if (result.type === 'blocked') {
+        setHeld(null);
+        setDraft('');
+        setNotice(CHILD_BLOCKED_COPY);
+        return;
+      }
+      if (result.type === 'held') {
+        setHeld(result.payload);
+        return;
+      }
+      setHeld(null);
+      setMessages((prev) => [...prev, result.message]);
       setDraft('');
-    } catch (err: any) {
-      setError(err?.message || "Your message didn't send. Try again in a little while.");
-
+    } catch {
+      setNotice("Your message didn't send. Try again in a little while.");
     } finally {
       setSending(false);
     }
+  };
+
+  const handleUseRewrite = (content: string) => {
+    // ARIA's own wording goes with its signed token. Anything else is
+    // checked again by the server.
+    const token = rewriteTokenFor(held, content);
+    setHeld(null);
+    handleSend(content, token);
   };
 
   if (!userData) {
@@ -252,6 +287,38 @@ export default function KidSpaceMessagesPage() {
         <div ref={bottomRef} />
       </div>
 
+      {notice && (
+        <div role="status" className="px-4 py-3 bg-kid-wash border-t border-kid-line text-lg text-kid-ink flex items-center justify-center gap-2 flex-shrink-0">
+          <Shield className="h-6 w-6 text-kid-go flex-shrink-0" aria-hidden="true" />
+          <span>{notice}</span>
+          <button
+            onClick={() => setNotice(null)}
+            className="ml-1 !py-1 !px-3 underline hover:no-underline text-kid-info font-semibold"
+          >
+            OK
+          </button>
+        </div>
+      )}
+
+      {held && (
+        <ARIARewriteModal
+          payload={{
+            aria_flagged: true,
+            aria_mode: 'strict',
+            original_message: held.original_message,
+            suggested_rewrite: held.suggested_rewrite,
+            explanation: held.explanation || CHILD_HELD_COPY,
+            categories: [],
+            severity: held.severity,
+          }}
+          onUseRewrite={handleUseRewrite}
+          onEditRewrite={() => setHeld(null)}
+          onCancel={() => setHeld(null)}
+          isSending={sending}
+          context="child"
+        />
+      )}
+
       <div className="border-t border-kid-line p-3 bg-kid-card flex-shrink-0">
         <div className="flex items-end gap-2">
           <textarea
@@ -271,7 +338,7 @@ export default function KidSpaceMessagesPage() {
             disabled={sending}
           />
           <button
-            onClick={handleSend}
+            onClick={() => handleSend()}
             disabled={!draft.trim() || sending}
             className="kid-target rounded-kid !p-0 flex items-center justify-center bg-kid-go hover:bg-kid-go-hover text-white disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
             aria-label="Send message"

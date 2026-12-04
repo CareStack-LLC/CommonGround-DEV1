@@ -17,13 +17,43 @@ from app.models.kidcoms import ChildUser
 from app.models.parent_child_message import ParentChildMessage
 from app.models.user import User
 from app.schemas.parent_child_message import ParentChildThreadSummary
-from app.services.aria_child_chat import aria_child_chat_monitor
+from app.models.circle_message import ChatSafetyAction
+from app.services import child_chat_guard as chat_guard
 from app.services.supabase_broadcast import broadcast_realtime
 
 logger = logging.getLogger(__name__)
 
 
+# Stored in ``content`` of legacy hidden rows; new flagged text is never saved.
 HIDDEN_PLACEHOLDER = "[Message hidden by safety filter]"
+
+CHANNEL = "parent_child"
+
+
+class MessageNotDelivered(Exception):
+    """The safety check held this message back. Nothing was saved to the thread.
+
+    ``blocked`` True: refused outright. False: the sender may send ``rewrite``
+    (with ``rewrite_token``) or write a new message.
+    """
+
+    def __init__(
+        self,
+        *,
+        blocked: bool,
+        detail: str,
+        severity: str,
+        original: str,
+        rewrite: Optional[str] = None,
+        rewrite_token: Optional[str] = None,
+    ) -> None:
+        super().__init__(detail)
+        self.blocked = blocked
+        self.detail = detail
+        self.severity = severity
+        self.original = original
+        self.rewrite = rewrite
+        self.rewrite_token = rewrite_token
 
 
 class FamilyMessagingService:
@@ -38,17 +68,33 @@ class FamilyMessagingService:
         parent_user: User,
         child: Child,
         content: str,
+        rewrite_token: Optional[str] = None,
     ) -> ParentChildMessage:
         """
-        Create a message from a parent to their child. Runs ARIA, persists the
-        row, and notifies the child (best-effort).
+        Create a message from a parent to their child.
+
+        The message is checked (regex + AI) before it is saved. Raises
+        ``MessageNotDelivered`` when it is blocked or needs rewording; the
+        attempt is recorded and the other parent is told when it is moderate
+        or worse.
         """
         sender_name = self._display_name_for_user(parent_user)
+        analyser_type = (
+            "parent_b" if str(family_file.parent_b_id) == str(parent_user.id) else "parent_a"
+        )
 
-        aria_result = aria_child_chat_monitor.analyze_message(
+        verdict = await self._review_or_hold(
+            db,
+            family_file=family_file,
+            child=child,
             content=content,
-            sender_type="parent",
+            rewrite_token=rewrite_token,
+            sender_role=chat_guard.ROLE_PARENT,
+            analyser_type=analyser_type,
+            sender_id=str(parent_user.id),
             sender_name=sender_name,
+            recipient_type="child",
+            recipient_id=str(child.id),
         )
 
         message = self._build_message(
@@ -58,7 +104,7 @@ class FamilyMessagingService:
             sender_type="parent",
             sender_name=sender_name,
             content=content,
-            aria_result=aria_result,
+            verdict=verdict,
         )
 
         db.add(message)
@@ -83,15 +129,6 @@ class FamilyMessagingService:
             },
         )
 
-        if aria_result.should_flag:
-            logger.warning(
-                "ARIA flagged parent→child message family=%s child=%s category=%s reason=%s",
-                family_file.id,
-                child.id,
-                getattr(aria_result.category, "value", None),
-                aria_result.reason,
-            )
-
         return message
 
     async def send_from_child(
@@ -99,20 +136,32 @@ class FamilyMessagingService:
         db: AsyncSession,
         child_user: ChildUser,
         content: str,
+        rewrite_token: Optional[str] = None,
     ) -> ParentChildMessage:
         """
-        Create a message from a child to their parents. Runs ARIA and notifies
-        both parents on the family file (best-effort).
+        Create a message from a child to their parents.
+
+        Same check as the other direction. A message that signals distress is
+        always delivered and both parents are told calmly. A child's message
+        is never dropped because the AI layer is unavailable.
         """
         child = await self._get_child_or_raise(db, child_user.child_id)
         family_file = await self._get_family_file_or_raise(db, child_user.family_file_id)
 
         sender_name = child.display_name  # preferred_name or first_name
 
-        aria_result = aria_child_chat_monitor.analyze_message(
+        verdict = await self._review_or_hold(
+            db,
+            family_file=family_file,
+            child=child,
             content=content,
-            sender_type="child",
+            rewrite_token=rewrite_token,
+            sender_role=chat_guard.ROLE_CHILD,
+            analyser_type="child",
+            sender_id=str(child.id),
             sender_name=sender_name,
+            recipient_type="parent",
+            recipient_id=None,
         )
 
         message = self._build_message(
@@ -122,12 +171,43 @@ class FamilyMessagingService:
             sender_type="child",
             sender_name=sender_name,
             content=content,
-            aria_result=aria_result,
+            verdict=verdict,
         )
 
         db.add(message)
+        await db.flush()
+
+        event = None
+        if verdict.flagged:
+            event = await chat_guard.record_verdict(
+                db,
+                verdict,
+                action_taken=ChatSafetyAction.DELIVERED_FLAGGED,
+                original_content=content,
+                message_id=message.id,
+                family_file_id=str(family_file.id),
+                child_id=str(child.id),
+                channel=CHANNEL,
+                sender_type="child",
+                sender_id=str(child.id),
+                sender_name=sender_name,
+                recipient_type="parent",
+                recipient_id=None,
+            )
+
         await db.commit()
         await db.refresh(message)
+
+        if event is not None:
+            await chat_guard.notify_parents(
+                db,
+                event,
+                family_file=family_file,
+                sender_role=chat_guard.ROLE_CHILD,
+                child_name=sender_name,
+                is_distress=verdict.is_distress,
+            )
+            await db.commit()
 
         # Notify both parents if present (best-effort; never fails the send).
         parent_ids = [p for p in [family_file.parent_a_id, family_file.parent_b_id] if p]
@@ -157,16 +237,105 @@ class FamilyMessagingService:
             },
         )
 
-        if aria_result.should_flag:
-            logger.warning(
-                "ARIA flagged child→parent message family=%s child=%s category=%s reason=%s",
-                family_file.id,
-                child.id,
-                getattr(aria_result.category, "value", None),
-                aria_result.reason,
+        return message
+
+    async def _review_or_hold(
+        self,
+        db: AsyncSession,
+        *,
+        family_file: FamilyFile,
+        child: Child,
+        content: str,
+        rewrite_token: Optional[str],
+        sender_role: str,
+        analyser_type: str,
+        sender_id: str,
+        sender_name: str,
+        recipient_type: str,
+        recipient_id: Optional[str],
+    ) -> "chat_guard.Verdict":
+        """Return an ALLOW verdict, or record the attempt and raise MessageNotDelivered."""
+        family_file_id = str(family_file.id)
+        subject = chat_guard.token_subject(sender_role, sender_id, CHANNEL)
+
+        verdict = await chat_guard.review_text(
+            content=content,
+            sender_role=sender_role,
+            analyser_sender_type=analyser_type,
+            sender_name=sender_name,
+            subject=subject,
+            family_file_id=family_file_id,
+            recipient_is_parent=sender_role == chat_guard.ROLE_CHILD,
+            channel="circle",
+            rewrite_token=rewrite_token,
+        )
+        if verdict.action == chat_guard.ACTION_ALLOW:
+            return verdict
+
+        blocked = verdict.action == chat_guard.ACTION_BLOCK
+        rewrite, token = (None, None)
+        if not blocked:
+            rewrite, token = await chat_guard.suggest_rewrite(
+                verdict,
+                content=content,
+                sender_role=sender_role,
+                analyser_sender_type=analyser_type,
+                subject=subject,
+                family_file_id=family_file_id,
             )
 
-        return message
+        event = await chat_guard.record_verdict(
+            db,
+            verdict,
+            action_taken=(
+                ChatSafetyAction.BLOCKED if blocked else ChatSafetyAction.REWRITE_OFFERED
+            ),
+            original_content=content,
+            suggested_rewrite=rewrite,
+            family_file_id=family_file_id,
+            child_id=str(child.id),
+            channel=CHANNEL,
+            sender_type="child" if sender_role == chat_guard.ROLE_CHILD else "parent",
+            sender_id=sender_id,
+            sender_name=sender_name,
+            recipient_type=recipient_type,
+            recipient_id=recipient_id,
+        )
+        await db.commit()
+        await chat_guard.notify_parents(
+            db,
+            event,
+            family_file=family_file,
+            sender_role=sender_role,
+            child_name=child.display_name,
+        )
+        await db.commit()
+
+        logger.warning(
+            "Safety check held a parent-child message family=%s child=%s sender=%s "
+            "action=%s category=%s",
+            family_file_id,
+            child.id,
+            sender_role,
+            verdict.action,
+            verdict.category,
+        )
+
+        if sender_role == chat_guard.ROLE_CHILD and not blocked:
+            from app.services.aria_child_chat import aria_child_chat_monitor
+
+            detail = aria_child_chat_monitor.get_child_safe_warning(verdict.analysis)
+        else:
+            detail = chat_guard.sender_copy(verdict, sender_role)
+
+        raise MessageNotDelivered(
+            blocked=blocked,
+            detail=detail,
+            severity=verdict.severity,
+            original=content,
+            rewrite=rewrite,
+            rewrite_token=token,
+        )
 
     # ---------- Listing ----------
 
@@ -335,29 +504,28 @@ class FamilyMessagingService:
         sender_type: str,
         sender_name: str,
         content: str,
-        aria_result,
+        verdict: "chat_guard.Verdict",
     ) -> ParentChildMessage:
-        should_hide = bool(getattr(aria_result, "should_hide", False))
-        should_flag = bool(getattr(aria_result, "should_flag", False))
-        category = getattr(aria_result, "category", None)
-        category_value = category.value if category is not None else None
-
-        message = ParentChildMessage(
+        """Build the row for a message the check allowed. Anything that would
+        have been hidden is never saved here; it is held back before this."""
+        flagged = verdict.flagged
+        reason = verdict.analysis.reason if flagged else None
+        return ParentChildMessage(
             family_file_id=family_file_id,
             child_id=child_id,
             sender_id=sender_id,
             sender_type=sender_type,
             sender_name=sender_name,
-            content=HIDDEN_PLACEHOLDER if should_hide else content,
-            original_content=content if should_hide else None,
+            content=content,
+            original_content=None,
             aria_analyzed=True,
-            aria_flagged=should_flag,
-            aria_hidden=should_hide,
-            aria_category=category_value,
-            aria_reason=getattr(aria_result, "reason", None) if should_flag else None,
-            aria_score=getattr(aria_result, "confidence_score", None),
+            aria_flagged=flagged,
+            aria_hidden=False,
+            aria_category=verdict.category if flagged else None,
+            aria_reason=reason[:500] if reason else None,
+            aria_score=verdict.analysis.confidence_score,
+            unreviewed_by_ai=verdict.unreviewed_by_ai,
         )
-        return message
 
     @staticmethod
     def _display_name_for_user(user: User) -> str:

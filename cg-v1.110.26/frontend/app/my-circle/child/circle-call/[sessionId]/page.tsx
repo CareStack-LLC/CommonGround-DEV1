@@ -6,6 +6,8 @@ import dynamic from 'next/dynamic';
 import type { DailyCall, DailyParticipant } from '@daily-co/daily-js';
 import { circleCallsAPI } from '@/lib/api';
 import { wsClient, WebSocketMessage, CircleCallAriaAlertEvent } from '@/lib/websocket';
+import { useCallMonitor } from '@/hooks/use-call-monitor';
+import { CallSafetyBadge, ChildBreakScreen } from '@/components/kidcoms/call-safety-status';
 import {
   PhoneOff,
   Video,
@@ -14,7 +16,6 @@ import {
   MicOff,
   Loader2,
   ArrowLeft,
-  Shield,
   AlertTriangle,
   Clock,
   Heart,
@@ -56,6 +57,19 @@ function CircleCallContent() {
   const callCreatedRef = useRef(false);
   const [isCallJoined, setIsCallJoined] = useState(false);
   const [isJoiningCall, setIsJoiningCall] = useState(false);
+  // Mirror of callRef in state so hooks can react to it.
+  const [joinedCall, setJoinedCall] = useState<DailyCall | null>(null);
+
+  // Safety status comes from the server: this screen only says the call is
+  // checked while the server confirmed a recent check. The child's device
+  // never records or uploads anything for this.
+  const safety = useCallMonitor({
+    kind: 'circle',
+    sessionId,
+    auth: 'child',
+    call: joinedCall,
+    joined: isCallJoined,
+  });
 
   // Video/audio state
   const [isVideoOn, setIsVideoOn] = useState(true);
@@ -197,6 +211,7 @@ function CircleCallContent() {
       call.on('joined-meeting', () => {
         console.log('[Circle Call] Joined meeting');
         setIsCallJoined(true);
+        setJoinedCall(call);
         setIsJoiningCall(false);
         updateParticipants(call.participants());
       });
@@ -226,6 +241,7 @@ function CircleCallContent() {
       call.on('left-meeting', () => {
         console.log('[Circle Call] Left meeting');
         setIsCallJoined(false);
+        setJoinedCall(null);
         handleEndCall();
       });
 
@@ -408,6 +424,9 @@ function CircleCallContent() {
         </div>
       )}
 
+      {/* Calm break screen while the other person is paused by safety checks */}
+      {!ariaAlert && <ChildBreakScreen state={safety.state} childText={safety.childText} />}
+
       {/* Main Video Area */}
       <div className="flex-1 flex flex-col">
         {/* Header */}
@@ -430,9 +449,7 @@ function CircleCallContent() {
                     : <Phone className="h-4 w-4" aria-hidden="true" />}
                   {callSession.callType === 'video' ? 'Video call' : 'Voice call'}
                 </span>
-                <span className="inline-flex items-center gap-1 text-kid-go">
-                  <Shield className="h-4 w-4" aria-hidden="true" /> Kept safe by ARIA
-                </span>
+                <CallSafetyBadge state={safety.state} variant="child" />
               </p>
             </div>
           </div>
