@@ -10,7 +10,7 @@
   derived from SECRET_KEY) — run this migration with the same env as the app.
 
 Revision ID: coppa_hardening_c4
-Revises: call_monitor_0412
+Revises: parental_consent_c2
 """
 import sqlalchemy as sa
 from alembic import op
@@ -19,7 +19,7 @@ import migration_guards as mg
 
 
 revision = "coppa_hardening_c4"
-down_revision = "call_monitor_0412"
+down_revision = "parental_consent_c2"
 branch_labels = None
 depends_on = None
 

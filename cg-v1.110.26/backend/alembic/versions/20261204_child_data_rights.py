@@ -8,7 +8,7 @@
   retention job and child-data deletion skip held rows.
 
 Revision ID: child_data_rights_c3
-Revises: call_monitor_0412
+Revises: coppa_hardening_c4
 """
 import sqlalchemy as sa
 from alembic import op  # noqa: F401
@@ -17,7 +17,7 @@ import migration_guards as mg
 
 
 revision = "child_data_rights_c3"
-down_revision = "call_monitor_0412"
+down_revision = "coppa_hardening_c4"
 branch_labels = None
 depends_on = None
 
