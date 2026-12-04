@@ -382,9 +382,10 @@ export function PrivacyPolicyContent() {
                 verifiable consent.
               </p>
               <p>
-                To verify that consent comes from an adult parent, we use a card check through
-                Stripe. The card holder is notified of the transaction by their card issuer. We never
-                see the full card number.
+                To verify that consent comes from an adult parent, we charge $0.50 to the
+                parent&apos;s card through Stripe and refund it straight away. The card holder&apos;s
+                bank shows the charge and the refund. We never see the full card number. A parent
+                with an active paid subscription can use that instead.
               </p>
               <p>
                 We don&apos;t disclose children&apos;s information to third parties other than the

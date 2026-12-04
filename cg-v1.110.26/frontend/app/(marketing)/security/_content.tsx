@@ -25,7 +25,7 @@ const securityFeatures = [
     icon: Lock,
     title: 'Encrypted in transit and at rest',
     description:
-      'Every connection uses HTTPS (TLS). Stored data is encrypted at rest with AES-256.',
+      'Every connection uses HTTPS (TLS). Our hosting providers encrypt the database, files and backups at rest, and sensitive child details get extra field-level encryption.',
   },
   {
     icon: Eye,
@@ -204,7 +204,7 @@ export function SecurityContent() {
                 </div>
                 <div className="flex items-center justify-between gap-4 border-b border-white/20 pb-3">
                   <span className="text-white/70">Encryption at rest</span>
-                  <span className="font-semibold text-right">AES-256</span>
+                  <span className="font-semibold text-right">By our hosting providers</span>
                 </div>
                 <div className="flex items-center justify-between gap-4 border-b border-white/20 pb-3">
                   <span className="text-white/70">Export integrity</span>

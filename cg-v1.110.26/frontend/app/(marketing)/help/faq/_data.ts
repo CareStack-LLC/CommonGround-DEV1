@@ -298,7 +298,7 @@ export const faqCategories: FaqCategory[] = [
       {
         question: 'Is my data secure?',
         answer:
-          'Yes. We encrypt your data (AES-256 at rest, TLS 1.3 in transit), role-based access controls, and comprehensive audit logging. Your data is stored on encrypted servers with redundant backups.',
+          'Yes. Every connection uses HTTPS (TLS), and our hosting providers encrypt the database, files and backups at rest. Sensitive child details get extra field-level encryption. Access is limited by role and sensitive actions are logged.',
       },
       {
         question: 'What can my co-parent see?',
@@ -308,12 +308,12 @@ export const faqCategories: FaqCategory[] = [
       {
         question: 'Do you sell my data?',
         answer:
-          'Absolutely not. We never sell, share, or use your data for advertising. Your family\'s information is never used for AI training or shared with third parties. Period.',
+          'No. We never sell your data or use it for advertising. We share it only with the service providers that run CommonGround (listed in our privacy policy), under contracts that limit what they can do with it, and their terms do not allow them to train AI models on it.',
       },
       {
         question: 'Can I delete my account?',
         answer:
-          'Yes. Request account deletion from your settings. Your data will be removed within 90 days, except where legally required (e.g., active court orders referencing your records).',
+          'Yes. Request account deletion from your settings. Your data is erased within 30 days of the request, except where the law or a court order requires us to keep a record (for example, a legal hold).',
       },
       {
         question: 'What happens if there\'s a data breach?',

@@ -197,16 +197,15 @@ export default function PrivacySecurityGuidePage() {
             <div className="bg-white rounded-xl border border-gray-100 p-5">
               <h3 className="font-semibold text-foreground mb-2">At rest</h3>
               <p className="text-sm text-gray-600 leading-relaxed">
-                All stored data is protected with <strong>AES-256 encryption</strong> &mdash;
-                the same standard used by banks and government agencies worldwide.
+                Our hosting providers encrypt the database, files and backups at rest.
+                Sensitive child details get <strong>extra field-level encryption</strong>.
               </p>
             </div>
             <div className="bg-white rounded-xl border border-gray-100 p-5">
               <h3 className="font-semibold text-foreground mb-2">In transit</h3>
               <p className="text-sm text-gray-600 leading-relaxed">
-                Every connection uses <strong>TLS 1.3</strong>, the latest transport
-                security protocol, ensuring data cannot be intercepted between your
-                device and our servers.
+                Every connection uses <strong>HTTPS (TLS)</strong>, so data is encrypted
+                between your device and our servers.
               </p>
             </div>
           </div>
@@ -371,7 +370,7 @@ export default function PrivacySecurityGuidePage() {
             </li>
             <li className="flex items-start gap-3">
               <span className="w-6 h-6 rounded-full bg-cg-sage/10 flex items-center justify-center text-xs font-bold text-cg-sage flex-shrink-0 mt-0.5">3</span>
-              <span>All personal data is removed within <strong>90 days</strong></span>
+              <span>All personal data is erased within <strong>30 days</strong></span>
             </li>
           </ol>
 
@@ -381,7 +380,7 @@ export default function PrivacySecurityGuidePage() {
               <div>
                 <p className="font-semibold text-foreground text-sm mb-1">Good to know</p>
                 <p className="text-sm text-gray-600 leading-relaxed">
-                  Some records may be retained beyond 90 days if required by law or an
+                  Some records may be kept longer than 30 days if required by law or an
                   active court order. We will notify you if any data falls into this category.
                 </p>
               </div>

@@ -66,7 +66,7 @@ export const SUBPROCESSORS: Subprocessor[] = [
   { name: 'OpenAI', role: 'Automated safety checks of text and images; transcription of the adult’s microphone during monitored calls', childData: 'Chat text and images for safety checks' },
   { name: 'Anthropic', role: 'Automated safety checks of text', childData: 'Message text for safety checks' },
   { name: 'Mux', role: 'Video delivery for the KidSpace library, with no viewer tracking for children', childData: 'Plays video; no child identifiers' },
-  { name: 'Stripe', role: 'Payments and the card check used to verify parental consent', childData: 'No. Parent card data only.' },
+  { name: 'Stripe', role: 'Payments, and the $0.50 card charge (refunded straight away) used to verify parental consent', childData: 'No. Parent card data only.' },
   { name: 'Sentry', role: 'Error monitoring. No IP addresses and no screen recording on child screens.', childData: 'Error reports only' },
   { name: 'Google Analytics', role: 'Analytics on our website and parent pages', childData: 'No. Never on child screens.' },
   { name: 'Upstash', role: 'Rate limiting and short-lived security counters', childData: 'Short-lived counters only' },
