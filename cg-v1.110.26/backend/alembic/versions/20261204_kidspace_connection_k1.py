@@ -12,7 +12,7 @@
   traced to a path loses the link (test data only, no live users).
 
 Revision ID: kidspace_connection_k1
-Revises: child_data_rights_c3
+Revises: family_aria_settings_a1
 """
 import hashlib
 from urllib.parse import unquote, urlparse
@@ -24,7 +24,7 @@ import migration_guards as mg
 
 
 revision = "kidspace_connection_k1"
-down_revision = "child_data_rights_c3"
+down_revision = "family_aria_settings_a1"
 branch_labels = None
 depends_on = None
 
