@@ -13,6 +13,133 @@ logger = logging.getLogger(__name__)
 from app.core.config import settings
 
 
+# ── Sentry privacy scrub ───────────────────────────────────────────────
+# Children's data (COPPA) and parents' PII never go to Sentry. Every event
+# and transaction leaves without: user data (id/email/username/IP), the
+# client IP (REMOTE_ADDR, X-Forwarded-For & co.), cookies, auth headers,
+# request bodies or query strings. Events from child-facing API paths also
+# lose breadcrumbs that carry log text or URLs. Sentry Logs carry WARNING+
+# only. Error capture is unchanged. Inventory: docs/legal/TRACKING_INVENTORY.md.
+
+# API path prefixes a child (or a child's conversation or profile) is behind.
+_CHILD_FACING_API_PREFIXES = tuple(
+    f"/api/v1{p}"
+    for p in (
+        "/kidcoms", "/my-circle", "/circle", "/circle-messages", "/circle-calls",
+        "/circle-parent-messages", "/family-messaging", "/kidspace", "/children",
+        "/cubbie", "/chores", "/rewards", "/wallets", "/supervision", "/recordings",
+    )
+)
+
+_IP_HEADERS = {
+    "x-forwarded-for", "x-real-ip", "forwarded", "cf-connecting-ip",
+    "true-client-ip", "x-client-ip", "x-cluster-client-ip", "fastly-client-ip",
+    "x-envoy-external-address",
+}
+_SECRET_HEADERS = {"authorization", "cookie", "set-cookie", "x-loadtest-token", "referer"}
+_URL_KEYS = ("url", "from", "to", "http.url", "url.full")
+_QUERY_KEYS = ("http.query", "http.fragment", "url.query", "url.fragment")
+
+
+def _strip_query(value):
+    """Drop the query string and fragment from a URL or path."""
+    if not isinstance(value, str):
+        return value
+    for sep in ("?", "#"):
+        value = value.split(sep, 1)[0]
+    return value
+
+
+def _scrub_url_data(data):
+    if not isinstance(data, dict):
+        return data
+    for key in _URL_KEYS:
+        if key in data:
+            data[key] = _strip_query(data[key])
+    for key in _QUERY_KEYS:
+        data.pop(key, None)
+    return data
+
+
+def _is_child_facing_path(url) -> bool:
+    if not isinstance(url, str) or not url:
+        return False
+    path = _strip_query(url)
+    if "://" in path:
+        path = "/" + path.split("://", 1)[1].partition("/")[2]
+    return any(
+        path == prefix or path.startswith(prefix + "/")
+        for prefix in _CHILD_FACING_API_PREFIXES
+    )
+
+
+def _scrub_sentry_event(event):
+    """Strip user, IP, credentials, bodies and query strings (events + transactions)."""
+    # No user data at all; a null IP tells Sentry not to infer one.
+    event["user"] = {"ip_address": None}
+
+    req = event.get("request")
+    from_child_path = False
+    if isinstance(req, dict):
+        from_child_path = _is_child_facing_path(req.get("url"))
+        if "url" in req:
+            req["url"] = _strip_query(req["url"])
+        req.pop("query_string", None)
+        req.pop("data", None)        # request body
+        req.pop("cookies", None)     # includes cg_refresh + session cookies
+        env = req.get("env")
+        if isinstance(env, dict):
+            env.pop("REMOTE_ADDR", None)
+        headers = req.get("headers")
+        if isinstance(headers, dict):
+            for h in list(headers):
+                if h.lower() in _IP_HEADERS or h.lower() in _SECRET_HEADERS:
+                    headers.pop(h, None)
+    req_ctx_path = ((event.get("contexts") or {}).get("request") or {}).get("path")
+    from_child_path = from_child_path or _is_child_facing_path(req_ctx_path)
+
+    crumbs = event.get("breadcrumbs")
+    values = crumbs.get("values") if isinstance(crumbs, dict) else crumbs
+    if isinstance(values, list):
+        kept = []
+        for crumb in values:
+            if not isinstance(crumb, dict):
+                continue
+            data = crumb.get("data")
+            if from_child_path and (
+                crumb.get("message")
+                or (isinstance(data, dict) and any(k in data for k in _URL_KEYS))
+            ):
+                continue
+            _scrub_url_data(data)
+            kept.append(crumb)
+        if isinstance(crumbs, dict):
+            crumbs["values"] = kept
+        else:
+            event["breadcrumbs"] = kept
+
+    for span in event.get("spans") or []:
+        if isinstance(span, dict):
+            _scrub_url_data(span.get("data"))
+            desc = span.get("description")
+            if isinstance(desc, str) and ("?" in desc or "#" in desc):
+                span["description"] = " ".join(_strip_query(p) for p in desc.split(" "))
+    contexts = event.get("contexts") or {}
+    trace = contexts.get("trace")
+    if isinstance(trace, dict):
+        _scrub_url_data(trace.get("data"))
+    # _capture_to_sentry adds a "request" context with the raw query string.
+    req_ctx = contexts.get("request")
+    if isinstance(req_ctx, dict):
+        req_ctx.pop("query", None)
+        if "path" in req_ctx:
+            req_ctx["path"] = _strip_query(req_ctx["path"])
+
+    if from_child_path:
+        event.setdefault("tags", {})["child_facing"] = "true"
+    return event
+
+
 def _sentry_before_send(event, hint):
     """Filter, SCRUB, and enrich Sentry error events."""
     # Don't send 404s or rate limit errors to Sentry
@@ -22,20 +149,7 @@ def _sentry_before_send(event, hint):
         if isinstance(exc_value, HTTPException) and exc_value.status_code in (404, 429):
             return None
 
-    # PRIVACY SCRUB: send_default_pii=True lets Sentry capture request context,
-    # but on a custody platform the request body can hold message content / PII
-    # and the cookies/Authorization header carry auth tokens (incl. the
-    # cg_refresh cookie). Strip those — we keep the URL, method, and user id
-    # (enough to debug) but never the payload or credentials.
-    req = event.get("request")
-    if isinstance(req, dict):
-        req.pop("data", None)                 # request body
-        req.pop("cookies", None)              # includes cg_refresh + session cookies
-        headers = req.get("headers")
-        if isinstance(headers, dict):
-            for h in list(headers):
-                if h.lower() in ("authorization", "cookie", "x-loadtest-token"):
-                    headers[h] = "[scrubbed]"
+    _scrub_sentry_event(event)
 
     # Tag the event with the platform
     event.setdefault("tags", {})["platform"] = "commonground"
@@ -43,11 +157,22 @@ def _sentry_before_send(event, hint):
 
 
 def _sentry_before_send_transaction(event, hint):
-    """Filter noisy transactions (health checks, static assets)."""
+    """Filter noisy transactions (health checks, static assets); scrub the rest."""
     transaction_name = event.get("transaction", "")
     if transaction_name in ("/health", "/", "/health/"):
         return None
-    return event
+    return _scrub_sentry_event(event)
+
+
+def _sentry_before_send_log(log, hint):
+    """Sentry Logs: WARNING and above only. INFO/DEBUG lines can name children,
+    contacts or message ids, so they stay on the server."""
+    severity = log.get("severity_number")
+    if isinstance(severity, int) and severity < 13:  # OpenTelemetry: 13 = WARN
+        return None
+    if str(log.get("severity_text") or "").lower() in ("trace", "debug", "info"):
+        return None
+    return log
 
 
 if settings.SENTRY_DSN:
@@ -101,10 +226,10 @@ if settings.SENTRY_DSN:
         profiles_sample_rate=0.05 if settings.is_production else 0.0,
 
         # ── Logs (SDK 2.35+) ──
-        # Stream Python logs to Sentry Logs (viewable in Explore > Logs)
-        _experiments={
-            "enable_logs": True,
-        },
+        # Stream WARNING+ Python logs to Sentry Logs (Explore > Logs). INFO and
+        # DEBUG stay on the server: they can name children or contacts.
+        enable_logs=True,
+        before_send_log=_sentry_before_send_log,
 
         # ── Session Tracking ──
         auto_session_tracking=True,
@@ -118,17 +243,19 @@ if settings.SENTRY_DSN:
             ),
             SqlalchemyIntegration(),
             LoggingIntegration(
-                level=logging.INFO,       # Breadcrumbs from INFO+
+                level=logging.INFO,       # Breadcrumbs from INFO+ (dropped on child-facing paths)
                 event_level=logging.ERROR, # Sentry events from ERROR+
+                sentry_logs_level=logging.WARNING,  # Sentry Logs from WARNING+
             ),
             HttpxIntegration(),
             *_ai_integrations,  # Anthropic + OpenAI auto-instrumentation
         ],
 
-        # ── AI Monitoring ──
-        # Capture LLM inputs/outputs for ARIA debugging
-        # (prompts, responses, token counts, model, latency)
-        send_default_pii=True,
+        # ── PII ──
+        # Off: no IPs, cookies, user data or LLM prompt/response text (the AI
+        # integrations above also set include_prompts=False). before_send
+        # scrubs again in case an integration or scope adds any.
+        send_default_pii=False,
 
         # ── Filtering ──
         before_send=_sentry_before_send,
