@@ -319,23 +319,31 @@ async def test_goodnight_is_short_unrecorded_and_ended_by_the_server(fam):
     await fam.db.commit()
     out = await _child_calls(fam, fam.b, preset="goodnight", content="game", content_id="drawing-pad")
 
+    # Ringing allowance (3) + timer (5) + goodbye minute (1).
     room = fam.calls.rooms[-1]
-    assert room["exp_minutes"] == 6 and room["enable_recording"] is False
-    assert fam.calls.tokens[-1]["exp_minutes"] == 6  # token ejects the child at the end
+    assert room["exp_minutes"] == 9 and room["enable_recording"] is False
+    assert fam.calls.tokens[-1]["exp_minutes"] == 9  # the caller's token ejects at the end
 
     gn = (await fam.db.execute(select(GoodnightCall))).scalar_one()
     assert gn.minutes == 5 and gn.content_kind == "game" and gn.content_id == "drawing-pad"
     assert gn.recording is False
-    session = (await fam.db.execute(select(KidComsSession))).scalar_one()
-    session.started_at = datetime.utcnow()
-    session.status = "active"
-    await fam.db.commit()
 
+    # While it rings, the timer hasn't started.
     st = await cw_ep.goodnight_status_child(out.session_id, current_child=fam.cu, db=fam.db)
-    assert not st.ended and 0 < st.seconds_left <= 5 * 60
+    assert not st.started and st.seconds_left == 5 * 60 and not st.ended
+
+    # The parent answers: the timer starts now, and the parent's token ends with it.
+    await kc.join_session(out.session_id, current_user=fam.b, db=fam.db)
+    assert fam.calls.tokens[-1]["exp_minutes"] == 6  # ceil(5 min + 60 s)
+    session = (await fam.db.execute(select(KidComsSession))).scalar_one()
+    assert session.started_at is not None
+    st = await cw_ep.goodnight_status_child(out.session_id, current_child=fam.cu, db=fam.db)
+    assert st.started and not st.ended and 5 * 60 - 5 <= st.seconds_left <= 5 * 60
+    await fam.db.refresh(gn)
+    assert gn.ends_at == session.started_at + timedelta(minutes=6)
 
     # Past the deadline the server ends it, whoever asks (or the sweep).
-    gn.ends_at = datetime.utcnow() - timedelta(seconds=1)
+    session.started_at = datetime.utcnow() - timedelta(minutes=7)
     await fam.db.commit()
     st = await cw_ep.goodnight_status_parent(out.session_id, current_user=fam.b, db=fam.db)
     assert st.ended
@@ -353,16 +361,41 @@ async def test_goodnight_sweep_and_limits(fam):
     resp = await _parent_calls(fam, fam.b, preset="goodnight")
     gn = (await fam.db.execute(select(GoodnightCall))).scalar_one()
     assert gn.minutes == 15 and gn.started_by_type == "parent" and gn.parent_id == fam.b.id
-    assert fam.calls.rooms[-1]["exp_minutes"] == 16
-    assert await svc.end_due_goodnight_calls(fam.db, now=gn.ends_at - timedelta(seconds=5)) == 0
-    assert await svc.end_due_goodnight_calls(fam.db, now=gn.ends_at + timedelta(seconds=1)) == 1
+    assert fam.calls.rooms[-1]["exp_minutes"] == 19
+
+    # The child answers: the timer starts when the child joins.
+    await kc.child_join_session(resp.id, current_child=fam.cu, db=fam.db)
+    assert fam.calls.tokens[-1]["exp_minutes"] == 16  # the child's token ends with the call
     session = (await fam.db.execute(select(KidComsSession).where(KidComsSession.id == resp.id))).scalar_one()
-    assert session.ended_at is not None
+    deadline = session.started_at + timedelta(minutes=16)
+    assert await svc.end_due_goodnight_calls(fam.db, now=deadline - timedelta(seconds=5)) == 0
+    assert await svc.end_due_goodnight_calls(fam.db, now=deadline + timedelta(seconds=1)) == 1
+    await fam.db.refresh(session)
+    assert session.ended_at is not None and session.status == "completed"
 
     # Usage-level retention: Goodnight details go after 90 days.
     assert await svc.purge_old_goodnight_calls(fam.db, now=gn.created_at + timedelta(days=89)) == 0
     assert await svc.purge_old_goodnight_calls(fam.db, now=gn.created_at + timedelta(days=91)) == 1
     assert (await fam.db.execute(select(GoodnightCall))).scalars().all() == []
+
+
+@pytest.mark.asyncio
+async def test_goodnight_purge_runs_in_retention_and_child_create_checks_consent(fam):
+    from app.models.parental_consent import ParentalConsent
+    from app.services import retention
+
+    await _parent_calls(fam, fam.b, preset="goodnight")
+    gn = (await fam.db.execute(select(GoodnightCall))).scalar_one()
+    results = await retention.run_all(fam.db, now=gn.created_at + timedelta(days=91))
+    assert next(r for r in results if r["name"] == "goodnight_calls")["rows"] == 1
+    assert (await fam.db.execute(select(GoodnightCall))).scalars().all() == []
+
+    for c in (await fam.db.execute(select(ParentalConsent))).scalars().all():
+        await fam.db.delete(c)
+    await fam.db.commit()
+    with pytest.raises(HTTPException) as exc:
+        await _child_calls(fam, fam.b)
+    assert exc.value.status_code == 403
 
 
 @pytest.mark.asyncio

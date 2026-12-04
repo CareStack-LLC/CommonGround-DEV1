@@ -175,6 +175,20 @@ async def _enforce_call_window(
     return decision
 
 
+def _goodnight_room_minutes(minutes: int) -> int:
+    from app.services import call_windows
+
+    return call_windows.goodnight_room_minutes(minutes)
+
+
+async def _goodnight_token_minutes(db: AsyncSession, session: KidComsSession, default: int) -> int:
+    """A Goodnight call's tokens expire (and eject) at its deadline."""
+    from app.services import call_windows
+
+    minutes = await call_windows.goodnight_token_minutes(db, session)
+    return default if minutes is None else min(default, minutes)
+
+
 async def _goodnight_minutes(db: AsyncSession, family_file_id: str) -> int:
     from app.services import call_windows
 
@@ -210,7 +224,9 @@ async def _attach_goodnight(
         content_kind=kind,
         content_id=cid,
         content_title=title,
-        ends_at=call_windows.goodnight_deadline(created, minutes),
+        # Until the call connects: ring allowance + timer + goodbye. Once
+        # it connects the timer runs from started_at (sync_goodnight_deadline).
+        ends_at=call_windows.goodnight_unanswered_deadline(created, minutes),
         recording=False,
     ))
     # Reassign so the JSON change is seen.
@@ -389,7 +405,7 @@ async def create_session(
             privacy="private",
             # Goodnight: the room lives only for the timer plus the goodbye minute.
             exp_minutes=(
-                goodnight_minutes + 1 if is_goodnight
+                _goodnight_room_minutes(goodnight_minutes) if is_goodnight
                 else settings.max_session_duration_minutes + 30  # Add buffer
             ),
             max_participants=settings.max_participants_per_session,
@@ -750,6 +766,10 @@ async def join_session(
             logger.error(f"Could not start call monitoring for KidComs session {session.id}: {e}")
             capture_error(e)
 
+    # Goodnight: the parent's token expires (and ejects) at the call's deadline.
+    token_minutes = await _goodnight_token_minutes(
+        db, session, supervised[1].max_duration_minutes if supervised else 120
+    )
     await db.commit()
 
     # Generate Daily.co meeting token
@@ -760,7 +780,7 @@ async def join_session(
             user_name=participant_name,
             user_id=str(current_user.id),
             is_owner=supervised is None,  # supervised parents are not owners
-            exp_minutes=(supervised[1].max_duration_minutes if supervised else 120),
+            exp_minutes=token_minutes,
         )
     except Exception as e:
         logger.error(f"Failed to create meeting token: {e}")
@@ -963,6 +983,9 @@ async def create_child_session(
             detail="Child not found"
         )
 
+    # COPPA: checked here too, not only in the child-auth dependency.
+    await require_child_consent(db, child.id)
+
     family_file_id = current_child.family_file_id
 
     # Get family file to verify parent contacts
@@ -1086,7 +1109,7 @@ async def create_child_session(
             room_name=room_name,
             privacy="private",
             exp_minutes=(
-                goodnight_minutes + 1 if is_goodnight
+                _goodnight_room_minutes(goodnight_minutes) if is_goodnight
                 else settings.max_session_duration_minutes + 30
             ),
             max_participants=settings.max_participants_per_session,
@@ -1165,7 +1188,7 @@ async def create_child_session(
             # The token ejects at expiry: a Goodnight call ends for the child
             # when the timer and goodbye minute are over.
             exp_minutes=(
-                goodnight_minutes + 1 if is_goodnight
+                _goodnight_room_minutes(goodnight_minutes) if is_goodnight
                 else settings.max_session_duration_minutes
             ),
         )
@@ -1320,6 +1343,10 @@ async def child_join_session(
             session.start()
             await db.commit()
 
+    # Goodnight: the timer starts when the child joins; the token ends with it.
+    token_minutes = await _goodnight_token_minutes(db, session, 120)
+    await db.commit()
+
     # Generate Daily.co meeting token
     try:
         token = await daily_service.create_meeting_token(
@@ -1327,7 +1354,7 @@ async def child_join_session(
             user_name=child_name,
             user_id=str(current_child.child_id),
             is_owner=False,  # Children are not owners
-            exp_minutes=120,
+            exp_minutes=token_minutes,
         )
     except Exception as e:
         logger.error(f"Failed to create meeting token: {e}")
@@ -1676,6 +1703,8 @@ async def accept_incoming_call(
 
     # Update session status to ACTIVE
     session.start()  # This sets status to ACTIVE and started_at
+    # Goodnight: the timer starts now; the child's token ends with it.
+    token_minutes = await _goodnight_token_minutes(db, session, 120)
     await db.commit()
 
     # Generate Daily.co meeting token
@@ -1685,7 +1714,7 @@ async def accept_incoming_call(
             user_name=child_name,
             user_id=str(current_child.child_id),
             is_owner=False,
-            exp_minutes=120,
+            exp_minutes=token_minutes,
         )
     except Exception as e:
         logger.error(f"Failed to create meeting token: {e}")

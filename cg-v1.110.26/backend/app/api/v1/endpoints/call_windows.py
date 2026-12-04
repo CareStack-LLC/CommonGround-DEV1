@@ -115,6 +115,7 @@ class GoodnightStatus(BaseModel):
     seconds_left: int       # until timer_ends_at (0 when in the goodbye minute)
     goodbye_seconds_left: int
     ended: bool
+    started: bool = True    # False while ringing: the timer hasn't started
 
 
 # ---------------------------------------------------------------------------
@@ -421,10 +422,24 @@ def _iso(dt: datetime) -> str:
 async def _goodnight_status(db: AsyncSession, gn: GoodnightCall) -> GoodnightStatus:
     now = datetime.utcnow()
     # The server ends the call when the deadline has passed, whoever asks.
+    # (This also moves the deadline to started_at once the call connects.)
     if await svc.enforce_goodnight_deadline(db, gn, now=now):
         await db.commit()
+    session = await svc.session_of(db, gn)
+    started = session is not None and session.started_at is not None
+    await db.commit()
     timer_end = gn.ends_at - timedelta(seconds=GOODNIGHT_GOODBYE_SECONDS)
+    if not started and gn.ended_at is None:
+        # Still ringing: the timer hasn't started.
+        return GoodnightStatus(
+            session_id=gn.session_id, minutes=gn.minutes, content_kind=gn.content_kind,
+            content_id=gn.content_id, content_title=gn.content_title,
+            timer_ends_at=_iso(timer_end), ends_at=_iso(gn.ends_at),
+            seconds_left=gn.minutes * 60, goodbye_seconds_left=GOODNIGHT_GOODBYE_SECONDS,
+            ended=False, started=False,
+        )
     return GoodnightStatus(
+        started=started,
         session_id=gn.session_id,
         minutes=gn.minutes,
         content_kind=gn.content_kind,

@@ -217,6 +217,23 @@ async def _run_exchange_reminders() -> None:
         sentry_sdk.capture_exception(exc)
 
 
+async def _run_goodnight_sweep() -> None:
+    """End Goodnight calls whose timer and goodbye minute are over."""
+    try:
+        async with redis_lock("sched:goodnight_sweep", ttl_seconds=55) as acquired:
+            if not acquired:
+                return
+            async with AsyncSessionLocal() as db:
+                from app.services.call_windows import end_due_goodnight_calls
+
+                ended = await end_due_goodnight_calls(db)
+        if ended:
+            logger.info("scheduler: goodnight_sweep ended=%d", ended)
+    except Exception as exc:  # noqa: BLE001 — never kill the scheduler
+        logger.exception("scheduler: goodnight_sweep failed: %s", exc)
+        sentry_sdk.capture_exception(exc)
+
+
 async def _run_alert_evaluator_tick() -> None:
     """Wave 6 Phase C: evaluate all enabled AlertRules every 5 minutes.
 
@@ -380,6 +397,17 @@ def start_scheduler(app) -> AsyncIOScheduler:  # noqa: ARG001 — FastAPI app ke
         trigger=IntervalTrigger(minutes=15),
         id="exchange_reminders",
         name="24h custody exchange reminders",
+        replace_existing=True,
+        coalesce=True,
+        max_instances=1,
+    )
+    # Goodnight calls: end any past their deadline (the room is deleted,
+    # which removes everyone). Every minute.
+    _scheduler.add_job(
+        _run_goodnight_sweep,
+        trigger=IntervalTrigger(minutes=1),
+        id="goodnight_sweep",
+        name="KidSpace Goodnight call deadline sweep",
         replace_existing=True,
         coalesce=True,
         max_instances=1,

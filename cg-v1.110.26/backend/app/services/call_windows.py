@@ -517,10 +517,49 @@ async def goodnight_content(
 
 
 def goodnight_deadline(started_at: datetime, minutes: int) -> datetime:
-    """When the server ends the call: the timer plus the goodbye minute."""
+    """When the server ends the call: the timer plus the goodbye minute,
+    counted from when the call connected (``started_at``)."""
     from app.models.call_window import GOODNIGHT_GOODBYE_SECONDS
 
     return started_at + timedelta(minutes=minutes, seconds=GOODNIGHT_GOODBYE_SECONDS)
+
+
+# How long a Goodnight call may ring before it is answered. Until then the
+# deadline is an upper bound (ring + timer + goodbye); once the call connects
+# it is recomputed from started_at.
+GOODNIGHT_RING_MINUTES = 3
+
+
+def goodnight_unanswered_deadline(created_at: datetime, minutes: int) -> datetime:
+    return goodnight_deadline(created_at + timedelta(minutes=GOODNIGHT_RING_MINUTES), minutes)
+
+
+def goodnight_room_minutes(minutes: int) -> int:
+    """Room / caller-token life: ring allowance + timer + goodbye minute."""
+    return GOODNIGHT_RING_MINUTES + minutes + 1
+
+
+def sync_goodnight_deadline(gn, session) -> None:
+    """Once the call has connected, the timer runs from started_at."""
+    if session is not None and session.started_at is not None:
+        gn.ends_at = goodnight_deadline(session.started_at, gn.minutes)
+
+
+async def goodnight_token_minutes(db: AsyncSession, session, now: Optional[datetime] = None) -> Optional[int]:
+    """Token life for someone joining a Goodnight call (None if it isn't one):
+    it expires, and ejects them, when the call's deadline passes."""
+    import math
+
+    from app.models.call_window import GoodnightCall
+
+    gn = (
+        await db.execute(select(GoodnightCall).where(GoodnightCall.session_id == session.id))
+    ).scalar_one_or_none()
+    if gn is None:
+        return None
+    sync_goodnight_deadline(gn, session)
+    now = now or datetime.utcnow()
+    return max(1, math.ceil((gn.ends_at - now).total_seconds() / 60))
 
 
 async def end_goodnight_call(db: AsyncSession, gn, *, reason: str, now: Optional[datetime] = None) -> bool:
@@ -555,8 +594,18 @@ async def end_goodnight_call(db: AsyncSession, gn, *, reason: str, now: Optional
     return True
 
 
+async def session_of(db: AsyncSession, gn):
+    from app.models.kidcoms import KidComsSession
+
+    return (
+        await db.execute(select(KidComsSession).where(KidComsSession.id == gn.session_id))
+    ).scalar_one_or_none()
+
+
 async def enforce_goodnight_deadline(db: AsyncSession, gn, now: Optional[datetime] = None) -> bool:
     now = now or datetime.utcnow()
+    if gn.ended_at is None:
+        sync_goodnight_deadline(gn, await session_of(db, gn))
     if gn.ended_at is None and now >= gn.ends_at:
         return await end_goodnight_call(db, gn, reason="time_for_bed", now=now)
     return False
@@ -567,18 +616,14 @@ async def end_due_goodnight_calls(db: AsyncSession, now: Optional[datetime] = No
     from app.models.call_window import GoodnightCall
 
     now = now or datetime.utcnow()
-    due = (
-        await db.execute(
-            select(GoodnightCall).where(
-                and_(GoodnightCall.ended_at.is_(None), GoodnightCall.ends_at <= now)
-            )
-        )
+    open_calls = (
+        await db.execute(select(GoodnightCall).where(GoodnightCall.ended_at.is_(None)))
     ).scalars().all()
     n = 0
-    for gn in due:
-        if await end_goodnight_call(db, gn, reason="time_for_bed", now=now):
+    for gn in open_calls:
+        if await enforce_goodnight_deadline(db, gn, now=now):
             n += 1
-    if n:
+    if open_calls:
         await db.commit()
     return n
 
@@ -593,10 +638,14 @@ async def purge_old_goodnight_calls(
     from sqlalchemy import delete
 
     from app.models.call_window import GoodnightCall
+    from app.models.kidcoms import KidComsSession
 
     cutoff = (now or datetime.utcnow()) - timedelta(days=GOODNIGHT_RETENTION_DAYS)
+    held = select(KidComsSession.id).where(KidComsSession.legal_hold.is_(True))
     ids = list((await db.execute(
-        select(GoodnightCall.id).where(GoodnightCall.created_at < cutoff)
+        select(GoodnightCall.id).where(
+            GoodnightCall.created_at < cutoff, GoodnightCall.session_id.not_in(held)
+        )
     )).scalars().all())
     if ids and not dry_run:
         await db.execute(delete(GoodnightCall).where(GoodnightCall.id.in_(ids)))
