@@ -1,0 +1,88 @@
+<!-- Draft for counsel review. Not legal advice. -->
+
+# Data Retention Policy
+
+> **Draft for counsel review.** Prepared 4 December 2026 as part of the COPPA compliance wave.
+> This table is the policy. Engineering builds the deletion jobs to match it, not the other way round.
+> The same table is shown to families on the Privacy Policy (`frontend/app/(marketing)/legal/privacy/_data.ts`, `RETENTION_SCHEDULE`).
+> If you change a number here, change it there in the same pull request.
+
+**Owner:** `[Information Security Coordinator]` (see `INFORMATION_SECURITY_PROGRAM.md`)
+**Operator:** `[Company legal name]`, `[Postal address]`
+**Contact:** privacy@find-commonground.com
+**Review:** at least once a year, and whenever a new kind of data or a new vendor is added.
+
+## 1. Principles
+
+1. **Keep children's data only as long as it is needed** for the reason it was collected (16 CFR 312.10). No child data is kept "just in case".
+2. **The shortest clock wins.** If a parent deletes something, it goes on the parent's timeline, not the schedule below.
+3. **Holds stop the clock, never extend it silently.** A safety review or a legal hold keeps an item only while the review or hold is open, and the reason is recorded.
+4. **Deletion is real deletion.** Rows are removed (not just hidden), files are removed from storage and from the vendor that held them, and backups roll off on the backup schedule.
+5. **Co-parent messages are different.** They are the family's shared court record, so one parent can't erase what the other parent relies on. See section 3.
+
+## 2. Retention schedule
+
+| Data | Whose data | Kept for | Then |
+|---|---|---|---|
+| Child chat messages (KidSpace messages with approved people) | Child | **12 months** after the last message in that conversation | Deleted |
+| Call recordings (video and audio). Made **only** when a call is flagged by a safety check or a court order requires it; copied off Daily.co and deleted there | Child and adult | **30 days** | Deleted, unless a safety flag is open or a legal hold applies |
+| Call recordings under an open safety flag or legal hold | Child and adult | Until the flag is resolved or the hold is lifted, **at most 12 months**, unless a court order requires longer | Deleted |
+| Call transcripts and monitor events for flagged content | Adult speech (the adult's microphone); may include sound picked up in the adult's room | **12 months** | Deleted |
+| Safety events (moderation flags, blocked content, safety alerts) | Child and adult | **24 months** | Deleted |
+| Screen-time usage | Child | **90 days** | Deleted |
+| Chore photos (location data removed on upload) | Child | **30 days** | Deleted |
+| Device setup codes | Child device | **24 hours** | Expire and are deleted |
+| Child profile and KidSpace account (display name, avatar, hashed PIN, settings) | Child | While a parent keeps the child on the family file | Deleted within **30 days** of a parent's deletion request |
+| Deleted parent or Circle accounts | Adult | Finalised within **30 days** of the request | Personal data erased; see section 3 for shared records |
+| Backups (database point-in-time backups held by Supabase) | All | Roll off within **30 days** | Overwritten by the provider |
+| Co-parent messages and other shared family-file records (agreements, schedules, expenses, exchange check-ins) | Parents | While the family file is active, and **7 years** after it closes | Deleted |
+
+### Notes on the schedule
+
+- **"Last activity"** for a child chat means the most recent message sent by anyone in that conversation.
+- **Recordings start only on a trigger.** Ordinary calls are not recorded. A recording exists only when a call is flagged by a safety check or a court order requires recording.
+- **Transcription is of the adult.** During monitored calls, only the adult's microphone is sent for transcription (OpenAI Whisper). The adult's microphone can pick up sound in the adult's room, including a child's voice from the speaker.
+- **Backups.** A deleted item can survive in a backup until that backup rolls off (at most 30 days). Backups are not restored except for disaster recovery; if one is restored, deletions made since the backup are re-applied.
+
+## 3. Why co-parent records are kept longer
+
+CommonGround is used by separated parents who often need a reliable record for family court. Messages and agreements between co-parents:
+
+- are **shared** by both parents, so deleting them at one parent's request would take away the other parent's record;
+- carry a **SHA-256 content hash** and sit in a hash-linked event log (`backend/app/models/message.py`, `backend/app/models/audit.py` `EventLog`), so courts can check nothing was changed. Deleting entries breaks that chain;
+- may be needed after the family file closes, because custody orders can be reopened while children are minors. Seven years matches common limitation periods and record-keeping practice; **counsel to confirm** this period for the states we serve.
+
+When a parent deletes their account, their personal profile data (name, email, phone, address, avatar) is erased within 30 days. Messages they already sent stay in the shared record, attributed to a "Deleted user", until the 7-year period ends.
+
+These are adult-to-adult records. Children don't write in co-parent messages. A parent may mention a child by name in them; those mentions follow the co-parent rule above.
+
+## 4. Parent requests
+
+| Request | How | Timing |
+|---|---|---|
+| Review a child's data | In the app (KidSpace settings) | Immediate |
+| Download a child's data | In the app, or email privacy@find-commonground.com | In-app: immediate. Email: within 30 days |
+| Delete a child's data | In the app, or email | Finalised within 30 days (backups roll off within a further 30 days) |
+| Withdraw consent | In the app, or email | KidSpace access stops at once; deletion follows the delete timeline |
+
+We acknowledge emailed requests within 5 business days. We verify that the person asking is a parent on the family file before acting.
+
+## 5. Legal holds
+
+- Only `[Information Security Coordinator]` or counsel can place a legal hold, and only for a specific matter (court order, subpoena, law enforcement preservation request, active litigation).
+- A hold is recorded with: the items, the reason, who placed it, the date, and a review date (at most every 90 days).
+- When the hold is lifted, held items go back on the schedule above. Anything already past its date is deleted within 30 days.
+
+## 6. Vendors
+
+Vendors must delete our data on the same timelines or sooner (see `SUBPROCESSORS.md`):
+
+- **Daily.co:** recordings are copied to our storage and deleted from Daily straight away.
+- **OpenAI and Anthropic:** text, images and audio are sent through their business APIs for safety checks only. Under their API terms the content is not used for training and is kept only for their short abuse-monitoring window. **Owner action:** confirm zero-retention or no-training terms in a signed DPA.
+- **Sentry:** error events are kept for the plan's retention period. No IP addresses and no session replay on child screens.
+
+## 7. Change log
+
+| Date | Change |
+|---|---|
+| 2026-12-04 | First version (COPPA compliance wave). Draft for counsel review. |
