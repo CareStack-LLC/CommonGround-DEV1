@@ -2736,21 +2736,22 @@ async def delete_child_kidspace_data(
 
 
 # ──────────────────────────────────────────────────────────────────────────────
-# Theater YouTube content validation (Wave 3 C8)
+# Theater content validation
 # ──────────────────────────────────────────────────────────────────────────────
-# Called by the frontend BEFORE starting a theater session with a YouTube
-# URL. In strict mode (default) only whitelisted video IDs are allowed;
-# in permissive mode we only validate URL format. Parents can override
-# per-family via `override_video_ids` stored in KidComsSettings (future).
+# Watch Together plays titles from the KidSpace library only. A link (YouTube
+# or any other address) is never allowed: the caller used to be able to pass
+# `strict: false` or its own `override_video_ids` and approve any video.
+# Playback of a library title goes through `POST /kidspace/playback/start`,
+# which applies the child's age band, hidden titles and screen time.
 
 
 @router.post(
     "/theater/validate-content",
-    summary="Validate content URL for theater mode (Wave 3 C8)",
+    summary="Validate theater content (library titles only; links are refused)",
     description=(
-        "Returns `{allowed, reason}` for a theater content URL. Currently "
-        "applies to YouTube links — format validation plus an opt-in "
-        "whitelist. Other content types (uploaded video / PDF) always pass."
+        "Returns `{allowed, reason}`. Any content given as a URL is refused "
+        "with reason `library_only`. Send a library title id to "
+        "`POST /kidspace/playback/start` instead."
     ),
 )
 async def validate_theater_content(
@@ -2759,8 +2760,6 @@ async def validate_theater_content(
 ):
     content_type = (payload or {}).get("content_type") or ""
     url = (payload or {}).get("url") or ""
-    strict = bool((payload or {}).get("strict", True))
-    override_video_ids = set((payload or {}).get("override_video_ids") or [])
 
     if not content_type or not url:
         raise HTTPException(
@@ -2773,14 +2772,8 @@ async def validate_theater_content(
             detail="content_type must be video|pdf|youtube",
         )
 
-    if content_type != "youtube":
-        return {"allowed": True, "reason": "non_youtube"}
-
-    from app.services.youtube_safety import validate_youtube_url
-    ok, reason = validate_youtube_url(
-        url=url, strict=strict, override_video_ids=override_video_ids
-    )
-    return {"allowed": ok, "reason": reason}
+    # Client-sent `strict` / `override_video_ids` are ignored on purpose.
+    return {"allowed": False, "reason": "library_only"}
 
 
 # ──────────────────────────────────────────────────────────────────────────────

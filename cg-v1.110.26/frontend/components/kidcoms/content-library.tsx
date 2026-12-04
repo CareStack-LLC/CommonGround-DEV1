@@ -6,7 +6,6 @@ import {
   X,
   Film,
   BookOpen,
-  Youtube,
   Play,
   Search,
   Sparkles,
@@ -14,42 +13,57 @@ import {
   BookMarked,
 } from 'lucide-react';
 import {
-  theaterContent,
-  VideoContent,
-  StorybookContent,
-  isValidYouTubeUrl,
-} from '@/lib/theater-content';
-import { kidspaceFetch } from '@/lib/kidspace-fetch';
+  currentCallSessionId,
+  mediaFetch,
+  type PlaybackKind,
+} from './theater-playback';
 
-type ContentType = 'video' | 'pdf' | 'youtube';
+// Watch Together offers the KidSpace library only. There is no way to paste a
+// link (YouTube or any other): a selection is a library title id, and the
+// server refuses links too (POST /kidcoms/theater/validate-content always
+// answers "library_only"; playback only starts from a title id).
+export const ALLOW_OPEN_YOUTUBE = false;
 
-// Children can't paste arbitrary YouTube links into a call: only the curated,
-// age-filtered library is offered. Re-enable only with a parent-approved
-// allowlist of videos/channels.
-const ALLOW_OPEN_YOUTUBE = false;
-
-interface SelectedContent {
-  type: ContentType;
-  url: string;
+/** A pick from the library: which title, never where its file lives. */
+export interface SelectedContent {
+  kind: PlaybackKind;
+  id: string;
   title: string;
+}
+
+interface LibraryVideo {
+  id: string;
+  title: string;
+  thumbnail: string;
+  duration?: string;
+  description: string;
+}
+
+interface LibraryBook {
+  id: string;
+  title: string;
+  cover: string;
+  pages?: number;
+  author?: string;
 }
 
 interface ContentLibraryProps {
   isOpen: boolean;
   onClose: () => void;
   onSelect: (content: SelectedContent) => void;
+  /** The call this library is opened in: the list is filtered for its child. */
+  sessionId?: string | null;
 }
 
-export function ContentLibrary({ isOpen, onClose, onSelect }: ContentLibraryProps) {
-  const [activeTab, setActiveTab] = useState<'videos' | 'storybooks' | 'youtube'>('videos');
-  const [youtubeUrl, setYoutubeUrl] = useState('');
-  const [youtubeError, setYoutubeError] = useState('');
+export function ContentLibrary({ isOpen, onClose, onSelect, sessionId }: ContentLibraryProps) {
+  const [activeTab, setActiveTab] = useState<'videos' | 'storybooks'>('videos');
   const [searchQuery, setSearchQuery] = useState('');
   const [imageErrors, setImageErrors] = useState<Set<string>>(new Set());
-  // Movies come from the KidSpace API (streamed via Mux), not bundled files.
-  // Mux titles are handed to the player as "mux:<playbackId>"; the player
-  // renders <MuxPlayer> for those and keeps the same Watch-Together sync.
-  const [apiVideos, setApiVideos] = useState<VideoContent[]>([]);
+  // Titles come from the KidSpace API, already filtered on the server for the
+  // child in this call (age band and the titles the parents hid). The list
+  // holds details only; nothing in it can be played.
+  const [apiVideos, setApiVideos] = useState<LibraryVideo[]>([]);
+  const [apiBooks, setApiBooks] = useState<LibraryBook[]>([]);
   const [videosLoading, setVideosLoading] = useState(false);
 
   useEffect(() => {
@@ -57,30 +71,45 @@ export function ContentLibrary({ isOpen, onClose, onSelect }: ContentLibraryProp
     let cancelled = false;
     const load = async () => {
       setVideosLoading(true);
+      const session = currentCallSessionId(sessionId);
+      const query = `limit=50${session ? `&session_id=${encodeURIComponent(session)}` : ''}`;
       try {
-        const base = process.env.NEXT_PUBLIC_API_URL || '';
-        const res = await kidspaceFetch(`${base}/api/v1/kidspace/movies?limit=50`);
-        if (!res.ok) throw new Error(`movies ${res.status}`);
-        const data = await res.json();
-        const items = data.movies || data || [];
-        const mapped: VideoContent[] = items.map((m: any) => ({
+        const [moviesRes, booksRes] = await Promise.all([
+          mediaFetch(`/api/v1/kidspace/movies?${query}`),
+          mediaFetch(`/api/v1/kidspace/books?${query}`).catch(() => null),
+        ]);
+        if (!moviesRes.ok) throw new Error(`movies ${moviesRes.status}`);
+        const data = await moviesRes.json();
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const videos: LibraryVideo[] = (data.movies || []).map((m: any) => ({
           id: m.id,
           title: m.title,
-          // Mux titles → "mux:<id>"; direct-served fall back to their URL.
-          url:
-            m.playback_provider === 'mux' && m.mux_playback_id
-              ? `mux:${m.mux_playback_id}`
-              : m.video_url || '',
           thumbnail: m.poster_url || '',
           duration: m.duration_minutes ? `${m.duration_minutes} min` : undefined,
           description: m.description || '',
-          category: 'family',
-          ageRange: m.age_min && m.age_max ? `${m.age_min}-${m.age_max}` : '3-12',
         }));
-        if (!cancelled) setApiVideos(mapped.filter((v) => v.url));
+        let books: LibraryBook[] = [];
+        if (booksRes?.ok) {
+          const bookData = await booksRes.json();
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          books = (bookData.books || []).map((b: any) => ({
+            id: b.id,
+            title: b.title,
+            cover: b.cover_url || '',
+            pages: b.page_count || undefined,
+            author: b.author_name || '',
+          }));
+        }
+        if (!cancelled) {
+          setApiVideos(videos);
+          setApiBooks(books);
+        }
       } catch (err) {
-        console.error('[Watch Together] movie load failed:', err);
-        if (!cancelled) setApiVideos([]);
+        console.error('[Watch Together] library load failed:', err);
+        if (!cancelled) {
+          setApiVideos([]);
+          setApiBooks([]);
+        }
       } finally {
         if (!cancelled) setVideosLoading(false);
       }
@@ -89,42 +118,16 @@ export function ContentLibrary({ isOpen, onClose, onSelect }: ContentLibraryProp
     return () => {
       cancelled = true;
     };
-  }, [isOpen]);
+  }, [isOpen, sessionId]);
 
   if (!isOpen) return null;
 
-  const handleVideoSelect = (video: VideoContent) => {
-    onSelect({
-      type: 'video',
-      url: video.url,
-      title: video.title,
-    });
+  const handleVideoSelect = (video: LibraryVideo) => {
+    onSelect({ kind: 'movie', id: video.id, title: video.title });
   };
 
-  const handleStorybookSelect = (book: StorybookContent) => {
-    onSelect({
-      type: 'pdf',
-      url: book.url,
-      title: book.title,
-    });
-  };
-
-  const handleYoutubeSubmit = () => {
-    if (!youtubeUrl.trim()) {
-      setYoutubeError('Please enter a YouTube URL');
-      return;
-    }
-
-    if (!isValidYouTubeUrl(youtubeUrl)) {
-      setYoutubeError('Invalid YouTube URL. Please enter a valid YouTube video link.');
-      return;
-    }
-
-    onSelect({
-      type: 'youtube',
-      url: youtubeUrl,
-      title: 'YouTube Video',
-    });
+  const handleStorybookSelect = (book: LibraryBook) => {
+    onSelect({ kind: 'book', id: book.id, title: book.title });
   };
 
   const handleImageError = (id: string) => {
@@ -136,7 +139,7 @@ export function ContentLibrary({ isOpen, onClose, onSelect }: ContentLibraryProp
     v.title.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
-  const filteredStorybooks = theaterContent.storybooks.filter(b =>
+  const filteredStorybooks = apiBooks.filter(b =>
     b.title.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
@@ -215,20 +218,9 @@ export function ContentLibrary({ isOpen, onClose, onSelect }: ContentLibraryProp
             <BookOpen className="h-5 w-5" aria-hidden="true" />
             <span className="font-medium">Storybooks</span>
           </button>
-          {ALLOW_OPEN_YOUTUBE && (
-          <button
-            onClick={() => setActiveTab('youtube')}
-            className="flex-1 flex items-center justify-center space-x-2.5 py-4 transition-colors"
-            style={tabStyle(activeTab === 'youtube')}
-          >
-            <Youtube className="h-5 w-5" aria-hidden="true" />
-            <span className="font-medium">YouTube</span>
-          </button>
-          )}
         </div>
 
         {/* Search (for videos and storybooks) */}
-        {activeTab !== 'youtube' && (
           <div className="p-4">
             <div className="relative">
               <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5" style={{ color: muted }} aria-hidden="true" />
@@ -247,7 +239,6 @@ export function ContentLibrary({ isOpen, onClose, onSelect }: ContentLibraryProp
               />
             </div>
           </div>
-        )}
 
         {/* Content */}
         <div className="p-5 overflow-y-auto max-h-[55vh]">
@@ -383,68 +374,6 @@ export function ContentLibrary({ isOpen, onClose, onSelect }: ContentLibraryProp
                   </button>
                 ))
               )}
-            </div>
-          )}
-
-          {/* YouTube Tab */}
-          {ALLOW_OPEN_YOUTUBE && activeTab === 'youtube' && (
-            <div className="space-y-6">
-              <div className="text-center mb-6">
-                <div
-                  className="w-16 h-16 rounded-2xl flex items-center justify-center mx-auto mb-4"
-                  style={{ background: primary }}
-                >
-                  <Youtube className="h-8 w-8 text-white" aria-hidden="true" />
-                </div>
-                <p className="text-lg" style={{ color: ink }}>
-                  Paste a YouTube video URL to watch together
-                </p>
-              </div>
-
-              <div className="flex space-x-3">
-                <input
-                  type="text"
-                  value={youtubeUrl}
-                  onChange={(e) => {
-                    setYoutubeUrl(e.target.value);
-                    setYoutubeError('');
-                  }}
-                  placeholder="https://www.youtube.com/watch?v=..."
-                  className="flex-1 rounded-xl px-5 py-4 border focus:outline-none focus:ring-2 transition-colors"
-                  style={{
-                    background: 'var(--portal-input-bg, #FFFFFF)',
-                    borderColor: 'var(--portal-input-border, #D6ECE8)',
-                    color: ink,
-                  }}
-                />
-                <button
-                  onClick={handleYoutubeSubmit}
-                  className="px-8 py-4 text-white rounded-xl font-medium transition-opacity hover:opacity-90"
-                  style={{ background: primary }}
-                >
-                  Watch
-                </button>
-              </div>
-
-              {youtubeError && (
-                <p className="text-destructive text-sm text-center">{youtubeError}</p>
-              )}
-
-              <div className="pt-6 border-t" style={{ borderColor: line }}>
-                <p className="text-sm mb-3 text-center" style={{ color: muted }}>
-                  Supported formats:
-                </p>
-                <div className="flex flex-wrap justify-center gap-3">
-                  <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg" style={{ background: pageBg }}>
-                    <div className="w-2 h-2 rounded-full" style={{ background: primary }} />
-                    <span className="text-sm" style={{ color: muted }}>youtube.com/watch?v=...</span>
-                  </div>
-                  <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg" style={{ background: pageBg }}>
-                    <div className="w-2 h-2 rounded-full" style={{ background: primary }} />
-                    <span className="text-sm" style={{ color: muted }}>youtu.be/...</span>
-                  </div>
-                </div>
-              </div>
             </div>
           )}
         </div>

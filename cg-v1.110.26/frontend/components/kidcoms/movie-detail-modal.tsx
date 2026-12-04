@@ -1,7 +1,7 @@
 'use client';
 
-import { useRef, useState, useEffect } from 'react';
-import { Play, Pause, Users, Star, Clock, Tag, X } from 'lucide-react';
+
+import { Play, Users, Star, Clock, Tag } from 'lucide-react';
 import {
   Dialog,
   DialogContent,
@@ -9,7 +9,7 @@ import {
   DialogDescription,
 } from '@/components/ui/dialog';
 import { OriginalsBadge } from '@/components/kidcoms/originals-badge';
-import type { VideoContent, VideoCategory, videoCategories as VideoCategoriesType } from '@/lib/theater-content';
+import type { VideoContent } from '@/lib/theater-content';
 import { videoCategories } from '@/lib/theater-content';
 import type { WatchProgress } from '@/lib/watch-progress';
 
@@ -32,61 +32,31 @@ export function MovieDetailModal({
   rating = 4.5,
   ratingCount = 2400,
 }: MovieDetailModalProps) {
-  const videoRef = useRef<HTMLVideoElement>(null);
-  const [isPlaying, setIsPlaying] = useState(false);
-
-  // Reset play state when video changes
-  useEffect(() => {
-    setIsPlaying(false);
-  }, [video?.id]);
-
   if (!video) return null;
 
   const category = videoCategories[video.category];
-
-  const togglePlay = () => {
-    if (!videoRef.current) return;
-    if (isPlaying) {
-      videoRef.current.pause();
-    } else {
-      videoRef.current.play();
-    }
-    setIsPlaying(!isPlaying);
-  };
 
   const progressPercent = progress ? Math.round(progress.progress) : 0;
 
   return (
     <Dialog open={!!video} onOpenChange={(open) => { if (!open) onClose(); }}>
       <DialogContent className="max-w-2xl p-0 overflow-hidden gap-0 rounded-kid bg-kid-card border-kid-line">
-        {/* Trailer / Video Preview */}
-        <div className="relative aspect-video w-full overflow-hidden">
-          <video
-            ref={videoRef}
-            src={video.url}
-            poster={video.thumbnail}
-            className="w-full h-full object-cover"
-            muted
-            playsInline
-            onEnded={() => setIsPlaying(false)}
-          />
+        {/* Poster only. Nothing plays in this window: the library list holds
+            no playable address. Play opens the movie page, where the server
+            checks age, hidden titles and today's time before it starts. */}
+        <div className="relative aspect-video w-full overflow-hidden bg-kid-wash">
+          {video.thumbnail && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={video.thumbnail} alt="" className="w-full h-full object-cover" />
+          )}
 
-          {/* Play/Pause overlay */}
           <button
-            onClick={togglePlay}
+            onClick={() => onWatchNow(video)}
             className="absolute inset-0 flex items-center justify-center group cursor-pointer"
-            aria-label={isPlaying ? 'Pause trailer' : 'Play trailer'}
+            aria-label={`Play ${video.title}`}
           >
-            <div className={`w-16 h-16 rounded-full flex items-center justify-center transition-opacity duration-200 ${
-              isPlaying
-                ? 'bg-black/50 opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100'
-                : 'bg-kid-go'
-            }`}>
-              {isPlaying ? (
-                <Pause className="w-7 h-7 text-white" />
-              ) : (
-                <Play className="w-7 h-7 text-white fill-white ml-1" />
-              )}
+            <div className="w-16 h-16 rounded-full flex items-center justify-center bg-kid-go group-hover:bg-kid-go-hover transition-colors">
+              <Play className="w-7 h-7 text-white fill-white ml-1" aria-hidden="true" />
             </div>
           </button>
 

@@ -18,13 +18,22 @@ import { cn } from '@/lib/utils';
 import { OriginalsBadge } from '@/components/kidcoms/originals-badge';
 import { useRealtimeBookRead } from '@/hooks/use-realtime-book-read';
 import { kidspaceFetch } from '@/lib/kidspace-fetch';
-import { useScreenTime } from '@/hooks/use-screen-time';
+import { usePlaybackGrant } from '@/hooks/use-screen-time';
 import { TimesUp } from '@/components/kidcoms/times-up';
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
 
 // Set up PDF.js worker
 pdfjs.GlobalWorkerOptions.workerSrc = `https://unpkg.com/pdfjs-dist@${pdfjs.version}/build/pdf.worker.min.mjs`;
+
+interface ApiBook {
+  id: string;
+  title: string;
+  cover_url?: string | null;
+  page_count?: number | null;
+  author_name?: string | null;
+  author?: { name?: string } | null;
+}
 
 interface ChildUserData {
   userId: string;
@@ -47,8 +56,11 @@ export default function BookReaderPage() {
 
   const [userData, setUserData] = useState<ChildUserData | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-  // Reading counts toward the daily budget while the book is open.
-  const screenTime = useScreenTime(true);
+  // The server decides whether this book may open (age, hidden titles,
+  // today's time). Reading counts toward the daily budget while it is open.
+  const playback = usePlaybackGrant('book', bookId || null, { active: true, autoStart: true });
+  const timeUp = playback.status === 'time_up';
+  const [bookLoaded, setBookLoaded] = useState(false);
   const [numPages, setNumPages] = useState<number>(0);
   const [pageNumber, setPageNumber] = useState<number>(1);
   const [scale, setScale] = useState<number>(1.2);
@@ -61,9 +73,10 @@ export default function BookReaderPage() {
   const remoteDrivenRef = useRef<boolean>(false);
 
   // Fetch book from API
-  const [book, setBook] = useState<{ id: string; title: string; url: string; cover: string; pages: number; author: string } | null>(null);
+  const [book, setBook] = useState<{ id: string; title: string; cover: string; pages: number; author: string } | null>(null);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/immutability -- function declaration below (hoisted)
     validateAndLoadUser();
     const fetchBook = async () => {
       try {
@@ -71,12 +84,12 @@ export default function BookReaderPage() {
         if (res.ok) {
           const data = await res.json();
           const items = data.books || data || [];
-          const found = items.find((b: any) => b.id === bookId);
+          // The list holds details only; the pages come with the grant.
+          const found = (items as ApiBook[]).find((b) => b.id === bookId);
           if (found) {
             setBook({
               id: found.id,
               title: found.title,
-              url: found.pdf_url || '',
               cover: found.cover_url || '',
               pages: found.page_count || 0,
               author: found.author_name || found.author?.name || '',
@@ -85,6 +98,8 @@ export default function BookReaderPage() {
         }
       } catch {
         // API unavailable
+      } finally {
+        setBookLoaded(true);
       }
     };
     fetchBook();
@@ -170,7 +185,7 @@ export default function BookReaderPage() {
     setScale((prev) => Math.max(0.6, prev - 0.2));
   }
 
-  if (isLoading) {
+  if (isLoading || !bookLoaded) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-kid-cream">
         <div className="text-lg text-kid-muted" style={{ fontFamily: 'var(--font-kid-heading)' }}>Opening your book…</div>
@@ -178,7 +193,8 @@ export default function BookReaderPage() {
     );
   }
 
-  if (!book) {
+  // Not in this child's library, or the server would not open it.
+  if (!book || playback.status === 'unavailable') {
     return (
       <div className="min-h-screen flex items-center justify-center bg-kid-cream px-6">
         <div className="text-center">
@@ -198,7 +214,7 @@ export default function BookReaderPage() {
 
   return (
     <div className="min-h-screen bg-kid-cream">
-      {screenTime?.locked && <TimesUp />}
+      {timeUp && <TimesUp />}
       {togetherMode && (
         <div
           className={cn(
@@ -274,10 +290,17 @@ export default function BookReaderPage() {
       {/* PDF Viewer */}
       <main className="max-w-5xl mx-auto px-4 py-6">
         <div className="rounded-kid p-4 min-h-[600px] bg-kid-card border border-kid-line">
-          {error ? (
+          {timeUp ? null : !playback.url && playback.status !== 'error' ? (
+            // The pages are fetched only after the server grants this book.
+            <div className="flex items-center justify-center h-[600px]" role="status" aria-label="Opening your book">
+              <Loader2 className="w-8 h-8 text-kid-warm animate-spin" aria-hidden="true" />
+            </div>
+          ) : error || !playback.url ? (
             <div className="flex items-center justify-center h-[600px]">
               <div className="text-center">
-                <p className="text-kid-ink text-lg font-semibold mb-4" style={{ fontFamily: 'var(--font-kid-body)' }}>{error}</p>
+                <p className="text-kid-ink text-lg font-semibold mb-4" style={{ fontFamily: 'var(--font-kid-body)' }}>
+                  {error || "We couldn't open this book right now. Try again in a little while."}
+                </p>
                 <button
                   onClick={() => router.push('/my-circle/child/library')}
                   className="kid-target bg-kid-warm hover:bg-kid-warm-hover text-white px-6 py-3 rounded-kid font-bold text-lg transition-colors"
@@ -292,7 +315,7 @@ export default function BookReaderPage() {
               {/* PDF Document */}
               <div className="flex justify-center">
                 <Document
-                  file={book.url}
+                  file={playback.url}
                   onLoadSuccess={onDocumentLoadSuccess}
                   onLoadError={onDocumentLoadError}
                   loading={

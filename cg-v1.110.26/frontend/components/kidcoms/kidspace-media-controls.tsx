@@ -2,8 +2,8 @@
 
 import { useEffect, useState } from 'react';
 import { kidcomsAPI } from '@/lib/api';
+import { mediaFetch } from './theater-playback';
 
-const API = process.env.NEXT_PUBLIC_API_URL || '';
 const OPTIONS: Array<[string, number | null]> = [
   ['No limit', null], ['30 minutes', 30], ['45 minutes', 45], ['1 hour', 60],
   ['1½ hours', 90], ['2 hours', 120],
@@ -29,8 +29,8 @@ export function KidSpaceMediaControls({ familyFileId }: { familyFileId: string }
       setBlocked(new Set(s.blocked_media_ids ?? []));
     }).catch(() => {});
     Promise.all([
-      fetch(`${API}/api/v1/kidspace/movies?limit=200`).then((r) => r.json()).catch(() => ({ movies: [] })),
-      fetch(`${API}/api/v1/kidspace/books?limit=200`).then((r) => r.json()).catch(() => ({ books: [] })),
+      mediaFetch("/api/v1/kidspace/movies?limit=200").then((r) => r.json()).catch(() => ({ movies: [] })),
+      mediaFetch("/api/v1/kidspace/books?limit=200").then((r) => r.json()).catch(() => ({ books: [] })),
     ]).then(([m, b]) => {
       const ages = (x: { age_min?: number; age_max?: number }) => (x.age_min != null ? `ages ${x.age_min}–${x.age_max}` : undefined);
       setTitles([

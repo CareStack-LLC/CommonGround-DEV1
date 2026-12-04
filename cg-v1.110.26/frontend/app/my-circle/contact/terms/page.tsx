@@ -63,14 +63,14 @@ export default function ContactTermsPage() {
           <div className="space-y-4">
             <TermItem
               icon={<Eye className="w-5 h-5" aria-hidden="true" />}
-              title="ARIA safety monitoring"
-              description="All messages, voice calls, and video calls are monitored by ARIA, our child-safety system, to protect children from harmful content."
+              title="Safety checks"
+              description="Messages are checked by ARIA, our safety system, before a child sees them. Calls with children are monitored by listening to your microphone, and a call can be paused or ended."
             />
 
             <TermItem
               icon={<Video className="w-5 h-5" aria-hidden="true" />}
               title="Call recording"
-              description="Video and voice calls may be recorded for safety and legal documentation purposes. Recordings are securely stored."
+              description="A call is recorded only when a notice on the call says so."
             />
 
             <TermItem

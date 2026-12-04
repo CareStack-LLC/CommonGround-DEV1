@@ -28,7 +28,10 @@ function parseMuxSource(src: string): string | null {
 }
 
 interface TheaterVideoPlayerProps {
+  /** A stream the server granted: "mux:<playbackId>" or the API stream address. */
   src: string;
+  /** Signed Mux playback token from the grant, when Mux signing is on. */
+  muxToken?: string | null;
   title?: string;
   isController: boolean;  // Only parent can control
   currentTime?: number;   // Synced time from parent
@@ -41,6 +44,7 @@ interface TheaterVideoPlayerProps {
 
 export function TheaterVideoPlayer({
   src,
+  muxToken,
   title,
   isController,
   currentTime: syncedTime,
@@ -55,6 +59,7 @@ export function TheaterVideoPlayer({
   const muxPlaybackId = parseMuxSource(src);
   // MuxPlayer is a browser custom element — only mount it client-side.
   const [mounted, setMounted] = useState(false);
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time client-only mount flag
   useEffect(() => setMounted(true), []);
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
@@ -228,8 +233,10 @@ export function TheaterVideoPlayer({
             // MuxPlayerElement implements the HTMLMediaElement members we sync
             // against (currentTime, play/pause, timeupdate…); share the ref.
             // Cast: videoRef is typed HTMLVideoElement, structurally compatible.
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
             ref={videoRef as any}
             playbackId={muxPlaybackId}
+            tokens={muxToken ? { playback: muxToken } : undefined}
             streamType="on-demand"
             accentColor="var(--cg-sage)"
             style={
@@ -237,7 +244,7 @@ export function TheaterVideoPlayer({
                 '--controls': 'none',
                 width: '100%',
                 height: '100%',
-              } as any
+              }
             }
             className="w-full h-full object-contain absolute inset-0"
           />

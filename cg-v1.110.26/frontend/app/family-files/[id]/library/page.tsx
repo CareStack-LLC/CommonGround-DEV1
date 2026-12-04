@@ -16,8 +16,7 @@ import { ArrowLeft, BookOpen, Users } from 'lucide-react';
 
 import { ProtectedRoute } from '@/components/protected-route';
 import { Navigation } from '@/components/navigation';
-
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
+import { mediaFetch } from '@/components/kidcoms/theater-playback';
 
 interface ApiBook {
   id: string;
@@ -25,7 +24,6 @@ interface ApiBook {
   author_name?: string | null;
   description?: string | null;
   cover_url?: string | null;
-  pdf_url?: string | null;
   page_count?: number;
   is_featured?: boolean;
 }
@@ -43,7 +41,11 @@ function LibraryContent() {
     let cancelled = false;
     (async () => {
       try {
-        const res = await fetch(`${API_BASE}/api/v1/kidspace/books?limit=50`);
+        // Signed-in parents only. With a child, the server filters the list
+        // for that child (age band and hidden titles).
+        const res = await mediaFetch(
+          `/api/v1/kidspace/books?limit=200${childId ? `&child_id=${encodeURIComponent(childId)}` : ''}`,
+        );
         if (!res.ok) throw new Error('API error');
         const data = await res.json();
         if (cancelled) return;
@@ -62,7 +64,7 @@ function LibraryContent() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [childId]);
 
   const bookHref = (bookId: string) => {
     const qs = childId ? `?childId=${encodeURIComponent(childId)}` : '';
