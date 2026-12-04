@@ -431,6 +431,23 @@ async def _store_checked_upload(
             detail=f"Content type '{content_type}' not allowed.",
         )
 
+    # Remove EXIF / GPS / device metadata before the picture is stored or
+    # checked. A picture that can't be cleaned is not stored (fail closed).
+    from app.utils.image_metadata import strip_image_metadata_strict
+
+    cleaned = strip_image_metadata_strict(file_content, content_type)
+    if cleaned is None:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=(
+                "That picture can't be sent. Try a different one."
+                if is_child
+                else "This picture couldn't be prepared for sending. Please try a JPEG or PNG."
+            ),
+        )
+    file_content = cleaned
+    file_size = len(file_content)
+
     safe_name = sanitize_filename(file.filename or "attachment")
     storage_path = f"circle-messages/{uploader_type}/{uploader_id}/{uuid4().hex}_{safe_name}"
 
