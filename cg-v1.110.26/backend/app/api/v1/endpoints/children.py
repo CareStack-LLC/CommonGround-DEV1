@@ -16,6 +16,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request, status, UploadFi
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
+from app.utils.image_metadata import clean_photo_or_400
 from app.core.security import get_current_user, create_access_token
 from app.models.user import User
 from app.models.kidcoms import ChildUser
@@ -508,6 +509,11 @@ async def upload_photo(
             detail="Failed to read file."
         )
 
+    # Remove EXIF/GPS and other metadata before storing (a phone photo can
+    # carry where it was taken). Fail closed: a picture we can't clean is
+    # refused. GIFs carry no EXIF block and are stored as sent.
+    content = clean_photo_or_400(content, file.content_type or "image/jpeg")
+
     # Upload to Supabase Storage
     try:
         photo_url = await storage_service.upload_file(
@@ -741,6 +747,11 @@ async def child_pin_login(
             await _redis.delete(lock_key)
         except Exception:
             pass
+
+    # COPPA: no child token without verified parental consent.
+    from app.services.parental_consent import require_child_consent
+
+    await require_child_consent(db, matched_child_user.child_id)
 
     # Get the child profile
     child_result = await db.execute(

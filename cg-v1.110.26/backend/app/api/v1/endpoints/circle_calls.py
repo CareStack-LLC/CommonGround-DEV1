@@ -57,6 +57,7 @@ from app.schemas.circle_calls import (
 from app.services.circle_call import circle_call_service
 from app.services import call_monitor
 from app.services import circle_call_consent as consent_service
+from app.services.parental_consent import require_child_consent
 from app.services.audit_service import get_client_ip
 from app.services.aria_circle_monitor import aria_circle_monitor
 from app.services.aria_violation_tracker import ARIAViolationTrackerService
@@ -218,6 +219,10 @@ async def initiate_circle_call(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Child not found"
         )
+
+    # COPPA: no call with a child whose parent hasn't given verified consent,
+    # whichever side places it.
+    await require_child_consent(db, child.id)
 
     # Global kill-switch for new KidSpace / Circle calls (default ON).
     from app.services import feature_flags
@@ -386,7 +391,6 @@ async def initiate_circle_call(
 
     # Send to recipient (if they have a user account)
     from app.models.kidcoms import ChildUser
-    from app.models.circle import CircleUser
     
     if recipient_type == "child":
         # We need the child_user to get the websocket user_id
@@ -475,6 +479,18 @@ async def join_circle_call(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="You are not a participant in this call"
         )
+
+    # COPPA: the child on this call must still have verified parental consent
+    # (it may have been withdrawn since the call was placed).
+    await require_child_consent(db, session.child_id)
+
+    # Approval may have been revoked since the call was placed (e.g. one parent
+    # withdrew approval in both-parents mode): re-check before letting anyone in.
+    approved, approval_reason = await circle_call_service.check_contact_approval(
+        db, str(session.circle_contact_id), str(session.child_id)
+    )
+    if not approved:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=approval_reason)
 
     # Recording consent: a contact can't join (and so the call can't go
     # ACTIVE and start recording) until they've agreed to the notice.
@@ -1024,6 +1040,9 @@ async def process_circle_call_transcript_chunk(
             detail="Circle call session not found"
         )
 
+    # COPPA: nothing is stored from a call with a child who lacks consent.
+    await require_child_consent(db, session.child_id)
+
     # No transcript is stored for a contact who hasn't agreed to recording.
     if not await consent_service.has_consent(db, session.circle_contact_id):
         logger.warning(
@@ -1549,7 +1568,9 @@ async def relay_circle_call_audio(
     wording to show the contact. If these uploads stop, the server mutes the
     contact after 45s and ends the call after 120s.
     """
-    _session, monitor = await _contact_monitor(db, session_id, circle_user)
+    session, monitor = await _contact_monitor(db, session_id, circle_user)
+    # COPPA: no audio from a call with a child who lacks consent is processed.
+    await require_child_consent(db, session.child_id)
     try:
         return await call_monitor.ingest_upload(db, monitor, state, audio)
     except ValueError:

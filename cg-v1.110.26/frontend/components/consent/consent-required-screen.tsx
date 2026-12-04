@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type ReactNode } from 'react';
 import { CONSENT_REQUIRED_CODE } from './consent-api';
+import { bodyHasCode } from '@/lib/error-code';
 
 const API = process.env.NEXT_PUBLIC_API_URL || '';
 const CHECK_EVERY_MS = 60_000;
@@ -45,7 +46,7 @@ export function ChildConsentGate({ children }: { children: ReactNode }) {
         if (stopped) return;
         if (res.status === 403) {
           const body = await res.json().catch(() => null);
-          if (body?.detail === CONSENT_REQUIRED_CODE) {
+          if (bodyHasCode(body, CONSENT_REQUIRED_CODE)) {
             localStorage.removeItem('child_token');
             localStorage.removeItem('child_token_expires_at');
             setBlocked(true);

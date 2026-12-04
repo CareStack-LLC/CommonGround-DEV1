@@ -99,6 +99,26 @@ def strip_image_metadata(file_bytes: bytes, content_type: str) -> bytes:
         return file_bytes
 
 
+def clean_photo_or_400(file_bytes: bytes, content_type: str) -> bytes:
+    """For photo uploads (child profile photos, cubbie items): strip metadata.
+
+    JPEG/PNG/WebP/HEIC are re-encoded without metadata; if that fails the
+    upload is refused with 400 (fail closed: never store a child's photo with
+    its GPS location). GIF has no EXIF block and is returned unchanged.
+    """
+    if content_type in ("image/gif",):
+        return file_bytes
+    cleaned = strip_image_metadata_strict(file_bytes, content_type)
+    if cleaned is None:
+        from fastapi import HTTPException
+
+        raise HTTPException(
+            status_code=400,
+            detail="We couldn't process this picture. Try a JPEG or PNG photo.",
+        )
+    return cleaned
+
+
 def strip_image_metadata_strict(file_bytes: bytes, content_type: str) -> Optional[bytes]:
     """Fail closed: the cleaned picture, or None if it could not be cleaned.
 

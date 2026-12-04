@@ -15,6 +15,9 @@ import { Suspense, useEffect, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Loader2 } from 'lucide-react';
 import { myCircleAPI } from '@/lib/api';
+import { ConsentRequiredScreen } from '@/components/consent/consent-required-screen';
+import { CONSENT_REQUIRED_CODE, isConsentRequiredError } from '@/components/consent/consent-api';
+import { bodyHasCode } from '@/lib/error-code';
 
 const API = process.env.NEXT_PUBLIC_API_URL || '';
 const DEVICE_KEY = 'kidspace_device_profiles';
@@ -72,6 +75,9 @@ function ChildSignIn() {
   const [pin, setPin] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // A parent hasn't given (or has withdrawn) permission: nothing the child
+  // can fix, so show the calm "ask a grown-up" screen instead of an error.
+  const [needsConsent, setNeedsConsent] = useState(false);
   const pinInput = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -123,6 +129,10 @@ function ChildSignIn() {
         body: JSON.stringify({ confirmation_token: preview.confirmation_token }),
       });
       if (!res.ok) {
+        if (res.status === 403 && bodyHasCode(await res.json().catch(() => null), CONSENT_REQUIRED_CODE)) {
+          setNeedsConsent(true);
+          return;
+        }
         setPreview(null);
         setStep('pair');
         setError("That code doesn't work any more. Ask a grown-up for a new one.");
@@ -169,6 +179,10 @@ function ChildSignIn() {
       }
       router.push('/my-circle/child/dashboard');
     } catch (err: unknown) {
+      if (isConsentRequiredError(err)) {
+        setNeedsConsent(true);
+        return;
+      }
       const msg = err instanceof Error ? err.message : '';
       setError(/too many/i.test(msg) ? msg : "That PIN didn't match. Try again.");
       setPin('');
@@ -183,6 +197,8 @@ function ChildSignIn() {
     setPin((p) => (p.length < MAX_PIN ? p + d : p));
     pinInput.current?.focus();
   }
+
+  if (needsConsent) return <ConsentRequiredScreen />;
 
   const shell = (children: React.ReactNode) => (
     <main id="main-content" className="min-h-screen bg-kid-cream px-4 py-10 text-kid-ink">

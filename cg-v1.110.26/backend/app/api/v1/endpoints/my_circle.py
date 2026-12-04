@@ -1672,6 +1672,13 @@ async def update_child_user(
 
     await get_family_file_with_access(db, child_user.family_file_id, current_user.id)
 
+    # COPPA: a child login can only be switched (back) on once a parent has
+    # given verified consent — withdrawal switches it off.
+    if update_data.is_active:
+        from app.services.parental_consent import require_child_consent
+
+        await require_child_consent(db, child_user.child_id)
+
     try:
         child_user = await my_circle_service.update_child_user(
             db,

@@ -16,6 +16,7 @@ from fastapi import APIRouter, Depends, HTTPException, status, UploadFile, File
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
+from app.utils.image_metadata import clean_photo_or_400
 from app.core.security import get_current_user
 from app.models.user import User
 from app.services.cubbie import CubbieService
@@ -233,6 +234,11 @@ async def upload_item_photo(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="Failed to read file."
         )
+
+    # Remove EXIF/GPS and other metadata before storing (a phone photo can
+    # carry where it was taken). Fail closed: a picture we can't clean is
+    # refused. GIFs carry no EXIF block and are stored as sent.
+    content = clean_photo_or_400(content, file.content_type or "image/jpeg")
 
     # Upload to Supabase Storage
     try:

@@ -134,7 +134,14 @@ async def authenticate_viewer(request: Request, db: AsyncSession) -> Viewer:
         child_user = (
             await db.execute(select(ChildUser).where(ChildUser.id == subject_id))
         ).scalar_one_or_none()
-        if child_user is None or not child_user.is_active:
+        if child_user is None:
+            raise HTTPException(status_code=401, detail="Child sign-in required")
+        # COPPA: same gate as get_current_child_user, checked before is_active
+        # so a child whose consent was withdrawn gets the "ask a grown-up" answer.
+        from app.services.parental_consent import require_child_consent
+
+        await require_child_consent(db, child_user.child_id)
+        if not child_user.is_active:
             raise HTTPException(status_code=401, detail="Child sign-in required")
         # The database row, not the token, says which child this is.
         return Viewer(
@@ -410,7 +417,16 @@ def read_grant(token: str, expected_type: str) -> dict:
 
 
 async def policies_from_claims(db: AsyncSession, claims: dict) -> List[ChildPolicy]:
-    """Re-read each child's limits now, so changes by parents apply at once."""
+    """Re-read each child's limits now, so changes by parents apply at once.
+
+    A child's media token lives for hours, so consent is re-checked here too:
+    a withdrawal stops playback on the next segment request.
+    """
+    if claims.get("vk") == "child":
+        from app.services.parental_consent import require_child_consent
+
+        for cid, _ffid in claims.get("cids") or []:
+            await require_child_consent(db, str(cid))
     return [
         await policy_for_child(db, str(cid), ffid) for cid, ffid in (claims.get("cids") or [])
     ]

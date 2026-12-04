@@ -147,7 +147,7 @@ def _book_meta(b: KidSpaceBook) -> dict:
 
 async def _child_blocked_ids(request: Request, db: AsyncSession = Depends(get_db)) -> set:
     """Titles the signed-in child's parents have hidden (empty for others)."""
-    ctx = _child_claims(request)
+    ctx = await _child_claims(request, db)
     if not ctx:
         return set()
     from app.models.kidcoms import KidComsSettings
@@ -162,7 +162,12 @@ async def _child_blocked_ids(request: Request, db: AsyncSession = Depends(get_db
     return set((row[0] or []) if row else [])
 
 
-def _child_claims(request: Request) -> Optional[dict]:
+async def _child_claims(request: Request, db: AsyncSession) -> Optional[dict]:
+    """Child token claims, or None for anyone else.
+
+    COPPA: a child token without verified parental consent is refused with
+    403 ``parental_consent_required`` (same gate as get_current_child_user).
+    """
     auth = request.headers.get("authorization") or ""
     if not auth.lower().startswith("bearer "):
         return None
@@ -172,6 +177,9 @@ def _child_claims(request: Request) -> Optional[dict]:
         return None
     if payload.get("type") != "child_user" or not payload.get("child_id"):
         return None
+    from app.services.parental_consent import require_child_consent
+
+    await require_child_consent(db, str(payload["child_id"]))
     return {"child_id": payload["child_id"], "family_file_id": payload.get("family_file_id")}
 
 
@@ -197,7 +205,7 @@ async def _usage_summary(db: AsyncSession, child_id: str, family_file_id: Option
 
 @router.get("/usage/today", response_model=UsageOut, summary="Child's screen time today")
 async def usage_today(request: Request, db: AsyncSession = Depends(get_db)) -> UsageOut:
-    ctx = _child_claims(request)
+    ctx = await _child_claims(request, db)
     if not ctx:
         raise HTTPException(status_code=401, detail="Child sign-in required")
     return await _usage_summary(db, ctx["child_id"], ctx["family_file_id"])
@@ -207,7 +215,7 @@ async def usage_today(request: Request, db: AsyncSession = Depends(get_db)) -> U
 async def usage_heartbeat(request: Request, db: AsyncSession = Depends(get_db)) -> UsageOut:
     """Sent once a minute while a child is watching or reading. Counts at most
     one minute per 50 seconds, so a looping client can't burn the budget."""
-    ctx = _child_claims(request)
+    ctx = await _child_claims(request, db)
     if not ctx:
         raise HTTPException(status_code=401, detail="Child sign-in required")
     await access.count_minute(db, ctx["child_id"])

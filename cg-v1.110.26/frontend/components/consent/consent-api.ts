@@ -1,9 +1,13 @@
-import { fetchAPI } from '@/lib/api';
+import { APIError, fetchAPI } from '@/lib/api';
+import { bodyHasCode } from '@/lib/error-code';
 
 /** Exact detail the server returns when a child has no verified parental consent. */
 export const CONSENT_REQUIRED_CODE = 'parental_consent_required';
 
 export function isConsentRequiredError(err: unknown): boolean {
+  if (err instanceof APIError && err.status === 403 && bodyHasCode(err.data, CONSENT_REQUIRED_CODE)) {
+    return true;
+  }
   return err instanceof Error && err.message === CONSENT_REQUIRED_CODE;
 }
 

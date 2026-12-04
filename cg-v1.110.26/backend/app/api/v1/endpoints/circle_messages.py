@@ -56,6 +56,7 @@ from app.schemas.circle_message import (
 )
 from app.services.aria_child_chat import ARIAChildChatMonitor, SeverityLevel as AriaSeverity
 from app.services import child_chat_guard as chat_guard
+from app.services.parental_consent import require_child_consent
 from app.services.push import push_service
 from app.services.realtime import RealtimeService
 from app.services.activity import ActivityService
@@ -92,6 +93,9 @@ async def _validate_chat_permission(
 
     Returns the CirclePermission if valid, raises HTTPException otherwise.
     """
+    # COPPA: no chat with a child whose parent hasn't given verified consent.
+    await require_child_consent(db, child_id)
+
     # Check that the contact is active (not blocked/removed)
     contact_result = await db.execute(
         select(CircleContact).where(
@@ -631,6 +635,7 @@ async def upload_circle_attachment_as_contact(
     """Upload a picture as a circle contact. Checked before it is accepted."""
     family_file_id = current_circle_user.family_file_id
     child = await _child_in_family(db, child_id, family_file_id)
+    await require_child_consent(db, child.id)
     contact_result = await db.execute(
         select(CircleContact).where(CircleContact.id == current_circle_user.contact_id)
     )
@@ -1388,6 +1393,7 @@ async def get_conversation_messages_as_contact(
     """
     Get messages between a circle contact and a child (contact auth).
     """
+    await require_child_consent(db, child_id)
     contact_id = current_circle_user.contact_id
 
     query = (
