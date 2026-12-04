@@ -29,6 +29,7 @@ import { useSupervisedVisit } from '@/hooks/use-supervised-visit';
 import { SupervisionBanner } from '@/components/kidcoms/supervision-banner';
 import { useCallMonitor } from '@/hooks/use-call-monitor';
 import { CallSafetyBadge, CallSafetyNotices } from '@/components/kidcoms/call-safety-status';
+import { AriaCallAlertBanner } from '@/components/aria/call-alert-banner';
 import type { SupervisionInfo } from '@/lib/api';
 
 interface VideoParticipant {
@@ -359,6 +360,8 @@ function SessionContent() {
     <div className="flex h-screen bg-gray-900 surface-dark">
       {/* Main Video Area */}
       <div className="flex-1 flex flex-col">
+        {/* A Circle call with this parent's child needs attention (End call now). */}
+        <AriaCallAlertBanner familyFileId={familyFileId} className="px-4 pt-4" />
         <SupervisionBanner
           isSupervised={sv.isSupervised}
           state={sv.state}
