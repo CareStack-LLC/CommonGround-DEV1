@@ -68,6 +68,7 @@ def summary() -> Dict[str, str]:
         "call_transcripts_and_monitoring": f"{MONITOR_DAYS // 30} months",
         "chat_safety_events": f"{SAFETY_EVENT_DAYS // 30} months",
         "kidspace_usage": f"{USAGE_DAYS} days",
+        "goodnight_calls": f"{USAGE_DAYS} days",
         "chore_photos": f"{CHORE_PHOTO_DAYS} days",
         "device_setup_codes": f"{SETUP_CODE_HOURS} hours",
         "data_export_files": f"{EXPORT_FILE_HOURS} hours",
@@ -330,6 +331,15 @@ async def kidspace_usage(db: AsyncSession, now: datetime, dry_run: bool) -> Poli
     return res
 
 
+async def goodnight_calls(db: AsyncSession, now: datetime, dry_run: bool) -> PolicyResult:
+    """Goodnight call details (length, story/game opened): 90 days."""
+    from app.services import call_windows
+
+    res = PolicyResult("goodnight_calls", dry_run)
+    res.rows = await call_windows.purge_old_goodnight_calls(db, now=now, dry_run=dry_run)
+    return res
+
+
 async def chore_photos(db: AsyncSession, now: datetime, dry_run: bool) -> PolicyResult:
     """Photo proofs: 30 days after the chore was completed (the chore row stays)."""
     from app.models.chore import Chore
@@ -486,7 +496,7 @@ async def account_deletions(db: AsyncSession, now: datetime, dry_run: bool) -> P
 
 POLICIES: List[Policy] = [
     chat_messages, call_recordings, call_monitoring_records, chat_safety_events,
-    kidspace_usage, chore_photos, device_setup_codes, video_frame_evidence,
+    kidspace_usage, goodnight_calls, chore_photos, device_setup_codes, video_frame_evidence,
     daily_leftovers, export_files, account_deletions,
 ]
 

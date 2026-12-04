@@ -246,8 +246,16 @@ def storage(monkeypatch):
         state["deleted"].append(path)
         return True
 
+    async def fake_sign(bucket, paths, expires_in=3600):
+        state["n"] += 1
+        return [
+            {"path": p, "signedURL": f"https://storage.test/{bucket}/{p}?token=read{state['n']}"}
+            for p in paths
+        ]
+
     monkeypatch.setattr(cm.storage_service, "upload_file", fake_upload)
     monkeypatch.setattr(cm.storage_service, "delete_file", fake_delete)
+    monkeypatch.setattr(cm.storage_service, "get_signed_urls", fake_sign)
     return state
 
 
@@ -735,7 +743,8 @@ async def test_checked_upload_can_be_sent_only_by_its_uploader(ctx, storage, mon
         ctx, "A picture for you", attachment_url=out["url"], attachment_type="file",
         attachment_name="spoofed.exe", attachment_size=1,
     )
-    assert msg.attachment_url == out["url"]
+    # The reply carries a freshly signed link to the stored path.
+    assert out["url"] in msg.attachment_url and "token=read" in msg.attachment_url
     assert msg.attachment_type == "image"
     assert msg.attachment_name == "pic.png"
 

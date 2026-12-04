@@ -30,6 +30,9 @@
 | Call transcripts and monitor events for flagged content | Adult speech (the adult's microphone); may include sound picked up in the adult's room | **12 months** | Deleted |
 | Safety events (moderation flags, blocked content, safety alerts) | Child and adult | **24 months** | Deleted |
 | Screen-time usage | Child | **90 days** | Deleted |
+| Goodnight call details (length, the story or calm game opened) | Child | **90 days** | Deleted (and always with the call record or the child's data) |
+| Shared activity history (parents' view of calls, games, books and shorts a parent and the child did together) | Child and parent | Not stored separately: read from the call records, and only the last **90 days** are shown | Drops out of view after 90 days |
+| Call times (when the parent who doesn't have the children may call them) | Parents | While the family file is active | Deleted with the family file |
 | Chore photos (location data removed on upload) | Child | **30 days** | Deleted |
 | Device setup codes | Child device | **24 hours** | Expire and are deleted |
 | Child profile and KidSpace account (display name, avatar, hashed PIN, settings) | Child | While a parent keeps the child on the family file | Deleted within **30 days** of a parent's deletion request |
@@ -86,3 +89,4 @@ Vendors must delete our data on the same timelines or sooner (see `SUBPROCESSORS
 | Date | Change |
 |---|---|
 | 2026-12-04 | First version (COPPA compliance wave). Draft for counsel review. |
+| 2026-12-04 | Added Goodnight call details, shared activity history and call times. Draft for counsel review. |

@@ -7,6 +7,8 @@ import type { DailyCall, DailyParticipant } from '@daily-co/daily-js';
 import { useCallMonitor } from '@/hooks/use-call-monitor';
 import { useChildWellbeingFlag } from '@/hooks/use-child-wellbeing-flag';
 import { CallSafetyBadge, ChildBreakScreen } from '@/components/kidcoms/call-safety-status';
+import { GoodnightTimer, goodnightOpening, type GoodnightOpening } from '@/components/kidspace/goodnight-timer';
+import type { GoodnightStatus } from '@/lib/call-windows';
 import {
   PhoneOff,
   Video,
@@ -101,6 +103,16 @@ function ChildCallContent() {
   const [isArcadeMode, setIsArcadeMode] = useState(false);
   // Whiteboard mode
   const [isWhiteboardMode, setIsWhiteboardMode] = useState(false);
+
+  // Goodnight call: opens into the story or calm game; the server ends it.
+  // (The timer asks the server and stays hidden for ordinary calls.)
+  const [goodnightOpen, setGoodnightOpen] = useState<GoodnightOpening | null>(null);
+  const handleGoodnightContent = useCallback((st: GoodnightStatus) => {
+    const opening = goodnightOpening(st);
+    setGoodnightOpen(opening);
+    if (opening.mode === 'arcade') setIsArcadeMode(true);
+    else setIsTheaterMode(true);
+  }, []);
 
   // Child user data
   const [childUserId, setChildUserId] = useState<string>('');
@@ -769,8 +781,19 @@ function ChildCallContent() {
         </div>
       )}
 
+      {sessionId && (
+        <GoodnightTimer
+          sessionId={sessionId}
+          role="child"
+          onContent={handleGoodnightContent}
+          onEnded={handleLeaveCall}
+        />
+      )}
+
       {/* Theater Mode Overlay */}
       <TheaterMode
+        key={goodnightOpen?.mode === 'theater' ? 'goodnight-theater' : 'theater'}
+        openOnStart={goodnightOpen?.mode === 'theater' ? goodnightOpen.open : null}
         isActive={isTheaterMode}
         userId={childUserId}
         userName={childUserName}
@@ -785,6 +808,8 @@ function ChildCallContent() {
 
       {/* Arcade Mode Overlay */}
       <ArcadeMode
+        key={goodnightOpen?.mode === 'arcade' ? 'goodnight-arcade' : 'arcade'}
+        initialGame={goodnightOpen?.mode === 'arcade' ? goodnightOpen.game : null}
         isActive={isArcadeMode}
         userId={childUserId}
         callRef={callRef}

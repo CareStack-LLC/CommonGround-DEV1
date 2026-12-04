@@ -54,11 +54,17 @@ class CircleMessage(Base, UUIDMixin, TimestampMixin):
     content: Mapped[str] = mapped_column(Text)
     original_content: Mapped[Optional[str]] = mapped_column(Text, nullable=True)  # Stored if ARIA modifies
 
-    # Attachment (optional media/file)
+    # Attachment (optional media/file). Holds the storage path only (bucket
+    # MESSAGE_ATTACHMENTS); a short-lived signed URL is made on every read.
     attachment_url: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     attachment_type: Mapped[Optional[str]] = mapped_column(String(20), nullable=True)  # image, video, file
     attachment_name: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
     attachment_size: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)  # bytes
+
+    # Set when a parent posts into a child <-> contact conversation from the
+    # oversight view: the message (recipient = the child) is shown to the
+    # child AND to this contact, labelled as from the parent. Migration *_k1.
+    thread_contact_id: Mapped[Optional[str]] = mapped_column(String(36), nullable=True, index=True)
 
     # ARIA child-safety analysis
     aria_analyzed: Mapped[bool] = mapped_column(Boolean, default=False)

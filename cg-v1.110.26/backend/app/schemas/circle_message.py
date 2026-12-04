@@ -17,6 +17,8 @@ from pydantic import BaseModel, Field
 class CircleMessageCreate(BaseModel):
     """Schema for sending a new circle message."""
     child_id: str = Field(..., description="The child involved in the conversation")
+    # From a parent: ``child`` (to the child) or ``circle_contact`` (a post
+    # into the child's conversation with that contact, seen by both).
     recipient_id: str = Field(..., description="ID of the message recipient")
     recipient_type: str = Field(
         ...,
@@ -59,6 +61,9 @@ class CircleMessageResponse(BaseModel):
     # Recipient
     recipient_id: str
     recipient_type: str
+    # A parent's post into a child <-> contact conversation: the contact's id.
+    # Shown to the child and that contact, labelled as from the parent.
+    thread_contact_id: Optional[str] = None
 
     # Content
     content: str

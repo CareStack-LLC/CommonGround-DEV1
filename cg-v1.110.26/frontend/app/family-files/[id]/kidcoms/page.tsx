@@ -231,12 +231,26 @@ export default function KidComsPage() {
                 Safe video communication for {familyTitle}
               </p>
             </div>
-            <Button asChild variant="outline">
-              <Link href={`/family-files/${familyFileId}/kidcoms/settings`}>
-                <Settings className="h-4 w-4" aria-hidden="true" />
-                KidSpace settings
-              </Link>
-            </Button>
+            <div className="flex flex-wrap gap-2">
+              <Button asChild variant="outline">
+                <Link href={`/family-files/${familyFileId}/kidspace/schedule`}>
+                  <Clock className="h-4 w-4" aria-hidden="true" />
+                  Call times &amp; Goodnight
+                </Link>
+              </Button>
+              <Button asChild variant="outline">
+                <Link href={`/family-files/${familyFileId}/kidspace/activity`}>
+                  <Heart className="h-4 w-4" aria-hidden="true" />
+                  Time together
+                </Link>
+              </Button>
+              <Button asChild variant="outline">
+                <Link href={`/family-files/${familyFileId}/kidcoms/settings`}>
+                  <Settings className="h-4 w-4" aria-hidden="true" />
+                  KidSpace settings
+                </Link>
+              </Button>
+            </div>
           </div>
 
           {/* Error */}
