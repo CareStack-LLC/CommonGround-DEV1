@@ -1840,7 +1840,102 @@ async def get_conversation_health(
 # ========================================
 
 
-@router.post("/{message_id}/attachments", response_model=AttachmentUploadResponse)
+from pydantic import computed_field  # noqa: E402  (kept with the attachment section)
+
+# Only images are checked by ARIA. Video, audio and documents are NOT
+# reviewed, so (1) the file types are kept to a short list of formats that
+# cannot carry macros or run code, (2) the bytes must match the declared type,
+# and (3) every attachment in an API response says whether it was reviewed so
+# the screen can label it honestly.
+ATTACHMENT_REVIEWED = "reviewed"
+ATTACHMENT_NOT_REVIEWED = "not_reviewed"
+ATTACHMENT_NOT_REVIEWED_NOTE = (
+    "Not reviewed: only images are checked. Open files only from people you trust."
+)
+
+_ZIP = b"PK\x03\x04"
+# MIME type -> does the start of the file look like that type?
+UNREVIEWED_ATTACHMENT_TYPES = {
+    "application/pdf": lambda b: b.startswith(b"%PDF-"),
+    "application/vnd.openxmlformats-officedocument.wordprocessingml.document":
+        lambda b: b.startswith(_ZIP),
+    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet":
+        lambda b: b.startswith(_ZIP),
+    "text/plain": lambda b: _looks_like_text(b),
+    "text/csv": lambda b: _looks_like_text(b),
+    "audio/mpeg": lambda b: _looks_like_mp3(b),
+    "audio/mp3": lambda b: _looks_like_mp3(b),
+    "audio/wav": lambda b: b[:4] == b"RIFF" and b[8:12] == b"WAVE",
+    "audio/ogg": lambda b: b.startswith(b"OggS"),
+    "audio/m4a": lambda b: b[4:8] == b"ftyp",
+    "video/mp4": lambda b: b[4:8] == b"ftyp",
+    "video/quicktime": lambda b: b[4:8] in (b"ftyp", b"moov", b"mdat", b"wide", b"free"),
+    "video/webm": lambda b: b.startswith(b"\x1a\x45\xdf\xa3"),
+}
+
+
+def _looks_like_text(data: bytes) -> bool:
+    sample = data[:65536]
+    if b"\x00" in sample:
+        return False
+    try:
+        sample.decode("utf-8")
+    except UnicodeDecodeError as exc:
+        # A multi-byte character cut off at the end of the sample is fine.
+        return exc.start >= len(sample) - 4
+    return True
+
+
+def _looks_like_mp3(data: bytes) -> bool:
+    return data.startswith(b"ID3") or (
+        len(data) > 1 and data[0] == 0xFF and (data[1] & 0xE0) == 0xE0
+    )
+
+
+def unreviewed_attachment_error(content_type: str, data: bytes) -> Optional[str]:
+    """Why a video/audio/document upload is refused, or None when it may go.
+
+    These files are not reviewed, so anything outside the short list, or whose
+    bytes do not match the type it claims, is refused (fail closed).
+    """
+    check = UNREVIEWED_ATTACHMENT_TYPES.get((content_type or "").lower())
+    if check is None:
+        return (
+            "This file type can't be sent. You can send images, PDF, Word (.docx), "
+            "Excel (.xlsx), text or CSV files, MP3, M4A, WAV or OGG audio, and MP4, MOV or WebM video."
+        )
+    if not check(data):
+        return "This file doesn't match its type, so it wasn't sent."
+    return None
+
+
+def attachment_review_status(file_category: Optional[str]) -> str:
+    """Images are saved only after ARIA checked them; nothing else is checked."""
+    return ATTACHMENT_REVIEWED if file_category == "image" else ATTACHMENT_NOT_REVIEWED
+
+
+class ReviewedAttachmentResponse(MessageAttachmentResponse):
+    """An attachment plus whether its content was reviewed."""
+
+    @computed_field  # type: ignore[prop-decorator]
+    @property
+    def review_status(self) -> str:
+        return attachment_review_status(self.file_category)
+
+    @computed_field  # type: ignore[prop-decorator]
+    @property
+    def review_note(self) -> Optional[str]:
+        if self.review_status == ATTACHMENT_REVIEWED:
+            return None
+        return ATTACHMENT_NOT_REVIEWED_NOTE
+
+
+class ReviewedAttachmentUploadResponse(BaseModel):
+    attachment: ReviewedAttachmentResponse
+    message: str = "Attachment uploaded successfully"
+
+
+@router.post("/{message_id}/attachments", response_model=ReviewedAttachmentUploadResponse)
 async def upload_message_attachment(
     message_id: str,
     file: UploadFile = File(...),
@@ -1850,9 +1945,13 @@ async def upload_message_attachment(
     """
     Upload an attachment to a message.
 
+    Images are checked by ARIA before they are saved. Video, audio and
+    documents are not reviewed: they are limited to a short list of types and
+    come back with ``review_status: "not_reviewed"``.
+
     Args:
         message_id: Message ID to attach file to
-        file: File upload (max 150MB)
+        file: File upload (max 50MB)
 
     Returns:
         Attachment details
@@ -1895,6 +1994,18 @@ async def upload_message_attachment(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=error_message
         )
+
+    # Video, audio and documents are not reviewed: short list of types only,
+    # and the bytes must match the declared type.
+    if file_category != "image":
+        unreviewed_error = unreviewed_attachment_error(
+            file.content_type or "application/octet-stream", file_content
+        )
+        if unreviewed_error:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=unreviewed_error,
+            )
 
     # Generate SHA-256 hash for integrity
     sha256_hash = hashlib.sha256(file_content).hexdigest()
@@ -2202,7 +2313,7 @@ async def delete_message(
     
     return None
 
-@router.get("/{message_id}/attachments", response_model=List[MessageAttachmentResponse])
+@router.get("/{message_id}/attachments", response_model=List[ReviewedAttachmentResponse])
 async def get_message_attachments(
     message_id: str,
     db: AsyncSession = Depends(get_db),
