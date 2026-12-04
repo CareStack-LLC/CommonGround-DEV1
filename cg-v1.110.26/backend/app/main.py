@@ -672,7 +672,7 @@ from fastapi.exceptions import RequestValidationError
 from starlette.exceptions import HTTPException as StarletteHTTPException
 import traceback
 
-from app.core.error_responses import build_error_response, get_request_reference
+from app.core.error_responses import build_error_response, get_request_reference, split_http_detail
 
 
 def _capture_to_sentry(request: Request, exc: Exception, *, reference: str) -> None:
@@ -748,7 +748,7 @@ async def http_exception_handler(request: Request, exc: StarletteHTTPException):
     them verbatim and just attach the reference + a stable machine `type`.
     """
     reference = get_request_reference(request)
-    detail = exc.detail if isinstance(exc.detail, str) else "Request could not be completed."
+    code, detail, extra = split_http_detail(exc.detail)
 
     # 5xx raised as HTTPException still deserves a Sentry breadcrumb.
     if exc.status_code >= 500:
@@ -765,6 +765,8 @@ async def http_exception_handler(request: Request, exc: StarletteHTTPException):
         message=detail,
         error_type=type_by_status.get(exc.status_code, "http_error"),
         extra_headers=getattr(exc, "headers", None),
+        code=code,
+        extra=extra,
     )
 
 
