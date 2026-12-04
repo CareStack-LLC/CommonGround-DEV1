@@ -346,7 +346,7 @@ function AcceptInviteContent() {
         {/* Trust Badge */}
         <div className="mt-6 flex items-center justify-center gap-2 text-muted-foreground text-sm">
           <Shield className="h-4 w-4 text-cg-sage" aria-hidden="true" />
-          <span>Protected by ARIA child safety monitoring</span>
+          <span>Messages are checked before a child sees them. Calls with children are monitored.</span>
         </div>
 
         {/* Login Link */}
