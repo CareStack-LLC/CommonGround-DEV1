@@ -218,6 +218,15 @@ async def analyze_message_content(
             is_flagged=False
         )
 
+    # Plan: on Web Starter the AI check runs only for flagged or long drafts,
+    # and there are no rewrite suggestions.
+    from app.services.aria_heat_window import free_tier_needs_ai
+    from app.services.feature_gate import feature_gate, tier_allows
+
+    draft_rewrites_allowed = tier_allows(
+        await feature_gate.resolve_tier(db, current_user, family_file_id), "aria_rewrites"
+    )
+
     # Check if V2 is enabled
     use_v2 = getattr(settings, 'ARIA_V2_ENABLED', False) and family_file_id
     analyze_degraded = False
@@ -249,6 +258,7 @@ async def analyze_message_content(
                 family_file_id=family_file_id,
                 other_parent_name=other_parent_name,
                 record=False,  # a preview is not a sent message
+                free_tier=not draft_rewrites_allowed,
             )
 
             score = v2_result["toxicity_score"]
@@ -296,9 +306,12 @@ async def analyze_message_content(
             # Fall through to V1
 
     # V1 analysis
-    if ai_provider == "claude":
+    use_ai = draft_rewrites_allowed or free_tier_needs_ai(
+        content, aria_service.analyze_message(content).is_flagged
+    )
+    if ai_provider == "claude" and use_ai:
         analysis = await aria_service.analyze_with_ai(content, case_context)
-    elif ai_provider == "openai":
+    elif ai_provider == "openai" and use_ai:
         analysis = await aria_service.analyze_with_openai(content, case_context)
     else:
         result = aria_service.analyze_message(content)
@@ -329,7 +342,11 @@ async def analyze_message_content(
         categories=analysis.get("categories", []),
         triggers=analysis.get("triggers", []),
         explanation=analysis.get("explanation", ""),
-        suggestion=analysis["suggestions"][0] if analysis.get("suggestions") else None,
+        suggestion=(
+            analysis["suggestions"][0]
+            if analysis.get("suggestions") and draft_rewrites_allowed
+            else None
+        ),
         is_flagged=is_flagged,
         analysis_degraded=analyze_degraded if analyze_degraded else None,
     )
@@ -564,6 +581,16 @@ async def send_message(
             detail="Either case_id or family_file_id is required"
         )
 
+    # Plan. Web Starter keeps server cost low: the pattern check runs on every
+    # message and threats are still blocked, but the AI check runs only for a
+    # flagged or long message, and there are no AI rewrites (the parent edits).
+    from app.services.aria_heat_window import free_tier_needs_ai
+    from app.services.feature_gate import enforce_plan_rate, feature_gate, tier_allows
+
+    plan_tier = await feature_gate.resolve_tier(db, current_user, message_data.family_file_id)
+    enforce_plan_rate(str(current_user.id), plan_tier, "messages_per_minute")
+    rewrites_allowed = tier_allows(plan_tier, "aria_rewrites")
+
     # Analyze with ARIA
     aria_analysis = None
     v2_enrichment = None  # V2 extra fields for response
@@ -592,6 +619,7 @@ async def send_message(
                     recipient_id=message_data.recipient_id,
                     family_file_id=message_data.family_file_id,
                     other_parent_name=send_other_parent_name,
+                    free_tier=not rewrites_allowed,
                 )
 
                 # Map V2 result to SentimentAnalysis for downstream compatibility
@@ -685,7 +713,10 @@ async def send_message(
             llm_triggers = []
             llm_suggestion = None
 
-            if ai_provider in ("claude", "openai"):
+            if ai_provider in ("claude", "openai") and (
+                rewrites_allowed
+                or free_tier_needs_ai(message_data.content, regex_analysis.is_flagged)
+            ):
                 try:
                     if ai_provider == "claude":
                         analysis_result = await aria_service.analyze_with_ai(message_data.content, case_context)
@@ -718,7 +749,7 @@ async def send_message(
             else:
                 merged_explanation = regex_analysis.explanation or ""
 
-            merged_suggestion = llm_suggestion or regex_analysis.suggestion
+            merged_suggestion = (llm_suggestion or regex_analysis.suggestion) if rewrites_allowed else None
 
             if merged_score < 0.2:
                 toxicity_level = ToxicityLevel.NONE
@@ -789,14 +820,17 @@ async def send_message(
         and not aria_analysis.block_send
         and not aria_accepted_rewrite
     ):
-        # Generate context-aware rewrite via Claude
+        # Generate context-aware rewrite via Claude (Plus and Complete only;
+        # on Web Starter the parent sees the flag and edits the message).
         flag_reason = aria_analysis.explanation or "toxic content"
-        rewrite = await aria_service.generate_contextual_rewrite(
-            flagged_message=message_data.content,
-            thread_history=thread_history,
-            flag_reason=flag_reason,
-            aria_mode=aria_mode
-        )
+        rewrite = None
+        if rewrites_allowed:
+            rewrite = await aria_service.generate_contextual_rewrite(
+                flagged_message=message_data.content,
+                thread_history=thread_history,
+                flag_reason=flag_reason,
+                aria_mode=aria_mode
+            )
 
         # LOG EVENT (Intercepted - before 202)
         # This ensures we track messages that were intercepted and potentially modified/cancelled
@@ -843,7 +877,16 @@ async def send_message(
                 if rewrite
                 else None
             ),
+            "rewrite_available": bool(rewrite),
         }
+        if not rewrites_allowed:
+            from app.services.feature_gate import PLAN_UPGRADE_REQUIRED, required_tier
+
+            response_content["upgrade"] = {
+                "code": PLAN_UPGRADE_REQUIRED,
+                "feature": "aria_rewrites",
+                "required_plan": required_tier("aria_rewrites"),
+            }
 
         # Include V2 enrichment if available
         if v2_enrichment:
@@ -1052,6 +1095,7 @@ async def send_message(
     # UI that shows them is enabled — nothing currently displays them.
     if (
         getattr(settings, "ARIA_REPLY_SUGGESTIONS_ENABLED", False)
+        and rewrites_allowed
         and aria_enabled and aria_mode != "off" and message_data.family_file_id
     ):
         background_tasks.add_task(
@@ -1993,6 +2037,12 @@ async def upload_message_attachment(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Cannot upload attachment: no family file associated with message"
         )
+
+    # Plan: attachment types, family storage quota and daily uploads.
+    from app.services.feature_gate import feature_gate
+    await feature_gate.enforce_attachment_plan(
+        db, current_user, str(family_file_id), file_category, file_size
+    )
 
     # Build storage path
     storage_path = build_attachment_path(
