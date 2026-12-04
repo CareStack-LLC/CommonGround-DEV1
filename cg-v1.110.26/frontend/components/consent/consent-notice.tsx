@@ -31,6 +31,10 @@ export function ConsentNoticeView({ notice }: { notice: ConsentNotice }) {
         <Link href={notice.retention_policy_url} className="font-medium text-cg-sage-dark underline" target="_blank">
           privacy policy
         </Link>
+        {' '}and our full{' '}
+        <Link href="/legal/children" className="font-medium text-cg-sage-dark underline" target="_blank">
+          children&apos;s privacy notice
+        </Link>
         . Notice version {notice.version}.
       </p>
     </div>
