@@ -50,7 +50,8 @@ class CallMonitorSession(Base, UUIDMixin):
 
     # active | paused | ended
     status: Mapped[str] = mapped_column(String(20), default="active", index=True)
-    # violation (the adult must acknowledge) | monitoring (lifts when checks return)
+    # violation (the adult must acknowledge) | monitoring (uploads stopped; lifts when
+    # they return) | unchecked (clips can't be checked; lifts when one is)
     pause_kind: Mapped[Optional[str]] = mapped_column(String(20), nullable=True)
     # pending (nothing checked yet) | ok | gap (checks are not running right now)
     coverage: Mapped[str] = mapped_column(String(20), default="pending")

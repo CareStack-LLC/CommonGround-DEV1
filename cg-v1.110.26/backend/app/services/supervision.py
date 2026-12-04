@@ -268,6 +268,7 @@ async def resume(db: AsyncSession, sup: SupervisedSession, reason: str) -> None:
     if sup.status != "paused":
         return
     sup.status, sup.paused_at = "active", None
+    sup.analysis_failures = 0
     await append_event(db, sup, "resume", reason)
     sid = await _daily_session_id(sup)
     if sid and sup.room_name:
@@ -403,6 +404,11 @@ async def record_muted_heartbeat(
             "Microphone muted (confirmed by the call service)." if audio_on is False
             else "The device reported its microphone was muted. This could not be verified.",
         )
+    if sup.analysis_failures:
+        # Clips are failing right now. A heartbeat shows the relay is alive, not
+        # that speech can be checked, so it doesn't clear the count or a pause.
+        sup.last_heartbeat_at = datetime.utcnow()
+        return {"action": "none", "unchecked": True}
     # Nothing was said into the call, so there is nothing to check.
     return await process_transcript(db, sup, profile, "")
 

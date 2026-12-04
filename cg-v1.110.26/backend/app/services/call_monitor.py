@@ -14,7 +14,10 @@ Two policies:
 * ``circle``  (child <-> approved Circle contact) always on, FAILS CLOSED.
   warn the contact privately -> mute the contact (the child sees a calm
   "little break" screen) -> end the call. Severe content ends it at once.
-  No checks for 45s -> the contact is muted; for 120s -> the call ends.
+  No uploads for 45s -> the contact is muted ("monitoring" pause, lifts when
+  uploads return); for 120s -> the call ends. Three clips in a row (or 30s)
+  that could not be transcribed or checked -> muted ("unchecked" pause, lifts
+  only when a clip is really checked).
 
 * ``parent_child`` (ordinary parent <-> child call) on when the family's
   ``call_monitoring`` flag is on, FAILS SOFT. Private warning to the speaking
@@ -480,15 +483,22 @@ async def end_call(db: AsyncSession, mon: CallMonitorSession, outcome: str, note
 # Checking speech
 # ---------------------------------------------------------------------------
 
-async def _mark_checked(db: AsyncSession, mon: CallMonitorSession) -> None:
-    """A check ran (or there was verifiably nothing to check)."""
+async def _mark_checked(db: AsyncSession, mon: CallMonitorSession, clip: bool = False) -> None:
+    """A clip was checked (`clip=True`), or a heartbeat said there was nothing to check.
+
+    A heartbeat proves the relay is alive, not that speech can be checked: while
+    clips are failing it neither clears the failure count nor lifts a pause that
+    those failures caused. Only a clip that really was checked does.
+    """
+    if not clip and (mon.failures or mon.pause_kind == "unchecked"):
+        return
     now = datetime.utcnow()
     was_gap = mon.coverage == "gap"
     mon.failures, mon.failing_since = 0, None
     mon.coverage, mon.last_ok_at = "ok", now
     if was_gap:
         await append_event(db, mon, "gap_end", "Checks are running again.")
-    if mon.status == "paused" and mon.pause_kind == "monitoring":
+    if mon.status == "paused" and mon.pause_kind in ("monitoring", "unchecked"):
         await resume(db, mon, "Checks are running again.")
 
 
@@ -513,12 +523,12 @@ async def _record_failure(db: AsyncSession, mon: CallMonitorSession, why: str) -
         mon.coverage = "gap"
         _bump(mon, "gaps")
         await append_event(db, mon, "gap", "Speech could not be checked.", {"reason": why})
-        enforced = await pause(db, mon, "monitoring", "Safety checks are not available right now.")
+        enforced = await pause(db, mon, "unchecked", "Safety checks are not available right now.")
         if not enforced:
             await end_call(db, mon, "ended_no_enforcement",
                            "Safety checks stopped and the contact could not be muted.")
             return {"action": "end", "reason": "monitoring_unavailable"}
-        return {"action": "pause", "kind": "monitoring", "reason": "monitoring_unavailable"}
+        return {"action": "pause", "kind": "unchecked", "reason": "monitoring_unavailable"}
     return {"action": "none", "unchecked": True}
 
 
@@ -538,7 +548,7 @@ async def process_text(
     if not verdict.analysis_ok:
         return await _record_failure(db, mon, "analysis")
     _bump(mon, "clips_checked")
-    await _mark_checked(db, mon)
+    await _mark_checked(db, mon, clip=True)
     if not verdict.violation:
         return {"action": "none"}
 
@@ -652,7 +662,7 @@ def adult_message(mon: CallMonitorSession, result: Dict[str, object]) -> Optiona
         return (f"A reminder about the call guidelines. Flagged: {label}. "
                 "If it happens again, the other parent gets a short summary.")
     if action in ("pause", "paused"):
-        if result.get("kind") == "monitoring":
+        if result.get("kind") in ("monitoring", "unchecked"):
             return ("Safety checks aren't available right now, so your microphone and camera are "
                     "paused. They come back on their own when checks return.")
         return ("Your microphone and camera are paused"

@@ -1851,10 +1851,33 @@ async def get_monitor_status(
     """
     session, role, party_id = await _monitor_context(db, session_id, participant)
     monitors = await call_monitor.monitors_for_call(db, kidcoms_session_id=session.id, include_ended=True)
-    if not monitors and not session.circle_contact_id and not await call_monitor.is_enabled_for_family(
+
+    # A supervised visit is checked by its own, stricter relay.
+    from app.models.supervision import SupervisedSession
+
+    supervised = (
+        await db.execute(
+            select(SupervisedSession).where(
+                SupervisedSession.kidcoms_session_id == session.id,
+                SupervisedSession.status != "ended",
+            )
+        )
+    ).scalars().first()
+
+    if supervised is not None:
+        fresh = datetime.utcnow() - supervised.last_heartbeat_at <= call_monitor.FRESH_FOR
+        if supervised.status == "paused":
+            out: dict = {"state": "paused", "protected": False,
+                         "child_text": call_monitor.CHILD_BREAK_TEXT}
+        elif fresh and not supervised.analysis_failures:
+            out = {"state": "active", "protected": True}
+        else:
+            out = {"state": "unavailable", "protected": False}
+        out["policy"] = "supervised_visit"
+    elif not monitors and not session.circle_contact_id and not await call_monitor.is_enabled_for_family(
         db, session.family_file_id
     ):
-        out: dict = {"state": "off", "protected": False}
+        out = {"state": "off", "protected": False}
     else:
         out = dict(call_monitor.combined_status(monitors))
     if role == "child":

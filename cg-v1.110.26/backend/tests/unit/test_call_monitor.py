@@ -378,8 +378,12 @@ async def test_circle_transcription_failure_pauses_instead_of_passing_as_silence
         out = await ep(ctx.call.id, state="audio", audio=FakeUpload(), db=ctx.db, circle_user=ctx.circle_user)
         assert out["action"] == expected
         assert out["protected"] is False  # never "protected" on an unchecked clip
-    assert mon.status == "paused" and mon.pause_kind == "monitoring"
+    assert mon.status == "paused" and mon.pause_kind == "unchecked"
     assert ("can_send", "sid-contact", False) in ctx.daily.calls
+
+    # A heartbeat shows the relay is alive, not that speech can be checked: still paused.
+    out = await ep(ctx.call.id, state="silent", audio=None, db=ctx.db, circle_user=ctx.circle_user)
+    assert mon.status == "paused" and out["protected"] is False
 
     # A real silent result is different: checked, nothing said, and the pause lifts.
     ctx.whisper.results = [TranscriptionResult(ok=True, text="")]

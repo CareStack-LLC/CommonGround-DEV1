@@ -146,6 +146,11 @@ async def test_empty_heartbeat_must_claim_mute_and_is_listed_as_self_reported(ct
     for expected in ("active", "active", "paused"):
         assert (await ctx.send(HEARTBEAT, None))["status"] == expected
 
+    # While uploads are unchecked, a "muted" heartbeat doesn't lift the pause...
+    assert (await ctx.send(HEARTBEAT, "muted"))["status"] == "paused"
+    # ...the supervised parent acknowledging does.
+    await sup_ep.acknowledge_and_resume(ctx.sid, db=ctx.db, current_user=ctx.a)
+
     # Says "muted", Daily can't confirm: alive, and the report says self-reported (once per stretch).
     assert (await ctx.send(HEARTBEAT, "muted"))["status"] == "active"
     await ctx.send(HEARTBEAT, "muted")
@@ -207,3 +212,25 @@ async def test_whisper_reports_failure_separately_from_silence():
 
     service.client = None
     assert (await service.transcribe_checked(b"x" * 500)).ok is False
+
+
+@pytest.mark.asyncio
+async def test_call_screen_status_follows_the_supervised_relay(ctx):
+    me = {"type": "parent", "user": ctx.b}
+
+    async def status():
+        ks_id = (await sup_ep._session_for(ctx.db, ctx.sid, ctx.a))[0].kidcoms_session_id
+        return await kidcoms_ep.get_monitor_status(ks_id, db=ctx.db, participant=me)
+
+    ctx.whisper.results = [TranscriptionResult(ok=True, text="")]
+    await ctx.send(CLIP, "live")
+    out = await status()
+    assert out["state"] == "active" and out["protected"] is True
+
+    ctx.whisper.results = [TranscriptionResult(ok=False, error="x")] * 3
+    await ctx.send(CLIP, "live")
+    assert (await status())["protected"] is False  # one unchecked clip is enough to stop the claim
+    await ctx.send(CLIP, "live")
+    await ctx.send(CLIP, "live")
+    out = await status()
+    assert out["state"] == "paused" and out["protected"] is False
