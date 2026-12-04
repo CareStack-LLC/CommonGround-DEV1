@@ -10,7 +10,18 @@ import {
   CheckCircle,
   Shield,
 } from 'lucide-react';
-import type { AriaInterventionData } from './video-call';
+
+export interface AriaInterventionData {
+  type: string;
+  flag_id: string;
+  participant_id: string;
+  severity: string;
+  message: string;
+  should_terminate: boolean;
+  requires_acknowledgment: boolean;
+  strike_number: number;
+  violation_source?: string;
+}
 
 interface AriaCallOverlayProps {
   sessionId: string;

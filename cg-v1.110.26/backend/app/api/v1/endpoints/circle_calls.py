@@ -59,7 +59,6 @@ from app.services import call_monitor
 from app.services import circle_call_consent as consent_service
 from app.services.audit_service import get_client_ip
 from app.services.aria_circle_monitor import aria_circle_monitor
-from app.services.aria_vision_monitor import aria_vision_monitor
 from app.services.aria_violation_tracker import ARIAViolationTrackerService
 from app.services.daily_video import daily_service
 from app.services.recording import recording_service
@@ -72,11 +71,6 @@ logger = logging.getLogger(__name__)
 
 router = APIRouter()
 
-class CircleVideoFrameIn(BaseModel):
-    frame_b64: str = Field(..., max_length=2_000_000)
-    participant_id: str = Field(..., max_length=200)
-    frame_number: int = 0
-    call_time_seconds: float = 0.0
 
 
 async def _require_circle_participant(
@@ -1478,135 +1472,9 @@ async def get_circle_call_report(
     return report
 
 
-@router.post("/{session_id}/video-frame")
-async def analyze_circle_call_video_frame(
-    session_id: str,
-    body: CircleVideoFrameIn,
-    db: AsyncSession = Depends(get_db),
-    participant: dict = Depends(get_current_participant_user),
-):
-    """
-    Receive and analyze a video frame from a circle call.
-
-    Runs Claude Vision analysis (child-safe mode) on the frame.
-    If a violation is detected, creates records and broadcasts intervention.
-
-    Args:
-        session_id: Call session ID
-        frame_b64: Base64-encoded JPEG frame data
-        participant_id: ID of the participant in the frame
-        frame_number: Sequential frame number
-        call_time_seconds: Seconds since call start
-
-    Returns:
-        Analysis result and any intervention details
-    """
-    # Get session
-    result = await db.execute(
-        select(CircleCallSession).where(CircleCallSession.id == session_id)
-    )
-    session = result.scalar_one_or_none()
-
-    if not session:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Circle call session not found"
-        )
-
-    await _require_circle_participant(db, session, participant)
-
-    frame_b64 = body.frame_b64
-    participant_id = body.participant_id
-    frame_number = body.frame_number
-    call_time_seconds = body.call_time_seconds
-
-    if not session.aria_active:
-        return {"message": "ARIA monitoring disabled", "flagged": False}
-
-    # Run vision analysis with child-safe mode
-    try:
-        frame_result = await aria_vision_monitor.analyze_frame(
-            frame_b64=frame_b64,
-            participant_id=participant_id,
-            call_type="child",  # Stricter thresholds for child calls
-        )
-    except Exception as e:
-        logger.error(f"Vision analysis failed: {e}")
-        capture_error(e)
-        return {"message": "Vision analysis failed", "flagged": False}
-
-    # Create frame analysis record
-    try:
-        frame_analysis = await aria_vision_monitor.create_frame_analysis_record(
-            db=db,
-            frame_b64=frame_b64,
-            result=frame_result,
-            participant_id=participant_id,
-            frame_number=frame_number,
-            call_time_seconds=call_time_seconds,
-            circle_session_id=session_id,
-        )
-    except Exception as e:
-        logger.error(f"Failed to create frame analysis record: {e}")
-        capture_error(e)
-        return {"message": "Failed to store analysis", "flagged": False}
-
-    # If flagged, handle violation
-    if frame_result.is_flagged:
-        # Store flagged frame as evidence
-        try:
-            await aria_vision_monitor.store_flagged_frame(
-                db=db,
-                frame_b64=frame_b64,
-                frame_analysis=frame_analysis,
-                family_file_id=str(session.family_file_id),
-            )
-        except Exception as e:
-            logger.error(f"Failed to store flagged frame: {e}")
-            capture_error(e)
-
-        # Handle through circle monitor's video violation handler
-        try:
-            intervention_data = await aria_circle_monitor.handle_video_violation(
-                db=db,
-                session=session,
-                participant_id=participant_id,
-                violation_type=frame_result.violation_type,
-                violation_score=frame_result.violation_score,
-                violation_description=frame_result.violation_description or "",
-                frame_analysis_id=str(frame_analysis.id),
-            )
-
-            # Broadcast to parents
-            ff_result = await db.execute(
-                select(FamilyFile).where(FamilyFile.id == session.family_file_id)
-            )
-            family_file = ff_result.scalar_one_or_none()
-
-            if family_file:
-                for parent_id in [family_file.parent_a_id, family_file.parent_b_id]:
-                    if parent_id:
-                        await manager.send_personal_message(
-                            message=intervention_data,
-                            user_id=str(parent_id)
-                        )
-
-            await db.commit()
-
-            return {
-                "message": "Frame analyzed - violation detected",
-                "flagged": True,
-                "intervention": intervention_data,
-            }
-
-        except Exception as e:
-            logger.error(f"Failed to handle video violation: {e}")
-            capture_error(e)
-            await db.commit()
-            return {"message": "Frame flagged but intervention failed", "flagged": True}
-
-    await db.commit()
-    return {"message": "Frame analyzed - no violation", "flagged": False}
+# Video-frame analysis was removed (COPPA): children's camera frames are no
+# longer sent to the server or a vision model. Live safety comes from the
+# adult's microphone relay (services/call_monitor.py).
 
 
 @router.post("/{session_id}/acknowledge-violation/{flag_id}")
