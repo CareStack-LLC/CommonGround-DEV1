@@ -6,6 +6,7 @@ import {
   Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle,
 } from '@/components/ui/dialog';
 import { myCircleAPI, type ChildUser } from '@/lib/api';
+import { isConsentRequiredError, parentalConsentAPI } from '@/components/consent/consent-api';
 
 interface Props {
   familyFileId: string;
@@ -20,16 +21,26 @@ interface Props {
  */
 export function DeviceSetupDialog({ familyFileId, open, onOpenChange }: Props) {
   const [children, setChildren] = useState<ChildUser[] | null>(null);
+  // COPPA: a device can only be set up for a child with verified parental consent.
+  const [consented, setConsented] = useState<Record<string, boolean>>({});
   const [code, setCode] = useState<{ setup_code: string; child_name: string; expires_at: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!open) return;
-    setCode(null);
-    setError(null);
-    myCircleAPI.listChildUsers(familyFileId)
-      .then((r) => setChildren(r.items.filter((c) => c.is_active)))
+    Promise.all([
+      myCircleAPI.listChildUsers(familyFileId),
+      parentalConsentAPI.getFamilyStatus(familyFileId).catch(() => null),
+    ])
+      .then(([r, consent]) => {
+        const map: Record<string, boolean> = {};
+        consent?.children.forEach((c) => { map[c.child_id] = c.active; });
+        setConsented(map);
+        // A withdrawn permission also switches the login off, so those
+        // children are listed (as needing permission) even when inactive.
+        setChildren(r.items.filter((c) => c.is_active || map[c.child_id] === false));
+      })
       .catch(() => setError("We couldn't load your children's KidSpace accounts."));
   }, [open, familyFileId]);
 
@@ -38,11 +49,22 @@ export function DeviceSetupDialog({ familyFileId, open, onOpenChange }: Props) {
     setError(null);
     try {
       setCode(await myCircleAPI.createDeviceSetupCode(childUserId));
-    } catch {
-      setError("We couldn't create a code. Try again.");
+    } catch (err) {
+      setError(isConsentRequiredError(err)
+        ? 'A parent needs to give KidSpace permission for this child first (Consent & privacy).'
+        : "We couldn't create a code. Try again.");
     } finally {
       setBusy(false);
     }
+  }
+
+  // Reset when the dialog closes, so it opens fresh next time.
+  function handleOpenChange(next: boolean) {
+    if (!next) {
+      setCode(null);
+      setError(null);
+    }
+    onOpenChange(next);
   }
 
   const link = code && typeof window !== 'undefined'
@@ -50,7 +72,7 @@ export function DeviceSetupDialog({ familyFileId, open, onOpenChange }: Props) {
     : '';
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Set up a child&apos;s device</DialogTitle>
@@ -73,14 +95,23 @@ export function DeviceSetupDialog({ familyFileId, open, onOpenChange }: Props) {
 
         {!code && children && children.length > 0 && (
           <ul className="space-y-2">
-            {children.map((c) => (
-              <li key={c.id}>
-                <button type="button" disabled={busy} onClick={() => makeCode(c.id)}
-                        className="w-full rounded-lg border border-border px-4 py-3 text-left font-semibold hover:border-cg-sage disabled:opacity-50">
-                  {c.child_name || c.username}
-                </button>
-              </li>
-            ))}
+            {children.map((c) => {
+              const needsConsent = consented[c.child_id] !== true;
+              return (
+                <li key={c.id}>
+                  <button type="button" disabled={busy || needsConsent} onClick={() => makeCode(c.id)}
+                          aria-describedby={needsConsent ? `consent-needed-${c.id}` : undefined}
+                          className="w-full rounded-lg border border-border px-4 py-3 text-left font-semibold hover:border-cg-sage disabled:opacity-50">
+                    {c.child_name || c.username}
+                  </button>
+                  {needsConsent && (
+                    <p id={`consent-needed-${c.id}`} className="mt-1 text-sm text-muted-foreground">
+                      Give KidSpace permission for this child first, in Consent &amp; privacy.
+                    </p>
+                  )}
+                </li>
+              );
+            })}
           </ul>
         )}
 
