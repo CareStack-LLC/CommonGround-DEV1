@@ -28,7 +28,10 @@ import { WhiteboardMode } from '@/components/kidcoms/whiteboard-mode';
 import { useSupervisedVisit } from '@/hooks/use-supervised-visit';
 import { SupervisionBanner } from '@/components/kidcoms/supervision-banner';
 import { useCallMonitor } from '@/hooks/use-call-monitor';
+import { GoodnightTimer, goodnightOpening, type GoodnightOpening } from '@/components/kidspace/goodnight-timer';
+import type { GoodnightStatus } from '@/lib/call-windows';
 import { CallSafetyBadge, CallSafetyNotices } from '@/components/kidcoms/call-safety-status';
+import { AriaCallAlertBanner } from '@/components/aria/call-alert-banner';
 import type { SupervisionInfo } from '@/lib/api';
 
 interface VideoParticipant {
@@ -96,6 +99,25 @@ export default function SessionPage() {
   // Arcade mode
   const [isArcadeMode, setIsArcadeMode] = useState(false);
   const [isWhiteboardMode, setIsWhiteboardMode] = useState(false);
+
+  // Goodnight call: opens straight into a story or a calm game; the server
+  // owns the timer and ends the call.
+  const isGoodnight = !!session?.features_used?.includes('goodnight');
+  const [goodnightOpen, setGoodnightOpen] = useState<GoodnightOpening | null>(null);
+  const handleGoodnightContent = useCallback((st: GoodnightStatus) => {
+    const opening = goodnightOpening(st);
+    setGoodnightOpen(opening);
+    if (opening.mode === 'arcade') setIsArcadeMode(true);
+    else setIsTheaterMode(true);
+  }, []);
+  const handleGoodnightEnded = useCallback(() => {
+    if (callRef.current) {
+      void callRef.current.leave();
+      callRef.current.destroy();
+      callRef.current = null;
+    }
+    router.push(`/family-files/${familyFileId}/kidcoms`);
+  }, [router, familyFileId]);
 
   // Poll for new messages and session updates every 3 seconds
   useEffect(() => {
@@ -373,6 +395,8 @@ export default function SessionPage() {
     <div className="flex h-screen bg-gray-900 surface-dark">
       {/* Main Video Area */}
       <div className="flex-1 flex flex-col">
+        {/* A Circle call with this parent's child needs attention (End call now). */}
+        <AriaCallAlertBanner familyFileId={familyFileId} className="px-4 pt-4" />
         <SupervisionBanner
           isSupervised={sv.isSupervised}
           state={sv.state}
@@ -708,8 +732,19 @@ export default function SessionPage() {
         </div>
       )}
 
+      {isGoodnight && (
+        <GoodnightTimer
+          sessionId={sessionId}
+          role="parent"
+          onContent={handleGoodnightContent}
+          onEnded={handleGoodnightEnded}
+        />
+      )}
+
       {/* Theater Mode Overlay */}
       <TheaterMode
+        key={goodnightOpen?.mode === 'theater' ? 'goodnight-theater' : 'theater'}
+        openOnStart={goodnightOpen?.mode === 'theater' ? goodnightOpen.open : null}
         isActive={isTheaterMode}
         userId={user?.id || ''}
         userName={user?.first_name || 'Guest'}
@@ -724,6 +759,8 @@ export default function SessionPage() {
       />
 
       <ArcadeMode
+        key={goodnightOpen?.mode === 'arcade' ? 'goodnight-arcade' : 'arcade'}
+        initialGame={goodnightOpen?.mode === 'arcade' ? goodnightOpen.game : null}
         isActive={isArcadeMode}
         userId={user?.id || ''}
         userName={user?.first_name || 'Guest'}

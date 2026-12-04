@@ -194,6 +194,14 @@ async def prepare_join(db: AsyncSession, kid_session, user) -> Optional[Tuple[Su
     profile = await active_profile(db, kid_session.family_file_id, str(user.id))
     if profile is None:
         return None
+    # A supervised parent never joins unsupervised: if the family's plan no
+    # longer includes supervised visits, the visit doesn't start (fail closed).
+    from app.services.feature_gate import feature_gate
+
+    if not await feature_gate.family_has_feature(db, kid_session.family_file_id, "supervised_visits"):
+        raise PermissionError(
+            "Supervised visits need the Complete plan. This visit can't start until a parent is on Complete."
+        )
 
     fam = (
         await db.execute(select(FamilyFile).where(FamilyFile.id == kid_session.family_file_id))

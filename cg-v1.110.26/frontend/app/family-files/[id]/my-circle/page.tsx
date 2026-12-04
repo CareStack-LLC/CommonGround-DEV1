@@ -130,8 +130,8 @@ function MyCircleContent({ params }: PageParams) {
   const [contacts, setContacts] = useState<CircleContact[]>([]);
   const [permissions, setPermissions] = useState<CirclePermission[]>([]);
 
-  // Contact limit gate - Free: 0, Plus: 1, Complete: 5
-  const contactLimitGate = useLimitGate('circle_contacts_limit', contacts.length);
+  // Circle is part of Complete (limit from lib/plans); the family's best plan counts.
+  const contactLimitGate = useLimitGate('circle_contacts_limit', contacts.length, { familyFileId });
   const [selectedRoom, setSelectedRoom] = useState<KidComsRoom | null>(null);
   const [showInviteModal, setShowInviteModal] = useState(false);
   const [showPermissionModal, setShowPermissionModal] = useState(false);
@@ -502,10 +502,10 @@ function MyCircleContent({ params }: PageParams) {
             )}
 
             {/* Contact Limit Banner */}
-            {!contactLimitGate.canAddMore && contactLimitGate.limit > 0 && (
+            {!contactLimitGate.isLoading && contactLimitGate.limit === 0 && (
               <UpgradeBanner
                 variant="slim"
-                feature="circle_contacts_limit"
+                feature="circle"
                 dismissible
               />
             )}
@@ -537,12 +537,12 @@ function MyCircleContent({ params }: PageParams) {
                   <div className="text-left flex-1">
                     <div className="flex items-center gap-2">
                       <h3 className="font-bold text-foreground">Invite a contact</h3>
-                      <TierBadge tier={contactLimitGate.limit === 0 ? 'plus' : 'complete'} size="sm" />
+                      {contactLimitGate.limit === 0 && <TierBadge tier="complete" size="sm" />}
                     </div>
                     <p className="text-sm text-muted-foreground">
                       {contactLimitGate.limit === 0
-                        ? 'Upgrade your plan to add contacts'
-                        : `Limit reached (${contacts.length}/${contactLimitGate.limit}). Upgrade to add more.`}
+                        ? 'Circle is part of Complete. Upgrade to invite grandparents and other trusted adults.'
+                        : `You have ${contacts.length} of ${contactLimitGate.limit} Circle contacts. Remove one to invite someone new.`}
                     </p>
                   </div>
                 </Link>
@@ -655,7 +655,7 @@ function MyCircleContent({ params }: PageParams) {
                     >
                       <Lock className="h-4 w-4" aria-hidden="true" />
                       Upgrade to invite contacts
-                      <TierBadge tier="plus" size="sm" />
+                      <TierBadge tier="complete" size="sm" />
                     </Link>
                   )}
                 </div>

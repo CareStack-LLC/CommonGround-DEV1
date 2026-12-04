@@ -281,6 +281,9 @@ async def send_parent_message(
     db: AsyncSession = Depends(get_db),
 ):
     child, family_file = await _get_child_for_parent(db, child_id, current_user)
+    # Plan: parent and child chat is part of KidSpace (Plus).
+    from app.services.feature_gate import feature_gate
+    await feature_gate.ensure_family_feature(db, current_user, family_file.id, "kidspace")
     try:
         message = await family_messaging_service.send_from_parent(
             db,

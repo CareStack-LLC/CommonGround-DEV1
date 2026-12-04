@@ -176,8 +176,10 @@ export default function ParentChatViewPage({ params }: PageParams) {
 
       const result = await sendCircleMessage('parent', {
         child_id: childId,
+        // Posts into this child <-> contact conversation: the server delivers
+        // it to the child and shows it to the contact, marked as from you.
         recipient_id: contactId,
-        recipient_type: 'contact',
+        recipient_type: 'circle_contact',
         content,
         ...(attachmentData && {
           attachment_url: attachmentData.url,
@@ -352,9 +354,8 @@ export default function ParentChatViewPage({ params }: PageParams) {
                     {/* Messages */}
                     <div className="space-y-2">
                       {group.messages.map((msg) => {
-                        const isParent = msg.sender_type === 'parent';
+                        const isParent = msg.sender_type === 'parent_a' || msg.sender_type === 'parent_b';
                         const isChild = msg.sender_type === 'child';
-                        const isContact = msg.sender_type === 'contact';
 
                         return (
                           <div key={msg.id}>
@@ -362,9 +363,9 @@ export default function ParentChatViewPage({ params }: PageParams) {
                               className={`flex ${isParent ? 'justify-end' : 'justify-start'}`}
                             >
                               <div className={`max-w-[75%] ${isParent ? 'order-1' : ''}`}>
-                                {/* Sender Name */}
-                                {!isParent && (
-                                  <div className="flex items-center gap-1.5 mb-1 px-1">
+                                {/* Sender Name (a parent's name too: it may be either parent) */}
+                                {(
+                                  <div className={`flex items-center gap-1.5 mb-1 px-1 ${isParent ? 'justify-end' : ''}`}>
                                     <User aria-hidden="true" className={`h-3.5 w-3.5 ${
                                       isChild ? 'text-cg-slate' : 'text-cg-sage'
                                     }`} />
@@ -586,7 +587,9 @@ export default function ParentChatViewPage({ params }: PageParams) {
                 </button>
               </div>
               <p className="text-sm text-muted-foreground mt-1.5 text-center">
-                Messages sent as parent are visible to {contactName} and {childName}
+                {childName && contactName
+                  ? `${childName} and ${contactName} both see this, marked as from you. It's checked like any message to a child.`
+                  : "Your child and this contact both see this, marked as from you. It's checked like any message to a child."}
               </p>
             </div>
           </div>

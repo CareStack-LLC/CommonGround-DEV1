@@ -2,9 +2,10 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Sparkles, ArrowRight, X, Crown, Zap, Video, FileText } from 'lucide-react';
+import { Sparkles, ArrowRight, X, Crown, Users, Video, FileText, CalendarClock } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { useSubscription, FEATURE_DISPLAY_NAMES } from '@/contexts/subscription-context';
+import { useSubscription } from '@/contexts/subscription-context';
+import { featureLabel, formatPrice, planInfo, planRank, requiredPlan, type PlanCode } from '@/lib/plans';
 
 interface UpgradeBannerProps {
   /** Banner style variant */
@@ -39,11 +40,20 @@ export function UpgradeBanner({
   className,
 }: UpgradeBannerProps) {
   const router = useRouter();
-  const { isFree, isPlus, tier } = useSubscription();
+  const { tier } = useSubscription();
   const [isDismissed, setIsDismissed] = useState(false);
 
-  // Don't show banner to Complete tier users
-  if (!isFree() && !isPlus()) {
+  // The plan to offer: the one that unlocks `feature`, else the next plan up.
+  const featurePlan = feature ? requiredPlan(feature) : null;
+  const target: PlanCode | null =
+    featurePlan && planRank(featurePlan) > planRank(tier)
+      ? featurePlan
+      : !feature && planRank(tier) < 2
+        ? (planRank(tier) === 0 ? 'plus' : 'complete')
+        : null;
+
+  // Nothing to offer (already on the plan that has it, or on Complete)
+  if (!target) {
     return null;
   }
 
@@ -56,11 +66,10 @@ export function UpgradeBanner({
     router.push('/settings/billing');
   };
 
-  const featureDisplayName = feature ? FEATURE_DISPLAY_NAMES[feature] : null;
-
-  // Target tier based on current tier
-  const targetTier = isFree() ? 'Plus' : 'Complete';
-  const targetPrice = isFree() ? '$17.99' : '$34.99';
+  const featureDisplayName = feature ? featureLabel(feature) : null;
+  const targetTier = planInfo(target).name;
+  const targetPrice = formatPrice(planInfo(target).price_monthly);
+  const offersPlus = target === 'plus';
 
   if (variant === 'slim') {
     return (
@@ -75,7 +84,7 @@ export function UpgradeBanner({
         <p className="text-sm text-slate-600 flex-1">
           {featureDisplayName ? (
             <>
-              <span className="font-semibold">{featureDisplayName}</span> requires {targetTier}
+              <span className="font-semibold">{featureDisplayName}</span> is part of {targetTier}
             </>
           ) : (
             <>Unlock more features with <span className="font-semibold">{targetTier}</span></>
@@ -122,9 +131,9 @@ export function UpgradeBanner({
               )}
             </p>
             <p className="text-sm text-slate-600">
-              {isFree()
-                ? 'Get auto-scheduling, PDF exports, QuickAccords & more'
-                : 'Get KidSpace video calls, court exports & theater mode'}
+              {offersPlus
+                ? 'Automatic schedules, suggested rewrites, and KidSpace for your kids'
+                : 'Circle for grandparents, supervised visits, and court-ready reports'}
             </p>
           </div>
         </div>
@@ -178,17 +187,17 @@ export function UpgradeBanner({
 
             {/* Feature highlights */}
             <div className="space-y-2 mb-6">
-              {isFree() ? (
+              {offersPlus ? (
                 <>
-                  <FeatureHighlight icon={Zap} text="QuickAccords for one-time agreements" />
-                  <FeatureHighlight icon={FileText} text="PDF exports & reports" />
-                  <FeatureHighlight icon={Sparkles} text="Auto-scheduling for exchanges" />
+                  <FeatureHighlight icon={CalendarClock} text="Schedule built from your agreement or court order" />
+                  <FeatureHighlight icon={Sparkles} text="ARIA suggests a calmer rewrite" />
+                  <FeatureHighlight icon={Video} text="KidSpace: chat, calls, and games with your kids" />
                 </>
               ) : (
                 <>
-                  <FeatureHighlight icon={Video} text="KidSpace video calls with children" />
-                  <FeatureHighlight icon={FileText} text="Court-ready evidence exports" />
-                  <FeatureHighlight icon={Sparkles} text="Theater mode for watch parties" />
+                  <FeatureHighlight icon={Users} text="Circle: grandparents and trusted adults" />
+                  <FeatureHighlight icon={FileText} text="Court-ready reports" />
+                  <FeatureHighlight icon={Video} text="Watch together and supervised visits" />
                 </>
               )}
             </div>

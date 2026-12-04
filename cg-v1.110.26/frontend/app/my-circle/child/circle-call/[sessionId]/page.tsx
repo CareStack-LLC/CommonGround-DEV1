@@ -7,6 +7,7 @@ import type { DailyCall, DailyParticipant } from '@daily-co/daily-js';
 import { circleCallsAPI } from '@/lib/api';
 import { wsClient, WebSocketMessage, CircleCallAriaAlertEvent } from '@/lib/websocket';
 import { useCallMonitor } from '@/hooks/use-call-monitor';
+import { useChildWellbeingFlag } from '@/hooks/use-child-wellbeing-flag';
 import { CallSafetyBadge, ChildBreakScreen } from '@/components/kidcoms/call-safety-status';
 import {
   PhoneOff,
@@ -70,6 +71,8 @@ function CircleCallContent() {
     call: joinedCall,
     joined: isCallJoined,
   });
+  // On-device wellbeing signal: no UI, no audio or words leave the device.
+  useChildWellbeingFlag({ sessionId, active: isCallJoined });
 
   // Video/audio state
   const [isVideoOn, setIsVideoOn] = useState(true);

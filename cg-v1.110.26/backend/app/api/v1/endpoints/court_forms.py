@@ -19,7 +19,7 @@ import jwt  # PyJWT
 from app.core.database import get_db
 from app.core.security import get_current_user
 from app.core.config import settings
-from app.services.feature_gate import feature_gate, TIER_DISPLAY_NAMES
+from app.services.feature_gate import feature_gate, upgrade_error
 
 # HTTP Bearer scheme for court professional tokens
 court_bearer_scheme = HTTPBearer(auto_error=False)
@@ -34,13 +34,8 @@ def require_court_reporting(
     Front-end already hides the button on lower tiers but power users can
     still POST directly to `/court/forms/fl300/start/...` etc. Enforce here.
     """
-    if not feature_gate.has_feature(current_user, "court_reporting"):
-        required = feature_gate.get_required_tier("court_reporting")
-        label = TIER_DISPLAY_NAMES.get(required or "", "Complete")
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail=f"Court reporting requires the {label} plan.",
-        )
+    if not feature_gate.has_feature(current_user, "court_reports"):
+        raise upgrade_error("court_reports", feature_gate.get_effective_tier(current_user))
     return current_user
 from app.models.court_form import (
     CourtFormType,

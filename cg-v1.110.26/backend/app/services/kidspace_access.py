@@ -143,6 +143,10 @@ async def authenticate_viewer(request: Request, db: AsyncSession) -> Viewer:
         await require_child_consent(db, child_user.child_id)
         if not child_user.is_active:
             raise HTTPException(status_code=401, detail="Child sign-in required")
+        # Plan: the shorts library and screen time are part of KidSpace (Plus).
+        from app.services.feature_gate import ensure_child_surface
+
+        await ensure_child_surface(db, str(child_user.family_file_id), "kidspace_library")
         # The database row, not the token, says which child this is.
         return Viewer(
             kind="child",
@@ -160,6 +164,12 @@ async def authenticate_viewer(request: Request, db: AsyncSession) -> Viewer:
         ).scalar_one_or_none()
         if circle_user is None or not circle_user.is_active:
             raise HTTPException(status_code=401, detail="Sign-in required")
+        # Plan: Circle (Complete) must be on for the contact's family.
+        from app.core.security import _circle_family_id
+        from app.services.feature_gate import ensure_circle_surface
+
+        circle_user.family_file_id = payload.get("family_file_id")  # type: ignore[attr-defined]
+        await ensure_circle_surface(db, await _circle_family_id(db, circle_user))
         return Viewer(
             kind="contact",
             subject_id=str(circle_user.id),
@@ -425,8 +435,12 @@ async def policies_from_claims(db: AsyncSession, claims: dict) -> List[ChildPoli
     if claims.get("vk") == "child":
         from app.services.parental_consent import require_child_consent
 
-        for cid, _ffid in claims.get("cids") or []:
+        from app.services.feature_gate import ensure_child_surface
+
+        for cid, ffid in claims.get("cids") or []:
             await require_child_consent(db, str(cid))
+            # A downgrade stops playback on the next segment, like a withdrawal.
+            await ensure_child_surface(db, ffid, "kidspace_library")
     return [
         await policy_for_child(db, str(cid), ffid) for cid, ffid in (claims.get("cids") or [])
     ]

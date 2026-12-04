@@ -87,7 +87,10 @@ def _profile_out(p: SupervisionProfile) -> ProfileOut:
 
 async def _require_flag(db: AsyncSession, family_file_id: str) -> None:
     from app.services import feature_flags
+    from app.services.feature_gate import feature_gate
 
+    # Plan first (Complete): the per-family flag can only further restrict.
+    await feature_gate.ensure_family_plan(db, family_file_id, "supervised_visits")
     if not await feature_flags.is_enabled(db, family_file_id, "supervised_visits"):
         raise HTTPException(status_code=403, detail="Supervised visits aren't enabled for this family yet.")
 

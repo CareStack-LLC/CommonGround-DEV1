@@ -6,12 +6,15 @@ from fastapi import APIRouter, Depends
 from app.core.security import require_parent_user
 
 from app.api.v1.endpoints import (
+    activity_history,
+    call_windows,
     admin,
     admin_cleanup,
     admin_family_flags,
     schedule_v2,
     supervision,
     child_data,
+    aria_family,
     admin_leads,
     admin_inbox,
     admin_sales,
@@ -143,6 +146,8 @@ api_router.include_router(activities.router, tags=["Activities"])
 # KidComs - Child Communication Hub
 api_router.include_router(circle.router, prefix="/circle", tags=["Circle Contacts"])
 api_router.include_router(kidcoms.router, prefix="/kidcoms", tags=["KidComs"])
+api_router.include_router(call_windows.router, prefix="/call-windows", tags=["KidSpace Call Windows"])
+api_router.include_router(activity_history.router, prefix="/kidspace-activity", tags=["KidSpace Activity History"])
 
 # My Circle - Child/Contact Communication Portal
 api_router.include_router(my_circle.router, prefix="/my-circle", tags=["My Circle"])
@@ -365,3 +370,9 @@ api_router.include_router(supervision.router, prefix="/supervision", tags=["Supe
 
 # Parents' rights over a child's data: summary, export, deletion (COPPA)
 api_router.include_router(child_data.router, prefix="/child-data", tags=["Child Data Rights"], dependencies=[Depends(require_parent_user)])
+
+# ARIA family features: per-family settings, child wellbeing signal (child
+# token), trusted-adult alerts and "End call now", weekly digest preview.
+# Auth is per route: parent routes use require_parent_user, the child-flag
+# routes use the child token and require verified parental consent.
+api_router.include_router(aria_family.router, prefix="/aria-family", tags=["ARIA Family"])

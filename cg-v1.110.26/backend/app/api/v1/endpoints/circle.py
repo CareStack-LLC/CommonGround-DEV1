@@ -204,20 +204,13 @@ async def create_circle_contact(
 
     Requires a Complete subscription, and enforces the plan's contact limit.
     """
-    from app.services.feature_gate import feature_gate
-    try:
-        await feature_gate.enforce_circle_contact_limit(
-            db, current_user, contact_data.family_file_id
-        )
-    except ValueError as e:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail=str(e),
-        )
     # Verify access to family file
     family_file = await get_family_file_with_access(
         db, contact_data.family_file_id, current_user.id
     )
+
+    from app.services.feature_gate import feature_gate
+    await feature_gate.enforce_circle_contact_limit(db, current_user, family_file.id)
 
     # If child_id is provided, verify child belongs to this family
     if contact_data.child_id:
@@ -539,6 +532,9 @@ async def approve_circle_contact(
         db, contact.family_file_id, current_user.id
     )
 
+    from app.services.feature_gate import feature_gate
+    await feature_gate.ensure_family_feature(db, current_user, contact.family_file_id, "circle")
+
     # Track prior state so we only notify on *transitions*.
     was_communicable = contact.can_communicate(
         await get_approval_mode(db, contact.family_file_id)
@@ -748,6 +744,9 @@ async def send_circle_invite(
 
     # Verify access
     await get_family_file_with_access(db, contact.family_file_id, current_user.id)
+
+    from app.services.feature_gate import feature_gate
+    await feature_gate.ensure_family_feature(db, current_user, contact.family_file_id, "circle")
 
     # Generate verification token
     import secrets

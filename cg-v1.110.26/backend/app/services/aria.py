@@ -1614,6 +1614,7 @@ An incoming message was just received:
         sensitivity_offset: Optional[float] = None,
         other_parent_name: Optional[str] = None,
         record: bool = True,
+        free_tier: bool = False,
     ) -> Dict[str, Any]:
         """
         ARIA V2 Sentinel Shield — 4-Layer Analysis Pipeline.
@@ -1704,6 +1705,7 @@ An incoming message was just received:
             if should_trigger_llm(
                 window_heat, max_severity, is_new_pattern,
                 word_count=regex_word_count, has_regex_signal=has_regex_signal,
+                free_tier=free_tier,
             ):
                 metric_increment("aria.v2.llm_triggered")
                 baseline_info = ""
@@ -1835,9 +1837,9 @@ An incoming message was just received:
             if llm_result and llm_result.get("explanation"):
                 explanation = llm_result["explanation"]
 
-            # Generate suggestion
+            # Generate suggestion (none on the free plan: the parent edits)
             suggestion = None
-            if is_flagged:
+            if is_flagged and not free_tier:
                 if llm_result and llm_result.get("suggestion"):
                     suggestion = llm_result["suggestion"]
                 else:

@@ -167,6 +167,23 @@ async def _run_call_watchdogs() -> None:
         sentry_sdk.capture_exception(exc)
 
 
+async def _run_aria_weekly_digest() -> None:
+    """Weekly ARIA digest: hourly tick; each family is sent Sunday 6pm local, once a week."""
+    try:
+        async with redis_lock("sched:aria_weekly_digest", ttl_seconds=1800) as acquired:
+            if not acquired:
+                return
+            async with AsyncSessionLocal() as db:
+                from app.services.aria_digest import send_due_digests
+
+                sent = await send_due_digests(db)
+        if sent:
+            logger.info("scheduler: aria weekly digest sent=%d", sent)
+    except Exception as exc:  # noqa: BLE001
+        logger.exception("scheduler: aria weekly digest failed: %s", exc)
+        sentry_sdk.capture_exception(exc)
+
+
 async def _run_auto_close_expired_exchanges() -> None:
     """
     Court-ready custody tracking: auto-close exchange instances whose
@@ -214,6 +231,23 @@ async def _run_exchange_reminders() -> None:
             logger.info("scheduler: exchange_reminders sent=%d", sent)
     except Exception as exc:  # noqa: BLE001 — never kill the scheduler
         logger.exception("scheduler: exchange_reminders failed: %s", exc)
+        sentry_sdk.capture_exception(exc)
+
+
+async def _run_goodnight_sweep() -> None:
+    """End Goodnight calls whose timer and goodbye minute are over."""
+    try:
+        async with redis_lock("sched:goodnight_sweep", ttl_seconds=55) as acquired:
+            if not acquired:
+                return
+            async with AsyncSessionLocal() as db:
+                from app.services.call_windows import end_due_goodnight_calls
+
+                ended = await end_due_goodnight_calls(db)
+        if ended:
+            logger.info("scheduler: goodnight_sweep ended=%d", ended)
+    except Exception as exc:  # noqa: BLE001 — never kill the scheduler
+        logger.exception("scheduler: goodnight_sweep failed: %s", exc)
         sentry_sdk.capture_exception(exc)
 
 
@@ -384,6 +418,17 @@ def start_scheduler(app) -> AsyncIOScheduler:  # noqa: ARG001 — FastAPI app ke
         coalesce=True,
         max_instances=1,
     )
+    # Goodnight calls: end any past their deadline (the room is deleted,
+    # which removes everyone). Every minute.
+    _scheduler.add_job(
+        _run_goodnight_sweep,
+        trigger=IntervalTrigger(minutes=1),
+        id="goodnight_sweep",
+        name="KidSpace Goodnight call deadline sweep",
+        replace_existing=True,
+        coalesce=True,
+        max_instances=1,
+    )
     # Reliability batch 1: email outbox spillover dispatcher — every 2
     # minutes, re-send critical emails that exhausted in-process retries.
     _scheduler.add_job(
@@ -402,6 +447,17 @@ def start_scheduler(app) -> AsyncIOScheduler:  # noqa: ARG001 — FastAPI app ke
         trigger=IntervalTrigger(minutes=5),
         id="alert_evaluator",
         name="Superadmin alert rule evaluator",
+        replace_existing=True,
+        coalesce=True,
+        max_instances=1,
+    )
+    # Weekly ARIA digest for parents: hourly at :05; a family is due on Sunday
+    # from 6pm in its own time zone and is sent once per ISO week.
+    _scheduler.add_job(
+        _run_aria_weekly_digest,
+        trigger=CronTrigger(minute=5),
+        id="aria_weekly_digest",
+        name="Weekly ARIA digest for parents (Sunday 6pm family time)",
         replace_existing=True,
         coalesce=True,
         max_instances=1,

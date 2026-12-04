@@ -71,6 +71,12 @@ interface TheaterModeProps {
   sessionId?: string;
   /** Bearer token for authenticated audit calls. Falls back to localStorage. */
   authToken?: string;
+  /**
+   * Open straight into this library title (Goodnight calls), or the library
+   * itself. Read when the component mounts: change the `key` to apply anew.
+   * The title still goes through this device's own playback grant.
+   */
+  openOnStart?: SelectedContent | 'library' | null;
 }
 
 export function TheaterMode({
@@ -86,9 +92,14 @@ export function TheaterMode({
   onExit,
   sessionId,
   authToken,
+  openOnStart = null,
 }: TheaterModeProps) {
-  const [showLibrary, setShowLibrary] = useState(false);
-  const [content, setContent] = useState<TheaterContent | null>(null);
+  const [showLibrary, setShowLibrary] = useState(openOnStart === 'library');
+  const [content, setContent] = useState<TheaterContent | null>(() =>
+    openOnStart && openOnStart !== 'library'
+      ? { kind: openOnStart.kind, id: openOnStart.id, title: openOnStart.title }
+      : null,
+  );
   const [theaterState, setTheaterState] = useState<TheaterState>({
     isPlaying: false,
     currentTime: 0,

@@ -5,6 +5,7 @@ import { useSearchParams } from 'next/navigation';
 import { useAuth } from '@/lib/auth-context';
 import { subscriptionAPI, grantsAPI, SubscriptionStatus, GrantStatusResponse } from '@/lib/api';
 import { trackPurchase } from '@/lib/analytics';
+import { formatPrice, planInfo, planName, planStories, type PlanCode } from '@/lib/plans';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -37,88 +38,66 @@ import {
  * Philosophy: "Managing your subscription should be simple and transparent."
  */
 
-const PLAN_DETAILS: Record<string, {
+/*
+ * Plan names, prices and features come from lib/plans (one data file that
+ * mirrors the server's plan matrix).
+ */
+type PlanDetail = {
   name: string;
   price: string;
   period: string;
   badge?: string;
+  headline: string;
   features: string[];
-}> = {
-  web_starter: {
-    name: 'Web Starter',
-    price: '$0',
-    period: 'forever',
-    features: [
-      'Web-only access',
-      'Basic messaging with ARIA flagging',
-      'ClearFund expense tracking (no fees)',
-      'Calendar view',
-      'Basic schedule tracking',
-    ],
-  },
-  // Legacy support for old 'starter' tier name
-  starter: {
-    name: 'Web Starter',
-    price: '$0',
-    period: 'forever',
-    features: [
-      'Web-only access',
-      'Basic messaging with ARIA flagging',
-      'ClearFund expense tracking (no fees)',
-      'Calendar view',
-      'Basic schedule tracking',
-    ],
-  },
-  plus: {
-    name: 'Plus',
-    price: '$17.99',
-    period: '/month',
-    badge: 'Most popular',
-    features: [
-      'Mobile app access',
-      'Automated scheduling and recurring handoffs',
-      'Custody tracking dashboard',
-      'QuickAccords (unlimited)',
-      'No ClearFund payout fees',
-      'Monthly PDF reports',
-    ],
-  },
-  complete: {
-    name: 'Complete',
-    price: '$34.99',
-    period: '/month',
-    badge: 'High-conflict ready',
-    features: [
-      'All Plus features',
-      'SharedCare Agreements (formal custody plans)',
-      'Silent handoff with one-tap GPS check-in',
-      'Mandatory event check-ins (school, medical, court)',
-      'KidSpace access (child video calls)',
-      'Watch Together theater mode',
-      'Circle: +5 trusted contacts',
-      'Court-ready export bundles',
-      'Advanced custody analytics',
-    ],
-  },
-  // Legacy support for old 'family_plus' tier name
-  family_plus: {
-    name: 'Complete',
-    price: '$34.99',
-    period: '/month',
-    badge: 'High-conflict ready',
-    features: [
-      'All Plus features',
-      'SharedCare Agreements (formal custody plans)',
-      'Silent handoff with one-tap GPS check-in',
-      'Mandatory event check-ins (school, medical, court)',
-      'KidSpace access (child video calls)',
-      'Watch Together theater mode',
-      'Circle: +5 trusted contacts',
-      'Court-ready export bundles',
-      'Advanced custody analytics',
-    ],
-  },
 };
+
+const PLAN_BADGES: Partial<Record<PlanCode, string>> = {
+  plus: 'Most popular',
+};
+
+function planDetailFor(code: PlanCode): PlanDetail {
+  const info = planInfo(code);
+  const story = planStories().find((st) => st.code === code)!;
+  return {
+    name: info.name,
+    price: formatPrice(info.price_monthly),
+    period: info.price_monthly === 0 ? 'forever' : '/month',
+    badge: PLAN_BADGES[code],
+    headline: story.headline,
+    features: story.includesPrevious
+      ? [`Everything in ${planName(story.includesPrevious)}`, ...story.bullets]
+      : story.bullets,
+  };
+}
+
+/** Plan details by plan code; legacy codes resolve to today's plans. */
+const PLAN_DETAILS: Record<string, PlanDetail> = {
+  web_starter: planDetailFor('web_starter'),
+  starter: planDetailFor('web_starter'),
+  plus: planDetailFor('plus'),
+  complete: planDetailFor('complete'),
+  family_plus: planDetailFor('complete'),
+};
+
+/** Three short lines per plan for the plan picker. */
+const PICKER_LINES: Record<PlanCode, string[]> = {
+  web_starter: ['Messages checked by ARIA', 'Shared calendar and handoff check-in', 'Expense log and split'],
+  plus: ['Schedule from your agreement', 'ARIA suggested rewrites', 'KidSpace for your kids'],
+  complete: ['Circle for grandparents and trusted adults', 'Supervised visits', 'Court-ready reports'],
+};
+
+function PickerLines({ code }: { code: PlanCode }) {
+  return (
+    <ul className="mt-3 space-y-1 text-sm text-muted-foreground">
+      {PICKER_LINES[code].map((line) => (
+        <li key={line} className="flex items-center gap-2">
+          <Check className="h-3 w-3 text-cg-sage" aria-hidden="true" />
+          {line}
+        </li>
+      ))}
+    </ul>
+  );
+}
 
 export default function BillingSettingsPage() {
   const { profile } = useAuth();
@@ -160,9 +139,8 @@ export default function BillingSettingsPage() {
           setSubscription(syncedData);
 
           // Track purchase in GA4
-          if (syncedData.tier && syncedData.tier !== 'starter') {
-            const priceMap: Record<string, number> = { plus: 17.99, complete: 34.99 };
-            trackPurchase(syncedData.tier, priceMap[syncedData.tier] || 0);
+          if (syncedData.tier && planInfo(syncedData.tier).price_monthly > 0) {
+            trackPurchase(syncedData.tier, planInfo(syncedData.tier).price_monthly);
           }
 
           // Also refresh grant status
@@ -589,24 +567,11 @@ export default function BillingSettingsPage() {
                     </span>
                   </div>
                 )}
-                <h3 className="font-semibold text-foreground mt-2">Web Starter</h3>
+                <h3 className="font-semibold text-foreground mt-2">{planName('web_starter')}</h3>
                 <p className="text-2xl font-bold text-foreground">
                   Free
                 </p>
-                <ul className="mt-3 space-y-1 text-sm text-muted-foreground">
-                  <li className="flex items-center gap-2">
-                    <Check className="h-3 w-3 text-cg-sage" aria-hidden="true" />
-                    Web-only access
-                  </li>
-                  <li className="flex items-center gap-2">
-                    <Check className="h-3 w-3 text-cg-sage" aria-hidden="true" />
-                    Basic messaging
-                  </li>
-                  <li className="flex items-center gap-2">
-                    <Check className="h-3 w-3 text-cg-sage" aria-hidden="true" />
-                    Calendar view
-                  </li>
-                </ul>
+                <PickerLines code="web_starter" />
                 {(currentTier === 'web_starter' || currentTier === 'starter') ? (
                   <Button
                     variant="outline"
@@ -646,24 +611,11 @@ export default function BillingSettingsPage() {
                     </span>
                   </div>
                 )}
-                <h3 className="font-semibold text-foreground mt-2">Plus</h3>
+                <h3 className="font-semibold text-foreground mt-2">{planName('plus')}</h3>
                 <p className="text-2xl font-bold text-foreground">
-                  $17.99<span className="text-sm font-normal text-muted-foreground">/mo</span>
+                  {formatPrice(planInfo('plus').price_monthly)}<span className="text-sm font-normal text-muted-foreground">/mo</span>
                 </p>
-                <ul className="mt-3 space-y-1 text-sm text-muted-foreground">
-                  <li className="flex items-center gap-2">
-                    <Check className="h-3 w-3 text-cg-sage" aria-hidden="true" />
-                    Mobile app access
-                  </li>
-                  <li className="flex items-center gap-2">
-                    <Check className="h-3 w-3 text-cg-sage" aria-hidden="true" />
-                    Custody tracking
-                  </li>
-                  <li className="flex items-center gap-2">
-                    <Check className="h-3 w-3 text-cg-sage" aria-hidden="true" />
-                    No ClearFund fees
-                  </li>
-                </ul>
+                <PickerLines code="plus" />
                 {currentTier === 'plus' ? (
                   <Button
                     variant="outline"
@@ -683,7 +635,7 @@ export default function BillingSettingsPage() {
                     {isProcessing === 'plus' ? (
                       <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
                     ) : null}
-                    {(currentTier === 'complete' || currentTier === 'family_plus') ? 'Downgrade to Plus' : 'Upgrade to Plus'}
+                    {(currentTier === 'complete' || currentTier === 'family_plus') ? `Downgrade to ${planName('plus')}` : `Upgrade to ${planName('plus')}`}
                   </Button>
                 )}
               </div>
@@ -697,24 +649,11 @@ export default function BillingSettingsPage() {
                     </span>
                   </div>
                 )}
-                <h3 className={`font-semibold text-foreground ${(currentTier === 'complete' || currentTier === 'family_plus') ? 'mt-2' : ''}`}>Complete</h3>
+                <h3 className={`font-semibold text-foreground ${(currentTier === 'complete' || currentTier === 'family_plus') ? 'mt-2' : ''}`}>{planName('complete')}</h3>
                 <p className="text-2xl font-bold text-foreground">
-                  $34.99<span className="text-sm font-normal text-muted-foreground">/mo</span>
+                  {formatPrice(planInfo('complete').price_monthly)}<span className="text-sm font-normal text-muted-foreground">/mo</span>
                 </p>
-                <ul className="mt-3 space-y-1 text-sm text-muted-foreground">
-                  <li className="flex items-center gap-2">
-                    <Check className="h-3 w-3 text-cg-sage" aria-hidden="true" />
-                    GPS check-in for handoffs
-                  </li>
-                  <li className="flex items-center gap-2">
-                    <Check className="h-3 w-3 text-cg-sage" aria-hidden="true" />
-                    KidSpace video calls
-                  </li>
-                  <li className="flex items-center gap-2">
-                    <Check className="h-3 w-3 text-cg-sage" aria-hidden="true" />
-                    Court-ready exports
-                  </li>
-                </ul>
+                <PickerLines code="complete" />
                 {(currentTier === 'complete' || currentTier === 'family_plus') ? (
                   <Button
                     variant="outline"
@@ -734,7 +673,7 @@ export default function BillingSettingsPage() {
                     {isProcessing === 'complete' ? (
                       <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
                     ) : null}
-                    Upgrade to Complete
+                    Upgrade to {planName('complete')}
                   </Button>
                 )}
               </div>

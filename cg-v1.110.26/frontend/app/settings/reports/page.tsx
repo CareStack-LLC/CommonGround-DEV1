@@ -168,9 +168,11 @@ const professionalReports = [
 
 export default function ReportsSettingsPage() {
   const { user } = useAuth();
-  const { hasAccess: hasPdfAccess, isLoading: featureLoading } = useFeatureGate('pdf_summaries');
   const [familyFiles, setFamilyFiles] = useState<FamilyFile[]>([]);
   const [selectedFamilyFile, setSelectedFamilyFile] = useState<string>('');
+  const { hasAccess: hasPdfAccess, isLoading: featureLoading } = useFeatureGate('exports_pdf', {
+    familyFileId: selectedFamilyFile || null,
+  });
   const [isLoading, setIsLoading] = useState(true);
   const [generatingReport, setGeneratingReport] = useState<string | null>(null);
   const [showSuccess, setShowSuccess] = useState<string | null>(null);
@@ -360,9 +362,9 @@ export default function ReportsSettingsPage() {
           </div>
         </div>
         <LockedFeatureCard
-          feature="pdf_summaries"
+          feature="exports_pdf"
           title="PDF reports"
-          description="Download professional PDF reports including custody time summaries, communication logs, expense records, and schedule history. Generate court-ready documentation with SHA-256 verification."
+          description="Download PDF reports of custody time, messages, expenses, and schedule history. PDF exports are part of Plus. Court-ready reports are part of Complete."
           icon={FileText}
           requiredTier="plus"
         />

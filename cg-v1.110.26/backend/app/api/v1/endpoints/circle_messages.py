@@ -96,6 +96,10 @@ async def _validate_chat_permission(
     # COPPA: no chat with a child whose parent hasn't given verified consent.
     await require_child_consent(db, child_id)
 
+    # Plan: chat with Circle contacts is part of Complete (fail closed).
+    from app.services.feature_gate import ensure_circle_surface
+    await ensure_circle_surface(db, family_file_id)
+
     # Check that the contact is active (not blocked/removed)
     contact_result = await db.execute(
         select(CircleContact).where(
@@ -526,14 +530,17 @@ async def _store_checked_upload(
             detail=IMAGE_REFUSED_CHILD if is_child else IMAGE_REFUSED_ADULT,
         )
 
+    # Only the storage path is kept (and handed back as the attachment
+    # reference). The signed URL above was for the check only: a stored
+    # signed URL stops working when it expires, so every read signs afresh.
     db.add(
         CircleMessageUpload(
             uploader_type=uploader_type,
             uploader_id=str(uploader_id),
             family_file_id=family_file_id,
             storage_path=storage_path,
-            url=file_url,
-            url_hash=chat_guard.url_hash(file_url),
+            url=storage_path,
+            url_hash=chat_guard.url_hash(storage_path),
             file_name=(file.filename or "attachment")[:255],
             content_type=content_type,
             file_size=file_size,
@@ -542,7 +549,8 @@ async def _store_checked_upload(
     await db.commit()
 
     return {
-        "url": file_url,
+        # An opaque reference to send back with the message (not a link).
+        "url": storage_path,
         "type": "image",
         "name": file.filename or "attachment",
         "size": file_size,
@@ -577,6 +585,9 @@ async def upload_circle_attachment(
     is accepted; one that fails or cannot be checked is refused.
     """
     child = await _child_in_family(db, child_id, None)
+
+    from app.services.feature_gate import feature_gate
+    await feature_gate.ensure_family_feature(db, current_user, child.family_file_id, "kidspace")
     family_file_id: Optional[str] = None
     if child is not None:
         ff = await chat_guard.get_family_file(db, child.family_file_id)
@@ -847,6 +858,66 @@ def _message_view(message: CircleMessage, viewer: str) -> CircleMessageResponse:
     return view
 
 
+# Pictures are signed on every read with a short life: a link copied out of
+# the app stops working within minutes, and the app re-reads the thread often.
+ATTACHMENT_URL_TTL_SECONDS = 600
+
+
+def _stored_attachment_path(value: Optional[str]) -> Optional[str]:
+    """The storage path held in ``attachment_url``. A full URL is a legacy
+    stored signed link: never handed out again (it has expired or will)."""
+    if not value or value.lower().startswith(("http://", "https://")):
+        return None
+    return value
+
+
+async def _sign_attachments(views: list) -> list:
+    """Replace each view's stored path with a fresh short-lived signed URL."""
+    paths = sorted({
+        p for p in (_stored_attachment_path(v.attachment_url) for v in views) if p
+    })
+    signed: dict = {}
+    if paths:
+        try:
+            rows = await storage_service.get_signed_urls(
+                StorageBucket.MESSAGE_ATTACHMENTS, paths, expires_in=ATTACHMENT_URL_TTL_SECONDS
+            )
+            for row in rows or []:
+                url = row.get("signedURL") or row.get("signedUrl") or row.get("signed_url")
+                if row.get("path") and url:
+                    signed[row["path"]] = url
+        except Exception as e:
+            logger.error(f"Failed to sign circle attachments: {e}")
+            capture_error(e)
+    for v in views:
+        if v.attachment_url is None:
+            continue
+        # No link (rather than a stale one) when a picture can't be signed.
+        v.attachment_url = signed.get(_stored_attachment_path(v.attachment_url) or "")
+    return views
+
+
+def _thread_clause(child_id: str, other_id: str):
+    """Messages of the conversation between a child and one person.
+
+    A parent's post into a child <-> contact thread (``thread_contact_id``)
+    belongs to that thread, not to the child <-> parent thread.
+    """
+    return or_(
+        and_(CircleMessage.sender_id == child_id, CircleMessage.recipient_id == other_id),
+        and_(
+            CircleMessage.sender_id == other_id,
+            CircleMessage.recipient_id == child_id,
+            CircleMessage.thread_contact_id.is_(None),
+        ),
+        CircleMessage.thread_contact_id == other_id,
+    )
+
+
+async def _message_views(messages, viewer: str) -> list:
+    return await _sign_attachments([_message_view(m, viewer) for m in messages])
+
+
 def _blocked_response(verdict: "chat_guard.Verdict", sender_role: str) -> JSONResponse:
     """4xx for a refused message. ``detail`` stays a plain string for old clients."""
     return JSONResponse(
@@ -901,6 +972,7 @@ async def _moderate_and_save(
     sender_name: str,
     recipient_id: str,
     recipient_type: str,
+    thread_contact_id: Optional[str] = None,
 ):
     """
     The one path every circle message takes before it is saved.
@@ -934,6 +1006,7 @@ async def _moderate_and_save(
         family_file_id=family_file_id,
         recipient_is_parent=recipient_type in (SenderType.PARENT_A, SenderType.PARENT_B),
         channel="circle",
+        db=db,
         rewrite_token=data.aria_rewrite_token,
     )
     analysis = verdict.analysis
@@ -1033,6 +1106,7 @@ async def _moderate_and_save(
         sender_name=sender_name,
         recipient_id=recipient_id,
         recipient_type=recipient_type,
+        thread_contact_id=thread_contact_id,
         content=data.content,
         original_content=None,
         attachment_url=upload.url if upload else None,
@@ -1208,7 +1282,7 @@ async def send_circle_message_as_child(
     )
     if isinstance(result, JSONResponse):
         return result
-    return _message_view(result, VIEWER_CHILD)
+    return (await _message_views([result], VIEWER_CHILD))[0]
 
 
 @router.post("/from-contact", response_model=CircleMessageResponse, status_code=status.HTTP_201_CREATED)
@@ -1259,7 +1333,7 @@ async def send_circle_message_as_contact(
     )
     if isinstance(result, JSONResponse):
         return result
-    return _message_view(result, VIEWER_CONTACT)
+    return (await _message_views([result], VIEWER_CONTACT))[0]
 
 
 @router.post("/from-parent", response_model=CircleMessageResponse, status_code=status.HTTP_201_CREATED)
@@ -1269,8 +1343,14 @@ async def send_circle_message_as_parent(
     db: AsyncSession = Depends(get_db),
 ):
     """
-    Send a message as a parent to their child.
+    Send a message as a parent.
 
+    - ``recipient_type: child`` (recipient_id = the child): a message to the child.
+    - ``recipient_type: circle_contact`` (recipient_id = the contact): the parent
+      posts into the child <-> contact conversation from the oversight view.
+      The message goes to the child and is shown in that conversation to both
+      the child and the contact, labelled as from the parent. It is checked as
+      an adult-to-child message.
     - Parents bypass contact permission checks (they are the permission authority)
     - The same server check applies: 422 blocked / 202 reword, no "send original"
     - The other parent is told about the message, and about a held-back attempt
@@ -1282,6 +1362,10 @@ async def send_circle_message_as_parent(
         raise HTTPException(status_code=404, detail="Child not found")
 
     family_file = await chat_guard.get_family_file(db, child.family_file_id)
+
+    # Plan: parent and child chat is part of KidSpace (Plus).
+    from app.services.feature_gate import feature_gate
+    await feature_gate.ensure_family_feature(db, current_user, child.family_file_id, "kidspace")
     if not family_file:
         raise HTTPException(status_code=404, detail="Family file not found")
 
@@ -1294,6 +1378,27 @@ async def send_circle_message_as_parent(
 
     sender_name = f"{current_user.first_name or ''} {current_user.last_name or ''}".strip() or "Parent"
 
+    thread_contact_id = None
+    if data.recipient_type == SenderType.CIRCLE_CONTACT:
+        contact = (
+            await db.execute(select(CircleContact).where(CircleContact.id == data.recipient_id))
+        ).scalar_one_or_none()
+        if (
+            contact is None
+            or str(contact.family_file_id) != str(family_file.id)
+            or not contact.is_active
+            or (contact.child_id and str(contact.child_id) != str(child.id))
+        ):
+            raise HTTPException(status_code=404, detail="That contact isn't in this child's circle")
+        thread_contact_id = str(contact.id)
+        # Labelled for the child and the contact, who see it in their thread.
+        sender_name = f"{(current_user.first_name or 'Parent').strip()} (parent)"
+    elif data.recipient_type == SenderType.CHILD:
+        if str(data.recipient_id) != str(child.id):
+            raise HTTPException(status_code=400, detail="Invalid recipient")
+    else:
+        raise HTTPException(status_code=400, detail="Invalid recipient")
+
     result = await _moderate_and_save(
         db,
         data=data,
@@ -1305,10 +1410,11 @@ async def send_circle_message_as_parent(
         sender_name=sender_name,
         recipient_id=child.id,
         recipient_type=SenderType.CHILD,
+        thread_contact_id=thread_contact_id,
     )
     if isinstance(result, JSONResponse):
         return result
-    return _message_view(result, VIEWER_PARENT)
+    return (await _message_views([result], VIEWER_PARENT))[0]
 
 
 # ============================================================
@@ -1341,10 +1447,7 @@ async def get_conversation_messages(
         .where(
             and_(
                 CircleMessage.child_id == child_id,
-                or_(
-                    and_(CircleMessage.sender_id == child_id, CircleMessage.recipient_id == contact_id),
-                    and_(CircleMessage.sender_id == contact_id, CircleMessage.recipient_id == child_id),
-                ),
+                _thread_clause(child_id, contact_id),
             )
         )
         .order_by(desc(CircleMessage.sent_at))
@@ -1361,10 +1464,7 @@ async def get_conversation_messages(
         .where(
             and_(
                 CircleMessage.child_id == child_id,
-                or_(
-                    and_(CircleMessage.sender_id == child_id, CircleMessage.recipient_id == contact_id),
-                    and_(CircleMessage.sender_id == contact_id, CircleMessage.recipient_id == child_id),
-                ),
+                _thread_clause(child_id, contact_id),
             )
         )
     )
@@ -1372,7 +1472,7 @@ async def get_conversation_messages(
     total = total_result.scalar() or 0
 
     return CircleMessageListResponse(
-        items=[_message_view(m, VIEWER_CHILD) for m in messages],
+        items=await _message_views(messages, VIEWER_CHILD),
         total=total,
         skip=skip,
         limit=limit,
@@ -1401,10 +1501,7 @@ async def get_conversation_messages_as_contact(
         .where(
             and_(
                 CircleMessage.child_id == child_id,
-                or_(
-                    and_(CircleMessage.sender_id == contact_id, CircleMessage.recipient_id == child_id),
-                    and_(CircleMessage.sender_id == child_id, CircleMessage.recipient_id == contact_id),
-                ),
+                _thread_clause(child_id, contact_id),
             )
         )
         .order_by(desc(CircleMessage.sent_at))
@@ -1420,10 +1517,7 @@ async def get_conversation_messages_as_contact(
         .where(
             and_(
                 CircleMessage.child_id == child_id,
-                or_(
-                    and_(CircleMessage.sender_id == contact_id, CircleMessage.recipient_id == child_id),
-                    and_(CircleMessage.sender_id == child_id, CircleMessage.recipient_id == contact_id),
-                ),
+                _thread_clause(child_id, contact_id),
             )
         )
     )
@@ -1431,7 +1525,7 @@ async def get_conversation_messages_as_contact(
     total = total_result.scalar() or 0
 
     return CircleMessageListResponse(
-        items=[_message_view(m, VIEWER_CONTACT) for m in messages],
+        items=await _message_views(messages, VIEWER_CONTACT),
         total=total,
         skip=skip,
         limit=limit,
@@ -1472,10 +1566,7 @@ async def get_conversation_messages_as_parent(
         .where(
             and_(
                 CircleMessage.child_id == child_id,
-                or_(
-                    and_(CircleMessage.sender_id == child_id, CircleMessage.recipient_id == contact_id),
-                    and_(CircleMessage.sender_id == contact_id, CircleMessage.recipient_id == child_id),
-                ),
+                _thread_clause(child_id, contact_id),
             )
         )
         .order_by(desc(CircleMessage.sent_at))
@@ -1491,10 +1582,7 @@ async def get_conversation_messages_as_parent(
         .where(
             and_(
                 CircleMessage.child_id == child_id,
-                or_(
-                    and_(CircleMessage.sender_id == child_id, CircleMessage.recipient_id == contact_id),
-                    and_(CircleMessage.sender_id == contact_id, CircleMessage.recipient_id == child_id),
-                ),
+                _thread_clause(child_id, contact_id),
             )
         )
     )
@@ -1502,7 +1590,7 @@ async def get_conversation_messages_as_parent(
     total = total_result.scalar() or 0
 
     return CircleMessageListResponse(
-        items=[_message_view(m, VIEWER_PARENT) for m in messages],
+        items=await _message_views(messages, VIEWER_PARENT),
         total=total,
         skip=skip,
         limit=limit,
@@ -1539,6 +1627,7 @@ async def get_conversations_as_child(
             CircleMessage.content,
             CircleMessage.sent_at,
             CircleMessage.is_hidden,
+            CircleMessage.thread_contact_id,
         )
         .where(
             and_(
@@ -1559,7 +1648,12 @@ async def get_conversations_as_child(
     conversations = {}
     for msg in all_messages:
         # Determine who the partner is
-        if msg.sender_id == child_id:
+        if msg.thread_contact_id:
+            # A parent's post in the child's conversation with a contact.
+            partner_id = msg.thread_contact_id
+            partner_type = SenderType.CIRCLE_CONTACT
+            partner_name = ""
+        elif msg.sender_id == child_id:
             partner_id = msg.recipient_id
             partner_type = msg.recipient_type
             partner_name = ""  # We'll look this up
@@ -1641,6 +1735,7 @@ async def get_conversations_as_contact(
             or_(
                 CircleMessage.sender_id == contact_id,
                 CircleMessage.recipient_id == contact_id,
+                CircleMessage.thread_contact_id == contact_id,
             )
         )
         .order_by(desc(CircleMessage.sent_at))

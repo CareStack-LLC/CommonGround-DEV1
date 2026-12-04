@@ -372,7 +372,14 @@ async def pay_obligation(
     When an obligation is fully funded, the total amount is automatically
     transferred to the requesting parent's wallet.
     """
-    await _require_obligation_parent(db, data.obligation_id, current_user)
+    obligation_row = await _require_obligation_parent(db, data.obligation_id, current_user)
+
+    # Plan: paying expenses through CommonGround (card or wallet) is Plus.
+    # Web Starter logs and splits expenses; parents settle up outside the app.
+    from app.services.feature_gate import feature_gate
+    await feature_gate.ensure_family_feature(
+        db, current_user, getattr(obligation_row, "family_file_id", None), "clearfund_payments"
+    )
 
     # Get user's wallet if paying from wallet
     wallet = None
@@ -676,6 +683,7 @@ async def create_obligation_checkout_session(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Obligation not found")
 
     ff_id = obligation.family_file_id
+
     if ff_id:
         ff = (
             await db.execute(_select(FamilyFile).where(FamilyFile.id == ff_id))
@@ -685,6 +693,10 @@ async def create_obligation_checkout_session(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="You are not a parent on this family file.",
             )
+
+    # Plan: card payments are Plus.
+    from app.services.feature_gate import feature_gate
+    await feature_gate.ensure_family_feature(db, current_user, ff_id, "clearfund_payments")
 
     remaining = (obligation.total_amount or Decimal(0)) - (obligation.amount_funded or Decimal(0))
     if amount > remaining:
@@ -834,6 +846,10 @@ async def contribute_to_child(
     Only a parent on the child's family file may contribute (404 otherwise).
     """
     child = await _require_child_parent(db, child_id, current_user)
+
+    # Plan: card payments are Plus.
+    from app.services.feature_gate import feature_gate
+    await feature_gate.ensure_family_feature(db, current_user, child.family_file_id, "clearfund_payments")
 
     wallet = await wallet_service.get_child_wallet(db, child_id)
     if not wallet:
@@ -1151,6 +1167,13 @@ async def deposit_funds(
 
     if wallet.owner_id != str(current_user.id):
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Access denied")
+
+    # Plan: card/ACH deposits are Plus (own plan, or the wallet's family plan).
+    from app.services.feature_gate import feature_gate
+    if not feature_gate.has_feature(current_user, "clearfund_payments"):
+        await feature_gate.ensure_family_feature(
+            db, current_user, getattr(wallet, "family_file_id", None), "clearfund_payments"
+        )
 
     try:
         transaction = await wallet_service.deposit_funds(

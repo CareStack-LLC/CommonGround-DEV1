@@ -426,9 +426,29 @@ async def get_current_child_user(
             detail="Inactive child user",
         )
 
+    # Plan: KidSpace is part of Plus. A family below it is paused (nothing
+    # deleted); checked every request so a downgrade applies at once.
+    from app.services.feature_gate import ensure_child_surface
+
+    await ensure_child_surface(db, child_user.family_file_id)
+
     # No child identifier is ever sent to Sentry (COPPA).
 
     return child_user
+
+
+async def _circle_family_id(db: AsyncSession, circle_user) -> Optional[str]:
+    """The family a Circle user belongs to: from their contact row, else the token."""
+    from app.models.circle import CircleContact
+
+    contact_id = getattr(circle_user, "circle_contact_id", None)
+    if contact_id:
+        fam = (
+            await db.execute(select(CircleContact.family_file_id).where(CircleContact.id == contact_id))
+        ).scalar_one_or_none()
+        if fam:
+            return str(fam)
+    return getattr(circle_user, "family_file_id", None)
 
 
 async def get_current_circle_user(
@@ -508,6 +528,12 @@ async def get_current_circle_user(
     circle_user.contact_id = payload.get("contact_id") or circle_user.circle_contact_id  # type: ignore[attr-defined]
     circle_user.family_file_id = payload.get("family_file_id")  # type: ignore[attr-defined]
 
+    # Plan: Circle is part of Complete. Contacts of a family below it are
+    # paused (kept, not deleted) until a parent is back on Complete.
+    from app.services.feature_gate import ensure_circle_surface
+
+    await ensure_circle_surface(db, await _circle_family_id(db, circle_user))
+
     return circle_user
 
 
@@ -570,6 +596,9 @@ async def get_current_participant_user(
                 detail="Child user not found or inactive",
                 headers={"WWW-Authenticate": "Bearer"},
             )
+        from app.services.feature_gate import ensure_child_surface
+
+        await ensure_child_surface(db, user.family_file_id)
         return {"type": "child", "user": user}
 
     elif token_type == "circle_user":
@@ -581,6 +610,10 @@ async def get_current_participant_user(
                 detail="Circle user not found or inactive",
                 headers={"WWW-Authenticate": "Bearer"},
             )
+        from app.services.feature_gate import ensure_circle_surface
+
+        user.family_file_id = payload.get("family_file_id")  # type: ignore[attr-defined]
+        await ensure_circle_surface(db, await _circle_family_id(db, user))
         return {"type": "circle_contact", "user": user}
 
     else:

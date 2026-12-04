@@ -150,17 +150,16 @@ async def create_export(
     The export will be generated asynchronously. Poll the GET endpoint
     to check status and download when ready.
 
-    Requires Plus or Complete subscription.
+    Requires Plus (investigation) or Complete (court package).
     """
-    from app.services.feature_gate import feature_gate
-    if not feature_gate.has_feature(current_user, "pdf_summaries"):
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail=feature_gate.get_upgrade_message("pdf_summaries")
-        )
-
     # Verify user is a case participant
     await verify_case_participant(db, current_user.id, data.case_id)
+
+    # Plan gate: court packages need Complete; other exports need Plus. A
+    # co-parent's plan counts when the export is for a family file.
+    from app.services.feature_gate import feature_gate
+    export_feature = "court_reports" if str(getattr(data.package_type, "value", data.package_type)) == "court" else "exports_pdf"
+    await feature_gate.ensure_family_feature(db, current_user, data.case_id, export_feature)
 
     # Import service here to avoid circular imports
     from app.services.export.case_export_service import CaseExportService

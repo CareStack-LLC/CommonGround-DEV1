@@ -359,6 +359,9 @@ async def assign_room_to_contact(
     # Verify access
     await get_family_file_with_access(db, room.family_file_id, current_user.id)
 
+    from app.services.feature_gate import feature_gate
+    await feature_gate.ensure_family_feature(db, current_user, room.family_file_id, "circle")
+
     try:
         room = await my_circle_service.assign_room_to_contact(
             db,
@@ -663,15 +666,7 @@ async def create_and_invite_circle_user(
 
     # Gate: My Circle is a Complete-plan feature and is capped per plan.
     from app.services.feature_gate import feature_gate
-    try:
-        await feature_gate.enforce_circle_contact_limit(
-            db, current_user, invite_data.family_file_id
-        )
-    except ValueError as e:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail=str(e),
-        )
+    await feature_gate.enforce_circle_contact_limit(db, current_user, invite_data.family_file_id)
 
     # Determine room number
     room_number = invite_data.room_number
@@ -855,6 +850,9 @@ async def resend_circle_invite(
     # Verify parent has access
     await get_family_file_with_access(db, contact.family_file_id, current_user.id)
 
+    from app.services.feature_gate import feature_gate
+    await feature_gate.ensure_family_feature(db, current_user, contact.family_file_id, "circle")
+
     # Get the circle user
     circle_user_result = await db.execute(
         select(CircleUser).where(CircleUser.circle_contact_id == circle_contact_id)
@@ -956,6 +954,17 @@ async def accept_circle_invite(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=circle_contact_age_refusal(relationship_type),
         )
+
+    # Plan: Circle (Complete) must be on for the inviting family. Checked
+    # before the invite is consumed so the link still works after an upgrade.
+    pending_invite = await my_circle_service.get_circle_user_by_invite_token(
+        db, accept_data.invite_token
+    )
+    if pending_invite is not None:
+        from app.core.security import _circle_family_id
+        from app.services.feature_gate import ensure_circle_surface
+
+        await ensure_circle_surface(db, await _circle_family_id(db, pending_invite))
 
     try:
         circle_user = await my_circle_service.accept_circle_invite(
@@ -1112,6 +1121,11 @@ async def circle_user_login(
         .where(CircleContact.id == circle_user.circle_contact_id)
     )
     contact = contact_result.scalar_one_or_none()
+
+    # Plan: Circle (Complete) must be on for the contact's family.
+    if contact is not None:
+        from app.services.feature_gate import ensure_circle_surface
+        await ensure_circle_surface(db, contact.family_file_id)
 
     # Get children this contact can communicate with
     child_ids = []
@@ -1628,6 +1642,10 @@ async def setup_child_user(
 
     await require_child_consent(db, child.id)
 
+    # Plan: child logins are part of KidSpace (Plus).
+    from app.services.feature_gate import feature_gate
+    await feature_gate.ensure_family_feature(db, current_user, child.family_file_id, "kidspace")
+
     try:
         child_user = await my_circle_service.setup_child_user(
             db,
@@ -1671,6 +1689,9 @@ async def update_child_user(
         )
 
     await get_family_file_with_access(db, child_user.family_file_id, current_user.id)
+
+    from app.services.feature_gate import feature_gate
+    await feature_gate.ensure_family_feature(db, current_user, child_user.family_file_id, "kidspace")
 
     # COPPA: a child login can only be switched (back) on once a parent has
     # given verified consent — withdrawal switches it off.
@@ -1777,6 +1798,10 @@ async def child_user_login(
     from app.services.parental_consent import require_child_consent
 
     await require_child_consent(db, child_user.child_id)
+
+    # Plan: KidSpace (Plus); a family below it is paused, nothing deleted.
+    from app.services.feature_gate import ensure_child_surface
+    await ensure_child_surface(db, child_user.family_file_id)
 
     await db.commit()  # Save last_login update
 
@@ -2012,6 +2037,10 @@ async def validate_device_setup_code(
 
     await require_child_consent(db, child_user.child_id)
 
+    # Plan: KidSpace (Plus); a family below it is paused, nothing deleted.
+    from app.services.feature_gate import ensure_child_surface
+    await ensure_child_surface(db, child_user.family_file_id)
+
     token = create_access_token(
         {
             "sub": child_user.id,
@@ -2071,6 +2100,10 @@ async def redeem_device_setup_code(
     from app.services.parental_consent import require_child_consent
 
     await require_child_consent(db, child_user.child_id)
+
+    # Plan: KidSpace (Plus); a family below it is paused, nothing deleted.
+    from app.services.feature_gate import ensure_child_surface
+    await ensure_child_surface(db, child_user.family_file_id)
 
     # Single use: the code is gone once a device has paired with it.
     child_user.device_setup_code = None
@@ -2165,6 +2198,9 @@ async def create_permission(
 
     await get_family_file_with_access(db, contact.family_file_id, current_user.id)
 
+    from app.services.feature_gate import feature_gate
+    await feature_gate.ensure_family_feature(db, current_user, contact.family_file_id, "circle")
+
     # Verify child exists in this family
     child_result = await db.execute(
         select(Child).where(
@@ -2225,6 +2261,9 @@ async def update_permission(
         )
 
     await get_family_file_with_access(db, permission.family_file_id, current_user.id)
+
+    from app.services.feature_gate import feature_gate
+    await feature_gate.ensure_family_feature(db, current_user, permission.family_file_id, "circle")
 
     # Capture old values before update for audit trail
     old_values = {

@@ -597,6 +597,8 @@ async def handle_subscription_created(db: AsyncSession, event_data: dict) -> Non
 
     # Map price to tier
     tier = await _get_tier_from_price_id(db, price_id)
+    from app.services.feature_gate import _effective_tier_for_profile
+    old_effective_tier = _effective_tier_for_profile(profile)
 
     # Update profile subscription fields
     profile.subscription_tier = tier
@@ -610,6 +612,8 @@ async def handle_subscription_created(db: AsyncSession, event_data: dict) -> Non
         profile.subscription_ends_at = datetime.fromtimestamp(period_end)
 
     logger.info(f"Created subscription {subscription_id} for customer {customer_id}: tier={tier}, status={status}")
+    from app.services.plan_changes import safe_on_plan_change
+    await safe_on_plan_change(db, profile.user_id, old_effective_tier)
 
 
 async def handle_subscription_updated(db: AsyncSession, event_data: dict) -> None:
@@ -643,6 +647,8 @@ async def handle_subscription_updated(db: AsyncSession, event_data: dict) -> Non
 
     # Map price to tier
     tier = await _get_tier_from_price_id(db, price_id)
+    from app.services.feature_gate import _effective_tier_for_profile
+    old_effective_tier = _effective_tier_for_profile(profile)
 
     # Update profile
     profile.subscription_tier = tier
@@ -660,6 +666,9 @@ async def handle_subscription_updated(db: AsyncSession, event_data: dict) -> Non
         profile.subscription_status = "cancelling"
 
     logger.info(f"Updated subscription {subscription_id}: tier={tier}, status={status}, cancel_at_end={cancel_at_period_end}")
+    # Downgrades pause family features (KidSpace, Circle, ...) and tell the parents.
+    from app.services.plan_changes import safe_on_plan_change
+    await safe_on_plan_change(db, profile.user_id, old_effective_tier)
 
 
 async def handle_subscription_deleted(db: AsyncSession, event_data: dict) -> None:
@@ -692,6 +701,9 @@ async def handle_subscription_deleted(db: AsyncSession, event_data: dict) -> Non
         logger.warning(f"No profile found for Stripe customer {customer_id}")
         return
 
+    from app.services.feature_gate import _effective_tier_for_profile
+    old_effective_tier = _effective_tier_for_profile(profile)
+
     # Downgrade to web_starter (free tier)
     profile.subscription_tier = "web_starter"
     profile.subscription_status = "cancelled"
@@ -700,6 +712,10 @@ async def handle_subscription_deleted(db: AsyncSession, event_data: dict) -> Non
     profile.subscription_period_end = None
 
     logger.info(f"Subscription {subscription_id} deleted for customer {customer_id}, downgraded to starter")
+
+    # Pause (never delete) the family features the plan carried; tell the parents.
+    from app.services.plan_changes import safe_on_plan_change
+    await safe_on_plan_change(db, profile.user_id, old_effective_tier)
 
     # Send cancellation email
     try:

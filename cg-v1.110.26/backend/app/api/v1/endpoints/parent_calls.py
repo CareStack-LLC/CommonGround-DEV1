@@ -124,22 +124,9 @@ async def initiate_call(
             detail="Call type must be 'video' or 'audio'"
         )
 
-    # Tier-gate: voice and video calls require Plus or Complete
+    # Plan gate: parent voice/video calls are Plus (either parent's plan counts).
     from app.services.feature_gate import feature_gate
-    if call_create.call_type == "video":
-        if not feature_gate.has_feature(current_user, "parent_video_call"):
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail="Video calls require a Plus or Complete subscription. "
-                       "Upgrade your plan to enable parent-to-parent video calling."
-            )
-    else:
-        if not feature_gate.has_feature(current_user, "parent_voice_call"):
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail="Voice calls require a Plus or Complete subscription. "
-                       "Upgrade your plan to enable parent-to-parent calling."
-            )
+    await feature_gate.ensure_family_feature(db, current_user, call_create.family_file_id, "parent_calls")
 
     # Create call session with ARIA sensitivity settings
     try:

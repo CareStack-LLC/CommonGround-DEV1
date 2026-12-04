@@ -348,7 +348,10 @@ def _adopted_out(ag: Agreement) -> AdoptedOut:
 
 async def _require_schedule_v2(db: AsyncSession, family_file_id: str) -> None:
     from app.services import feature_flags
+    from app.services.feature_gate import feature_gate
 
+    # Plan first (automatic scheduling is Plus); the flag only further restricts.
+    await feature_gate.ensure_family_plan(db, family_file_id, "auto_scheduling")
     if not await feature_flags.is_enabled(db, family_file_id, "schedule_v2"):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,

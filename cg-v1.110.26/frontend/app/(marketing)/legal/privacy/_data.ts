@@ -27,6 +27,8 @@ export const CHILD_DATA_COLLECTED: { item: string; why: string }[] = [
   { item: 'Screen-time usage', why: 'To apply the daily limits a parent sets.' },
   { item: 'Chore photos (location data removed when uploaded)', why: 'So a parent can see a chore was done.' },
   { item: 'Safety events', why: 'A record of anything our safety checks blocked or flagged, so parents can see it.' },
+  // Draft for counsel review: on-device child wellbeing signal (ARIA family settings).
+  { item: 'A short safety signal during calls (category only; parents can turn it off)', why: 'On-device: the child’s own speech is never recorded or sent; a short safety signal (category only) may be sent when the child’s device detects words like “help me”, so both parents can check in.' },
 ];
 
 export interface RetentionRow {
@@ -43,6 +45,7 @@ export const RETENTION_SCHEDULE: RetentionRow[] = [
   { data: 'Call transcripts and monitor events for flagged content', kept: '12 months', child: true },
   { data: 'Safety events', kept: '24 months', child: true },
   { data: 'Screen-time usage', kept: '90 days', child: true },
+  { data: 'Goodnight call details (length, the story or game opened)', kept: '90 days', child: true },
   { data: 'Chore photos', kept: '30 days', child: true },
   { data: 'Device setup codes', kept: '24 hours', child: true },
   { data: 'Child profile and KidSpace account', kept: 'Until a parent deletes it; then erased within 30 days', child: true },
