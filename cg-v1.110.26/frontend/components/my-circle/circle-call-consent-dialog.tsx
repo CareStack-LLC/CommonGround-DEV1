@@ -79,11 +79,12 @@ export function CircleCallConsentDialog({ open, onOpenChange, onAgreed }: Circle
             <DialogHeader>
               <DialogTitle>You can&apos;t join calls yet</DialogTitle>
               <DialogDescription>
-                Calls with the children are always recorded, so you need to agree before you can join one.
+                Calls with the children are safety-checked and may be recorded, so you need to agree
+                before you can join one.
               </DialogDescription>
             </DialogHeader>
             <p className="text-base text-foreground">
-              If you have questions about recording, ask the children&apos;s parents. You can still
+              If you have questions about safety checks or recording, ask the children&apos;s parents. You can still
               agree later: just start or answer a call and this notice will show again.
             </p>
             <DialogFooter className="gap-3">
@@ -104,7 +105,8 @@ export function CircleCallConsentDialog({ open, onOpenChange, onAgreed }: Circle
               submit();
             }}
           >
-            {/* Draft wording pending legal review (docs/legal/SUPERVISED_CALLS_CONSENT_DRAFT.md).
+            {/* Draft for counsel review (docs/legal/SUPERVISED_CALLS_CONSENT_DRAFT.md,
+                docs/legal/DATA_RETENTION_POLICY.md). Notice version 2026-12-04-1.
                 If you change this text, bump CIRCLE_CALL_CONSENT_VERSION (lib/circle-consent-api.ts)
                 and CURRENT_CONSENT_VERSION (backend/app/services/circle_call_consent.py). */}
             <DialogHeader>
@@ -116,24 +118,34 @@ export function CircleCallConsentDialog({ open, onOpenChange, onAgreed }: Circle
 
             <div className="space-y-4 text-base text-foreground">
               <section aria-labelledby={`${ids.box}-what`}>
-                <h3 id={`${ids.box}-what`} className="font-semibold">Calls are recorded</h3>
+                <h3 id={`${ids.box}-what`} className="font-semibold">Calls are safety-checked</h3>
                 <p className="mt-1">
-                  Every call with the children is recorded (video and sound) and turned into
-                  written text. This is for the children&apos;s safety. A computer system also
-                  checks the words for anything that might worry a parent.
+                  During a call, what you say is turned into written text, and a computer system
+                  checks it for anything that might worry a parent. Only your microphone is checked,
+                  not the children&apos;s, though it may pick up their voices from your speaker. This
+                  is for the children&apos;s safety.
+                </p>
+              </section>
+              <section aria-labelledby={`${ids.box}-recorded`}>
+                <h3 id={`${ids.box}-recorded`} className="font-semibold">When a call is recorded</h3>
+                <p className="mt-1">
+                  Calls aren&apos;t recorded by default. A call is recorded (video and sound) only if
+                  the safety check flags something, or if a court order requires it.
                 </p>
               </section>
               <section aria-labelledby={`${ids.box}-who`}>
                 <h3 id={`${ids.box}-who`} className="font-semibold">Who can see them</h3>
                 <p className="mt-1">
-                  The children&apos;s parents can watch the recordings and read the written text.
+                  The children&apos;s parents can watch any recording and read the written text of
+                  anything flagged.
                 </p>
               </section>
               <section aria-labelledby={`${ids.box}-how-long`}>
                 <h3 id={`${ids.box}-how-long`} className="font-semibold">How long we keep them</h3>
                 <p className="mt-1">
-                  We keep recordings and written text for 7 years. They may be kept longer if
-                  they&apos;re needed for a court case.
+                  We keep a recording for 30 days, unless it&apos;s needed for a safety review or a
+                  court case. Then we keep it until that&apos;s finished, and no longer than 12 months
+                  unless a court orders it. We keep the written text of anything flagged for 12 months.
                 </p>
               </section>
             </div>
@@ -152,7 +164,8 @@ export function CircleCallConsentDialog({ open, onOpenChange, onAgreed }: Circle
                   className="mt-1 h-5 w-5"
                 />
                 <label htmlFor={ids.box} className="text-base font-medium text-foreground cursor-pointer">
-                  I agree that my calls with the children will be recorded and turned into written text.
+                  I agree that what I say on calls with the children is turned into written text and
+                  safety-checked, and that a call may be recorded if it&apos;s flagged or a court requires it.
                 </label>
               </div>
               {boxError && (

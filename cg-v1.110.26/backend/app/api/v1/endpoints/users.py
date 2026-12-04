@@ -713,7 +713,7 @@ async def request_account_deletion(
                 "We received your request to delete your CommonGround account. "
                 f"Your account and data will be permanently deleted on {deletion_date.strftime('%B %d, %Y')}.\n\n"
                 "If you did not make this request or wish to cancel, please contact "
-                "our support team at support@commonground.co within the next 30 days.\n\n"
+                "our support team at support@find-commonground.com within the next 30 days.\n\n"
                 "Thank you,\nThe CommonGround Team"
             ),
         )
