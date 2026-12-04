@@ -188,7 +188,9 @@ class CircleCallSession(Base, UUIDMixin, TimestampMixin):
     ended_at: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
     duration_seconds: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
 
-    # Recording & transcription (always enabled for child safety)
+    # Recording: only after a safety flag or a court requirement (see
+    # services/recording.start_safety_recording). Copied to Supabase, then
+    # deleted from Daily; kept 30 days, 12 months if flagged, longer on hold.
     recording_url: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     recording_storage_path: Mapped[Optional[str]] = mapped_column(
         String(500), nullable=True
@@ -196,6 +198,14 @@ class CircleCallSession(Base, UUIDMixin, TimestampMixin):
     transcript_storage_path: Mapped[Optional[str]] = mapped_column(
         String(500), nullable=True
     )
+    # Recordings start only when the live call monitor flags something (or a
+    # court order requires one), so a stored recording is always safety evidence.
+    daily_recording_id: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
+    safety_flagged: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
+    safety_flag_reason: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    safety_flagged_at: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
+    # Legal hold (retention and deletion jobs skip held rows). Migration *_c3.
+    legal_hold: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
 
     # ARIA child safety monitoring (always active)
     aria_active: Mapped[bool] = mapped_column(Boolean, default=True)

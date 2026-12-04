@@ -87,6 +87,8 @@ class CircleMessage(Base, UUIDMixin, TimestampMixin):
     # Timestamps
     sent_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
     read_at: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
+    # Legal hold (retention and deletion jobs skip held rows). Migration *_c3.
+    legal_hold: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
 
     # Relationships
     family_file = relationship("FamilyFile")
@@ -160,6 +162,8 @@ class ChatSafetyEvent(Base, UUIDMixin):
     ai_unavailable: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     parents_notified: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     message_id: Mapped[Optional[str]] = mapped_column(String(36), nullable=True)
+    # Legal hold (retention and deletion jobs skip held rows). Migration *_c3.
+    legal_hold: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
 
     created_at: Mapped[datetime] = mapped_column(
         DateTime, default=datetime.utcnow, nullable=False, index=True
