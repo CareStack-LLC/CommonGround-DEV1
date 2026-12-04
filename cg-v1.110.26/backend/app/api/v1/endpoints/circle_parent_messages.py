@@ -468,6 +468,9 @@ async def send_parent_message(
     contact = await _load_contact_for_parent(
         db, circle_contact_id, current_user
     )
+
+    from app.services.feature_gate import feature_gate
+    await feature_gate.ensure_family_feature(db, current_user, contact.family_file_id, "circle")
     _assert_contact_can_message(contact)
 
     parent_name = _parent_display_name(current_user)

@@ -229,17 +229,19 @@ async def create_session(
 
     Requires Complete subscription.
     """
-    from app.services.feature_gate import feature_gate
-    if not feature_gate.has_feature(current_user, "kidcoms_access"):
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail=feature_gate.get_upgrade_message("kidcoms_access")
-        )
-
     # Verify access
     family_file = await get_family_file_with_access(
         db, session_data.family_file_id, current_user.id
     )
+
+    # Plan gate: KidSpace calls are Plus; watch-together (theater) and
+    # inviting Circle contacts are Complete. Either parent's plan counts.
+    from app.services.feature_gate import feature_gate
+    await feature_gate.ensure_family_feature(db, current_user, family_file.id, "kidspace_calls")
+    if str(getattr(session_data.session_type, "value", session_data.session_type)) == "theater":
+        await feature_gate.ensure_family_feature(db, current_user, family_file.id, "watch_together")
+    if getattr(session_data, "invited_contact_ids", None):
+        await feature_gate.ensure_family_feature(db, current_user, family_file.id, "circle")
 
     # Verify child belongs to family
     child_result = await db.execute(
@@ -576,6 +578,10 @@ async def join_session(
     # COPPA: every session involves a child; no verified consent, no join.
     await require_child_consent(db, session.child_id)
 
+    # Plan: KidSpace calls (Plus); a downgrade mid-ring stops new joins.
+    from app.services.feature_gate import feature_gate
+    await feature_gate.ensure_family_feature(db, current_user, session.family_file_id, "kidspace_calls")
+
     if session.status not in [SessionStatus.WAITING.value, SessionStatus.ACTIVE.value]:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -863,6 +869,12 @@ async def create_child_session(
             detail="Family file not found"
         )
 
+    # Plan: KidSpace calls are Plus; watch-together is Complete.
+    from app.services.feature_gate import ensure_child_surface
+    await ensure_child_surface(db, family_file_id, "kidspace_calls")
+    if str(getattr(session_data, "session_type", "") or "") == "theater":
+        await ensure_child_surface(db, family_file_id, "watch_together")
+
     # Check settings
     settings = await get_or_create_settings(db, family_file_id)
 
@@ -914,6 +926,9 @@ async def create_child_session(
         target_user_name = f"{parent.first_name} {parent.last_name}" if parent else "Parent B"
 
     elif session_data.contact_type == "circle":
+        # Plan: calling a Circle contact needs Complete.
+        from app.services.feature_gate import ensure_child_surface
+        await ensure_child_surface(db, family_file_id, "circle")
         # Verify circle contact exists and is active
         contact_result = await db.execute(
             select(CircleContact).where(
@@ -2791,6 +2806,8 @@ async def log_theater_event(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Theater audit is only allowed on theater/mixed sessions",
         )
+    from app.services.feature_gate import feature_gate
+    await feature_gate.ensure_family_feature(db, current_user, session.family_file_id, "watch_together")
 
     # Participant check: user must be parent of the family file OR the
     # circle contact referenced on the session. Children auth on a separate

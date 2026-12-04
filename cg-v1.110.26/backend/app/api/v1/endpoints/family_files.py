@@ -127,6 +127,10 @@ async def create_family_file(
     Returns:
         Created Family File with ID and invitation status
     """
+    # Plan: Web Starter and Plus include 1 family file, Complete up to 3.
+    from app.services.feature_gate import feature_gate
+    await feature_gate.enforce_family_file_limit(db, current_user)
+
     service = FamilyFileService(db)
     family_file = await service.create_family_file(data, current_user)
 
@@ -1039,6 +1043,10 @@ async def decline_professional_access_request(
     ff_service = FamilyFileService(db)
     await ff_service.get_family_file(family_file_id, current_user)
 
+    # Plan: inviting professionals is part of Complete (either parent's plan).
+    from app.services.feature_gate import feature_gate
+    await feature_gate.ensure_family_feature(db, current_user, family_file_id, "professional_access")
+
     access_service = ProfessionalAccessService(db)
 
     try:
@@ -1216,6 +1224,10 @@ async def invite_professional(
     ff_service = FamilyFileService(db)
     await ff_service.get_family_file(family_file_id, current_user)
 
+    # Plan: inviting professionals is part of Complete (either parent's plan).
+    from app.services.feature_gate import feature_gate
+    await feature_gate.ensure_family_feature(db, current_user, family_file_id, "professional_access")
+
     access_service = ProfessionalAccessService(db)
 
     # If firm_id is provided, use the directory invitation flow
@@ -1281,6 +1293,10 @@ async def invite_firm_from_directory(
     """
     ff_service = FamilyFileService(db)
     await ff_service.get_family_file(family_file_id, current_user)
+
+    # Plan: inviting professionals is part of Complete (either parent's plan).
+    from app.services.feature_gate import feature_gate
+    await feature_gate.ensure_family_feature(db, current_user, family_file_id, "professional_access")
 
     access_service = ProfessionalAccessService(db)
 
@@ -1352,6 +1368,10 @@ async def remove_professional(
     ff_service = FamilyFileService(db)
     await ff_service.get_family_file(family_file_id, current_user)
 
+    # Plan: inviting professionals is part of Complete (either parent's plan).
+    from app.services.feature_gate import feature_gate
+    await feature_gate.ensure_family_feature(db, current_user, family_file_id, "professional_access")
+
     access_service = ProfessionalAccessService(db)
 
     try:
@@ -1392,6 +1412,10 @@ async def update_professional_scopes(
     """
     ff_service = FamilyFileService(db)
     await ff_service.get_family_file(family_file_id, current_user)
+
+    # Plan: inviting professionals is part of Complete (either parent's plan).
+    from app.services.feature_gate import feature_gate
+    await feature_gate.ensure_family_feature(db, current_user, family_file_id, "professional_access")
 
     access_service = ProfessionalAccessService(db)
 

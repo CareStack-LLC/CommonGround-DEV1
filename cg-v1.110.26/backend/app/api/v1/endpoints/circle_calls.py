@@ -224,6 +224,10 @@ async def initiate_circle_call(
     # whichever side places it.
     await require_child_consent(db, child.id)
 
+    # Plan: Circle calls are part of Complete (either parent's plan).
+    from app.services.feature_gate import feature_gate
+    await feature_gate.ensure_family_plan(db, child.family_file_id, "circle")
+
     # Global kill-switch for new KidSpace / Circle calls (default ON).
     from app.services import feature_flags
     if not await feature_flags.is_enabled(db, child.family_file_id, "kidcoms_calls_enabled"):
@@ -483,6 +487,9 @@ async def join_circle_call(
     # COPPA: the child on this call must still have verified parental consent
     # (it may have been withdrawn since the call was placed).
     await require_child_consent(db, session.child_id)
+
+    from app.services.feature_gate import feature_gate
+    await feature_gate.ensure_family_plan(db, session.family_file_id, "circle")
 
     # Approval may have been revoked since the call was placed (e.g. one parent
     # withdrew approval in both-parents mode): re-check before letting anyone in.

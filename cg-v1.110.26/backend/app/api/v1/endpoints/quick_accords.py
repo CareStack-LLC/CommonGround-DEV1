@@ -110,11 +110,7 @@ async def create_quick_accord(
     Requires Plus or Complete subscription.
     """
     from app.services.feature_gate import feature_gate
-    if not feature_gate.has_feature(current_user, "quick_accords"):
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail=feature_gate.get_upgrade_message("quick_accords")
-        )
+    await feature_gate.ensure_family_feature(db, current_user, family_file_id, "quick_accords")
 
     service = QuickAccordService(db)
     quick_accord = await service.create_quick_accord(family_file_id, data, current_user)

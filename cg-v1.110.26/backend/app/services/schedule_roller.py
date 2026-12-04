@@ -366,6 +366,11 @@ async def roll_schedule_v2(db: AsyncSession) -> RollSummary:
             continue
         if not await feature_flags.is_enabled(db, agreement.family_file_id, "schedule_v2"):
             continue
+        # Plan: rolling the schedule forward is automatic scheduling (Plus).
+        from app.services.feature_gate import feature_gate
+
+        if not await feature_gate.family_has_feature(db, agreement.family_file_id, "auto_scheduling"):
+            continue
         summary.exchanges_scanned += 1
         try:
             family = (

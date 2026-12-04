@@ -155,6 +155,20 @@ class AgreementActivationService:
         from app.services import feature_flags
 
         use_schedule_v2 = await feature_flags.is_enabled(self.db, family_file.id, "schedule_v2")
+
+        # Plan: building the schedule from the agreement is automatic
+        # scheduling (Plus). On Web Starter the agreement still activates;
+        # parents add custody days to the shared calendar by hand.
+        from app.services.feature_gate import feature_gate
+
+        auto_schedule = await feature_gate.family_has_feature(self.db, family_file.id, "auto_scheduling")
+        if not auto_schedule and parenting_data:
+            result.warnings.append(
+                "Building the schedule from your agreement is part of Plus. Your agreement is "
+                "active; add custody days to the shared calendar, or upgrade to have them made for you."
+            )
+            parenting_data = None
+            use_schedule_v2 = False
         from app.services.schedule_engine import sync as _schedule_sync
 
         has_stored_rules = _schedule_sync.load_rules(agreement) is not None
