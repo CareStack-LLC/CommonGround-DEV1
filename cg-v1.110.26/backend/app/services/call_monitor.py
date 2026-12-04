@@ -35,7 +35,7 @@ from __future__ import annotations
 
 import json
 import logging
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
 from typing import Dict, List, Optional
 
@@ -130,14 +130,16 @@ PARENT_CHILD_POLICY = Policy(
     rules={
         "threat_or_abuse": "threats, intimidation, verbal abuse, or frightening the child",
         "disparaging_other_parent": "speaking badly about, blaming, or undermining the other parent",
-        "court_pressure": "pressing the child about the court case, custody, where they want to live, "
-                          "money, or other adult matters; asking the child to carry messages or report "
-                          "on the other home",
+        "court_pressure": "pressing the child about the court case, custody or where they want to live; "
+                          "asking the child to carry messages or report on the other home",
+        "adult_topics": "adult matters not suited to a child, such as money conflicts, the parents' "
+                        "relationships, or other adult worries",
     },
     labels={
         "threat_or_abuse": "threatening or abusive language toward the child",
         "disparaging_other_parent": "speaking badly about the other parent",
         "court_pressure": "pressing the child about court or adult matters",
+        "adult_topics": "adult topics not suited to the child",
     },
     severe_note="severe = real threats or abuse directed at the child",
     threat_category="threat_or_abuse",
@@ -145,6 +147,22 @@ PARENT_CHILD_POLICY = Policy(
 )
 
 POLICIES: Dict[str, Policy] = {p.name: p for p in (CIRCLE_POLICY, PARENT_CHILD_POLICY)}
+
+
+async def effective_policy(db: AsyncSession, mon: CallMonitorSession):
+    """The call's policy with the family's ARIA settings applied.
+
+    Parent <-> child calls only check the topics the family watches (threats and
+    abuse are always checked). Strictness applies to both policies. Settings
+    that cannot be read fall back to the defaults (every topic, standard).
+    """
+    from app.services import aria_family_settings as fam_settings
+
+    base = POLICIES[mon.policy]
+    eff = await fam_settings.effective(db, mon.family_file_id)
+    if base.name == PARENT_CHILD_POLICY.name:
+        base = replace(base, rules={k: v for k, v in base.rules.items() if eff.watches(k)})
+    return base, eff
 
 
 @dataclass
@@ -536,7 +554,6 @@ async def process_text(
     db: AsyncSession, mon: CallMonitorSession, text: str, source: str = "relay"
 ) -> Dict[str, object]:
     """Check one transcribed clip and escalate. Returns the action taken."""
-    policy = POLICIES[mon.policy]
     if mon.status == "ended":
         return {"action": "ended"}
     mon.last_heartbeat_at = datetime.utcnow()
@@ -544,6 +561,8 @@ async def process_text(
         # Muted until the adult acknowledges; nothing they say reaches the child.
         return {"action": "paused", "kind": "violation"}
 
+    policy, family_settings = await effective_policy(db, mon)
+    strict = family_settings.strict
     verdict = await evaluate(text, policy)
     if not verdict.analysis_ok:
         return await _record_failure(db, mon, "analysis")
@@ -554,7 +573,11 @@ async def process_text(
 
     category = verdict.category or next(iter(policy.rules))
     label = policy.labels.get(category, "the call guidelines")
-    mon.strikes = (3 if verdict.severe else mon.strikes + 1) if policy.fail_closed else mon.strikes + 1
+    if policy.fail_closed:
+        # Strict families: the first flag already mutes the contact.
+        mon.strikes = 3 if verdict.severe else (max(mon.strikes + 1, 2) if strict else mon.strikes + 1)
+    else:
+        mon.strikes = mon.strikes + 1
     detail = {"category": category, "label": label, "severe": verdict.severe,
               "strike": mon.strikes, "source": source}
     await append_event(db, mon, "flag", text[:2000], detail)
@@ -571,6 +594,8 @@ async def process_text(
     if policy.fail_closed:
         if mon.strikes >= 3:
             await end_call(db, mon, "ended_for_violation", f"Ended: {label}.")
+            if verdict.severe:
+                await alert_parents(db, mon, "severe_flag")
             return {"action": "end", **detail}
         if mon.strikes == 2:
             enforced = await pause(db, mon, "violation", f"Paused: {label}.")
@@ -578,6 +603,8 @@ async def process_text(
                 await end_call(db, mon, "ended_no_enforcement",
                                "The contact could not be muted, so the call ended.")
                 return {"action": "end", **detail}
+            # The contact is muted and the call is still open: the parents may end it.
+            await alert_parents(db, mon, "paused_flag")
             return {"action": "pause", "kind": "violation", **detail}
         await _warn(db, mon, label)
         return {"action": "warn", **detail}
@@ -587,7 +614,7 @@ async def process_text(
         await end_call(db, mon, "ended_for_violation", f"Ended: {label}.")
         return {"action": "end", **detail}
     await _warn(db, mon, label)
-    if (mon.strikes >= 2 or verdict.severe) and not mon.notified_strikes:
+    if (mon.strikes >= 2 or verdict.severe or strict) and not mon.notified_strikes:
         # Told once during the call; anything later goes in the closing summary.
         await _notify_other_parent(db, mon)
     return {"action": "warn", **detail}
@@ -886,6 +913,7 @@ _OUTCOME_TEXT = {
     "ended_for_violation": "The call was ended because of what was said.",
     "ended_no_monitoring": "The call was ended because safety checks stopped.",
     "ended_no_enforcement": "The call was ended because the speaker could not be muted.",
+    "ended_by_parent": "A parent ended the call.",
 }
 
 
@@ -1017,7 +1045,8 @@ async def _notify_outcome(db: AsyncSession, mon: CallMonitorSession) -> None:
 
         stats = dict(mon.stats or {})
         flagged = mon.strikes > 0
-        stopped = mon.outcome in ("ended_for_violation", "ended_no_monitoring", "ended_no_enforcement")
+        stopped = mon.outcome in ("ended_for_violation", "ended_no_monitoring", "ended_no_enforcement",
+                                  "ended_by_parent")
         unrecorded = mon.recording_status == "failed"
         unchecked = bool(stats.get("gaps"))
         if not (flagged or stopped or unrecorded or unchecked):
@@ -1076,3 +1105,213 @@ async def _mirror_circle_flag(
         await db.flush()
     except Exception as exc:
         logger.warning("call monitor: could not mirror flag onto circle call: %s", exc)
+
+
+# ---------------------------------------------------------------------------
+# ARIA family features: trusted-adult alerts, child wellbeing signal, parent end
+# ---------------------------------------------------------------------------
+
+ALERT_DEDUPE = timedelta(minutes=5)
+
+_ALERT_REASON_TEXT = {
+    "severe_flag": "ARIA heard something serious from the adult on the call.",
+    "paused_flag": "ARIA flagged what the adult said more than once and paused their microphone and camera.",
+    "child_wellbeing_signal": "Your child's device picked up words that can mean a child wants a grown-up's help.",
+}
+
+
+@dataclass
+class CallRef:
+    """A call with a child: a Circle call or a KidComs session."""
+
+    kind: str  # circle | kidcoms
+    call: object
+
+    @property
+    def id(self) -> str:
+        return str(self.call.id)
+
+    @property
+    def family_file_id(self) -> str:
+        return str(self.call.family_file_id)
+
+    @property
+    def child_id(self) -> Optional[str]:
+        return str(self.call.child_id) if self.call.child_id else None
+
+    def ids(self) -> Dict[str, Optional[str]]:
+        return ({"circle_call_session_id": self.id} if self.kind == "circle"
+                else {"kidcoms_session_id": self.id})
+
+
+async def find_call(db: AsyncSession, session_id: str) -> Optional[CallRef]:
+    from app.models.circle_call import CircleCallSession
+    from app.models.kidcoms import KidComsSession
+
+    call = (await db.execute(
+        select(CircleCallSession).where(CircleCallSession.id == str(session_id))
+    )).scalar_one_or_none()
+    if call is not None:
+        return CallRef("circle", call)
+    call = (await db.execute(
+        select(KidComsSession).where(KidComsSession.id == str(session_id))
+    )).scalar_one_or_none()
+    return CallRef("kidcoms", call) if call is not None else None
+
+
+def call_is_live(ref: CallRef) -> bool:
+    if ref.kind == "circle":
+        from app.models.circle_call import CircleCallStatus
+
+        return ref.call.status in (CircleCallStatus.RINGING.value, CircleCallStatus.ACTIVE.value)
+    from app.models.kidcoms import SessionStatus
+
+    return ref.call.status in (SessionStatus.WAITING.value, SessionStatus.RINGING.value,
+                               SessionStatus.ACTIVE.value)
+
+
+async def is_circle_call(db: AsyncSession, ref: CallRef) -> bool:
+    """A Circle call, or a KidComs call with an approved Circle contact on it."""
+    if ref.kind == "circle":
+        return True
+    mons = await monitors_for_call(db, include_ended=True, **ref.ids())
+    if any(m.policy == "circle" for m in mons):
+        return True
+    return any((p or {}).get("type") == "circle_contact" for p in (ref.call.participants or []))
+
+
+async def _contact_name(db: AsyncSession, ref: CallRef) -> str:
+    from app.models.circle import CircleContact
+
+    contact_id = getattr(ref.call, "circle_contact_id", None)
+    if not contact_id:
+        for p in ref.call.participants or []:
+            if (p or {}).get("type") == "circle_contact":
+                contact_id = p.get("id")
+                break
+    if contact_id:
+        contact = (await db.execute(
+            select(CircleContact).where(CircleContact.id == str(contact_id))
+        )).scalar_one_or_none()
+        if contact is not None and contact.contact_name:
+            return contact.contact_name
+    return "a Circle contact"
+
+
+async def _child_name(db: AsyncSession, child_id: Optional[str]) -> str:
+    from app.models.child import Child
+
+    if child_id:
+        child = (await db.execute(select(Child).where(Child.id == child_id))).scalar_one_or_none()
+        if child is not None:
+            return child.display_name or "your child"
+    return "your child"
+
+
+async def _recent_alert(db: AsyncSession, ref: CallRef) -> bool:
+    since = datetime.utcnow() - ALERT_DEDUPE
+    for mon in await monitors_for_call(db, include_ended=True, **ref.ids()):
+        hit = (await db.execute(
+            select(CallMonitorEvent.id).where(
+                CallMonitorEvent.session_id == mon.id, CallMonitorEvent.kind == "parent_alert",
+                CallMonitorEvent.at >= since,
+            ).limit(1)
+        )).first()
+        if hit:
+            return True
+    return False
+
+
+async def send_call_alert(
+    db: AsyncSession, ref: CallRef, reason: str, mon: Optional[CallMonitorSession] = None,
+    extra_metadata: Optional[dict] = None,
+) -> List[str]:
+    """Tell both parents, in-app and by push, that a Circle call needs attention.
+
+    Carries no words: only who, which call, and a fixed reason. While the call
+    is still open the notification offers "End call now". Best-effort.
+    """
+    from app.services import aria_family_settings as fam_settings
+
+    told: List[str] = []
+    try:
+        fam = (await db.execute(select(FamilyFile).where(FamilyFile.id == ref.family_file_id))).scalar_one()
+        live = call_is_live(ref) and (mon is None or mon.status != "ended")
+        child = await _child_name(db, ref.child_id)
+        contact = await _contact_name(db, ref)
+        if mon is not None:
+            await append_event(db, mon, "parent_alert", None, {"reason": reason, "call_live": live})
+        title = f"Something on {child}'s call with {contact} needs your attention"
+        body = _ALERT_REASON_TEXT.get(reason, "ARIA flagged something on this call.") + (
+            " You can end the call now from CommonGround." if live else " The call has ended."
+        )
+        meta = {
+            "kind": "call_alert", "reason": reason, "call_session_id": ref.id,
+            "call_kind": ref.kind, "child_id": ref.child_id, "end_call_available": live,
+            **(extra_metadata or {}),
+        }
+        for parent_id in fam_settings.parent_ids(fam):
+            if await fam_settings.notify_parent(
+                db, user_id=parent_id, family_file_id=ref.family_file_id, title=title, body=body,
+                action_url=f"/family-files/{ref.family_file_id}/aria?call={ref.id}",
+                metadata=meta, push_tag=f"call-alert-{ref.id}", email=not live,
+            ):
+                told.append(parent_id)
+    except Exception as exc:  # noqa: BLE001 - an alert never changes what the monitor did
+        logger.warning("call monitor: parent alert failed: %s", exc)
+    return told
+
+
+async def alert_parents(db: AsyncSession, mon: CallMonitorSession, reason: str) -> List[str]:
+    """Serious flag on a Circle call: alert both parents (once per call per 5 minutes)."""
+    if mon.policy != "circle":
+        return []
+    try:
+        ref = await find_call(db, mon.circle_call_session_id or mon.kidcoms_session_id)
+        if ref is None or await _recent_alert(db, ref):
+            return []
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("call monitor: parent alert lookup failed: %s", exc)
+        return []
+    return await send_call_alert(db, ref, reason, mon)
+
+
+async def record_child_signal(db: AsyncSession, ref: CallRef, category: str) -> int:
+    """Write a child wellbeing signal (category only, never words) on the call's
+    monitor record(s). Returns how many records it was written on."""
+    written = 0
+    for mon in await monitors_for_call(db, include_ended=False, **ref.ids()):
+        _bump(mon, "child_wellbeing_signals")
+        await append_event(db, mon, "child_wellbeing_signal", None, {"category": category})
+        written += 1
+    return written
+
+
+async def end_call_by_parent(db: AsyncSession, ref: CallRef, parent_id: str) -> bool:
+    """A parent pressed "End call now". Ends the call for everyone through the
+    same teardown the monitor uses. Returns False if the call was already over."""
+    from app.services.daily_video import daily_service
+
+    if not call_is_live(ref):
+        return False
+    note = "A parent ended the call."
+    mons = await monitors_for_call(db, **ref.ids())
+    if mons:
+        await append_event(db, mons[0], "parent_end", note, {"by": str(parent_id)})
+        await end_call(db, mons[0], "ended_by_parent", note)
+        return True
+    try:
+        if ref.kind == "circle":
+            from app.services.aria_circle_monitor import aria_circle_monitor
+
+            await aria_circle_monitor.terminate_session_for_safety(db, ref.call, note)
+        else:
+            ref.call.end()
+            if ref.call.daily_room_name:
+                await daily_service.end_session(ref.call.daily_room_name)
+    except Exception as exc:  # noqa: BLE001
+        logger.error("call monitor: parent end failed for %s: %s", ref.id, exc)
+        room = getattr(ref.call, "daily_room_name", None)
+        if room:
+            await daily_service.end_session(room)
+    return True

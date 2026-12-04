@@ -934,6 +934,7 @@ async def _moderate_and_save(
         family_file_id=family_file_id,
         recipient_is_parent=recipient_type in (SenderType.PARENT_A, SenderType.PARENT_B),
         channel="circle",
+        db=db,
         rewrite_token=data.aria_rewrite_token,
     )
     analysis = verdict.analysis

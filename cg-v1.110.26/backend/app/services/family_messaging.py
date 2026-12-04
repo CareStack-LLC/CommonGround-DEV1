@@ -266,6 +266,7 @@ class FamilyMessagingService:
             subject=subject,
             family_file_id=family_file_id,
             recipient_is_parent=sender_role == chat_guard.ROLE_CHILD,
+            db=db,
             channel="circle",
             rewrite_token=rewrite_token,
         )

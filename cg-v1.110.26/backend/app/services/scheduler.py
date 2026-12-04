@@ -167,6 +167,23 @@ async def _run_call_watchdogs() -> None:
         sentry_sdk.capture_exception(exc)
 
 
+async def _run_aria_weekly_digest() -> None:
+    """Weekly ARIA digest: hourly tick; each family is sent Sunday 6pm local, once a week."""
+    try:
+        async with redis_lock("sched:aria_weekly_digest", ttl_seconds=1800) as acquired:
+            if not acquired:
+                return
+            async with AsyncSessionLocal() as db:
+                from app.services.aria_digest import send_due_digests
+
+                sent = await send_due_digests(db)
+        if sent:
+            logger.info("scheduler: aria weekly digest sent=%d", sent)
+    except Exception as exc:  # noqa: BLE001
+        logger.exception("scheduler: aria weekly digest failed: %s", exc)
+        sentry_sdk.capture_exception(exc)
+
+
 async def _run_auto_close_expired_exchanges() -> None:
     """
     Court-ready custody tracking: auto-close exchange instances whose
@@ -402,6 +419,17 @@ def start_scheduler(app) -> AsyncIOScheduler:  # noqa: ARG001 — FastAPI app ke
         trigger=IntervalTrigger(minutes=5),
         id="alert_evaluator",
         name="Superadmin alert rule evaluator",
+        replace_existing=True,
+        coalesce=True,
+        max_instances=1,
+    )
+    # Weekly ARIA digest for parents: hourly at :05; a family is due on Sunday
+    # from 6pm in its own time zone and is sent once per ISO week.
+    _scheduler.add_job(
+        _run_aria_weekly_digest,
+        trigger=CronTrigger(minute=5),
+        id="aria_weekly_digest",
+        name="Weekly ARIA digest for parents (Sunday 6pm family time)",
         replace_existing=True,
         coalesce=True,
         max_instances=1,

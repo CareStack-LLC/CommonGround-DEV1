@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import dynamic from 'next/dynamic';
 import type { DailyCall, DailyParticipant } from '@daily-co/daily-js';
 import { useCallMonitor } from '@/hooks/use-call-monitor';
+import { useChildWellbeingFlag } from '@/hooks/use-child-wellbeing-flag';
 import { CallSafetyBadge, ChildBreakScreen } from '@/components/kidcoms/call-safety-status';
 import {
   PhoneOff,
@@ -118,6 +119,8 @@ function ChildCallContent() {
     call: joinedCall,
     joined: isCallJoined,
   });
+  // On-device wellbeing signal: no UI, no audio or words leave the device.
+  useChildWellbeingFlag({ sessionId: callSession?.sessionId || null, active: isCallJoined });
 
   useEffect(() => {
     loadCallSession();
