@@ -1,0 +1,721 @@
+"""Live speech monitoring on calls with a child (Whisper, the policy LLM and Daily mocked).
+
+Circle calls fail closed (warn -> mute -> end, watchdog pause/end); ordinary
+parent-child calls fail soft (the gap is recorded and nothing claims the call
+was monitored). A failed transcription is never treated as silence.
+"""
+
+from datetime import date, datetime, timedelta
+from types import SimpleNamespace
+
+import pytest
+import pytest_asyncio
+from fastapi import HTTPException
+from sqlalchemy import select
+
+from tests.security._fixtures import make_family, make_session, make_user, new_id
+
+from app.api.v1.endpoints import circle_calls as circle_ep
+from app.api.v1.endpoints import kidcoms as kidcoms_ep
+from app.api.v1.endpoints import recording_webhooks as webhooks_ep
+from app.models.call_monitor import CallMonitorEvent, CallMonitorSession
+from app.models.child import Child
+from app.models.circle import CircleContact
+from app.models.circle_call import CircleCallFlag, CircleCallRoom, CircleCallSession
+from app.models.kidcoms import ChildUser, CircleUser, KidComsSession, KidComsSettings
+from app.schemas.kidcoms import ChildSessionCreate
+from app.services import call_monitor as cm
+from app.services import feature_flags
+from app.services.circle_call import circle_call_service
+from app.services.whisper_transcription import TranscriptionResult
+
+ROOM = "cg-circle-room"
+
+
+class FakeDaily:
+    """Stands in for Daily's REST API and remembers what was asked of it."""
+
+    domain = "x.daily.co"
+
+    def __init__(self):
+        self.calls = []
+        self.present = {}            # token user_id -> Daily session id
+        self.recording_fails = False
+        self.transcription_fails = False
+        self.audio_on = None         # what Daily "reports" for a muted heartbeat
+
+    async def create_meeting_token(self, **kw):
+        self.calls.append(("token", kw))
+        return "tok"
+
+    async def create_room(self, **kw):
+        return {"url": f"https://x.daily.co/{kw.get('room_name')}"}
+
+    async def delete_room(self, room):
+        return True
+
+    async def present_session_ids(self, room):
+        return dict(self.present)
+
+    async def presence_user_ids(self, room):
+        return set(self.present)
+
+    async def participant_audio_on(self, room, user_id):
+        return self.audio_on
+
+    async def set_can_send(self, room, sid, can_send):
+        self.calls.append(("can_send", sid, can_send))
+        return True
+
+    async def send_app_message(self, room, data, recipient="*"):
+        self.calls.append(("msg", data, recipient))
+        return True
+
+    async def end_session(self, room):
+        self.calls.append(("end", room))
+        return True
+
+    async def start_recording(self, room_name, webhook_url=None):
+        self.calls.append(("start_recording", room_name))
+        if self.recording_fails:
+            raise RuntimeError("recording not available")
+        return {"id": "rec"}
+
+    async def start_transcription(self, room_name, webhook_url=None):
+        self.calls.append(("start_transcription", room_name, webhook_url))
+        if self.transcription_fails:
+            raise RuntimeError("transcription not available")
+        return {}
+
+    async def stop_recording(self, room):
+        return True
+
+    async def stop_transcription(self, room):
+        return True
+
+    def kinds(self, kind):
+        return [c for c in self.calls if c[0] == kind]
+
+
+class FakeWhisper:
+    def __init__(self):
+        self.results = []
+        self.seen = 0
+
+    async def transcribe_checked(self, data, audio_format="webm", **kw):
+        self.seen += 1
+        return self.results.pop(0) if self.results else TranscriptionResult(ok=True, text="hello there")
+
+
+class FakeUpload:
+    content_type = "audio/webm"
+
+    def __init__(self, data=b"x" * 4000):
+        self.data = data
+
+    async def read(self, n=-1):
+        return self.data
+
+
+@pytest_asyncio.fixture
+async def ctx(monkeypatch):
+    engine, db = await make_session()
+    a, b = make_user("a"), make_user("b")
+    fam = make_family(a, b)
+    child = Child(id=new_id(), family_file_id=fam.id, first_name="Maya", last_name="T",
+                  date_of_birth=date(2017, 1, 1), status="active")
+    contact = CircleContact(id=new_id(), family_file_id=fam.id, contact_name="Grandma Jo",
+                            added_by=a.id, is_active=True, is_verified=True)
+    circle_user = CircleUser(id=new_id(), circle_contact_id=contact.id, email=f"{new_id()}@t.com")
+    child_user = ChildUser(id=new_id(), child_id=child.id, family_file_id=fam.id, username="maya")
+    room = CircleCallRoom(id=new_id(), family_file_id=fam.id, child_id=child.id,
+                          circle_contact_id=contact.id, daily_room_name=ROOM,
+                          daily_room_url=f"https://x.daily.co/{ROOM}")
+    call = CircleCallSession(
+        id=new_id(), family_file_id=fam.id, room_id=room.id, child_id=child.id,
+        circle_contact_id=contact.id, call_type="video", status="ringing",
+        initiated_by_id=child.id, initiated_by_type="child", daily_room_name=ROOM,
+        daily_room_url=f"https://x.daily.co/{ROOM}", permission_snapshot={"max_call_duration_minutes": 30},
+    )
+    ks = KidComsSession(id=new_id(), family_file_id=fam.id, child_id=child.id,
+                        initiated_by_id=child.id, initiated_by_type="child", status="waiting",
+                        daily_room_name="room-k", daily_room_url="https://x.daily.co/room-k")
+    db.add_all([a, b, fam, child, contact, circle_user, child_user, room, call, ks])
+    await db.commit()
+
+    daily = FakeDaily()
+    daily.present = {circle_user.id: "sid-contact", child_user.id: "sid-child",
+                     a.id: "sid-a", contact.id: "sid-contact-k"}
+    whisper = FakeWhisper()
+    import app.services.aria_circle_monitor as acm
+    import app.services.daily_video as dv
+    import app.services.whisper_transcription as wt
+
+    monkeypatch.setattr(dv, "daily_service", daily)
+    monkeypatch.setattr(acm, "daily_service", daily)
+    monkeypatch.setattr(kidcoms_ep, "daily_service", daily)
+    monkeypatch.setattr(circle_call_service, "daily_service", daily)
+    monkeypatch.setattr(wt, "whisper_service", whisper)
+
+    notes = []
+
+    async def fake_notify(db_, mon, user_id, title, body):
+        notes.append({"user_id": user_id, "title": title, "body": body})
+
+    monkeypatch.setattr(cm, "_create_notification", fake_notify)
+
+    yield SimpleNamespace(db=db, a=a, b=b, fam=fam, child=child, contact=contact,
+                          circle_user=circle_user, child_user=child_user, call=call, ks=ks,
+                          daily=daily, whisper=whisper, notes=notes)
+    await db.close()
+    await engine.dispose()
+
+
+def _verdicts(monkeypatch, verdicts):
+    it = iter(verdicts)
+
+    async def fake_eval(text, policy):
+        return next(it)
+
+    monkeypatch.setattr(cm, "evaluate", fake_eval)
+
+
+OK = cm.Verdict(True)
+FAILED = cm.Verdict(False)
+
+
+def bad(category, severe=False):
+    return cm.Verdict(True, True, severe, category)
+
+
+async def _contact_joins(ctx) -> CallMonitorSession:
+    await circle_call_service.join_call(
+        db=ctx.db, session_id=ctx.call.id, user_id=ctx.circle_user.id,
+        user_name="Grandma Jo", user_type="circle_contact",
+    )
+    return await cm.monitor_for_party(ctx.db, ctx.contact.id, circle_call_session_id=ctx.call.id)
+
+
+# --- feature flags -----------------------------------------------------------
+
+@pytest.mark.asyncio
+async def test_kill_switch_defaults_on_and_can_be_turned_off(ctx, monkeypatch):
+    assert await feature_flags.is_enabled(ctx.db, ctx.fam.id, "kidcoms_calls_enabled") is True
+    assert await feature_flags.is_enabled(ctx.db, None, "kidcoms_calls_enabled") is True
+    assert await feature_flags.is_enabled(ctx.db, ctx.fam.id, "call_monitoring") is True
+
+    monkeypatch.setenv("FLAG_DEFAULT_KIDCOMS_CALLS_ENABLED", "false")
+    assert await feature_flags.is_enabled(ctx.db, ctx.fam.id, "kidcoms_calls_enabled") is False
+    monkeypatch.delenv("FLAG_DEFAULT_KIDCOMS_CALLS_ENABLED")
+
+    # An admin turns it off for everyone (the shape admin_platform.py calls), then back on.
+    await feature_flags.set_flag(ctx.db, "kidcoms_calls_enabled", False)
+    await ctx.db.commit()
+    assert await feature_flags.is_enabled(ctx.db, ctx.fam.id, "kidcoms_calls_enabled") is False
+    assert await feature_flags.is_enabled(ctx.db, None, "kidcoms_calls_enabled") is False
+    flags = {f["key"]: f for f in await feature_flags.all_flags(ctx.db)}
+    assert flags["kidcoms_calls_enabled"]["value"] is False and flags["kidcoms_calls_enabled"]["is_set"]
+    assert flags["maintenance_mode"]["value"] is False
+
+    await feature_flags.set_flag(ctx.db, "kidcoms_calls_enabled", True)
+    await ctx.db.commit()
+    assert await feature_flags.is_enabled(ctx.db, ctx.fam.id, "kidcoms_calls_enabled") is True
+
+    with pytest.raises(ValueError):
+        await feature_flags.set_flag(ctx.db, "not_a_flag", True)
+    with pytest.raises(ValueError):
+        await feature_flags.set_flag(ctx.db, ctx.fam.id, "not_a_flag", True, None)
+
+
+@pytest.mark.asyncio
+async def test_is_enabled_rejects_the_old_wrong_call_shape(ctx):
+    with pytest.raises(TypeError):
+        await feature_flags.is_enabled(ctx.db, "kidcoms_calls_enabled", default=True)
+    with pytest.raises(TypeError):
+        await feature_flags.is_enabled(ctx.db, "kidcoms_calls_enabled", "x")
+
+
+# --- 1. child-started calls ---------------------------------------------------
+
+@pytest.mark.asyncio
+async def test_child_can_start_a_call_and_kill_switch_stops_it(ctx, monkeypatch):
+    ctx.db.add(KidComsSettings(family_file_id=ctx.fam.id, enforce_availability=False))
+    await ctx.db.commit()
+    body = ChildSessionCreate(contact_type="parent_a", contact_id=ctx.a.id, session_type="video_call")
+
+    resp = await kidcoms_ep.create_child_session(body, current_child=ctx.child_user, db=ctx.db)
+    assert resp.token == "tok" and resp.participant_type == "child"
+
+    await feature_flags.set_flag(ctx.db, "kidcoms_calls_enabled", False)
+    await ctx.db.commit()
+    with pytest.raises(HTTPException) as exc:
+        await kidcoms_ep.create_child_session(body, current_child=ctx.child_user, db=ctx.db)
+    assert exc.value.status_code == 503
+
+
+# --- 4. circle call tokens ----------------------------------------------------
+
+@pytest.mark.asyncio
+async def test_circle_call_tokens_are_not_owner_tokens(ctx):
+    await _contact_joins(ctx)
+    await circle_call_service.join_call(db=ctx.db, session_id=ctx.call.id, user_id=ctx.child_user.id,
+                                        user_name="Maya", user_type="child")
+    tokens = [kw for _, kw in ctx.daily.kinds("token")]
+    assert len(tokens) == 2
+    for kw in tokens:
+        assert kw["is_owner"] is False
+        assert kw["permissions"]["canAdmin"] == []
+    # Only the contact is monitored; the monitor exists before their token does.
+    mons = await cm.monitors_for_call(ctx.db, circle_call_session_id=ctx.call.id)
+    assert [m.monitored_party_id for m in mons] == [ctx.contact.id]
+    assert mons[0].policy == "circle" and mons[0].daily_user_id == ctx.circle_user.id
+
+
+@pytest.mark.asyncio
+async def test_contact_gets_no_token_when_the_monitor_cannot_start(ctx, monkeypatch):
+    async def boom(*a, **kw):
+        raise RuntimeError("db down")
+
+    monkeypatch.setattr(cm, "start", boom)
+    with pytest.raises(RuntimeError):
+        await circle_call_service.join_call(db=ctx.db, session_id=ctx.call.id, user_id=ctx.circle_user.id,
+                                            user_name="Jo", user_type="circle_contact")
+    assert ctx.daily.kinds("token") == []
+
+
+# --- 2. circle escalation ladder ---------------------------------------------
+
+@pytest.mark.asyncio
+async def test_circle_ladder_warn_then_mute_then_end(ctx, monkeypatch):
+    mon = await _contact_joins(ctx)
+    _verdicts(monkeypatch, [OK, bad("secrecy"), bad("disparaging_parent"), bad("adult_topics")])
+
+    assert (await cm.process_text(ctx.db, mon, "How was school?"))["action"] == "none"
+    assert cm.status_payload(mon)["protected"] is True
+
+    out = await cm.process_text(ctx.db, mon, "Don't tell your mom about this")
+    assert out["action"] == "warn" and out["strike"] == 1
+    warn = [c for c in ctx.daily.kinds("msg") if c[1].get("action") == "warn"]
+    assert warn and all(c[2] == "sid-contact" for c in warn)  # private to the contact
+    assert ctx.daily.kinds("can_send") == []
+
+    out = await cm.process_text(ctx.db, mon, "Your dad is useless")
+    assert out["action"] == "pause" and mon.status == "paused" and mon.pause_kind == "violation"
+    assert ("can_send", "sid-contact", False) in ctx.daily.calls  # a real Daily mute
+    pause_msgs = [c for c in ctx.daily.kinds("msg") if c[1].get("action") == "pause"]
+    assert pause_msgs[-1][1]["child_text"] == cm.CHILD_BREAK_TEXT
+    status = cm.status_payload(mon)
+    assert status["state"] == "paused" and status["protected"] is False
+
+    # Nothing is checked or resumed until the contact acknowledges.
+    assert (await cm.ingest(ctx.db, mon, state="silent"))["action"] == "paused"
+    assert mon.status == "paused"
+    await cm.acknowledge(ctx.db, mon)
+    assert mon.status == "active" and ("can_send", "sid-contact", True) in ctx.daily.calls
+
+    out = await cm.process_text(ctx.db, mon, "The judge will decide where you live")
+    assert out["action"] == "end" and mon.status == "ended" and mon.outcome == "ended_for_violation"
+    assert ("end", ROOM) in ctx.daily.calls
+    await ctx.db.refresh(ctx.call)
+    assert ctx.call.status == "terminated" and ctx.call.aria_intervention_count == 3
+
+    # Nothing that goes to everyone in the room carries the words or the reason.
+    for _, data, recipient in ctx.daily.kinds("msg"):
+        if recipient == "*":
+            assert set(data) <= {"type", "action", "kind", "child_text", "for_user_id"}
+
+    # Both parents are told, and the record holds the flagged words and a valid chain.
+    assert {n["user_id"] for n in ctx.notes} == {ctx.a.id, ctx.b.id}
+    assert "3 moments were flagged" in ctx.notes[0]["body"]
+    report = await cm.build_report(ctx.db, mon)
+    assert [f["category"] for f in report["flags"]] == ["secrecy", "disparaging_parent", "adult_topics"]
+    assert report["integrity"]["chain_valid"] is True
+    flags = (await ctx.db.execute(select(CircleCallFlag))).scalars().all()
+    assert [f.intervention_type for f in flags] == ["warning", "mute", "terminate"]
+
+
+@pytest.mark.asyncio
+async def test_circle_severe_content_ends_the_call_at_once(ctx, monkeypatch):
+    mon = await _contact_joins(ctx)
+    _verdicts(monkeypatch, [bad("personal_info", severe=True)])
+    out = await cm.process_text(ctx.db, mon, "What's your address? I'll come when mum is out")
+    assert out["action"] == "end" and mon.outcome == "ended_for_violation"
+    assert ("end", ROOM) in ctx.daily.calls
+
+
+@pytest.mark.asyncio
+async def test_circle_call_ends_when_the_mute_cannot_be_applied(ctx, monkeypatch):
+    mon = await _contact_joins(ctx)
+    ctx.daily.present = {}  # Daily can't find the contact
+    _verdicts(monkeypatch, [bad("secrecy"), bad("secrecy")])
+    await cm.process_text(ctx.db, mon, "x")
+    out = await cm.process_text(ctx.db, mon, "y")
+    assert out["action"] == "end" and mon.outcome == "ended_no_enforcement"
+
+
+@pytest.mark.asyncio
+async def test_clean_call_sends_no_notification_and_stores_no_speech(ctx, monkeypatch):
+    mon = await _contact_joins(ctx)
+    _verdicts(monkeypatch, [OK, OK])
+    await cm.process_text(ctx.db, mon, "Tell me about your drawing")
+    await cm.process_text(ctx.db, mon, "I love you")
+    await circle_call_service.end_call(ctx.db, ctx.call.id)
+    assert mon.status == "ended" and mon.outcome == "completed"
+    assert ctx.notes == []
+    texts = [e.text for e in (await ctx.db.execute(select(CallMonitorEvent))).scalars().all()]
+    assert not any(t and "drawing" in t for t in texts)
+
+
+# --- transcription failure is not silence --------------------------------------
+
+@pytest.mark.asyncio
+async def test_circle_transcription_failure_pauses_instead_of_passing_as_silence(ctx):
+    mon = await _contact_joins(ctx)
+    ctx.whisper.results = [TranscriptionResult(ok=False, error="timeout")] * 3
+    ep = circle_ep.relay_circle_call_audio
+
+    for expected in ("none", "none", "pause"):
+        out = await ep(ctx.call.id, state="audio", audio=FakeUpload(), db=ctx.db, circle_user=ctx.circle_user)
+        assert out["action"] == expected
+        assert out["protected"] is False  # never "protected" on an unchecked clip
+    assert mon.status == "paused" and mon.pause_kind == "monitoring"
+    assert ("can_send", "sid-contact", False) in ctx.daily.calls
+
+    # A real silent result is different: checked, nothing said, and the pause lifts.
+    ctx.whisper.results = [TranscriptionResult(ok=True, text="")]
+    out = await ep(ctx.call.id, state="audio", audio=FakeUpload(), db=ctx.db, circle_user=ctx.circle_user)
+    assert out["action"] == "none" and out["state"] == "active" and out["protected"] is True
+    assert mon.status == "active"
+
+    report = await cm.build_report(ctx.db, mon)
+    assert report["coverage"]["transcription_failures"] == 3
+    assert report["coverage"]["gaps"] and report["coverage"]["fully_checked"] is False
+
+
+@pytest.mark.asyncio
+async def test_silent_heartbeat_is_alive_but_an_empty_audio_claim_is_not(ctx):
+    mon = await _contact_joins(ctx)
+    ep = circle_ep.relay_circle_call_audio
+
+    out = await ep(ctx.call.id, state="silent", audio=None, db=ctx.db, circle_user=ctx.circle_user)
+    assert out["action"] == "none" and out["protected"] is True
+    assert ctx.whisper.seen == 0  # quiet clips cost nothing
+
+    out = await ep(ctx.call.id, state="audio", audio=FakeUpload(b"tiny"), db=ctx.db, circle_user=ctx.circle_user)
+    assert out.get("unchecked") is True and mon.failures == 1
+
+    # "Muted" that Daily can't confirm is recorded as self-reported.
+    await ep(ctx.call.id, state="muted", audio=None, db=ctx.db, circle_user=ctx.circle_user)
+    report = await cm.build_report(ctx.db, mon)
+    assert report["coverage"]["muted_self_reported"] == 1
+    assert any(e["kind"] == "self_reported_mute" for e in report["timeline"])
+
+    # Daily says the microphone is live while the device claims mute: unchecked.
+    ctx.daily.audio_on = True
+    out = await ep(ctx.call.id, state="muted", audio=None, db=ctx.db, circle_user=ctx.circle_user)
+    assert out.get("unchecked") is True
+
+
+@pytest.mark.asyncio
+async def test_only_the_contact_on_the_call_can_send_audio(ctx):
+    await _contact_joins(ctx)
+    stranger = CircleUser(id=new_id(), circle_contact_id=new_id(), email="s@t.com")
+    with pytest.raises(HTTPException) as exc:
+        await circle_ep.relay_circle_call_audio(ctx.call.id, state="silent", audio=None,
+                                                db=ctx.db, circle_user=stranger)
+    assert exc.value.status_code == 403
+
+
+# --- watchdog -----------------------------------------------------------------
+
+@pytest.mark.asyncio
+async def test_watchdog_pauses_at_45s_and_ends_at_120s(ctx):
+    mon = await _contact_joins(ctx)
+    ctx.call.status = "active"
+    await ctx.db.commit()
+
+    assert await cm.watchdog(ctx.db) == 0  # fresh
+
+    mon.last_heartbeat_at = datetime.utcnow() - timedelta(seconds=60)
+    await ctx.db.commit()
+    await cm.watchdog(ctx.db)
+    assert mon.status == "paused" and mon.pause_kind == "monitoring"
+    assert ("can_send", "sid-contact", False) in ctx.daily.calls
+    assert cm.status_payload(mon)["child_text"] == cm.CHILD_BREAK_TEXT
+
+    # Uploads come back: the pause lifts by itself.
+    await cm.ingest(ctx.db, mon, state="silent")
+    assert mon.status == "active"
+
+    mon.last_heartbeat_at = datetime.utcnow() - timedelta(seconds=130)
+    await ctx.db.commit()
+    await cm.watchdog(ctx.db)
+    assert mon.status == "ended" and mon.outcome == "ended_no_monitoring"
+    assert ("end", ROOM) in ctx.daily.calls
+    assert any("safety checks stopped" in n["body"] for n in ctx.notes)
+
+
+@pytest.mark.asyncio
+async def test_watchdog_closes_quietly_when_the_contact_has_left(ctx):
+    mon = await _contact_joins(ctx)
+    ctx.call.status = "active"
+    ctx.daily.present = {ctx.child_user.id: "sid-child"}  # Daily confirms the contact is gone
+    mon.last_heartbeat_at = datetime.utcnow() - timedelta(seconds=130)
+    await ctx.db.commit()
+    await cm.watchdog(ctx.db)
+    assert mon.status == "ended" and mon.outcome == "contact_left"
+    assert ctx.daily.kinds("end") == [] and ctx.notes == []
+
+
+# --- recording ---------------------------------------------------------------
+
+@pytest.mark.asyncio
+async def test_recording_failure_is_recorded_and_does_not_block_transcription(ctx):
+    mon = await _contact_joins(ctx)
+    ctx.daily.recording_fails = True
+    media = await circle_call_service.start_media(ctx.db, ctx.call)
+    assert media["recording_started"] is False and media["transcription_started"] is True
+    assert ctx.daily.kinds("start_transcription")[0][2] is None  # no made-up webhook URL
+    assert mon.recording_status == "failed"
+    assert "not recorded" in ctx.call.notes
+
+    await circle_call_service.end_call(ctx.db, ctx.call.id)
+    assert any("was not recorded" in n["body"] for n in ctx.notes)
+
+    report = await circle_ep.get_circle_call_monitor_report(ctx.call.id, db=ctx.db, current_user=ctx.a)
+    assert report["recorded"] is False and report["records"][0]["recording"] == "failed"
+
+
+@pytest.mark.asyncio
+async def test_transcription_failure_does_not_hide_a_good_recording(ctx):
+    mon = await _contact_joins(ctx)
+    ctx.daily.transcription_fails = True
+    media = await circle_call_service.start_media(ctx.db, ctx.call)
+    assert media == {"recording_started": True, "recording_error": None, "transcription_started": False}
+    assert mon.recording_status == "started"
+
+
+# --- 6. status for the call screens ------------------------------------------
+
+@pytest.mark.asyncio
+async def test_status_is_only_protected_after_a_recent_check_and_child_gets_no_detail(ctx, monkeypatch):
+    child = {"type": "child", "user": ctx.child_user}
+    contact = {"type": "circle_contact", "user": ctx.circle_user}
+    ep = circle_ep.get_circle_call_monitor_status
+
+    out = await ep(ctx.call.id, db=ctx.db, participant=child)
+    assert out == {"state": "waiting", "protected": False}
+
+    mon = await _contact_joins(ctx)
+    out = await ep(ctx.call.id, db=ctx.db, participant=child)
+    assert out == {"state": "starting", "protected": False}
+    assert (await ep(ctx.call.id, db=ctx.db, participant=contact))["relay"]["clip_seconds"] == 8
+
+    await cm.ingest(ctx.db, mon, state="silent")
+    assert await ep(ctx.call.id, db=ctx.db, participant=child) == {"state": "active", "protected": True}
+
+    # A stale check stops the claim even before the watchdog acts.
+    mon.last_ok_at = mon.last_heartbeat_at = datetime.utcnow() - timedelta(seconds=40)
+    assert await ep(ctx.call.id, db=ctx.db, participant=child) == {"state": "unavailable", "protected": False}
+
+    _verdicts(monkeypatch, [bad("secrecy"), bad("secrecy")])
+    await cm.process_text(ctx.db, mon, "secret one")
+    await cm.process_text(ctx.db, mon, "secret two")
+    out = await ep(ctx.call.id, db=ctx.db, participant=child)
+    assert out == {"state": "paused", "protected": False, "child_text": cm.CHILD_BREAK_TEXT}
+
+    outsider = make_user("x")
+    with pytest.raises(HTTPException):
+        await ep(ctx.call.id, db=ctx.db, participant={"type": "parent", "user": outsider})
+
+
+# --- parent <-> child (fail soft) ----------------------------------------------
+
+async def _parent_joins(ctx, parent=None):
+    parent = parent or ctx.a
+    await kidcoms_ep.join_session(session_id=ctx.ks.id, current_user=parent, db=ctx.db)
+    return await cm.monitor_for_party(ctx.db, parent.id, kidcoms_session_id=ctx.ks.id)
+
+
+@pytest.mark.asyncio
+async def test_parent_child_call_is_monitored_by_default_and_flag_turns_it_off(ctx):
+    mon = await _parent_joins(ctx)
+    assert mon is not None and mon.policy == "parent_child"
+
+    await feature_flags.set_flag(ctx.db, ctx.fam.id, "call_monitoring", False, None)
+    assert await _parent_joins(ctx, ctx.b) is None
+    await cm.finish(ctx.db, mon, "completed", "done")
+    out = await kidcoms_ep.get_monitor_status(ctx.ks.id, db=ctx.db,
+                                              participant={"type": "parent", "user": ctx.b})
+    assert out["protected"] is False
+
+
+@pytest.mark.asyncio
+async def test_parent_child_soft_fail_records_the_gap_and_never_claims_monitoring(ctx):
+    mon = await _parent_joins(ctx)
+    parent = {"type": "parent", "user": ctx.a}
+    child = {"type": "child", "user": ctx.child_user}
+    ctx.whisper.results = [TranscriptionResult(ok=False, error="outage")] * 4
+
+    for _ in range(4):
+        out = await kidcoms_ep.relay_monitor_audio(ctx.ks.id, state="audio", audio=FakeUpload(),
+                                                   db=ctx.db, participant=parent)
+        assert out["action"] == "unavailable" and out["protected"] is False
+    # The call goes on: not paused, not ended, nobody muted or ejected.
+    assert mon.status == "active" and mon.coverage == "gap"
+    assert ctx.daily.kinds("can_send") == [] and ctx.daily.kinds("end") == []
+
+    status = await kidcoms_ep.get_monitor_status(ctx.ks.id, db=ctx.db, participant=child)
+    assert status == {"state": "unavailable", "protected": False}
+
+    report = await kidcoms_ep.get_monitor_report(ctx.ks.id, db=ctx.db, current_user=ctx.b)
+    cov = report["records"][0]["coverage"]
+    assert len(cov["gaps"]) == 1 and cov["transcription_failures"] == 4
+    assert cov["fully_checked"] is False and cov["ever_checked"] is False
+
+    # Checks return: the gap closes in the record and the status is honest again.
+    ctx.whisper.results = [TranscriptionResult(ok=True, text="")]
+    out = await kidcoms_ep.relay_monitor_audio(ctx.ks.id, state="audio", audio=FakeUpload(),
+                                               db=ctx.db, participant=parent)
+    assert out["state"] == "active" and out["protected"] is True
+    kinds = [e.kind for e in (await ctx.db.execute(
+        select(CallMonitorEvent).order_by(CallMonitorEvent.seq))).scalars().all()]
+    assert kinds == ["start", "gap", "gap_end"]
+
+
+@pytest.mark.asyncio
+async def test_parent_child_warns_privately_then_tells_the_other_parent_neutrally(ctx, monkeypatch):
+    mon = await _parent_joins(ctx)
+    _verdicts(monkeypatch, [bad("disparaging_other_parent"), bad("court_pressure"), bad("court_pressure")])
+
+    out = await cm.process_text(ctx.db, mon, "Your mother ruined everything")
+    assert out["action"] == "warn" and ctx.notes == []
+    assert [c[2] for c in ctx.daily.kinds("msg")] == ["sid-a"]  # private
+
+    out = await cm.process_text(ctx.db, mon, "Tell the judge you want to live with me")
+    assert out["action"] == "warn" and mon.status == "active"
+    assert [n["user_id"] for n in ctx.notes] == [ctx.b.id]
+    body = ctx.notes[0]["body"]
+    assert "pressing the child about court or adult matters" in body
+    assert "judge" not in body and "ruined" not in body  # neutral: labels, not words
+
+    await cm.process_text(ctx.db, mon, "again")
+    assert len(ctx.notes) == 1  # told once during the call
+    assert ctx.daily.kinds("end") == [] and ctx.daily.kinds("can_send") == []
+
+    # The other parent's record view has the labels, not the words.
+    report = await kidcoms_ep.get_monitor_report(ctx.ks.id, db=ctx.db, current_user=ctx.b)
+    assert all(f["text"] is None and f["label"] for f in report["records"][0]["flags"])
+
+
+@pytest.mark.asyncio
+async def test_parent_child_call_ends_only_for_threats_or_abuse(ctx, monkeypatch):
+    mon = await _parent_joins(ctx)
+    _verdicts(monkeypatch, [bad("disparaging_other_parent", severe=True), bad("threat_or_abuse", severe=True)])
+    assert (await cm.process_text(ctx.db, mon, "x"))["action"] == "warn"
+    out = await cm.process_text(ctx.db, mon, "y")
+    assert out["action"] == "end" and mon.outcome == "ended_for_violation"
+    assert ("end", "room-k") in ctx.daily.calls
+    assert ctx.notes[-1]["user_id"] == ctx.b.id
+
+
+@pytest.mark.asyncio
+async def test_parent_child_watchdog_records_the_gap_without_touching_the_call(ctx):
+    mon = await _parent_joins(ctx)
+    mon.last_heartbeat_at = datetime.utcnow() - timedelta(seconds=200)
+    await ctx.db.commit()
+    await cm.watchdog(ctx.db)
+    assert mon.status == "active" and mon.coverage == "gap"
+    assert ctx.daily.kinds("end") == [] and ctx.daily.kinds("can_send") == []
+
+
+# --- KidComs call between a child and a contact ---------------------------------
+
+@pytest.mark.asyncio
+async def test_contact_accepting_a_kidspace_call_is_monitored_fail_closed(ctx, monkeypatch):
+    from app.services import circle_call_consent as consent
+
+    async def agreed(db, contact_id):
+        return None
+
+    monkeypatch.setattr(consent, "require_consent", agreed)
+    ctx.ks.circle_contact_id = ctx.contact.id
+    ctx.ks.add_participant(ctx.contact.id, "circle_contact", "Grandma Jo")
+    await ctx.db.commit()
+
+    await kidcoms_ep.accept_incoming_call_as_circle(ctx.ks.id, current_circle_user=ctx.circle_user, db=ctx.db)
+    mon = await cm.monitor_for_party(ctx.db, ctx.contact.id, kidcoms_session_id=ctx.ks.id)
+    assert mon.policy == "circle"
+    assert ctx.daily.kinds("token")[-1][1]["permissions"]["canAdmin"] == []
+
+    _verdicts(monkeypatch, [bad("grooming", severe=True)])
+    out = await kidcoms_ep.relay_monitor_audio(
+        ctx.ks.id, state="audio", audio=FakeUpload(), db=ctx.db,
+        participant={"type": "circle_contact", "user": ctx.circle_user})
+    assert out["action"] == "end"
+    await ctx.db.refresh(ctx.ks)
+    assert ctx.ks.status == "completed" and ("end", "room-k") in ctx.daily.calls
+
+    with pytest.raises(HTTPException) as exc:
+        await kidcoms_ep.relay_monitor_audio(ctx.ks.id, state="silent", audio=None, db=ctx.db,
+                                             participant={"type": "child", "user": ctx.child_user})
+    assert exc.value.status_code == 403
+
+
+def test_unmonitored_circle_create_route_is_gone():
+    paths = {getattr(r, "path", "") for r in kidcoms_ep.router.routes}
+    assert "/sessions/circle/create" not in paths
+    assert "/sessions/{session_id}/monitor/audio" in paths
+
+
+# --- Daily webhook path ---------------------------------------------------------
+
+@pytest.mark.asyncio
+async def test_daily_transcription_webhook_feeds_the_same_monitor(ctx, monkeypatch):
+    mon = await _contact_joins(ctx)
+    seen = []
+
+    async def fake_eval(text, policy):
+        seen.append((text, policy.name))
+        return bad("secrecy")
+
+    monkeypatch.setattr(cm, "evaluate", fake_eval)
+
+    # Interim lines and the child's own words are ignored.
+    await webhooks_ep.handle_transcription_message(
+        ctx.db, {"room_name": ROOM, "participant_id": "sid-contact", "text": "partial", "is_final": False})
+    await webhooks_ep.handle_transcription_message(
+        ctx.db, {"room_name": ROOM, "participant_id": "sid-child", "text": "hi grandma", "is_final": True})
+    assert seen == [] and mon.strikes == 0
+
+    await webhooks_ep.handle_transcription_message(
+        ctx.db, {"room_name": ROOM, "participant_id": "sid-contact",
+                 "text": "This is our little secret", "is_final": True})
+    assert seen == [("This is our little secret", "circle")]
+    assert mon.strikes == 1 and mon.last_ok_at is not None
+    flag = (await ctx.db.execute(select(CallMonitorEvent).where(CallMonitorEvent.kind == "flag"))).scalar_one()
+    assert flag.data["source"] == "daily"
+
+
+# --- policy check ----------------------------------------------------------------
+
+@pytest.mark.asyncio
+async def test_policy_check_failure_is_reported_not_swallowed(monkeypatch):
+    import app.core.ai_clients as ai
+
+    async def boom(*a, **kw):
+        raise TimeoutError("llm timeout")
+
+    monkeypatch.setattr(ai, "call_blocking", boom)
+    verdict = await cm.evaluate("How was school today?", cm.CIRCLE_POLICY)
+    assert verdict.analysis_ok is False
+
+    async def answer(fn, *a, **kw):
+        assert kw["timeout"] == 8
+        content = '{"violation": true, "severe": false, "category": "secrecy"}'
+        return SimpleNamespace(choices=[SimpleNamespace(message=SimpleNamespace(content=content))])
+
+    monkeypatch.setattr(ai, "call_blocking", answer)
+    verdict = await cm.evaluate("Let's keep this between us", cm.CIRCLE_POLICY)
+    assert (verdict.analysis_ok, verdict.violation, verdict.category) == (True, True, "secrecy")
+    assert (await cm.evaluate("   ", cm.CIRCLE_POLICY)).violation is False

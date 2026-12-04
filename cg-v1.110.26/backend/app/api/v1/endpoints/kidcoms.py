@@ -8,7 +8,7 @@ play games, and use collaborative whiteboards with their approved circle.
 import logging
 from typing import List, Optional
 from datetime import datetime, timedelta
-from fastapi import APIRouter, BackgroundTasks, Body, Depends, HTTPException, status, Query
+from fastapi import APIRouter, BackgroundTasks, Body, Depends, File, Form, HTTPException, UploadFile, status, Query
 from sqlalchemy import select, and_, or_
 from sqlalchemy.ext.asyncio import AsyncSession
 import secrets
@@ -17,7 +17,12 @@ from app.utils.sentry_helpers import capture_error
 logger = logging.getLogger(__name__)
 
 from app.core.database import get_db
-from app.core.security import get_current_user, get_current_child_user, get_current_circle_user
+from app.core.security import (
+    get_current_user,
+    get_current_child_user,
+    get_current_circle_user,
+    get_current_participant_user,
+)
 from app.services.daily_video import daily_service
 from app.services import circle_call_consent as consent_service
 from app.services.push import push_service
@@ -70,6 +75,7 @@ from app.schemas.kidcoms import (
     KidComsTranscriptChunkResponse,
 )
 from app.services.aria_call_monitor import aria_call_monitor
+from app.services import call_monitor
 
 router = APIRouter()
 
@@ -624,6 +630,27 @@ async def join_session(
     except PermissionError as exc:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(exc))
 
+    # Ordinary parent <-> child calls: live speech checks when the family's
+    # `call_monitoring` flag is on. Fails soft: if the monitor can't start the
+    # call still happens, and the status endpoint says it isn't monitored.
+    if supervised is None:
+        try:
+            if await call_monitor.is_enabled_for_family(db, session.family_file_id):
+                await call_monitor.start(
+                    db,
+                    policy="parent_child",
+                    family_file_id=session.family_file_id,
+                    room_name=session.daily_room_name,
+                    child_id=session.child_id,
+                    party_type="parent",
+                    party_id=str(current_user.id),
+                    daily_user_id=str(current_user.id),
+                    kidcoms_session_id=session.id,
+                )
+        except Exception as e:
+            logger.error(f"Could not start call monitoring for KidComs session {session.id}: {e}")
+            capture_error(e)
+
     await db.commit()
 
     # Generate Daily.co meeting token
@@ -706,6 +733,9 @@ async def end_session(
 
     # Delete Daily.co room
     await daily_service.delete_room(session.daily_room_name)
+
+    # Close the speech monitors (sends the summary if anything was flagged).
+    await call_monitor.finish_for_call(db, kidcoms_session_id=session.id)
 
     await db.commit()
     await db.refresh(session)
@@ -809,9 +839,12 @@ async def create_child_session(
     - Creates a session and returns join info
     - Notifies the target contact of incoming call
     """
-    # Global kill-switch: admins can disable new KidSpace calls platform-wide.
+    # Kill-switch (default ON): new KidSpace calls can be turned off for
+    # everyone (FLAG_DEFAULT_KIDCOMS_CALLS_ENABLED=false) or for one family.
     from app.services import feature_flags
-    if not await feature_flags.is_enabled(db, "kidcoms_calls_enabled", default=True):
+    if not await feature_flags.is_enabled(
+        db, current_child.family_file_id, "kidcoms_calls_enabled"
+    ):
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail="KidSpace calling is temporarily unavailable. Please try again later.",
@@ -1183,287 +1216,10 @@ async def child_join_session(
 # Circle Contact Session Endpoints
 # ============================================================
 
-@router.post(
-    "/sessions/circle/create",
-    status_code=status.HTTP_201_CREATED,
-    response_model=KidComsJoinResponse,
-    summary="Create session as circle contact",
-    description="Allows a circle contact (grandparent, aunt, etc.) to initiate a call with a child."
-)
-async def create_circle_contact_session(
-    session_data: CircleContactSessionCreate,
-    current_circle_user: CircleUser = Depends(get_current_circle_user),
-    db: AsyncSession = Depends(get_db)
-):
-    """
-    Create a new KidComs session initiated by a circle contact.
-
-    - Validates circle contact has permission for this child
-    - Checks time restrictions (allowed days/hours)
-    - Creates Daily.co room and session
-    - Returns room URL and token to join
-    """
-    logger.info(f"Circle contact session create: circle_user_id={current_circle_user.id}, circle_contact_id={current_circle_user.circle_contact_id}, child_id={session_data.child_id}")
-
-    # Get the circle contact associated with this user
-    contact_result = await db.execute(
-        select(CircleContact).where(
-            CircleContact.id == current_circle_user.circle_contact_id
-        )
-    )
-    contact = contact_result.scalar_one_or_none()
-
-    if not contact:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Circle contact not found"
-        )
-
-    if not contact.is_active:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Circle contact is not active"
-        )
-
-    # Recording consent: no call token for a contact who hasn't agreed.
-    await consent_service.require_consent(db, contact.id)
-
-    family_file_id = contact.family_file_id
-
-    # Get KidComs settings (needed for approval mode check)
-    settings_result = await db.execute(
-        select(KidComsSettings).where(KidComsSettings.family_file_id == family_file_id)
-    )
-    settings = settings_result.scalar_one_or_none()
-
-    if not settings:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="KidComs not configured for this family"
-        )
-
-    if not settings.is_enabled:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="KidComs is not enabled for this family"
-        )
-
-    # Check approval based on family's approval mode setting
-    approval_mode = ApprovalMode(settings.circle_approval_mode)
-    if not contact.can_communicate(approval_mode):
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Circle contact is not approved to communicate"
-        )
-
-    # Get the child
-    child_result = await db.execute(
-        select(Child).where(
-            and_(
-                Child.id == session_data.child_id,
-                Child.family_file_id == family_file_id
-            )
-        )
-    )
-    child = child_result.scalar_one_or_none()
-
-    if not child:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Child not found in this family"
-        )
-
-    # Check permissions for this circle contact + child combination
-    permission_result = await db.execute(
-        select(CirclePermission).where(
-            and_(
-                CirclePermission.circle_contact_id == contact.id,
-                CirclePermission.child_id == session_data.child_id
-            )
-        )
-    )
-    permission = permission_result.scalar_one_or_none()
-
-    if not permission:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="No permission to communicate with this child"
-        )
-
-    # Check allowed communication type
-    if session_data.session_type == "video_call" and not permission.can_video_call:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Video calls are not enabled for this connection"
-        )
-
-    if session_data.session_type == "voice_call" and not permission.can_voice_call:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Voice calls are not enabled for this connection"
-        )
-
-    if session_data.session_type == "theater" and not permission.can_theater:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Theater is not enabled for this connection"
-        )
-
-    if session_data.session_type == "chat" and not permission.can_chat:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Chat is not enabled for this connection"
-        )
-
-    # Wave 3 C14: timezone-aware time-window check. We use the parent's
-    # configured timezone so "9:00 AM–8:00 PM" respects local wall clock
-    # rather than UTC. Falls back to UTC if the parent has no zone set.
-    from datetime import datetime, timezone as _tz
-    now_utc = datetime.now(_tz.utc)
-    parent_tz = getattr(current_user, "timezone", None) or "America/Los_Angeles"
-    if not permission.is_within_allowed_time(check_time=now_utc, tz_name=parent_tz):
-        # Distinguish day-of-week vs hour violations for a clearer error.
-        local_now = now_utc
-        try:
-            from zoneinfo import ZoneInfo
-            local_now = now_utc.astimezone(ZoneInfo(parent_tz))
-        except Exception:
-            pass
-        js_weekday = (local_now.weekday() + 1) % 7
-        if permission.allowed_days and js_weekday not in permission.allowed_days:
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail="Calls are not allowed on this day",
-            )
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail=(
-                f"Calls are only allowed between {permission.allowed_start_time} "
-                f"and {permission.allowed_end_time} ({parent_tz})"
-            ),
-        )
-
-    # Generate Daily.co room
-    room_name = generate_room_name()
-
-    # Create room via Daily.co API
-    try:
-        max_duration = permission.max_call_duration_minutes or 60
-        # Handle case where allowed_features might be None for older records
-        enable_chat = settings.allowed_features.get("chat", True) if settings.allowed_features else True
-        room_data = await daily_service.create_room(
-            room_name=room_name,
-            privacy="private",
-            exp_minutes=max_duration + 30,
-            max_participants=settings.max_participants_per_session,
-            enable_chat=enable_chat,
-            enable_recording=settings.record_sessions,
-        )
-        room_url = room_data.get("url", f"https://{daily_service.domain}/{room_name}")
-    except Exception as e:
-        logger.error(f"Failed to create Daily.co room: {e}")
-        capture_error(e)
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="Failed to create video room. Please try again later."
-        )
-
-    # Create session with WAITING status (like child-initiated calls)
-    session = KidComsSession(
-        family_file_id=str(family_file_id),
-        child_id=str(session_data.child_id),
-        circle_contact_id=str(contact.id),  # Track which circle contact is in the call
-        session_type=session_data.session_type,
-        title=f"Call from {contact.contact_name}",
-        daily_room_name=room_name,
-        daily_room_url=room_url,
-        initiated_by_id=str(current_circle_user.id),
-        initiated_by_type=ParticipantType.CIRCLE_CONTACT.value,
-        status=SessionStatus.WAITING.value,
-        ringing_started_at=datetime.utcnow(),  # Track when the call started ringing
-    )
-
-    # Add circle contact as first participant
-    session.add_participant(
-        participant_id=str(contact.id),
-        participant_type=ParticipantType.CIRCLE_CONTACT.value,
-        name=contact.contact_name
-    )
-
-    # Add child as invited participant
-    session.add_participant(
-        participant_id=str(child.id),
-        participant_type=ParticipantType.CHILD.value,
-        name=child.display_name
-    )
-
-    db.add(session)
-    await db.commit()
-    await db.refresh(session)
-
-    # Generate Daily.co meeting token for the circle contact
-    try:
-        token = await daily_service.create_meeting_token(
-            room_name=session.daily_room_name,
-            user_name=contact.contact_name,
-            user_id=str(contact.id),
-            is_owner=False,  # Circle contacts are not owners
-            exp_minutes=permission.max_call_duration_minutes or 60,
-        )
-    except Exception as e:
-        logger.error(f"Failed to create meeting token: {e}")
-        capture_error(e)
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="Failed to generate meeting token. Please try again."
-        )
-
-    # Send notification to child/parents about incoming call
-    try:
-        contact_name = contact.contact_name
-        child_name = child.display_name
-
-        # Notify both parents about the incoming call
-        for parent_id in [family_file.parent_a_id, family_file.parent_b_id]:
-            if parent_id:
-                await push_service.send_notification(
-                    db=db,
-                    user_id=str(parent_id),
-                    title=f"Incoming KidComs Call",
-                    body=f"{contact_name} is calling {child_name}",
-                    url=f"/kidcoms?session={session.id}",
-                    tag="kidcoms-call",
-                    data={
-                        "session_id": str(session.id),
-                        "child_id": str(child.id),
-                        "caller_name": contact_name
-                    }
-                )
-
-        # WS5: Broadcast incoming call via WebSocket for real-time updates
-        await manager.broadcast_to_case({
-            "type": "kidcoms_call_incoming",
-            "family_file_id": str(family_file_id),
-            "session_id": str(session.id),
-            "child_id": str(child.id),
-            "child_name": child_name,
-            "caller_id": str(contact.id),
-            "caller_name": contact_name,
-            "session_type": session.session_type,
-            "caller_type": ParticipantType.CIRCLE_CONTACT.value,
-            "timestamp": datetime.utcnow().isoformat()
-        }, str(family_file_id))
-
-    except Exception as e:
-        logger.warning(f"Failed to send notification for circle contact KidComs call: {e}")
-
-    return KidComsJoinResponse(
-        session_id=session.id,
-        room_url=session.daily_room_url,
-        token=token,
-        participant_name=contact.contact_name,
-        participant_type=ParticipantType.CIRCLE_CONTACT.value,
-    )
+# POST /sessions/circle/create was removed. It opened a room for a Circle
+# contact with no recording and no speech checks (and crashed on an undefined
+# name before it got that far). Nothing in the app called it. Contacts start
+# calls through POST /circle-calls/initiate, which is recorded and monitored.
 
 
 # ============================================================
@@ -1939,6 +1695,29 @@ async def accept_incoming_call_as_circle(
             detail=f"Cannot accept call with status: {session.status}"
         )
 
+    # Speech checks for the contact start before they get a token (fail
+    # closed): no monitor, no call. The watchdog mutes the contact and then
+    # ends the call if their device doesn't send audio for checking.
+    try:
+        await call_monitor.start(
+            db,
+            policy="circle",
+            family_file_id=session.family_file_id,
+            room_name=session.daily_room_name,
+            child_id=session.child_id,
+            party_type="circle_contact",
+            party_id=str(contact.id),
+            daily_user_id=str(contact.id),
+            kidcoms_session_id=session.id,
+        )
+    except Exception as e:
+        logger.error(f"Could not start call monitoring for KidComs session {session.id}: {e}")
+        capture_error(e)
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Safety checks aren't available right now, so this call can't start. Please try again soon.",
+        )
+
     # Update session status to ACTIVE
     session.start()  # This sets status to ACTIVE and started_at
     await db.commit()
@@ -1951,6 +1730,8 @@ async def accept_incoming_call_as_circle(
             user_id=str(contact.id),
             is_owner=False,
             exp_minutes=120,
+            # No admin rights: a server-side mute can't be undone from the app.
+            permissions={"hasPresence": True, "canSend": True, "canAdmin": []},
         )
     except Exception as e:
         logger.error(f"Failed to create meeting token: {e}")
@@ -1967,6 +1748,157 @@ async def accept_incoming_call_as_circle(
         participant_name=contact.contact_name,
         participant_type=ParticipantType.CIRCLE_CONTACT.value,
     )
+
+
+# ============================================================
+# Live speech monitoring (the adult's own microphone relay)
+# ============================================================
+
+async def _monitor_context(db: AsyncSession, session_id: str, participant: dict):
+    """Return (session, role, party_id) for someone on this KidComs call.
+
+    role is "parent", "circle_contact" or "child"; party_id is the id their
+    speech monitor is filed under (None for the child).
+    """
+    session = (
+        await db.execute(select(KidComsSession).where(KidComsSession.id == session_id))
+    ).scalar_one_or_none()
+    if not session:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Session not found")
+    kind, who = participant.get("type"), participant.get("user")
+    if kind == "parent":
+        fam = (
+            await db.execute(select(FamilyFile).where(FamilyFile.id == session.family_file_id))
+        ).scalar_one_or_none()
+        if fam and who.id in (fam.parent_a_id, fam.parent_b_id):
+            return session, "parent", str(who.id)
+    elif kind == "child" and str(who.child_id) == str(session.child_id):
+        return session, "child", None
+    elif (
+        kind == "circle_contact"
+        and session.circle_contact_id
+        and str(who.circle_contact_id) == str(session.circle_contact_id)
+    ):
+        return session, "circle_contact", str(who.circle_contact_id)
+    raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Not a participant in this session")
+
+
+@router.post(
+    "/sessions/{session_id}/monitor/audio",
+    summary="Relay microphone audio for checking",
+)
+async def relay_monitor_audio(
+    session_id: str,
+    state: str = Form("audio", max_length=10),
+    audio: Optional[UploadFile] = File(None),
+    db: AsyncSession = Depends(get_db),
+    participant: dict = Depends(get_current_participant_user),
+) -> dict:
+    """An adult's device sends ~8s of its OWN microphone, or a heartbeat.
+
+    state=audio a clip to check; state=silent the mic was on but quiet;
+    state=muted the mic is off. The reply carries the action taken and the
+    wording to show that adult. Children never call this.
+    """
+    session, role, party_id = await _monitor_context(db, session_id, participant)
+    if role == "child":
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Only adults send audio for checking.")
+    monitor = await call_monitor.monitor_for_party(db, party_id, kidcoms_session_id=session.id)
+    if monitor is None:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="This call isn't being monitored.")
+    try:
+        return await call_monitor.ingest_upload(db, monitor, state, audio)
+    except ValueError:
+        raise HTTPException(status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, detail="Audio clip too large")
+
+
+@router.post(
+    "/sessions/{session_id}/monitor/acknowledge",
+    summary="Acknowledge a pause",
+)
+async def acknowledge_monitor_pause(
+    session_id: str,
+    db: AsyncSession = Depends(get_db),
+    participant: dict = Depends(get_current_participant_user),
+) -> dict:
+    """A contact agrees to the call guidelines after being paused for what they said."""
+    session, role, party_id = await _monitor_context(db, session_id, participant)
+    monitor = (
+        await call_monitor.monitor_for_party(db, party_id, kidcoms_session_id=session.id)
+        if party_id else None
+    )
+    if monitor is None or monitor.status != "paused" or monitor.pause_kind != "violation":
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="There is nothing to acknowledge.")
+    await call_monitor.acknowledge(db, monitor)
+    await db.commit()
+    return call_monitor.status_payload(monitor)
+
+
+@router.get(
+    "/sessions/{session_id}/monitor/status",
+    summary="Safety-check status for the call screen",
+)
+async def get_monitor_status(
+    session_id: str,
+    db: AsyncSession = Depends(get_db),
+    participant: dict = Depends(get_current_participant_user),
+) -> dict:
+    """What the call screen may say about safety checks right now.
+
+    `protected` is true only while the server checked an adult's audio in the
+    last 30 seconds. state "off" means this family has call monitoring turned
+    off. A child's device gets the state and fixed, calm text only.
+    """
+    session, role, party_id = await _monitor_context(db, session_id, participant)
+    monitors = await call_monitor.monitors_for_call(db, kidcoms_session_id=session.id, include_ended=True)
+    if not monitors and not session.circle_contact_id and not await call_monitor.is_enabled_for_family(
+        db, session.family_file_id
+    ):
+        out: dict = {"state": "off", "protected": False}
+    else:
+        out = dict(call_monitor.combined_status(monitors))
+    if role == "child":
+        return {k: out[k] for k in ("state", "protected", "child_text") if k in out}
+    mine = next(
+        (m for m in reversed(monitors) if m.monitored_party_id == party_id and m.status != "ended"), None
+    )
+    if mine is not None:
+        # This adult's own monitor decides what their screen shows and relays.
+        out = dict(call_monitor.status_payload(mine))
+        out["relay"] = call_monitor.relay_info(mine)
+    return out
+
+
+@router.get(
+    "/sessions/{session_id}/monitor/report",
+    summary="Safety record for a call (parents)",
+)
+async def get_monitor_report(
+    session_id: str,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> dict:
+    """Parents: flags, pauses and gaps for this call.
+
+    A parent sees the full record for a Circle contact, and for themselves.
+    For the other parent they see the summary (what kind of thing was flagged
+    and when), not the words.
+    """
+    session = (
+        await db.execute(select(KidComsSession).where(KidComsSession.id == session_id))
+    ).scalar_one_or_none()
+    if not session:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Session not found")
+    await get_family_file_with_access(db, session.family_file_id, current_user.id)
+    monitors = await call_monitor.monitors_for_call(db, kidcoms_session_id=session.id, include_ended=True)
+    records = []
+    for m in monitors:
+        record = await call_monitor.build_report(db, m)
+        if m.monitored_party_type == "parent" and m.monitored_party_id != str(current_user.id):
+            for flag in record["flags"]:
+                flag["text"] = None
+        records.append(record)
+    return {"session_id": session.id, "monitored": bool(monitors), "records": records}
 
 
 # ============================================================

@@ -8,7 +8,8 @@ to concerning conversation.
 Enhanced with:
 - Full child safety category coverage
 - Cumulative 3-strike violation tracking per participant
-- Acknowledgment-gated muting (mic stays muted until user acknowledges)
+- Acknowledgment-gated muting (mic stays muted until user acknowledges),
+  enforced at Daily (update-permissions canSend:false), not just recorded
 - Video frame analysis integration
 - Combined audio + video court-ready reporting
 
@@ -380,9 +381,17 @@ Be very sensitive to child safety but avoid false positives on normal family con
                 db, session, violation_result.message
             )
         elif violation_result.intervention == InterventionDecision.MUTE:
-            flag.intervention_taken = True
             flag.intervention_type = "mute"
             flag.intervention_message = violation_result.message
+            # A mute only counts if Daily actually applied it.
+            flag.intervention_taken = await self.set_participant_can_send(
+                session, chunk.speaker_id, False, db=db
+            )
+            if not flag.intervention_taken:
+                flag.intervention_type = "terminate"
+                await self._terminate_call_for_safety(
+                    db, session, "The speaker could not be muted, so the call ended."
+                )
         elif violation_result.intervention == InterventionDecision.WARNING:
             flag.intervention_taken = True
             flag.intervention_type = "warning"
@@ -475,14 +484,21 @@ Be very sensitive to child safety but avoid false positives on normal family con
             flag.intervention_taken = True
             flag.intervention_type = "terminate"
             flag.intervention_message = violation_result.message
-            session.end(
-                terminated_by_aria=True,
-                reason=f"Video violation: {violation_description}",
+            # Tear the room down at Daily too, not only in the database.
+            await self.terminate_session_for_safety(
+                db, session, f"Video violation: {violation_description}"
             )
         elif violation_result.intervention == InterventionDecision.MUTE:
-            flag.intervention_taken = True
             flag.intervention_type = "mute"
             flag.intervention_message = violation_result.message
+            flag.intervention_taken = await self.set_participant_can_send(
+                session, participant_id, False, db=db
+            )
+            if not flag.intervention_taken:
+                flag.intervention_type = "terminate"
+                await self.terminate_session_for_safety(
+                    db, session, "The camera could not be turned off, so the call ended."
+                )
         else:
             flag.intervention_taken = True
             flag.intervention_type = "warning"
@@ -518,6 +534,45 @@ Be very sensitive to child safety but avoid false positives on normal family con
                 violation_result.intervention == InterventionDecision.MUTE
             ),
         }
+
+    async def set_participant_can_send(
+        self,
+        session: CircleCallSession,
+        participant_id: Optional[str],
+        can_send: bool,
+        db: Optional[AsyncSession] = None,
+    ) -> bool:
+        """Mute / unmute one participant at Daily (update-permissions).
+
+        `participant_id` may be the id on the participant's Daily token, their
+        Daily session id, or the Circle contact's id (resolved through the
+        call's speech monitor when `db` is given). Returns True only when
+        Daily confirmed the change.
+        """
+        room = session.daily_room_name
+        if not room or not participant_id:
+            return False
+        try:
+            pid = str(participant_id)
+            present = await daily_service.present_session_ids(room)
+            sid = present.get(pid)
+            if sid is None and pid in present.values():
+                sid = pid
+            if sid is None and db is not None and pid == str(session.circle_contact_id):
+                from app.services import call_monitor
+
+                monitor = await call_monitor.monitor_for_party(
+                    db, pid, circle_call_session_id=session.id
+                )
+                if monitor is not None:
+                    sid = present.get(monitor.daily_user_id)
+            if sid is None:
+                return False
+            return bool(await daily_service.set_can_send(room, sid, can_send))
+        except Exception as e:
+            logger.error(f"ARIA mute via Daily failed for room {room}: {e}")
+            capture_error(e)
+            return False
 
     async def _terminate_call_for_safety(
         self,

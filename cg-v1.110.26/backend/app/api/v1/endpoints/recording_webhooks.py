@@ -322,56 +322,49 @@ async def handle_daily_transcription_webhook(
 
 async def handle_transcription_message(db: AsyncSession, data: Dict[str, Any]):
     """
-    Handle real-time transcription message.
+    Handle a real-time transcription line from Daily (accounts that have it).
 
-    This is called for each transcription chunk from Deepgram.
-    Used for ARIA real-time monitoring.
+    Feeds the same call monitor the microphone relay feeds, so there is one
+    policy and one escalation path. The line is attributed to a monitored
+    adult by their Daily participant id; the child's own words are skipped.
+    Live moderation does not depend on this webhook: without it, the adult's
+    device relays its microphone (see services/call_monitor.py).
     """
     room_name = data.get("room_name")
     participant_id = data.get("participant_id")
-    text = data.get("text", "")
-    timestamp = data.get("timestamp")
-    is_final = data.get("is_final", False)
+    text = (data.get("text") or "").strip()
 
     # Only process final transcripts (not interim)
-    if not is_final:
+    if not data.get("is_final", False) or not text or not room_name:
         return
 
-    logger.debug(f"Transcription chunk for {room_name}: {text[:50]}...")
-
-    # Run ARIA analysis on the transcript chunk
     try:
-        from app.models.circle_call import CircleCallSession, CircleCallStatus
-        from app.services.aria_circle_monitor import aria_circle_monitor
+        from app.services import call_monitor
+        from app.services.daily_video import daily_service
 
-        # Look up active session by room name
-        session_result = await db.execute(
-            select(CircleCallSession).where(
-                CircleCallSession.room_name == room_name,
-                CircleCallSession.status == CircleCallStatus.ACTIVE.value,
-            )
-        )
-        session = session_result.scalar_one_or_none()
+        monitors = await call_monitor.active_for_room(db, room_name)
+        if not monitors:
+            return
 
-        if session:
-            # Run ARIA child safety analysis on this transcript chunk
-            import types
-            chunk = types.SimpleNamespace(
-                content=text,
-                speaker_name=data.get("participant_id", "unknown"),
-                speaker_label=data.get("participant_id", "unknown"),
-                start_time=float(data.get("timestamp", 0)),
-                end_time=float(data.get("timestamp", 0)),
-            )
-            await aria_circle_monitor.analyze_transcript_chunk(
-                db=db,
-                session=session,
-                chunk=chunk,
-                family_file_id=str(session.family_file_id),
-            )
-            logger.debug(f"ARIA analysis completed for webhook transcript chunk in room {room_name}")
+        # Daily names the speaker by session id; monitors know the token user id.
+        user_id = data.get("user_id")
+        if not user_id and participant_id:
+            present = await daily_service.present_session_ids(room_name)
+            user_id = next((uid for uid, sid in present.items() if sid == participant_id), None)
+
+        target = next((m for m in monitors if m.daily_user_id == str(user_id)), None) if user_id else None
+        if target is None:
+            if user_id or len(monitors) != 1:
+                # A known participant who isn't monitored (the child), or we
+                # can't tell which adult spoke.
+                return
+            target = monitors[0]
+
+        result = await call_monitor.process_text(db, target, text, source="daily")
+        await db.commit()
+        logger.debug(f"Call monitor checked webhook transcript line in room {room_name}: {result.get('action')}")
     except Exception as e:
-        logger.error(f"ARIA webhook transcript analysis failed for room {room_name}: {e}")
+        logger.error(f"Call monitor webhook transcript check failed for room {room_name}: {e}")
         capture_error(e)
 
 

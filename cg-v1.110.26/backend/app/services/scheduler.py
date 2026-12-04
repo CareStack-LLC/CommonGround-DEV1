@@ -106,19 +106,44 @@ async def _run_schedule_roller() -> None:
 
 
 async def _run_supervision_watchdog() -> None:
-    """Fail closed when a supervised parent's audio relay stops (pause, then end)."""
+    """Fail closed when an adult's audio relay stops on a call with a child.
+
+    Two watchdogs share this job (and its one Redis lock, to keep command
+    usage flat): supervised visits (pause, then end), and the call monitor for
+    Circle calls (mute the contact at 45s, end at 120s) and ordinary
+    parent-child calls (record the gap). Each runs in its own session so one
+    failing never stops the other.
+    """
     try:
         async with redis_lock("sched:supervision_watchdog", ttl_seconds=15) as acquired:
             if not acquired:
                 return
-            async with AsyncSessionLocal() as db:
-                from app.services.supervision import watchdog
-
-                changed = await watchdog(db)
-        if changed:
-            logger.info("scheduler: supervision watchdog changed=%d", changed)
+            await _run_call_watchdogs()
     except Exception as exc:  # noqa: BLE001 — never kill the scheduler
         logger.exception("scheduler: supervision watchdog failed: %s", exc)
+        sentry_sdk.capture_exception(exc)
+
+
+async def _run_call_watchdogs() -> None:
+    try:
+        async with AsyncSessionLocal() as db:
+            from app.services.supervision import watchdog
+
+            changed = await watchdog(db)
+        if changed:
+            logger.info("scheduler: supervision watchdog changed=%d", changed)
+    except Exception as exc:  # noqa: BLE001
+        logger.exception("scheduler: supervision watchdog failed: %s", exc)
+        sentry_sdk.capture_exception(exc)
+    try:
+        async with AsyncSessionLocal() as db:
+            from app.services.call_monitor import watchdog as call_monitor_watchdog
+
+            changed = await call_monitor_watchdog(db)
+        if changed:
+            logger.info("scheduler: call monitor watchdog changed=%d", changed)
+    except Exception as exc:  # noqa: BLE001
+        logger.exception("scheduler: call monitor watchdog failed: %s", exc)
         sentry_sdk.capture_exception(exc)
 
 
@@ -312,7 +337,7 @@ def start_scheduler(app) -> AsyncIOScheduler:  # noqa: ARG001 — FastAPI app ke
         _run_supervision_watchdog,
         trigger=IntervalTrigger(seconds=20),
         id="supervision_watchdog",
-        name="Supervised-visit monitoring watchdog",
+        name="Call monitoring watchdog (supervised visits + call monitor)",
         replace_existing=True,
         coalesce=True,
         max_instances=1,
