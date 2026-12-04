@@ -185,6 +185,7 @@ from app.models.schedule_change_request import ScheduleChangeRequest
 from app.models.calendar_feed_key import CalendarFeedKey
 from app.models.circle_call_consent import CircleCallConsent
 from app.models.call_monitor import CallMonitorSession, CallMonitorEvent  # noqa: F401
+from app.models.family_aria_settings import FamilyAriaSettings  # noqa: F401
 from app.models.parental_consent import ParentalConsent  # noqa: F401
 from app.models.supervision import SupervisedSession, SupervisionEvent, SupervisionProfile
 from app.models.kidcoms import KidSpaceUsage

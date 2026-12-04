@@ -166,8 +166,16 @@ async def review_text(
     channel: str = "circle",
     context: Optional[List[str]] = None,
     rewrite_token: Optional[str] = None,
+    db: Optional[AsyncSession] = None,
+    strictness: Optional[str] = None,
 ) -> Verdict:
-    """Decide allow / rewrite / block for one message. Never raises for AI errors."""
+    """Decide allow / rewrite / block for one message. Never raises for AI errors.
+
+    ``strictness`` is the family's ARIA setting; when not given it is read with
+    ``db`` (or from the settings cache). Strict: an adult's message to a child
+    that is flagged moderate or worse is refused rather than offered a rewrite.
+    """
+    strict = await _family_is_strict(family_file_id, db, strictness)
 
     # ARIA's own rewrite, returned with the token it was issued with.
     if rewrite_token and verify_rewrite_token(
@@ -204,6 +212,10 @@ async def review_text(
     else:
         # For adults the distress exemption must not open a way round a block.
         block = bool(analysis.should_block) or bool(set(categories) & _ADULT_BLOCK_VALUES)
+        if strict and analysis.should_flag and (
+            SEVERITY_ORDER.get(analysis.severity, 0) >= SEVERITY_ORDER[SeverityLevel.MODERATE]
+        ):
+            block = True
 
     if block:
         return Verdict(
@@ -247,6 +259,23 @@ async def review_text(
         analysis=analysis,
         unreviewed_by_ai=analysis.ai_unavailable,
     )
+
+
+async def _family_is_strict(
+    family_file_id: str, db: Optional[AsyncSession], strictness: Optional[str]
+) -> bool:
+    """The family's ARIA strictness. Errors read as standard (the default)."""
+    if strictness is not None:
+        return strictness == "strict"
+    try:
+        from app.services import aria_family_settings as fam_settings
+
+        eff = (await fam_settings.effective(db, family_file_id) if db is not None
+               else await fam_settings.cached_effective(family_file_id))
+        return eff.strict
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("[chat guard] family settings unavailable: %s", exc)
+        return False
 
 
 async def suggest_rewrite(

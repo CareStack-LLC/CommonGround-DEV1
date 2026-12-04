@@ -12,6 +12,7 @@ from app.api.v1.endpoints import (
     schedule_v2,
     supervision,
     child_data,
+    aria_family,
     admin_leads,
     admin_inbox,
     admin_sales,
@@ -365,3 +366,9 @@ api_router.include_router(supervision.router, prefix="/supervision", tags=["Supe
 
 # Parents' rights over a child's data: summary, export, deletion (COPPA)
 api_router.include_router(child_data.router, prefix="/child-data", tags=["Child Data Rights"], dependencies=[Depends(require_parent_user)])
+
+# ARIA family features: per-family settings, child wellbeing signal (child
+# token), trusted-adult alerts and "End call now", weekly digest preview.
+# Auth is per route: parent routes use require_parent_user, the child-flag
+# routes use the child token and require verified parental consent.
+api_router.include_router(aria_family.router, prefix="/aria-family", tags=["ARIA Family"])
