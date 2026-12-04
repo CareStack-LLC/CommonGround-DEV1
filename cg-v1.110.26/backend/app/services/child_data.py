@@ -51,6 +51,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.call_monitor import CallMonitorEvent, CallMonitorSession
+from app.models.call_window import GoodnightCall
 from app.models.call_video_flag import CallViolationTracker, VideoFrameAnalysis
 from app.models.child import Child
 from app.models.chore import Chore
@@ -126,6 +127,7 @@ CHILD_DATA_TABLES: Dict[str, TableRule] = {
     # Calls, monitoring, supervision, recordings
     "kidcoms_sessions": TableRule(True, DELETE, "KidSpace calls and activities."),
     "kidcoms_session_invites": TableRule(True, DELETE, "Invites to the child's KidSpace calls."),
+    "kidspace_goodnight_calls": TableRule(True, DELETE, "Goodnight calls (length and the story or game opened)."),
     "kidcoms_communication_logs": TableRule(True, DELETE, "Call/chat log entries."),
     "circle_call_rooms": TableRule(True, DELETE, "Call rooms for the child and a contact."),
     "circle_call_sessions": TableRule(True, DELETE, "Circle calls (and any safety recording)."),
@@ -249,6 +251,8 @@ async def collect(db: AsyncSession, child: Child) -> Collected:
     k = c.ids("kidcoms_sessions")
     r["kidcoms_messages"] = await _all(db, select(KidComsMessage).where(KidComsMessage.session_id.in_(k)))
     r["kidcoms_session_invites"] = await _all(db, select(KidComsSessionInvite).where(KidComsSessionInvite.session_id.in_(k)))
+    r["kidspace_goodnight_calls"] = await _all(db, select(GoodnightCall).where(
+        (GoodnightCall.child_id == cid) | GoodnightCall.session_id.in_(k)))
     r["kidcoms_communication_logs"] = await _all(db, select(KidComsCommunicationLog).where(
         (KidComsCommunicationLog.child_id == cid) | KidComsCommunicationLog.session_id.in_(k)))
     r["recordings"] = await _all(db, select(Recording).where(Recording.kidcoms_session_id.in_(k)))
@@ -467,7 +471,8 @@ DELETE_ORDER = [
     "supervision_events", "supervised_sessions",
     "transcription_chunks", "transcriptions", "recording_access_logs", "recording_export_logs",
     "recordings",
-    "kidcoms_messages", "kidcoms_session_invites", "kidcoms_communication_logs", "kidcoms_sessions",
+    "kidcoms_messages", "kidcoms_session_invites", "kidcoms_communication_logs",
+    "kidspace_goodnight_calls", "kidcoms_sessions",
     "circle_call_sessions", "circle_call_rooms",
     "circle_messages", "circle_message_uploads", "chat_safety_events", "parent_child_messages",
     "kidspace_usage", "chores", "reward_redemptions", "child_photos", "circle_permissions",
@@ -495,6 +500,7 @@ _PARENT_OF = {
     "kidcoms_messages": ("session_id", "kidcoms_sessions"),
     "kidcoms_session_invites": ("session_id", "kidcoms_sessions"),
     "kidcoms_communication_logs": ("session_id", "kidcoms_sessions"),
+    "kidspace_goodnight_calls": ("session_id", "kidcoms_sessions"),
 }
 
 # Profile fields cleared on full deletion (the row stays as a stub).

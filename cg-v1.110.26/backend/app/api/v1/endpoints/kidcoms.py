@@ -139,6 +139,80 @@ def generate_invite_token() -> str:
     return secrets.token_urlsafe(32)
 
 
+PRESET_GOODNIGHT = "goodnight"
+
+
+async def _enforce_call_window(
+    db: AsyncSession,
+    family_file: FamilyFile,
+    child: Child,
+    parent_id: str,
+    *,
+    for_child: bool,
+    at: Optional[datetime] = None,
+):
+    """Parent <-> child calls follow the call windows both parents agreed.
+
+    The parent who has the child now is never blocked; the child's SOS is a
+    separate endpoint and never reaches this check.
+    """
+    from app.services import call_windows
+
+    decision = await call_windows.check_parent_child_call(
+        db, family_file, child, str(parent_id), now=at
+    )
+    if not decision.allowed:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=decision.as_detail(
+                for_child=for_child, child_name=child.first_name or "your child"
+            ),
+        )
+    return decision
+
+
+async def _goodnight_minutes(db: AsyncSession, family_file_id: str) -> int:
+    from app.services import call_windows
+
+    prefs = await call_windows.get_call_settings(db, family_file_id)
+    return call_windows.clamp_goodnight_minutes(prefs.goodnight_minutes)
+
+
+async def _attach_goodnight(
+    db: AsyncSession,
+    session: KidComsSession,
+    *,
+    parent_id: str,
+    started_by_type: str,
+    minutes: int,
+    content_kind: Optional[str],
+    content_id: Optional[str],
+) -> None:
+    """Record the Goodnight preset for a call: its server-side deadline and
+    the story or calm game it opens into. Goodnight calls are never recorded
+    (a safety flag still starts a recording under the existing rules)."""
+    from app.models.call_window import GoodnightCall
+    from app.services import call_windows
+
+    kind, cid, title = await call_windows.goodnight_content(db, content_kind, content_id)
+    created = session.created_at or datetime.utcnow()
+    db.add(GoodnightCall(
+        session_id=session.id,
+        family_file_id=session.family_file_id,
+        child_id=session.child_id,
+        parent_id=str(parent_id),
+        started_by_type=started_by_type,
+        minutes=minutes,
+        content_kind=kind,
+        content_id=cid,
+        content_title=title,
+        ends_at=call_windows.goodnight_deadline(created, minutes),
+        recording=False,
+    ))
+    # Reassign so the JSON change is seen.
+    session.features_used = list(session.features_used or []) + ["goodnight"]
+
+
 # ============================================================
 # Settings Endpoints
 # ============================================================
@@ -218,7 +292,10 @@ async def grant_coppa_consent(
 async def create_session(
     session_data: KidComsSessionCreate,
     current_user: User = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db)
+    db: AsyncSession = Depends(get_db),
+    preset: Optional[str] = Query(None, pattern=r"^goodnight$"),
+    goodnight_content: Optional[str] = Query(None, pattern=r"^(story|game)$"),
+    goodnight_content_id: Optional[str] = Query(None, max_length=64),
 ):
     """
     Create a new KidComs session.
@@ -262,8 +339,23 @@ async def create_session(
 
     await require_child_consent(db, child.id)
 
+    # Call windows: the away parent calls inside the agreed times only.
+    await _enforce_call_window(
+        db, family_file, child, current_user.id,
+        for_child=False, at=session_data.scheduled_for,
+    )
+    is_goodnight = preset == PRESET_GOODNIGHT
+    if is_goodnight and (session_data.scheduled_for or session_data.invited_contact_ids):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="A Goodnight call is just you and your child, starting now.",
+        )
+
     # Check settings
     settings = await get_or_create_settings(db, session_data.family_file_id)
+    goodnight_minutes = (
+        await _goodnight_minutes(db, session_data.family_file_id) if is_goodnight else None
+    )
 
     # Check if session type is allowed
     # Map session types to feature keys: video_call -> video, theater -> theater, etc.
@@ -291,10 +383,14 @@ async def create_session(
         room_data = await daily_service.create_room(
             room_name=room_name,
             privacy="private",
-            exp_minutes=settings.max_session_duration_minutes + 30,  # Add buffer
+            # Goodnight: the room lives only for the timer plus the goodbye minute.
+            exp_minutes=(
+                goodnight_minutes + 1 if is_goodnight
+                else settings.max_session_duration_minutes + 30  # Add buffer
+            ),
             max_participants=settings.max_participants_per_session,
             enable_chat=enable_chat,
-            enable_recording=settings.record_sessions,
+            enable_recording=False if is_goodnight else settings.record_sessions,
         )
         room_url = room_data.get("url", f"https://{daily_service.domain}/{room_name}")
     except Exception as e:
@@ -338,6 +434,16 @@ async def create_session(
     db.add(session)
     await db.commit()
     await db.refresh(session)
+
+    if is_goodnight:
+        await _attach_goodnight(
+            db, session,
+            parent_id=str(current_user.id),
+            started_by_type=ParticipantType.PARENT.value,
+            minutes=goodnight_minutes,
+            content_kind=goodnight_content,
+            content_id=goodnight_content_id,
+        )
 
     # Create invites for circle contacts
     for contact_id in session_data.invited_contact_ids:
@@ -819,7 +925,10 @@ async def get_kidcoms_call_report(
 async def create_child_session(
     session_data: ChildSessionCreate,
     current_child: ChildUser = Depends(get_current_child_user),
-    db: AsyncSession = Depends(get_db)
+    db: AsyncSession = Depends(get_db),
+    preset: Optional[str] = Query(None, pattern=r"^goodnight$"),
+    goodnight_content: Optional[str] = Query(None, pattern=r"^(story|game)$"),
+    goodnight_content_id: Optional[str] = Query(None, max_length=64),
 ):
     """
     Create a new KidComs session initiated by a child.
@@ -948,6 +1057,20 @@ async def create_child_session(
         target_user_name = circle_contact.contact_name
         target_circle_contact_id = circle_contact.id
 
+    # Call windows: calling the away parent only inside the agreed times.
+    # Calling the parent the child is with is always allowed.
+    is_goodnight = preset == PRESET_GOODNIGHT
+    if is_goodnight and not target_user_id:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Goodnight calls are with a parent.",
+        )
+    if target_user_id:
+        await _enforce_call_window(
+            db, family_file, child, target_user_id, for_child=True
+        )
+    goodnight_minutes = await _goodnight_minutes(db, family_file_id) if is_goodnight else None
+
     # Generate Daily.co room
     room_name = generate_room_name()
 
@@ -958,10 +1081,13 @@ async def create_child_session(
         room_data = await daily_service.create_room(
             room_name=room_name,
             privacy="private",
-            exp_minutes=settings.max_session_duration_minutes + 30,
+            exp_minutes=(
+                goodnight_minutes + 1 if is_goodnight
+                else settings.max_session_duration_minutes + 30
+            ),
             max_participants=settings.max_participants_per_session,
             enable_chat=enable_chat,
-            enable_recording=settings.record_sessions,
+            enable_recording=False if is_goodnight else settings.record_sessions,
         )
         room_url = room_data.get("url", f"https://{daily_service.domain}/{room_name}")
     except Exception as e:
@@ -1014,6 +1140,17 @@ async def create_child_session(
     await db.commit()
     await db.refresh(session)
 
+    if is_goodnight:
+        await _attach_goodnight(
+            db, session,
+            parent_id=str(target_user_id),
+            started_by_type=ParticipantType.CHILD.value,
+            minutes=goodnight_minutes,
+            content_kind=goodnight_content,
+            content_id=goodnight_content_id,
+        )
+        await db.commit()
+
     # Generate Daily.co meeting token for the child
     try:
         token = await daily_service.create_meeting_token(
@@ -1021,7 +1158,12 @@ async def create_child_session(
             user_name=child.display_name,
             user_id=str(current_child.child_id),
             is_owner=False,  # Child is not owner
-            exp_minutes=settings.max_session_duration_minutes,
+            # The token ejects at expiry: a Goodnight call ends for the child
+            # when the timer and goodbye minute are over.
+            exp_minutes=(
+                goodnight_minutes + 1 if is_goodnight
+                else settings.max_session_duration_minutes
+            ),
         )
     except Exception as e:
         logger.error(f"Failed to create meeting token: {e}")

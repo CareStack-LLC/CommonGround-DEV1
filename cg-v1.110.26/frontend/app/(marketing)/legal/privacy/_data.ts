@@ -43,6 +43,7 @@ export const RETENTION_SCHEDULE: RetentionRow[] = [
   { data: 'Call transcripts and monitor events for flagged content', kept: '12 months', child: true },
   { data: 'Safety events', kept: '24 months', child: true },
   { data: 'Screen-time usage', kept: '90 days', child: true },
+  { data: 'Goodnight call details (length, the story or game opened)', kept: '90 days', child: true },
   { data: 'Chore photos', kept: '30 days', child: true },
   { data: 'Device setup codes', kept: '24 hours', child: true },
   { data: 'Child profile and KidSpace account', kept: 'Until a parent deletes it; then erased within 30 days', child: true },
