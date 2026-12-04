@@ -191,42 +191,20 @@ async def update_kidcoms_settings(
 
 @router.post(
     "/children/{child_id}/coppa-consent",
-    summary="Grant COPPA parental consent",
-    description="Parent grants consent for their child to use KidSpace features (video calls, theater, arcade). Required by COPPA before any child data collection.",
+    summary="Retired: use /parental-consent",
+    description="A checkbox is not verifiable parental consent. Use the /parental-consent flow.",
+    status_code=status.HTTP_410_GONE,
 )
 async def grant_coppa_consent(
     child_id: str,
     current_user: User = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db),
 ):
-    """Grant COPPA parental consent for a child's KidSpace access."""
-    from datetime import datetime
-
-    # Verify child exists and user is a parent
-    child_result = await db.execute(
-        select(Child).where(Child.id == child_id)
+    """Retired. Consent now needs the direct notice plus verification
+    (card check or paid subscription) at /parental-consent/{child_id}."""
+    raise HTTPException(
+        status_code=status.HTTP_410_GONE,
+        detail="parental_consent_required",
     )
-    child = child_result.scalar_one_or_none()
-    if not child:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Child not found")
-
-    # Verify the user is a parent on the family file
-    if child.family_file_id:
-        family_file = await get_family_file_with_access(db, child.family_file_id, current_user.id)
-    else:
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Not authorized")
-
-    child.coppa_consent_given = True
-    child.coppa_consent_at = datetime.utcnow()
-    child.coppa_consent_by = current_user.id
-    await db.commit()
-
-    return {
-        "status": "consent_granted",
-        "child_id": child_id,
-        "consented_at": child.coppa_consent_at.isoformat(),
-        "consented_by": current_user.id,
-    }
 
 
 @router.post(
@@ -278,12 +256,10 @@ async def create_session(
             detail="Child not found in this family file"
         )
 
-    # COPPA: Require parental consent before child can use KidSpace features
-    if not child.coppa_consent_given:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Parental consent is required before your child can use KidSpace. Please provide consent in your child's profile settings."
-        )
+    # COPPA: Require verified parental consent before any KidSpace session
+    from app.services.parental_consent import require_child_consent
+
+    await require_child_consent(db, child.id)
 
     # Check settings
     settings = await get_or_create_settings(db, session_data.family_file_id)

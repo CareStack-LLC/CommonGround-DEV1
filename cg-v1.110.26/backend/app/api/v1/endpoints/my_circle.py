@@ -1585,6 +1585,11 @@ async def setup_child_user(
 
     await get_family_file_with_access(db, child.family_file_id, current_user.id)
 
+    # COPPA: a child login is created only after verified parental consent.
+    from app.services.parental_consent import require_child_consent
+
+    await require_child_consent(db, child.id)
+
     try:
         child_user = await my_circle_service.setup_child_user(
             db,
@@ -1722,6 +1727,12 @@ async def child_user_login(
             detail="Invalid username or PIN"
         )
 
+    # COPPA: no sign-in (and no token) without verified parental consent.
+    # Checked before last_login is saved so nothing is recorded either.
+    from app.services.parental_consent import require_child_consent
+
+    await require_child_consent(db, child_user.child_id)
+
     await db.commit()  # Save last_login update
 
     # Get contacts this child can communicate with
@@ -1804,6 +1815,11 @@ async def create_device_setup_code(
     # Verify parent has access
     await get_family_file_with_access(db, child_user.family_file_id, current_user.id)
 
+    # COPPA: no device setup without verified parental consent.
+    from app.services.parental_consent import require_child_consent
+
+    await require_child_consent(db, child_user.child_id)
+
     # Generate 8-character setup code (uppercase alphanumeric, excluding confusing chars)
     safe_chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"  # No I, O, 0, 1
     setup_code = ''.join(secrets.choice(safe_chars) for _ in range(8))
@@ -1865,6 +1881,13 @@ async def validate_device_setup_code(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Setup code has expired. Please request a new code from the parent app."
         )
+
+    # COPPA: a code issued before consent was withdrawn must not set up a device.
+    from app.services.parental_consent import require_child_consent
+
+    if not child_user.is_active:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Invalid setup code")
+    await require_child_consent(db, child_user.child_id)
 
     # Get child name
     child = child_user.child
