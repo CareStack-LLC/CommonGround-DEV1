@@ -75,11 +75,12 @@ export interface UseARIASentimentShieldReturn {
   clearInterventions: () => void;
   /** Server-reported state, for screens that show more than a badge. */
   monitorState: CallMonitorState;
+  pauseKind: string | null | undefined;
+  acknowledge: () => Promise<unknown> | void;
 }
 
 /** A contact paused for something they said is let back in after this long on
  * pages that have no "I understand" button of their own. One more ends the call. */
-const AUTO_ACKNOWLEDGE_MS = 30_000;
 
 function defaultAuth(): CallMonitorAuth {
   if (typeof window !== 'undefined' && window.location.pathname.includes('/my-circle/child')) return 'child';
@@ -137,7 +138,7 @@ export function useARIASentimentShield({
       message,
       severity,
       speakerId: userId,
-      muteDurationSeconds: type === 'mute' ? AUTO_ACKNOWLEDGE_MS / 1000 : undefined,
+      muteDurationSeconds: undefined,
       timestamp: new Date(),
     };
     // Deferred: this is called from effects that mirror server state.
@@ -163,11 +164,12 @@ export function useARIASentimentShield({
     if (state === 'paused' && pauseKind === 'violation') {
       emit(
         'mute',
-        `${message || 'Your microphone and camera are paused.'} They come back in ${AUTO_ACKNOWLEDGE_MS / 1000} seconds.`,
+        `${message || 'Your microphone and camera are paused.'} Choose "I understand" to carry on.`,
         'high',
       );
-      const timer = setTimeout(() => void acknowledge(), AUTO_ACKNOWLEDGE_MS);
-      return () => clearTimeout(timer);
+      // No automatic resume: a pause for something that was said lifts only
+      // when the adult acknowledges it (the page calls `acknowledge`).
+      return undefined;
     }
     if (state === 'paused') {
       emit('mute', message || "Safety checks aren't available right now, so your microphone and camera are paused.", 'medium');
@@ -188,6 +190,8 @@ export function useARIASentimentShield({
     latestTranscript: '',
     clearInterventions,
     monitorState: monitor.state,
+    pauseKind: monitor.pauseKind,
+    acknowledge,
   };
 }
 

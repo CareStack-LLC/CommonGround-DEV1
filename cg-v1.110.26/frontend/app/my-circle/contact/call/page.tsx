@@ -110,9 +110,9 @@ function CircleContactCallContent() {
       severity: intervention.severity,
     });
 
-    // Auto-clear warning after 10 seconds for non-terminate interventions
-    if (intervention.type !== 'terminate') {
-      setTimeout(() => setAriaWarning(null), 10000);
+    // A reminder clears itself; a pause ("mute") stays until acknowledged.
+    if (intervention.type === 'warning') {
+      setTimeout(() => setAriaWarning((w) => (w && w.type === 'warning' ? null : w)), 10000);
     }
   }, []);
 
@@ -122,6 +122,7 @@ function CircleContactCallContent() {
     isTranscribing,
     startMonitoring: startARIAMonitoring,
     stopMonitoring: stopARIAMonitoring,
+    acknowledge: acknowledgeSafetyPause,
   } = useARIASentimentShield({
     callRef,
     sessionId: callSession?.sessionId || '',
@@ -458,16 +459,19 @@ function CircleContactCallContent() {
               <AlertTriangle className="h-8 w-8 text-cg-amber" />
             </div>
             <h2 className="text-xl font-bold text-white mb-2" style={{ fontFamily: 'var(--font-sans)' }}>
-              {ariaWarning.type === 'terminate' ? 'Call Ending' : 'Friendly Reminder'}
+              {ariaWarning.type === 'terminate' ? 'This call is ending' : ariaWarning.type === 'mute' ? 'Your microphone and camera are paused' : 'A quick reminder'}
             </h2>
             <p className="text-cg-mist/70 mb-4" style={{ fontFamily: 'var(--font-sans)' }}>{ariaWarning.message}</p>
             {ariaWarning.type !== 'terminate' && (
               <button
-                onClick={() => setAriaWarning(null)}
+                onClick={() => {
+                  if (ariaWarning.type === 'mute') void acknowledgeSafetyPause();
+                  setAriaWarning(null);
+                }}
                 className="px-6 py-2 bg-cg-sage text-white rounded-full font-semibold hover:bg-cg-sage/90"
                 style={{ fontFamily: 'var(--font-sans)' }}
               >
-                I Understand
+                I understand
               </button>
             )}
           </div>

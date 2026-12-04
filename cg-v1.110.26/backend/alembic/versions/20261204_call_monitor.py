@@ -1,7 +1,7 @@
 """Live call monitoring: monitor sessions and their hash-chained event log.
 
 Revision ID: call_monitor_0412
-Revises: circle_call_consents_2911
+Revises: chat_safety_events_0412
 """
 from alembic import op
 
@@ -9,7 +9,7 @@ import migration_guards as mg
 
 
 revision = "call_monitor_0412"
-down_revision = "circle_call_consents_2911"
+down_revision = "chat_safety_events_0412"
 branch_labels = None
 depends_on = None
 
