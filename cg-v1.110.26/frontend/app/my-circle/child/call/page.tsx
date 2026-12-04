@@ -4,7 +4,8 @@ import { useState, useEffect, useCallback, useRef, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import dynamic from 'next/dynamic';
 import type { DailyCall, DailyParticipant } from '@daily-co/daily-js';
-import { useARIASentimentShield, type ARIAIntervention } from '@/hooks/use-aria-sentiment-shield';
+import { useCallMonitor } from '@/hooks/use-call-monitor';
+import { CallSafetyBadge, ChildBreakScreen } from '@/components/kidcoms/call-safety-status';
 import {
   PhoneOff,
   Video,
@@ -19,8 +20,6 @@ import {
   Loader2,
   ArrowLeft,
   Send,
-  Shield,
-  AlertTriangle,
   Clock,
   Heart,
   Phone,
@@ -106,45 +105,18 @@ function ChildCallContent() {
   const [childUserId, setChildUserId] = useState<string>('');
   const [childUserName, setChildUserName] = useState<string>('');
 
-  // ARIA Sentiment Shield state
-  const [ariaWarning, setAriaWarning] = useState<{
-    type: string;
-    message: string;
-    severity: string;
-  } | null>(null);
-  const callStartTime = useRef<number>(0);
+  // Mirror of callRef in state so hooks can react to it.
+  const [joinedCall, setJoinedCall] = useState<DailyCall | null>(null);
 
-  // Handle ARIA interventions
-  const handleARIAIntervention = useCallback((intervention: ARIAIntervention) => {
-    console.log('[ARIA Shield] Child call intervention:', intervention);
-    setAriaWarning({
-      type: intervention.type,
-      message: intervention.message,
-      severity: intervention.severity,
-    });
-
-    // Auto-clear warning after 10 seconds for non-terminate interventions
-    if (intervention.type !== 'terminate') {
-      setTimeout(() => setAriaWarning(null), 10000);
-    }
-  }, []);
-
-  // ARIA Sentiment Shield hook - for child safety monitoring
-  const {
-    isMonitoring: isARIAMonitoring,
-    isTranscribing,
-    startMonitoring: startARIAMonitoring,
-    stopMonitoring: stopARIAMonitoring,
-  } = useARIASentimentShield({
-    callRef,
-    sessionId: callSession?.sessionId || '',
-    sessionType: 'my_circle',
-    userId: childUserId,
-    userName: childUserName,
-    sensitivityLevel: 'moderate', // Default moderate for child calls
-    callStartTime: callStartTime.current,
-    onIntervention: handleARIAIntervention,
-    onError: (err) => console.error('[ARIA Shield] Error:', err),
+  // Safety status comes from the server. This screen only says the call is
+  // checked while the server confirmed a recent check of the adult's audio.
+  // The child's device never records or uploads anything for this.
+  const safety = useCallMonitor({
+    kind: 'kidcoms',
+    sessionId: callSession?.sessionId || null,
+    auth: 'child',
+    call: joinedCall,
+    joined: isCallJoined,
   });
 
   useEffect(() => {
@@ -165,26 +137,6 @@ function ChildCallContent() {
       }
     };
   }, [callSession]);
-
-  // Start ARIA Sentiment Shield when call joins
-  useEffect(() => {
-    if (isCallJoined && callRef.current && !isARIAMonitoring) {
-      // Set call start time
-      callStartTime.current = Date.now();
-      // Delay to ensure audio is ready
-      const timeoutId = setTimeout(() => {
-        startARIAMonitoring();
-      }, 1500);
-      return () => clearTimeout(timeoutId);
-    }
-  }, [isCallJoined, isARIAMonitoring, startARIAMonitoring]);
-
-  // Stop ARIA monitoring when call ends
-  useEffect(() => {
-    if (!isCallJoined && isARIAMonitoring) {
-      stopARIAMonitoring();
-    }
-  }, [isCallJoined, isARIAMonitoring, stopARIAMonitoring]);
 
   // Listen for theater mode messages at session level (to auto-enter theater mode)
   useEffect(() => {
@@ -309,6 +261,7 @@ function ChildCallContent() {
       call.on('joined-meeting', () => {
         console.log('Daily.co: Child joined meeting');
         setIsCallJoined(true);
+        setJoinedCall(call);
         setIsJoiningCall(false);
         updateParticipants(call.participants());
       });
@@ -340,6 +293,7 @@ function ChildCallContent() {
       call.on('left-meeting', () => {
         console.log('Daily.co: left-meeting');
         setIsCallJoined(false);
+        setJoinedCall(null);
         handleEndCall();
       });
 
@@ -502,38 +456,8 @@ function ChildCallContent() {
           </div>
         </div>
       )}
-      {/* ARIA Warning Overlay */}
-      {ariaWarning && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4"
-          style={{ background: 'var(--portal-overlay)' }}
-        >
-          <div
-            role="alertdialog"
-            aria-modal="true"
-            aria-labelledby="child-call-aria-title"
-            className="bg-kid-card rounded-kid border border-kid-line p-8 max-w-md w-full text-center shadow-md"
-          >
-            <div className="w-16 h-16 rounded-full bg-kid-wash flex items-center justify-center mx-auto mb-4" aria-hidden="true">
-              <AlertTriangle className="h-8 w-8 text-kid-warm" />
-            </div>
-            <h2 id="child-call-aria-title" className="text-xl font-bold text-kid-ink mb-2" style={{ fontFamily: 'var(--portal-font-heading)' }}>
-              {ariaWarning.type === 'terminate' ? 'This call is ending' : 'A quick reminder'}
-            </h2>
-            <p className="text-lg text-kid-ink mb-4">{ariaWarning.message}</p>
-            {ariaWarning.type === 'terminate' ? (
-              <p className="text-base text-kid-muted">You didn&apos;t do anything wrong. A grown-up will check in.</p>
-            ) : (
-              <button
-                onClick={() => setAriaWarning(null)}
-                className="kid-target px-6 py-3 bg-kid-go hover:bg-kid-go-hover text-white rounded-kid text-lg font-bold transition-colors"
-              >
-                Okay
-              </button>
-            )}
-          </div>
-        </div>
-      )}
+      {/* Calm break screen while the other person is paused by safety checks */}
+      {!supervisionBreak && <ChildBreakScreen state={safety.state} childText={safety.childText} />}
 
       {/* Main Video Area */}
       <div className="flex-1 flex flex-col">
@@ -557,11 +481,7 @@ function ChildCallContent() {
                     : <Phone className="h-4 w-4" aria-hidden="true" />}
                   {callSession.callType === 'video' ? 'Video call' : 'Voice call'}
                 </span>
-                {isARIAMonitoring && (
-                  <span className="inline-flex items-center gap-1 text-kid-go">
-                    <Shield className="h-4 w-4" aria-hidden="true" /> Kept safe by ARIA
-                  </span>
-                )}
+                <CallSafetyBadge state={safety.state} variant="child" />
               </p>
             </div>
           </div>
