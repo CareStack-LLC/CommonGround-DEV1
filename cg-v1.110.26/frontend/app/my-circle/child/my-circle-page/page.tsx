@@ -8,6 +8,8 @@ import { KidSpaceHeader } from '@/components/kidcoms/kidspace-header';
 import { kidcomsAPI, circleCallsAPI, ChildCallHistoryEntry } from '@/lib/api';
 import { Phone, Video, MessageCircle, Camera, X, Check, Pencil, Loader2, Shield, Lock } from 'lucide-react';
 import { ARIAHelper } from '@/components/kidcoms/aria-helper';
+import { GoodnightLauncher } from '@/components/kidspace/goodnight-launcher';
+import { callWindowsAPI, type ParentCallState } from '@/lib/call-windows';
 
 interface ChildUserData {
   userId: string;
@@ -74,6 +76,10 @@ export default function MyCirclePage() {
   const [contacts, setContacts] = useState<ChildContact[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isStartingCall, setIsStartingCall] = useState(false);
+  // The server's own words when a call can't start (e.g. not call time yet).
+  const [callNotice, setCallNotice] = useState<string | null>(null);
+  const [callTimes, setCallTimes] = useState<ParentCallState[]>([]);
+  const [goodnightMinutes, setGoodnightMinutes] = useState(10);
   const [overrides, setOverrides] = useState<Record<string, ContactOverride>>({});
 
   const [recentCalls, setRecentCalls] = useState<ChildCallHistoryEntry[]>([]);
@@ -93,6 +99,22 @@ export default function MyCirclePage() {
     validateAndLoadUser();
     setOverrides(getOverrides());
     loadRecentCalls();
+  }, []);
+
+  // Call times with each parent, and the Goodnight length (server decides).
+  useEffect(() => {
+    let cancelled = false;
+    callWindowsAPI
+      .childStatus()
+      .then((st) => {
+        if (cancelled) return;
+        setCallTimes(st.parents);
+        setGoodnightMinutes(st.goodnight_minutes);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   async function loadRecentCalls() {
@@ -162,8 +184,15 @@ export default function MyCirclePage() {
       router.push(`/my-circle/child/call?session=${response.session_id}`);
     } catch (error) {
       console.error('Failed to start call:', error);
-      alert(`We couldn't reach ${contact.display_name} right now. Try again in a little while.`);
-
+      // Show the server's own words (e.g. "It's not call time right now.
+      // Next call time: 6:30 pm"); a generic line only when there are none.
+      const serverText =
+        error instanceof Error && typeof error.message === 'string' ? error.message : '';
+      setCallNotice(
+        serverText && !serverText.startsWith('API error') && serverText !== '[object Object]'
+          ? serverText
+          : `We couldn't reach ${contact.display_name} right now. Try again in a little while.`,
+      );
       setIsStartingCall(false);
     }
   }
@@ -269,6 +298,26 @@ export default function MyCirclePage() {
           </div>
         </div>
 
+        {callNotice && (
+          <div
+            role="status"
+            className="mb-4 flex items-start gap-3 rounded-kid bg-kid-info-wash border border-kid-line px-4 py-3"
+          >
+            <Phone className="w-5 h-5 mt-0.5 text-kid-info flex-shrink-0" aria-hidden="true" />
+            <p className="flex-1 text-base text-kid-ink" style={{ fontFamily: 'var(--portal-font-body)' }}>
+              {callNotice}
+            </p>
+            <button
+              type="button"
+              onClick={() => setCallNotice(null)}
+              className="kid-target rounded-full !p-1"
+              aria-label="Close"
+            >
+              <X className="w-5 h-5 text-kid-muted" aria-hidden="true" />
+            </button>
+          </div>
+        )}
+
         <div className="space-y-3">
           {contacts.map(contact => {
             const displayName = getDisplayName(contact);
@@ -359,6 +408,36 @@ export default function MyCirclePage() {
             );
           })}
         </div>
+
+        {/* Goodnight call with a parent (call times apply) */}
+        {contacts.some((c) => c.contact_type !== 'circle') && callTimes.length > 0 && (
+          <section className="mt-6 space-y-3" aria-labelledby="goodnight-heading">
+            <h2
+              id="goodnight-heading"
+              className="text-xl font-bold text-kid-ink"
+              style={{ fontFamily: 'var(--portal-font-heading)' }}
+            >
+              Goodnight call
+            </h2>
+            {contacts
+              .filter((c) => c.contact_type === 'parent_a' || c.contact_type === 'parent_b')
+              .map((c) => {
+                const state = callTimes.find((p) => p.parent_id === c.contact_id);
+                return (
+                  <GoodnightLauncher
+                    key={c.contact_id}
+                    side="child"
+                    contactType={c.contact_type as 'parent_a' | 'parent_b'}
+                    parentId={c.contact_id}
+                    parentName={getDisplayName(c)}
+                    minutes={goodnightMinutes}
+                    canCallNow={state ? state.can_call_now : true}
+                    nextCallTime={state?.next_window_label}
+                  />
+                );
+              })}
+          </section>
+        )}
 
         {/* Recent calls */}
         <section className="mt-10 pb-8">

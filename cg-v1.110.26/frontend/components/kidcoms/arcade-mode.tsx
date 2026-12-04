@@ -39,6 +39,8 @@ interface ArcadeModeProps {
   /** Optional — participant map supplies the opponent for vs-participant mode. */
   participants?: Map<string, VideoParticipant>;
   onExit: () => void;
+  /** Open straight into this shared game (Goodnight calls). Read on mount. */
+  initialGame?: string | null;
 }
 
 type OpponentKind = 'computer' | 'participant';
@@ -94,11 +96,12 @@ export function ArcadeMode({
   callRef,
   participants,
   onExit,
+  initialGame = null,
 }: ArcadeModeProps) {
   const router = useRouter();
   const [activeGame, setActiveGame] = useState<'tic-tac-toe' | null>(null);
   const [opponentKind, setOpponentKind] = useState<OpponentKind | null>(null);
-  const [sharedGame, setSharedGame] = useState<string | null>(null);
+  const [sharedGame, setSharedGame] = useState<string | null>(initialGame);
 
   // First remote participant — used as the opponent for "vs participant" mode.
   const remoteParticipant = useMemo(() => {

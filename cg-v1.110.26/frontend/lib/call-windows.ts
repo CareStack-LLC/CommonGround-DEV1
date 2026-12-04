@@ -68,6 +68,8 @@ export interface GoodnightStatus {
   seconds_left: number;
   goodbye_seconds_left: number;
   ended: boolean;
+  /** False while ringing: the timer starts when the call connects. */
+  started: boolean;
 }
 
 export type GoodnightContent = { kind: 'story'; bookId?: string } | { kind: 'game'; gameId: string };
@@ -92,11 +94,13 @@ export interface SharedActivityHistory {
 export class CallTimeError extends Error {
   code?: string;
   nextWindowLabel?: string | null;
-  constructor(message: string, code?: string, nextWindowLabel?: string | null) {
+  status?: number;
+  constructor(message: string, code?: string, nextWindowLabel?: string | null, status?: number) {
     super(message);
     this.name = 'CallTimeError';
     this.code = code;
     this.nextWindowLabel = nextWindowLabel;
+    this.status = status;
   }
 }
 
@@ -118,7 +122,7 @@ async function childFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
   const json = await response.json().catch(() => null);
   if (!response.ok) {
     const message = typeof json?.detail === 'string' ? json.detail : "That didn't work. Try again in a little while.";
-    throw new CallTimeError(message, json?.code, json?.next_window_label ?? null);
+    throw new CallTimeError(message, json?.code, json?.next_window_label ?? null, response.status);
   }
   return json as T;
 }

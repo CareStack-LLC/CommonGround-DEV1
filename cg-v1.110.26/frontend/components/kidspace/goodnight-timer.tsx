@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { BookOpen, Gamepad2, Moon } from 'lucide-react';
 import { goodnightAPI, type GoodnightStatus } from '@/lib/call-windows';
 import { GoodnightEndScreen } from '@/components/kidspace/goodnight-end-screen';
+import type { SelectedContent } from '@/components/kidcoms/content-library';
 
 interface GoodnightTimerProps {
   sessionId: string;
@@ -15,6 +16,20 @@ interface GoodnightTimerProps {
 }
 
 const POLL_MS = 10_000;
+
+/** What a Goodnight call opens into: a library book (through the theater's
+ *  own playback grant), the library to pick one, or a calm shared game. */
+export type GoodnightOpening =
+  | { mode: 'theater'; open: SelectedContent | 'library' }
+  | { mode: 'arcade'; game: string };
+
+export function goodnightOpening(st: GoodnightStatus): GoodnightOpening {
+  if (st.content_kind === 'game') return { mode: 'arcade', game: st.content_id || 'memory-game' };
+  return {
+    mode: 'theater',
+    open: st.content_id ? { kind: 'book', id: st.content_id, title: st.content_title || '' } : 'library',
+  };
+}
 
 function clock(seconds: number): string {
   const m = Math.floor(seconds / 60);
@@ -68,11 +83,13 @@ export function GoodnightTimer({ sessionId, role, onEnded, onContent }: Goodnigh
             callbacks.current.onEnded?.();
           }
         })
-        .catch(() => {
-          // Not a Goodnight call, or offline: the server still ends it on time.
+        .catch((err: unknown) => {
+          // Not a Goodnight call: stop asking. Offline: keep trying (the
+          // server still ends the call on time either way).
+          if ((err as { status?: number })?.status === 404) clearInterval(pollId);
         });
-    poll();
     const pollId = setInterval(poll, POLL_MS);
+    poll();
     const tickId = setInterval(() => setNow(Date.now()), 1000);
     return () => {
       cancelled = true;
@@ -82,6 +99,19 @@ export function GoodnightTimer({ sessionId, role, onEnded, onContent }: Goodnigh
   }, [sessionId, role]);
 
   if (!snap) return null;
+  if (!snap.status.started && !snap.status.ended) {
+    // Still ringing: the timer starts when the call connects.
+    return (
+      <div
+        className="fixed top-3 left-1/2 z-40 -translate-x-1/2 flex items-center gap-2 rounded-full bg-slate-900/80 px-4 py-2 text-white shadow-lg backdrop-blur"
+        role="status"
+      >
+        <Moon className="h-4 w-4 text-amber-200" aria-hidden="true" />
+        <span className="text-sm font-semibold">Goodnight</span>
+        <span className="text-sm">{snap.status.minutes} min, starts when you&apos;re both here</span>
+      </div>
+    );
+  }
   const secondsLeft = Math.max(0, Math.round((snap.timerEndsAtMs - now) / 1000));
 
   if (secondsLeft <= 0) {
