@@ -11,7 +11,10 @@ Flow for a supervised parent joining a KidComs call:
    parent's audio/video off, calm interstitial for the child) until they
    acknowledge; 3rd or any severe one -> the call ends for everyone.
 4. Fail closed: no audio for 45s -> pause; for 120s -> the call ends. Three
-   analysis failures in a row -> pause.
+   clips in a row that could not be transcribed or checked -> pause. A failed
+   transcription is never treated as silence; each one is a gap in the report.
+   A "muted" heartbeat must say so, and is checked against Daily when Daily
+   reports it; otherwise the report lists it as a self-reported mute.
 5. Every transcript line and action is written to a hash chain; the report
    goes to the other parent when the session ends.
 
@@ -251,7 +254,12 @@ async def pause(db: AsyncSession, sup: SupervisedSession, reason: str) -> None:
     sid = await _daily_session_id(sup)
     if sid and sup.room_name:
         await daily_service.set_can_send(sup.room_name, sid, False)
-    await _broadcast(sup, {"action": "pause", "reason": reason, "child_text": CHILD_PAUSE_TEXT})
+    # Everyone gets the calm text only; the reason goes to the supervised
+    # parent alone (here when we can address them, and in their upload reply).
+    await _broadcast(sup, {"action": "pause", "child_text": CHILD_PAUSE_TEXT})
+    if sid:
+        await _broadcast(sup, {"action": "pause", "reason": reason,
+                               "for_user_id": sup.supervised_parent_id}, recipient=sid)
 
 
 async def resume(db: AsyncSession, sup: SupervisedSession, reason: str) -> None:
@@ -274,7 +282,7 @@ async def end(db: AsyncSession, sup: SupervisedSession, outcome: str, reason: st
         return
     sup.status, sup.ended_at, sup.outcome = "ended", datetime.utcnow(), outcome
     await append_event(db, sup, "end", reason, {"outcome": outcome})
-    await _broadcast(sup, {"action": "end", "reason": reason})
+    await _broadcast(sup, {"action": "end"})
     if sup.room_name and outcome != "completed":
         await daily_service.end_session(sup.room_name)
     await _notify_report(db, sup)
@@ -291,21 +299,17 @@ async def process_transcript(
     if now - sup.started_at > timedelta(minutes=profile.max_duration_minutes or 60):
         await end(db, sup, "ended_time_limit", "The visit reached its time limit.")
         return {"action": "end", "reason": "time_limit"}
-    if sup.status == "paused" and sup.strikes < 2:
-        # Paused for a monitoring gap: audio is back, so resume.
-        await resume(db, sup, "Monitoring restored")
 
     if text.strip():
         await append_event(db, sup, "transcript", text)
     verdict = await evaluate(text, profile)
 
     if not verdict.analysis_ok:
-        sup.analysis_failures += 1
-        if sup.analysis_failures >= MAX_ANALYSIS_FAILURES:
-            await pause(db, sup, "Supervision checks are temporarily unavailable.")
-            return {"action": "pause", "reason": "analysis_unavailable"}
-        return {"action": "none"}
+        return await record_unchecked(db, sup, "analysis_failed")
     sup.analysis_failures = 0
+    if sup.status == "paused" and sup.strikes < 2:
+        # Paused for a monitoring gap, and this clip was really checked: resume.
+        await resume(db, sup, "Monitoring restored")
     if not verdict.violation:
         return {"action": "none"}
 
@@ -322,13 +326,85 @@ async def process_transcript(
     # Private to the supervised parent: sent to their Daily session when known,
     # and tagged so the child's app never displays it.
     sid = await _daily_session_id(sup)
-    await _broadcast(
-        sup,
-        {"action": "warn", "reason": verdict.reason, "rule": verdict.category,
-         "for_user_id": sup.supervised_parent_id},
-        recipient=sid or "*",
-    )
+    if sid:
+        await _broadcast(
+            sup,
+            {"action": "warn", "reason": verdict.reason, "rule": verdict.category,
+             "for_user_id": sup.supervised_parent_id},
+            recipient=sid,
+        )
+    # If the parent can't be addressed privately nothing is broadcast: their
+    # device still gets the warning in the reply to its upload.
     return {"action": "warn", **detail}
+
+
+async def record_unchecked(db: AsyncSession, sup: SupervisedSession, why: str) -> Dict[str, object]:
+    """A clip arrived but was NOT checked (transcription or analysis failed).
+
+    This is a gap, not silence: it is written to the report, and after
+    MAX_ANALYSIS_FAILURES in a row (about 30s of 8s clips) the visit pauses.
+    """
+    sup.last_heartbeat_at = datetime.utcnow()
+    if sup.status == "ended":
+        return {"action": "ended"}
+    sup.analysis_failures = (sup.analysis_failures or 0) + 1
+    await append_event(db, sup, "gap", _GAP_TEXT.get(why, "A clip could not be checked."),
+                       {"reason": why, "consecutive": sup.analysis_failures})
+    if sup.analysis_failures >= MAX_ANALYSIS_FAILURES and sup.status == "active":
+        await pause(db, sup, "Supervision checks are temporarily unavailable.")
+        return {"action": "pause", "reason": "Supervision checks are temporarily unavailable.",
+                "code": "monitoring_unavailable"}
+    return {"action": "none", "unchecked": True}
+
+
+_GAP_TEXT = {
+    "transcription_failed": "A clip could not be transcribed, so it was not checked.",
+    "analysis_failed": "A clip could not be checked against the visit rules.",
+    "mic_state_missing": "A heartbeat arrived without the microphone state.",
+    "mute_mismatch": "The device reported mute while its microphone was live.",
+}
+
+
+async def record_muted_heartbeat(
+    db: AsyncSession, sup: SupervisedSession, profile: SupervisionProfile, mic_state: Optional[str]
+) -> Dict[str, object]:
+    """A heartbeat with no audio. Only counts as "alive and quiet" when the
+    device says its microphone is muted, and Daily doesn't say otherwise.
+    """
+    from app.services.daily_video import daily_service
+
+    if sup.status == "ended":
+        return {"action": "ended"}
+    if mic_state != "muted":
+        # An empty upload that doesn't claim mute proves nothing.
+        return await record_unchecked(db, sup, "mic_state_missing")
+
+    audio_on: Optional[bool] = None
+    try:
+        if sup.room_name:
+            audio_on = await daily_service.participant_audio_on(sup.room_name, sup.supervised_parent_id)
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("supervision: could not verify mute: %s", exc)
+    if audio_on is True:
+        return await record_unchecked(db, sup, "mute_mismatch")
+
+    kind = "muted" if audio_on is False else "self_reported_mute"
+    last_kind = (
+        await db.execute(
+            select(SupervisionEvent.kind)
+            .where(SupervisionEvent.session_id == sup.id, SupervisionEvent.kind != "resume")
+            .order_by(SupervisionEvent.seq.desc())
+            .limit(1)
+        )
+    ).scalar_one_or_none()
+    if last_kind != kind:  # one line per muted stretch, not one per heartbeat
+        await append_event(
+            db, sup, kind,
+            "Microphone muted (confirmed by the call service)." if audio_on is False
+            else "The device reported its microphone was muted. This could not be verified.",
+        )
+    # Nothing was said into the call, so there is nothing to check.
+    return await process_transcript(db, sup, profile, "")
 
 
 async def watchdog(db: AsyncSession, now: Optional[datetime] = None) -> int:
@@ -362,6 +438,8 @@ async def build_report(db: AsyncSession, sup: SupervisedSession) -> dict:
         )
     ).scalars().all()
     flags = [e for e in events if e.kind == "flag"]
+    gaps = [e for e in events if e.kind == "gap"]
+    self_muted = [e for e in events if e.kind == "self_reported_mute"]
     duration = ((sup.ended_at or datetime.utcnow()) - sup.started_at).total_seconds()
     return {
         "session_id": sup.id,
@@ -373,6 +451,11 @@ async def build_report(db: AsyncSession, sup: SupervisedSession) -> dict:
         "strikes": sup.strikes,
         "flags": [{"at": e.at.isoformat(), "text": e.text, **(e.data or {})} for e in flags],
         "timeline": [{"seq": e.seq, "at": e.at.isoformat(), "kind": e.kind, "text": e.text} for e in events],
+        # What was NOT checked: failed transcriptions/checks, missing audio,
+        # and muted stretches the call service could not confirm.
+        "monitoring_gaps": [{"at": e.at.isoformat(), "note": e.text, **(e.data or {})} for e in gaps],
+        "self_reported_mute": [{"at": e.at.isoformat(), "note": e.text} for e in self_muted],
+        "fully_checked": not gaps and not self_muted,
         "integrity": {"chain_valid": verify_chain(events), "final_hash": sup.last_hash,
                       "events": len(events)},
         "assurance": {
