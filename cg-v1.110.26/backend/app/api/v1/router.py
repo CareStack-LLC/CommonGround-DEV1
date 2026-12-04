@@ -11,6 +11,7 @@ from app.api.v1.endpoints import (
     admin_family_flags,
     schedule_v2,
     supervision,
+    child_data,
     admin_leads,
     admin_inbox,
     admin_sales,
@@ -357,3 +358,6 @@ api_router.include_router(schedule_v2.router, prefix="/schedule-v2", tags=["Sche
 
 # AI-supervised parent-child visits (client-relay fallback mode)
 api_router.include_router(supervision.router, prefix="/supervision", tags=["Supervised Visits"])
+
+# Parents' rights over a child's data: summary, export, deletion (COPPA)
+api_router.include_router(child_data.router, prefix="/child-data", tags=["Child Data Rights"], dependencies=[Depends(require_parent_user)])

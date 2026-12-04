@@ -2641,51 +2641,46 @@ async def save_media_progress(
 
 # === COPPA: CHILD DATA DELETION ===
 
+from pydantic import BaseModel as _BaseModel  # noqa: E402
+
+
+class ChildDataDeleteBody(_BaseModel):
+    confirmation_token: str
+
+
 @router.delete(
     "/children/{child_id}/data",
     summary="Delete child KidSpace data (COPPA compliance)",
-    description="Removes all KidSpace session data, recordings, and preferences for a child. Preserves the child profile record for custody tracking.",
+    description=(
+        "Deprecated: use DELETE /child-data/{child_id}. Removes every KidSpace "
+        "record and file about the child (messages, calls, recordings, usage, "
+        "chores, child login) through the same service; the child profile is "
+        "kept. Needs a token from POST /child-data/{child_id}/deletion-token."
+    ),
 )
 async def delete_child_kidspace_data(
     child_id: str,
+    body: ChildDataDeleteBody,
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
-    """Delete all KidSpace data for a child while preserving the custody record."""
-    # Verify child exists and user is parent
-    child_result = await db.execute(
-        select(Child).where(Child.id == child_id)
-    )
-    child = child_result.scalar_one_or_none()
-    if not child:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Child not found")
+    """KidSpace-only deletion via services/child_data (scope="kidspace")."""
+    from app.api.v1.endpoints import child_data as child_data_ep
+    from app.core.config import settings as _settings
+    from app.services import child_data as child_data_service
 
-    if child.family_file_id:
-        await get_family_file_with_access(db, child.family_file_id, current_user.id)
-    else:
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Not authorized")
-
-    # Delete KidComs sessions for this child
-    from app.models.kidcoms import KidComsSession
-    sessions_result = await db.execute(
-        select(KidComsSession).where(KidComsSession.child_id == child_id)
-    )
-    sessions = sessions_result.scalars().all()
-    deleted_count = len(sessions)
-    for session in sessions:
-        await db.delete(session)
-
-    # Reset COPPA consent
-    child.coppa_consent_given = False
-    child.coppa_consent_at = None
-    child.coppa_consent_by = None
-
-    await db.commit()
-
+    child, fam = await child_data_ep.child_for_parent(db, child_id, current_user)
+    if not child_data_service.check_deletion_token(
+        body.confirmation_token, child.id, current_user.id, _settings.SECRET_KEY
+    ):
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST,
+                            detail="This confirmation has expired. Please start again.")
+    report = await child_data_ep.run_deletion(db, child, fam, current_user, scope="kidspace")
     return {
         "status": "deleted",
         "child_id": child_id,
-        "sessions_deleted": deleted_count,
+        "sessions_deleted": report["deleted"].get("kidcoms_sessions", 0),
+        "report": report,
         "message": "All KidSpace data has been removed. The child profile is preserved for custody records.",
     }
 
