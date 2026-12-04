@@ -10,7 +10,7 @@ These schemas handle API requests/responses for:
 
 from datetime import datetime
 from decimal import Decimal
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Union
 
 from pydantic import BaseModel, Field, field_validator
 
@@ -68,6 +68,8 @@ class PlansListResponse(BaseModel):
     """List of subscription plans."""
 
     plans: List[PlanResponse]
+    # The full plan matrix (features + limits + prices) from feature_gate.
+    matrix: Optional[Dict[str, Any]] = None
 
 
 # =============================================================================
@@ -286,7 +288,7 @@ class FeatureAccessResponse(BaseModel):
     has_access: bool
     current_tier: str
     required_tier: Optional[str] = None
-    limit: Optional[int] = None
+    limit: Optional[Union[int, bool, str]] = None
     upgrade_message: Optional[str] = None
 
 
@@ -294,4 +296,6 @@ class FeaturesListResponse(BaseModel):
     """List of all features and user's access."""
 
     tier: str
+    own_tier: Optional[str] = None
     features: Dict[str, Any]
+    required_tiers: Dict[str, Optional[str]] = {}

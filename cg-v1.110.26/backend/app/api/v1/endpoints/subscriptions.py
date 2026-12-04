@@ -36,7 +36,18 @@ from app.schemas.subscription import (
     FeatureAccessResponse,
     FeaturesListResponse,
 )
-from app.services.feature_gate import feature_gate, FEATURE_DEFINITIONS, TIER_DISPLAY_NAMES
+from app.services.feature_gate import (
+    FEATURE_MATRIX,
+    PLANS,
+    TIER_DISPLAY_NAMES,
+    canonical_feature,
+    feature_gate,
+    features_for_tier,
+    plan_matrix,
+    required_tier,
+    tier_allows,
+    value_for,
+)
 from app.services.stripe_service import stripe_service
 
 from app.utils.sentry_helpers import capture_error
@@ -48,72 +59,46 @@ router = APIRouter()
 OLD_PRICE_ID = "price_1SpxbpBQiJH5qPMu2hVbTv2F"
 
 # Source of truth for Stripe IDs in March 2026 test account
-HARDCODED_PLANS = [
-    PlanResponse(
+_PLAN_COPY = {
+    "web_starter": dict(
         id="plan_web_starter_001",
-        plan_code="web_starter",
-        display_name="Web Starter",
-        description="Free plan to get started with CommonGround.",
+        description="Talk and keep track, free.",
         badge=None,
-        price_monthly=0.00,
-        price_annual=0.00,
         stripe_price_id_monthly="price_1TE0bXBJIivbOFX7luV9H7OZ",
         stripe_price_id_annual=None,
         stripe_product_id="prod_UCPQdxPYuteQUA",
-        features={
-            "aria_manual_sentiment": True,
-            "clearfund_fee_exempt": False,
-            "quick_accords": False,
-            "circle_contacts_limit": 0,
-            "kidcoms_access": False,
-        },
-        trial_days=0,
-        display_order=0,
     ),
-    PlanResponse(
+    "plus": dict(
         id="plan_plus_001",
-        plan_code="plus",
-        display_name="Plus",
-        description="Better scheduling, no fees, and a trusted contact.",
+        description="Automation, and time with your kids in KidSpace.",
         badge="Most Popular",
-        price_monthly=17.99,
-        price_annual=199.99,
         stripe_price_id_monthly="price_1TE0bXBJIivbOFX70Ysv656Q",
         stripe_price_id_annual="price_1TE0bYBJIivbOFX7atup1qAE",
         stripe_product_id="prod_UCPQBUvNRmZ4Cs",
-        features={
-            "aria_manual_sentiment": True,
-            "clearfund_fee_exempt": True,
-            "quick_accords": True,
-            "circle_contacts_limit": 1,
-            "kidcoms_access": False,
-        },
-        trial_days=14,
-        display_order=1,
     ),
-    PlanResponse(
+    "complete": dict(
         id="plan_complete_001",
-        plan_code="complete",
-        display_name="Complete",
-        description="Full access including KidComs video calls and all features.",
+        description="Everything, including Circle, supervised visits and court-ready reports.",
         badge="Best Value",
-        price_monthly=34.99,
-        price_annual=349.99,
         stripe_price_id_monthly="price_1TE0bYBJIivbOFX7VqmtQH23",
         stripe_price_id_annual="price_1TE0bZBJIivbOFX77f2QUPc6",
         stripe_product_id="prod_UCPQxC2eRt7g6K",
-        features={
-            "aria_manual_sentiment": True,
-            "aria_advanced": True,
-            "clearfund_fee_exempt": True,
-            "quick_accords": True,
-            "circle_contacts_limit": 5,
-            "kidcoms_access": True,
-            "theater_mode": True,
-        },
-        trial_days=14,
-        display_order=2,
     ),
+}
+
+# Stripe IDs live here; names, prices and features come from feature_gate.
+HARDCODED_PLANS = [
+    PlanResponse(
+        plan_code=p["code"],
+        display_name=p["name"],
+        price_monthly=p["price_monthly"],
+        price_annual=p["price_annual"],
+        features=features_for_tier(p["code"]),
+        trial_days=p["trial_days"],
+        display_order=i,
+        **_PLAN_COPY[p["code"]],
+    )
+    for i, p in enumerate(PLANS)
 ]
 
 
@@ -127,28 +112,37 @@ async def list_subscription_plans(
     db: AsyncSession = Depends(get_db)
 ):
     """
-    List all available subscription plans.
+    List the plans and the full plan matrix.
 
-    Returns plans ordered by display_order for consistent presentation.
-    Falls back to hardcoded plans if database query fails.
+    Names, prices and features always come from feature_gate (the single
+    source of truth); a DB plan row only supplies Stripe IDs, badge and copy.
     """
+    plans = list(HARDCODED_PLANS)
     try:
         result = await db.execute(
             select(SubscriptionPlan)
-            .where(SubscriptionPlan.is_active == True)
+            .where(SubscriptionPlan.is_active == True)  # noqa: E712
             .order_by(SubscriptionPlan.display_order)
         )
-        plans = result.scalars().all()
-
-        if plans:
-            return PlansListResponse(
-                plans=[PlanResponse.model_validate(plan) for plan in plans]
-            )
+        rows = {row.plan_code: row for row in result.scalars().all()}
+        merged = []
+        for plan in plans:
+            row = rows.get(plan.plan_code)
+            if row is not None:
+                plan = plan.model_copy(update={
+                    "id": str(row.id),
+                    "description": row.description or plan.description,
+                    "badge": row.badge,
+                    "stripe_price_id_monthly": row.stripe_price_id_monthly or plan.stripe_price_id_monthly,
+                    "stripe_price_id_annual": row.stripe_price_id_annual or plan.stripe_price_id_annual,
+                    "stripe_product_id": row.stripe_product_id or plan.stripe_product_id,
+                })
+            merged.append(plan)
+        plans = merged
     except Exception as e:
         logger.warning(f"Failed to fetch plans from database: {e}")
 
-    # Fallback to hardcoded plans if database unavailable or empty
-    return PlansListResponse(plans=HARDCODED_PLANS)
+    return PlansListResponse(plans=plans, matrix=plan_matrix())
 
 
 # =============================================================================
@@ -247,12 +241,7 @@ async def get_current_subscription(
     effective_tier = feature_gate.get_effective_tier(current_user)
 
     # Build feature access map
-    features = {}
-    for feature_name in FEATURE_DEFINITIONS:
-        features[feature_name] = {
-            "has_access": feature_gate.has_feature(current_user, feature_name),
-            "limit": feature_gate.get_limit(current_user, feature_name),
-        }
+    features = features_for_tier(effective_tier)
 
     # Check for active grant
     has_active_grant = False
@@ -767,8 +756,11 @@ async def cancel_subscription(
 
     # Update local status
     if request.immediate:
+        old_effective_tier = feature_gate.get_effective_tier(current_user)
         profile.subscription_status = "cancelled"
         profile.subscription_tier = "web_starter"
+        from app.services.plan_changes import safe_on_plan_change
+        await safe_on_plan_change(db, current_user.id, old_effective_tier)
     # Note: If cancelling at period end, Stripe webhook will update status
 
     await db.commit()
@@ -832,47 +824,57 @@ async def reactivate_subscription(
 @router.get("/features/{feature}", response_model=FeatureAccessResponse)
 async def check_feature_access(
     feature: str,
+    family_file_id: Optional[str] = None,
     current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
 ):
-    """
-    Check if the current user has access to a specific feature.
-    """
-    has_access = feature_gate.has_feature(current_user, feature)
-    current_tier = feature_gate.get_effective_tier(current_user)
-    required_tier = feature_gate.get_required_tier(feature)
-    limit = feature_gate.get_limit(current_user, feature)
-
+    """Check one feature for the current user (and, if given, their family file)."""
+    tier = await _tier_for_request(db, current_user, family_file_id)
+    has_access = tier_allows(tier, feature)
     return FeatureAccessResponse(
-        feature=feature,
+        feature=canonical_feature(feature),
         has_access=has_access,
-        current_tier=current_tier,
-        required_tier=required_tier,
-        limit=limit if isinstance(limit, int) else None,
-        upgrade_message=None if has_access else feature_gate.get_upgrade_message(feature)
+        current_tier=tier,
+        required_tier=required_tier(feature),
+        limit=value_for(tier, feature),
+        upgrade_message=None if has_access else feature_gate.get_upgrade_message(feature),
     )
 
 
 @router.get("/features", response_model=FeaturesListResponse)
 async def list_features(
+    family_file_id: Optional[str] = None,
     current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
 ):
-    """
-    List all features and the current user's access level.
-    """
-    tier = feature_gate.get_effective_tier(current_user)
+    """Every feature's value on the current user's plan.
 
-    features = {}
-    for feature_name in FEATURE_DEFINITIONS:
-        features[feature_name] = {
-            "has_access": feature_gate.has_feature(current_user, feature_name),
-            "limit": feature_gate.get_limit(current_user, feature_name),
-            "required_tier": feature_gate.get_required_tier(feature_name),
-        }
-
+    With ``family_file_id`` (the user must be a parent on it) the plan is the
+    best plan either parent holds, which is what the server enforces for that
+    family's features.
+    """
+    tier = await _tier_for_request(db, current_user, family_file_id)
     return FeaturesListResponse(
         tier=tier,
-        features=features
+        own_tier=feature_gate.get_effective_tier(current_user),
+        features=features_for_tier(tier),
+        required_tiers={key: required_tier(key) for key in FEATURE_MATRIX},
     )
+
+
+async def _tier_for_request(db: AsyncSession, user: User, family_file_id: Optional[str]) -> str:
+    if not family_file_id:
+        return feature_gate.get_effective_tier(user)
+    from app.models.family_file import FamilyFile
+
+    fam = (
+        await db.execute(
+            select(FamilyFile.parent_a_id, FamilyFile.parent_b_id).where(FamilyFile.id == family_file_id)
+        )
+    ).first()
+    if fam is None or str(user.id) not in [str(p) for p in fam if p]:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Family file not found")
+    return await feature_gate.resolve_tier(db, user, family_file_id)
 
 
 # =============================================================================

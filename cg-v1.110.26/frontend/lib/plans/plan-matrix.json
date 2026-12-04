@@ -1,0 +1,182 @@
+{
+  "plans": [
+    {
+      "code": "web_starter",
+      "name": "Web Starter",
+      "price_monthly": 0.0,
+      "price_annual": 0.0,
+      "trial_days": 0
+    },
+    {
+      "code": "plus",
+      "name": "Plus",
+      "price_monthly": 17.99,
+      "price_annual": 199.99,
+      "trial_days": 14
+    },
+    {
+      "code": "complete",
+      "name": "Complete",
+      "price_monthly": 34.99,
+      "price_annual": 349.99,
+      "trial_days": 14
+    }
+  ],
+  "features": {
+    "messaging": {
+      "web_starter": true,
+      "plus": true,
+      "complete": true
+    },
+    "aria_safety_check": {
+      "web_starter": true,
+      "plus": true,
+      "complete": true
+    },
+    "manual_calendar": {
+      "web_starter": true,
+      "plus": true,
+      "complete": true
+    },
+    "silent_handoff": {
+      "web_starter": true,
+      "plus": true,
+      "complete": true
+    },
+    "custody_tracker": {
+      "web_starter": true,
+      "plus": true,
+      "complete": true
+    },
+    "clearfund_expense_log": {
+      "web_starter": true,
+      "plus": true,
+      "complete": true
+    },
+    "aria_rewrites": {
+      "web_starter": false,
+      "plus": true,
+      "complete": true
+    },
+    "auto_scheduling": {
+      "web_starter": false,
+      "plus": true,
+      "complete": true
+    },
+    "reminders": {
+      "web_starter": false,
+      "plus": true,
+      "complete": true
+    },
+    "clearfund_payments": {
+      "web_starter": false,
+      "plus": true,
+      "complete": true
+    },
+    "expense_approval": {
+      "web_starter": false,
+      "plus": true,
+      "complete": true
+    },
+    "exports_pdf": {
+      "web_starter": false,
+      "plus": true,
+      "complete": true
+    },
+    "quick_accords": {
+      "web_starter": false,
+      "plus": true,
+      "complete": true
+    },
+    "parent_calls": {
+      "web_starter": false,
+      "plus": true,
+      "complete": true
+    },
+    "kidspace": {
+      "web_starter": false,
+      "plus": true,
+      "complete": true
+    },
+    "kidspace_calls": {
+      "web_starter": false,
+      "plus": true,
+      "complete": true
+    },
+    "kidspace_games": {
+      "web_starter": false,
+      "plus": true,
+      "complete": true
+    },
+    "kidspace_library": {
+      "web_starter": false,
+      "plus": true,
+      "complete": true
+    },
+    "screen_time": {
+      "web_starter": false,
+      "plus": true,
+      "complete": true
+    },
+    "circle": {
+      "web_starter": false,
+      "plus": false,
+      "complete": true
+    },
+    "watch_together": {
+      "web_starter": false,
+      "plus": false,
+      "complete": true
+    },
+    "supervised_visits": {
+      "web_starter": false,
+      "plus": false,
+      "complete": true
+    },
+    "court_reports": {
+      "web_starter": false,
+      "plus": false,
+      "complete": true
+    },
+    "professional_access": {
+      "web_starter": false,
+      "plus": false,
+      "complete": true
+    },
+    "priority_support": {
+      "web_starter": false,
+      "plus": false,
+      "complete": true
+    },
+    "circle_contacts_limit": {
+      "web_starter": 0,
+      "plus": 0,
+      "complete": 5
+    },
+    "family_files_limit": {
+      "web_starter": 1,
+      "plus": 1,
+      "complete": 3
+    },
+    "attachment_quota_mb": {
+      "web_starter": 25,
+      "plus": 2048,
+      "complete": 10240
+    },
+    "attachment_types": {
+      "web_starter": "images",
+      "plus": "any",
+      "complete": "any"
+    },
+    "messages_per_minute": {
+      "web_starter": 10,
+      "plus": 30,
+      "complete": 30
+    },
+    "uploads_per_day": {
+      "web_starter": 10,
+      "plus": 100,
+      "complete": 200
+    }
+  }
+}
