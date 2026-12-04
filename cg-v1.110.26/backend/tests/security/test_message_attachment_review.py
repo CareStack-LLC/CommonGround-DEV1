@@ -9,6 +9,11 @@ from datetime import datetime
 import tests.security._fixtures  # noqa: F401  (sets test env before app imports)
 
 from app.api.v1.endpoints import messages as m
+from app.schemas.message import (
+    AttachmentUploadResponse,
+    MessageAttachmentResponse,
+    MessageResponse,
+)
 
 PDF = b"%PDF-1.7\n..."
 MP4 = b"\x00\x00\x00\x18ftypmp42" + b"\x00" * 16
@@ -46,7 +51,7 @@ def test_macro_capable_and_other_types_are_refused():
 
 
 def _attachment(category, file_type):
-    return m.ReviewedAttachmentResponse(
+    return MessageAttachmentResponse(
         id="a", message_id="m", family_file_id="f", file_name="x", file_type=file_type,
         file_size=1, file_category=category, storage_path="p", storage_url="u",
         sha256_hash="h", virus_scanned=False, uploaded_by="u", uploaded_at=datetime.utcnow(),
@@ -63,11 +68,21 @@ def test_api_response_marks_non_images_as_not_reviewed():
         assert data["review_status"] == "not_reviewed", category
         assert data["review_note"].startswith("Not reviewed")
 
-    # Both attachment endpoints use the labelled response.
-    routes = {r.path: r for r in m.router.routes if r.path == "/{message_id}/attachments"}
-    assert routes
+
+def test_every_response_that_carries_attachments_is_labelled():
+    """Upload, attachment list and message lists all use the labelled model."""
+    for model, field in ((MessageResponse, "attachments"), (AttachmentUploadResponse, "attachment")):
+        assert "MessageAttachmentResponse" in str(model.model_fields[field].annotation)
+    schema = MessageResponse.model_json_schema(mode="serialization")
+    props = schema["$defs"]["MessageAttachmentResponse"]["properties"]
+    assert "review_status" in props and "review_note" in props
+
+    upload = AttachmentUploadResponse(attachment=_attachment("video", "video/mp4")).model_dump()
+    assert upload["attachment"]["review_status"] == "not_reviewed"
+
+    seen = 0
     for route in m.router.routes:
-        if route.path != "/{message_id}/attachments":
-            continue
-        schema = str(route.response_model)
-        assert "ReviewedAttachment" in schema, (route.methods, schema)
+        if route.path == "/{message_id}/attachments":
+            seen += 1
+            assert "Attachment" in str(route.response_model)
+    assert seen == 2

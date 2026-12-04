@@ -1840,18 +1840,11 @@ async def get_conversation_health(
 # ========================================
 
 
-from pydantic import computed_field  # noqa: E402  (kept with the attachment section)
-
 # Only images are checked by ARIA. Video, audio and documents are NOT
 # reviewed, so (1) the file types are kept to a short list of formats that
 # cannot carry macros or run code, (2) the bytes must match the declared type,
-# and (3) every attachment in an API response says whether it was reviewed so
-# the screen can label it honestly.
-ATTACHMENT_REVIEWED = "reviewed"
-ATTACHMENT_NOT_REVIEWED = "not_reviewed"
-ATTACHMENT_NOT_REVIEWED_NOTE = (
-    "Not reviewed: only images are checked. Open files only from people you trust."
-)
+# and (3) every attachment in an API response says whether it was reviewed
+# (`review_status` on MessageAttachmentResponse) so the screen can label it.
 
 _ZIP = b"PK\x03\x04"
 # MIME type -> does the start of the file look like that type?
@@ -1909,33 +1902,7 @@ def unreviewed_attachment_error(content_type: str, data: bytes) -> Optional[str]
     return None
 
 
-def attachment_review_status(file_category: Optional[str]) -> str:
-    """Images are saved only after ARIA checked them; nothing else is checked."""
-    return ATTACHMENT_REVIEWED if file_category == "image" else ATTACHMENT_NOT_REVIEWED
-
-
-class ReviewedAttachmentResponse(MessageAttachmentResponse):
-    """An attachment plus whether its content was reviewed."""
-
-    @computed_field  # type: ignore[prop-decorator]
-    @property
-    def review_status(self) -> str:
-        return attachment_review_status(self.file_category)
-
-    @computed_field  # type: ignore[prop-decorator]
-    @property
-    def review_note(self) -> Optional[str]:
-        if self.review_status == ATTACHMENT_REVIEWED:
-            return None
-        return ATTACHMENT_NOT_REVIEWED_NOTE
-
-
-class ReviewedAttachmentUploadResponse(BaseModel):
-    attachment: ReviewedAttachmentResponse
-    message: str = "Attachment uploaded successfully"
-
-
-@router.post("/{message_id}/attachments", response_model=ReviewedAttachmentUploadResponse)
+@router.post("/{message_id}/attachments", response_model=AttachmentUploadResponse)
 async def upload_message_attachment(
     message_id: str,
     file: UploadFile = File(...),
@@ -2313,7 +2280,7 @@ async def delete_message(
     
     return None
 
-@router.get("/{message_id}/attachments", response_model=List[ReviewedAttachmentResponse])
+@router.get("/{message_id}/attachments", response_model=List[MessageAttachmentResponse])
 async def get_message_attachments(
     message_id: str,
     db: AsyncSession = Depends(get_db),
