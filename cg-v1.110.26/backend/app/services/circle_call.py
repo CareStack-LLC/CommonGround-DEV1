@@ -45,6 +45,50 @@ class CircleCallService:
         # Use global daily_service singleton (same as parent calls)
         self.daily_service = daily_service
 
+    async def check_contact_approval(
+        self,
+        db: AsyncSession,
+        circle_contact_id: str,
+        child_id: str,
+    ) -> Tuple[bool, str]:
+        """Check the contact is active, belongs to the child's family, and has
+        the parent approvals the family's ``circle_approval_mode`` requires.
+
+        This is the rule Circle chat (``circle_messages``) and KidComs invites
+        apply via ``CircleContact.can_communicate``; calls use it too.
+        """
+        contact = (
+            await db.execute(select(CircleContact).where(CircleContact.id == circle_contact_id))
+        ).scalar_one_or_none()
+        if not contact or not contact.is_active:
+            return False, "This contact is blocked or has been removed"
+
+        child = (
+            await db.execute(select(Child).where(Child.id == child_id))
+        ).scalar_one_or_none()
+        if not child or child.family_file_id != contact.family_file_id:
+            return False, "This contact is not in this child's circle"
+        if contact.child_id and contact.child_id != child_id:
+            return False, "This contact is not in this child's circle"
+
+        settings = (
+            await db.execute(
+                select(KidComsSettings).where(
+                    KidComsSettings.family_file_id == contact.family_file_id
+                )
+            )
+        ).scalar_one_or_none()
+        approval_mode = (
+            settings.circle_approval_mode
+            if settings and settings.circle_approval_mode
+            else "both_parents"
+        )
+        if not contact.can_communicate(approval_mode):
+            if approval_mode == "both_parents":
+                return False, "Both parents need to approve this contact before calls can start"
+            return False, "A parent needs to approve this contact before calls can start"
+        return True, "Approved"
+
     async def validate_call_permission(
         self,
         db: AsyncSession,
@@ -77,6 +121,15 @@ class CircleCallService:
 
         if not permission:
             return False, "No permission found for this contact and child", None
+
+        # Same parent-approval rule as Circle chat and KidComs invites: the
+        # family's approval mode (default both_parents) must be met before a
+        # call can start, in either direction. Fail closed.
+        approved, approval_reason = await self.check_contact_approval(
+            db, circle_contact_id, child_id
+        )
+        if not approved:
+            return False, approval_reason, permission
 
         # Check feature toggle
         if call_type == "video" and not permission.can_video_call:
