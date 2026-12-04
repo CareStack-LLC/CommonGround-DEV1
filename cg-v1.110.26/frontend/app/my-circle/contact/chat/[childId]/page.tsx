@@ -2,8 +2,16 @@
 
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useRouter, useParams } from 'next/navigation';
-import { ArrowLeft, Send, Shield, Loader2, AlertTriangle, Paperclip, X, FileText, UserRound } from 'lucide-react';
-import { circleMessagesAPI, CircleMessageData, CircleARIAInterventionPayload } from '@/lib/api';
+import { ArrowLeft, Send, Shield, ShieldX, Loader2, Paperclip, X, FileText, UserRound } from 'lucide-react';
+import { circleMessagesAPI, CircleMessageData } from '@/lib/api';
+import {
+  sendCircleMessage,
+  uploadCirclePicture,
+  rewriteTokenFor,
+  PictureRefusedError,
+  HIDDEN_MESSAGE_COPY,
+  type HeldPayload,
+} from '@/lib/circle-chat';
 import { ARIARewriteModal } from '@/components/messages/aria-rewrite-modal';
 import { useRealtimeCircleMessages } from '@/hooks/use-realtime-circle-messages';
 import { cn } from '@/lib/utils';
@@ -25,7 +33,9 @@ export default function ContactChatPage() {
   const [error, setError] = useState<string | null>(null);
 
   // ARIA intervention state
-  const [ariaIntervention, setAriaIntervention] = useState<CircleARIAInterventionPayload | null>(null);
+  const [ariaIntervention, setAriaIntervention] = useState<HeldPayload | null>(null);
+  // Set when the server refuses a message outright. Nothing was delivered.
+  const [blockedNotice, setBlockedNotice] = useState<string | null>(null);
   const [pendingMessageContent, setPendingMessageContent] = useState<string>('');
   const [pendingAttachmentData, setPendingAttachmentData] = useState<{ url: string; type: string; name: string; size: number } | null>(null);
 
@@ -43,17 +53,24 @@ export default function ContactChatPage() {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, []);
 
-  // Realtime updates
+  // What is shown always comes from the API, which decides what a contact
+  // may see.
+  const refreshMessages = useCallback(async () => {
+    try {
+      const result = await circleMessagesAPI.getConversationAsContact(childId);
+      setMessages(result.items.reverse());
+    } catch (err) {
+      console.error('Error refreshing chat:', err);
+    }
+  }, [childId]);
+
+  // Realtime updates. The realtime row is only a signal that something
+  // arrived; its content is not used.
   useRealtimeCircleMessages({
     childId,
     participantId: contactId || null,
     onNewMessage: (message) => {
-      setMessages((prev) => {
-        // Avoid duplicates
-        if (prev.some((m) => m.id === message.id)) return prev;
-        return [...prev, message];
-      });
-      scrollToBottom();
+      refreshMessages();
 
       // Mark incoming messages as read
       if (message.recipient_id === contactId) {
@@ -147,8 +164,9 @@ export default function ContactChatPage() {
     setPendingAttachment(null);
   }
 
-  async function handleSend(overrideContent?: string, ariaAccepted?: boolean, interventionAction?: string) {
-    const content = overrideContent || newMessage.trim() || (pendingAttachment ? 'Sent an image' : '');
+  async function handleSend(overrideContent?: string, rewriteToken?: string) {
+    const typed = newMessage.trim();
+    const content = overrideContent || typed || (pendingAttachment ? 'Sent an image' : '');
     if (!content && !pendingAttachment && !pendingAttachmentData) return;
     if (isSending) return;
 
@@ -158,20 +176,29 @@ export default function ContactChatPage() {
       clearAttachment();
     }
     setIsSending(true);
+    setBlockedNotice(null);
 
     try {
       let attachmentData = pendingAttachmentData || undefined;
 
+      // The server checks the picture before accepting it.
       if (currentAttachment && !attachmentData) {
         setIsUploading(true);
         try {
-          attachmentData = await circleMessagesAPI.uploadAttachmentAsContact(currentAttachment);
+          attachmentData = await uploadCirclePicture('contact', currentAttachment, childId);
+        } catch (err) {
+          if (err instanceof PictureRefusedError) {
+            setError(err.message);
+            if (!overrideContent && typed) setNewMessage(typed);
+            return;
+          }
+          throw err;
         } finally {
           setIsUploading(false);
         }
       }
 
-      const result = await circleMessagesAPI.sendAsContact({
+      const result = await sendCircleMessage('contact', {
         child_id: childId,
         recipient_id: childId,
         recipient_type: 'child',
@@ -182,15 +209,22 @@ export default function ContactChatPage() {
           attachment_name: attachmentData.name,
           attachment_size: attachmentData.size,
         }),
-        ...(ariaAccepted !== undefined && { aria_accepted_rewrite: ariaAccepted }),
-        ...(interventionAction && { intervention_action: interventionAction }),
+        ...(rewriteToken && { aria_rewrite_token: rewriteToken }),
       });
 
-      if (result.type === 'intervention') {
+      if (result.type === 'blocked') {
+        // Refused by the server. Nothing was delivered.
+        setAriaIntervention(null);
+        setPendingMessageContent('');
+        setPendingAttachmentData(null);
+        setBlockedNotice(result.message);
+        return;
+      }
+
+      if (result.type === 'held') {
         setAriaIntervention(result.payload);
         setPendingMessageContent(content);
         setPendingAttachmentData(attachmentData || null);
-        setIsSending(false);
         return;
       }
 
@@ -215,19 +249,17 @@ export default function ContactChatPage() {
   }
 
   function handleAriaUseRewrite(rewrittenContent: string) {
+    // ARIA's own wording goes with its signed token. Edited wording is
+    // checked again by the server.
+    const token = rewriteTokenFor(ariaIntervention, rewrittenContent);
     setAriaIntervention(null);
-    handleSend(rewrittenContent, true, 'accepted');
+    handleSend(rewrittenContent, token);
   }
 
   function handleAriaEditRewrite(startingContent: string) {
     setAriaIntervention(null);
     setNewMessage(startingContent);
     inputRef.current?.focus();
-  }
-
-  function handleAriaSendOriginal() {
-    setAriaIntervention(null);
-    handleSend(pendingMessageContent, false, 'sent_anyway');
   }
 
   function handleAriaCancel() {
@@ -315,6 +347,21 @@ export default function ContactChatPage() {
         </div>
       )}
 
+      {/* The server refused a message. Nothing was delivered. */}
+      {blockedNotice && (
+        <div role="alert" className="px-4 py-3 bg-cg-error-subtle border-t border-cg-error/30 text-sm text-foreground flex items-start justify-center gap-2">
+          <ShieldX className="w-5 h-5 text-cg-error flex-shrink-0 mt-0.5" aria-hidden="true" />
+          <span className="max-w-xl">{blockedNotice}</span>
+          <button
+            type="button"
+            onClick={() => setBlockedNotice(null)}
+            className="min-h-11 px-2 underline hover:no-underline"
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
+
       {/* ARIA Intervention Modal */}
       {ariaIntervention && (
         <div className="px-4 py-3 bg-card border-t border-border">
@@ -324,14 +371,12 @@ export default function ContactChatPage() {
               aria_mode: ariaIntervention.aria_mode,
               original_message: ariaIntervention.original_message,
               suggested_rewrite: ariaIntervention.suggested_rewrite || null,
-              explanation: ariaIntervention.explanation || 'ARIA detected a potential concern.',
+              explanation: ariaIntervention.explanation || 'This message was not delivered as written.',
               categories: ariaIntervention.categories || [],
               severity: ariaIntervention.severity,
-              confidence_score: ariaIntervention.confidence_score,
             }}
             onUseRewrite={handleAriaUseRewrite}
             onEditRewrite={handleAriaEditRewrite}
-            onSendOriginal={handleAriaSendOriginal}
             onCancel={handleAriaCancel}
             isSending={isSending}
             context="circle_contact"
@@ -447,13 +492,13 @@ function MessageBubble({
     minute: '2-digit',
   });
 
-  // Hidden message (severe ARIA flag)
+  // The server withholds the text of a hidden message; this is its placeholder.
   if (message.is_hidden) {
     return (
       <div className={cn('flex', isMine ? 'justify-end' : 'justify-start')}>
         <div className="max-w-[75%] px-4 py-2.5 rounded-2xl bg-muted border border-border">
           <p className="text-sm text-muted-foreground italic">
-            This message was filtered for safety
+            {HIDDEN_MESSAGE_COPY}
           </p>
           <span className="text-xs text-muted-foreground mt-1 block">{time}</span>
         </div>
@@ -518,13 +563,6 @@ function MessageBubble({
         )}
 
         <div className="flex items-center justify-end gap-1 mt-1">
-          {/* ARIA flag indicator */}
-          {message.aria_flagged && !message.is_hidden && (
-            <>
-              <AlertTriangle className={cn('w-3.5 h-3.5', isMine ? 'text-white' : 'text-cg-amber')} aria-hidden="true" />
-              <span className="sr-only">Flagged by ARIA</span>
-            </>
-          )}
           <span
             className={cn(
               'text-xs',

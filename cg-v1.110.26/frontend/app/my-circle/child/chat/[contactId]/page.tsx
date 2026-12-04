@@ -2,8 +2,18 @@
 
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useRouter, useParams } from 'next/navigation';
-import { ArrowLeft, Send, Shield, Loader2, AlertTriangle, Paperclip, X, Image as ImageIcon, FileText, ShieldAlert, CheckCircle2, Hand, MessageCircle } from 'lucide-react';
-import { circleMessagesAPI, CircleMessageData, CircleARIAInterventionPayload } from '@/lib/api';
+import { ArrowLeft, Send, Shield, Loader2, Paperclip, X, Image as ImageIcon, FileText, ShieldAlert, CheckCircle2, Hand, MessageCircle } from 'lucide-react';
+import { circleMessagesAPI, CircleMessageData } from '@/lib/api';
+import {
+  sendCircleMessage,
+  uploadCirclePicture,
+  rewriteTokenFor,
+  PictureRefusedError,
+  CHILD_BLOCKED_COPY,
+  CHILD_HELD_COPY,
+  HIDDEN_MESSAGE_COPY,
+  type HeldPayload,
+} from '@/lib/circle-chat';
 import { ARIARewriteModal, ARIARewritePayload } from '@/components/messages/aria-rewrite-modal';
 import { useRealtimeCircleMessages } from '@/hooks/use-realtime-circle-messages';
 import { KidBottomNav } from '@/components/kidcoms/kid-bottom-nav';
@@ -60,7 +70,9 @@ export default function ChildChatPage() {
   }
 
   // ARIA intervention state
-  const [ariaIntervention, setAriaIntervention] = useState<CircleARIAInterventionPayload | null>(null);
+  const [ariaIntervention, setAriaIntervention] = useState<HeldPayload | null>(null);
+  // Set when the server refuses a message outright. Nothing was sent.
+  const [blockedNotice, setBlockedNotice] = useState<string | null>(null);
   const [pendingMessageContent, setPendingMessageContent] = useState<string>('');
   const [pendingAttachmentData, setPendingAttachmentData] = useState<{ url: string; type: string; name: string; size: number } | null>(null);
 
@@ -77,16 +89,25 @@ export default function ChildChatPage() {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, []);
 
-  // Realtime updates
+  // What is shown always comes from the API, which never returns hidden or
+  // original text to a child.
+  const refreshMessages = useCallback(async () => {
+    if (!childId) return;
+    try {
+      const result = await circleMessagesAPI.getConversationAsChild(childId, contactId);
+      setMessages(result.items.reverse());
+    } catch (err) {
+      console.error('Error refreshing chat:', err);
+    }
+  }, [childId, contactId]);
+
+  // Realtime updates. The realtime row is only a signal that something
+  // arrived; its content is not used.
   useRealtimeCircleMessages({
     childId: childId || null,
     participantId: contactId,
     onNewMessage: (message) => {
-      setMessages((prev) => {
-        if (prev.some((m) => m.id === message.id)) return prev;
-        return [...prev, message];
-      });
-      scrollToBottom();
+      refreshMessages();
 
       // Mark incoming messages as read
       if (message.sender_id === contactId) {
@@ -94,10 +115,6 @@ export default function ChildChatPage() {
       }
     },
   });
-
-  useEffect(() => {
-    loadChat();
-  }, [contactId]);
 
   useEffect(() => {
     scrollToBottom();
@@ -110,10 +127,9 @@ export default function ChildChatPage() {
     };
   }, [attachmentPreview]);
 
+  // isLoading starts true, so loadChat does not need to set it.
   async function loadChat() {
     try {
-      setIsLoading(true);
-
       // Get child data
       const userStr = localStorage.getItem('child_user');
       if (!userStr) {
@@ -152,6 +168,11 @@ export default function ChildChatPage() {
     }
   }
 
+  useEffect(() => {
+    void Promise.resolve().then(loadChat);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [contactId]);
+
   function handleFileSelect(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -186,8 +207,9 @@ export default function ChildChatPage() {
     setPendingAttachment(null);
   }
 
-  async function handleSend(overrideContent?: string, ariaAccepted?: boolean, interventionAction?: string) {
-    const content = overrideContent || newMessage.trim() || (pendingAttachment ? `Sent an image` : '');
+  async function handleSend(overrideContent?: string, rewriteToken?: string) {
+    const typed = newMessage.trim();
+    const content = overrideContent || typed || (pendingAttachment ? `Sent an image` : '');
     if (!content && !pendingAttachment && !pendingAttachmentData) return;
     if (isSending || !childId) return;
 
@@ -197,21 +219,33 @@ export default function ChildChatPage() {
       clearAttachment();
     }
     setIsSending(true);
+    setBlockedNotice(null);
 
     try {
       let attachmentData = pendingAttachmentData || undefined;
 
-      // Upload attachment first if present (and not already uploaded)
+      // Upload the picture first. The server checks it before accepting it.
       if (currentAttachment && !attachmentData) {
         setIsUploading(true);
         try {
-          attachmentData = await circleMessagesAPI.uploadAttachmentAsChild(currentAttachment);
+          attachmentData = await uploadCirclePicture('child', currentAttachment);
+        } catch (err) {
+          if (err instanceof PictureRefusedError) {
+            setError(
+              err.status === 503
+                ? "Pictures can't be sent right now. You can still send words."
+                : "That picture can't be sent. Try a different one.",
+            );
+            if (!overrideContent && typed) setNewMessage(typed);
+            return;
+          }
+          throw err;
         } finally {
           setIsUploading(false);
         }
       }
 
-      const result = await circleMessagesAPI.sendAsChild({
+      const result = await sendCircleMessage('child', {
         child_id: childId,
         recipient_id: contactId,
         recipient_type: 'circle_contact',
@@ -222,16 +256,23 @@ export default function ChildChatPage() {
           attachment_name: attachmentData.name,
           attachment_size: attachmentData.size,
         }),
-        ...(ariaAccepted !== undefined && { aria_accepted_rewrite: ariaAccepted }),
-        ...(interventionAction && { intervention_action: interventionAction }),
+        ...(rewriteToken && { aria_rewrite_token: rewriteToken }),
       });
 
-      if (result.type === 'intervention') {
-        // ARIA flagged — show intervention modal
+      if (result.type === 'blocked') {
+        // The server refused it. Nothing was sent.
+        setAriaIntervention(null);
+        setPendingMessageContent('');
+        setPendingAttachmentData(null);
+        setBlockedNotice(CHILD_BLOCKED_COPY);
+        return;
+      }
+
+      if (result.type === 'held') {
+        // Not sent as written. Offer the rewrite or a fresh try.
         setAriaIntervention(result.payload);
         setPendingMessageContent(content);
         setPendingAttachmentData(attachmentData || null);
-        setIsSending(false);
         return;
       }
 
@@ -258,8 +299,11 @@ export default function ChildChatPage() {
 
   /** Handle ARIA modal: use rewritten version */
   function handleAriaUseRewrite(rewrittenContent: string) {
+    // ARIA's own wording goes with its signed token. Anything else is
+    // checked again by the server.
+    const token = rewriteTokenFor(ariaIntervention, rewrittenContent);
     setAriaIntervention(null);
-    handleSend(rewrittenContent, true, 'accepted');
+    handleSend(rewrittenContent, token);
   }
 
   /** Handle ARIA modal: edit first (puts content back in compose box) */
@@ -474,6 +518,20 @@ export default function ChildChatPage() {
         </div>
       )}
 
+      {/* The server refused a message. Calm, no blame. */}
+      {blockedNotice && (
+        <div role="status" className="px-4 py-3 bg-kid-wash border-t border-kid-line text-lg text-kid-ink flex items-center justify-center gap-2">
+          <Shield className="w-6 h-6 text-kid-go flex-shrink-0" aria-hidden="true" />
+          <span style={{ fontFamily: 'var(--font-kid-body)' }}>{blockedNotice}</span>
+          <button
+            onClick={() => setBlockedNotice(null)}
+            className="ml-1 !py-1 !px-3 underline hover:no-underline text-kid-info font-semibold"
+          >
+            OK
+          </button>
+        </div>
+      )}
+
       {/* ARIA intervention */}
       {ariaIntervention && (
         <div className="px-4 py-3 bg-kid-card border-t border-kid-line">
@@ -483,10 +541,9 @@ export default function ChildChatPage() {
               aria_mode: ariaIntervention.aria_mode,
               original_message: ariaIntervention.original_message,
               suggested_rewrite: ariaIntervention.suggested_rewrite || null,
-              explanation: ariaIntervention.explanation || 'ARIA noticed something in your message.',
+              explanation: ariaIntervention.explanation || CHILD_HELD_COPY,
               categories: ariaIntervention.categories || [],
               severity: ariaIntervention.severity,
-              confidence_score: ariaIntervention.confidence_score,
             }}
             onUseRewrite={handleAriaUseRewrite}
             onEditRewrite={handleAriaEditRewrite}
@@ -601,7 +658,7 @@ function ChildMessageBubble({
           <div className="flex items-center gap-1.5">
             <Shield className="w-5 h-5 text-kid-go flex-shrink-0" aria-hidden="true" />
             <p className="text-base italic text-kid-ink" style={{ fontFamily: 'var(--font-kid-body)' }}>
-              ARIA hid this message to keep you safe
+              {HIDDEN_MESSAGE_COPY}
             </p>
           </div>
           <span className="text-base mt-1 block text-kid-muted">{time}</span>
@@ -665,12 +722,6 @@ function ChildMessageBubble({
         )}
 
         <div className="flex items-center justify-end gap-1 mt-1">
-          {message.aria_flagged && !message.is_hidden && (
-            <AlertTriangle
-              className={cn('w-4 h-4', isMine ? 'text-white' : 'text-kid-warm')}
-              aria-label="ARIA checked this message"
-            />
-          )}
           <span
             className={cn(
               'text-base',

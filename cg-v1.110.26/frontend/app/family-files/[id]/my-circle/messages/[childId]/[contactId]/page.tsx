@@ -14,7 +14,14 @@ import {
   X,
   FileText,
 } from 'lucide-react';
-import { circleMessagesAPI, circleAPI, familyFilesAPI, CircleMessageData, CircleARIAInterventionPayload } from '@/lib/api';
+import { circleMessagesAPI, circleAPI, familyFilesAPI, CircleMessageData } from '@/lib/api';
+import {
+  sendCircleMessage,
+  uploadCirclePicture,
+  rewriteTokenFor,
+  type AiReviewMarker,
+  type HeldPayload,
+} from '@/lib/circle-chat';
 import { ARIARewriteModal } from '@/components/messages/aria-rewrite-modal';
 import { Navigation } from '@/components/navigation';
 import { ProtectedRoute } from '@/components/protected-route';
@@ -42,7 +49,7 @@ export default function ParentChatViewPage({ params }: PageParams) {
   const [contactName, setContactName] = useState('');
 
   // ARIA intervention state
-  const [ariaIntervention, setAriaIntervention] = useState<CircleARIAInterventionPayload | null>(null);
+  const [ariaIntervention, setAriaIntervention] = useState<HeldPayload | null>(null);
   const [pendingMessageContent, setPendingMessageContent] = useState<string>('');
   const [pendingAttachmentData, setPendingAttachmentData] = useState<{ url: string; type: string; name: string; size: number } | null>(null);
 
@@ -143,7 +150,7 @@ export default function ParentChatViewPage({ params }: PageParams) {
     setPendingAttachment(null);
   }
 
-  async function handleSend(overrideContent?: string, ariaAccepted?: boolean, interventionAction?: string) {
+  async function handleSend(overrideContent?: string, rewriteToken?: string) {
     const content = overrideContent || newMessage.trim() || (pendingAttachment ? 'Sent an image' : '');
     if (!content && !pendingAttachment && !pendingAttachmentData) return;
     if (isSending) return;
@@ -156,16 +163,18 @@ export default function ParentChatViewPage({ params }: PageParams) {
 
       let attachmentData = pendingAttachmentData || undefined;
 
+      // The server checks the picture before accepting it; a refusal throws
+      // with the server's wording and is shown below.
       if (currentAttachment && !attachmentData) {
         setIsUploading(true);
         try {
-          attachmentData = await circleMessagesAPI.uploadAttachmentAsParent(currentAttachment);
+          attachmentData = await uploadCirclePicture('parent', currentAttachment, childId);
         } finally {
           setIsUploading(false);
         }
       }
 
-      const result = await circleMessagesAPI.sendAsParent({
+      const result = await sendCircleMessage('parent', {
         child_id: childId,
         recipient_id: contactId,
         recipient_type: 'contact',
@@ -176,15 +185,22 @@ export default function ParentChatViewPage({ params }: PageParams) {
           attachment_name: attachmentData.name,
           attachment_size: attachmentData.size,
         }),
-        ...(ariaAccepted !== undefined && { aria_accepted_rewrite: ariaAccepted }),
-        ...(interventionAction && { intervention_action: interventionAction }),
+        ...(rewriteToken && { aria_rewrite_token: rewriteToken }),
       });
 
-      if (result.type === 'intervention') {
+      if (result.type === 'blocked') {
+        // Refused by the server. Nothing was delivered.
+        setAriaIntervention(null);
+        setPendingMessageContent('');
+        setPendingAttachmentData(null);
+        setError(result.message);
+        return;
+      }
+
+      if (result.type === 'held') {
         setAriaIntervention(result.payload);
         setPendingMessageContent(content);
         setPendingAttachmentData(attachmentData || null);
-        setIsSending(false);
         return;
       }
 
@@ -207,19 +223,17 @@ export default function ParentChatViewPage({ params }: PageParams) {
   }
 
   function handleAriaUseRewrite(rewrittenContent: string) {
+    // ARIA's own wording goes with its signed token. Edited wording is
+    // checked again by the server.
+    const token = rewriteTokenFor(ariaIntervention, rewrittenContent);
     setAriaIntervention(null);
-    handleSend(rewrittenContent, true, 'accepted');
+    handleSend(rewrittenContent, token);
   }
 
   function handleAriaEditRewrite(startingContent: string) {
     setAriaIntervention(null);
     setNewMessage(startingContent);
     inputRef.current?.focus();
-  }
-
-  function handleAriaSendOriginal() {
-    setAriaIntervention(null);
-    handleSend(pendingMessageContent, false, 'sent_anyway');
   }
 
   function handleAriaCancel() {
@@ -425,6 +439,23 @@ export default function ParentChatViewPage({ params }: PageParams) {
                                     </span>
                                   </div>
                                 )}
+
+                                {/* Parent oversight: what the server withholds from the child */}
+                                {msg.is_hidden && (
+                                  <p className="text-xs text-muted-foreground px-1 mt-1">
+                                    Hidden from {childName || 'your child'} and {contactName || 'the contact'}. Only parents can read it.
+                                  </p>
+                                )}
+                                {msg.original_content && (
+                                  <p className="text-xs text-muted-foreground px-1 mt-1">
+                                    Original wording: &ldquo;{msg.original_content}&rdquo;
+                                  </p>
+                                )}
+                                {(msg as CircleMessageData & AiReviewMarker).unreviewed_by_ai && (
+                                  <p className="text-xs text-muted-foreground px-1 mt-1">
+                                    The AI check was unavailable for this message. It passed the word-pattern check only.
+                                  </p>
+                                )}
                               </div>
                             </div>
                           </div>
@@ -457,14 +488,12 @@ export default function ParentChatViewPage({ params }: PageParams) {
                     aria_mode: ariaIntervention.aria_mode,
                     original_message: ariaIntervention.original_message,
                     suggested_rewrite: ariaIntervention.suggested_rewrite || null,
-                    explanation: ariaIntervention.explanation || 'ARIA detected a potential concern.',
+                    explanation: ariaIntervention.explanation || 'This message was not delivered as written.',
                     categories: ariaIntervention.categories || [],
                     severity: ariaIntervention.severity,
-                    confidence_score: ariaIntervention.confidence_score,
                   }}
                   onUseRewrite={handleAriaUseRewrite}
                   onEditRewrite={handleAriaEditRewrite}
-                  onSendOriginal={handleAriaSendOriginal}
                   onCancel={handleAriaCancel}
                   isSending={isSending}
                   context="parent"

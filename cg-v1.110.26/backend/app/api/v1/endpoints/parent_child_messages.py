@@ -55,6 +55,7 @@ def _message_view(message, requester_type: str) -> ParentChildMessageResponse:
     if requester_type != "child":
         return view
     view.original_content = None
+    view.aria_flagged = False
     view.aria_reason = None
     view.aria_category = None
     view.aria_score = None

@@ -807,6 +807,9 @@ def _message_view(message: CircleMessage, viewer: str) -> CircleMessageResponse:
         return view
 
     view.original_content = None
+    view.aria_flagged = False
+    view.aria_intervention_level = None
+    view.user_action = None
     view.aria_reason = None
     view.aria_suggested_rewrite = None
     view.aria_all_categories = None
