@@ -8,131 +8,121 @@ import { Check, Clock, MessageSquare, Scale, Minus } from 'lucide-react';
 import { InlineNewsletterCta } from '@/components/marketing/inline-newsletter-cta';
 import { ComparisonTable, FaqJsonLd } from '@/components/marketing';
 import { trackViewPricing, trackBeginCheckout } from '@/lib/analytics';
+import { limit, planInfo, planName, planStories, type FeatureValue, type PlanCode } from '@/lib/plans';
 
 const EARLY_ACCESS_HREF = '/early-access';
 const EARLY_ACCESS_LABEL = 'Get early access';
 const RISK_REVERSAL = 'Free to join · No card · 30% off paid plans for 3 years';
 
-const plans = [
-  {
-    name: 'Web Starter',
-    code: 'web_starter',
-    tagline: 'Calm the messages first',
-    whoFor: 'Your messages keep turning into arguments, and you want to start without asking anyone to pay.',
-    monthly: 0,
-    annual: 0,
-    features: [
-      'ARIA-assisted messaging',
-      'Shared custody calendar',
-      'ClearFund expense tracking',
-      'Full web access',
-    ],
-    color: 'var(--portal-primary)',
-    cta: 'Stay on free',
-  },
-  {
-    name: 'Plus',
-    code: 'plus',
-    tagline: 'Stop renegotiating the schedule',
-    whoFor: 'You’re tired of asking whose weekend it is and chasing who paid for what.',
-    monthly: 17.99,
-    annual: 199.99,
-    recommended: true,
-    features: [
-      'Everything in Web Starter',
-      'Automated recurring schedules',
-      'Holiday rotation & auto reminders',
-      'Quick Accords (one-time agreements)',
-      'PDF court exports',
-      'Mobile apps (coming soon)',
-    ],
-    color: 'var(--cg-amber)',
-    cta: 'Start 14-day trial',
-  },
-  {
-    name: 'Complete',
-    code: 'complete',
-    tagline: 'Keep your kids close and every handoff on record',
-    whoFor: 'You need a record of every handoff, or your kids miss the parent they’re not with.',
-    monthly: 34.99,
-    annual: 349.99,
-    features: [
-      'Everything in Plus',
-      'KidSpace for kids — up to 5 approved contacts',
-      'Silent Handoff with one-tap GPS check-in',
-      'Custody analytics & tracking',
-      'Court-ready evidence packages',
-      'Priority support',
-    ],
-    color: 'var(--portal-primary)',
-    cta: 'Start 14-day trial',
-  },
-];
+/*
+ * Plan names, prices and features come from lib/plans (one data file that
+ * mirrors the server's plan matrix). Only presentation lives here.
+ */
+const PLAN_STYLE: Record<PlanCode, { color: string; cta: string; recommended?: boolean }> = {
+  web_starter: { color: 'var(--portal-primary)', cta: 'Stay on free' },
+  plus: { color: 'var(--cg-amber)', cta: 'Start 14-day trial', recommended: true },
+  complete: { color: 'var(--portal-primary)', cta: 'Start 14-day trial' },
+};
 
-const comparisonCategories = [
+const plans = planStories().map((story) => {
+  const info = planInfo(story.code);
+  return {
+    name: info.name,
+    code: story.code,
+    tagline: story.headline,
+    whoFor: story.forWhom,
+    monthly: info.price_monthly,
+    annual: info.price_annual,
+    trialDays: info.trial_days,
+    features: story.includesPrevious
+      ? [`Everything in ${planName(story.includesPrevious)}`, ...story.bullets]
+      : story.bullets,
+    ...PLAN_STYLE[story.code],
+  };
+});
+
+type Cell = boolean | string;
+type Row = { name: string; free: Cell; plus: Cell; complete: Cell };
+
+/** A comparison row straight from the plan matrix. */
+function matrixRow(name: string, feature: string, format?: (v: FeatureValue) => Cell): Row {
+  const cell = (plan: PlanCode): Cell => {
+    const v = limit(plan, feature);
+    if (format) return format(v);
+    return typeof v === 'boolean' ? v : String(v);
+  };
+  return { name, free: cell('web_starter'), plus: cell('plus'), complete: cell('complete') };
+}
+
+const storage = (v: FeatureValue): Cell => {
+  const mb = Number(v);
+  return mb >= 1024 ? `${Math.round(mb / 1024)} GB` : `${mb} MB`;
+};
+const countOrNone = (v: FeatureValue): Cell => (Number(v) > 0 ? `Up to ${v}` : false);
+
+const comparisonCategories: { name: string; features: Row[] }[] = [
   {
-    name: 'Communication',
+    name: 'Talking to the other parent',
     features: [
-      { name: 'ARIA-assisted messaging', free: true, plus: true, complete: true },
-      { name: 'Message history & search', free: true, plus: true, complete: true },
-      { name: 'Read receipts', free: false, plus: true, complete: true },
-      { name: 'Message tone analysis', free: true, plus: true, complete: true },
+      matrixRow('Messages with the other parent', 'messaging'),
+      matrixRow('ARIA checks every message; threats are blocked', 'aria_safety_check'),
+      matrixRow('ARIA suggests a calmer rewrite', 'aria_rewrites'),
+      matrixRow('Voice and video calls', 'parent_calls'),
     ],
   },
   {
-    name: 'Scheduling',
+    name: 'Schedule and handoffs',
     features: [
-      { name: 'Shared custody calendar', free: true, plus: true, complete: true },
-      { name: 'Automated recurring schedules', free: false, plus: true, complete: true },
-      { name: 'Holiday rotation management', free: false, plus: true, complete: true },
-      { name: 'Quick Accords (one-time agreements)', free: false, plus: true, complete: true },
-      { name: 'Automatic reminders', free: false, plus: true, complete: true },
+      matrixRow('Shared calendar', 'manual_calendar'),
+      matrixRow('Handoff check-in with GPS', 'silent_handoff'),
+      matrixRow('Custody tracker', 'custody_tracker'),
+      matrixRow('Schedule from your agreement or court order', 'auto_scheduling'),
+      matrixRow('Reminders', 'reminders'),
+      matrixRow('QuickAccords and agreement builder', 'quick_accords'),
     ],
   },
   {
-    name: 'Finances',
+    name: 'Expenses (ClearFund)',
     features: [
-      { name: 'ClearFund expense tracking', free: true, plus: true, complete: true },
-      { name: 'Receipt uploads', free: true, plus: true, complete: true },
-      { name: 'Auto-split calculations', free: false, plus: true, complete: true },
-      { name: 'Payment tracking', free: false, plus: true, complete: true },
+      matrixRow('Log expenses and split them', 'clearfund_expense_log'),
+      matrixRow('Pay by card', 'clearfund_payments'),
+      matrixRow('Expense approval', 'expense_approval'),
     ],
   },
   {
-    name: 'Children (KidSpace)',
+    name: 'Your kids (KidSpace)',
     features: [
-      { name: 'KidSpace video & voice calls', free: false, plus: false, complete: true },
-      { name: 'KidSpace messaging', free: false, plus: false, complete: true },
-      { name: 'KidSpace movie nights & activities', free: false, plus: false, complete: true },
-      { name: 'Circle approved contacts', free: false, plus: false, complete: 'Up to 5' },
-      { name: 'Max call duration', free: false, plus: false, complete: '2 hours' },
-      { name: 'Full parent control of the Circle', free: false, plus: false, complete: true },
+      matrixRow('Child login and chat with you', 'kidspace'),
+      matrixRow('Monitored calls with you', 'kidspace_calls'),
+      matrixRow('Games together', 'kidspace_games'),
+      matrixRow('Original shorts library', 'kidspace_library'),
+      matrixRow('Screen time controls', 'screen_time'),
+      matrixRow('Watch together', 'watch_together'),
     ],
   },
   {
-    name: 'Handoffs',
+    name: 'Family and friends (Circle)',
     features: [
-      { name: 'Silent Handoff GPS check-in', free: false, plus: false, complete: true },
-      { name: 'QR code check-in confirmation', free: false, plus: false, complete: true },
-      { name: 'Handoff history & logs', free: false, plus: false, complete: true },
+      matrixRow('Approved adults, like grandparents, chat and call your kids', 'circle'),
+      matrixRow('Circle contacts', 'circle_contacts_limit', countOrNone),
+      matrixRow('Supervised visits', 'supervised_visits'),
     ],
   },
   {
-    name: 'Documentation & evidence',
+    name: 'Records and court',
     features: [
-      { name: 'PDF message exports', free: false, plus: true, complete: true },
-      { name: 'Court-ready evidence packages', free: false, plus: false, complete: true },
-      { name: 'SHA-256 tamper verification', free: false, plus: false, complete: true },
-      { name: 'Custody analytics & time tracking', free: false, plus: false, complete: true },
+      matrixRow('PDF exports', 'exports_pdf'),
+      matrixRow('Court-ready reports', 'court_reports'),
+      matrixRow('Share your case with your attorney or mediator', 'professional_access'),
     ],
   },
   {
-    name: 'Support & access',
+    name: 'Account',
     features: [
-      { name: 'Web access', free: true, plus: true, complete: true },
-      { name: 'Mobile apps', free: false, plus: 'Coming soon', complete: 'Coming soon' },
-      { name: 'Invite professionals (attorney, GAL, mediator)', free: true, plus: true, complete: true },
-      { name: 'Priority support', free: false, plus: false, complete: true },
+      matrixRow('Family files', 'family_files_limit'),
+      matrixRow('Attachment storage', 'attachment_quota_mb', storage),
+      matrixRow('Attachment types', 'attachment_types', (v) => (v === 'images' ? 'Images' : 'Any file')),
+      matrixRow('Priority support', 'priority_support'),
     ],
   },
 ];
@@ -145,18 +135,18 @@ const comparisonCategories = [
 const OFW_ROWS = [
   { feature: 'Free plan', ours: 'Yes', theirs: 'None listed (fee waivers available)' },
   { feature: 'Paid plans', ours: '$17.99 or $34.99/mo per parent', theirs: '$110–$299.88/yr per parent' },
-  { feature: 'Calmer-wording suggestions before you send', ours: 'Every plan, including free', theirs: 'Essentials and up' },
-  { feature: 'GPS check-in at handoffs', ours: 'Complete', theirs: 'Essentials and up' },
-  { feature: 'Child space with calls, games, books', ours: 'KidSpace (Complete)', theirs: 'Limited-access child accounts' },
+  { feature: 'Calmer-wording suggestions before you send', ours: 'Plus and Complete (free plan flags messages)', theirs: 'Essentials and up' },
+  { feature: 'GPS check-in at handoffs', ours: 'Every plan, including free', theirs: 'Essentials and up' },
+  { feature: 'Child space with calls, games, books', ours: 'KidSpace (Plus and Complete)', theirs: 'Limited-access child accounts' },
   { feature: 'Mobile apps', ours: 'Coming soon', theirs: true },
 ];
 
 const TP_ROWS = [
   { feature: 'Free plan', ours: 'Yes', theirs: 'No (30-day trial)' },
   { feature: 'Paid plans', ours: '$17.99 or $34.99/mo per parent', theirs: '$7–$32/mo' },
-  { feature: 'Calmer-wording suggestions before you send', ours: 'Every plan, including free', theirs: 'Ultimate plan' },
-  { feature: 'Schedule from your court order', ours: 'Import a PDF or photo', theirs: 'Shared calendar' },
-  { feature: 'Child space with calls, games, books', ours: 'KidSpace (Complete)', theirs: 'Not listed' },
+  { feature: 'Calmer-wording suggestions before you send', ours: 'Plus and Complete (free plan flags messages)', theirs: 'Ultimate plan' },
+  { feature: 'Schedule from your court order', ours: 'Import a PDF or photo (Plus)', theirs: 'Shared calendar' },
+  { feature: 'Child space with calls, games, books', ours: 'KidSpace (Plus and Complete)', theirs: 'Not listed' },
   { feature: 'Mobile apps', ours: 'Coming soon', theirs: true },
 ];
 
@@ -165,7 +155,7 @@ const COSTS = [
   {
     icon: MessageSquare,
     title: 'A text you regret',
-    body: 'Sent in a moment of anger, then read back to you later. ARIA suggests a calmer version first.',
+    body: 'Sent in a moment of anger, then read back to you later. ARIA flags it first, so you can change it before it sends.',
   },
   {
     icon: Scale,
@@ -183,11 +173,11 @@ const COSTS = [
 const PRICING_FAQ_ITEMS: { question: string; answer: string }[] = [
   { question: 'Can I sign up today?', answer: 'CommonGround is in early access. Join the list free, with no card, and you’ll get first access plus 30% off any paid plan for 3 years.' },
   { question: 'What if the other parent won’t join?', answer: 'You can start on your own and invite them later. The free plan means they never have to pay to join you.' },
-  { question: 'Do both parents need to pay?', answer: 'No. Each parent chooses their own plan, and you can message each other whatever plan you’re on.' },
-  { question: 'Which plan fits my situation?', answer: 'Start free if messages are the hard part. Choose Plus if the schedule and shared costs cause the most friction. Choose Complete if you need handoff records or want KidSpace for your kids.' },
-  { question: 'Can I use CommonGround records in court?', answer: 'Messages can’t be deleted and every one is timestamped. Plus includes PDF exports; Complete adds evidence packages with a SHA-256 integrity check. Whether a record is accepted is up to the court.' },
+  { question: 'Do both parents need to pay?', answer: 'No. One paid plan covers the shared parts of your family file, like KidSpace and Circle, for both parents and the kids. You can message each other whatever plan you’re on.' },
+  { question: 'Which plan fits my situation?', answer: 'Start free if you mainly need to talk and keep track: messages checked by ARIA, a shared calendar, handoff check-ins and an expense log. Choose Plus if you want the schedule built for you, card payments, and KidSpace so your kids can reach you. Choose Complete if grandparents or other trusted adults should be in touch with your kids, or if your case is in court.' },
+  { question: 'Can I use CommonGround records in court?', answer: 'Messages can’t be deleted and every one is timestamped. Plus includes PDF exports; Complete adds court-ready reports with a SHA-256 integrity check. Whether a record is accepted is up to the court.' },
   { question: 'Is it private?', answer: 'Your messages and records are encrypted in transit and at rest. Your data is never sold.' },
-  { question: 'Which plan includes KidSpace for my kids?', answer: 'KidSpace is on the Complete plan. Your kids get video calls, activities and messages with up to 5 contacts you approve, like grandparents. Calls run up to 2 hours.' },
+  { question: 'Which plan includes KidSpace for my kids?', answer: 'KidSpace starts on Plus: your kids get their own login to chat, call and play games with you, plus a shorts library and screen time controls. Complete adds Circle, so up to 5 adults you approve, like grandparents, can chat and call them too, and adds watch together.' },
   { question: 'Can I cancel anytime?', answer: 'Yes. There are no contracts. Cancel from your settings.' },
   { question: 'What happens after the 14-day trial?', answer: 'You’re charged for the plan you chose. Cancel before the trial ends and you won’t be charged. You can always move to the free Web Starter plan.' },
   { question: 'Can I switch plans anytime?', answer: 'Yes. Upgrade or downgrade from your settings. Changes take effect on your next billing cycle.' },
@@ -249,7 +239,7 @@ export default function PricingPage() {
           </h1>
 
           <p className="text-xl sm:text-2xl text-gray-600 mb-4 leading-relaxed max-w-2xl mx-auto">
-            The free plan covers ARIA messaging, the shared calendar and expense tracking. Upgrade only when you want the schedule handled for you or a space for your kids.
+            Talk to the other parent and keep track for free: messages checked by ARIA, a shared calendar, handoff check-ins and an expense log. Upgrade when you want the schedule handled for you, or a space where your kids can reach you.
           </p>
           <p className="text-base text-gray-600 mb-8 max-w-xl mx-auto">
             Join early access now and get 30% off any paid plan for 3 years.
@@ -412,23 +402,23 @@ export default function PricingPage() {
             className="text-3xl sm:text-4xl font-serif text-foreground mb-4"
             style={{ fontFamily: 'var(--font-serif)' }}
           >
-            Calmer messages <span className="text-cg-sage">shouldn&apos;t be a paid extra</span>
+            Safer messages <span className="text-cg-sage">shouldn&apos;t be a paid extra</span>
           </h2>
           <p className="text-lg text-gray-600 mb-8 max-w-2xl mx-auto">
-            ARIA suggests calmer wording before every message sends, on the free plan. No ads, no message limits, no trial that runs out.
+            ARIA checks every message before it sends, on the free plan. Threats are blocked, and heated messages are flagged so you can edit them. No ads, no trial that runs out.
           </p>
           <div className="grid sm:grid-cols-3 gap-6 max-w-3xl mx-auto">
             <div className="bg-white rounded-xl p-5 shadow-sm border border-gray-100">
               <p className="text-2xl font-bold text-[var(--portal-primary)] mb-1">$0</p>
-              <p className="text-sm text-gray-600">ARIA messaging, forever</p>
+              <p className="text-sm text-gray-600">ARIA safety checks, forever</p>
             </div>
             <div className="bg-white rounded-xl p-5 shadow-sm border border-gray-100">
               <p className="text-2xl font-bold text-[var(--portal-primary)] mb-1">No ads</p>
               <p className="text-sm text-gray-600">Nothing between you and the message</p>
             </div>
             <div className="bg-white rounded-xl p-5 shadow-sm border border-gray-100">
-              <p className="text-2xl font-bold text-[var(--portal-primary)] mb-1">Unlimited</p>
-              <p className="text-sm text-gray-600">No message caps</p>
+              <p className="text-2xl font-bold text-[var(--portal-primary)] mb-1">GPS</p>
+              <p className="text-sm text-gray-600">Handoff check-ins on every plan</p>
             </div>
           </div>
         </div>

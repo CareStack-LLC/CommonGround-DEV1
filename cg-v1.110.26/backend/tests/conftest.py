@@ -82,6 +82,29 @@ def pytest_collection_modifyitems(config, items):
             )
 
 
+@pytest.fixture(autouse=True)
+def _families_on_complete_plan(request, monkeypatch):
+    """Treat every family as on Complete unless a test opts into real plans.
+
+    Plan gates (services/feature_gate) refuse KidSpace, Circle, payments, ...
+    for families below the plan. Tests written for other behaviour (consent,
+    moderation, payments) build families without subscriptions; they keep
+    testing that behaviour. Tests of the gates themselves use
+    ``@pytest.mark.real_plans`` (see tests/security/test_plan_gates.py).
+    """
+    if request.node.get_closest_marker("real_plans"):
+        return
+    try:
+        from app.services import feature_gate
+    except Exception:  # pragma: no cover - app not importable in this run
+        return
+
+    async def _complete(db, family_file_id):
+        return "complete"
+
+    monkeypatch.setattr(feature_gate, "family_tier", _complete)
+
+
 # ---------------------------------------------------------------------------
 # Transactional session + minimal family graph (Postgres, migrated schema).
 # Everything a test writes is rolled back, so tests never leave rows behind.

@@ -4,10 +4,10 @@ import { useRouter } from 'next/navigation';
 import { Lock, ArrowRight, LucideIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { TierBadge } from './tier-badge';
-import { FEATURE_DISPLAY_NAMES } from '@/contexts/subscription-context';
+import { featureLabel, planName } from '@/lib/plans';
 
 interface LockedFeatureCardProps {
-  /** Feature code (e.g., 'kidcoms_access', 'quick_accords') */
+  /** Feature key (e.g., 'kidspace', 'quick_accords') */
   feature: string;
   /** Display title (defaults to FEATURE_DISPLAY_NAMES lookup) */
   title?: string;
@@ -31,7 +31,7 @@ interface LockedFeatureCardProps {
  * @example
  * ```tsx
  * <LockedFeatureCard
- *   feature="kidcoms_access"
+ *   feature="kidspace"
  *   description="Connect with your children through secure video calls with ARIA monitoring."
  *   requiredTier="complete"
  *   icon={Video}
@@ -48,7 +48,7 @@ export function LockedFeatureCard({
   className,
 }: LockedFeatureCardProps) {
   const router = useRouter();
-  const displayTitle = title || FEATURE_DISPLAY_NAMES[feature] || feature;
+  const displayTitle = title || featureLabel(feature);
 
   const handleUpgrade = () => {
     router.push('/settings/billing');
@@ -123,7 +123,7 @@ export function LockedFeatureCard({
           onClick={handleUpgrade}
           className="w-full flex items-center justify-center gap-2 px-6 py-3 bg-gradient-to-r from-[var(--portal-primary)] to-cg-slate text-white font-semibold rounded-xl shadow-md hover:shadow-lg hover:scale-[1.02] transition-all duration-200 group"
         >
-          Upgrade to {requiredTier === 'plus' ? 'Plus' : 'Complete'}
+          Upgrade to {planName(requiredTier)}
           <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
         </button>
       </div>

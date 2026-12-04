@@ -66,7 +66,7 @@ function NewQuickAccordContent() {
   const familyFileId = params.id as string;
 
   // Feature gate check
-  const { hasAccess, isLoading: featureLoading } = useFeatureGate('quick_accords');
+  const { hasAccess, isLoading: featureLoading } = useFeatureGate('quick_accords', { familyFileId });
 
   const [familyFile, setFamilyFile] = useState<FamilyFileDetail | null>(null);
   const [conversationId, setConversationId] = useState<string | null>(null);

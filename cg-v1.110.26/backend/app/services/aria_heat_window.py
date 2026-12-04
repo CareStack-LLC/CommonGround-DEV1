@@ -38,6 +38,12 @@ LLM_TRIGGER_HEAT = 1.8
 # recall matters more than saving a model call.
 LLM_MIN_WORDS = 5
 
+# Web Starter (free) cost control: the AI check runs only when the pattern
+# check saw something (or the thread is heating up, or a severe pattern), or
+# the message is long enough that the pattern check can't clear it alone.
+# Paid plans keep the LLM_MIN_WORDS recall-first behaviour above.
+FREE_TIER_LLM_MIN_WORDS = 40
+
 
 async def get_rolling_window_heat(
     db: AsyncSession,
@@ -116,6 +122,11 @@ async def get_rolling_window_heat(
         return round(current_score * 1.0, 3), [current_score]
 
 
+def free_tier_needs_ai(message_text: str, regex_flagged: bool) -> bool:
+    """Free plan: run the AI check only for a flagged or a long message."""
+    return regex_flagged or len((message_text or "").split()) >= FREE_TIER_LLM_MIN_WORDS
+
+
 def should_trigger_llm(
     window_heat: float,
     max_severity: int,
@@ -123,6 +134,7 @@ def should_trigger_llm(
     *,
     word_count: int = 0,
     has_regex_signal: bool = False,
+    free_tier: bool = False,
 ) -> bool:
     """
     Decide whether to invoke LLM deep analysis.
@@ -142,6 +154,9 @@ def should_trigger_llm(
         return True
     if max_severity >= 3:
         return True
+    if free_tier:
+        # No novelty trigger on the free plan: only a pattern hit or length.
+        return has_regex_signal or word_count >= FREE_TIER_LLM_MIN_WORDS
     if is_new_pattern:
         return True
     if has_regex_signal:

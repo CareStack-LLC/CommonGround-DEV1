@@ -178,6 +178,9 @@ class ClearFundService:
             # With the expense_approval family flag, a parent's new expense waits
             # for the other parent's approval before it can be paid.
             from app.services import feature_flags as _ff
+            from app.services.feature_gate import feature_gate as _fg
+
+            _family_has_feature = _fg.family_has_feature
 
             initial_status = "open"
             # (Court-ordered and agreement-based expenses are already agreed.)
@@ -185,6 +188,8 @@ class ClearFundService:
                 data.source_type == "request"
                 and access.is_family_file
                 and await _ff.is_enabled(self.db, data.case_id, "expense_approval")
+                # Plan (Plus): the flag can only restrict, never grant beyond plan.
+                and await _family_has_feature(self.db, data.case_id, "expense_approval")
             ):
                 initial_status = "pending_approval"
 

@@ -18,7 +18,7 @@ function ExportsPageContent() {
   const caseId = params.id as string;
 
   // Feature gate for court reporting
-  const { hasAccess: hasCourtAccess, isLoading: featureLoading } = useFeatureGate('court_reporting');
+  const { hasAccess: hasCourtAccess, isLoading: featureLoading } = useFeatureGate('court_reports');
 
   const [caseData, setCaseData] = useState<Case | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -76,7 +76,7 @@ function ExportsPageContent() {
             </Link>
           </div>
           <LockedFeatureCard
-            feature="court_reporting"
+            feature="court_reports"
             title="Court-ready exports"
             description="Generate comprehensive court documentation packages with SHA-256 integrity verification, chain of custody certificates, and professionally formatted evidence bundles. Ready to share with your attorney or the court."
             icon={FileText}

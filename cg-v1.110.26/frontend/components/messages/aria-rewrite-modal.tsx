@@ -2,7 +2,9 @@
 
 import { useState } from 'react';
 import { Shield, ShieldAlert, ShieldX, RotateCcw, Send, Edit3, AlertTriangle, Sparkles, Scale, Flame, Moon, Zap, Waves, TrendingUp, Lightbulb, type LucideIcon } from 'lucide-react';
+import Link from 'next/link';
 import { Button } from '@/components/ui/button';
+import { planName } from '@/lib/plans';
 import {
     Dialog,
     DialogContent,
@@ -33,6 +35,13 @@ export interface ARIARewritePayload {
     v2_recipient_coaching?: string;
     v2_reporting_tags?: string[];
     v2_legal_flags?: string[];
+    /**
+     * False on plans without ARIA suggested rewrites (Web Starter): the
+     * message was flagged, no rewrite was generated, and the parent edits it.
+     */
+    rewrite_available?: boolean;
+    /** Set with rewrite_available=false: the plan that adds rewrites. */
+    upgrade?: { code: string; feature: string; required_plan: string } | null;
 }
 
 interface ARIARewriteModalProps {
@@ -159,6 +168,9 @@ export function ARIARewriteModal({
     context = 'parent',
 }: ARIARewriteModalProps) {
     const [editingRewrite, setEditingRewrite] = useState(false);
+    // Web Starter: flagged, but no AI rewrite on this plan.
+    const rewritesOffPlan = payload.rewrite_available === false;
+    const upgradePlanName = planName(payload.upgrade?.required_plan ?? 'plus');
     const [editedContent, setEditedContent] = useState(payload.suggested_rewrite ?? '');
     const isStrict = payload.aria_mode === 'strict';
     const isChild = context === 'child';
@@ -487,6 +499,24 @@ export function ARIARewriteModal({
                                     autoFocus
                                 />
                             </>
+                        ) : rewritesOffPlan ? (
+                            <>
+                                <p className="text-sm font-semibold text-cg-sage-dark flex items-center gap-1">
+                                    <Edit3 className="h-3.5 w-3.5" aria-hidden="true" />
+                                    Edit your message
+                                </p>
+                                <div className="rounded-xl bg-cg-sage-subtle border border-border p-3 min-h-[80px] space-y-2">
+                                    <p className="text-sm text-foreground leading-relaxed">
+                                        Change the parts ARIA flagged, then send it. ARIA checks it again before it goes.
+                                    </p>
+                                    <p className="text-sm text-muted-foreground leading-relaxed">
+                                        Want ARIA to suggest a calmer version for you? Suggested rewrites are part of {upgradePlanName}.{' '}
+                                        <Link href="/settings/billing" className="font-semibold text-cg-sage-dark underline underline-offset-2">
+                                            See plans
+                                        </Link>
+                                    </p>
+                                </div>
+                            </>
                         ) : (
                             <>
                                 <p className="text-sm font-semibold text-cg-sage-dark flex items-center gap-1">
@@ -529,7 +559,7 @@ export function ARIARewriteModal({
                     {!editingRewrite ? (
                         <Button variant="outline" onClick={handleStartEdit} disabled={isSending}>
                             <Edit3 className="h-4 w-4" aria-hidden="true" />
-                            Edit message first
+                            {rewritesOffPlan ? 'Edit your message' : 'Edit message first'}
                         </Button>
                     ) : (
                         <Button onClick={handleConfirmEdit} disabled={isSending || !editedContent.trim()} className="flex-1">

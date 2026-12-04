@@ -89,7 +89,7 @@ function KidComsContent() {
   const familyFileId = searchParams.get('case');
 
   // Feature gate check
-  const { hasAccess, isLoading: featureLoading } = useFeatureGate('kidcoms_access');
+  const { hasAccess, isLoading: featureLoading } = useFeatureGate('kidspace', { familyFileId });
 
   // Loading is derived: we're loading until the data for the current key arrives.
   const loadKey = `${familyFileId ?? ''}|${hasAccess}`;
@@ -179,11 +179,11 @@ function KidComsContent() {
         <Navigation />
         <div className="max-w-2xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
           <LockedFeatureCard
-            feature="kidcoms_access"
+            feature="kidspace"
             title="KidSpace video calls"
-            description="Connect with your children through safe video calls with ARIA monitoring, Circle contacts, and theater mode. Available on the Complete plan."
+            description="Give your children their own KidSpace login to chat, call, and play games with you, with ARIA monitoring every call. KidSpace is part of Plus. Circle contacts and watch together are part of Complete."
             icon={Video}
-            requiredTier="complete"
+            requiredTier="plus"
           />
         </div>
       </div>

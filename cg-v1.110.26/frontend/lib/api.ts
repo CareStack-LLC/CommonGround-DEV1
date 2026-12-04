@@ -8073,6 +8073,26 @@ export interface SubscriptionPlan {
   stripe_price_id_annually: string | null;
 }
 
+/** GET /subscriptions/plans */
+export interface SubscriptionPlansResponse {
+  plans: SubscriptionPlan[];
+  /** Same shape as frontend/lib/plans/plan-matrix.json. */
+  matrix?: {
+    plans: Array<{ code: string; name: string; price_monthly: number; price_annual: number; trial_days: number }>;
+    features: Record<string, Record<string, boolean | number | string>>;
+  };
+}
+
+/** GET /subscriptions/features[?family_file_id=] */
+export interface SubscriptionFeaturesResponse {
+  /** Plan that applies (with a family file: the best plan of either parent). */
+  tier: string;
+  /** The signed-in user's own plan. */
+  own_tier?: string;
+  features: Record<string, boolean | number | string>;
+  required_tiers?: Record<string, string | null>;
+}
+
 export interface SubscriptionStatus {
   // Current plan
   tier: string;  // "starter", "plus", "family_plus"
@@ -8138,8 +8158,8 @@ export const subscriptionAPI = {
   /**
    * Get all available subscription plans
    */
-  async getPlans(): Promise<SubscriptionPlan[]> {
-    return fetchAPI<SubscriptionPlan[]>('/subscriptions/plans');
+  async getPlans(): Promise<SubscriptionPlansResponse> {
+    return fetchAPI<SubscriptionPlansResponse>('/subscriptions/plans');
   },
 
   /**
@@ -8235,8 +8255,9 @@ export const subscriptionAPI = {
   /**
    * Get all feature access for current user
    */
-  async getFeatures(): Promise<Record<string, boolean | number | string>> {
-    return fetchAPI('/subscriptions/features');
+  async getFeatures(familyFileId?: string): Promise<SubscriptionFeaturesResponse> {
+    const qs = familyFileId ? `?family_file_id=${encodeURIComponent(familyFileId)}` : '';
+    return fetchAPI<SubscriptionFeaturesResponse>(`/subscriptions/features${qs}`);
   },
 };
 

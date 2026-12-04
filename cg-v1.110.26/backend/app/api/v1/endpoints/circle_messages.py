@@ -96,6 +96,10 @@ async def _validate_chat_permission(
     # COPPA: no chat with a child whose parent hasn't given verified consent.
     await require_child_consent(db, child_id)
 
+    # Plan: chat with Circle contacts is part of Complete (fail closed).
+    from app.services.feature_gate import ensure_circle_surface
+    await ensure_circle_surface(db, family_file_id)
+
     # Check that the contact is active (not blocked/removed)
     contact_result = await db.execute(
         select(CircleContact).where(
@@ -577,6 +581,9 @@ async def upload_circle_attachment(
     is accepted; one that fails or cannot be checked is refused.
     """
     child = await _child_in_family(db, child_id, None)
+
+    from app.services.feature_gate import feature_gate
+    await feature_gate.ensure_family_feature(db, current_user, child.family_file_id, "kidspace")
     family_file_id: Optional[str] = None
     if child is not None:
         ff = await chat_guard.get_family_file(db, child.family_file_id)
@@ -1283,6 +1290,10 @@ async def send_circle_message_as_parent(
         raise HTTPException(status_code=404, detail="Child not found")
 
     family_file = await chat_guard.get_family_file(db, child.family_file_id)
+
+    # Plan: parent and child chat is part of KidSpace (Plus).
+    from app.services.feature_gate import feature_gate
+    await feature_gate.ensure_family_feature(db, current_user, child.family_file_id, "kidspace")
     if not family_file:
         raise HTTPException(status_code=404, detail="Family file not found")
 

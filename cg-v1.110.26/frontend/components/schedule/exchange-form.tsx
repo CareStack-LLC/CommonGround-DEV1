@@ -100,8 +100,9 @@ export default function ExchangeForm({
   onSuccess,
   initialDate,
 }: ExchangeFormProps) {
-  // Feature gate for auto-scheduling
-  const { hasAccess: hasAutoScheduling } = useFeatureGate('auto_scheduling');
+  // Repeating handoffs are part of Plus (auto_scheduling). Silent handoff /
+  // GPS check-in is free on every plan and is never gated here.
+  const { hasAccess: hasAutoScheduling } = useFeatureGate('auto_scheduling', { familyFileId: caseId });
 
   const [children, setChildren] = useState<Child[]>([]);
   const [cubbieItems, setCubbieItems] = useState<{ children: CubbieItemListResponse[] }>({ children: [] });
