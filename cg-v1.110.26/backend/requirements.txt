@@ -17,7 +17,7 @@ asyncpg>=0.29.0  # Async PostgreSQL
 PyJWT>=2.13.0  # was python-jose; dropped to remove the no-fix ecdsa Minerva CVE (code uses PyJWT/HS256)
 passlib[bcrypt]>=1.7.4
 bcrypt>=4.0.1,<5.0.0  # Pin to 4.x for passlib compatibility
-cryptography==49.0.0  # Fernet field-level encryption (app/core/field_crypto.py); matches requirements.lock
+cryptography==50.0.0  # Fernet field-level encryption (app/core/field_crypto.py); matches requirements.lock
 python-multipart>=0.0.6
 bleach>=6.3.0  # Input sanitization for XSS protection
 

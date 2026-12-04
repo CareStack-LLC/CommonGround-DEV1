@@ -578,11 +578,11 @@ function RegisterContent() {
                   {/* Terms Agreement */}
                   <p className="text-sm text-muted-foreground text-center">
                     By creating an account, you agree to our{' '}
-                    <Link href="/legal/terms" className="text-cg-sage hover:underline">
+                    <Link href="/legal/terms" className="text-cg-sage-deep underline underline-offset-2">
                       Terms of Service
                     </Link>{' '}
                     and{' '}
-                    <Link href="/legal/privacy" className="text-cg-sage hover:underline">
+                    <Link href="/legal/privacy" className="text-cg-sage-deep underline underline-offset-2">
                       Privacy Policy
                     </Link>
                     , including that legal professionals you authorize on a case
