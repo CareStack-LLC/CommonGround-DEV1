@@ -577,10 +577,11 @@ function AgreementDetailsContent() {
   const router = useRouter();
   const agreementId = params.id as string;
 
-  // Feature gate for PDF exports
-  const { hasAccess: hasPdfAccess } = useFeatureGate('pdf_summaries');
-
   const [agreement, setAgreement] = useState<Agreement | null>(null);
+  // PDF exports are part of Plus; the family's best plan counts.
+  const { hasAccess: hasPdfAccess } = useFeatureGate('exports_pdf', {
+    familyFileId: agreement?.family_file_id ?? null,
+  });
   const [sections, setSections] = useState<AgreementSection[]>([]);
   const [summary, setSummary] = useState<AgreementQuickSummary | null>(null);
   const [isLoading, setIsLoading] = useState(true);

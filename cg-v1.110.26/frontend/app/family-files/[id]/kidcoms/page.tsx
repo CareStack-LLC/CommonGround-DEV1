@@ -202,11 +202,12 @@ export default function KidComsPage() {
         <Navigation />
 
         <PageContainer background="transparent">
-          {/* Feature Gate - Complete tier only */}
+          {/* Feature Gate - KidSpace is part of Plus (Circle and watch together: Complete) */}
           <FeatureGate
-            feature="kidcoms_access"
-            title="KidSpace video calls"
-            description="Connect with your children through secure video calls with ARIA monitoring, circle management, and theater mode. Available with Complete subscription."
+            feature="kidspace"
+            familyFileId={familyFileId}
+            title="KidSpace"
+            description="Give your children their own KidSpace login to chat, call, and play games with you, with ARIA monitoring every call. KidSpace is part of Plus."
             icon={Video}
           >
             {/* Incoming Call Banner */}

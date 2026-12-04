@@ -90,6 +90,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { IncomingCallBanner } from '@/components/kidcoms/incoming-call-banner';
 import { useFeatureGate } from '@/hooks/use-feature-gate';
+import { planUpgradeInfo } from '@/lib/plans';
 import { TierBadge } from '@/components/tier-badge';
 import { trackInviteCoParent } from '@/lib/analytics';
 
@@ -191,8 +192,8 @@ function FamilyFileDetailContent() {
   const id = params.id as string;
 
   // Feature gates
-  const kidcomsGate = useFeatureGate('kidcoms_access');
-  const quickAccordsGate = useFeatureGate('quick_accords');
+  const kidcomsGate = useFeatureGate('kidspace', { familyFileId: id });
+  const quickAccordsGate = useFeatureGate('quick_accords', { familyFileId: id });
 
   const [familyFile, setFamilyFile] = useState<FamilyFileDetail | null>(null);
   const [quickAccords, setQuickAccords] = useState<QuickAccord[]>([]);
@@ -432,7 +433,12 @@ function FamilyFileDetailContent() {
       }, 2000);
     } catch (err: unknown) {
       console.error('Failed to invite professional:', err);
-      setProfInviteError(errorMessage(err, "We couldn't send the invitation. Check the email address and try again."));
+      const upgrade = planUpgradeInfo(err);
+      setProfInviteError(
+        upgrade
+          ? `${upgrade.message} Go to Settings, then Billing, to upgrade to ${upgrade.requiredPlanName}.`
+          : errorMessage(err, "We couldn't send the invitation. Check the email address and try again."),
+      );
     } finally {
       setIsInvitingProf(false);
     }
@@ -910,10 +916,10 @@ function FamilyFileDetailContent() {
                       <div className="flex items-center gap-2">
                         <span className="font-bold text-muted-foreground">KidSpace</span>
                         <Lock className="h-3.5 w-3.5 text-muted-foreground" aria-label="Locked" />
-                        <TierBadge tier="complete" size="sm" />
+                        <TierBadge tier="plus" size="sm" />
                       </div>
                       <div className="text-sm text-muted-foreground font-medium">
-                        Video calls for kids. See plans to unlock.
+                        Chat, calls, and games with your kids. Part of Plus.
                       </div>
                     </div>
                   </Link>

@@ -3,11 +3,13 @@
 import { ReactNode } from 'react';
 import { LucideIcon } from 'lucide-react';
 import { useFeatureGate } from '@/hooks/use-feature-gate';
-import { LockedFeatureCard } from './locked-feature-card';
+import { LockedButton, LockedFeatureCard } from './locked-feature-card';
 
 interface FeatureGateProps {
-  /** Feature code to check (e.g., 'kidcoms_access', 'quick_accords') */
+  /** Feature key from lib/plans (e.g. 'kidspace', 'quick_accords') */
   feature: string;
+  /** Resolve against a family file, so a co-parent's plan counts */
+  familyFileId?: string | null;
   /** Content to render when user has access */
   children: ReactNode;
   /** Custom fallback when user doesn't have access */
@@ -30,7 +32,7 @@ interface FeatureGateProps {
  * @example
  * ```tsx
  * // Simple usage with default locked card
- * <FeatureGate feature="kidcoms_access" description="Video calls with your children">
+ * <FeatureGate feature="kidspace" description="Video calls with your children">
  *   <KidComsInterface />
  * </FeatureGate>
  *
@@ -43,22 +45,24 @@ interface FeatureGateProps {
  * </FeatureGate>
  *
  * // Compact inline style
- * <FeatureGate feature="pdf_summaries" compact description="Export PDF reports">
+ * <FeatureGate feature="exports_pdf" compact description="Export PDF reports">
  *   <ExportPDFButton />
  * </FeatureGate>
  * ```
  */
 export function FeatureGate({
   feature,
+  familyFileId,
   children,
   fallback,
   title,
-  description = 'This feature requires a higher subscription tier.',
+  description,
   icon,
   showLoading = true,
   compact = false,
 }: FeatureGateProps) {
-  const { hasAccess, requiredTier, isLoading, featureDisplayName } = useFeatureGate(feature);
+  const { hasAccess, requiredTier, requiredTierDisplayName, isLoading, featureDisplayName } =
+    useFeatureGate(feature, { familyFileId });
 
   // Show loading state if requested
   if (isLoading && showLoading) {
@@ -84,7 +88,7 @@ export function FeatureGate({
     <LockedFeatureCard
       feature={feature}
       title={title || featureDisplayName}
-      description={description}
+      description={description || `${featureDisplayName} is part of ${requiredTierDisplayName || 'a paid plan'}.`}
       icon={icon}
       requiredTier={requiredTier || 'plus'}
       compact={compact}
@@ -98,14 +102,17 @@ export function FeatureGate({
  */
 export function InlineFeatureGate({
   feature,
+  familyFileId,
   children,
   fallback,
 }: {
   feature: string;
+  familyFileId?: string | null;
   children: ReactNode;
+  /** Shown without access. Defaults to a locked button that links to billing. */
   fallback?: ReactNode;
 }) {
-  const { hasAccess, isLoading } = useFeatureGate(feature);
+  const { hasAccess, isLoading, requiredTier, featureDisplayName } = useFeatureGate(feature, { familyFileId });
 
   if (isLoading) {
     return (
@@ -119,5 +126,10 @@ export function InlineFeatureGate({
     return <>{children}</>;
   }
 
-  return <>{fallback}</>;
+  if (fallback !== undefined) return <>{fallback}</>;
+  return (
+    <LockedButton feature={feature} requiredTier={requiredTier || 'plus'}>
+      {featureDisplayName}
+    </LockedButton>
+  );
 }

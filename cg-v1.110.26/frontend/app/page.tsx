@@ -5,6 +5,7 @@ import type { Metadata } from 'next';
 import { MarketingHeader } from '@/components/marketing';
 import { BrandIcon, type BrandIconName } from '@/components/brand/brand-icon';
 import { JsonLd } from '@/components/marketing/json-ld';
+import { formatPrice, planInfo, planName, planStories, PLANS, type PlanCode } from '@/lib/plans';
 import {
   CtaBand,
   FaqJsonLd,
@@ -105,45 +106,44 @@ const HomeARIADemo = dynamic(
   () => import('@/components/marketing/home-aria-demo').then((m) => ({ default: m.HomeARIADemo })),
 );
 
-/* ── Home pricing teaser tiers ───────────────────────────────────── */
-const PRICING_TEASER_TIERS = [
-  {
-    name: 'Web Starter',
-    price: '$0',
-    period: 'forever',
-    tagline: 'For calmer messages and one shared calendar',
-    features: [
-      'ARIA-assisted messaging',
-      'Shared custody calendar',
-      'ClearFund expenses',
-    ],
-    highlight: false,
-  },
-  {
-    name: 'Plus',
-    price: '$17.99',
-    period: '/month',
-    tagline: 'When you want the schedule handled for you',
-    features: [
-      'Everything in Web Starter',
-      'Automated recurring schedules',
-      'PDF court exports',
-    ],
-    highlight: true,
-  },
-  {
-    name: 'Complete',
-    price: '$34.99',
-    period: '/month',
-    tagline: 'For tense handoffs and time with your kids',
-    features: [
-      'Everything in Plus',
-      'Silent Handoff GPS check-ins',
-      'KidSpace video calls',
-    ],
-    highlight: false,
-  },
-];
+/* ── Home pricing teaser tiers (names, prices and lines from lib/plans) ── */
+const TEASER_HIGHLIGHTS: Record<PlanCode, string[]> = {
+  web_starter: [
+    'Messages checked by ARIA before they send',
+    'Shared calendar and handoff check-in',
+    'Expense log and split',
+  ],
+  plus: [
+    'Schedule built from your agreement or court order',
+    'ARIA suggests calmer rewrites',
+    'KidSpace: your kids chat, call and play with you',
+  ],
+  complete: [
+    'Circle: grandparents and trusted adults',
+    'Supervised visits and watch together',
+    'Court-ready reports',
+  ],
+};
+
+const PRICING_TEASER_TIERS = planStories().map((story) => {
+  const info = planInfo(story.code);
+  return {
+    name: info.name,
+    price: formatPrice(info.price_monthly),
+    period: info.price_monthly === 0 ? 'forever' : '/month',
+    tagline: story.headline,
+    features: story.includesPrevious
+      ? [`Everything in ${planName(story.includesPrevious)}`, ...TEASER_HIGHLIGHTS[story.code]]
+      : TEASER_HIGHLIGHTS[story.code],
+    highlight: story.code === 'plus',
+  };
+});
+
+const OFFER_DESCRIPTIONS: Record<PlanCode, string> = {
+  web_starter: 'Talk and keep track, free',
+  plus: 'Automatic schedules, and KidSpace for your kids',
+  complete: 'Circle, supervised visits and court-ready reports',
+};
 
 const PROBLEMS: { icon: BrandIconName; problem: string; relief: string; how: string }[] = [
   {
@@ -201,26 +201,12 @@ export default function HomePage() {
           name: 'CommonGround',
           applicationCategory: 'LifestyleApplication',
           operatingSystem: 'Web',
-          offers: [
-            {
-              '@type': 'Offer',
-              price: '0',
-              priceCurrency: 'USD',
-              description: 'Web Starter — Free forever',
-            },
-            {
-              '@type': 'Offer',
-              price: '17.99',
-              priceCurrency: 'USD',
-              description: 'Plus — Automated co-parenting',
-            },
-            {
-              '@type': 'Offer',
-              price: '34.99',
-              priceCurrency: 'USD',
-              description: 'Complete — Full peace of mind',
-            },
-          ],
+          offers: PLANS.map((plan) => ({
+            '@type': 'Offer',
+            price: plan.price_monthly.toFixed(2),
+            priceCurrency: 'USD',
+            description: `${plan.name} — ${OFFER_DESCRIPTIONS[plan.code]}`,
+          })),
           description:
             'Co-parenting app that keeps messages calm, runs the custody schedule from your court order, splits shared expenses, and keeps court-ready records.',
         }}
