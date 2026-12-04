@@ -15,6 +15,7 @@ from typing import Optional, List
 from uuid import uuid4
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status, Query
+from pydantic import BaseModel, Field
 from sqlalchemy import select, and_
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
@@ -61,7 +62,6 @@ from app.schemas.kidcoms import (
     # Device setup schemas
     DeviceSetupCreateRequest,
     DeviceSetupCreateResponse,
-    DeviceSetupResponse,
     # Permission schemas
     CirclePermissionCreate,
     CirclePermissionUpdate,
@@ -90,6 +90,23 @@ logger = logging.getLogger(__name__)
 router = APIRouter()
 
 CHILD_TOKEN_TTL = timedelta(hours=1)
+
+# Relationship types most likely to be another child in the family.
+MINOR_PRONE_RELATIONSHIPS = {"sibling", "cousin"}
+
+
+def circle_contact_age_refusal(relationship_type: Optional[str]) -> str:
+    """Message shown when a would-be Circle contact hasn't confirmed 18+."""
+    if (relationship_type or "").lower() in MINOR_PRONE_RELATIONSHIPS:
+        return (
+            "Circle contacts must be 18 or older. A brother, sister or cousin "
+            "under 18 can't be a Circle contact. If you are 18 or older, "
+            "confirm it to continue."
+        )
+    return (
+        "Circle contacts must be 18 or older. Confirm you are 18 or older "
+        "to create your account."
+    )
 
 
 # ============================================================
@@ -920,12 +937,33 @@ async def accept_circle_invite(
             detail="Passwords do not match"
         )
 
+    # Age gate: Circle contacts must be adults. Refuse before the invite is
+    # consumed so an adult can still use the same link.
+    if not accept_data.age_attested:
+        pending = await my_circle_service.get_circle_user_by_invite_token(
+            db, accept_data.invite_token
+        )
+        relationship_type = None
+        if pending is not None:
+            relationship_type = (
+                await db.execute(
+                    select(CircleContact.relationship_type).where(
+                        CircleContact.id == pending.circle_contact_id
+                    )
+                )
+            ).scalar_one_or_none()
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=circle_contact_age_refusal(relationship_type),
+        )
+
     try:
         circle_user = await my_circle_service.accept_circle_invite(
             db,
             invite_token=accept_data.invite_token,
             password=accept_data.password,
         )
+        circle_user.age_attested_at = datetime.utcnow()
         await db.commit()
 
         # Get contact info
@@ -1830,50 +1868,186 @@ async def create_device_setup_code(
     )
 
 
+# --- Device-setup lookup and redemption ------------------------------------
+#
+# The lookup is unauthenticated (it runs on the child's not-yet-paired
+# device), so it reveals as little as possible: a short-lived confirmation
+# token plus the avatar and first initial the pairing screen shows ("Is this
+# you?"). It never returns the family id or the child's name. Redeeming the
+# confirmation token consumes the code (single use) and returns what the
+# device needs to sign in with the child's PIN. Codes expire 24 h after the
+# parent creates them. Lookups are limited per IP on top of the middleware's
+# auth-bucket limit.
+
+DEVICE_SETUP_CONFIRM_TTL = timedelta(minutes=15)
+DEVICE_SETUP_MAX_ATTEMPTS = 10
+DEVICE_SETUP_ATTEMPT_WINDOW_SECONDS = 15 * 60
+_device_setup_attempts: dict = {}
+
+
+class DeviceSetupLookupResponse(BaseModel):
+    confirmation_token: str
+    initial: str
+    avatar_id: Optional[str] = None
+    expires_in: int
+
+
+class DeviceSetupRedeemRequest(BaseModel):
+    confirmation_token: str = Field(..., min_length=1, max_length=2048)
+
+
+class DeviceSetupRedeemResponse(BaseModel):
+    family_file_id: str
+    username: str
+    child_name: str
+    avatar_id: Optional[str] = None
+
+
+def _code_fingerprint(code: str) -> str:
+    return hashlib.sha256(code.upper().encode("utf-8")).hexdigest()
+
+
+async def _device_setup_attempt_allowed(request: Request) -> bool:
+    """Count a lookup attempt for this IP; False once over the limit.
+
+    Redis when available (shared across instances), otherwise per-process.
+    """
+    from app.core.rate_limit import _get_client_ip
+    from app.core.redis_client import get_redis
+    import time as _time
+
+    ip = _get_client_ip(request)
+    key = f"device_setup_attempts:{ip}"
+    try:
+        redis = await get_redis()
+    except Exception:
+        redis = None
+    if redis is not None:
+        try:
+            count = await redis.incr(key)
+            if count == 1:
+                await redis.expire(key, DEVICE_SETUP_ATTEMPT_WINDOW_SECONDS)
+            return int(count) <= DEVICE_SETUP_MAX_ATTEMPTS
+        except Exception as e:  # fall through to the in-process counter
+            logger.warning(f"device-setup limiter: redis unavailable ({e})")
+
+    now = _time.time()
+    window_start = now - DEVICE_SETUP_ATTEMPT_WINDOW_SECONDS
+    hits = [t for t in _device_setup_attempts.get(key, []) if t > window_start]
+    hits.append(now)
+    _device_setup_attempts[key] = hits
+    return len(hits) <= DEVICE_SETUP_MAX_ATTEMPTS
+
+
+def _initial_for(child_user: ChildUser) -> str:
+    child = child_user.child
+    name = (child.display_name if child else None) or child_user.username or "?"
+    return name.strip()[:1].upper() or "?"
+
+
 @router.get(
     "/device-setup/{code}",
-    response_model=DeviceSetupResponse,
-    summary="Validate device setup code",
-    description="Validate a setup code and return device configuration info."
+    response_model=DeviceSetupLookupResponse,
+    summary="Look up a device setup code",
+    description="Check a setup code and get a short-lived confirmation token for pairing.",
 )
 async def validate_device_setup_code(
     code: str,
-    db: AsyncSession = Depends(get_db)
+    request: Request,
+    db: AsyncSession = Depends(get_db),
 ):
-    """
-    Validate a device setup code (called from the child's device).
+    """Called from the child's device before pairing. Does not consume the
+    code; ``POST /device-setup/redeem`` does."""
+    if not await _device_setup_attempt_allowed(request):
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail="Too many tries. Wait a few minutes, then ask a grown-up for a new code.",
+            headers={"Retry-After": str(DEVICE_SETUP_ATTEMPT_WINDOW_SECONDS)},
+        )
 
-    - Returns family_file_id and username needed for device configuration
-    - Does NOT consume the code (can be reused until expired)
-    """
-    # Look up the setup code
+    clean = (code or "").strip().upper()
+    child_user = None
+    if 4 <= len(clean) <= 16:
+        result = await db.execute(
+            select(ChildUser)
+            .options(selectinload(ChildUser.child))
+            .where(ChildUser.device_setup_code == clean)
+        )
+        child_user = result.scalar_one_or_none()
+
+    # One answer for unknown, used and expired codes, so the endpoint can't be
+    # used to learn which codes once existed.
+    if not child_user or child_user.is_device_setup_expired or not child_user.is_active:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="That code doesn't work. Ask a grown-up for a new one.",
+        )
+
+    token = create_access_token(
+        {
+            "sub": child_user.id,
+            "type": "device_setup_confirm",
+            "code_fp": _code_fingerprint(clean),
+        },
+        expires_delta=DEVICE_SETUP_CONFIRM_TTL,
+    )
+    return DeviceSetupLookupResponse(
+        confirmation_token=token,
+        initial=_initial_for(child_user),
+        avatar_id=child_user.avatar_id,
+        expires_in=int(DEVICE_SETUP_CONFIRM_TTL.total_seconds()),
+    )
+
+
+@router.post(
+    "/device-setup/redeem",
+    response_model=DeviceSetupRedeemResponse,
+    summary="Redeem a device setup code",
+    description="Pair this device. Uses up the setup code.",
+)
+async def redeem_device_setup_code(
+    body: DeviceSetupRedeemRequest,
+    db: AsyncSession = Depends(get_db),
+):
+    from app.core.security import decode_token
+
+    invalid = HTTPException(
+        status_code=status.HTTP_400_BAD_REQUEST,
+        detail="That code doesn't work any more. Ask a grown-up for a new one.",
+    )
+    try:
+        payload = decode_token(body.confirmation_token)
+    except HTTPException:
+        raise invalid
+    if payload.get("type") != "device_setup_confirm" or not payload.get("sub"):
+        raise invalid
+
     result = await db.execute(
         select(ChildUser)
         .options(selectinload(ChildUser.child))
-        .where(ChildUser.device_setup_code == code.upper())
+        .where(ChildUser.id == payload["sub"])
+        .with_for_update()
     )
     child_user = result.scalar_one_or_none()
+    if (
+        not child_user
+        or not child_user.is_active
+        or not child_user.device_setup_code
+        or child_user.is_device_setup_expired
+        or _code_fingerprint(child_user.device_setup_code) != payload.get("code_fp")
+    ):
+        raise invalid
 
-    if not child_user:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Invalid setup code"
-        )
+    # Single use: the code is gone once a device has paired with it.
+    child_user.device_setup_code = None
+    child_user.device_setup_expires_at = None
+    await db.commit()
 
-    if child_user.is_device_setup_expired:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Setup code has expired. Please request a new code from the parent app."
-        )
-
-    # Get child name
     child = child_user.child
-    child_name = child.display_name if child else child_user.username
-
-    return DeviceSetupResponse(
+    return DeviceSetupRedeemResponse(
         family_file_id=child_user.family_file_id,
         username=child_user.username,
-        child_name=child_name,
+        child_name=child.display_name if child else child_user.username,
         avatar_id=child_user.avatar_id,
     )
 

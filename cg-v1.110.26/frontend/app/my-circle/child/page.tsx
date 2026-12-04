@@ -33,6 +33,13 @@ interface Profile {
   avatar_id?: string | null;
 }
 
+/** What the code lookup shows before pairing: no name, no family id. */
+interface PairingPreview {
+  confirmation_token: string;
+  initial: string;
+  avatar_id?: string | null;
+}
+
 function loadProfiles(): Profile[] {
   try {
     const raw = localStorage.getItem(DEVICE_KEY);
@@ -57,7 +64,8 @@ function ChildSignIn() {
   const codeFromLink = params.get('code');
 
   const [profiles, setProfiles] = useState<Profile[]>([]);
-  const [step, setStep] = useState<'pick' | 'pair' | 'pin' | 'name'>('pick');
+  const [step, setStep] = useState<'pick' | 'pair' | 'confirm' | 'pin' | 'name'>('pick');
+  const [preview, setPreview] = useState<PairingPreview | null>(null);
   const [selected, setSelected] = useState<Profile | null>(null);
   const [code, setCode] = useState(codeFromLink || '');
   const [typedName, setTypedName] = useState('');
@@ -68,6 +76,7 @@ function ChildSignIn() {
 
   useEffect(() => {
     const saved = loadProfiles();
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- localStorage only exists after hydration
     setProfiles(saved);
     if (codeFromLink) setStep('pair');
     else if (saved.length === 0) setStep(familyFromLink ? 'name' : 'pair');
@@ -89,7 +98,34 @@ function ChildSignIn() {
     try {
       const res = await fetch(`${API}/api/v1/my-circle/device-setup/${encodeURIComponent(clean)}`);
       if (!res.ok) {
-        setError(res.status === 400 ? 'That code has expired. Ask a grown-up for a new one.' : "That code didn't work. Check it with a grown-up.");
+        setError(res.status === 429 ? 'Too many tries. Wait a few minutes, then ask a grown-up.' : "That code didn't work. Ask a grown-up for a new one.");
+        return;
+      }
+      setPreview((await res.json()) as PairingPreview);
+      setStep('confirm');
+    } catch {
+      setError("We couldn't reach CommonGround. Check the internet and try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  // Redeeming uses up the code, so this only runs once the child says
+  // "that's me".
+  async function confirmPairing() {
+    if (!preview) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await fetch(`${API}/api/v1/my-circle/device-setup/redeem`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ confirmation_token: preview.confirmation_token }),
+      });
+      if (!res.ok) {
+        setPreview(null);
+        setStep('pair');
+        setError("That code doesn't work any more. Ask a grown-up for a new one.");
         return;
       }
       const info = (await res.json()) as Profile;
@@ -97,6 +133,7 @@ function ChildSignIn() {
       saveProfiles(next);
       setProfiles(next);
       setCode('');
+      setPreview(null);
       setSelected(info);
       setStep('pin');
     } catch {
@@ -188,6 +225,27 @@ function ChildSignIn() {
           </button>
         )}
       </form>
+    );
+  }
+
+  if (step === 'confirm' && preview) {
+    return shell(
+      <section className="mt-6 rounded-kid bg-kid-card border border-kid-line p-6 text-center" aria-labelledby="confirm-title">
+        <span aria-hidden="true" className="text-6xl">
+          {preview.avatar_id && AVATAR_EMOJI[preview.avatar_id] ? AVATAR_EMOJI[preview.avatar_id] : preview.initial}
+        </span>
+        <h1 id="confirm-title" className="mt-3 text-2xl font-bold">Is this you?</h1>
+        <p className="mt-1 text-base text-kid-muted">Your name starts with {preview.initial}.</p>
+        {error && <p role="alert" className="mt-3 text-base font-medium text-kid-warm">{error}</p>}
+        <button type="button" onClick={confirmPairing} disabled={busy}
+                className="kid-target mt-5 flex w-full items-center justify-center gap-2 rounded-kid bg-kid-go px-4 py-4 text-xl font-bold text-white hover:bg-kid-go-hover disabled:opacity-50">
+          {busy && <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />} Yes, that&apos;s me
+        </button>
+        <button type="button" onClick={() => { setPreview(null); setError(null); setStep('pair'); }}
+                className="mt-3 w-full px-4 py-3 text-base font-semibold text-kid-go underline">
+          No, go back
+        </button>
+      </section>
     );
   }
 

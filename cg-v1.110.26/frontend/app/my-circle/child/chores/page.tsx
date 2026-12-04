@@ -136,6 +136,7 @@ export default function ChildChoresPage() {
       router.replace('/my-circle/child');
       return;
     }
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- fetch-on-mount (pre-existing pattern)
     load();
   }, [router, load]);
 

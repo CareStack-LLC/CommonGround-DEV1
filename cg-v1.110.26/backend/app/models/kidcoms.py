@@ -457,6 +457,9 @@ class CircleUser(Base, UUIDMixin, TimestampMixin):
     terms_accepted_at: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
     terms_version: Mapped[Optional[str]] = mapped_column(String(20), nullable=True)
 
+    # When the contact confirmed they are 18 or older (required to accept).
+    age_attested_at: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
+
     # Relationships
     circle_contact = relationship("CircleContact", back_populates="user_account")
 
