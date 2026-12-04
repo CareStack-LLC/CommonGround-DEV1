@@ -15,6 +15,9 @@ import { Suspense, useEffect, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Loader2 } from 'lucide-react';
 import { myCircleAPI } from '@/lib/api';
+import { ConsentRequiredScreen } from '@/components/consent/consent-required-screen';
+import { CONSENT_REQUIRED_CODE, isConsentRequiredError } from '@/components/consent/consent-api';
+import { bodyHasCode } from '@/lib/error-code';
 
 const API = process.env.NEXT_PUBLIC_API_URL || '';
 const DEVICE_KEY = 'kidspace_device_profiles';
@@ -30,6 +33,13 @@ interface Profile {
   family_file_id: string;
   username: string;
   child_name: string;
+  avatar_id?: string | null;
+}
+
+/** What the code lookup shows before pairing: no name, no family id. */
+interface PairingPreview {
+  confirmation_token: string;
+  initial: string;
   avatar_id?: string | null;
 }
 
@@ -57,17 +67,22 @@ function ChildSignIn() {
   const codeFromLink = params.get('code');
 
   const [profiles, setProfiles] = useState<Profile[]>([]);
-  const [step, setStep] = useState<'pick' | 'pair' | 'pin' | 'name'>('pick');
+  const [step, setStep] = useState<'pick' | 'pair' | 'confirm' | 'pin' | 'name'>('pick');
+  const [preview, setPreview] = useState<PairingPreview | null>(null);
   const [selected, setSelected] = useState<Profile | null>(null);
   const [code, setCode] = useState(codeFromLink || '');
   const [typedName, setTypedName] = useState('');
   const [pin, setPin] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // A parent hasn't given (or has withdrawn) permission: nothing the child
+  // can fix, so show the calm "ask a grown-up" screen instead of an error.
+  const [needsConsent, setNeedsConsent] = useState(false);
   const pinInput = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     const saved = loadProfiles();
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- localStorage only exists after hydration
     setProfiles(saved);
     if (codeFromLink) setStep('pair');
     else if (saved.length === 0) setStep(familyFromLink ? 'name' : 'pair');
@@ -89,7 +104,42 @@ function ChildSignIn() {
     try {
       const res = await fetch(`${API}/api/v1/my-circle/device-setup/${encodeURIComponent(clean)}`);
       if (!res.ok) {
-        setError(res.status === 400 ? 'That code has expired. Ask a grown-up for a new one.' : "That code didn't work. Check it with a grown-up.");
+        if (res.status === 403 && bodyHasCode(await res.json().catch(() => null), CONSENT_REQUIRED_CODE)) {
+          setNeedsConsent(true);
+          return;
+        }
+        setError(res.status === 429 ? 'Too many tries. Wait a few minutes, then ask a grown-up.' : "That code didn't work. Ask a grown-up for a new one.");
+        return;
+      }
+      setPreview((await res.json()) as PairingPreview);
+      setStep('confirm');
+    } catch {
+      setError("We couldn't reach CommonGround. Check the internet and try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  // Redeeming uses up the code, so this only runs once the child says
+  // "that's me".
+  async function confirmPairing() {
+    if (!preview) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await fetch(`${API}/api/v1/my-circle/device-setup/redeem`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ confirmation_token: preview.confirmation_token }),
+      });
+      if (!res.ok) {
+        if (res.status === 403 && bodyHasCode(await res.json().catch(() => null), CONSENT_REQUIRED_CODE)) {
+          setNeedsConsent(true);
+          return;
+        }
+        setPreview(null);
+        setStep('pair');
+        setError("That code doesn't work any more. Ask a grown-up for a new one.");
         return;
       }
       const info = (await res.json()) as Profile;
@@ -97,6 +147,7 @@ function ChildSignIn() {
       saveProfiles(next);
       setProfiles(next);
       setCode('');
+      setPreview(null);
       setSelected(info);
       setStep('pin');
     } catch {
@@ -132,6 +183,10 @@ function ChildSignIn() {
       }
       router.push('/my-circle/child/dashboard');
     } catch (err: unknown) {
+      if (isConsentRequiredError(err)) {
+        setNeedsConsent(true);
+        return;
+      }
       const msg = err instanceof Error ? err.message : '';
       setError(/too many/i.test(msg) ? msg : "That PIN didn't match. Try again.");
       setPin('');
@@ -146,6 +201,8 @@ function ChildSignIn() {
     setPin((p) => (p.length < MAX_PIN ? p + d : p));
     pinInput.current?.focus();
   }
+
+  if (needsConsent) return <ConsentRequiredScreen />;
 
   const shell = (children: React.ReactNode) => (
     <main id="main-content" className="min-h-screen bg-kid-cream px-4 py-10 text-kid-ink">
@@ -188,6 +245,27 @@ function ChildSignIn() {
           </button>
         )}
       </form>
+    );
+  }
+
+  if (step === 'confirm' && preview) {
+    return shell(
+      <section className="mt-6 rounded-kid bg-kid-card border border-kid-line p-6 text-center" aria-labelledby="confirm-title">
+        <span aria-hidden="true" className="text-6xl">
+          {preview.avatar_id && AVATAR_EMOJI[preview.avatar_id] ? AVATAR_EMOJI[preview.avatar_id] : preview.initial}
+        </span>
+        <h1 id="confirm-title" className="mt-3 text-2xl font-bold">Is this you?</h1>
+        <p className="mt-1 text-base text-kid-muted">Your name starts with {preview.initial}.</p>
+        {error && <p role="alert" className="mt-3 text-base font-medium text-kid-warm">{error}</p>}
+        <button type="button" onClick={confirmPairing} disabled={busy}
+                className="kid-target mt-5 flex w-full items-center justify-center gap-2 rounded-kid bg-kid-go px-4 py-4 text-xl font-bold text-white hover:bg-kid-go-hover disabled:opacity-50">
+          {busy && <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />} Yes, that&apos;s me
+        </button>
+        <button type="button" onClick={() => { setPreview(null); setError(null); setStep('pair'); }}
+                className="mt-3 w-full px-4 py-3 text-base font-semibold text-kid-go underline">
+          No, go back
+        </button>
+      </section>
     );
   }
 

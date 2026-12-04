@@ -239,6 +239,10 @@ export function TheaterVideoPlayer({
             tokens={muxToken ? { playback: muxToken } : undefined}
             streamType="on-demand"
             accentColor="var(--cg-sage)"
+            // Theatre mode runs in a call with a child: Mux Data (viewer
+            // analytics) off, no cookies, no viewer metadata.
+            disableTracking
+            disableCookies
             style={
               {
                 '--controls': 'none',

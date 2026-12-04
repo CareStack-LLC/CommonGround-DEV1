@@ -84,13 +84,12 @@ async def login(
         LoginResponse with user data and JWT tokens
     """
     try:
-        from app.utils.sentry_helpers import metric_increment, metric_set
+        from app.utils.sentry_helpers import metric_increment
         auth_service = AuthService(db)
         user, access_token, refresh_token = await auth_service.login_user(request)
 
         # Track login metrics
         metric_increment("auth.login.success")
-        metric_set("auth.active_users", str(user.id))
 
         # Deliver the refresh token as an HttpOnly cookie (never JS-readable).
         set_refresh_cookie(response, refresh_token)

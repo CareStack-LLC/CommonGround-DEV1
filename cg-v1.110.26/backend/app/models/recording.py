@@ -152,6 +152,9 @@ class Recording(Base, UUIDMixin, TimestampMixin):
     # Retention and legal hold
     retain_until: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
     is_protected: Mapped[bool] = mapped_column(Boolean, default=False)  # Legal hold
+    # Child-call recordings exist only for safety evidence: why it was started.
+    safety_flagged: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
+    safety_flag_reason: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     legal_hold_set_by: Mapped[Optional[str]] = mapped_column(String(36), nullable=True)
     legal_hold_set_at: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
     legal_hold_reason: Mapped[Optional[str]] = mapped_column(Text, nullable=True)

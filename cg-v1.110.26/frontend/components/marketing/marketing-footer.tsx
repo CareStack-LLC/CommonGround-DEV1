@@ -41,6 +41,7 @@ const footerLinks = {
     title: 'Legal',
     links: [
       { label: 'Privacy Policy', href: '/legal/privacy' },
+      { label: "Children's Privacy", href: '/legal/children' },
       { label: 'Terms of Service', href: '/legal/terms' },
       { label: 'Security', href: '/security' },
       { label: 'Accessibility', href: '/legal/accessibility' },

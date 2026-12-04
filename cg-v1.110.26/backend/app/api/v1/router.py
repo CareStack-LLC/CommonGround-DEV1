@@ -11,6 +11,7 @@ from app.api.v1.endpoints import (
     admin_family_flags,
     schedule_v2,
     supervision,
+    child_data,
     admin_leads,
     admin_inbox,
     admin_sales,
@@ -52,6 +53,7 @@ from app.api.v1.endpoints import (
     circle,
     kidcoms,
     my_circle,
+    parental_consent,
     circle_messages,
     subscriptions,
     grants,
@@ -144,6 +146,9 @@ api_router.include_router(kidcoms.router, prefix="/kidcoms", tags=["KidComs"])
 
 # My Circle - Child/Contact Communication Portal
 api_router.include_router(my_circle.router, prefix="/my-circle", tags=["My Circle"])
+
+# Verifiable parental consent (COPPA) for KidSpace
+api_router.include_router(parental_consent.router, prefix="/parental-consent", tags=["Parental Consent"])
 
 # Family Messaging — persistent parent ↔ child async inbox (Wave 1 A1)
 api_router.include_router(
@@ -357,3 +362,6 @@ api_router.include_router(schedule_v2.router, prefix="/schedule-v2", tags=["Sche
 
 # AI-supervised parent-child visits (client-relay fallback mode)
 api_router.include_router(supervision.router, prefix="/supervision", tags=["Supervised Visits"])
+
+# Parents' rights over a child's data: summary, export, deletion (COPPA)
+api_router.include_router(child_data.router, prefix="/child-data", tags=["Child Data Rights"], dependencies=[Depends(require_parent_user)])

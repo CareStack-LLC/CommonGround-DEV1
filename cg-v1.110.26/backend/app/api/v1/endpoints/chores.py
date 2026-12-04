@@ -16,10 +16,9 @@ Child endpoints (child-user JWT):
 
 from __future__ import annotations
 
-import io
 import logging
 import uuid
-from datetime import datetime
+from datetime import datetime, timedelta
 from decimal import Decimal
 from typing import List, Optional
 
@@ -34,16 +33,6 @@ from fastapi import (
     UploadFile,
     status,
 )
-from PIL import Image, ImageOps
-# Register HEIC/HEIF as a readable Pillow format. Import is side-effectful
-# and a no-op if unavailable — we log and fall through rather than crash.
-try:  # pragma: no cover — optional at runtime
-    from pillow_heif import register_heif_opener
-
-    register_heif_opener()
-    _HEIF_SUPPORTED = True
-except Exception:  # pragma: no cover
-    _HEIF_SUPPORTED = False
 from sqlalchemy import and_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -57,11 +46,15 @@ from app.models.wallet import WalletTransaction
 from app.schemas.chore import ChoreCreate, ChoreRejectRequest, ChoreResponse, ChoreUpdate
 from app.services.storage import SupabaseStorageService
 from app.services.wallet_service import wallet_service
+from app.utils.image_metadata import strip_image_metadata as _strip_exif
 
 # Photo proof-of-completion storage constraints. Kept in this module because
 # the /complete endpoint is the only caller and we want easy tweakability.
 CHORE_PROOF_BUCKET = "chore-proofs"
 CHORE_PROOF_MAX_BYTES = 5 * 1024 * 1024  # 5 MB
+# Proof photos are children's images: kept 30 days from upload, then hidden
+# from every response (the retention job removes the stored object).
+CHORE_PROOF_RETENTION = timedelta(days=30)
 CHORE_PROOF_ALLOWED_TYPES = {
     "image/jpeg",
     "image/jpg",
@@ -77,69 +70,8 @@ CHORE_PROOF_EXT_BY_TYPE = {
     "image/heic": "heic",
 }
 
-# Formats we can safely decode + re-encode to drop metadata. HEIC is in
-# the list when pillow-heif registered successfully (see import block
-# above); otherwise we pass HEIC bytes through untouched.
-EXIF_STRIPPABLE_TYPES = {
-    "image/jpeg",
-    "image/jpg",
-    "image/png",
-    "image/webp",
-    *({"image/heic", "image/heif"} if _HEIF_SUPPORTED else set()),
-}
-
 logger = logging.getLogger(__name__)
 router = APIRouter()
-
-
-def _strip_exif(file_bytes: bytes, content_type: str) -> bytes:
-    """Re-encode the image without EXIF / ICC metadata.
-
-    Kid-taken photos typically carry GPS coordinates, device identifiers,
-    and timestamps. None of that belongs in a parent-viewable chore proof,
-    so we decode and re-save the pixels and nothing else. Applies orientation
-    before dropping EXIF so the saved image looks the same as the original.
-
-    If the format is HEIC or re-encoding fails for any reason, we log and
-    return the original bytes — the upload still succeeds, with the original
-    metadata still attached. Kids should prefer JPEG/PNG for full stripping.
-    """
-    if content_type not in EXIF_STRIPPABLE_TYPES:
-        return file_bytes
-    try:
-        with Image.open(io.BytesIO(file_bytes)) as img:
-            # Rotate/flip per EXIF before dropping it so the rendered image
-            # stays right-side up.
-            img = ImageOps.exif_transpose(img)
-
-            # Flatten PNG alpha to white for JPEG output, but otherwise keep
-            # the incoming format so content-type / key extension stay valid.
-            save_format = img.format or "JPEG"
-            # HEIF/HEIC re-encode back to HEIF using pillow-heif's writer.
-            # Anything that needs RGB (JPEG, HEIF) gets mode-converted first.
-            needs_rgb = save_format.upper() in {"JPEG", "HEIF", "HEIC"}
-            if needs_rgb and img.mode != "RGB":
-                img = img.convert("RGB")
-
-            out = io.BytesIO()
-            save_kwargs: dict = {"format": save_format}
-            fmt_upper = save_format.upper()
-            if fmt_upper == "JPEG":
-                save_kwargs["quality"] = 88
-                save_kwargs["optimize"] = True
-            elif fmt_upper == "WEBP":
-                save_kwargs["quality"] = 88
-                save_kwargs["method"] = 4
-            elif fmt_upper in {"HEIF", "HEIC"}:
-                save_kwargs["quality"] = 85
-            # Do NOT pass `exif=...` — omitting it means Pillow writes none.
-            img.save(out, **save_kwargs)
-            return out.getvalue()
-    except Exception as exc:
-        # Never block the upload on a metadata-stripping miss. Log so we
-        # can see if a specific format is failing a lot.
-        logger.warning("EXIF strip failed (%s): %s", content_type, exc)
-        return file_bytes
 
 
 async def _verify_parent_of(db: AsyncSession, user: User, family_file_id: str) -> FamilyFile:
@@ -189,6 +121,21 @@ async def _credit_chore_reward(db: AsyncSession, chore: Chore) -> Optional[str]:
     return txn.id
 
 
+def _proof_photo_expired(chore: Chore, now: Optional[datetime] = None) -> bool:
+    """A proof photo past its retention date (or with no date at all, which
+    only pre-retention rows can have) is never shown."""
+    expires_at = chore.completion_photo_expires_at
+    return expires_at is None or expires_at <= (now or datetime.utcnow())
+
+
+def _child_view(chore: Chore) -> ChoreResponse:
+    """The child's own chore list: no photo link (photos are for parents)."""
+    has_photo = bool(chore.completion_photo_key) and not _proof_photo_expired(chore)
+    return ChoreResponse.model_validate(chore).model_copy(
+        update={"completion_photo_url": None, "has_completion_photo": has_photo}
+    )
+
+
 async def _refresh_chore_proof_url(chore: Chore, expires_in: int = 86400) -> None:
     """Re-sign the proof photo URL so list/fetch responses always hand back
     a working link. No-op for chores without a stored photo.
@@ -199,6 +146,9 @@ async def _refresh_chore_proof_url(chore: Chore, expires_in: int = 86400) -> Non
     listing the chores.
     """
     if not chore.completion_photo_bucket or not chore.completion_photo_key:
+        return
+    if _proof_photo_expired(chore):
+        chore.completion_photo_url = None
         return
     try:
         url = await SupabaseStorageService().get_signed_url(
@@ -234,6 +184,7 @@ async def _delete_chore_proof_photo(chore: Chore) -> None:
     chore.completion_photo_url = None
     chore.completion_photo_bucket = None
     chore.completion_photo_key = None
+    chore.completion_photo_expires_at = None
 
 
 # ────────────────────────────── Parent endpoints ──────────────────────────
@@ -322,6 +273,7 @@ async def update_chore(
 
     await db.commit()
     await db.refresh(chore)
+    await _refresh_chore_proof_url(chore)
     return chore
 
 
@@ -422,9 +374,7 @@ async def list_my_chores(
         .order_by(Chore.created_at.desc())
     )
     chores = list(rows.scalars().all())
-    for c in chores:
-        await _refresh_chore_proof_url(c)
-    return chores
+    return [_child_view(c) for c in chores]
 
 
 @router.post("/{chore_id}/complete", response_model=ChoreResponse)
@@ -520,6 +470,9 @@ async def mark_chore_complete(
     chore.completion_photo_url = photo_url
     chore.completion_photo_bucket = photo_bucket
     chore.completion_photo_key = photo_key
+    chore.completion_photo_expires_at = (
+        datetime.utcnow() + CHORE_PROOF_RETENTION if photo_key else None
+    )
     await db.commit()
     await db.refresh(chore)
 
@@ -553,4 +506,4 @@ async def mark_chore_complete(
     except Exception as notify_exc:  # pragma: no cover — best-effort
         logger.warning("chore-completed notification failed for %s: %s", chore.id, notify_exc)
 
-    return chore
+    return _child_view(chore)

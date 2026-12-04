@@ -136,6 +136,7 @@ export default function ChildChoresPage() {
       router.replace('/my-circle/child');
       return;
     }
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- fetch-on-mount (pre-existing pattern)
     load();
   }, [router, load]);
 
@@ -297,18 +298,17 @@ export default function ChildChoresPage() {
                   </button>
                 )}
 
-                {(chore.completion_photo_url || chore.completion_note) &&
+                {(chore.has_completion_photo || chore.completion_note) &&
                   (chore.status === 'completed' ||
                     chore.status === 'approved' ||
                     chore.status === 'rejected') && (
                     <div className="mt-3 flex items-start gap-3">
-                      {chore.completion_photo_url && (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img
-                          src={chore.completion_photo_url}
-                          alt="What you sent"
-                          className="h-16 w-16 rounded-2xl object-cover border border-kid-line"
-                        />
+                      {/* The photo itself is for parents only. */}
+                      {chore.has_completion_photo && (
+                        <span className="flex items-center gap-1.5 text-base text-kid-muted">
+                          <ImageIcon className="h-5 w-5" aria-hidden="true" />
+                          Photo sent
+                        </span>
                       )}
                       {chore.completion_note && (
                         <p className="text-base text-kid-muted italic flex-1">

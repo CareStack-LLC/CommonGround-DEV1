@@ -1,0 +1,635 @@
+"""Nightly retention: delete children's data when its time is up.
+
+Each policy is one function ``(db, now, dry_run) -> PolicyResult``. A dry run
+counts what would go and changes nothing. Rows under legal hold are skipped
+and counted. Files are deleted from Supabase storage, recordings from Daily.
+
+The numbers here are the published retention schedule (the privacy policy
+states the same ones); change them together.
+
+    child chat messages ..................... 12 months after last activity
+    call recordings (calls with a child) ...... 30 days; 12 months if safety-flagged;
+                                                longer only under legal hold
+    call transcripts, call monitor and
+      supervision records ..................... 12 months
+    chat safety events ....................... 24 months
+    KidSpace usage ........................... 90 days
+    chore photo proofs ....................... 30 days
+    device setup codes ....................... 24 hours (cleared once expired)
+    video-frame evidence ..................... deleted (feature removed)
+    child data exports (download files) ...... 24 hours
+    deleted-account finalisation ............. 30 days after the request
+"""
+
+from __future__ import annotations
+
+import calendar
+import hashlib
+import logging
+from dataclasses import asdict, dataclass, field
+from datetime import datetime, timedelta
+from typing import Any, Awaitable, Callable, Dict, List, Optional, Tuple
+
+from sqlalchemy import func, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+logger = logging.getLogger(__name__)
+
+CHAT_DAYS = 365
+RECORDING_DAYS = 30
+RECORDING_FLAGGED_DAYS = 365
+TRANSCRIPT_DAYS = 365
+MONITOR_DAYS = 365
+SAFETY_EVENT_DAYS = 730
+USAGE_DAYS = 90
+CHORE_PHOTO_DAYS = 30
+SETUP_CODE_HOURS = 24
+EXPORT_FILE_HOURS = 24
+ACCOUNT_GRACE_DAYS = 30
+# Daily should hold a recording only until we copy it (minutes). After this,
+# anything left at Daily is removed.
+DAILY_LEFTOVER_HOURS = 48
+
+
+def epoch(dt: datetime) -> int:
+    """Unix seconds for a naive-UTC datetime (never the server's local zone)."""
+    return calendar.timegm(dt.utctimetuple())
+
+
+def summary() -> Dict[str, str]:
+    """Human-readable schedule (export manifest, parent privacy page)."""
+    return {
+        "child_chat_messages": f"{CHAT_DAYS // 30} months after the last message in a conversation",
+        "call_recordings": (
+            f"Only made when a call is safety-flagged or a court order requires it; "
+            f"kept {RECORDING_DAYS} days, or {RECORDING_FLAGGED_DAYS // 30} months when flagged, "
+            "longer only under a legal hold"
+        ),
+        "call_transcripts_and_monitoring": f"{MONITOR_DAYS // 30} months",
+        "chat_safety_events": f"{SAFETY_EVENT_DAYS // 30} months",
+        "kidspace_usage": f"{USAGE_DAYS} days",
+        "chore_photos": f"{CHORE_PHOTO_DAYS} days",
+        "device_setup_codes": f"{SETUP_CODE_HOURS} hours",
+        "data_export_files": f"{EXPORT_FILE_HOURS} hours",
+        "deleted_accounts": f"Finalised {ACCOUNT_GRACE_DAYS} days after the request",
+    }
+
+
+@dataclass
+class PolicyResult:
+    name: str
+    dry_run: bool
+    rows: int = 0
+    files: int = 0
+    daily: int = 0
+    held: int = 0
+    errors: List[str] = field(default_factory=list)
+
+
+Policy = Callable[[AsyncSession, datetime, bool], Awaitable[PolicyResult]]
+
+
+async def _delete_storage(files: List[Tuple[str, str]], res: PolicyResult) -> None:
+    from app.services.storage import storage_service
+
+    by_bucket: Dict[str, List[str]] = {}
+    for bucket, path in files:
+        if bucket and path:
+            by_bucket.setdefault(bucket, []).append(path)
+    for bucket, paths in by_bucket.items():
+        if await storage_service.delete_files(bucket, paths):
+            res.files += len(paths)
+        else:
+            res.errors.append(f"storage delete failed in {bucket} ({len(paths)} files)")
+
+
+async def _delete_rows(db: AsyncSession, rows: List[Any]) -> None:
+    for r in rows:
+        await db.delete(r)
+    await db.flush()
+
+
+# ---------------------------------------------------------------------------
+# Policies
+# ---------------------------------------------------------------------------
+
+
+async def chat_messages(db: AsyncSession, now: datetime, dry_run: bool) -> PolicyResult:
+    """Circle, parent-child and KidSpace call chat: 12 months after the last message."""
+    from app.models.circle_message import CircleMessage, CircleMessageUpload
+    from app.models.kidcoms import KidComsMessage, KidComsSession
+    from app.models.parent_child_message import ParentChildMessage
+    from app.services.storage import StorageBucket
+
+    res = PolicyResult("chat_messages", dry_run)
+    cutoff = now - timedelta(days=CHAT_DAYS)
+
+    # Circle: a conversation is the child + the other person.
+    rows = (await db.execute(select(
+        CircleMessage.child_id, CircleMessage.sender_type, CircleMessage.sender_id,
+        CircleMessage.recipient_id, func.max(CircleMessage.sent_at),
+    ).group_by(CircleMessage.child_id, CircleMessage.sender_type,
+               CircleMessage.sender_id, CircleMessage.recipient_id))).all()
+    last: Dict[Tuple[str, str], datetime] = {}
+    for child_id, sender_type, sender_id, recipient_id, latest in rows:
+        other = recipient_id if sender_type == "child" else sender_id
+        key = (child_id, other)
+        if latest and (key not in last or latest > last[key]):
+            last[key] = latest
+    stale = [k for k, v in last.items() if v < cutoff]
+    doomed: List[Any] = []
+    for child_id, other in stale:
+        msgs = (await db.execute(select(CircleMessage).where(
+            CircleMessage.child_id == child_id,
+            ((CircleMessage.sender_id == other) | (CircleMessage.recipient_id == other)),
+        ))).scalars().all()
+        res.held += sum(1 for m in msgs if m.legal_hold)
+        doomed += [m for m in msgs if not m.legal_hold]
+    hashes = [hashlib.sha256(m.attachment_url.encode()).hexdigest() for m in doomed if m.attachment_url]
+    uploads = (await db.execute(select(CircleMessageUpload).where(
+        CircleMessageUpload.url_hash.in_(hashes)))).scalars().all() if hashes else []
+
+    # Parent <-> child: one thread per family + child.
+    pc_rows = (await db.execute(select(
+        ParentChildMessage.family_file_id, ParentChildMessage.child_id, func.max(ParentChildMessage.created_at),
+    ).group_by(ParentChildMessage.family_file_id, ParentChildMessage.child_id))).all()
+    for fam_id, child_id, latest in pc_rows:
+        if latest and latest < cutoff:
+            msgs = (await db.execute(select(ParentChildMessage).where(
+                ParentChildMessage.family_file_id == fam_id, ParentChildMessage.child_id == child_id,
+            ))).scalars().all()
+            res.held += sum(1 for m in msgs if m.legal_hold)
+            doomed += [m for m in msgs if not m.legal_hold]
+
+    # KidSpace call chat: per call.
+    ks_rows = (await db.execute(select(
+        KidComsMessage.session_id, func.max(KidComsMessage.sent_at),
+    ).group_by(KidComsMessage.session_id))).all()
+    stale_ks = [sid for sid, latest in ks_rows if latest and latest < cutoff]
+    if stale_ks:
+        held_ks = set((await db.execute(select(KidComsSession.id).where(
+            KidComsSession.id.in_(stale_ks), KidComsSession.legal_hold.is_(True)))).scalars().all())
+        msgs = (await db.execute(select(KidComsMessage).where(KidComsMessage.session_id.in_(stale_ks)))).scalars().all()
+        res.held += sum(1 for m in msgs if m.session_id in held_ks)
+        doomed += [m for m in msgs if m.session_id not in held_ks]
+
+    res.rows = len(doomed) + len(uploads)
+    if not dry_run:
+        await _delete_storage([(StorageBucket.MESSAGE_ATTACHMENTS, u.storage_path) for u in uploads], res)
+        await _delete_rows(db, list(uploads) + doomed)
+    else:
+        res.files = len(uploads)
+    return res
+
+
+async def call_recordings(db: AsyncSession, now: datetime, dry_run: bool) -> PolicyResult:
+    """Recordings of calls with a child: 30 days, 12 months if flagged, held = kept."""
+    from app.models.circle_call import CircleCallSession
+    from app.models.recording import Recording, RecordingStatus, RecordingType, Transcription
+    from app.services.daily_video import daily_service
+    from app.services.storage import StorageBucket
+
+    res = PolicyResult("call_recordings", dry_run)
+    plain = now - timedelta(days=RECORDING_DAYS)
+    flagged = now - timedelta(days=RECORDING_FLAGGED_DAYS)
+
+    def expired(when: Optional[datetime], is_flagged: bool) -> bool:
+        return bool(when) and when < (flagged if is_flagged else plain)
+
+    calls = (await db.execute(select(CircleCallSession).where(
+        (CircleCallSession.recording_storage_path.isnot(None))
+        | (CircleCallSession.daily_recording_id.isnot(None))
+        | (CircleCallSession.transcript_storage_path.isnot(None))
+    ))).scalars().all()
+    files: List[Tuple[str, str]] = []
+    daily_ids: List[str] = []
+    for call in calls:
+        if not expired(call.ended_at or call.initiated_at, call.safety_flagged):
+            continue
+        if call.legal_hold:
+            res.held += 1
+            continue
+        res.rows += 1
+        files += [(StorageBucket.CALL_RECORDINGS, p) for p in (call.recording_storage_path, call.transcript_storage_path) if p]
+        if call.daily_recording_id and call.daily_recording_id != "pending":
+            daily_ids.append(call.daily_recording_id)
+        if not dry_run:
+            call.recording_storage_path = None
+            call.recording_url = None
+            call.transcript_storage_path = None
+            call.daily_recording_id = None
+
+    recs = (await db.execute(select(Recording).where(
+        Recording.recording_type == RecordingType.KIDCOMS.value,
+        Recording.status != RecordingStatus.DELETED.value,
+    ))).scalars().all()
+    for rec in recs:
+        if not expired(rec.ended_at or rec.created_at, rec.safety_flagged):
+            continue
+        if rec.is_protected:
+            res.held += 1
+            continue
+        res.rows += 1
+        if rec.s3_bucket and rec.s3_key:
+            files.append((rec.s3_bucket, rec.s3_key))
+        if rec.daily_recording_id:
+            daily_ids.append(rec.daily_recording_id)
+        trans = (await db.execute(select(Transcription).where(Transcription.recording_id == rec.id))).scalars().all()
+        for t in trans:
+            if t.s3_bucket and t.s3_key:
+                files.append((t.s3_bucket, t.s3_key))
+        if not dry_run:
+            for t in trans:
+                await db.delete(t)  # chunks go with it (ORM cascade)
+            rec.status = RecordingStatus.DELETED.value
+            rec.s3_key = None
+            rec.download_url = None
+
+    if dry_run:
+        res.files, res.daily = len(files), len(daily_ids)
+        return res
+    await _delete_storage(files, res)
+    for rid in daily_ids:
+        res.daily += int(bool(await daily_service.delete_recording(rid)))
+    await db.flush()
+    return res
+
+
+async def call_monitoring_records(db: AsyncSession, now: datetime, dry_run: bool) -> PolicyResult:
+    """Transcript chunks, call flags, call-monitor and supervision records: 12 months."""
+    from app.models.call_monitor import CallMonitorEvent, CallMonitorSession
+    from app.models.circle_call import CircleCallFlag, CircleCallSession, CircleCallTranscriptChunk
+    from app.models.supervision import SupervisedSession, SupervisionEvent
+
+    res = PolicyResult("call_monitoring_records", dry_run)
+    cutoff = now - timedelta(days=MONITOR_DAYS)
+    held_calls = set((await db.execute(select(CircleCallSession.id).where(
+        CircleCallSession.legal_hold.is_(True)))).scalars().all())
+
+    doomed: List[Any] = []
+    flags = (await db.execute(select(CircleCallFlag).where(CircleCallFlag.flagged_at < cutoff))).scalars().all()
+    chunks = (await db.execute(select(CircleCallTranscriptChunk).where(
+        CircleCallTranscriptChunk.timestamp < cutoff))).scalars().all()
+    for row in list(flags) + list(chunks):
+        if row.session_id in held_calls:
+            res.held += 1
+        else:
+            doomed.append(row)
+    # Flags point at chunks: flags go first.
+    doomed.sort(key=lambda r: 0 if isinstance(r, CircleCallFlag) else 1)
+
+    mons = (await db.execute(select(CallMonitorSession).where(
+        func.coalesce(CallMonitorSession.ended_at, CallMonitorSession.started_at) < cutoff))).scalars().all()
+    for mon in mons:
+        if mon.legal_hold or (mon.circle_call_session_id in held_calls):
+            res.held += 1
+            continue
+        doomed += list((await db.execute(select(CallMonitorEvent).where(
+            CallMonitorEvent.session_id == mon.id))).scalars().all())
+        doomed.append(mon)
+
+    sups = (await db.execute(select(SupervisedSession).where(
+        func.coalesce(SupervisedSession.ended_at, SupervisedSession.started_at) < cutoff))).scalars().all()
+    for sup in sups:
+        if sup.legal_hold:
+            res.held += 1
+            continue
+        doomed += list((await db.execute(select(SupervisionEvent).where(
+            SupervisionEvent.session_id == sup.id))).scalars().all())
+        doomed.append(sup)
+
+    res.rows = len(doomed)
+    if not dry_run:
+        await _delete_rows(db, doomed)
+    return res
+
+
+async def chat_safety_events(db: AsyncSession, now: datetime, dry_run: bool) -> PolicyResult:
+    from app.models.circle_message import ChatSafetyEvent
+
+    res = PolicyResult("chat_safety_events", dry_run)
+    rows = (await db.execute(select(ChatSafetyEvent).where(
+        ChatSafetyEvent.created_at < now - timedelta(days=SAFETY_EVENT_DAYS)))).scalars().all()
+    res.held = sum(1 for r in rows if r.legal_hold)
+    doomed = [r for r in rows if not r.legal_hold]
+    res.rows = len(doomed)
+    if not dry_run:
+        await _delete_rows(db, doomed)
+    return res
+
+
+async def kidspace_usage(db: AsyncSession, now: datetime, dry_run: bool) -> PolicyResult:
+    from app.models.kidcoms import KidSpaceUsage
+
+    res = PolicyResult("kidspace_usage", dry_run)
+    rows = (await db.execute(select(KidSpaceUsage).where(
+        KidSpaceUsage.usage_date < (now - timedelta(days=USAGE_DAYS)).date()))).scalars().all()
+    res.rows = len(rows)
+    if not dry_run:
+        await _delete_rows(db, list(rows))
+    return res
+
+
+async def chore_photos(db: AsyncSession, now: datetime, dry_run: bool) -> PolicyResult:
+    """Photo proofs: 30 days after the chore was completed (the chore row stays)."""
+    from app.models.chore import Chore
+
+    res = PolicyResult("chore_photos", dry_run)
+    cutoff = now - timedelta(days=CHORE_PHOTO_DAYS)
+    rows = (await db.execute(select(Chore).where(
+        Chore.completion_photo_key.isnot(None),
+        func.coalesce(Chore.completed_at, Chore.updated_at, Chore.created_at) < cutoff,
+    ))).scalars().all()
+    res.rows = len(rows)
+    if dry_run:
+        res.files = len(rows)
+        return res
+    await _delete_storage([(r.completion_photo_bucket, r.completion_photo_key) for r in rows], res)
+    for r in rows:
+        r.completion_photo_url = None
+        r.completion_photo_bucket = None
+        r.completion_photo_key = None
+    await db.flush()
+    return res
+
+
+async def device_setup_codes(db: AsyncSession, now: datetime, dry_run: bool) -> PolicyResult:
+    from app.models.kidcoms import ChildUser
+
+    res = PolicyResult("device_setup_codes", dry_run)
+    rows = (await db.execute(select(ChildUser).where(
+        ChildUser.device_setup_code.isnot(None),
+        (ChildUser.device_setup_expires_at.is_(None)) | (ChildUser.device_setup_expires_at < now)
+        | (ChildUser.device_setup_expires_at > now + timedelta(hours=SETUP_CODE_HOURS)),
+    ))).scalars().all()
+    res.rows = len(rows)
+    if not dry_run:
+        for r in rows:
+            r.device_setup_code = None
+            r.device_setup_expires_at = None
+        await db.flush()
+    return res
+
+
+async def video_frame_evidence(db: AsyncSession, now: datetime, dry_run: bool) -> PolicyResult:
+    """The video-frame feature was removed: delete its leftover rows and frames."""
+    from app.models.call_video_flag import VideoFrameAnalysis
+    from app.services.storage import StorageBucket
+
+    res = PolicyResult("video_frame_evidence", dry_run)
+    rows = (await db.execute(select(VideoFrameAnalysis))).scalars().all()
+    res.rows = len(rows)
+    files = [(StorageBucket.ARIA_FRAME_EVIDENCE, r.frame_storage_path) for r in rows if r.frame_storage_path]
+    if dry_run:
+        res.files = len(files)
+        return res
+    await _delete_storage(files, res)
+    await _delete_rows(db, list(rows))
+    return res
+
+
+async def daily_leftovers(db: AsyncSession, now: datetime, dry_run: bool) -> PolicyResult:
+    """Recordings still at Daily 48h after they started.
+
+    A safety recording we have not copied yet is copied first; it is only
+    deleted at Daily once our copy exists (or it is past the retention limit).
+    """
+    from app.models.circle_call import CircleCallSession
+    from app.services.daily_video import daily_service
+    from app.services.recording import copy_circle_recording
+
+    res = PolicyResult("daily_leftovers", dry_run)
+    cutoff = epoch(now - timedelta(hours=DAILY_LEFTOVER_HOURS))
+    hard = epoch(now - timedelta(days=RECORDING_FLAGGED_DAYS))
+    try:
+        page, after, pages = None, None, 0
+        while pages < 20:
+            page = await daily_service.list_recordings(limit=100, starting_after=after)
+            pages += 1
+            if not page:
+                break
+            for r in page:
+                rid, started = r.get("id"), r.get("start_ts") or 0
+                if not rid or started > cutoff:
+                    continue
+                call = (await db.execute(select(CircleCallSession).where(
+                    CircleCallSession.daily_recording_id == str(rid)))).scalars().first()
+                if call is not None and not call.recording_storage_path and started > hard:
+                    if dry_run:
+                        res.rows += 1
+                        continue
+                    try:
+                        if await copy_circle_recording(db, call):  # also deletes at Daily
+                            res.daily += 1
+                        continue
+                    except Exception as e:  # noqa: BLE001
+                        res.errors.append(f"copy {rid}: {e}")
+                        continue
+                res.rows += 1
+                if not dry_run:
+                    res.daily += int(bool(await daily_service.delete_recording(str(rid))))
+            after = page[-1].get("id")
+            if len(page) < 100:
+                break
+    except Exception as e:  # noqa: BLE001
+        res.errors.append(f"daily: {e}")
+    return res
+
+
+async def export_files(db: AsyncSession, now: datetime, dry_run: bool) -> PolicyResult:
+    """Child data export ZIPs: 24 hours."""
+    from app.services.child_data import EXPORT_FOLDER
+    from app.services.storage import StorageBucket, storage_service
+
+    res = PolicyResult("export_files", dry_run)
+    cutoff = now - timedelta(hours=EXPORT_FILE_HOURS)
+    try:
+        items = await storage_service.list_files(StorageBucket.REPORTS, EXPORT_FOLDER, limit=1000)
+    except Exception as e:  # noqa: BLE001
+        res.errors.append(f"list: {e}")
+        return res
+    old = []
+    for it in items or []:
+        name = it.get("name") or ""
+        stamp = name.split("-", 1)[0]
+        made = datetime.utcfromtimestamp(int(stamp)) if stamp.isdigit() else None
+        if made and made < cutoff:
+            old.append((StorageBucket.REPORTS, f"{EXPORT_FOLDER}/{name}"))
+    res.rows = len(old)
+    if dry_run:
+        res.files = len(old)
+        return res
+    await _delete_storage(old, res)
+    return res
+
+
+async def account_deletions(db: AsyncSession, now: datetime, dry_run: bool) -> PolicyResult:
+    """Accounts whose 30-day deletion grace period is over."""
+    from app.models.user import User
+
+    res = PolicyResult("account_deletions", dry_run)
+    users = (await db.execute(select(User).where(
+        User.is_deleted.is_(False), User.deleted_at.isnot(None), User.deleted_at <= now,
+    ))).scalars().all()
+    res.rows = len(users)
+    if dry_run:
+        return res
+    for user in users:
+        try:
+            out = await finalise_account_deletion(db, user, reason="scheduled")
+            res.files += out.get("child_files_deleted", 0)
+        except Exception as e:  # noqa: BLE001
+            res.errors.append(f"user {user.id}: {e}")
+            await db.rollback()
+    return res
+
+
+POLICIES: List[Policy] = [
+    chat_messages, call_recordings, call_monitoring_records, chat_safety_events,
+    kidspace_usage, chore_photos, device_setup_codes, video_frame_evidence,
+    daily_leftovers, export_files, account_deletions,
+]
+
+
+async def run_all(db: AsyncSession, *, dry_run: bool = False, now: Optional[datetime] = None) -> List[Dict[str, Any]]:
+    """Run every policy; one failing never stops the others. Commits each."""
+    now = now or datetime.utcnow()
+    results = []
+    for policy in POLICIES:
+        try:
+            res = await policy(db, now, dry_run)
+            if dry_run:
+                await db.rollback()
+            else:
+                await db.commit()
+        except Exception as e:  # noqa: BLE001
+            await db.rollback()
+            logger.exception("retention: %s failed", policy.__name__)
+            res = PolicyResult(policy.__name__, dry_run, errors=[str(e)[:300]])
+        logger.info(
+            "retention: %s dry_run=%s rows=%d files=%d daily=%d held=%d errors=%d",
+            res.name, dry_run, res.rows, res.files, res.daily, res.held, len(res.errors),
+        )
+        results.append(asdict(res))
+    return results
+
+
+# ---------------------------------------------------------------------------
+# Account deletion finalisation
+# ---------------------------------------------------------------------------
+
+
+async def finalise_account_deletion(db: AsyncSession, user, *, reason: str = "scheduled") -> Dict[str, Any]:
+    """Erase a parent account and handle their children.
+
+    For each family file the parent is on:
+      * the other parent is still active -> the children stay with that
+        parent's family file (nothing about them is deleted);
+      * no parent remains -> every child's data is deleted (child_data,
+        scope="all").
+    Commits.
+    """
+    from app.models.child import Child
+    from app.models.family_file import FamilyFile
+    from app.models.user import User
+    from app.services import child_data
+
+    out: Dict[str, Any] = {"user_id": user.id, "children_deleted": [], "children_kept": [],
+                           "child_files_deleted": 0}
+    fams = (await db.execute(select(FamilyFile).where(
+        (FamilyFile.parent_a_id == user.id) | (FamilyFile.parent_b_id == user.id)))).scalars().all()
+    for fam in fams:
+        other_id = fam.parent_b_id if fam.parent_a_id == user.id else fam.parent_a_id
+        other = None
+        if other_id:
+            other = (await db.execute(select(User).where(User.id == other_id))).scalar_one_or_none()
+        # A co-parent with a pending deletion still counts until it is finalised;
+        # their own finalisation then deletes the children.
+        other_remains = bool(other and not other.is_deleted)
+        children = (await db.execute(select(Child).where(Child.family_file_id == fam.id))).scalars().all()
+        for child in children:
+            if other_remains:
+                out["children_kept"].append(child.id)
+                continue
+            report = await child_data.delete_child_data(db, child, scope="all", requested_by=user.id)
+            out["children_deleted"].append(child.id)
+            out["child_files_deleted"] += report.get("files", {}).get("deleted", 0)
+
+    await scrub_user(db, user, reason=reason)
+    await db.commit()
+    return out
+
+
+async def scrub_user(db: AsyncSession, user, *, reason: str) -> None:
+    """Soft-delete the account, clear its personal data, revoke its sessions."""
+    import asyncio
+
+    from sqlalchemy.orm import selectinload
+
+    from app.models.audit import AuditLog
+    from app.models.user import User
+
+    user = (await db.execute(
+        select(User).options(selectinload(User.profile)).where(User.id == user.id)
+    )).scalar_one()
+    deleted_user_id, deleted_email = str(user.id), user.email
+    stripe_cancelled, stripe_customer_id = False, None
+
+    profile = user.profile
+    if profile is not None and getattr(profile, "stripe_subscription_id", None):
+        stripe_customer_id = getattr(profile, "stripe_customer_id", None)
+        try:
+            import stripe
+
+            from app.core.config import settings as _settings
+            if _settings.STRIPE_SECRET_KEY:
+                stripe.api_key = _settings.STRIPE_SECRET_KEY
+                await asyncio.to_thread(stripe.Subscription.cancel, profile.stripe_subscription_id)
+                stripe_cancelled = True
+        except Exception as e:  # noqa: BLE001
+            logger.warning("account deletion: Stripe cancel failed for %s: %s", user.id, e)
+
+    user.is_active = False
+    user.is_deleted = True
+    user.deleted_at = datetime.utcnow()
+    user.email = f"deleted_{user.id}@deleted.local"
+    user.first_name = "Deleted"
+    user.last_name = "User"
+    user.phone = None
+    if profile is not None:
+        profile.first_name = "Deleted"
+        profile.last_name = "User"
+        for name in ("preferred_name", "avatar_url", "address_line1", "address_line2",
+                     "city", "state", "zip_code"):
+            if hasattr(profile, name):
+                setattr(profile, name, None)
+
+    try:
+        db.add(AuditLog(
+            user_id=deleted_user_id, user_email=deleted_email, action="user.delete",
+            resource_type="user", resource_id=deleted_user_id, method="DELETE",
+            endpoint="/users/me", status="success", status_code=204,
+            description=f"Account deleted (GDPR/CCPA erasure, {reason})",
+            extra_metadata={"stripe_customer_id": stripe_customer_id,
+                            "stripe_subscription_cancelled": stripe_cancelled,
+                            "supabase_id": user.supabase_id},
+        ))
+    except Exception as e:  # noqa: BLE001
+        logger.warning("account deletion: audit row failed: %s", e)
+
+    try:
+        from app.core.supabase import get_supabase_admin_client
+
+        if user.supabase_id:
+            get_supabase_admin_client().auth.admin.delete_user(user.supabase_id)
+    except Exception as e:  # noqa: BLE001
+        logger.warning("account deletion: Supabase auth delete failed: %s", e)
+
+    try:
+        from app.core.redis_client import get_redis
+
+        r = await get_redis()
+        if r is not None:
+            await r.setex(f"user_revoked:{deleted_user_id}", 7 * 24 * 60 * 60, "1")
+    except Exception as e:  # noqa: BLE001
+        logger.warning("account deletion: revocation sentinel failed: %s", e)

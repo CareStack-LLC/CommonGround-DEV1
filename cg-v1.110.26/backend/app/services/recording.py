@@ -253,8 +253,12 @@ class RecordingService:
             file_hash=file_hash,    # Store integrity hash
         )
 
-        # Set retention (default 7 years for legal records)
-        recording.retain_until = datetime.utcnow() + timedelta(days=2555)
+        # Retention: a call with a child is kept 30 days (12 months when
+        # safety-flagged); parent-to-parent call records keep 7 years.
+        if recording.recording_type == RecordingType.KIDCOMS.value:
+            recording.retain_until = kidcoms_retain_until(recording)
+        else:
+            recording.retain_until = datetime.utcnow() + timedelta(days=2555)
 
         await db.commit()
         await db.refresh(recording)
@@ -604,3 +608,210 @@ class RecordingService:
 
 # Global service instance
 recording_service = RecordingService()
+
+
+# ---------------------------------------------------------------------------
+# Recordings of calls with a child: only when needed
+# ---------------------------------------------------------------------------
+#
+# Calls with a child are NOT recorded by default. A Daily cloud recording is
+# started only when
+#   * the live call monitor flags something at warn level or above
+#     (services/call_monitor.process_text -> start_safety_recording), or
+#   * a court-ordered supervision profile requires it (court_requires_recording).
+# The recording is marked safety_flagged with the reason, copied to Supabase
+# when Daily has it ready, then deleted at Daily. Retention: 30 days, 12 months
+# when safety-flagged, longer only under legal hold (services/retention.py).
+
+
+def _daily():
+    from app.services.daily_video import daily_service
+
+    return daily_service
+
+
+def _recording_id(result: Any) -> Optional[str]:
+    if not isinstance(result, dict):
+        return None
+    for key in ("recordingId", "recording_id", "id"):
+        if result.get(key):
+            return str(result[key])
+    return None
+
+
+async def court_requires_recording(
+    db: AsyncSession, family_file_id: str, party_id: Optional[str]
+) -> bool:
+    """True when an active court-ordered supervision profile covers this adult."""
+    if not party_id:
+        return False
+    from app.models.supervision import SupervisionProfile
+
+    row = (await db.execute(
+        select(SupervisionProfile.id).where(
+            SupervisionProfile.family_file_id == str(family_file_id),
+            SupervisionProfile.supervised_parent_id == str(party_id),
+            SupervisionProfile.source == "court_order",
+            SupervisionProfile.status == "active",
+        ).limit(1)
+    )).first()
+    return row is not None
+
+
+async def start_safety_recording(
+    db: AsyncSession,
+    *,
+    reason: str,
+    circle_call_session_id: Optional[str] = None,
+    kidcoms_session_id: Optional[str] = None,
+) -> Dict[str, Any]:
+    """Start (once) a Daily cloud recording of a call with a child.
+
+    Never raises: a recording that could not start is reported back and
+    written to the call's monitor record, and the call goes on. Does not
+    commit; the caller's transaction does.
+    """
+    reason = (reason or "safety flag")[:500]
+    try:
+        if circle_call_session_id:
+            return await _start_circle(db, circle_call_session_id, reason)
+        if kidcoms_session_id:
+            return await _start_kidcoms(db, kidcoms_session_id, reason)
+        return {"started": False, "error": "no call"}
+    except Exception as e:  # noqa: BLE001 - never break the call
+        logger.error("safety recording could not start: %s", e)
+        capture_error(e)
+        return {"started": False, "error": str(e)[:200]}
+
+
+async def _note_on_monitors(db: AsyncSession, started: bool, error: Optional[str], **call: Any) -> None:
+    from app.services import call_monitor
+
+    for mon in await call_monitor.monitors_for_call(db, **call):
+        await call_monitor.record_recording(db, mon, started, error)
+
+
+async def _start_circle(db: AsyncSession, session_id: str, reason: str) -> Dict[str, Any]:
+    from app.models.circle_call import CircleCallSession
+    from app.services import circle_call_consent
+
+    call = (await db.execute(
+        select(CircleCallSession).where(CircleCallSession.id == session_id)
+    )).scalar_one_or_none()
+    if call is None:
+        return {"started": False, "error": "call not found"}
+    if not call.safety_flagged:
+        call.safety_flagged = True
+        call.safety_flag_reason = reason
+        call.safety_flagged_at = datetime.utcnow()
+    if call.daily_recording_id:
+        return {"started": True, "already": True, "recording_id": call.daily_recording_id}
+    if not await circle_call_consent.has_consent(db, call.circle_contact_id):
+        # The contact never agreed to recording; the flag is still kept.
+        return {"started": False, "error": "contact has not agreed to recording"}
+
+    started, error = False, None
+    try:
+        result = await _daily().start_recording(room_name=call.daily_room_name, webhook_url=None)
+        if isinstance(result, dict) and result.get("recording_disabled"):
+            error = str(result.get("reason") or "recording is not configured")
+        else:
+            started = True
+            call.daily_recording_id = _recording_id(result) or "pending"
+    except Exception as e:  # noqa: BLE001
+        error = str(e)[:200]
+    if not started:
+        note = "A safety recording could not start."
+        call.notes = f"{call.notes}\n{note}" if call.notes else note
+    await _note_on_monitors(db, started, error, circle_call_session_id=call.id)
+    logger.info("circle call %s safety recording started=%s", call.id, started)
+    return {"started": started, "error": error, "recording_id": call.daily_recording_id}
+
+
+async def _start_kidcoms(db: AsyncSession, session_id: str, reason: str) -> Dict[str, Any]:
+    from app.models.kidcoms import KidComsSession
+
+    ks = (await db.execute(
+        select(KidComsSession).where(KidComsSession.id == session_id)
+    )).scalar_one_or_none()
+    if ks is None or not ks.daily_room_name:
+        return {"started": False, "error": "call not found"}
+    existing = (await db.execute(
+        select(Recording).where(
+            Recording.kidcoms_session_id == ks.id,
+            Recording.status.in_([RecordingStatus.PENDING.value, RecordingStatus.RECORDING.value]),
+        )
+    )).scalars().first()
+    if existing is not None:
+        return {"started": True, "already": True, "recording_id": existing.daily_recording_id}
+
+    started, error, rec_id = False, None, None
+    try:
+        result = await _daily().start_recording(room_name=ks.daily_room_name, webhook_url=None)
+        if isinstance(result, dict) and result.get("recording_disabled"):
+            error = str(result.get("reason") or "recording is not configured")
+        else:
+            started, rec_id = True, _recording_id(result)
+    except Exception as e:  # noqa: BLE001
+        error = str(e)[:200]
+    if started:
+        db.add(Recording(
+            family_file_id=ks.family_file_id, kidcoms_session_id=ks.id,
+            recording_type=RecordingType.KIDCOMS.value, daily_recording_id=rec_id,
+            daily_room_name=ks.daily_room_name, status=RecordingStatus.RECORDING.value,
+            started_at=datetime.utcnow(), safety_flagged=True, safety_flag_reason=reason,
+        ))
+    await _note_on_monitors(db, started, error, kidcoms_session_id=ks.id)
+    return {"started": started, "error": error, "recording_id": rec_id}
+
+
+async def copy_circle_recording(db: AsyncSession, call: Any) -> bool:
+    """Copy a Circle call's safety recording to Supabase, then delete it at Daily.
+
+    Idempotent: a call whose copy is already stored is left alone (the Daily
+    copy is still deleted). Returns True once the recording is in Supabase.
+    """
+    import httpx
+
+    rec_id = call.daily_recording_id
+    if not rec_id or rec_id == "pending":
+        recordings = await _daily().get_recordings(call.daily_room_name)
+        candidates = [r for r in recordings if r.get("id")]
+        if call.started_at:
+            from app.services.retention import epoch
+
+            ts = epoch(call.started_at) - 300
+            candidates = [r for r in candidates if (r.get("start_ts") or 0) >= ts]
+        if not candidates:
+            return False
+        rec_id = str(max(candidates, key=lambda r: r.get("start_ts") or 0)["id"])
+        call.daily_recording_id = rec_id
+
+    if not call.recording_storage_path:
+        link = await _daily().get_recording_access_link(rec_id)
+        if not link:
+            return False
+        async with httpx.AsyncClient(timeout=300.0) as client:
+            response = await client.get(link)
+            response.raise_for_status()
+            content = response.content
+        path = f"circle-call-recordings/{call.family_file_id}/{call.id}/recording.mp4"
+        url = await storage_service.upload_file(
+            bucket=StorageBucket.CALL_RECORDINGS, path=path,
+            file_content=content, content_type="video/mp4", upsert=True,
+        )
+        call.recording_storage_path = path
+        call.recording_url = url
+        await db.flush()
+
+    # Our copy is safe: Daily must not keep one.
+    await _daily().delete_recording(rec_id)
+    return True
+
+
+def kidcoms_retain_until(recording: Recording) -> datetime:
+    """30 days, or 12 months for a safety-flagged recording (legal hold overrides)."""
+    from app.services.retention import RECORDING_DAYS, RECORDING_FLAGGED_DAYS
+
+    days = RECORDING_FLAGGED_DAYS if recording.safety_flagged else RECORDING_DAYS
+    return datetime.utcnow() + timedelta(days=days)

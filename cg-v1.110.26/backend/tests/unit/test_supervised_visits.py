@@ -6,7 +6,7 @@ import pytest
 import pytest_asyncio
 from fastapi import HTTPException
 
-from tests.security._fixtures import make_family, make_session, make_user, new_id
+from tests.security._fixtures import consent_for, make_family, make_session, make_user, new_id
 
 from app.api.v1.endpoints import kidcoms as kidcoms_ep
 from app.api.v1.endpoints import supervision as sup_ep
@@ -52,6 +52,8 @@ async def ctx(monkeypatch):
                         initiated_by_id=a.id, initiated_by_type="parent", status="waiting",
                         daily_room_name="room-1", daily_room_url="https://x.daily.co/room-1")
     db.add_all([a, b, fam, child, ks])
+    # COPPA: verified parental consent, so the child-reaching paths open.
+    db.add(consent_for(child.id, fam.id, a.id))
     await db.commit()
     await feature_flags.set_flag(db, fam.id, "supervised_visits", True, None)
 

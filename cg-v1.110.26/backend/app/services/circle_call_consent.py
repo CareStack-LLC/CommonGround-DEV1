@@ -1,7 +1,9 @@
 """Recording consent for Circle contacts.
 
-Circle calls (child <-> approved contact) are always recorded and transcribed
-(see services/circle_call.py). A contact must agree to the current notice
+On Circle calls (child <-> approved contact) the contact's microphone is
+transcribed and safety-checked, and the call is recorded only when it is
+flagged or a court order requires it (see services/circle_call.py and
+docs/legal/DATA_RETENTION_POLICY.md). A contact must agree to the current notice
 version before any endpoint hands them a call token, and before recording or
 transcription starts on a call they are part of.
 
@@ -22,8 +24,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.circle_call_consent import CircleCallConsent
 
-# Draft wording pending legal review (docs/legal/SUPERVISED_CALLS_CONSENT_DRAFT.md)
-CURRENT_CONSENT_VERSION = "2026-11-29-draft-1"
+# Draft for counsel review (docs/legal/SUPERVISED_CALLS_CONSENT_DRAFT.md,
+# docs/legal/DATA_RETENTION_POLICY.md). 2026-12-04-1: calls are recorded only
+# when flagged or court-required; recordings kept 30 days unless needed for safety.
+CURRENT_CONSENT_VERSION = "2026-12-04-1"
 
 CONSENT_REQUIRED = "consent_required"
 

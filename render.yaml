@@ -8,6 +8,11 @@ services:
     runtime: docker
     dockerfilePath: ./cg-v1.110.26/backend/Dockerfile
     dockerContext: ./cg-v1.110.26/backend
+    # Explicit so a Blueprint sync replaces any old inline command set in the
+    # dashboard (e.g. `alembic upgrade head || echo ...; uvicorn ...`).
+    # start.sh runs migrations with retries and exits non-zero on failure.
+    # Workers/crons below override dockerCommand and never run migrations.
+    dockerCommand: /app/start.sh
     plan: free
     healthCheckPath: /health
     envVars:

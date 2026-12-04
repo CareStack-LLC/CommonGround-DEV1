@@ -25,6 +25,7 @@ from app.core.security import (
 )
 from app.services.daily_video import daily_service
 from app.services import circle_call_consent as consent_service
+from app.services.parental_consent import require_child_consent
 from app.services.push import push_service
 from app.core.websocket import manager
 from app.models.user import User
@@ -191,42 +192,20 @@ async def update_kidcoms_settings(
 
 @router.post(
     "/children/{child_id}/coppa-consent",
-    summary="Grant COPPA parental consent",
-    description="Parent grants consent for their child to use KidSpace features (video calls, theater, arcade). Required by COPPA before any child data collection.",
+    summary="Retired: use /parental-consent",
+    description="A checkbox is not verifiable parental consent. Use the /parental-consent flow.",
+    status_code=status.HTTP_410_GONE,
 )
 async def grant_coppa_consent(
     child_id: str,
     current_user: User = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db),
 ):
-    """Grant COPPA parental consent for a child's KidSpace access."""
-    from datetime import datetime
-
-    # Verify child exists and user is a parent
-    child_result = await db.execute(
-        select(Child).where(Child.id == child_id)
+    """Retired. Consent now needs the direct notice plus verification
+    (card check or paid subscription) at /parental-consent/{child_id}."""
+    raise HTTPException(
+        status_code=status.HTTP_410_GONE,
+        detail="parental_consent_required",
     )
-    child = child_result.scalar_one_or_none()
-    if not child:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Child not found")
-
-    # Verify the user is a parent on the family file
-    if child.family_file_id:
-        family_file = await get_family_file_with_access(db, child.family_file_id, current_user.id)
-    else:
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Not authorized")
-
-    child.coppa_consent_given = True
-    child.coppa_consent_at = datetime.utcnow()
-    child.coppa_consent_by = current_user.id
-    await db.commit()
-
-    return {
-        "status": "consent_granted",
-        "child_id": child_id,
-        "consented_at": child.coppa_consent_at.isoformat(),
-        "consented_by": current_user.id,
-    }
 
 
 @router.post(
@@ -278,12 +257,10 @@ async def create_session(
             detail="Child not found in this family file"
         )
 
-    # COPPA: Require parental consent before child can use KidSpace features
-    if not child.coppa_consent_given:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Parental consent is required before your child can use KidSpace. Please provide consent in your child's profile settings."
-        )
+    # COPPA: Require verified parental consent before any KidSpace session
+    from app.services.parental_consent import require_child_consent
+
+    await require_child_consent(db, child.id)
 
     # Check settings
     settings = await get_or_create_settings(db, session_data.family_file_id)
@@ -596,6 +573,9 @@ async def join_session(
 
     await get_family_file_with_access(db, session.family_file_id, current_user.id)
 
+    # COPPA: every session involves a child; no verified consent, no join.
+    await require_child_consent(db, session.child_id)
+
     if session.status not in [SessionStatus.WAITING.value, SessionStatus.ACTIVE.value]:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -629,6 +609,15 @@ async def join_session(
         supervised = await supervision_service.prepare_join(db, session, current_user)
     except PermissionError as exc:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(exc))
+
+    # A court-ordered supervision profile requires the visit to be recorded
+    # (the only case besides a safety flag where a call with a child is
+    # recorded). Never raises; a recording that can't start is noted on the
+    # call and the visit goes on under live supervision.
+    if supervised is not None and supervised[1].source == "court_order":
+        from app.services.recording import start_safety_recording
+
+        await start_safety_recording(db, reason="court_order", kidcoms_session_id=session.id)
 
     # Ordinary parent <-> child calls: live speech checks when the family's
     # `call_monitoring` flag is on. Fails soft: if the monitor can't start the
@@ -1685,6 +1674,9 @@ async def accept_incoming_call_as_circle(
             detail="You are not a participant in this call"
         )
 
+    # COPPA: the child on the call must have verified parental consent.
+    await require_child_consent(db, session.child_id)
+
     # Recording consent: checked before the call goes ACTIVE.
     await consent_service.require_consent(db, contact.id)
 
@@ -1803,6 +1795,7 @@ async def relay_monitor_audio(
     session, role, party_id = await _monitor_context(db, session_id, participant)
     if role == "child":
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Only adults send audio for checking.")
+    await require_child_consent(db, session.child_id)
     monitor = await call_monitor.monitor_for_party(db, party_id, kidcoms_session_id=session.id)
     if monitor is None:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="This call isn't being monitored.")
@@ -1958,6 +1951,7 @@ async def send_message(
         )
 
     await get_family_file_with_access(db, session.family_file_id, current_user.id)
+    await require_child_consent(db, session.child_id)
 
     if session.status != SessionStatus.ACTIVE.value:
         raise HTTPException(
@@ -2223,6 +2217,7 @@ async def process_transcript_chunk(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Not a participant in this session",
         )
+    await require_child_consent(db, session.child_id)
 
     # Sensitivity is server-controlled; child calls are always monitored.
     kidcoms_settings = await get_or_create_settings(db, session.family_file_id)
@@ -2641,51 +2636,46 @@ async def save_media_progress(
 
 # === COPPA: CHILD DATA DELETION ===
 
+from pydantic import BaseModel as _BaseModel  # noqa: E402
+
+
+class ChildDataDeleteBody(_BaseModel):
+    confirmation_token: str
+
+
 @router.delete(
     "/children/{child_id}/data",
     summary="Delete child KidSpace data (COPPA compliance)",
-    description="Removes all KidSpace session data, recordings, and preferences for a child. Preserves the child profile record for custody tracking.",
+    description=(
+        "Deprecated: use DELETE /child-data/{child_id}. Removes every KidSpace "
+        "record and file about the child (messages, calls, recordings, usage, "
+        "chores, child login) through the same service; the child profile is "
+        "kept. Needs a token from POST /child-data/{child_id}/deletion-token."
+    ),
 )
 async def delete_child_kidspace_data(
     child_id: str,
+    body: ChildDataDeleteBody,
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
-    """Delete all KidSpace data for a child while preserving the custody record."""
-    # Verify child exists and user is parent
-    child_result = await db.execute(
-        select(Child).where(Child.id == child_id)
-    )
-    child = child_result.scalar_one_or_none()
-    if not child:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Child not found")
+    """KidSpace-only deletion via services/child_data (scope="kidspace")."""
+    from app.api.v1.endpoints import child_data as child_data_ep
+    from app.core.config import settings as _settings
+    from app.services import child_data as child_data_service
 
-    if child.family_file_id:
-        await get_family_file_with_access(db, child.family_file_id, current_user.id)
-    else:
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Not authorized")
-
-    # Delete KidComs sessions for this child
-    from app.models.kidcoms import KidComsSession
-    sessions_result = await db.execute(
-        select(KidComsSession).where(KidComsSession.child_id == child_id)
-    )
-    sessions = sessions_result.scalars().all()
-    deleted_count = len(sessions)
-    for session in sessions:
-        await db.delete(session)
-
-    # Reset COPPA consent
-    child.coppa_consent_given = False
-    child.coppa_consent_at = None
-    child.coppa_consent_by = None
-
-    await db.commit()
-
+    child, fam = await child_data_ep.child_for_parent(db, child_id, current_user)
+    if not child_data_service.check_deletion_token(
+        body.confirmation_token, child.id, current_user.id, _settings.SECRET_KEY
+    ):
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST,
+                            detail="This confirmation has expired. Please start again.")
+    report = await child_data_ep.run_deletion(db, child, fam, current_user, scope="kidspace")
     return {
         "status": "deleted",
         "child_id": child_id,
-        "sessions_deleted": deleted_count,
+        "sessions_deleted": report["deleted"].get("kidcoms_sessions", 0),
+        "report": report,
         "message": "All KidSpace data has been removed. The child profile is preserved for custody records.",
     }
 

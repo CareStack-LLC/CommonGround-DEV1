@@ -44,7 +44,10 @@ class ChoreResponse(BaseModel):
     approved_by: Optional[str]
     rejection_reason: Optional[str]
     reward_credited: bool
+    # Only parents get the photo link; the child's own list shows
+    # has_completion_photo instead.
     completion_photo_url: Optional[str] = None
+    has_completion_photo: bool = False
     completion_note: Optional[str] = None
     created_at: datetime
     updated_at: datetime

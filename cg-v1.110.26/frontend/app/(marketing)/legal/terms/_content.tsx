@@ -1,12 +1,13 @@
 'use client';
 
 import Link from 'next/link';
-import { FileText, AlertTriangle, Check, Shield, Scale, Ban, ArrowRight } from 'lucide-react';
+import { FileText, AlertTriangle, Check, Shield, Scale, Ban, Baby } from 'lucide-react';
+import { OPERATOR_ADDRESS, OPERATOR_NAME, POLICY_EFFECTIVE_DATE } from '../privacy/_data';
 
 /**
  * Terms of Service Page
  *
- * Comprehensive terms matching the design system with strong legal coverage.
+ * Draft for counsel review. Not legal advice.
  */
 
 const serviceDescription = [
@@ -16,6 +17,30 @@ const serviceDescription = [
   'Expense tracking, documentation, and reimbursement requests',
   'Court-ready documentation exports with integrity verification',
   'Professional access portal for attorneys, GALs, and mediators',
+  'KidSpace: a parent-controlled space where children message and call adults their parents approve',
+];
+
+const kidspaceTerms = [
+  {
+    title: 'Parents set it up',
+    content:
+      'Children cannot register for CommonGround. Only a parent or legal guardian on the family file can create a child’s KidSpace profile.',
+  },
+  {
+    title: 'Consent comes first',
+    content:
+      'KidSpace opens for a child only after a parent has given verifiable parental consent as described in our Privacy Policy. A parent can withdraw consent at any time, which closes KidSpace for that child.',
+  },
+  {
+    title: 'Approved adults only',
+    content:
+      'Circle contacts must be adults (18 or older) approved by the child’s parent or parents, following the approval setting on the family file. You may not invite or add a person under 18 as a Circle contact.',
+  },
+  {
+    title: 'Parents stay responsible',
+    content:
+      'The parent who sets up KidSpace is responsible for their child’s use of it, for the devices it runs on, and for keeping the child’s PIN and device setup codes private.',
+  },
 ];
 
 const prohibitedUses = [
@@ -59,7 +84,7 @@ const disclaimers = [
 ];
 
 export function TermsOfServiceContent() {
-  const lastUpdated = 'March 18, 2026';
+  const lastUpdated = POLICY_EFFECTIVE_DATE;
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-cg-sand via-white to-cg-mist">
@@ -150,8 +175,10 @@ export function TermsOfServiceContent() {
             <div className="bg-white rounded-2xl p-6 border-2 border-cg-sage/10">
               <h3 className="font-semibold text-foreground mb-3">Eligibility</h3>
               <p className="text-gray-600 text-sm">
-                You must be at least 18 years old to use CommonGround. By registering, you represent
-                that you are of legal age and have the authority to enter into these Terms.
+                You must be at least 18 years old to create a CommonGround account. This applies to
+                parents, Circle contacts, and professionals. By registering, you represent that you
+                are at least 18 and have the authority to enter into these Terms. Children use
+                CommonGround only through KidSpace, set up by a parent as described below.
               </p>
             </div>
 
@@ -190,6 +217,47 @@ export function TermsOfServiceContent() {
               </p>
             </div>
           </div>
+        </div>
+      </section>
+
+      {/* Children and KidSpace */}
+      <section id="kidspace" className="py-16 sm:py-20 bg-white scroll-mt-24">
+        <div className="max-w-4xl mx-auto px-6">
+          <div className="flex justify-center mb-4">
+            <div className="w-12 h-12 rounded-xl bg-cg-sage/10 flex items-center justify-center">
+              <Baby className="w-6 h-6 text-cg-sage" />
+            </div>
+          </div>
+          <h2
+            className="text-3xl font-serif text-foreground mb-8 text-center"
+            style={{ fontFamily: 'var(--font-serif)' }}
+          >
+            Children and <span className="text-cg-amber">KidSpace</span>
+          </h2>
+
+          <div className="grid sm:grid-cols-2 gap-4">
+            {kidspaceTerms.map((item) => (
+              <div
+                key={item.title}
+                className="bg-gradient-to-br from-cg-mist to-white rounded-2xl p-6 border-2 border-cg-sage/10"
+              >
+                <h3 className="font-semibold text-foreground mb-2">{item.title}</h3>
+                <p className="text-gray-600 text-sm">{item.content}</p>
+              </div>
+            ))}
+          </div>
+
+          <p className="text-gray-600 text-sm mt-6 text-center">
+            How we handle children&apos;s information is explained in our{' '}
+            <Link href="/legal/children" className="text-cg-sage font-medium hover:underline">
+              Children&apos;s Privacy Notice
+            </Link>{' '}
+            and{' '}
+            <Link href="/legal/privacy#childrens-privacy" className="text-cg-sage font-medium hover:underline">
+              Privacy Policy
+            </Link>
+            .
+          </p>
         </div>
       </section>
 
@@ -521,7 +589,7 @@ export function TermsOfServiceContent() {
               { title: 'No Waiver', desc: 'Our failure to enforce any right does not waive that right or any other provision.' },
               { title: 'Assignment', desc: 'You may not assign these Terms. We may assign our rights without restriction.' },
               { title: 'Changes', desc: 'We may update these Terms with notice. Continued use after changes constitutes acceptance.' },
-              { title: 'Contact', desc: 'CommonGround, Inc. | Los Angeles, CA | legal@find-commonground.com' },
+              { title: 'Contact', desc: `${OPERATOR_NAME} | ${OPERATOR_ADDRESS} | legal@find-commonground.com` },
             ].map((item) => (
               <div
                 key={item.title}
@@ -548,7 +616,7 @@ export function TermsOfServiceContent() {
             Our legal team is here to help clarify anything.
           </p>
           <p className="text-white/60 text-sm mb-8">
-            CommonGround, Inc. &middot; Los Angeles, CA
+            {OPERATOR_NAME} &middot; {OPERATOR_ADDRESS}
           </p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
             <a

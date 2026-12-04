@@ -2,7 +2,6 @@
 User management endpoints.
 """
 
-import asyncio
 import logging
 
 from fastapi import APIRouter, Depends, HTTPException, status
@@ -44,115 +43,25 @@ async def delete_account(
     """
     Delete the current user's account (GDPR/CCPA right to erasure).
 
-    Soft-deletes the user and clears PII. Revokes any active Stripe
-    subscription, writes an immutable audit row, and blacklists every
-    session token for the user so existing JWTs stop working immediately.
+    Soft-deletes the user and clears PII. Cancels any active Stripe
+    subscription, writes an immutable audit row, and blocks every session
+    token for the user. Children: if the other parent remains, they stay with
+    that parent's family file; if no parent remains, the children's data is
+    deleted (services/retention.finalise_account_deletion).
     This action is irreversible.
     """
-    from datetime import datetime
-    from app.models.audit import AuditLog
+    from app.services.retention import finalise_account_deletion
 
-    # Load user with profile
-    result = await db.execute(
-        select(User)
-        .options(selectinload(User.profile))
-        .where(User.id == current_user.id)
-    )
+    result = await db.execute(select(User).where(User.id == current_user.id))
     user = result.scalar_one_or_none()
     if not user:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
 
-    deleted_user_id = str(user.id)
-    deleted_email = user.email
-    stripe_subscription_cancelled = False
-    stripe_customer_id = None
-
-    # Cancel any active Stripe subscription BEFORE wiping profile fields.
-    if user.profile and getattr(user.profile, "stripe_subscription_id", None):
-        stripe_customer_id = getattr(user.profile, "stripe_customer_id", None)
-        try:
-            import stripe
-            from app.core.config import settings as _settings
-            if _settings.STRIPE_SECRET_KEY:
-                stripe.api_key = _settings.STRIPE_SECRET_KEY
-                await asyncio.to_thread(
-                    stripe.Subscription.cancel,
-                    user.profile.stripe_subscription_id,
-                )
-                stripe_subscription_cancelled = True
-        except Exception as e:
-            logger.warning(
-                "delete_account: failed to cancel Stripe subscription %s: %s",
-                user.profile.stripe_subscription_id, e,
-            )
-
-    # Soft-delete and clear PII
-    user.is_active = False
-    user.is_deleted = True
-    user.deleted_at = datetime.utcnow()
-    user.email = f"deleted_{user.id}@deleted.local"
-    user.first_name = "Deleted"
-    user.last_name = "User"
-    user.phone = None
-
-    # Clear profile PII
-    if user.profile:
-        user.profile.first_name = "Deleted"
-        user.profile.last_name = "User"
-        user.profile.preferred_name = None
-        user.profile.avatar_url = None
-        user.profile.address_line1 = None
-        user.profile.address_line2 = None
-        user.profile.city = None
-        user.profile.state = None
-        user.profile.zip_code = None
-
-    # Immutable audit trail.
-    try:
-        db.add(AuditLog(
-            user_id=deleted_user_id,
-            user_email=deleted_email,
-            action="user.delete",
-            resource_type="user",
-            resource_id=deleted_user_id,
-            method="DELETE",
-            endpoint="/users/me",
-            status="success",
-            status_code=204,
-            description="User self-deleted account (GDPR/CCPA erasure)",
-            extra_metadata={
-                "stripe_customer_id": stripe_customer_id,
-                "stripe_subscription_cancelled": stripe_subscription_cancelled,
-                "supabase_id": user.supabase_id,
-            },
-        ))
-    except Exception as e:
-        logger.warning(f"delete_account: failed to write AuditLog: {e}")
-
-    # Delete from Supabase Auth
-    try:
-        from app.core.supabase import get_supabase_admin_client
-        admin_client = get_supabase_admin_client()
-        if user.supabase_id:
-            admin_client.auth.admin.delete_user(user.supabase_id)
-    except Exception as e:
-        logger.warning(f"Failed to delete Supabase auth user: {e}")
-
-    # Block every token for this user via Redis. We can't enumerate JWTs
-    # directly, so we set a user-scoped sentinel key that get_current_user
-    # can check. Until blacklist-by-user is wired in the auth middleware,
-    # this sentinel is available for any future check.
-    try:
-        from app.core.redis_client import get_redis
-        r = await get_redis()
-        if r is not None:
-            # 7-day TTL is long enough to outlive any refresh window.
-            await r.setex(f"user_revoked:{deleted_user_id}", 7 * 24 * 60 * 60, "1")
-    except Exception as e:
-        logger.warning(f"delete_account: failed to set user revocation sentinel: {e}")
-
-    await db.commit()
-    logger.info(f"User account deleted: {deleted_user_id}")
+    out = await finalise_account_deletion(db, user, reason="immediate")
+    logger.info(
+        "User account deleted: %s (children kept=%d, deleted=%d)",
+        out["user_id"], len(out["children_kept"]), len(out["children_deleted"]),
+    )
 
 
 @router.get("/me/profile", response_model=UserProfileResponse)
@@ -587,7 +496,7 @@ async def export_user_data(
     profile = user.profile
 
     # Gather message count (without content for privacy of other party)
-    from app.models.messaging import Message
+    from app.models.message import Message
 
     msg_result = await db.execute(
         select(Message).where(Message.sender_id == current_user.id)
@@ -600,14 +509,17 @@ async def export_user_data(
         from app.models.family_file import FamilyFile
 
         ff_result = await db.execute(
-            select(FamilyFile).where(FamilyFile.uploaded_by == current_user.id)
+            select(FamilyFile).where(
+                (FamilyFile.parent_a_id == current_user.id)
+                | (FamilyFile.parent_b_id == current_user.id)
+            )
         )
         for ff in ff_result.scalars().all():
             family_files_metadata.append(
                 {
                     "id": str(ff.id),
-                    "file_name": ff.file_name,
-                    "file_type": ff.file_type,
+                    "family_file_number": ff.family_file_number,
+                    "title": ff.title,
                     "created_at": ff.created_at.isoformat() if ff.created_at else None,
                 }
             )
@@ -671,7 +583,9 @@ async def request_account_deletion(
     Request account deletion with a 30-day grace period.
 
     Marks the account for deletion but does not immediately remove data.
-    The user can cancel by contacting support within the grace period.
+    The nightly retention job finalises it once the date passes
+    (services/retention.account_deletions). The user can cancel by contacting
+    support within the grace period.
     A confirmation email is sent to the user's registered address.
     """
     from datetime import datetime, timedelta
@@ -703,17 +617,18 @@ async def request_account_deletion(
 
     # Send confirmation email
     try:
-        from app.services.email_service import send_email
+        from app.services.email import email_service
 
-        await send_email(
-            to=user.email,
+        await email_service.send_generic_notification(
+            to_email=user.email,
+            to_name=user.first_name or "there",
             subject="CommonGround - Account Deletion Requested",
-            body=(
+            message=(
                 f"Hi {user.first_name},\n\n"
                 "We received your request to delete your CommonGround account. "
                 f"Your account and data will be permanently deleted on {deletion_date.strftime('%B %d, %Y')}.\n\n"
                 "If you did not make this request or wish to cancel, please contact "
-                "our support team at support@commonground.co within the next 30 days.\n\n"
+                "our support team at support@find-commonground.com within the next 30 days.\n\n"
                 "Thank you,\nThe CommonGround Team"
             ),
         )
@@ -776,11 +691,28 @@ async def export_personal_data(
         } if messages else None,
     }
 
+    # Children's data has its own export (one archive per child).
+    from app.models.child import Child
+    from app.models.family_file import FamilyFile
+
+    fam_ids = (await db.execute(select(FamilyFile.id).where(
+        (FamilyFile.parent_a_id == current_user.id) | (FamilyFile.parent_b_id == current_user.id)
+    ))).scalars().all()
+    children = (await db.execute(
+        select(Child).where(Child.family_file_id.in_(fam_ids))
+    )).scalars().all() if fam_ids else []
+
     return {
         "exported_at": datetime.utcnow().isoformat(),
         "user_profile": profile_data,
         "messages_summary": message_summary,
-        "note": "Full message content and case data can be exported via the case export feature.",
+        "children": [
+            {"child_id": c.id, "export": f"/api/v1/child-data/{c.id}/export"} for c in children
+        ],
+        "note": (
+            "Full message content and case data can be exported via the case export feature. "
+            "Each child's data can be downloaded from the child's privacy page."
+        ),
     }
 
 

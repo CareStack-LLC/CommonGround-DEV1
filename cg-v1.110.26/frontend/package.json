@@ -13,7 +13,8 @@
     "e2e:report": "playwright show-report",
     "a11y": "rm -rf a11y-results && playwright test -c playwright.a11y.config.ts e2e/a11y/axe.spec.ts",
     "visual": "A11Y_REPORT_DIR=playwright-report-visual playwright test -c playwright.a11y.config.ts e2e/a11y/visual.spec.ts",
-    "test:games": "rm -rf .games-test && tsc lib/games/*.ts lib/games/__tests__/*.ts --outDir .games-test --module commonjs --target es2020 --strict --skipLibCheck --esModuleInterop --types node && node --test .games-test/__tests__/"
+    "test:games": "rm -rf .games-test && tsc lib/games/*.ts lib/games/__tests__/*.ts --outDir .games-test --module commonjs --target es2020 --strict --skipLibCheck --esModuleInterop --types node && node --test .games-test/__tests__/",
+    "test:telemetry": "rm -rf .telemetry-test && tsc components/analytics/child-surface.ts components/analytics/sentry-scrub.ts components/analytics/__tests__/*.ts --outDir .telemetry-test --module commonjs --target es2020 --strict --skipLibCheck --esModuleInterop --types node && node --test .telemetry-test/__tests__/"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.91.1",

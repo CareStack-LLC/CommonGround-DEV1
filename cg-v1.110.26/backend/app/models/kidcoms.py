@@ -206,6 +206,8 @@ class KidComsSession(Base, UUIDMixin, TimestampMixin):
     # Post-call ARIA analysis (full-transcript report; see aria_call_monitor)
     aria_report: Mapped[Optional[dict]] = mapped_column(JSON, nullable=True)
     aria_analyzed_at: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
+    # Legal hold covers the session and its chat messages. Migration *_c3.
+    legal_hold: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
 
     # Relationships
     family_file = relationship("FamilyFile", back_populates="kidcoms_sessions")
@@ -456,6 +458,9 @@ class CircleUser(Base, UUIDMixin, TimestampMixin):
     # Terms of Service acceptance
     terms_accepted_at: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
     terms_version: Mapped[Optional[str]] = mapped_column(String(20), nullable=True)
+
+    # When the contact confirmed they are 18 or older (required to accept).
+    age_attested_at: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
 
     # Relationships
     circle_contact = relationship("CircleContact", back_populates="user_account")

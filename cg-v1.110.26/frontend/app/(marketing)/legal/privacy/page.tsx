@@ -4,7 +4,7 @@ import { PrivacyPolicyContent } from './_content';
 export const metadata: Metadata = {
   title: 'Privacy Policy | CommonGround',
   description:
-    'How CommonGround collects, stores, and protects your family data — encryption, retention, your rights, and what we will never do with your information.',
+    'What CommonGround collects, why, who we share it with, how long we keep it, children\'s privacy (COPPA), and your rights.',
   alternates: { canonical: '/legal/privacy' },
   openGraph: {
     type: 'website',

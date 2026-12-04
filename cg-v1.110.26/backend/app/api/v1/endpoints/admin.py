@@ -3047,14 +3047,10 @@ async def get_kidspace_stats(
     )
     pages_turned = pages_result.scalar() or 0
 
-    # COPPA consented children - no coppa_consent field exists,
-    # count active children as proxy
-    coppa_result = await db.execute(
-        select(func.count()).select_from(Child).where(
-            Child.is_active == True
-        )
-    )
-    coppa_consented_children = coppa_result.scalar() or 0
+    # COPPA: children with an active, verified parental consent record
+    from app.services.parental_consent import count_children_with_consent
+
+    coppa_consented_children = await count_children_with_consent(db)
 
     # Daily usage (last 30 days)
     daily_result = await db.execute(

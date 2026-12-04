@@ -9,7 +9,7 @@
 import { API_BASE_URL, APIError } from '@/lib/api';
 
 /** Must match CURRENT_CONSENT_VERSION in backend/app/services/circle_call_consent.py. */
-export const CIRCLE_CALL_CONSENT_VERSION = '2026-11-29-draft-1';
+export const CIRCLE_CALL_CONSENT_VERSION = '2026-12-04-1';
 
 export interface CircleCallConsentStatus {
   consented: boolean;

@@ -172,7 +172,15 @@ async def _get_requester(
             select(ChildUser).where(ChildUser.id == child_user_id)
         )
         cu = result.scalar_one_or_none()
-        if cu is None or not cu.is_active:
+        if cu is None:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED, detail="Child not found"
+            )
+        # COPPA: same gate as get_current_child_user.
+        from app.services.parental_consent import require_child_consent
+
+        await require_child_consent(db, cu.child_id)
+        if not cu.is_active:
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED, detail="Child not found"
             )

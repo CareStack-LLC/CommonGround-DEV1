@@ -64,7 +64,7 @@ joinable to full server-side detail.
 
 - Uncaught 500s hide internals in prod but always return a quotable `reference`.
 - `RequestValidationError` → clean per-field list + readable summary.
-- `HTTPException` → author message preserved.
+- `HTTPException` → author message preserved. A dict `detail` keeps its machine code: `{"code": "time_up", "message": "..."}` becomes `{detail: <message>, code: "time_up", error: {...}}` (other keys pass through; `split_http_detail` in `core/error_responses.py`). Frontend reads it with `errorCodeFromBody` (`lib/error-code.ts`).
 - All set CORS headers themselves (uncaught exceptions bypass the CORS middleware).
 
 Frontend: `APIError.reference/.errorType/.fields` (`lib/api.ts`); the 5xx toast

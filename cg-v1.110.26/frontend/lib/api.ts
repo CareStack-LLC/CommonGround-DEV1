@@ -406,6 +406,9 @@ export interface RegisterRequest {
   first_name: string;
   last_name: string;
   subscription_price_id?: string | null;
+  /** Age gate: the server refuses sign-up without these, and under 18. */
+  age_attested: boolean;
+  date_of_birth: string; // YYYY-MM-DD; checked, not stored
 }
 
 export interface LoginRequest {
@@ -596,6 +599,9 @@ export const authAPI = {
     first_name: string;
     last_name: string;
     avatar_url?: string;
+    /** Needed only when this sync creates a new account. */
+    age_attested?: boolean;
+    date_of_birth?: string;
   }): Promise<AuthResponse> {
     const response = await fetchAPI<AuthResponse>('/auth/oauth/sync', {
       method: 'POST',
@@ -6542,11 +6548,6 @@ export interface ChildSessionCreate {
   session_type?: 'video_call' | 'voice_call';
 }
 
-export interface CircleContactSessionCreate {
-  child_id: string;
-  session_type?: 'video_call' | 'voice_call';
-}
-
 export const kidcomsAPI = {
   // Settings
   /**
@@ -6666,18 +6667,6 @@ export const kidcomsAPI = {
   async childJoinSession(sessionId: string): Promise<JoinSessionResponse> {
     return fetchAPIWithChildAuth<JoinSessionResponse>(`/kidcoms/sessions/child/${sessionId}/join`, {
       method: 'POST',
-    });
-  },
-
-  // Circle contact-initiated sessions
-  /**
-   * Create a session initiated by a circle contact (grandparent, aunt, etc.)
-   * Uses circle_token from localStorage for authentication
-   */
-  async createCircleContactSession(data: CircleContactSessionCreate): Promise<JoinSessionResponse> {
-    return fetchAPIWithCircleAuth<JoinSessionResponse>('/kidcoms/sessions/circle/create', {
-      method: 'POST',
-      body: JSON.stringify(data),
     });
   },
 
@@ -7018,7 +7007,8 @@ export const myCircleAPI = {
   async acceptCircleInvite(
     inviteToken: string,
     password: string,
-    confirmPassword: string
+    confirmPassword: string,
+    ageAttested: boolean
   ): Promise<CircleLoginResponse> {
     return fetchAPI<CircleLoginResponse>('/my-circle/circle-users/accept-invite', {
       method: 'POST',
@@ -7026,6 +7016,7 @@ export const myCircleAPI = {
         invite_token: inviteToken,
         password,
         confirm_password: confirmPassword,
+        age_attested: ageAttested,
       }),
     });
   },
@@ -7281,20 +7272,6 @@ export const myCircleAPI = {
   async acceptIncomingCallAsCircle(sessionId: string): Promise<CallJoinResponse> {
     return fetchAPIWithCircleAuth<CallJoinResponse>(`/kidcoms/sessions/${sessionId}/circle/accept`, {
       method: 'POST',
-    });
-  },
-
-  /**
-   * Create a session and call a child (circle auth required)
-   * Returns the join token to connect to the Daily.co room
-   */
-  async createCircleContactSession(childId: string, sessionType: 'video_call' | 'voice_call' = 'video_call'): Promise<CallJoinResponse> {
-    return fetchAPIWithCircleAuth<CallJoinResponse>('/kidcoms/sessions/circle/create', {
-      method: 'POST',
-      body: JSON.stringify({
-        child_id: childId,
-        session_type: sessionType,
-      }),
     });
   },
 
@@ -9068,33 +9045,6 @@ export const circleCallsAPI = {
   },
 
   /**
-   * Upload client-side recording
-   */
-  async uploadRecording(sessionId: string, file: File, authType: 'parent' | 'child' | 'circle' = 'parent'): Promise<{ success: boolean; storage_path: string }> {
-    const formData = new FormData();
-    formData.append('file', file);
-
-    const token = authType === 'child' ? getChildAuthToken() :
-      authType === 'circle' ? getCircleAuthToken() :
-        getAuthToken();
-
-    const response = await fetch(`${API_URL}/circle-calls/${sessionId}/upload-recording`, {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
-      body: formData,
-    });
-
-    if (!response.ok) {
-      const errorData = await response.json().catch(() => ({ detail: 'Upload failed' }));
-      throw new APIError(errorData.detail || 'Upload failed', response.status, errorData);
-    }
-
-    return response.json();
-  },
-
-  /**
    * Get call history for a family file (parents only)
    */
   async getCallHistory(familyFileId: string, params?: {
@@ -9525,7 +9475,10 @@ export interface Chore {
   reward_credited: boolean;
   // Wave 3 C2 proof-of-completion — both fields optional and filled in by
   // the child when they hit "I did it!".
+  // Parents only; the child's own list gets has_completion_photo instead.
+  // Photos are hidden 30 days after upload.
   completion_photo_url: string | null;
+  has_completion_photo?: boolean;
   completion_note: string | null;
   created_at: string;
   updated_at: string;

@@ -19,6 +19,7 @@ from app.core.rate_limit import _get_rate_limit
 from app.core.security import decode_token
 from app.models.child import Child
 from app.models.kidcoms import ChildUser
+from app.models.parental_consent import ParentalConsent
 from app.services import my_circle as svc
 
 
@@ -32,7 +33,12 @@ async def ctx():
     cu = ChildUser(id=new_id(), child_id=child.id, family_file_id=fam.id,
                    username="SuperKid", pin_hash=svc.hash_pin("123456"),
                    is_active=True)
-    db.add_all([a, b, fam, child, cu])
+    # COPPA: login now requires verified parental consent.
+    consent = ParentalConsent(child_id=child.id, family_file_id=fam.id, status="active",
+                              method="card_transaction", notice_version="t",
+                              notice_text="t", granted_by=a.id,
+                              granted_at=datetime.utcnow())
+    db.add_all([a, b, fam, child, cu, consent])
     await db.commit()
     yield {"db": db, "fam": fam, "cu": cu}
     await db.close()
@@ -100,7 +106,16 @@ async def test_device_pairing_returns_avatar_and_refresh_extends_session(ctx):
     cu.device_setup_code = "ABCD2345"
     cu.device_setup_expires_at = datetime.utcnow() + _td(hours=1)
     await ctx["db"].commit()
-    info = await my_circle_ep.validate_device_setup_code(code="abcd2345", db=ctx["db"])
+    from starlette.requests import Request as _Req
+    from unittest.mock import AsyncMock, patch
+
+    req = _Req({"type": "http", "headers": [], "client": ("192.0.2.9", 1), "path": "/"})
+    with patch("app.core.redis_client.get_redis", AsyncMock(return_value=None)):
+        preview = await my_circle_ep.validate_device_setup_code(code="abcd2345", request=req, db=ctx["db"])
+    assert preview.avatar_id == "fox" and not hasattr(preview, "username")
+    info = await my_circle_ep.redeem_device_setup_code(
+        my_circle_ep.DeviceSetupRedeemRequest(confirmation_token=preview.confirmation_token), db=ctx["db"]
+    )
     assert info.avatar_id == "fox" and info.username == "SuperKid"
 
     resp = await my_circle_ep.refresh_child_session(db=ctx["db"], current_child=SimpleNamespace(id=cu.id))

@@ -5,16 +5,22 @@
  * how leads become paying users.
  *
  * GA Property: G-Y3BC0JNN56
+ *
+ * gtag itself is set up by components/analytics/ga.ts, which never loads it on
+ * a child surface. Every call here is also dropped on a child surface, so a
+ * shared component that tracks an event cannot leak one from KidSpace.
  */
+
+import { gaAllowed, sanitisePageLocation } from '@/components/analytics/ga';
 
 declare global {
   interface Window {
-    gtag?: (...args: any[]) => void;
+    gtag?: (...args: unknown[]) => void;
   }
 }
 
-function gtag(...args: any[]) {
-  if (typeof window !== 'undefined' && window.gtag) {
+function gtag(...args: unknown[]) {
+  if (typeof window !== 'undefined' && window.gtag && gaAllowed(window.location.pathname)) {
     window.gtag(...args);
   }
 }
@@ -160,7 +166,7 @@ export function trackBlogRead(slug: string, category: string, source?: string, m
 export function trackBlogPageView(slug: string) {
   gtag('event', 'page_view', {
     page_title: `Blog: ${slug}`,
-    page_location: window.location.href,
+    page_location: sanitisePageLocation(window.location.href),
     content_group: 'blog',
   });
 }

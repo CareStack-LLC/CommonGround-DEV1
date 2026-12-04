@@ -136,15 +136,17 @@ class CircleContactInviteResponse(BaseModel):
 
 
 # Relationship type choices for frontend
+# Circle contacts must be adults (they confirm 18+ when accepting the invite),
+# so the two relationships most likely to be another child say so up front.
 RELATIONSHIP_CHOICES = [
     {"value": "grandparent", "label": "Grandparent"},
     {"value": "aunt", "label": "Aunt"},
     {"value": "uncle", "label": "Uncle"},
-    {"value": "cousin", "label": "Cousin"},
+    {"value": "cousin", "label": "Cousin (18 or older)"},
     {"value": "family_friend", "label": "Family Friend"},
     {"value": "godparent", "label": "Godparent"},
     {"value": "step_parent", "label": "Step-Parent"},
-    {"value": "sibling", "label": "Sibling"},
+    {"value": "sibling", "label": "Sibling (18 or older)"},
     {"value": "therapist", "label": "Therapist"},
     {"value": "tutor", "label": "Tutor"},
     {"value": "coach", "label": "Coach"},

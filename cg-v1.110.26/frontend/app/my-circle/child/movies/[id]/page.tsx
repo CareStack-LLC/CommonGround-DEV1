@@ -49,7 +49,7 @@ export default function MoviePlayerPage() {
   const videoId = params.id as string;
   const videoRef = useRef<HTMLVideoElement>(null);
 
-  const [userData, setUserData] = useState<ChildUserData | null>(null);
+  const [, setUserData] = useState<ChildUserData | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isPlaying, setIsPlaying] = useState(false);
   // The server decides whether this movie may play (age, hidden titles,
@@ -251,8 +251,8 @@ export default function MoviePlayerPage() {
             <img src={video.thumbnail} alt="" className="max-w-full max-h-full object-contain" />
           ) : null
         ) : isMux && playback.source.mux_playback_id ? (
-          // Mux player handles HLS/adaptive bitrate, Safari iOS, analytics,
-          // and the play/mute/fullscreen controls natively. We hide the
+          // Mux player handles HLS/adaptive bitrate, Safari iOS, and the
+          // play/mute/fullscreen controls natively (Mux Data analytics off). We hide the
           // custom controls below in this branch to avoid double UI.
           <MuxPlayer
             playbackId={playback.source.mux_playback_id}
@@ -264,11 +264,11 @@ export default function MoviePlayerPage() {
             streamType="on-demand"
             accentColor="var(--cg-sage)"
             poster={video.thumbnail || undefined}
-            metadata={{
-              video_id: video.id,
-              video_title: video.title,
-              viewer_user_id: userData?.childId,
-            }}
+            // Children's privacy: Mux Data (viewer analytics, sent to
+            // litix.io) is off and sets no cookies; no viewer id or other
+            // metadata is passed. See docs/legal/TRACKING_INVENTORY.md.
+            disableTracking
+            disableCookies
             style={{
               width: '100%',
               height: '100%',

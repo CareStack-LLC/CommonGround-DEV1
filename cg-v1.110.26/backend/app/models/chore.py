@@ -81,6 +81,11 @@ class Chore(Base, UUIDMixin, TimestampMixin):
     completion_photo_url: Mapped[Optional[str]] = mapped_column(String(500), nullable=True)
     completion_photo_bucket: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
     completion_photo_key: Mapped[Optional[str]] = mapped_column(String(500), nullable=True)
+    # Retention: proof photos are kept 30 days from upload. Responses hide
+    # expired photos; the retention job deletes the stored object.
+    completion_photo_expires_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime, nullable=True, index=True
+    )
 
     # Optional free-text note the child leaves alongside the photo
     # (e.g. "did dishes AND floor").

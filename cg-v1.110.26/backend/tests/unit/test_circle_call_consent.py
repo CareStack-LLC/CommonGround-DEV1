@@ -1,6 +1,6 @@
 """Circle contacts must agree to recording before they get a call token."""
 
-from datetime import date
+from datetime import date, datetime
 from types import SimpleNamespace
 
 import pytest
@@ -9,7 +9,7 @@ from fastapi import HTTPException
 from sqlalchemy import select
 from starlette.requests import Request
 
-from tests.security._fixtures import make_family, make_session, make_user, new_id
+from tests.security._fixtures import consent_for, make_family, make_session, make_user, new_id
 
 from app.api.v1.endpoints import circle_calls, kidcoms
 from app.models.child import Child
@@ -37,7 +37,10 @@ async def ctx(monkeypatch):
                   date_of_birth=date(2018, 1, 1), status="active")
     contact = CircleContact(id=new_id(), family_file_id=fam.id, child_id=child.id,
                             contact_name="Grandma", added_by=a.id,
-                            is_active=True, is_verified=True)
+                            is_active=True, is_verified=True,
+                            # Approved by both parents: join re-checks approval.
+                            approved_by_parent_a_at=datetime.utcnow(),
+                            approved_by_parent_b_at=datetime.utcnow())
     room = CircleCallRoom(id=new_id(), family_file_id=fam.id, child_id=child.id,
                           circle_contact_id=contact.id, daily_room_name="cg-circle-test",
                           daily_room_url="https://example.daily.co/cg-circle-test")
@@ -49,6 +52,8 @@ async def ctx(monkeypatch):
         daily_room_url=room.daily_room_url, permission_snapshot={},
     )
     db.add_all([a, b, fam, child, contact, room, session])
+    # COPPA: verified parental consent, so the child-reaching paths open.
+    db.add(consent_for(child.id, fam.id, a.id))
     await db.commit()
 
     calls = {"join": 0, "record": 0, "transcribe": 0}
@@ -117,12 +122,14 @@ async def test_initiate_by_contact_without_consent_is_409(ctx):
 
 
 @pytest.mark.asyncio
-async def test_join_with_consent_ok_and_recording_starts(ctx):
+async def test_join_with_consent_ok_and_nothing_recorded_by_default(ctx):
     await _consent(ctx)
     out = await circle_calls.join_circle_call(
         ctx["session"].id, CircleCallJoin(user_name="Grandma"), ctx["db"], ctx["as_contact"])
     assert out["token"] == "tok"
-    assert ctx["calls"] == {"join": 1, "record": 1, "transcribe": 1}
+    # No recording and no Daily transcription unless a safety flag (or a court
+    # order) calls for one.
+    assert ctx["calls"] == {"join": 1, "record": 0, "transcribe": 0}
 
 
 @pytest.mark.asyncio
@@ -174,12 +181,11 @@ async def test_consent_rejects_old_version_and_unticked_box(ctx):
     assert not await consent_service.has_consent(ctx["db"], ctx["contact"].id)
 
 
-@pytest.mark.asyncio
-async def test_upload_recording_refused_without_consent(ctx):
-    with pytest.raises(HTTPException) as exc:
-        await circle_calls.upload_circle_call_recording(
-            ctx["session"].id, SimpleNamespace(), ctx["db"], ctx["as_child"])
-    assert exc.value.status_code == 409
+def test_client_recording_upload_endpoint_is_gone():
+    # Calls with a child are recorded server-side only, after a safety flag.
+    assert not hasattr(circle_calls, "upload_circle_call_recording")
+    assert not [r for r in circle_calls.router.routes
+                if "upload-recording" in getattr(r, "path", "")]
 
 
 @pytest.mark.asyncio

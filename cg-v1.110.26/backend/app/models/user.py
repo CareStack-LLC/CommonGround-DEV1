@@ -47,6 +47,10 @@ class User(Base, UUIDMixin, TimestampMixin):
     # MFA
     mfa_enabled: Mapped[bool] = mapped_column(Boolean, default=False)
 
+    # Age gate: when the user confirmed they are 18 or older at sign-up.
+    # (Date of birth is checked at sign-up and not stored.)
+    age_attested_at: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
+
     # Last activity
     last_login: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
     last_active: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)

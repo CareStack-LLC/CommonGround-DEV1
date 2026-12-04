@@ -249,9 +249,9 @@ async def get_current_user(
             detail="Inactive user",
         )
 
-    # Set Sentry user context for error tracking
+    # No user identifier on the Sentry scope (COPPA data minimisation): error
+    # reports carry the request id only. The tier tag is not personal data.
     import sentry_sdk as _sentry
-    _sentry.set_user({"id": str(user.id)})
     if user.profile:
         _sentry.set_tag("subscription_tier", user.profile.subscription_tier or "unknown")
 
@@ -412,15 +412,21 @@ async def get_current_child_user(
             headers={"WWW-Authenticate": "Bearer"},
         )
 
+    # COPPA: no verified parental consent, no child surface. Checked on every
+    # request (not baked into the token) so a withdrawal takes effect at once.
+    # Checked before is_active so a child whose consent was withdrawn (which
+    # also switches the login off) gets the "ask a grown-up" answer.
+    from app.services.parental_consent import require_child_consent
+
+    await require_child_consent(db, child_user.child_id)
+
     if not child_user.is_active:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Inactive child user",
         )
 
-    import sentry_sdk as _sentry
-    _sentry.set_user({"id": str(child_user.id)})
-    _sentry.set_tag("user_type", "child")
+    # No child identifier is ever sent to Sentry (COPPA).
 
     return child_user
 
@@ -553,6 +559,11 @@ async def get_current_participant_user(
     elif token_type == "child_user":
         result = await db.execute(select(ChildUser).where(ChildUser.id == user_id))
         user = result.scalar_one_or_none()
+        if user is not None:
+            # COPPA gate (see get_current_child_user)
+            from app.services.parental_consent import require_child_consent
+
+            await require_child_consent(db, user.child_id)
         if not user or not user.is_active:
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,

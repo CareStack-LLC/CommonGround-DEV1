@@ -79,6 +79,8 @@ class CallMonitorSession(Base, UUIDMixin):
     notified_strikes: Mapped[int] = mapped_column(Integer, default=0)
     assurance: Mapped[str] = mapped_column(String(30), default="client_relay")
     report_sent: Mapped[bool] = mapped_column(Boolean, default=False)
+    # Legal hold (retention and deletion jobs skip held rows). Migration *_c3.
+    legal_hold: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
 
 
 class CallMonitorEvent(Base, UUIDMixin):

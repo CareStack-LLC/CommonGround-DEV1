@@ -6,7 +6,7 @@ import pytest
 import pytest_asyncio
 from starlette.requests import Request
 
-from tests.security._fixtures import make_family, make_session, make_user, new_id
+from tests.security._fixtures import consent_for, make_family, make_session, make_user, new_id
 
 from app.api.v1.endpoints import kidspace_media as km
 from app.core.security import create_access_token
@@ -28,6 +28,8 @@ async def ctx():
                   date_of_birth=date(2018, 1, 1), status="active")
     settings = KidComsSettings(family_file_id=fam.id, media_daily_minutes=2, blocked_media_ids=["movie-x"])
     db.add_all([a, b, fam, child, settings])
+    # COPPA: verified parental consent, so the child-reaching paths open.
+    db.add(consent_for(child.id, fam.id, a.id))
     await db.commit()
     token = create_access_token({"sub": new_id(), "type": "child_user", "child_id": child.id,
                                  "family_file_id": fam.id})

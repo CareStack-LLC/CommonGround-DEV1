@@ -3,6 +3,11 @@ services:
     name: commonground-api
     runtime: docker
     dockerfilePath: ./Dockerfile
+    # Explicit so a Blueprint sync replaces any old inline command set in the
+    # dashboard (e.g. `alembic upgrade head || echo ...; uvicorn ...`).
+    # start.sh runs migrations with retries and exits non-zero on failure.
+    # Workers/crons below override dockerCommand and never run migrations.
+    dockerCommand: /app/start.sh
     healthCheckPath: /health
     plan: standard  # 2GB RAM, 1 vCPU — required for 300 concurrent users
     numInstances: 2  # Scale to 3-4 if needed

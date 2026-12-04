@@ -40,6 +40,30 @@ function parseInvite(invite: string | null): InviteData | null {
 }
 
 /** Turn a failed sign-up into "what happened → what to do" copy. */
+/** Key the Google sign-up flow uses to carry the age gate through the OAuth
+ *  redirect to /auth/sync, which reads and removes it. */
+const SIGNUP_AGE_KEY = 'cg_signup_age';
+
+function yearsSince(isoDate: string): number {
+  const [y, m, d] = isoDate.split('-').map(Number);
+  const now = new Date();
+  let age = now.getFullYear() - y;
+  if (now.getMonth() + 1 < m || (now.getMonth() + 1 === m && now.getDate() < d)) age -= 1;
+  return age;
+}
+
+/** Client-side copy of the server's age gate, for a quick message. The
+ *  server makes the decision. */
+function ageProblem(isAdult: boolean, dateOfBirth: string): string | null {
+  if (!dateOfBirth) return 'Enter your date of birth.';
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(dateOfBirth)) return 'Check your date of birth.';
+  const age = yearsSince(dateOfBirth);
+  if (age < 0 || age > 120) return 'Check your date of birth.';
+  if (age < 18) return 'You must be 18 or older to create a CommonGround account.';
+  if (!isAdult) return 'Tick the box to confirm you are 18 or older.';
+  return null;
+}
+
 function registerErrorMessage(err: unknown): string {
   if (err instanceof APIError) {
     if (err.status === 409 || /already registered/i.test(err.message)) {
@@ -87,11 +111,25 @@ function RegisterContent() {
   const [error, setError] = useState('');
   const [passwordError, setPasswordError] = useState('');
   const [confirmError, setConfirmError] = useState('');
+  const [isAdult, setIsAdult] = useState(false);
+  const [dateOfBirth, setDateOfBirth] = useState('');
+  const [ageError, setAgeError] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [oauthLoading, setOauthLoading] = useState<boolean>(false);
 
   const handleGoogleSignIn = async () => {
     setError('');
+    const problem = ageProblem(isAdult, dateOfBirth);
+    setAgeError(problem ?? '');
+    if (problem) return;
+    try {
+      sessionStorage.setItem(
+        SIGNUP_AGE_KEY,
+        JSON.stringify({ age_attested: true, date_of_birth: dateOfBirth })
+      );
+    } catch {
+      // Storage blocked: the server refuses a new account without the age gate.
+    }
     setOauthLoading(true);
     try {
       trackSignupStarted('google');
@@ -152,6 +190,10 @@ function RegisterContent() {
       return;
     }
 
+    const problem = ageProblem(isAdult, dateOfBirth);
+    setAgeError(problem ?? '');
+    if (problem) return;
+
     trackSignupStarted('email');
     setStep(2);
   };
@@ -172,6 +214,8 @@ function RegisterContent() {
         password: formData.password,
         first_name: formData.first_name,
         last_name: formData.last_name,
+        age_attested: isAdult,
+        date_of_birth: dateOfBirth,
         subscription_price_id: billingInterval === 'month' ? plan?.priceId.month : plan?.priceId.year
       });
 
@@ -485,14 +529,60 @@ function RegisterContent() {
                     )}
                   </div>
 
+                  {/* Age gate: CommonGround accounts are for adults. Date of
+                      birth is checked at sign-up and not stored. */}
+                  <div className="space-y-3">
+                    <div className="space-y-2">
+                      <label htmlFor="date_of_birth" className="block text-sm font-medium text-foreground">
+                        Date of birth
+                      </label>
+                      <input
+                        id="date_of_birth"
+                        name="date_of_birth"
+                        type="date"
+                        autoComplete="bday"
+                        value={dateOfBirth}
+                        onChange={(e) => setDateOfBirth(e.target.value)}
+                        required
+                        aria-invalid={ageError ? true : undefined}
+                        aria-describedby={ageError ? 'dob-hint age-error' : 'dob-hint'}
+                        className="w-full min-h-[44px] px-4 py-3 rounded-xl border border-border bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-cg-sage focus:border-transparent transition-colors"
+                      />
+                      <p id="dob-hint" className="text-sm text-muted-foreground">
+                        We use this to check you are 18 or older. We don&apos;t keep it.
+                      </p>
+                    </div>
+                    <div className="flex items-start gap-3">
+                      <input
+                        id="age_attested"
+                        type="checkbox"
+                        checked={isAdult}
+                        onChange={(e) => setIsAdult(e.target.checked)}
+                        required
+                        aria-invalid={ageError ? true : undefined}
+                        aria-describedby={ageError ? 'age-error' : undefined}
+                        className="mt-0.5 h-5 w-5 shrink-0 rounded border-border accent-cg-sage"
+                      />
+                      <label htmlFor="age_attested" className="text-sm font-medium text-foreground">
+                        I am 18 or older
+                      </label>
+                    </div>
+                    {ageError && (
+                      <p id="age-error" role="alert" className="text-sm text-cg-error-dark flex items-start gap-1.5">
+                        <AlertCircle className="h-4 w-4 flex-shrink-0 mt-0.5" aria-hidden="true" />
+                        {ageError}
+                      </p>
+                    )}
+                  </div>
+
                   {/* Terms Agreement */}
                   <p className="text-sm text-muted-foreground text-center">
                     By creating an account, you agree to our{' '}
-                    <Link href="/legal/terms" className="text-cg-sage hover:underline">
+                    <Link href="/legal/terms" className="text-cg-sage-deep underline underline-offset-2">
                       Terms of Service
                     </Link>{' '}
                     and{' '}
-                    <Link href="/legal/privacy" className="text-cg-sage hover:underline">
+                    <Link href="/legal/privacy" className="text-cg-sage-deep underline underline-offset-2">
                       Privacy Policy
                     </Link>
                     , including that legal professionals you authorize on a case

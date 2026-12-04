@@ -9,6 +9,7 @@ import {
   DM_Mono,
 } from "next/font/google";
 import { RouteA11y } from "@/components/a11y/route-a11y";
+import { GoogleAnalytics } from "@/components/analytics/google-analytics";
 
 /* ── Lazy-loaded client components ─────────────────────────────────
  * Heavy providers (WebSocket, Realtime, Notification, Subscription)
@@ -133,41 +134,6 @@ export default function RootLayout({
       className={`${fraunces.variable} ${atkinson.variable} ${andika.variable} ${dmMono.variable}`}
     >
       <head>
-        {/* Google Analytics (gtag.js) — G-Y3BC0JNN56.
-            The dataLayer stub is eager (events queue immediately), but the
-            gtag.js download+eval (~650ms main-thread on mobile) is deferred
-            to browser idle after load so it stays off the critical path.
-            Queued events flush automatically once the script arrives. */}
-        <script
-          dangerouslySetInnerHTML={{
-            __html: `
-              window.dataLayer = window.dataLayer || [];
-              function gtag(){dataLayer.push(arguments);}
-              gtag('js', new Date());
-              gtag('config', 'G-Y3BC0JNN56');
-              (function() {
-                var loaded = false;
-                function loadGtag() {
-                  if (loaded) return;
-                  loaded = true;
-                  var s = document.createElement('script');
-                  s.async = true;
-                  s.src = 'https://www.googletagmanager.com/gtag/js?id=G-Y3BC0JNN56';
-                  document.head.appendChild(s);
-                }
-                function schedule() {
-                  if ('requestIdleCallback' in window) {
-                    requestIdleCallback(loadGtag, { timeout: 5000 });
-                  } else {
-                    setTimeout(loadGtag, 2500);
-                  }
-                }
-                if (document.readyState === 'complete') { schedule(); }
-                else { window.addEventListener('load', schedule, { once: true }); }
-              })();
-            `,
-          }}
-        />
         {/* Dark mode detection */}
         <script
           dangerouslySetInnerHTML={{
@@ -196,6 +162,9 @@ export default function RootLayout({
                 that render their own <main> don't create nested landmarks. */}
             <div id="main-content" tabIndex={-1}>{children}</div>
             <RouteA11y />
+            {/* GA4 for parent and marketing pages only: never loads or sends
+                on a child surface (components/analytics/child-surface.ts). */}
+            <GoogleAnalytics />
           </AppProviders>
         </AuthProvider>
       </body>

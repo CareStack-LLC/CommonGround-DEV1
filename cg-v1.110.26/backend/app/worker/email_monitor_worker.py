@@ -201,7 +201,7 @@ async def _notify_urgent_emails(urgent_emails: list):
     body = "\n".join(body_lines)
 
     try:
-        from app.services.email_service import send_admin_email
+        from app.services.email import send_admin_email
         await send_admin_email(subject=subject, body=body)
         logger.info(f"Urgent email notification sent ({len(urgent_emails)} emails)")
     except ImportError:
@@ -230,7 +230,7 @@ async def _send_digest_email(digest: dict):
     body = "\n".join(body_lines)
 
     try:
-        from app.services.email_service import send_admin_email
+        from app.services.email import send_admin_email
         await send_admin_email(subject=subject, body=body)
     except ImportError:
         logger.info(f"Email service not available. Digest:\n{body}")

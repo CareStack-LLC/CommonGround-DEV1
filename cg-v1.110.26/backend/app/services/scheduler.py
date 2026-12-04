@@ -1,9 +1,10 @@
 """
 APScheduler wrapper for background maintenance jobs.
 
-Currently registers a single job:
+Registers maintenance jobs, among them:
     - daily_room_cleanup: sweeps abandoned KidComs sessions every
       DAILY_ROOM_CLEANUP_INTERVAL_MIN minutes (default 15).
+    - data_retention: nightly retention.run_all() (04:30 UTC).
 
 The scheduler is started from the FastAPI lifespan startup hook and
 stopped on shutdown. Each job runs in the event loop with its own
@@ -80,6 +81,25 @@ async def _run_aria_memory_cleanup() -> None:
         logger.info("scheduler: aria_memory_cleanup removed=%d rows", removed)
     except Exception as exc:  # noqa: BLE001
         logger.exception("scheduler: aria_memory_cleanup failed: %s", exc)
+        sentry_sdk.capture_exception(exc)
+
+
+async def _run_retention() -> None:
+    """Nightly data retention (children's data, recordings, deleted accounts).
+
+    Each policy is logged with its counts; see services/retention.py.
+    """
+    try:
+        async with redis_lock("sched:retention", ttl_seconds=3600) as acquired:
+            if not acquired:
+                return
+            from app.services import retention
+
+            async with AsyncSessionLocal() as db:
+                results = await retention.run_all(db)
+        logger.info("scheduler: retention result=%s", results)
+    except Exception as exc:  # noqa: BLE001
+        logger.exception("scheduler: retention failed: %s", exc)
         sentry_sdk.capture_exception(exc)
 
 
@@ -306,6 +326,17 @@ def start_scheduler(app) -> AsyncIOScheduler:  # noqa: ARG001 — FastAPI app ke
         trigger=CronTrigger(hour=3, minute=30),
         id="aria_memory_cleanup",
         name="ARIA session-memory 90-day TTL purge",
+        replace_existing=True,
+        coalesce=True,
+        max_instances=1,
+    )
+    # Data retention: purge children's data past its retention period and
+    # finalise account deletions. Runs nightly at 04:30 UTC.
+    _scheduler.add_job(
+        _run_retention,
+        trigger=CronTrigger(hour=4, minute=30),
+        id="data_retention",
+        name="Nightly data retention (child data, recordings, deleted accounts)",
         replace_existing=True,
         coalesce=True,
         max_instances=1,

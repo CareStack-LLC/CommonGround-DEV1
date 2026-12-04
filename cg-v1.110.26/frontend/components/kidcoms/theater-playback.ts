@@ -8,6 +8,7 @@
  * rules: it asks, and shows what the server answered.
  */
 import { getAccessToken } from '@/lib/api';
+import { errorCodeFromBody } from '@/lib/error-code';
 
 const API = process.env.NEXT_PUBLIC_API_URL || '';
 
@@ -112,7 +113,8 @@ async function refusal(res: Response): Promise<PlaybackRefusal> {
   let code = '';
   try {
     const body = await res.json();
-    code = typeof body?.detail === 'object' ? body.detail?.code || '' : '';
+    // The refusal code arrives as a top-level `code` (see errorCodeFromBody).
+    code = errorCodeFromBody(body);
   } catch {
     code = '';
   }

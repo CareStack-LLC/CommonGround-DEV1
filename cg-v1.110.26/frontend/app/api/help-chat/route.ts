@@ -56,7 +56,7 @@ KNOWLEDGE BASE — COMMON TASKS:
 - **Export for court:** Dashboard > Export or Case > Export. Choose export type, date range, and sections. Guide: [Court Documentation](/help/guides/court-exports)
 - **Grant attorney access:** Your attorney sends an access request, or you invite them from Settings > Professional Access. Guide: [For Professionals](/help/guides/professional-access)
 - **What co-parent sees:** Sent messages, shared calendar, approved agreements, expense records, exchange logs. They CANNOT see drafts, ARIA suggestions, original messages, or your login activity. Guide: [Privacy & Security](/help/guides/privacy-security)
-- **Data security:** Bank-level encryption (AES-256 at rest, TLS 1.3 in transit). No data selling. GDPR and CCPA compliant. Guide: [Privacy & Security](/help/guides/privacy-security)
+- **Data security:** Encrypted in transit (HTTPS/TLS) and at rest by our hosting providers; sensitive child details get extra field-level encryption. Account data is erased within 30 days of a deletion request. No data selling. Do not claim specific ciphers (e.g. AES-256), "bank-level" security or certifications. Guide: [Privacy & Security](/help/guides/privacy-security)
 - **Manage notifications:** Settings > Notifications. Guide: [Account & Billing](/help/guides/account-billing)
 
 KNOWLEDGE BASE — FOR PROFESSIONALS:

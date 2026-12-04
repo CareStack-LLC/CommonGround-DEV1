@@ -15,7 +15,6 @@ from typing import List, Optional
 from fastapi import APIRouter, Depends, HTTPException, status, BackgroundTasks, File, UploadFile, Form
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, and_
-from pydantic import BaseModel, Field
 
 from app.core.database import get_db
 from app.core.security import get_current_user
@@ -42,7 +41,6 @@ from app.schemas.parent_call import (
 from app.models.call_video_flag import CallViolationTracker
 from app.services.parent_call import parent_call_service
 from app.services.aria_call_monitor import aria_call_monitor
-from app.services.aria_vision_monitor import aria_vision_monitor
 from app.services.aria_violation_tracker import ARIAViolationTrackerService
 from app.services.daily_video import daily_service
 from app.services.whisper_transcription import whisper_service
@@ -68,11 +66,6 @@ def _require_call_parent(session: "ParentCallSession", user: User) -> None:
         )
 
 
-class VideoFrameIn(BaseModel):
-    frame_b64: str = Field(..., max_length=2_000_000)
-    participant_id: str = Field(..., max_length=200)
-    frame_number: int = 0
-    call_time_seconds: float = 0.0
 
 
 
@@ -1257,131 +1250,8 @@ async def get_aria_analysis(
     }
 
 
-@router.post("/{session_id}/video-frame")
-async def analyze_video_frame(
-    session_id: str,
-    body: VideoFrameIn,
-    db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(get_current_user),
-):
-    """
-    Receive and analyze a video frame from a parent call.
-
-    Runs Claude Vision analysis on the frame. If a violation is detected,
-    creates a VideoFrameAnalysis record and updates the violation tracker.
-    Broadcasts WebSocket intervention to both parents.
-
-    Args:
-        session_id: Call session ID
-        frame_b64: Base64-encoded JPEG frame data
-        participant_id: ID of the participant in the frame
-        frame_number: Sequential frame number
-        call_time_seconds: Seconds since call start
-
-    Returns:
-        Analysis result and any intervention details
-    """
-    # Get session
-    result = await db.execute(
-        select(ParentCallSession).where(ParentCallSession.id == session_id)
-    )
-    session = result.scalar_one_or_none()
-
-    if not session:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Call session not found"
-        )
-
-    _require_call_parent(session, current_user)
-
-    frame_b64 = body.frame_b64
-    participant_id = body.participant_id
-    frame_number = body.frame_number
-    call_time_seconds = body.call_time_seconds
-
-    if not session.aria_active:
-        return {"message": "ARIA monitoring disabled", "flagged": False}
-
-    # Run vision analysis
-    try:
-        frame_result = await aria_vision_monitor.analyze_frame(
-            frame_b64=frame_b64,
-            participant_id=participant_id,
-            call_type="parent",
-        )
-    except Exception as e:
-        logger.error(f"Vision analysis failed: {e}")
-        capture_error(e)
-        return {"message": "Vision analysis failed", "flagged": False}
-
-    # Create frame analysis record
-    try:
-        frame_analysis = await aria_vision_monitor.create_frame_analysis_record(
-            db=db,
-            frame_b64=frame_b64,
-            result=frame_result,
-            participant_id=participant_id,
-            frame_number=frame_number,
-            call_time_seconds=call_time_seconds,
-            session_id=session_id,
-        )
-    except Exception as e:
-        logger.error(f"Failed to create frame analysis record: {e}")
-        capture_error(e)
-        return {"message": "Failed to store analysis", "flagged": False}
-
-    # If flagged, handle violation through tracker
-    if frame_result.is_flagged:
-        # Store flagged frame as evidence
-        try:
-            ff_result = await db.execute(
-                select(FamilyFile).where(FamilyFile.id == session.family_file_id)
-            )
-            family_file = ff_result.scalar_one_or_none()
-            if family_file:
-                await aria_vision_monitor.store_flagged_frame(
-                    db=db,
-                    frame_b64=frame_b64,
-                    frame_analysis=frame_analysis,
-                    family_file_id=str(family_file.id),
-                )
-        except Exception as e:
-            logger.error(f"Failed to store flagged frame: {e}")
-            capture_error(e)
-
-        # Handle through call monitor's video violation handler
-        try:
-            intervention_data = await aria_call_monitor.handle_video_violation(
-                db=db,
-                session=session,
-                frame_analysis=frame_analysis,
-            )
-
-            # Broadcast to both parents
-            for parent_id in [session.parent_a_id, session.parent_b_id]:
-                if parent_id:
-                    await manager.send_personal_message(
-                        message=intervention_data,
-                        user_id=str(parent_id)
-                    )
-
-            await db.commit()
-
-            return {
-                "message": "Frame analyzed - violation detected",
-                "flagged": True,
-                "intervention": intervention_data,
-            }
-
-        except Exception as e:
-            logger.error(f"Failed to handle video violation: {e}")
-            capture_error(e)
-            await db.commit()
-            return {"message": "Frame flagged but intervention failed", "flagged": True}
-
-    await db.commit()
-    return {"message": "Frame analyzed - no violation", "flagged": False}
+# Video-frame analysis was removed: camera frames are no longer sent to the
+# server or a vision model.
 
 
 @router.post("/{session_id}/acknowledge-violation/{flag_id}")

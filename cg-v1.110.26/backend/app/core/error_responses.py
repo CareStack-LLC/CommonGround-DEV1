@@ -82,6 +82,8 @@ def build_error_response(
     fields: Optional[list[dict[str, Any]]] = None,
     debug: Optional[dict[str, Any]] = None,
     extra_headers: Optional[dict[str, str]] = None,
+    code: Optional[str] = None,
+    extra: Optional[dict[str, Any]] = None,
 ) -> JSONResponse:
     """Assemble a consistent JSON error response with a reference id.
 
@@ -93,6 +95,11 @@ def build_error_response(
         fields: per-field validation problems (validation errors only).
         debug: extra diagnostic detail — only attached OUTSIDE production so we
             never leak internals to end users.
+        code: stable machine code for this specific refusal (e.g. ``time_up``),
+            sent as a top-level ``code`` key. Omitted when None.
+        extra: other author-written keys from a dict ``detail`` (e.g.
+            ``upgrade_url``), merged at the top level. Never overrides
+            ``detail``, ``error`` or ``code``.
     """
     reference = get_request_reference(request)
 
@@ -111,8 +118,45 @@ def build_error_response(
     if extra_headers:
         headers.update(extra_headers)
 
+    content: dict[str, Any] = {}
+    if extra:
+        content.update({k: v for k, v in extra.items() if k not in _RESERVED_KEYS})
+    content["detail"] = message
+    content["error"] = error_obj
+    if code:
+        content["code"] = code
+
     return JSONResponse(
         status_code=status_code,
-        content={"detail": message, "error": error_obj},
+        content=content,
         headers=headers,
     )
+
+
+_RESERVED_KEYS = {"detail", "error", "code", "message"}
+_FALLBACK_MESSAGE = "Request could not be completed."
+
+
+def split_http_detail(detail: Any) -> tuple[Optional[str], str, Optional[dict[str, Any]]]:
+    """Turn an ``HTTPException.detail`` into ``(code, message, extra)``.
+
+    * A string detail is the message, as before (no code is added, so the
+      response shape for string details is unchanged).
+    * A dict detail keeps its machine code: ``detail["code"]`` (or the older
+      ``detail["error"]``) becomes the top-level ``code``; ``detail["message"]``
+      (falling back to the code) becomes ``detail``; any other keys are passed
+      through. Before this, dict details were replaced by a generic message and
+      codes such as KidSpace's ``time_up`` never reached the client.
+    * Anything else gets the generic message.
+    """
+    if isinstance(detail, str):
+        return None, detail, None
+    if isinstance(detail, dict):
+        raw_code = detail.get("code") or detail.get("error")
+        code = str(raw_code) if isinstance(raw_code, (str, int)) and raw_code != "" else None
+        message = detail.get("message") or detail.get("detail")
+        if not isinstance(message, str) or not message:
+            message = code or _FALLBACK_MESSAGE
+        extra = {k: v for k, v in detail.items() if k not in _RESERVED_KEYS}
+        return code, message, extra or None
+    return None, _FALLBACK_MESSAGE, None

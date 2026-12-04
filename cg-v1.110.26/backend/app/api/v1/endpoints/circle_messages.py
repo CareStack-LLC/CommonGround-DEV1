@@ -56,6 +56,7 @@ from app.schemas.circle_message import (
 )
 from app.services.aria_child_chat import ARIAChildChatMonitor, SeverityLevel as AriaSeverity
 from app.services import child_chat_guard as chat_guard
+from app.services.parental_consent import require_child_consent
 from app.services.push import push_service
 from app.services.realtime import RealtimeService
 from app.services.activity import ActivityService
@@ -92,6 +93,9 @@ async def _validate_chat_permission(
 
     Returns the CirclePermission if valid, raises HTTPException otherwise.
     """
+    # COPPA: no chat with a child whose parent hasn't given verified consent.
+    await require_child_consent(db, child_id)
+
     # Check that the contact is active (not blocked/removed)
     contact_result = await db.execute(
         select(CircleContact).where(
@@ -431,6 +435,23 @@ async def _store_checked_upload(
             detail=f"Content type '{content_type}' not allowed.",
         )
 
+    # Remove EXIF / GPS / device metadata before the picture is stored or
+    # checked. A picture that can't be cleaned is not stored (fail closed).
+    from app.utils.image_metadata import strip_image_metadata_strict
+
+    cleaned = strip_image_metadata_strict(file_content, content_type)
+    if cleaned is None:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=(
+                "That picture can't be sent. Try a different one."
+                if is_child
+                else "This picture couldn't be prepared for sending. Please try a JPEG or PNG."
+            ),
+        )
+    file_content = cleaned
+    file_size = len(file_content)
+
     safe_name = sanitize_filename(file.filename or "attachment")
     storage_path = f"circle-messages/{uploader_type}/{uploader_id}/{uuid4().hex}_{safe_name}"
 
@@ -614,6 +635,7 @@ async def upload_circle_attachment_as_contact(
     """Upload a picture as a circle contact. Checked before it is accepted."""
     family_file_id = current_circle_user.family_file_id
     child = await _child_in_family(db, child_id, family_file_id)
+    await require_child_consent(db, child.id)
     contact_result = await db.execute(
         select(CircleContact).where(CircleContact.id == current_circle_user.contact_id)
     )
@@ -1371,6 +1393,7 @@ async def get_conversation_messages_as_contact(
     """
     Get messages between a circle contact and a child (contact auth).
     """
+    await require_child_consent(db, child_id)
     contact_id = current_circle_user.contact_id
 
     query = (
