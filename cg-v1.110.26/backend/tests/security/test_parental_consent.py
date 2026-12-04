@@ -406,7 +406,7 @@ async def test_other_parent_can_withdraw_and_child_access_is_revoked(ctx):
                                     current_user=ctx.b, db=ctx.db)
     assert out["active"] is False
     assert out["withdrawn"]["withdrawn_by"] == ctx.b.id
-    assert out["data_deletion_endpoint"].endswith(f"/children/{ctx.child.id}/data")
+    assert out["data_deletion_endpoint"] == f"/api/v1/child-data/{ctx.child.id}"
 
     await ctx.db.refresh(ctx.cu)
     assert ctx.cu.is_active is False and ctx.cu.device_setup_code is None

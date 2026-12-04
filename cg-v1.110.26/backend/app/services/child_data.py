@@ -15,6 +15,20 @@ record, not data collected from the child. The child profile row itself is
 kept as an anonymised stub so those records still resolve.
 
 Rows under legal hold are never deleted; they are counted as "held".
+
+Parental consent records (``parental_consents``) are exported in full (minus
+the parent's IP address and browser string) and are NOT deleted: COPPA
+(16 CFR 312.5, 312.10) and the FTC's enforcement practice expect an operator
+to be able to show that it obtained verifiable parental consent before it
+collected anything from a child, and when that consent was withdrawn. Deleting
+the proof together with the data would leave no record that the collection was
+ever lawful. So deletion keeps a minimal record per consent: the anonymised
+child stub's id (the profile row becomes "Deleted Child"), method, status,
+notice version and text, grant/withdrawal dates and who acted, and the Stripe
+ids of the refunded verification charge. The parent's IP address, user agent
+and free-text withdrawal reason are cleared, and any still-active consent is
+marked withdrawn ("child data deleted"), so the stub can never be used to
+sign a child in again. Draft for counsel review.
 """
 
 from __future__ import annotations
@@ -59,6 +73,12 @@ from app.models.kidcoms import (
     KidSpaceUsage,
 )
 from app.models.parent_child_message import ParentChildMessage
+from app.models.parental_consent import (
+    STATUS_ACTIVE as CONSENT_ACTIVE,
+    STATUS_PENDING as CONSENT_PENDING,
+    STATUS_WITHDRAWN as CONSENT_WITHDRAWN,
+    ParentalConsent,
+)
 from app.models.professional import RecordingAccessRequest
 from app.models.recording import (
     Recording,
@@ -82,6 +102,7 @@ ANONYMISE = "anonymise"      # row kept, personal fields cleared
 DEACTIVATE = "deactivate"    # row kept, switched off
 RETAIN = "retain"            # kept (financial/legal record); free text cleared
 PARENT_RECORD = "parent_record"  # the co-parents' own record: not exported, not touched
+COMPLIANCE_RECORD = "compliance_record"  # kept, minimised, as proof of consent (see module doc)
 NOT_CHILD_DATA = "not_child_data"
 
 
@@ -133,6 +154,12 @@ CHILD_DATA_TABLES: Dict[str, TableRule] = {
     "wallet_transactions": TableRule(True, RETAIN, "Money records are kept for accounting."),
     "child_wallet_contributions": TableRule(True, RETAIN, "Gift records kept for accounting; gift messages and purposes are cleared."),
     "cubbie_items": TableRule(True, PARENT_RECORD, "Belongings list the parents use at handoffs."),
+    # COPPA proof: kept on deletion, minus IP / browser / free text (module doc).
+    "parental_consents": TableRule(
+        True, COMPLIANCE_RECORD,
+        "Parental consent history. Kept after deletion as proof of consent and "
+        "withdrawal (method, dates, notice version); IP address and browser are cleared.",
+    ),
     # The co-parents' own record (child id only, no child-provided data)
     "custody_day_records": TableRule(False, PARENT_RECORD, "Parents' custody record."),
     "custody_order_children": TableRule(False, PARENT_RECORD, "Court order on file."),
@@ -154,6 +181,8 @@ SECRET_COLUMNS = {
     "child_users": {"pin_hash", "device_setup_code", "failed_pin_attempts", "pin_locked_until"},
     "circle_call_sessions": {"circle_contact_token", "child_token"},
     "recordings": {"download_url"},
+    # The consenting parent's network details are not part of the child's data.
+    "parental_consents": {"ip_address", "user_agent"},
 }
 
 SIGNED_LINK_SECONDS = 24 * 3600
@@ -257,6 +286,8 @@ async def collect(db: AsyncSession, child: Child) -> Collected:
     r["wallet_transactions"] = await _all(db, select(WalletTransaction).where(WalletTransaction.wallet_id.in_(c.ids("wallets"))))
     r["child_wallet_contributions"] = await _all(db, select(ChildWalletContribution).where(ChildWalletContribution.child_id == cid))
     r["cubbie_items"] = await _all(db, select(CubbieItem).where(CubbieItem.child_id == cid))
+    r["parental_consents"] = await _all(db, select(ParentalConsent).where(
+        ParentalConsent.child_id == cid).order_by(ParentalConsent.created_at))
     return c
 
 
@@ -610,9 +641,12 @@ async def delete_child_data(
     files = list({(b, p): (t, b, p) for t, b, p in files}.values())
     report["files"] = {"to_delete": len(files)}
 
+    report["retained"]["parental_consents"] = len(c.rows.get("parental_consents", []))
+    if not report["retained"]["parental_consents"]:
+        del report["retained"]["parental_consents"]
     if scope == "all":
         report["deactivated"]["circle_contacts"] = len([x for x in c.rows["circle_contacts"] if x.is_active])
-        report["retained"] = {t: len(c.rows.get(t, [])) for t in ("wallets", "wallet_transactions", "child_wallet_contributions") if c.rows.get(t)}
+        report["retained"].update({t: len(c.rows.get(t, [])) for t in ("wallets", "wallet_transactions", "child_wallet_contributions") if c.rows.get(t)})
         report["anonymised"]["children"] = 1
     if dry_run:
         return report
@@ -639,6 +673,8 @@ async def delete_child_data(
         for obj in plan[table]:
             await db.delete(obj)
         await db.flush()
+
+    _close_consents(c.rows.get("parental_consents", []), requested_by, minimise=scope == "all")
 
     if scope == "all":
         for contact in c.rows["circle_contacts"]:
@@ -667,6 +703,27 @@ async def delete_child_data(
     await db.commit()
     logger.info("child data deleted for %s: %s", child.id, report["deleted"])
     return report
+
+
+def _close_consents(consents: List[ParentalConsent], requested_by: Optional[str], *, minimise: bool) -> None:
+    """Consent records are kept as compliance proof (see module doc).
+
+    Any consent still active or pending ends: KidSpace data is gone, so a
+    parent must consent again before the child can use it. On full deletion
+    the record is minimised to what proves consent and withdrawal.
+    """
+    now = datetime.utcnow()
+    for row in consents:
+        if row.status in (CONSENT_ACTIVE, CONSENT_PENDING):
+            row.status = CONSENT_WITHDRAWN
+            row.withdrawn_at = row.withdrawn_at or now
+            row.withdrawn_by = row.withdrawn_by or requested_by
+            row.withdrawal_reason = "child data deleted"
+        if minimise:
+            row.ip_address = None
+            row.user_agent = None
+            if row.withdrawal_reason and row.withdrawal_reason != "child data deleted":
+                row.withdrawal_reason = None
 
 
 def _anonymise_profile(child: Child) -> None:

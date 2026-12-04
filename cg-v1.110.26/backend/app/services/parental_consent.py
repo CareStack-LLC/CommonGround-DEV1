@@ -52,7 +52,8 @@ _FREE_TIERS = {"web_starter", "essential", "starter", "free", "unknown", ""}
 
 # Where parents can read the retention policy and delete a child's data.
 RETENTION_POLICY_PATH = "/legal/privacy#children"
-DATA_DELETION_ENDPOINT = "/api/v1/kidcoms/children/{child_id}/data"
+# DELETE needs a token from POST /child-data/{child_id}/deletion-token first.
+DATA_DELETION_ENDPOINT = "/api/v1/child-data/{child_id}"
 
 
 # ---------------------------------------------------------------------------

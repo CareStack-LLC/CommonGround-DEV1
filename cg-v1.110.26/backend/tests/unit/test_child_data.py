@@ -666,3 +666,53 @@ async def test_pending_deletion_is_not_finalised_early(env):
     await retention.run_all(env.db, now=NOW)
     await env.db.refresh(s.a)
     assert not s.a.is_deleted
+
+
+# --- parental consent records: exported, kept (minimised) on deletion ---------
+
+async def _seed_consent(db, s):
+    from app.models.parental_consent import ParentalConsent
+
+    row = ParentalConsent(
+        id=new_id(), child_id=s.child.id, family_file_id=s.fam.id, status="active",
+        method="card_transaction", notice_version="2026-12-04.1", notice_text="notice",
+        granted_by=s.a.id, granted_at=datetime.utcnow(), ip_address="203.0.113.9",
+        user_agent="Mozilla/5.0", stripe_payment_intent_id="pi_vpc", amount_cents=50,
+        refund_status="succeeded",
+    )
+    db.add(row)
+    await db.commit()
+    return row
+
+
+@pytest.mark.asyncio
+async def test_export_includes_consent_history_without_parent_network_details(env):
+    s = await seed(env.db)
+    await _seed_consent(env.db, s)
+    data, counts = await child_data.build_export(env.db, s.child)
+    zf = zipfile.ZipFile(io.BytesIO(data))
+    rows = json.loads(zf.read("tables/parental_consents.json"))
+    assert counts["parental_consents"] == 1
+    assert rows[0]["method"] == "card_transaction" and rows[0]["notice_version"] == "2026-12-04.1"
+    assert "ip_address" not in rows[0] and "user_agent" not in rows[0]
+
+
+@pytest.mark.asyncio
+async def test_delete_keeps_minimal_consent_record_as_proof(env):
+    from app.models.parental_consent import ParentalConsent
+
+    s = await seed(env.db)
+    row = await _seed_consent(env.db, s)
+    report = await child_data.delete_child_data(env.db, s.child, scope="all", requested_by=s.a.id)
+    kept = (await env.db.execute(select(ParentalConsent).where(ParentalConsent.id == row.id))).scalar_one()
+    # Proof kept: who, how, which notice, when.
+    assert kept.child_id == s.child.id and kept.method == "card_transaction"
+    assert kept.notice_version == "2026-12-04.1" and kept.granted_at is not None
+    # Consent ends with the data, and the parent's network details are gone.
+    assert kept.status == "withdrawn" and kept.withdrawn_at is not None
+    assert kept.withdrawal_reason == "child data deleted"
+    assert kept.ip_address is None and kept.user_agent is None
+    assert report["retained"]["parental_consents"] == 1
+    # The child the record points at is the anonymised stub.
+    await env.db.refresh(s.child)
+    assert s.child.first_name == "Deleted"

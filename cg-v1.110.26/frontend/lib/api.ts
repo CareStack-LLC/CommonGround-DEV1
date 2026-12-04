@@ -6548,11 +6548,6 @@ export interface ChildSessionCreate {
   session_type?: 'video_call' | 'voice_call';
 }
 
-export interface CircleContactSessionCreate {
-  child_id: string;
-  session_type?: 'video_call' | 'voice_call';
-}
-
 export const kidcomsAPI = {
   // Settings
   /**
@@ -6672,18 +6667,6 @@ export const kidcomsAPI = {
   async childJoinSession(sessionId: string): Promise<JoinSessionResponse> {
     return fetchAPIWithChildAuth<JoinSessionResponse>(`/kidcoms/sessions/child/${sessionId}/join`, {
       method: 'POST',
-    });
-  },
-
-  // Circle contact-initiated sessions
-  /**
-   * Create a session initiated by a circle contact (grandparent, aunt, etc.)
-   * Uses circle_token from localStorage for authentication
-   */
-  async createCircleContactSession(data: CircleContactSessionCreate): Promise<JoinSessionResponse> {
-    return fetchAPIWithCircleAuth<JoinSessionResponse>('/kidcoms/sessions/circle/create', {
-      method: 'POST',
-      body: JSON.stringify(data),
     });
   },
 
@@ -7289,20 +7272,6 @@ export const myCircleAPI = {
   async acceptIncomingCallAsCircle(sessionId: string): Promise<CallJoinResponse> {
     return fetchAPIWithCircleAuth<CallJoinResponse>(`/kidcoms/sessions/${sessionId}/circle/accept`, {
       method: 'POST',
-    });
-  },
-
-  /**
-   * Create a session and call a child (circle auth required)
-   * Returns the join token to connect to the Daily.co room
-   */
-  async createCircleContactSession(childId: string, sessionType: 'video_call' | 'voice_call' = 'video_call'): Promise<CallJoinResponse> {
-    return fetchAPIWithCircleAuth<CallJoinResponse>('/kidcoms/sessions/circle/create', {
-      method: 'POST',
-      body: JSON.stringify({
-        child_id: childId,
-        session_type: sessionType,
-      }),
     });
   },
 
@@ -9073,33 +9042,6 @@ export const circleCallsAPI = {
     return fetchFn<CircleCallSession>(`/circle-calls/${sessionId}/end`, {
       method: 'POST',
     });
-  },
-
-  /**
-   * Upload client-side recording
-   */
-  async uploadRecording(sessionId: string, file: File, authType: 'parent' | 'child' | 'circle' = 'parent'): Promise<{ success: boolean; storage_path: string }> {
-    const formData = new FormData();
-    formData.append('file', file);
-
-    const token = authType === 'child' ? getChildAuthToken() :
-      authType === 'circle' ? getCircleAuthToken() :
-        getAuthToken();
-
-    const response = await fetch(`${API_URL}/circle-calls/${sessionId}/upload-recording`, {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
-      body: formData,
-    });
-
-    if (!response.ok) {
-      const errorData = await response.json().catch(() => ({ detail: 'Upload failed' }));
-      throw new APIError(errorData.detail || 'Upload failed', response.status, errorData);
-    }
-
-    return response.json();
   },
 
   /**
