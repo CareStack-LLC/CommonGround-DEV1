@@ -1,3 +1,6 @@
+import * as Sentry from "@sentry/nextjs";
+import { stripQuery } from "@/components/analytics/sentry-scrub";
+
 export async function register() {
   if (process.env.NEXT_RUNTIME === "nodejs") {
     await import("./sentry.server.config");
@@ -16,10 +19,10 @@ export const onRequestError = (
     : [Error, { path: string; method: string }, { routerKind: string; routePath: string }]
 ) => {
   // This captures server-side rendering errors in Sentry
-  const Sentry = require("@sentry/nextjs");
+  // request.path includes the query string; keep only the pathname.
   Sentry.captureException(error, {
     extra: {
-      path: request.path,
+      path: stripQuery(request.path),
       method: request.method,
       routerKind: context.routerKind,
       routePath: context.routePath,
