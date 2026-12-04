@@ -55,6 +55,11 @@ class ParentChildMessage(Base, UUIDMixin):
     aria_category: Mapped[Optional[str]] = mapped_column(String(50), nullable=True)
     aria_reason: Mapped[Optional[str]] = mapped_column(String(500), nullable=True)
     aria_score: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
+    # True when the AI layer could not run and the message was delivered on the
+    # regex check alone.
+    unreviewed_by_ai: Mapped[bool] = mapped_column(
+        Boolean, default=False, server_default="false", nullable=False
+    )
 
     # Read state
     read_by_recipient: Mapped[bool] = mapped_column(

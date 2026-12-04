@@ -156,6 +156,10 @@ class ChatAnalysisResult:
     matched_patterns: list = field(default_factory=list)
     analysis_source: str = "regex"  # "regex", "llm", "hybrid"
     response_time_ms: int = 0
+    # True when the LLM layer was asked and could not give a verdict (no key,
+    # provider error, timeout, unparsable reply). The result then reflects the
+    # regex layer only; callers decide what that means for delivery.
+    ai_unavailable: bool = False
 
 
 class ARIAChildChatMonitor:
@@ -398,7 +402,7 @@ If the message is safe, respond with: {{"labels": [], "severity": 0.0, "action":
             if not result:
                 result = await self._call_openai(system_prompt, user_prompt)
             if not result:
-                return self._safe_result(int((time.time() - start_time) * 1000))
+                return self._unavailable_result(int((time.time() - start_time) * 1000))
 
             response_time = int((time.time() - start_time) * 1000)
             return self._parse_llm_result(result, response_time)
@@ -406,7 +410,7 @@ If the message is safe, respond with: {{"labels": [], "severity": 0.0, "action":
         except Exception as e:
             logger.error(f"[ARIA] LLM analysis failed: {e}")
             capture_error(e)
-            return self._safe_result(int((time.time() - start_time) * 1000))
+            return self._unavailable_result(int((time.time() - start_time) * 1000))
 
     async def analyze_message_hybrid(
         self,
@@ -442,7 +446,8 @@ If the message is safe, respond with: {{"labels": [], "severity": 0.0, "action":
         # Merge results
         merged = self._merge_results(regex_result, llm_result)
         merged.response_time_ms = int((time.time() - start_time) * 1000)
-        merged.analysis_source = "hybrid"
+        merged.analysis_source = "regex" if llm_result.ai_unavailable else "hybrid"
+        merged.ai_unavailable = llm_result.ai_unavailable
 
         return merged
 
@@ -599,9 +604,12 @@ Return ONLY valid JSON. No extra text."""
                 try:
                     data = json.loads(json_match.group())
                 except json.JSONDecodeError:
-                    return self._safe_result(response_time_ms)
+                    return self._unavailable_result(response_time_ms)
             else:
-                return self._safe_result(response_time_ms)
+                return self._unavailable_result(response_time_ms)
+
+        if not isinstance(data, dict):
+            return self._unavailable_result(response_time_ms)
 
         action = data.get("action", "ALLOW")
         severity_score = data.get("severity", 0.0)
@@ -692,6 +700,12 @@ Return ONLY valid JSON. No extra text."""
             analysis_source="llm",
             response_time_ms=response_time_ms,
         )
+
+    def _unavailable_result(self, response_time_ms: int = 0) -> ChatAnalysisResult:
+        """The LLM layer gave no verdict. Not the same as "safe"."""
+        result = self._safe_result(response_time_ms)
+        result.ai_unavailable = True
+        return result
 
     def _category_explanation(self, category: SafetyCategory) -> str:
         """Get a human-readable explanation for a category."""

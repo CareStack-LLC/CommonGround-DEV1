@@ -8,7 +8,7 @@ Messages form a unified communication system independent of video/voice call ses
 from datetime import datetime
 from typing import Optional
 
-from sqlalchemy import Boolean, DateTime, Float, ForeignKey, String, Text, Integer, Index
+from sqlalchemy import JSON, Boolean, DateTime, Float, ForeignKey, String, Text, Integer, Index
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.models.base import Base, TimestampMixin, UUIDMixin
@@ -78,6 +78,11 @@ class CircleMessage(Base, UUIDMixin, TimestampMixin):
     is_delivered: Mapped[bool] = mapped_column(Boolean, default=True)
     is_read: Mapped[bool] = mapped_column(Boolean, default=False)
     is_hidden: Mapped[bool] = mapped_column(Boolean, default=False)  # Hidden due to severe ARIA flag
+    # True when the AI layer could not run and the message was delivered on the
+    # regex check alone. Shown to parents in the oversight view.
+    unreviewed_by_ai: Mapped[bool] = mapped_column(
+        Boolean, default=False, server_default="false", nullable=False
+    )
 
     # Timestamps
     sent_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
@@ -105,3 +110,89 @@ class CircleMessage(Base, UUIDMixin, TimestampMixin):
         if not self.is_read:
             self.is_read = True
             self.read_at = datetime.utcnow()
+
+
+class ChatSafetyAction:
+    """What the server did with a flagged attempt."""
+    BLOCKED = "blocked"                      # refused outright, nothing saved to the conversation
+    REWRITE_OFFERED = "rewrite_offered"      # not delivered; sender was asked to reword
+    DELIVERED_FLAGGED = "delivered_flagged"  # delivered and flagged (a child's distress message)
+    IMAGE_REFUSED = "image_refused"          # picture failed the image check, not stored
+
+
+class ChatSafetyEvent(Base, UUIDMixin):
+    """
+    One row per flagged or blocked attempt in any chat a child takes part in
+    (My Circle chat and the parent-child inbox).
+
+    A blocked message never becomes a CircleMessage / ParentChildMessage row, so
+    this table is the only trace of it. Parents (and professionals with access to
+    the family file) audit it; the original text is never returned to a child.
+    """
+
+    __tablename__ = "chat_safety_events"
+
+    family_file_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("family_files.id", ondelete="CASCADE"), index=True
+    )
+    child_id: Mapped[Optional[str]] = mapped_column(
+        String(36), ForeignKey("children.id", ondelete="CASCADE"), index=True, nullable=True
+    )
+    channel: Mapped[str] = mapped_column(String(20))  # circle | parent_child
+
+    sender_type: Mapped[str] = mapped_column(String(20))  # child, parent_a, parent_b, parent, circle_contact
+    sender_id: Mapped[str] = mapped_column(String(36), index=True)
+    sender_name: Mapped[str] = mapped_column(String(200))
+    recipient_type: Mapped[Optional[str]] = mapped_column(String(20), nullable=True)
+    recipient_id: Mapped[Optional[str]] = mapped_column(String(36), nullable=True)
+
+    category: Mapped[Optional[str]] = mapped_column(String(50), nullable=True)
+    all_categories: Mapped[Optional[list]] = mapped_column(JSON, nullable=True)
+    severity: Mapped[str] = mapped_column(String(20))  # mild, moderate, severe
+    reason: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+
+    original_content: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    suggested_rewrite: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    attachment_name: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
+
+    action_taken: Mapped[str] = mapped_column(String(30))  # see ChatSafetyAction
+    analysis_source: Mapped[Optional[str]] = mapped_column(String(20), nullable=True)
+    ai_unavailable: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    parents_notified: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    message_id: Mapped[Optional[str]] = mapped_column(String(36), nullable=True)
+
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime, default=datetime.utcnow, nullable=False, index=True
+    )
+
+    __table_args__ = (
+        Index("ix_chat_safety_events_family_time", "family_file_id", "created_at"),
+    )
+
+    def __repr__(self) -> str:
+        return f"<ChatSafetyEvent {self.action_taken} {self.severity} from {self.sender_type}>"
+
+
+class CircleMessageUpload(Base, UUIDMixin):
+    """
+    A picture the server stored for a circle message after it passed the image
+    check. A send request may only reference an attachment URL that has a row
+    here for the same sender.
+    """
+
+    __tablename__ = "circle_message_uploads"
+
+    uploader_type: Mapped[str] = mapped_column(String(20))  # child | circle_contact | parent
+    uploader_id: Mapped[str] = mapped_column(String(36), index=True)
+    family_file_id: Mapped[Optional[str]] = mapped_column(String(36), nullable=True)
+
+    storage_path: Mapped[str] = mapped_column(String(500))
+    url: Mapped[str] = mapped_column(Text)
+    url_hash: Mapped[str] = mapped_column(String(64), index=True)  # sha256(url), for lookup
+    file_name: Mapped[str] = mapped_column(String(255))
+    content_type: Mapped[str] = mapped_column(String(100))
+    file_size: Mapped[int] = mapped_column(Integer)
+
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime, default=datetime.utcnow, nullable=False
+    )

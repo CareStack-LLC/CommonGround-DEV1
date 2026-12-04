@@ -12,6 +12,8 @@ class ParentChildMessageCreate(BaseModel):
     """Schema for creating a parent↔child message."""
 
     content: str = Field(..., min_length=1, max_length=2000)
+    # The signed token that came with ARIA's rewrite in a 202 response.
+    aria_rewrite_token: Optional[str] = Field(None, max_length=128)
 
 
 class ParentChildMessageResponse(BaseModel):
@@ -36,6 +38,7 @@ class ParentChildMessageResponse(BaseModel):
     aria_category: Optional[str] = None
     aria_reason: Optional[str] = None
     aria_score: Optional[float] = None
+    unreviewed_by_ai: bool = False
 
     read_by_recipient: bool
     read_at: Optional[datetime] = None

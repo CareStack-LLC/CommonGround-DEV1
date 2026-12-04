@@ -32,8 +32,13 @@ class CircleMessageCreate(BaseModel):
     attachment_size: Optional[int] = Field(None, ge=0, description="File size in bytes")
 
     # ARIA intervention fields (set when resending after ARIA intercept)
-    aria_accepted_rewrite: Optional[bool] = Field(None, description="True if user accepted ARIA's rewrite")
-    intervention_action: Optional[str] = Field(None, pattern=r"^(accepted|modified|sent_anyway|cancelled)$", description="What the user chose")
+    # The signed token that came with ARIA's rewrite in the 202 response. It is
+    # the only way to send a rewrite without a fresh check; ``content`` must be
+    # exactly the rewrite the token was issued for.
+    aria_rewrite_token: Optional[str] = Field(None, max_length=128, description="Signed token for ARIA's rewrite")
+    # Accepted for older clients and ignored: a client flag never bypasses the check.
+    aria_accepted_rewrite: Optional[bool] = Field(None, description="Ignored. Use aria_rewrite_token.")
+    intervention_action: Optional[str] = Field(None, pattern=r"^(accepted|modified|sent_anyway|cancelled)$", description="Ignored by the server")
 
 
 # ============================================================
@@ -83,6 +88,9 @@ class CircleMessageResponse(BaseModel):
     is_delivered: bool = True
     is_read: bool = False
     is_hidden: bool = False
+    # Delivered on the regex check alone because the AI layer was unavailable.
+    # Only reported to parents.
+    unreviewed_by_ai: bool = False
 
     # Timestamps
     sent_at: datetime
@@ -196,6 +204,38 @@ class InterventionRecord(BaseModel):
 class InterventionListResponse(BaseModel):
     """List of ARIA interventions for a family file."""
     items: List[InterventionRecord]
+    total: int
+
+
+class ChatSafetyEventRecord(BaseModel):
+    """One flagged or blocked attempt (parent oversight only)."""
+    id: str
+    family_file_id: str
+    child_id: Optional[str] = None
+    channel: str
+    sender_type: str
+    sender_id: str
+    sender_name: str
+    recipient_type: Optional[str] = None
+    recipient_id: Optional[str] = None
+    category: Optional[str] = None
+    all_categories: Optional[List[str]] = None
+    severity: str
+    reason: Optional[str] = None
+    original_content: Optional[str] = None
+    suggested_rewrite: Optional[str] = None
+    attachment_name: Optional[str] = None
+    action_taken: str
+    ai_unavailable: bool = False
+    parents_notified: bool = False
+    message_id: Optional[str] = None
+    created_at: datetime
+
+    model_config = {"from_attributes": True}
+
+
+class ChatSafetyEventListResponse(BaseModel):
+    items: List[ChatSafetyEventRecord]
     total: int
 
 

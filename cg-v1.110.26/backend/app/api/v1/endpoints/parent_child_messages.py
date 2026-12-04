@@ -12,6 +12,7 @@ import logging
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi.responses import JSONResponse
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -32,12 +33,61 @@ from app.schemas.parent_child_message import (
     ParentChildMessageResponse,
     ParentChildThreadListResponse,
 )
-from app.services.family_messaging import family_messaging_service
+from app.services.child_chat_guard import HIDDEN_PLACEHOLDER
+from app.services.family_messaging import (
+    MessageNotDelivered,
+    family_messaging_service,
+)
 
 logger = logging.getLogger(__name__)
 
 router = APIRouter()
 bearer_scheme = HTTPBearer()
+
+
+def _message_view(message, requester_type: str) -> ParentChildMessageResponse:
+    """
+    Shape one message for the person asking. A child never receives the text
+    of a hidden message, the original (pre-filter) text, or the analysis
+    notes. Parents see the original in their oversight view.
+    """
+    view = ParentChildMessageResponse.model_validate(message)
+    if requester_type != "child":
+        return view
+    view.original_content = None
+    view.aria_reason = None
+    view.aria_category = None
+    view.aria_score = None
+    view.unreviewed_by_ai = False
+    if message.aria_hidden:
+        view.content = HIDDEN_PLACEHOLDER
+    return view
+
+
+def _held_response(exc: MessageNotDelivered) -> JSONResponse:
+    """422 for a blocked message, 202 when the sender must reword it."""
+    if exc.blocked:
+        return JSONResponse(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            content={
+                "detail": exc.detail,
+                "code": "message_blocked",
+                "blocked": True,
+                "severity": exc.severity,
+            },
+        )
+    return JSONResponse(
+        status_code=status.HTTP_202_ACCEPTED,
+        content={
+            "aria_flagged": True,
+            "aria_mode": "strict",
+            "original_message": exc.original,
+            "suggested_rewrite": exc.rewrite,
+            "rewrite_token": exc.rewrite_token,
+            "explanation": exc.detail,
+            "severity": exc.severity,
+        },
+    )
 
 
 # ============================================================
@@ -198,7 +248,7 @@ async def list_thread_messages(
         offset=offset,
     )
     return ParentChildMessageListResponse(
-        items=[ParentChildMessageResponse.model_validate(m) for m in messages],
+        items=[_message_view(m, requester_type) for m in messages],
         total=total,
         unread_count=unread,
     )
@@ -222,14 +272,18 @@ async def send_parent_message(
     db: AsyncSession = Depends(get_db),
 ):
     child, family_file = await _get_child_for_parent(db, child_id, current_user)
-    message = await family_messaging_service.send_from_parent(
-        db,
-        family_file=family_file,
-        parent_user=current_user,
-        child=child,
-        content=payload.content,
-    )
-    return ParentChildMessageResponse.model_validate(message)
+    try:
+        message = await family_messaging_service.send_from_parent(
+            db,
+            family_file=family_file,
+            parent_user=current_user,
+            child=child,
+            content=payload.content,
+            rewrite_token=payload.aria_rewrite_token,
+        )
+    except MessageNotDelivered as held:
+        return _held_response(held)
+    return _message_view(message, "parent")
 
 
 # ============================================================
@@ -250,12 +304,16 @@ async def send_child_message(
     db: AsyncSession = Depends(get_db),
 ):
     await _require_child_owns_thread(current_child, child_id)
-    message = await family_messaging_service.send_from_child(
-        db,
-        child_user=current_child,
-        content=payload.content,
-    )
-    return ParentChildMessageResponse.model_validate(message)
+    try:
+        message = await family_messaging_service.send_from_child(
+            db,
+            child_user=current_child,
+            content=payload.content,
+            rewrite_token=payload.aria_rewrite_token,
+        )
+    except MessageNotDelivered as held:
+        return _held_response(held)
+    return _message_view(message, "child")
 
 
 # ============================================================
