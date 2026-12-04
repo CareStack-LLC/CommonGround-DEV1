@@ -82,6 +82,8 @@ interface Options {
   autoStart?: boolean;
   /** The call this happens in, so a contact gets the child's limits. */
   sessionId?: string | null;
+  /** A parent reading with one of their children: that child's limits apply. */
+  childId?: string | null;
 }
 
 const FRESH_MS = 45_000;
@@ -96,7 +98,7 @@ const FRESH_MS = 45_000;
 export function usePlaybackGrant(
   kind: PlaybackKind | null,
   id: string | null,
-  { active, autoStart = false, sessionId = null }: Options,
+  { active, autoStart = false, sessionId = null, childId = null }: Options,
 ): PlaybackGrantState {
   const key = kind && id ? `${kind}:${id}` : null;
   // Everything the server said about ONE title. A different title starts
@@ -152,7 +154,7 @@ export function usePlaybackGrant(
               : { key: forKey, status: 'starting', source: null, title: null },
           );
         }
-        result = await startPlayback(kind, id, sessionId);
+        result = await startPlayback(kind, id, sessionId, childId);
       }
       if (keyRef.current !== forKey) return false; // the title changed meanwhile
       if (!result.ok) {
@@ -167,7 +169,7 @@ export function usePlaybackGrant(
       if (busyRef.current?.run === run) busyRef.current = null;
     });
     return run;
-  }, [kind, id, key, sessionId, accept, refused]);
+  }, [kind, id, key, sessionId, childId, accept, refused]);
 
   const fresh = useCallback(
     () =>

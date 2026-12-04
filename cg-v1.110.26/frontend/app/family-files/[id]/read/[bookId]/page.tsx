@@ -35,9 +35,9 @@ import { ProtectedRoute } from '@/components/protected-route';
 import { Navigation } from '@/components/navigation';
 import { useAuth } from '@/lib/auth-context';
 import { useRealtimeBookRead } from '@/hooks/use-realtime-book-read';
+import { usePlaybackGrant } from '@/hooks/use-screen-time';
+import { mediaFetch } from '@/components/kidcoms/theater-playback';
 import { cn } from '@/lib/utils';
-
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
 
 pdfjs.GlobalWorkerOptions.workerSrc = `https://unpkg.com/pdfjs-dist@${pdfjs.version}/build/pdf.worker.min.mjs`;
 
@@ -45,8 +45,12 @@ interface BookPayload {
   id: string;
   title: string;
   author_name?: string | null;
-  pdf_url?: string | null;
   page_count?: number;
+}
+
+/** The library list for this parent; with a child, filtered for that child. */
+function booksPath(childId: string | null): string {
+  return `/api/v1/kidspace/books?limit=200${childId ? `&child_id=${encodeURIComponent(childId)}` : ''}`;
 }
 
 function ReaderContent() {
@@ -68,11 +72,20 @@ function ReaderContent() {
   >('subscribing');
   const remoteDrivenRef = useRef(false);
 
+  // The server grants the book before any page is fetched. When reading with
+  // a child, that child's age band and hidden titles apply here too.
+  const playback = usePlaybackGrant('book', bookId || null, {
+    active: false,
+    autoStart: true,
+    childId,
+  });
+  const refused = playback.status === 'unavailable' || playback.status === 'error';
+
   useEffect(() => {
     let cancelled = false;
     (async () => {
       try {
-        const res = await fetch(`${API_BASE}/api/v1/kidspace/books?limit=50`);
+        const res = await mediaFetch(booksPath(childId));
         if (!res.ok) throw new Error('API error');
         const data = await res.json();
         const items: BookPayload[] = data.books || data || [];
@@ -87,7 +100,7 @@ function ReaderContent() {
     return () => {
       cancelled = true;
     };
-  }, [bookId]);
+  }, [bookId, childId]);
 
   // Sync channel — requires a childId in the URL. Without it we silently
   // skip the sync (still useful as a solo parent-side preview).
@@ -183,11 +196,16 @@ function ReaderContent() {
 
       <main className="flex-1 max-w-5xl w-full mx-auto px-4 py-6">
         <div className="rounded-2xl bg-card border-2 border-border p-4 min-h-[600px]">
-          {error ? (
+          {error || refused ? (
             <div className="flex items-center justify-center h-[600px]">
-              <p role="alert" className="text-cg-error font-semibold text-center">{error}</p>
+              <p role="alert" className="text-cg-error font-semibold text-center">
+                {error ||
+                  (playback.status === 'unavailable'
+                    ? "This book isn't available here. Go back to the library and pick another."
+                    : "We couldn't open this book. Refresh the page to try again.")}
+              </p>
             </div>
-          ) : !book?.pdf_url ? (
+          ) : !book || !playback.url ? (
             <div className="flex items-center justify-center h-[600px]" role="status">
               <Loader2 className="w-8 h-8 text-muted-foreground animate-spin" />
               <span className="sr-only">Loading the book…</span>
@@ -196,7 +214,7 @@ function ReaderContent() {
             <>
               <div className="flex justify-center">
                 <Document
-                  file={book.pdf_url}
+                  file={playback.url}
                   onLoadSuccess={({ numPages }) => {
                     setNumPages(numPages);
                     setError(null);

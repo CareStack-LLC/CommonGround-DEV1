@@ -144,6 +144,8 @@ export function startPlayback(
   kind: PlaybackKind,
   id: string,
   sessionId?: string | null,
+  /** A parent reading with one of their children: that child's limits apply. */
+  childId?: string | null,
 ): Promise<PlaybackResult> {
   if (!isPlaybackKind(kind) || !isLibraryTitleId(id)) {
     return Promise.resolve({ ok: false, reason: 'unavailable' });
@@ -152,6 +154,7 @@ export function startPlayback(
     kind,
     id,
     session_id: currentCallSessionId(sessionId) || undefined,
+    child_id: childId && isLibraryTitleId(childId) ? childId : undefined,
   });
 }
 
