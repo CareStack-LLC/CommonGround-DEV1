@@ -156,8 +156,12 @@ async def _enforce_call_window(
     The parent who has the child now is never blocked; the child's SOS is a
     separate endpoint and never reaches this check.
     """
+    from datetime import timezone as _tz
+
     from app.services import call_windows
 
+    if at is not None and at.tzinfo is not None:  # naive-UTC convention
+        at = at.astimezone(_tz.utc).replace(tzinfo=None)
     decision = await call_windows.check_parent_child_call(
         db, family_file, child, str(parent_id), now=at
     )

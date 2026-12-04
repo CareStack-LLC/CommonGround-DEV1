@@ -44,6 +44,7 @@ import {
 import type { WatchProgress } from '@/lib/watch-progress';
 import type { ReadingProgress } from '@/lib/reading-progress';
 import { kidspaceFetch } from '@/lib/kidspace-fetch';
+import { callWindowsAPI, type ParentCallState } from '@/lib/call-windows';
 
 interface ChildUserData {
   userId: string;
@@ -145,6 +146,7 @@ export default function ChildDashboardPage() {
   // Real API data
   const [recentCalls, setRecentCalls] = useState<ChildCallHistoryEntry[]>([]);
   const [callsLoading, setCallsLoading] = useState(true);
+  const [callTimes, setCallTimes] = useState<ParentCallState[]>([]);
   const [upcomingEvents, setUpcomingEvents] = useState<ChildEvent[]>([]);
   const [eventsLoading, setEventsLoading] = useState(true);
 
@@ -313,6 +315,13 @@ export default function ChildDashboardPage() {
       console.error('Failed to load call history:', err);
     } finally {
       setCallsLoading(false);
+    }
+    // Call times the parents agreed (the server enforces them when a call starts).
+    try {
+      const st = await callWindowsAPI.childStatus();
+      setCallTimes(st.parents);
+    } catch {
+      setCallTimes([]);
     }
   }
 
@@ -634,6 +643,26 @@ export default function ChildDashboardPage() {
           <h2 className={`${sectionTitle} mb-4`} style={{ fontFamily: 'var(--portal-font-heading)' }}>
             Recent calls
           </h2>
+          {/* Call times with each parent (calm wording; the server decides) */}
+          {callTimes.some((p) => !p.can_call_now) && (
+            <ul className="mb-3 space-y-2" aria-label="Call times">
+              {callTimes.map((p) => (
+                <li
+                  key={p.parent_id}
+                  className="flex items-center gap-3 rounded-kid bg-kid-card border border-kid-line px-4 py-3"
+                >
+                  <Phone className={`w-5 h-5 ${p.can_call_now ? 'text-kid-go' : 'text-kid-muted'}`} aria-hidden="true" />
+                  <p className="text-base text-kid-ink" style={{ fontFamily: 'var(--portal-font-body)' }}>
+                    {p.can_call_now
+                      ? `You can call ${p.first_name} now.`
+                      : `It's not call time with ${p.first_name} right now.${
+                          p.next_window_label ? ` Next call time: ${p.next_window_label}` : ''
+                        }`}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          )}
           <div className="rounded-kid overflow-hidden bg-kid-card border border-kid-line divide-y divide-kid-line">
             {callsLoading ? (
               <div className="flex items-center justify-center py-8">
