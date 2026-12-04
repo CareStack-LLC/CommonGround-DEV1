@@ -15,7 +15,7 @@ from fastapi import FastAPI, HTTPException
 from httpx import ASGITransport, AsyncClient
 from starlette.requests import Request
 
-from tests.security._fixtures import make_family, make_session, make_user, new_id
+from tests.security._fixtures import consent_for, make_family, make_session, make_user, new_id
 
 from app.api.v1.endpoints import kidcoms as kidcoms_endpoints
 from app.api.v1.endpoints import kidspace_media as km
@@ -84,6 +84,8 @@ async def ctx():
                              initiated_by_type="circle_contact")
     db.add_all([a, b, fam, child, child_user, no_dob_user, circle_user, other_circle_user,
                 little, middle, big, hidden, pending, mux, book, settings, session])
+    # COPPA: verified parental consent, so the child-reaching paths open.
+    db.add_all([consent_for(child.id, fam.id, a.id), consent_for(no_dob_user.child_id, fam.id, a.id)])
     await db.commit()
 
     def token(sub, kind, **extra):

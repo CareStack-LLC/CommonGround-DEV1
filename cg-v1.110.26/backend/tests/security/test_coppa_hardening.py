@@ -19,7 +19,7 @@ from fastapi import HTTPException
 from sqlalchemy import text
 from starlette.requests import Request
 
-from tests.security._fixtures import make_family, make_session, make_user, new_id
+from tests.security._fixtures import consent_for, make_family, make_session, make_user, new_id
 
 from app.core import field_crypto
 from app.models.child import Child
@@ -47,6 +47,8 @@ async def _family_with_child(db):
         date_of_birth=date(2018, 5, 1),
     )
     db.add_all([pa, pb, fam, child])
+    # COPPA: verified parental consent, so the child-reaching paths open.
+    db.add(consent_for(child.id, fam.id, pa.id))
     await db.commit()
     return pa, pb, fam, child
 

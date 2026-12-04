@@ -60,6 +60,19 @@ def make_user(label: str) -> User:
     )
 
 
+def consent_for(child_id: str, family_file_id: str, granted_by: str):
+    """An active verified parental consent (COPPA) for a test child."""
+    from datetime import datetime
+
+    from app.models.parental_consent import ParentalConsent
+
+    return ParentalConsent(
+        id=new_id(), child_id=child_id, family_file_id=family_file_id, status="active",
+        method="card_transaction", notice_version="test", notice_text="test",
+        granted_by=granted_by, granted_at=datetime.utcnow(),
+    )
+
+
 def make_family(parent_a: User, parent_b: User | None) -> FamilyFile:
     return FamilyFile(
         id=new_id(),

@@ -14,7 +14,7 @@ import pytest
 import pytest_asyncio
 from fastapi import HTTPException
 
-from tests.security._fixtures import make_family, make_session, make_user, new_id
+from tests.security._fixtures import consent_for, make_family, make_session, make_user, new_id
 
 from app.api.v1.endpoints import circle_calls, kidcoms, parent_calls
 from app.models.child import Child
@@ -103,6 +103,8 @@ async def kid_session(db):
         initiated_by_type="parent",
     )
     db.add_all([pa, pb, outsider, fam, child, session])
+    # COPPA: verified parental consent, so the child-reaching paths open.
+    db.add(consent_for(child.id, fam.id, pa.id))
     await db.commit()
     return {"pa": pa, "outsider": outsider, "session": session}
 

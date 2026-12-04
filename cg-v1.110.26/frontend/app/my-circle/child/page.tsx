@@ -104,6 +104,10 @@ function ChildSignIn() {
     try {
       const res = await fetch(`${API}/api/v1/my-circle/device-setup/${encodeURIComponent(clean)}`);
       if (!res.ok) {
+        if (res.status === 403 && bodyHasCode(await res.json().catch(() => null), CONSENT_REQUIRED_CODE)) {
+          setNeedsConsent(true);
+          return;
+        }
         setError(res.status === 429 ? 'Too many tries. Wait a few minutes, then ask a grown-up.' : "That code didn't work. Ask a grown-up for a new one.");
         return;
       }

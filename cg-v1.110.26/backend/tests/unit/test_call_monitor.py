@@ -13,7 +13,7 @@ import pytest_asyncio
 from fastapi import HTTPException
 from sqlalchemy import select
 
-from tests.security._fixtures import make_family, make_session, make_user, new_id
+from tests.security._fixtures import consent_for, make_family, make_session, make_user, new_id
 
 from app.api.v1.endpoints import circle_calls as circle_ep
 from app.api.v1.endpoints import kidcoms as kidcoms_ep
@@ -141,6 +141,8 @@ async def ctx(monkeypatch):
                         initiated_by_id=child.id, initiated_by_type="child", status="waiting",
                         daily_room_name="room-k", daily_room_url="https://x.daily.co/room-k")
     db.add_all([a, b, fam, child, contact, circle_user, child_user, room, call, ks])
+    # COPPA: verified parental consent, so the child-reaching paths open.
+    db.add(consent_for(child.id, fam.id, a.id))
     await db.commit()
 
     daily = FakeDaily()

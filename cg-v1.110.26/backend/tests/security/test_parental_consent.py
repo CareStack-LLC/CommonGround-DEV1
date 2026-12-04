@@ -163,7 +163,11 @@ async def test_child_user_setup_and_device_code_refused_without_consent(ctx):
     ctx.cu.device_setup_expires_at = datetime.utcnow() + timedelta(hours=1)
     await ctx.db.commit()
     with pytest.raises(HTTPException) as exc:
-        await my_circle_ep.validate_device_setup_code(code="ABCD2345", db=ctx.db)
+        await my_circle_ep.validate_device_setup_code(
+            code="ABCD2345",
+            request=Request({"type": "http", "method": "GET", "path": "/", "headers": [],
+                             "client": ("127.0.0.1", 1)}),
+            db=ctx.db)
     _assert_consent_required(exc)
 
 

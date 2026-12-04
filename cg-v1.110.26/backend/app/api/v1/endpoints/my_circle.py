@@ -2006,6 +2006,12 @@ async def validate_device_setup_code(
             detail="That code doesn't work. Ask a grown-up for a new one.",
         )
 
+    # COPPA: no pairing (and no child's initial shown) without verified
+    # parental consent. Lost when the hardening and consent branches merged.
+    from app.services.parental_consent import require_child_consent
+
+    await require_child_consent(db, child_user.child_id)
+
     token = create_access_token(
         {
             "sub": child_user.id,

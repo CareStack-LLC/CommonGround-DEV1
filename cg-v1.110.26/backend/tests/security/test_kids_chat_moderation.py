@@ -22,7 +22,7 @@ from fastapi.responses import JSONResponse
 from sqlalchemy import select
 from starlette.datastructures import Headers
 
-from tests.security._fixtures import make_family, make_session, make_user, new_id
+from tests.security._fixtures import consent_for, make_family, make_session, make_user, new_id
 
 from app.api.v1.endpoints import circle_messages as cm
 from app.api.v1.endpoints import parent_child_messages as pcm
@@ -112,6 +112,8 @@ async def ctx(monkeypatch):
     db.add_all([a, b, fam])
     await db.commit()
     db.add_all([child, contact])
+    # COPPA: verified parental consent, so the child-reaching paths open.
+    db.add(consent_for(child.id, fam.id, a.id))
     await db.commit()
     perm = CirclePermission(
         id=new_id(),
