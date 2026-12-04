@@ -41,6 +41,9 @@ import { TierBadge } from '@/components/tier-badge';
 import { UpgradeBanner } from '@/components/upgrade-banner';
 import { Lock } from 'lucide-react';
 import { DeviceSetupDialog } from '@/components/kidcoms/device-setup-dialog';
+import { ConsentPrivacySection } from '@/components/consent/consent-privacy-section';
+import { ParentalConsentFlow } from '@/components/consent/parental-consent-flow';
+import { isConsentRequiredError, parentalConsentAPI } from '@/components/consent/consent-api';
 import Link from 'next/link';
 import {
   Dialog,
@@ -172,6 +175,24 @@ function MyCircleContent({ params }: PageParams) {
   const [childSetupAvatar, setChildSetupAvatar] = useState('lion');
   const [isSettingUpChild, setIsSettingUpChild] = useState(false);
 
+  // COPPA: which children have verified parental consent. KidSpace setup
+  // shows the consent flow first for a child without it (the server refuses
+  // child-login setup without consent either way).
+  const [consentByChild, setConsentByChild] = useState<Record<string, boolean>>({});
+  const [subscriptionMayQualify, setSubscriptionMayQualify] = useState(false);
+  const consentFocusChildId = searchParams.get('consent');
+
+  function loadConsent() {
+    return parentalConsentAPI.getFamilyStatus(familyFileId)
+      .then((res) => {
+        const map: Record<string, boolean> = {};
+        res.children.forEach((c) => { map[c.child_id] = c.active; });
+        setConsentByChild(map);
+        setSubscriptionMayQualify(res.subscription_may_qualify);
+      })
+      .catch(() => setConsentByChild({}));
+  }
+
   // Loads (or quietly refreshes) the page data. State is only set in promise
   // callbacks, so this can run from an effect.
   function loadData() {
@@ -200,6 +221,7 @@ function MyCircleContent({ params }: PageParams) {
 
   useEffect(() => {
     void loadData();
+    void loadConsent();
   }, [familyFileId]);
 
   async function handleSendInvite() {
@@ -311,6 +333,12 @@ function MyCircleContent({ params }: PageParams) {
       alert('Child account created. Your child can now sign in with their name and PIN.');
     } catch (err) {
       console.error('Error setting up child:', err);
+      if (isConsentRequiredError(err)) {
+        // Permission was withdrawn or never given: show the consent step again.
+        setError(null);
+        await loadConsent();
+        return;
+      }
       setError(err instanceof Error && err.message ? err.message : "We couldn't create the child account. Try again in a moment.");
     } finally {
       setIsSettingUpChild(false);
@@ -410,6 +438,10 @@ function MyCircleContent({ params }: PageParams) {
     navigator.clipboard.writeText(link);
     alert('Invite link copied.');
   }
+
+  const selectedChild = children.find((c) => c.id === selectedChildId);
+  const selectedChildName = selectedChild ? selectedChild.preferred_name || selectedChild.first_name : 'your child';
+  const selectedChildNeedsConsent = !!selectedChildId && consentByChild[selectedChildId] !== true;
 
   const childLoginUrl = `${typeof window !== 'undefined' ? window.location.origin : ''}/my-circle/child?family=${familyFileId}`;
 
@@ -546,6 +578,15 @@ function MyCircleContent({ params }: PageParams) {
               open={showDeviceSetup}
               onOpenChange={setShowDeviceSetup}
             />
+
+            {children.length > 0 && (
+              <ConsentPrivacySection
+                familyFileId={familyFileId}
+                childList={children.map((c) => ({ id: c.id, name: c.preferred_name || c.first_name }))}
+                focusChildId={consentFocusChildId}
+                onChanged={() => void loadConsent()}
+              />
+            )}
 
             {/* Tab Switcher */}
             <div className="flex gap-1 bg-muted/50 rounded-xl p-1">
@@ -1215,6 +1256,38 @@ function MyCircleContent({ params }: PageParams) {
               <p role="alert" className="text-sm text-cg-error-dark bg-cg-error-subtle rounded-lg px-3 py-2">{error}</p>
             )}
 
+            {selectedChildNeedsConsent ? (
+              <div className="space-y-4">
+                {children.length > 1 && (
+                  <div>
+                    <label htmlFor="child-consent-child" className="block text-sm font-medium text-foreground mb-1">
+                      Child
+                    </label>
+                    <select
+                      id="child-consent-child"
+                      value={selectedChildId}
+                      onChange={(e) => setSelectedChildId(e.target.value)}
+                      className="w-full min-h-11 px-4 py-2 border border-border rounded-xl focus:ring-2 focus:ring-cg-sage focus:border-cg-sage bg-background text-foreground"
+                    >
+                      {children.map((child) => (
+                        <option key={child.id} value={child.id}>
+                          {child.first_name} {child.last_name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
+                <ParentalConsentFlow
+                  key={selectedChildId}
+                  childId={selectedChildId}
+                  childName={selectedChildName}
+                  subscriptionMayQualify={subscriptionMayQualify}
+                  onCancel={() => setShowChildSetupModal(false)}
+                  onComplete={() => void loadConsent()}
+                />
+              </div>
+            ) : (
+            <>
             <div className="space-y-4">
               <div>
                 <label htmlFor="child-setup-child" className="block text-sm font-medium text-foreground mb-1">
@@ -1322,6 +1395,8 @@ function MyCircleContent({ params }: PageParams) {
                 )}
               </Button>
             </DialogFooter>
+            </>
+            )}
           </DialogContent>
         </Dialog>
       </div>

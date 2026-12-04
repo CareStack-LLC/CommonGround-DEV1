@@ -412,6 +412,14 @@ async def get_current_child_user(
             headers={"WWW-Authenticate": "Bearer"},
         )
 
+    # COPPA: no verified parental consent, no child surface. Checked on every
+    # request (not baked into the token) so a withdrawal takes effect at once.
+    # Checked before is_active so a child whose consent was withdrawn (which
+    # also switches the login off) gets the "ask a grown-up" answer.
+    from app.services.parental_consent import require_child_consent
+
+    await require_child_consent(db, child_user.child_id)
+
     if not child_user.is_active:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
@@ -553,6 +561,11 @@ async def get_current_participant_user(
     elif token_type == "child_user":
         result = await db.execute(select(ChildUser).where(ChildUser.id == user_id))
         user = result.scalar_one_or_none()
+        if user is not None:
+            # COPPA gate (see get_current_child_user)
+            from app.services.parental_consent import require_child_consent
+
+            await require_child_consent(db, user.child_id)
         if not user or not user.is_active:
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,

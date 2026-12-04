@@ -1623,6 +1623,11 @@ async def setup_child_user(
 
     await get_family_file_with_access(db, child.family_file_id, current_user.id)
 
+    # COPPA: a child login is created only after verified parental consent.
+    from app.services.parental_consent import require_child_consent
+
+    await require_child_consent(db, child.id)
+
     try:
         child_user = await my_circle_service.setup_child_user(
             db,
@@ -1760,6 +1765,12 @@ async def child_user_login(
             detail="Invalid username or PIN"
         )
 
+    # COPPA: no sign-in (and no token) without verified parental consent.
+    # Checked before last_login is saved so nothing is recorded either.
+    from app.services.parental_consent import require_child_consent
+
+    await require_child_consent(db, child_user.child_id)
+
     await db.commit()  # Save last_login update
 
     # Get contacts this child can communicate with
@@ -1841,6 +1852,11 @@ async def create_device_setup_code(
 
     # Verify parent has access
     await get_family_file_with_access(db, child_user.family_file_id, current_user.id)
+
+    # COPPA: no device setup without verified parental consent.
+    from app.services.parental_consent import require_child_consent
+
+    await require_child_consent(db, child_user.child_id)
 
     # Generate 8-character setup code (uppercase alphanumeric, excluding confusing chars)
     safe_chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"  # No I, O, 0, 1
@@ -2037,6 +2053,11 @@ async def redeem_device_setup_code(
         or _code_fingerprint(child_user.device_setup_code) != payload.get("code_fp")
     ):
         raise invalid
+
+    # COPPA: a code issued before consent was withdrawn must not set up a device.
+    from app.services.parental_consent import require_child_consent
+
+    await require_child_consent(db, child_user.child_id)
 
     # Single use: the code is gone once a device has paired with it.
     child_user.device_setup_code = None

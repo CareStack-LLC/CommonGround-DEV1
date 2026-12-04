@@ -19,6 +19,7 @@ from app.core.rate_limit import _get_rate_limit
 from app.core.security import decode_token
 from app.models.child import Child
 from app.models.kidcoms import ChildUser
+from app.models.parental_consent import ParentalConsent
 from app.services import my_circle as svc
 
 
@@ -32,7 +33,12 @@ async def ctx():
     cu = ChildUser(id=new_id(), child_id=child.id, family_file_id=fam.id,
                    username="SuperKid", pin_hash=svc.hash_pin("123456"),
                    is_active=True)
-    db.add_all([a, b, fam, child, cu])
+    # COPPA: login now requires verified parental consent.
+    consent = ParentalConsent(child_id=child.id, family_file_id=fam.id, status="active",
+                              method="card_transaction", notice_version="t",
+                              notice_text="t", granted_by=a.id,
+                              granted_at=datetime.utcnow())
+    db.add_all([a, b, fam, child, cu, consent])
     await db.commit()
     yield {"db": db, "fam": fam, "cu": cu}
     await db.close()

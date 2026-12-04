@@ -234,7 +234,7 @@ export default function KidSpaceContent() {
                 <div>
                   <div className="flex items-center justify-between mb-2">
                     <span className="text-xs text-cg-slate-muted">
-                      {data.coppa_consent?.children_with_consent ?? 0} of {data.coppa_consent?.total_children ?? 0} children have consent
+                      {data.coppa_consent?.children_with_consent ?? 0} of {data.coppa_consent?.total_children ?? 0} children have verified parental consent (card check or paid subscription)
                     </span>
                     <span className="text-sm font-semibold text-white">{consentPct}%</span>
                   </div>
@@ -243,7 +243,7 @@ export default function KidSpaceContent() {
                   </div>
                   {consentPct < 100 && (
                     <p className="text-xs text-amber-500/80 mt-2">
-                      {(data.coppa_consent?.total_children ?? 0) - (data.coppa_consent?.children_with_consent ?? 0)} children pending consent
+                      {(data.coppa_consent?.total_children ?? 0) - (data.coppa_consent?.children_with_consent ?? 0)} children without consent (KidSpace stays off for them)
                     </p>
                   )}
                 </div>

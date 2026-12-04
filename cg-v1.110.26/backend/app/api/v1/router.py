@@ -52,6 +52,7 @@ from app.api.v1.endpoints import (
     circle,
     kidcoms,
     my_circle,
+    parental_consent,
     circle_messages,
     subscriptions,
     grants,
@@ -144,6 +145,9 @@ api_router.include_router(kidcoms.router, prefix="/kidcoms", tags=["KidComs"])
 
 # My Circle - Child/Contact Communication Portal
 api_router.include_router(my_circle.router, prefix="/my-circle", tags=["My Circle"])
+
+# Verifiable parental consent (COPPA) for KidSpace
+api_router.include_router(parental_consent.router, prefix="/parental-consent", tags=["Parental Consent"])
 
 # Family Messaging — persistent parent ↔ child async inbox (Wave 1 A1)
 api_router.include_router(
