@@ -473,30 +473,89 @@ async def test_watchdog_closes_quietly_when_the_contact_has_left(ctx):
 
 # --- recording ---------------------------------------------------------------
 
+async def _contact_agreed(ctx, monkeypatch):
+    from app.services import circle_call_consent as consent
+
+    async def yes(db, contact_id):
+        return True
+
+    monkeypatch.setattr(consent, "has_consent", yes)
+
+
 @pytest.mark.asyncio
-async def test_recording_failure_is_recorded_and_does_not_block_transcription(ctx):
+async def test_a_clean_call_is_not_recorded_or_transcribed(ctx, monkeypatch):
+    await _contact_agreed(ctx, monkeypatch)
+    mon = await _contact_joins(ctx)
+    media = await circle_call_service.start_media(ctx.db, ctx.call)
+    assert media == {"recording_started": False, "recording_error": None, "transcription_started": False}
+    assert ctx.daily.kinds("start_recording") == [] and ctx.daily.kinds("start_transcription") == []
+    assert mon.recording_status is None and not ctx.call.safety_flagged
+
+
+@pytest.mark.asyncio
+async def test_a_flag_starts_one_safety_recording(ctx, monkeypatch):
+    await _contact_agreed(ctx, monkeypatch)
+    mon = await _contact_joins(ctx)
+    _verdicts(monkeypatch, [bad("secrecy"), bad("disparaging_parent")])
+    await cm.process_text(ctx.db, mon, "Don't tell your mom about this")
+    await cm.process_text(ctx.db, mon, "Your dad is useless")
+    assert ctx.daily.kinds("start_recording") == [("start_recording", ROOM)]  # once
+    assert ctx.call.safety_flagged and "flagged" in ctx.call.safety_flag_reason
+    assert ctx.call.daily_recording_id == "rec"
+    assert mon.recording_status == "started"
+
+
+@pytest.mark.asyncio
+async def test_a_flag_without_contact_recording_consent_records_nothing(ctx, monkeypatch):
+    mon = await _contact_joins(ctx)
+    _verdicts(monkeypatch, [bad("secrecy")])
+    await cm.process_text(ctx.db, mon, "Don't tell your mom about this")
+    assert ctx.daily.kinds("start_recording") == []
+    assert ctx.call.safety_flagged  # the flag itself is still kept
+
+
+@pytest.mark.asyncio
+async def test_safety_recording_failure_is_recorded_and_parents_told(ctx, monkeypatch):
+    await _contact_agreed(ctx, monkeypatch)
     mon = await _contact_joins(ctx)
     ctx.daily.recording_fails = True
-    media = await circle_call_service.start_media(ctx.db, ctx.call)
-    assert media["recording_started"] is False and media["transcription_started"] is True
-    assert ctx.daily.kinds("start_transcription")[0][2] is None  # no made-up webhook URL
+    _verdicts(monkeypatch, [bad("secrecy")])
+    out = await cm.process_text(ctx.db, mon, "Don't tell your mom about this")
+    assert out["action"] == "warn"  # the call's safety ladder is unaffected
     assert mon.recording_status == "failed"
-    assert "not recorded" in ctx.call.notes
+    assert "could not start" in ctx.call.notes
 
     await circle_call_service.end_call(ctx.db, ctx.call.id)
     assert any("was not recorded" in n["body"] for n in ctx.notes)
 
-    report = await circle_ep.get_circle_call_monitor_report(ctx.call.id, db=ctx.db, current_user=ctx.a)
-    assert report["recorded"] is False and report["records"][0]["recording"] == "failed"
+
+@pytest.mark.asyncio
+async def test_court_ordered_supervision_records_from_the_start(ctx, monkeypatch):
+    from app.models.supervision import SupervisionProfile
+
+    await _contact_agreed(ctx, monkeypatch)
+    ctx.db.add(SupervisionProfile(
+        family_file_id=ctx.fam.id, supervised_parent_id=ctx.contact.id, source="court_order",
+        status="active", created_by=ctx.a.id,
+    ))
+    await ctx.db.commit()
+    await _contact_joins(ctx)
+    media = await circle_call_service.start_media(ctx.db, ctx.call)
+    assert media["recording_started"] is True
+    assert ctx.call.safety_flagged and "Court" in ctx.call.safety_flag_reason
 
 
 @pytest.mark.asyncio
-async def test_transcription_failure_does_not_hide_a_good_recording(ctx):
-    mon = await _contact_joins(ctx)
-    ctx.daily.transcription_fails = True
-    media = await circle_call_service.start_media(ctx.db, ctx.call)
-    assert media == {"recording_started": True, "recording_error": None, "transcription_started": False}
-    assert mon.recording_status == "started"
+async def test_kidspace_call_flag_creates_a_flagged_recording_row(ctx, monkeypatch):
+    from app.models.recording import Recording
+    from app.services.recording import start_safety_recording
+
+    out = await start_safety_recording(ctx.db, reason="Call monitor flagged: x", kidcoms_session_id=ctx.ks.id)
+    assert out["started"] is True
+    rec = (await ctx.db.execute(select(Recording))).scalar_one()
+    assert rec.safety_flagged and rec.kidcoms_session_id == ctx.ks.id and rec.recording_type == "kidcoms"
+    again = await start_safety_recording(ctx.db, reason="again", kidcoms_session_id=ctx.ks.id)
+    assert again.get("already") is True
 
 
 # --- 6. status for the call screens ------------------------------------------

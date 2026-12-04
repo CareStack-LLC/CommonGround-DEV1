@@ -37,7 +37,7 @@ def test_parent_call_allows_both_parents():
     parent_calls._require_call_parent(session, SimpleNamespace(id="pb"))
 
 
-@pytest.mark.parametrize("func", ["process_transcript_chunk", "process_audio_chunk", "analyze_video_frame"])
+@pytest.mark.parametrize("func", ["process_transcript_chunk", "process_audio_chunk"])  # video-frame removed
 def test_parent_call_endpoints_require_a_user(func):
     import inspect
 

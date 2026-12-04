@@ -61,8 +61,7 @@ from app.services.audit_service import get_client_ip
 from app.services.aria_circle_monitor import aria_circle_monitor
 from app.services.aria_violation_tracker import ARIAViolationTrackerService
 from app.services.daily_video import daily_service
-from app.services.recording import recording_service
-from app.services.storage import storage_service, StorageBucket
+from app.services.recording import copy_circle_recording, recording_service
 from app.core.config import settings
 from app.core.websocket import manager
 
@@ -1107,118 +1106,8 @@ async def process_circle_call_transcript_chunk(
     }
 
 
-@router.post("/{session_id}/upload-recording")
-async def upload_circle_call_recording(
-    session_id: str,
-    recording: UploadFile = File(...),
-    db: AsyncSession = Depends(get_db),
-    participant: dict = Depends(get_current_participant_user)
-):
-    """
-    Upload a client-side recorded circle call.
-
-    Stores the recording in Supabase storage and updates the session with the URL.
-
-    Args:
-        session_id: Call session ID
-        recording: Audio/video recording file
-
-    Returns:
-        Recording URL
-
-    Raises:
-        404: Session not found
-        403: User not authorized
-    """
-    # Get session
-    result = await db.execute(
-        select(CircleCallSession).where(CircleCallSession.id == session_id)
-    )
-    session = result.scalar_one_or_none()
-
-    if not session:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Circle call session not found"
-        )
-
-    # Verify user is a participant
-    is_participant = False
-    participant_user = participant.get("user")
-    
-    if participant.get("type") == "circle_contact" and str(participant_user.circle_contact_id) == str(session.circle_contact_id):
-        is_participant = True
-    elif participant.get("type") == "child" and str(participant_user.child_id) == str(session.child_id):
-        is_participant = True
-
-    # Parents can also upload recordings
-    if participant.get("type") == "parent":
-        ff_result = await db.execute(
-            select(FamilyFile).where(FamilyFile.id == session.family_file_id)
-        )
-        family_file = ff_result.scalar_one_or_none()
-    
-        if family_file:
-            if participant_user.id in [family_file.parent_a_id, family_file.parent_b_id]:
-                is_participant = True
-
-    if not is_participant:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="You are not authorized to upload recordings for this call"
-        )
-
-    # No recording is kept for a call whose contact hasn't agreed to recording.
-    await consent_service.require_consent(db, session.circle_contact_id)
-
-    # Read recording data
-    try:
-        recording_data = await recording.read()
-        logger.info(f"Received circle call recording: {len(recording_data)} bytes")
-    except Exception as e:
-        logger.error(f"Failed to read recording: {e}")
-        capture_error(e)
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Invalid recording data"
-        )
-
-    # Determine content type
-    content_type = recording.content_type or "audio/webm"
-
-    # Build storage path
-    storage_path = f"circle-call-recordings/{session.family_file_id}/{session_id}/recording.webm"
-
-    # Upload to Supabase storage
-    try:
-        recording_url = await storage_service.upload_file(
-            bucket=StorageBucket.CALL_RECORDINGS,
-            path=storage_path,
-            file_content=recording_data,
-            content_type=content_type,
-            upsert=True
-        )
-
-        # Update session with recording URL
-        session.recording_url = recording_url
-        session.recording_storage_path = storage_path
-        await db.commit()
-
-        logger.info(f"Circle call recording uploaded for session {session_id}: {recording_url}")
-
-        return {
-            "message": "Recording uploaded successfully",
-            "session_id": session_id,
-            "recording_url": recording_url
-        }
-
-    except Exception as e:
-        logger.error(f"Failed to upload circle call recording: {e}")
-        capture_error(e)
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="Failed to upload recording"
-        )
+# No client upload of call recordings: calls with a child are recorded only
+# server-side, and only after a safety flag (services/recording.py).
 
 
 @router.get("/family/{family_file_id}/history", response_model=List[CircleCallHistoryResponse])
@@ -1743,7 +1632,7 @@ async def _process_circle_call_complete(
 ):
     """
     Background task to process post-call work:
-    1. Download and store recording (if available)
+    1. Copy the safety recording (only flagged calls have one) and delete it at Daily
     2. Run full ARIA child safety analysis
     3. Update session with recording URL and safety score
 
@@ -1756,51 +1645,21 @@ async def _process_circle_call_complete(
     import asyncio
 
     async with get_db_context() as db:
-        # Wait for recording to be ready (Daily.co processes recordings)
-        await asyncio.sleep(30)
-
-        # Download recording (if available)
-        recording_url = None
+        # A recording exists only if the call was safety-flagged (or a court
+        # order required one). Copy it to Supabase, then delete it at Daily.
         try:
-            recordings = await daily_service.get_recordings(room_name)
-            if recordings:
-                # Get the most recent recording
-                latest = max(recordings, key=lambda r: r.get('created_at', ''))
-                recording_download_url = latest.get('download_link')
-
-                if recording_download_url:
-                    # Download recording
-                    import httpx
-                    async with httpx.AsyncClient() as client:
-                        response = await client.get(recording_download_url, timeout=120.0)
-                        if response.status_code == 200:
-                            recording_content = response.content
-
-                            # Upload to storage
-                            storage_path = f"circle-call-recordings/{family_file_id}/{session_id}/recording.mp4"
-
-                            recording_url = await storage_service.upload_file(
-                                bucket=StorageBucket.CALL_RECORDINGS,
-                                path=storage_path,
-                                file_content=recording_content,
-                                content_type="video/mp4",
-                                upsert=True
-                            )
-
-                            logger.info(f"Uploaded circle call recording for session {session_id}")
-
-            # Update session with recording URL
             result = await db.execute(
                 select(CircleCallSession).where(CircleCallSession.id == session_id)
             )
             session = result.scalar_one_or_none()
-            if session and recording_url:
-                session.recording_url = recording_url
-                session.recording_storage_path = storage_path
+            if session and session.daily_recording_id and not session.recording_storage_path:
+                # Daily needs a little time to finish processing the file.
+                await asyncio.sleep(30)
+                if await copy_circle_recording(db, session):
+                    logger.info(f"Stored safety recording for circle call {session_id}")
                 await db.commit()
-
         except Exception as e:
-            logger.error(f"Failed to download/store circle call recording for session {session_id}: {e}")
+            logger.error(f"Failed to copy circle call recording for session {session_id}: {e}")
             capture_error(e)
 
         # Run ARIA child safety summary

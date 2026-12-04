@@ -4,7 +4,7 @@ Daily.co Webhook Handlers for Recording Events.
 Handles webhook events from Daily.co for:
 - Recording started/stopped/completed
 - Transcription events
-- Downloads recordings and stores in Supabase Storage
+- Copies recordings to Supabase Storage, then deletes them at Daily
 """
 
 import logging
@@ -17,6 +17,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
 from app.models.recording import RecordingStatus
+from app.services.daily_video import daily_service
 from app.services.recording import recording_service
 from app.utils.sentry_helpers import capture_error
 
@@ -153,7 +154,7 @@ async def download_and_store_recording(data: Dict[str, Any]):
 
     This runs as a background task to not block the webhook response.
     """
-    from app.core.database import async_session_maker
+    from app.core.database import AsyncSessionLocal
     from app.models.recording import RecordingType
 
     daily_recording_id = data.get("recording_id")
@@ -167,7 +168,7 @@ async def download_and_store_recording(data: Dict[str, Any]):
         logger.error(f"No download URL for recording {daily_recording_id}")
         return
 
-    async with async_session_maker() as db:
+    async with AsyncSessionLocal() as db:
         try:
             # Find the recording record
             recording = await recording_service.get_recording_by_daily_id(
@@ -175,6 +176,9 @@ async def download_and_store_recording(data: Dict[str, Any]):
             )
 
             if not recording:
+                # A Circle call's safety recording lives on the call itself.
+                if await _store_circle_recording(db, daily_recording_id, room_name):
+                    return
                 logger.warning(f"Recording not found for daily_id: {daily_recording_id}")
                 return
 
@@ -201,7 +205,7 @@ async def download_and_store_recording(data: Dict[str, Any]):
             )
 
             # Upload to Supabase Storage
-            await recording_service.upload_recording(
+            stored = await recording_service.upload_recording(
                 family_file_id=recording.family_file_id,
                 session_id=recording.kidcoms_session_id or recording.parent_call_session_id,
                 recording_type=recording_type,
@@ -217,7 +221,11 @@ async def download_and_store_recording(data: Dict[str, Any]):
                 storage_path=storage_path,
                 duration_seconds=int(duration) if duration else None,
                 file_size_bytes=file_size,
+                file_hash=(stored or {}).get("file_hash"),
             )
+
+            # Our copy is stored: Daily must not keep one.
+            await daily_service.delete_recording(daily_recording_id)
 
             logger.info(
                 f"Recording {recording.id} stored in Supabase: {storage_path}"
@@ -238,6 +246,36 @@ async def download_and_store_recording(data: Dict[str, Any]):
                 await recording_service.update_recording_failed(
                     db, recording.id, f"Processing failed: {str(e)}"
                 )
+
+
+async def _store_circle_recording(db: AsyncSession, daily_recording_id: str, room_name: str) -> bool:
+    """Copy a Circle call safety recording to Supabase and delete it at Daily."""
+    from sqlalchemy import select
+
+    from app.models.circle_call import CircleCallSession
+    from app.services.recording import copy_circle_recording
+
+    if not daily_recording_id:
+        return False
+    call = (await db.execute(
+        select(CircleCallSession).where(CircleCallSession.daily_recording_id == daily_recording_id)
+    )).scalars().first()
+    if call is None and room_name:
+        # Started before Daily told us its id: the newest flagged call in the room.
+        call = (await db.execute(
+            select(CircleCallSession).where(
+                CircleCallSession.daily_room_name == room_name,
+                CircleCallSession.daily_recording_id == "pending",
+            ).order_by(CircleCallSession.initiated_at.desc())
+        )).scalars().first()
+        if call is not None:
+            call.daily_recording_id = daily_recording_id
+    if call is None:
+        return False
+    if await copy_circle_recording(db, call):
+        logger.info(f"Stored circle call safety recording for session {call.id}")
+    await db.commit()
+    return True
 
 
 async def handle_recording_error(db: AsyncSession, data: Dict[str, Any]):

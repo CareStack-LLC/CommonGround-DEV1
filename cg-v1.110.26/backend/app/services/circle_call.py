@@ -2,7 +2,7 @@
 Circle Call Service - Manages Daily.co video/audio calls between circle contacts and children.
 
 Handles permanent room creation per (contact, child) pair, call session management,
-permission validation, recording, and ARIA child safety monitoring.
+permission validation, safety-only recording, and ARIA child safety monitoring.
 """
 
 import logging
@@ -196,6 +196,7 @@ class CircleCallService:
                     privacy="private",
                     exp_minutes=1440,  # 24 hours — rooms are recreated on demand
                     max_participants=4,  # Contact + child + 2 parents (if required)
+                    # Allows a safety recording; nothing records by default.
                     enable_recording=True,
                 )
                 if daily_room and daily_room.get("url"):
@@ -228,7 +229,7 @@ class CircleCallService:
                 circle_contact_id=circle_contact_id,
                 daily_room_name=room_name,
                 daily_room_url=daily_room["url"],
-                recording_enabled=True,  # Always record for child safety
+                recording_enabled=True,  # Safety recording only when flagged
                 aria_monitoring_enabled=True,  # Always monitor for child safety
                 max_duration_minutes=60,
                 is_active=True,
@@ -421,50 +422,31 @@ class CircleCallService:
         }
 
     async def start_media(self, db: AsyncSession, session: CircleCallSession) -> Dict[str, Any]:
-        """Start recording and (if the Daily plan has it) transcription.
+        """Called when the call becomes active. Records nothing by default.
 
-        The two are independent: one failing never hides or blocks the other.
-        A recording that did not start is written to the call's monitor record
-        and the parents are told, so nothing claims the call was recorded.
+        Calls with a child are not recorded and Daily whole-room transcription
+        is not used (the adult's microphone relay feeds the live call monitor
+        instead). A recording starts only when
+          * the call monitor flags something (call_monitor -> recording
+            .start_safety_recording), or
+          * a court-ordered supervision profile covers the adult on the call.
         """
-        from app.services import call_monitor
+        from app.services.recording import court_requires_recording, start_safety_recording
 
         recording_started, recording_error = False, None
-        try:
-            result = await self.daily_service.start_recording(
-                room_name=session.daily_room_name, webhook_url=None
+        if await court_requires_recording(db, session.family_file_id, session.circle_contact_id):
+            result = await start_safety_recording(
+                db, reason="Court-ordered supervision requires recording.",
+                circle_call_session_id=session.id,
             )
-            if isinstance(result, dict) and result.get("recording_disabled"):
-                recording_error = str(result.get("reason") or "recording is not configured")
-            else:
-                recording_started = True
-        except Exception as e:
-            recording_error = str(e)
-            capture_error(e)
-        if recording_started:
-            logger.info(f"Started recording for circle call session {session.id}")
-        else:
-            logger.error(f"Recording did NOT start for circle call {session.id}: {recording_error}")
-            note = "Recording could not start. This call was not recorded."
-            session.notes = f"{session.notes}\n{note}" if session.notes else note
-
-        for monitor in await call_monitor.monitors_for_call(db, circle_call_session_id=session.id):
-            await call_monitor.record_recording(db, monitor, recording_started, recording_error)
-
-        # Daily-side transcription is optional (paid plans). Live moderation
-        # does not depend on it: the contact's device relays its microphone.
-        transcription_started = False
-        try:
-            result = await self.daily_service.start_transcription(room_name=session.daily_room_name)
-            transcription_started = not (isinstance(result, dict) and result.get("transcription_disabled"))
-        except Exception as e:
-            logger.info(f"Daily transcription not started for circle call {session.id}: {e}")
+            recording_started = bool(result.get("started"))
+            recording_error = result.get("error")
 
         await db.commit()
         return {
             "recording_started": recording_started,
             "recording_error": recording_error,
-            "transcription_started": transcription_started,
+            "transcription_started": False,
         }
 
     async def end_call(
