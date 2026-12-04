@@ -118,6 +118,7 @@ function AcceptInviteContent() {
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [isAdult, setIsAdult] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
 
@@ -154,12 +155,18 @@ function AcceptInviteContent() {
       return;
     }
 
+    if (!isAdult) {
+      setError('Circle contacts must be 18 or older. Tick the box to confirm you are.');
+      return;
+    }
+
     try {
       setIsSubmitting(true);
       const response = await myCircleAPI.acceptCircleInvite(
         token!,
         password,
-        confirmPassword
+        confirmPassword,
+        isAdult
       );
 
       // Store the token and redirect
@@ -320,6 +327,27 @@ function AcceptInviteContent() {
               required
               minLength={8}
             />
+          </div>
+
+          {/* Age confirmation: Circle contacts must be adults */}
+          <div className="flex items-start gap-3">
+            <input
+              id="invite-age"
+              type="checkbox"
+              checked={isAdult}
+              onChange={(e) => setIsAdult(e.target.checked)}
+              aria-describedby="invite-age-hint"
+              className="mt-1 h-5 w-5 shrink-0 rounded border-border accent-cg-sage"
+              required
+            />
+            <div>
+              <label htmlFor="invite-age" className="text-sm font-medium text-foreground">
+                I am 18 or older
+              </label>
+              <p id="invite-age-hint" className="text-sm text-muted-foreground">
+                Circle contacts must be adults. Brothers, sisters and cousins under 18 can&apos;t be Circle contacts.
+              </p>
+            </div>
           </div>
 
           {/* Error */}

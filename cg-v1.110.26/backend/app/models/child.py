@@ -16,6 +16,7 @@ from typing import Optional, TYPE_CHECKING
 from sqlalchemy import Boolean, Date, DateTime, ForeignKey, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
+from app.core.field_crypto import EncryptedText
 from app.models.base import Base, TimestampMixin, UUIDMixin
 
 if TYPE_CHECKING:
@@ -97,25 +98,29 @@ class Child(Base, UUIDMixin, TimestampMixin):
         String(36), ForeignKey("users.id"), nullable=True
     )
 
+    # Health, care and therapy fields below marked EncryptedText are stored as
+    # Fernet ciphertext (app/core/field_crypto.py). They cannot be filtered or
+    # searched in SQL. Migration coppa_hardening_c4 encrypted existing rows.
+
     # === SPECIAL NEEDS ===
     has_special_needs: Mapped[bool] = mapped_column(Boolean, default=False)
-    special_needs_notes: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    special_needs_notes: Mapped[Optional[str]] = mapped_column(EncryptedText, nullable=True)
 
     # === MEDICAL INFORMATION ===
-    allergies: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
-    medications: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
-    medical_conditions: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
-    blood_type: Mapped[Optional[str]] = mapped_column(String(10), nullable=True)
+    allergies: Mapped[Optional[str]] = mapped_column(EncryptedText, nullable=True)
+    medications: Mapped[Optional[str]] = mapped_column(EncryptedText, nullable=True)
+    medical_conditions: Mapped[Optional[str]] = mapped_column(EncryptedText, nullable=True)
+    blood_type: Mapped[Optional[str]] = mapped_column(EncryptedText, nullable=True)
 
     # Healthcare providers
-    pediatrician_name: Mapped[Optional[str]] = mapped_column(String(200), nullable=True)
-    pediatrician_phone: Mapped[Optional[str]] = mapped_column(String(20), nullable=True)
+    pediatrician_name: Mapped[Optional[str]] = mapped_column(EncryptedText, nullable=True)
+    pediatrician_phone: Mapped[Optional[str]] = mapped_column(EncryptedText, nullable=True)
     dentist_name: Mapped[Optional[str]] = mapped_column(String(200), nullable=True)
     dentist_phone: Mapped[Optional[str]] = mapped_column(String(20), nullable=True)
-    therapist_name: Mapped[Optional[str]] = mapped_column(String(200), nullable=True)
-    therapist_phone: Mapped[Optional[str]] = mapped_column(String(20), nullable=True)
+    therapist_name: Mapped[Optional[str]] = mapped_column(EncryptedText, nullable=True)
+    therapist_phone: Mapped[Optional[str]] = mapped_column(EncryptedText, nullable=True)
     insurance_provider: Mapped[Optional[str]] = mapped_column(String(200), nullable=True)
-    insurance_policy_number: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
+    insurance_policy_number: Mapped[Optional[str]] = mapped_column(EncryptedText, nullable=True)
 
     # === EDUCATION ===
     school_name: Mapped[Optional[str]] = mapped_column(String(200), nullable=True)
@@ -140,7 +145,7 @@ class Child(Base, UUIDMixin, TimestampMixin):
 
     # === PERSONALITY & NEEDS ===
     temperament_notes: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
-    fears_anxieties: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    fears_anxieties: Mapped[Optional[str]] = mapped_column(EncryptedText, nullable=True)
     calming_strategies: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
 
     # === EMERGENCY CONTACTS ===

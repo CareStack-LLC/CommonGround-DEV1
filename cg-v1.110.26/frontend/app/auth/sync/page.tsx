@@ -46,6 +46,17 @@ function AuthSyncContent() {
                 const { user } = session;
                 setStatus('Setting up your account…');
 
+                // Age gate carried from the sign-up page through the OAuth
+                // redirect. Only used if this sign-in creates a new account.
+                let ageGate: { age_attested?: boolean; date_of_birth?: string } = {};
+                try {
+                    const raw = sessionStorage.getItem('cg_signup_age');
+                    if (raw) ageGate = JSON.parse(raw);
+                    sessionStorage.removeItem('cg_signup_age');
+                } catch {
+                    // storage unavailable: a new account will be refused
+                }
+
                 // Sync user with our backend
                 const response = await authAPI.oauthSync({
                     access_token: session.access_token,
@@ -64,6 +75,7 @@ function AuthSyncContent() {
                         (user.user_metadata?.avatar_url as string) ||
                         (user.user_metadata?.picture as string) ||
                         undefined,
+                    ...ageGate,
                 });
 
                 // Store backend tokens
@@ -98,6 +110,13 @@ function AuthSyncContent() {
             } catch (err) {
                 console.error('[auth/sync] error:', err);
                 const msg = err instanceof Error ? err.message : 'Authentication sync failed';
+                // New account refused by the age gate: say so, don't forward.
+                if (/18 or older|date of birth/i.test(msg)) {
+                    setError(
+                        `${msg} To create an account, start from the sign-up page and confirm you are 18 or older.`
+                    );
+                    return;
+                }
                 // If the backend sync fails but we have a session, still try to forward
                 // the user. They might already exist or the backend might not be critical.
                 if (!msg.includes('No session')) {

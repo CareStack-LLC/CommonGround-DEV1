@@ -19,7 +19,7 @@ from __future__ import annotations
 import io
 import logging
 import uuid
-from datetime import datetime
+from datetime import datetime, timedelta
 from decimal import Decimal
 from typing import List, Optional
 
@@ -62,6 +62,9 @@ from app.services.wallet_service import wallet_service
 # the /complete endpoint is the only caller and we want easy tweakability.
 CHORE_PROOF_BUCKET = "chore-proofs"
 CHORE_PROOF_MAX_BYTES = 5 * 1024 * 1024  # 5 MB
+# Proof photos are children's images: kept 30 days from upload, then hidden
+# from every response (the retention job removes the stored object).
+CHORE_PROOF_RETENTION = timedelta(days=30)
 CHORE_PROOF_ALLOWED_TYPES = {
     "image/jpeg",
     "image/jpg",
@@ -189,6 +192,21 @@ async def _credit_chore_reward(db: AsyncSession, chore: Chore) -> Optional[str]:
     return txn.id
 
 
+def _proof_photo_expired(chore: Chore, now: Optional[datetime] = None) -> bool:
+    """A proof photo past its retention date (or with no date at all, which
+    only pre-retention rows can have) is never shown."""
+    expires_at = chore.completion_photo_expires_at
+    return expires_at is None or expires_at <= (now or datetime.utcnow())
+
+
+def _child_view(chore: Chore) -> ChoreResponse:
+    """The child's own chore list: no photo link (photos are for parents)."""
+    has_photo = bool(chore.completion_photo_key) and not _proof_photo_expired(chore)
+    return ChoreResponse.model_validate(chore).model_copy(
+        update={"completion_photo_url": None, "has_completion_photo": has_photo}
+    )
+
+
 async def _refresh_chore_proof_url(chore: Chore, expires_in: int = 86400) -> None:
     """Re-sign the proof photo URL so list/fetch responses always hand back
     a working link. No-op for chores without a stored photo.
@@ -199,6 +217,9 @@ async def _refresh_chore_proof_url(chore: Chore, expires_in: int = 86400) -> Non
     listing the chores.
     """
     if not chore.completion_photo_bucket or not chore.completion_photo_key:
+        return
+    if _proof_photo_expired(chore):
+        chore.completion_photo_url = None
         return
     try:
         url = await SupabaseStorageService().get_signed_url(
@@ -234,6 +255,7 @@ async def _delete_chore_proof_photo(chore: Chore) -> None:
     chore.completion_photo_url = None
     chore.completion_photo_bucket = None
     chore.completion_photo_key = None
+    chore.completion_photo_expires_at = None
 
 
 # ────────────────────────────── Parent endpoints ──────────────────────────
@@ -322,6 +344,7 @@ async def update_chore(
 
     await db.commit()
     await db.refresh(chore)
+    await _refresh_chore_proof_url(chore)
     return chore
 
 
@@ -422,9 +445,7 @@ async def list_my_chores(
         .order_by(Chore.created_at.desc())
     )
     chores = list(rows.scalars().all())
-    for c in chores:
-        await _refresh_chore_proof_url(c)
-    return chores
+    return [_child_view(c) for c in chores]
 
 
 @router.post("/{chore_id}/complete", response_model=ChoreResponse)
@@ -520,6 +541,9 @@ async def mark_chore_complete(
     chore.completion_photo_url = photo_url
     chore.completion_photo_bucket = photo_bucket
     chore.completion_photo_key = photo_key
+    chore.completion_photo_expires_at = (
+        datetime.utcnow() + CHORE_PROOF_RETENTION if photo_key else None
+    )
     await db.commit()
     await db.refresh(chore)
 
@@ -553,4 +577,4 @@ async def mark_chore_complete(
     except Exception as notify_exc:  # pragma: no cover — best-effort
         logger.warning("chore-completed notification failed for %s: %s", chore.id, notify_exc)
 
-    return chore
+    return _child_view(chore)

@@ -406,6 +406,9 @@ export interface RegisterRequest {
   first_name: string;
   last_name: string;
   subscription_price_id?: string | null;
+  /** Age gate: the server refuses sign-up without these, and under 18. */
+  age_attested: boolean;
+  date_of_birth: string; // YYYY-MM-DD; checked, not stored
 }
 
 export interface LoginRequest {
@@ -596,6 +599,9 @@ export const authAPI = {
     first_name: string;
     last_name: string;
     avatar_url?: string;
+    /** Needed only when this sync creates a new account. */
+    age_attested?: boolean;
+    date_of_birth?: string;
   }): Promise<AuthResponse> {
     const response = await fetchAPI<AuthResponse>('/auth/oauth/sync', {
       method: 'POST',
@@ -7018,7 +7024,8 @@ export const myCircleAPI = {
   async acceptCircleInvite(
     inviteToken: string,
     password: string,
-    confirmPassword: string
+    confirmPassword: string,
+    ageAttested: boolean
   ): Promise<CircleLoginResponse> {
     return fetchAPI<CircleLoginResponse>('/my-circle/circle-users/accept-invite', {
       method: 'POST',
@@ -7026,6 +7033,7 @@ export const myCircleAPI = {
         invite_token: inviteToken,
         password,
         confirm_password: confirmPassword,
+        age_attested: ageAttested,
       }),
     });
   },
@@ -9525,7 +9533,10 @@ export interface Chore {
   reward_credited: boolean;
   // Wave 3 C2 proof-of-completion — both fields optional and filled in by
   // the child when they hit "I did it!".
+  // Parents only; the child's own list gets has_completion_photo instead.
+  // Photos are hidden 30 days after upload.
   completion_photo_url: string | null;
+  has_completion_photo?: boolean;
   completion_note: string | null;
   created_at: string;
   updated_at: string;

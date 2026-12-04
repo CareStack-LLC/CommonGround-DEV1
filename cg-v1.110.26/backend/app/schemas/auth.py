@@ -1,5 +1,6 @@
 """Authentication schemas."""
 
+from datetime import date
 from typing import Optional
 from pydantic import BaseModel, EmailStr, Field, field_validator
 from app.utils.sanitize import sanitize_text, validate_phone
@@ -14,6 +15,10 @@ class RegisterRequest(BaseModel):
     last_name: str = Field(..., min_length=1, max_length=100)
     phone: Optional[str] = Field(None, max_length=20)
     subscription_price_id: Optional[str] = Field(None, max_length=100)
+    # Age gate: the parent confirms they are 18+ and gives a date of birth.
+    # The date is checked and discarded; only the attestation time is stored.
+    age_attested: bool = False
+    date_of_birth: Optional[date] = None
 
     @field_validator('password')
     @classmethod
@@ -138,6 +143,9 @@ class OAuthSyncRequest(BaseModel):
     first_name: str = Field(..., min_length=1, max_length=100)
     last_name: str = Field(default="", max_length=100)
     avatar_url: Optional[str] = Field(None, max_length=500)
+    # Required only when this sync creates a new account (see RegisterRequest).
+    age_attested: bool = False
+    date_of_birth: Optional[date] = None
 
     @field_validator('first_name', 'last_name')
     @classmethod
