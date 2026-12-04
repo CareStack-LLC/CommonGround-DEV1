@@ -55,6 +55,7 @@ from app.schemas.circle_calls import (
     CircleCallHistoryResponse,
 )
 from app.services.circle_call import circle_call_service
+from app.services import call_monitor
 from app.services import circle_call_consent as consent_service
 from app.services.audit_service import get_client_ip
 from app.services.aria_circle_monitor import aria_circle_monitor
@@ -225,6 +226,14 @@ async def initiate_circle_call(
             detail="Child not found"
         )
 
+    # Global kill-switch for new KidSpace / Circle calls (default ON).
+    from app.services import feature_flags
+    if not await feature_flags.is_enabled(db, child.family_file_id, "kidcoms_calls_enabled"):
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Calling is temporarily unavailable. Please try again later.",
+        )
+
     # Determine who is initiating (circle contact or child)
     child_user = None
     circle_user = None
@@ -283,33 +292,17 @@ async def initiate_circle_call(
         )
         family_file = ff_result.scalar_one_or_none()
         if family_file:
-            # Check if the call was NOT initiated by a parent supervising
-            # Parents can't initiate circle calls, but we check if a parent
-            # has an active session for this room (presence check)
-            from app.models.circle_call import CircleCallSession, CircleCallStatus
-            active_parent_session = await db.execute(
-                select(CircleCallSession).where(
-                    and_(
-                        CircleCallSession.family_file_id == child.family_file_id,
-                        CircleCallSession.status == CircleCallStatus.ACTIVE.value,
-                        or_(
-                            CircleCallSession.parent_supervisor_id == family_file.parent_a_id,
-                            CircleCallSession.parent_supervisor_id == family_file.parent_b_id,
-                        )
-                    )
-                )
+            # There is no way for a parent to sit in on a Circle call yet (the
+            # old check queried a `parent_supervisor_id` column that does not
+            # exist and crashed). Until there is, this setting blocks the call.
+            logger.info(
+                f"require_parent_in_call is enabled for family {child.family_file_id} "
+                f"- blocking call initiation"
             )
-            # Enforce: a parent must already be supervising an active session
-            # for this family before a child's call may start.
-            if not active_parent_session.scalar_one_or_none():
-                logger.info(
-                    f"require_parent_in_call is enabled for family {child.family_file_id} "
-                    f"but no parent supervisor present — blocking call initiation"
-                )
-                raise HTTPException(
-                    status_code=status.HTTP_403_FORBIDDEN,
-                    detail="A parent must be present to start this call.",
-                )
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="A parent must be present to start this call.",
+            )
 
     # Create call session (permission validation happens inside)
     try:
@@ -534,29 +527,9 @@ async def join_circle_call(
             session.circle_contact_id,
         )
     elif session.status == CircleCallStatus.ACTIVE.value:
-        try:
-            # Build webhook URL for transcript chunks
-            api_url = getattr(settings, 'API_URL', 'http://localhost:8000')
-            webhook_url = f"{api_url}/api/v1/circle-calls/{session_id}/transcript-chunk"
-
-            # Start recording
-            await daily_service.start_recording(
-                room_name=session.daily_room_name,
-                webhook_url=None  # Recording webhook handled separately
-            )
-            logger.info(f"Started recording for circle call session {session_id}")
-
-            # Start transcription
-            await daily_service.start_transcription(
-                room_name=session.daily_room_name,
-                webhook_url=webhook_url
-            )
-            logger.info(f"Started transcription for circle call session {session_id} (webhook: {webhook_url})")
-
-        except Exception as e:
-            logger.error(f"Failed to start recording/transcription for session {session_id}: {e}")
-            capture_error(e)
-            # Don't fail the join if recording/transcription fails
+        # Recording and transcription start separately; a recording that did
+        # not start is recorded on the call and the parents are told.
+        media = await circle_call_service.start_media(db, session)
 
         # Notify parents that call has started
         ff_result = await db.execute(
@@ -583,6 +556,7 @@ async def join_circle_call(
                 "contact_name": contact.contact_name,
                 "call_type": session.call_type,
                 "timestamp": session.started_at.isoformat() if session.started_at else None,
+                "recording_started": media["recording_started"],
             }
 
             for parent_id in [family_file.parent_a_id, family_file.parent_b_id]:
@@ -910,6 +884,7 @@ async def terminate_circle_call(
     if session.started_at:
         session.duration_seconds = int((session.ended_at - session.started_at).total_seconds())
     session.aria_termination_reason = f"Terminated by parent {current_user.id}"
+    await call_monitor.finish_for_call(db, circle_call_session_id=session.id)
     await db.commit()
 
     # Get contact and child for notifications
@@ -1030,8 +1005,11 @@ async def process_circle_call_transcript_chunk(
         Processing result
 
     Note:
-        Called by the Daily.co webhook. The request is authenticated via the
-        Daily webhook signature so transcript chunks cannot be forged/spammed.
+        Only accepts requests signed by Daily.co. Daily does not push live
+        transcript lines to a per-call URL, so this is NOT what moderates a
+        call: live moderation is the contact's own microphone relay
+        (POST /circle-calls/{id}/monitor/audio). This endpoint stays for
+        signed, server-to-server transcript imports.
     """
     # Verify the webhook signature so only Daily.co can submit transcript chunks
     # (same protection the recording webhooks already use).
@@ -1718,6 +1696,11 @@ async def acknowledge_circle_call_violation(
     flag.acknowledged_at = datetime.utcnow()
     await db.commit()
 
+    # Lift the mute at Daily (it was applied there, not just in the app).
+    unmuted = await aria_circle_monitor.set_participant_can_send(
+        session, flag.offending_speaker_id, True, db=db
+    )
+
     # Broadcast unmute event
     unmute_event = {
         "type": "aria_unmute",
@@ -1757,9 +1740,129 @@ async def acknowledge_circle_call_violation(
         )
 
     return {
-        "message": "Violation acknowledged - participant unmuted",
+        "message": "Violation acknowledged - participant unmuted" if unmuted
+        else "Violation acknowledged",
+        "unmuted": unmuted,
         "flag_id": flag_id,
         "strike_number": tracker.total_violation_count,
+    }
+
+
+# ---------------------------------------------------------------------------
+# Live speech monitoring (the contact's own microphone relay)
+# ---------------------------------------------------------------------------
+
+async def _circle_session_or_404(db: AsyncSession, session_id: str) -> CircleCallSession:
+    session = (
+        await db.execute(select(CircleCallSession).where(CircleCallSession.id == session_id))
+    ).scalar_one_or_none()
+    if not session:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Circle call session not found")
+    return session
+
+
+async def _contact_monitor(db: AsyncSession, session_id: str, circle_user: CircleUser):
+    session = await _circle_session_or_404(db, session_id)
+    if str(circle_user.circle_contact_id) != str(session.circle_contact_id):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN,
+                            detail="Only the contact on this call sends audio for checking.")
+    monitor = await call_monitor.monitor_for_party(
+        db, session.circle_contact_id, circle_call_session_id=session.id
+    )
+    if monitor is None:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Join the call first.")
+    return session, monitor
+
+
+@router.post("/{session_id}/monitor/audio")
+async def relay_circle_call_audio(
+    session_id: str,
+    state: str = Form("audio", max_length=10),
+    audio: Optional[UploadFile] = File(None),
+    db: AsyncSession = Depends(get_db),
+    circle_user: CircleUser = Depends(get_current_circle_user),
+) -> dict:
+    """The contact's device sends ~8s of its own microphone, or a heartbeat.
+
+    state=audio   a clip to transcribe and check
+    state=silent  the microphone was on but quiet (nothing uploaded)
+    state=muted   the microphone is off
+
+    The reply carries the action taken (none / warn / pause / end) and the
+    wording to show the contact. If these uploads stop, the server mutes the
+    contact after 45s and ends the call after 120s.
+    """
+    _session, monitor = await _contact_monitor(db, session_id, circle_user)
+    try:
+        return await call_monitor.ingest_upload(db, monitor, state, audio)
+    except ValueError:
+        raise HTTPException(status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, detail="Audio clip too large")
+
+
+@router.post("/{session_id}/monitor/acknowledge")
+async def acknowledge_circle_call_pause(
+    session_id: str,
+    db: AsyncSession = Depends(get_db),
+    circle_user: CircleUser = Depends(get_current_circle_user),
+) -> dict:
+    """The contact agrees to the call guidelines after being paused for what they said."""
+    _session, monitor = await _contact_monitor(db, session_id, circle_user)
+    if monitor.status != "paused" or monitor.pause_kind != "violation":
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="There is nothing to acknowledge.")
+    await call_monitor.acknowledge(db, monitor)
+    await db.commit()
+    return call_monitor.status_payload(monitor)
+
+
+@router.get("/{session_id}/monitor/status")
+async def get_circle_call_monitor_status(
+    session_id: str,
+    db: AsyncSession = Depends(get_db),
+    participant: dict = Depends(get_current_participant_user),
+) -> dict:
+    """What the call screen may say about safety checks right now.
+
+    `protected` is true only while the server has checked the contact's audio
+    in the last 30 seconds. A child's device gets the state and fixed, calm
+    text only; never what was said or why.
+    """
+    session = await _circle_session_or_404(db, session_id)
+    await _require_circle_participant(db, session, participant)
+    monitor = await call_monitor.monitor_for_party(
+        db, session.circle_contact_id, circle_call_session_id=session.id
+    )
+    out = call_monitor.status_payload(monitor)
+    kind = participant.get("type")
+    if kind == "child":
+        return {k: out[k] for k in ("state", "protected", "child_text") if k in out}
+    if kind == "circle_contact" and monitor is not None and monitor.status != "ended":
+        out["relay"] = call_monitor.relay_info(monitor)
+    if monitor is not None:
+        out["recording"] = monitor.recording_status
+    return out
+
+
+@router.get("/{session_id}/monitor/report")
+async def get_circle_call_monitor_report(
+    session_id: str,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> dict:
+    """Parents: the short safety record for this call (flags, pauses, gaps, recording)."""
+    session = await _circle_session_or_404(db, session_id)
+    fam = (
+        await db.execute(select(FamilyFile).where(FamilyFile.id == session.family_file_id))
+    ).scalar_one_or_none()
+    if not fam or current_user.id not in (fam.parent_a_id, fam.parent_b_id):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Only parents can see this record")
+    monitors = await call_monitor.monitors_for_call(
+        db, circle_call_session_id=session.id, include_ended=True
+    )
+    return {
+        "session_id": session.id,
+        "monitored": bool(monitors),
+        "recorded": bool(session.recording_url or session.recording_storage_path),
+        "records": [await call_monitor.build_report(db, m) for m in monitors],
     }
 
 

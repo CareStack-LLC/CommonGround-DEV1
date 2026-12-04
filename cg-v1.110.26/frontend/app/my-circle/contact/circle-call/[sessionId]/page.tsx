@@ -5,6 +5,8 @@ import { useRouter, useParams } from 'next/navigation';
 import type { DailyCall, DailyParticipant } from '@daily-co/daily-js';
 import { circleCallsAPI } from '@/lib/api';
 import { wsClient, WebSocketMessage, CircleCallAriaAlertEvent } from '@/lib/websocket';
+import { useCallMonitor } from '@/hooks/use-call-monitor';
+import { CallSafetyBadge, CallSafetyNotices } from '@/components/kidcoms/call-safety-status';
 import {
   PhoneOff,
   Video,
@@ -13,7 +15,6 @@ import {
   MicOff,
   Loader2,
   ArrowLeft,
-  Shield,
   AlertTriangle,
   Heart,
 } from 'lucide-react';
@@ -53,6 +54,19 @@ function ContactCircleCallContent() {
   const callCreatedRef = useRef(false);
   const [isCallJoined, setIsCallJoined] = useState(false);
   const [isJoiningCall, setIsJoiningCall] = useState(false);
+  // Mirror of callRef in state so hooks can react to it.
+  const [joinedCall, setJoinedCall] = useState<DailyCall | null>(null);
+
+  // Safety checks: this device relays its own microphone to the server in
+  // short clips. The server checks them, and warns, pauses or ends the call.
+  // If the relay stops, the server pauses and then ends the call by itself.
+  const safety = useCallMonitor({
+    kind: 'circle',
+    sessionId,
+    auth: 'circle',
+    call: joinedCall,
+    joined: isCallJoined,
+  });
 
   // Video/audio state
   const [isVideoOn, setIsVideoOn] = useState(true);
@@ -194,6 +208,7 @@ function ContactCircleCallContent() {
       call.on('joined-meeting', () => {
         // console.log('[Contact Circle Call] Joined meeting');
         setIsCallJoined(true);
+        setJoinedCall(call);
         setIsJoiningCall(false);
         updateParticipants(call.participants());
       });
@@ -223,6 +238,7 @@ function ContactCircleCallContent() {
       call.on('left-meeting', () => {
         // console.log('[Contact Circle Call] Left meeting');
         setIsCallJoined(false);
+        setJoinedCall(null);
         handleEndCall();
       });
 
@@ -401,9 +417,7 @@ function ContactCircleCallContent() {
               </h1>
               <p className="text-xs text-muted-foreground flex items-center gap-2">
                 {callSession.callType === 'video' ? '📹 Video Call' : '📞 Voice Call'}
-                <span className="inline-flex items-center gap-1 text-teal-600">
-                  <Shield className="h-3 w-3" /> Protected
-                </span>
+                <CallSafetyBadge state={safety.state} variant="adult" />
               </p>
             </div>
           </div>
@@ -411,6 +425,17 @@ function ContactCircleCallContent() {
             {participantList.length} {participantList.length === 1 ? 'person' : 'people'}
           </span>
         </header>
+
+        <CallSafetyNotices
+          state={safety.state}
+          pauseKind={safety.pauseKind}
+          notice={safety.notice}
+          warning={safety.warning}
+          onDismissWarning={safety.dismissWarning}
+          message={safety.message}
+          onAcknowledge={safety.acknowledge}
+          isRelaying={safety.isRelaying}
+        />
 
         {/* Video Area */}
         <div className="flex-1 relative overflow-hidden">

@@ -19,7 +19,7 @@ from __future__ import annotations
 from datetime import datetime
 from typing import List, Optional
 
-from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile, status
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile, status
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -222,9 +222,15 @@ async def _session_for(db, session_id: str, user: User):
 @router.post("/sessions/{session_id}/audio")
 async def relay_audio(
     session_id: str, audio: UploadFile = File(...),
+    mic_state: Optional[str] = Form(None, max_length=10),
     db: AsyncSession = Depends(get_db), current_user: User = Depends(get_current_user),
 ) -> dict:
-    """The supervised parent's device sends ~8s of its own microphone audio."""
+    """The supervised parent's device sends ~8s of its own microphone audio.
+
+    `mic_state` is the device's Daily local-audio state ("live" or "muted").
+    A heartbeat without audio must say "muted"; it is cross-checked with Daily
+    when Daily reports it, and otherwise recorded as a self-reported mute.
+    """
     from app.services.whisper_transcription import whisper_service
 
     sup, fam, profile = await _session_for(db, session_id, current_user)
@@ -236,13 +242,16 @@ async def relay_audio(
     if len(data) > MAX_CHUNK_BYTES:
         raise HTTPException(status_code=413, detail="Audio chunk too large")
     if len(data) < 1024:
-        # Heartbeat while the parent's mic is muted: nothing to transcribe,
-        # but it proves the relay is alive (muted speech can't reach the child).
-        text = ""
+        # No audio: only a heartbeat that says "muted" counts as alive-and-quiet.
+        result = await svc.record_muted_heartbeat(db, sup, profile, mic_state)
     else:
         fmt = "mp4" if "mp4" in (audio.content_type or "") else "webm"
-        text, _conf = await whisper_service.transcribe_audio(data, audio_format=fmt)
-    result = await svc.process_transcript(db, sup, profile, text or "")
+        transcript = await whisper_service.transcribe_checked(data, audio_format=fmt)
+        if not transcript.ok:
+            # Failure is not silence: count it, record the gap, pause after 3.
+            result = await svc.record_unchecked(db, sup, "transcription_failed")
+        else:
+            result = await svc.process_transcript(db, sup, profile, transcript.text)
     await db.commit()
     return {**result, "status": sup.status, "strikes": sup.strikes}
 
