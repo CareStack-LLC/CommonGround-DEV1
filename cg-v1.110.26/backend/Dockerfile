@@ -30,19 +30,13 @@ COPY . .
 # Expose port
 EXPOSE 8000
 
-# Create startup script that handles migrations gracefully
-RUN echo '#!/bin/bash\n\
-set -e\n\
-echo "Starting CommonGround API..."\n\
-echo "PORT=$PORT"\n\
-echo "DATABASE_URL set: $([ -n "$DATABASE_URL" ] && echo YES || echo NO)"\n\
-echo "SECRET_KEY set: $([ -n "$SECRET_KEY" ] && echo YES || echo NO)"\n\
-echo "SUPABASE_URL set: $([ -n "$SUPABASE_URL" ] && echo YES || echo NO)"\n\
-echo "Running database migrations (60s timeout)..."\n\
-timeout 60 alembic upgrade head 2>&1 && echo "Migrations complete!" || echo "Migration warning (skipped or already applied)"\n\
-echo "Starting uvicorn on port ${PORT:-8000}..."\n\
-exec uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000} --workers 2 --loop uvloop --no-access-log --limit-concurrency 120 --timeout-keep-alive 10 --proxy-headers --forwarded-allow-ips="*" --log-level warning\n\
-' > /app/start.sh && chmod +x /app/start.sh
+# Startup script: applies migrations (lock_timeout=10s, statement_timeout=0,
+# 3 attempts with backoff, 300 s overall) and EXITS NON-ZERO if they still
+# fail, so the deploy fails instead of serving on an old schema. Render then
+# marks the deploy failed and keeps the previous one live. Details and
+# platform behaviour: scripts/start.sh. Kept at /app/start.sh because
+# railway.toml's startCommand points there.
+RUN chmod +x /app/scripts/start.sh && ln -sf /app/scripts/start.sh /app/start.sh
 
 # Run application
 CMD ["/app/start.sh"]
