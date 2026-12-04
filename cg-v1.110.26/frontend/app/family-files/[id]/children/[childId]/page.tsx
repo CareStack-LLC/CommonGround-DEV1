@@ -922,6 +922,13 @@ function ChildProfileContent() {
               <Package className="h-4 w-4" aria-hidden="true" />
               {child.first_name}&apos;s Cubbie
             </Link>
+            <Link
+              href={`/family-files/${familyFileId}/children/${childId}/privacy`}
+              className="min-h-[44px] px-5 py-2.5 bg-card border border-border text-foreground rounded-xl hover:border-cg-sage/30 hover:bg-muted transition-colors inline-flex items-center gap-2 font-medium"
+            >
+              <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+              {child.first_name}&apos;s privacy
+            </Link>
             {familyFeatures.isOn('supervised_visits') && (
               <Link
                 href={`/family-files/${familyFileId}/supervision?child=${childId}`}

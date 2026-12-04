@@ -559,6 +559,14 @@ async def process_text(
               "strike": mon.strikes, "source": source}
     await append_event(db, mon, "flag", text[:2000], detail)
     await _mirror_circle_flag(db, mon, text, category, verdict.severe)
+    # Calls with a child are recorded only from a safety flag on (never raises).
+    from app.services.recording import start_safety_recording
+
+    await start_safety_recording(
+        db, reason=f"Call monitor flagged: {label}",
+        circle_call_session_id=mon.circle_call_session_id,
+        kidcoms_session_id=mon.kidcoms_session_id,
+    )
 
     if policy.fail_closed:
         if mon.strikes >= 3:

@@ -484,6 +484,64 @@ class DailyVideoService:
             capture_error(e)
             return []
 
+    async def list_recordings(
+        self, limit: int = 100, starting_after: Optional[str] = None
+    ) -> List[Dict[str, Any]]:
+        """One page of every recording Daily still holds (newest first).
+
+        Used by the retention job to clear leftovers at Daily.
+        """
+        if not self.api_key:
+            return []
+        params: Dict[str, Any] = {"limit": limit}
+        if starting_after:
+            params["starting_after"] = starting_after
+        async with httpx.AsyncClient() as client:
+            response = await client.get(
+                f"{DAILY_API_BASE}/recordings", params=params,
+                headers=self.headers, timeout=30.0,
+            )
+        if response.status_code != 200:
+            raise RuntimeError(f"Daily list recordings failed (status {response.status_code})")
+        return response.json().get("data", [])
+
+    async def get_recording_access_link(self, recording_id: str) -> Optional[str]:
+        """A short-lived download link for one recording, or None."""
+        if not self.api_key or not recording_id:
+            return None
+        async with httpx.AsyncClient() as client:
+            response = await client.get(
+                f"{DAILY_API_BASE}/recordings/{recording_id}/access-link",
+                headers=self.headers, timeout=30.0,
+            )
+        if response.status_code != 200:
+            logger.warning("Daily access-link for %s failed (status %s)", recording_id, response.status_code)
+            return None
+        return response.json().get("download_link")
+
+    async def delete_recording(self, recording_id: str) -> bool:
+        """Delete a recording from Daily's storage (after we copied it).
+
+        A recording Daily no longer has counts as deleted.
+        """
+        if not self.api_key or not recording_id:
+            return False
+        try:
+            async with httpx.AsyncClient() as client:
+                response = await client.delete(
+                    f"{DAILY_API_BASE}/recordings/{recording_id}",
+                    headers=self.headers, timeout=30.0,
+                )
+        except Exception as e:
+            logger.error("Error deleting Daily recording %s: %s", recording_id, e)
+            capture_error(e)
+            return False
+        if response.status_code in (200, 204, 404):
+            logger.info("Deleted Daily recording %s", recording_id)
+            return True
+        logger.warning("Daily delete recording %s failed (status %s)", recording_id, response.status_code)
+        return False
+
     async def start_transcription(
         self,
         room_name: str,
@@ -491,6 +549,10 @@ class DailyVideoService:
     ) -> Dict[str, Any]:
         """
         Start live transcription for a Daily.co room.
+
+        Not used for calls with a child: whole-room transcription was replaced
+        by the adult's microphone relay (services/call_monitor.py), so the
+        child's own speech is never sent for transcription.
 
         Args:
             room_name: The room to transcribe

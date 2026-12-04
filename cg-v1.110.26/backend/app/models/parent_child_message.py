@@ -66,6 +66,8 @@ class ParentChildMessage(Base, UUIDMixin):
         Boolean, default=False, nullable=False, index=True
     )
     read_at: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
+    # Legal hold (retention and deletion jobs skip held rows). Migration *_c3.
+    legal_hold: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
 
     # Timestamp
     created_at: Mapped[datetime] = mapped_column(

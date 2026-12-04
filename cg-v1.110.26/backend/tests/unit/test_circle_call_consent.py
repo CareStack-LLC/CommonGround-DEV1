@@ -117,12 +117,14 @@ async def test_initiate_by_contact_without_consent_is_409(ctx):
 
 
 @pytest.mark.asyncio
-async def test_join_with_consent_ok_and_recording_starts(ctx):
+async def test_join_with_consent_ok_and_nothing_recorded_by_default(ctx):
     await _consent(ctx)
     out = await circle_calls.join_circle_call(
         ctx["session"].id, CircleCallJoin(user_name="Grandma"), ctx["db"], ctx["as_contact"])
     assert out["token"] == "tok"
-    assert ctx["calls"] == {"join": 1, "record": 1, "transcribe": 1}
+    # No recording and no Daily transcription unless a safety flag (or a court
+    # order) calls for one.
+    assert ctx["calls"] == {"join": 1, "record": 0, "transcribe": 0}
 
 
 @pytest.mark.asyncio
@@ -174,12 +176,11 @@ async def test_consent_rejects_old_version_and_unticked_box(ctx):
     assert not await consent_service.has_consent(ctx["db"], ctx["contact"].id)
 
 
-@pytest.mark.asyncio
-async def test_upload_recording_refused_without_consent(ctx):
-    with pytest.raises(HTTPException) as exc:
-        await circle_calls.upload_circle_call_recording(
-            ctx["session"].id, SimpleNamespace(), ctx["db"], ctx["as_child"])
-    assert exc.value.status_code == 409
+def test_client_recording_upload_endpoint_is_gone():
+    # Calls with a child are recorded server-side only, after a safety flag.
+    assert not hasattr(circle_calls, "upload_circle_call_recording")
+    assert not [r for r in circle_calls.router.routes
+                if "upload-recording" in getattr(r, "path", "")]
 
 
 @pytest.mark.asyncio

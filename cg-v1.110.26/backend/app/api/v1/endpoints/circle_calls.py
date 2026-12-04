@@ -59,11 +59,9 @@ from app.services import call_monitor
 from app.services import circle_call_consent as consent_service
 from app.services.audit_service import get_client_ip
 from app.services.aria_circle_monitor import aria_circle_monitor
-from app.services.aria_vision_monitor import aria_vision_monitor
 from app.services.aria_violation_tracker import ARIAViolationTrackerService
 from app.services.daily_video import daily_service
-from app.services.recording import recording_service
-from app.services.storage import storage_service, StorageBucket
+from app.services.recording import copy_circle_recording, recording_service
 from app.core.config import settings
 from app.core.websocket import manager
 
@@ -72,11 +70,6 @@ logger = logging.getLogger(__name__)
 
 router = APIRouter()
 
-class CircleVideoFrameIn(BaseModel):
-    frame_b64: str = Field(..., max_length=2_000_000)
-    participant_id: str = Field(..., max_length=200)
-    frame_number: int = 0
-    call_time_seconds: float = 0.0
 
 
 async def _require_circle_participant(
@@ -1113,118 +1106,8 @@ async def process_circle_call_transcript_chunk(
     }
 
 
-@router.post("/{session_id}/upload-recording")
-async def upload_circle_call_recording(
-    session_id: str,
-    recording: UploadFile = File(...),
-    db: AsyncSession = Depends(get_db),
-    participant: dict = Depends(get_current_participant_user)
-):
-    """
-    Upload a client-side recorded circle call.
-
-    Stores the recording in Supabase storage and updates the session with the URL.
-
-    Args:
-        session_id: Call session ID
-        recording: Audio/video recording file
-
-    Returns:
-        Recording URL
-
-    Raises:
-        404: Session not found
-        403: User not authorized
-    """
-    # Get session
-    result = await db.execute(
-        select(CircleCallSession).where(CircleCallSession.id == session_id)
-    )
-    session = result.scalar_one_or_none()
-
-    if not session:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Circle call session not found"
-        )
-
-    # Verify user is a participant
-    is_participant = False
-    participant_user = participant.get("user")
-    
-    if participant.get("type") == "circle_contact" and str(participant_user.circle_contact_id) == str(session.circle_contact_id):
-        is_participant = True
-    elif participant.get("type") == "child" and str(participant_user.child_id) == str(session.child_id):
-        is_participant = True
-
-    # Parents can also upload recordings
-    if participant.get("type") == "parent":
-        ff_result = await db.execute(
-            select(FamilyFile).where(FamilyFile.id == session.family_file_id)
-        )
-        family_file = ff_result.scalar_one_or_none()
-    
-        if family_file:
-            if participant_user.id in [family_file.parent_a_id, family_file.parent_b_id]:
-                is_participant = True
-
-    if not is_participant:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="You are not authorized to upload recordings for this call"
-        )
-
-    # No recording is kept for a call whose contact hasn't agreed to recording.
-    await consent_service.require_consent(db, session.circle_contact_id)
-
-    # Read recording data
-    try:
-        recording_data = await recording.read()
-        logger.info(f"Received circle call recording: {len(recording_data)} bytes")
-    except Exception as e:
-        logger.error(f"Failed to read recording: {e}")
-        capture_error(e)
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Invalid recording data"
-        )
-
-    # Determine content type
-    content_type = recording.content_type or "audio/webm"
-
-    # Build storage path
-    storage_path = f"circle-call-recordings/{session.family_file_id}/{session_id}/recording.webm"
-
-    # Upload to Supabase storage
-    try:
-        recording_url = await storage_service.upload_file(
-            bucket=StorageBucket.CALL_RECORDINGS,
-            path=storage_path,
-            file_content=recording_data,
-            content_type=content_type,
-            upsert=True
-        )
-
-        # Update session with recording URL
-        session.recording_url = recording_url
-        session.recording_storage_path = storage_path
-        await db.commit()
-
-        logger.info(f"Circle call recording uploaded for session {session_id}: {recording_url}")
-
-        return {
-            "message": "Recording uploaded successfully",
-            "session_id": session_id,
-            "recording_url": recording_url
-        }
-
-    except Exception as e:
-        logger.error(f"Failed to upload circle call recording: {e}")
-        capture_error(e)
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="Failed to upload recording"
-        )
+# No client upload of call recordings: calls with a child are recorded only
+# server-side, and only after a safety flag (services/recording.py).
 
 
 @router.get("/family/{family_file_id}/history", response_model=List[CircleCallHistoryResponse])
@@ -1478,135 +1361,9 @@ async def get_circle_call_report(
     return report
 
 
-@router.post("/{session_id}/video-frame")
-async def analyze_circle_call_video_frame(
-    session_id: str,
-    body: CircleVideoFrameIn,
-    db: AsyncSession = Depends(get_db),
-    participant: dict = Depends(get_current_participant_user),
-):
-    """
-    Receive and analyze a video frame from a circle call.
-
-    Runs Claude Vision analysis (child-safe mode) on the frame.
-    If a violation is detected, creates records and broadcasts intervention.
-
-    Args:
-        session_id: Call session ID
-        frame_b64: Base64-encoded JPEG frame data
-        participant_id: ID of the participant in the frame
-        frame_number: Sequential frame number
-        call_time_seconds: Seconds since call start
-
-    Returns:
-        Analysis result and any intervention details
-    """
-    # Get session
-    result = await db.execute(
-        select(CircleCallSession).where(CircleCallSession.id == session_id)
-    )
-    session = result.scalar_one_or_none()
-
-    if not session:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Circle call session not found"
-        )
-
-    await _require_circle_participant(db, session, participant)
-
-    frame_b64 = body.frame_b64
-    participant_id = body.participant_id
-    frame_number = body.frame_number
-    call_time_seconds = body.call_time_seconds
-
-    if not session.aria_active:
-        return {"message": "ARIA monitoring disabled", "flagged": False}
-
-    # Run vision analysis with child-safe mode
-    try:
-        frame_result = await aria_vision_monitor.analyze_frame(
-            frame_b64=frame_b64,
-            participant_id=participant_id,
-            call_type="child",  # Stricter thresholds for child calls
-        )
-    except Exception as e:
-        logger.error(f"Vision analysis failed: {e}")
-        capture_error(e)
-        return {"message": "Vision analysis failed", "flagged": False}
-
-    # Create frame analysis record
-    try:
-        frame_analysis = await aria_vision_monitor.create_frame_analysis_record(
-            db=db,
-            frame_b64=frame_b64,
-            result=frame_result,
-            participant_id=participant_id,
-            frame_number=frame_number,
-            call_time_seconds=call_time_seconds,
-            circle_session_id=session_id,
-        )
-    except Exception as e:
-        logger.error(f"Failed to create frame analysis record: {e}")
-        capture_error(e)
-        return {"message": "Failed to store analysis", "flagged": False}
-
-    # If flagged, handle violation
-    if frame_result.is_flagged:
-        # Store flagged frame as evidence
-        try:
-            await aria_vision_monitor.store_flagged_frame(
-                db=db,
-                frame_b64=frame_b64,
-                frame_analysis=frame_analysis,
-                family_file_id=str(session.family_file_id),
-            )
-        except Exception as e:
-            logger.error(f"Failed to store flagged frame: {e}")
-            capture_error(e)
-
-        # Handle through circle monitor's video violation handler
-        try:
-            intervention_data = await aria_circle_monitor.handle_video_violation(
-                db=db,
-                session=session,
-                participant_id=participant_id,
-                violation_type=frame_result.violation_type,
-                violation_score=frame_result.violation_score,
-                violation_description=frame_result.violation_description or "",
-                frame_analysis_id=str(frame_analysis.id),
-            )
-
-            # Broadcast to parents
-            ff_result = await db.execute(
-                select(FamilyFile).where(FamilyFile.id == session.family_file_id)
-            )
-            family_file = ff_result.scalar_one_or_none()
-
-            if family_file:
-                for parent_id in [family_file.parent_a_id, family_file.parent_b_id]:
-                    if parent_id:
-                        await manager.send_personal_message(
-                            message=intervention_data,
-                            user_id=str(parent_id)
-                        )
-
-            await db.commit()
-
-            return {
-                "message": "Frame analyzed - violation detected",
-                "flagged": True,
-                "intervention": intervention_data,
-            }
-
-        except Exception as e:
-            logger.error(f"Failed to handle video violation: {e}")
-            capture_error(e)
-            await db.commit()
-            return {"message": "Frame flagged but intervention failed", "flagged": True}
-
-    await db.commit()
-    return {"message": "Frame analyzed - no violation", "flagged": False}
+# Video-frame analysis was removed (COPPA): children's camera frames are no
+# longer sent to the server or a vision model. Live safety comes from the
+# adult's microphone relay (services/call_monitor.py).
 
 
 @router.post("/{session_id}/acknowledge-violation/{flag_id}")
@@ -1875,7 +1632,7 @@ async def _process_circle_call_complete(
 ):
     """
     Background task to process post-call work:
-    1. Download and store recording (if available)
+    1. Copy the safety recording (only flagged calls have one) and delete it at Daily
     2. Run full ARIA child safety analysis
     3. Update session with recording URL and safety score
 
@@ -1888,51 +1645,21 @@ async def _process_circle_call_complete(
     import asyncio
 
     async with get_db_context() as db:
-        # Wait for recording to be ready (Daily.co processes recordings)
-        await asyncio.sleep(30)
-
-        # Download recording (if available)
-        recording_url = None
+        # A recording exists only if the call was safety-flagged (or a court
+        # order required one). Copy it to Supabase, then delete it at Daily.
         try:
-            recordings = await daily_service.get_recordings(room_name)
-            if recordings:
-                # Get the most recent recording
-                latest = max(recordings, key=lambda r: r.get('created_at', ''))
-                recording_download_url = latest.get('download_link')
-
-                if recording_download_url:
-                    # Download recording
-                    import httpx
-                    async with httpx.AsyncClient() as client:
-                        response = await client.get(recording_download_url, timeout=120.0)
-                        if response.status_code == 200:
-                            recording_content = response.content
-
-                            # Upload to storage
-                            storage_path = f"circle-call-recordings/{family_file_id}/{session_id}/recording.mp4"
-
-                            recording_url = await storage_service.upload_file(
-                                bucket=StorageBucket.CALL_RECORDINGS,
-                                path=storage_path,
-                                file_content=recording_content,
-                                content_type="video/mp4",
-                                upsert=True
-                            )
-
-                            logger.info(f"Uploaded circle call recording for session {session_id}")
-
-            # Update session with recording URL
             result = await db.execute(
                 select(CircleCallSession).where(CircleCallSession.id == session_id)
             )
             session = result.scalar_one_or_none()
-            if session and recording_url:
-                session.recording_url = recording_url
-                session.recording_storage_path = storage_path
+            if session and session.daily_recording_id and not session.recording_storage_path:
+                # Daily needs a little time to finish processing the file.
+                await asyncio.sleep(30)
+                if await copy_circle_recording(db, session):
+                    logger.info(f"Stored safety recording for circle call {session_id}")
                 await db.commit()
-
         except Exception as e:
-            logger.error(f"Failed to download/store circle call recording for session {session_id}: {e}")
+            logger.error(f"Failed to copy circle call recording for session {session_id}: {e}")
             capture_error(e)
 
         # Run ARIA child safety summary

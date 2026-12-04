@@ -216,9 +216,18 @@ async def notes(ctx, user=None):
     return [n for n in rows if user is None or n.user_id == user.id]
 
 
+def _png_bytes() -> bytes:
+    # A real picture: chat uploads are decoded and re-saved to strip metadata.
+    from PIL import Image
+
+    buf = io.BytesIO()
+    Image.new("RGB", (4, 4), (200, 100, 50)).save(buf, format="PNG")
+    return buf.getvalue()
+
+
 def upload_file(name="pic.png", content_type="image/png"):
     return UploadFile(
-        file=io.BytesIO(b"\x89PNG fake"), filename=name,
+        file=io.BytesIO(_png_bytes()), filename=name,
         headers=Headers({"content-type": content_type}),
     )
 
