@@ -225,7 +225,7 @@ async def _send_triage_summary_email(
 
     # Use a simple email utility; fall back to logging if unavailable
     try:
-        from app.services.email_service import send_admin_email
+        from app.services.email import send_admin_email
         await send_admin_email(subject=subject, body=body)
     except ImportError:
         logger.info(f"Email service not available. Summary:\n{body}")

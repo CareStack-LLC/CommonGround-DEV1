@@ -496,7 +496,7 @@ async def export_user_data(
     profile = user.profile
 
     # Gather message count (without content for privacy of other party)
-    from app.models.messaging import Message
+    from app.models.message import Message
 
     msg_result = await db.execute(
         select(Message).where(Message.sender_id == current_user.id)
@@ -509,14 +509,17 @@ async def export_user_data(
         from app.models.family_file import FamilyFile
 
         ff_result = await db.execute(
-            select(FamilyFile).where(FamilyFile.uploaded_by == current_user.id)
+            select(FamilyFile).where(
+                (FamilyFile.parent_a_id == current_user.id)
+                | (FamilyFile.parent_b_id == current_user.id)
+            )
         )
         for ff in ff_result.scalars().all():
             family_files_metadata.append(
                 {
                     "id": str(ff.id),
-                    "file_name": ff.file_name,
-                    "file_type": ff.file_type,
+                    "family_file_number": ff.family_file_number,
+                    "title": ff.title,
                     "created_at": ff.created_at.isoformat() if ff.created_at else None,
                 }
             )
@@ -614,12 +617,13 @@ async def request_account_deletion(
 
     # Send confirmation email
     try:
-        from app.services.email_service import send_email
+        from app.services.email import email_service
 
-        await send_email(
-            to=user.email,
+        await email_service.send_generic_notification(
+            to_email=user.email,
+            to_name=user.first_name or "there",
             subject="CommonGround - Account Deletion Requested",
-            body=(
+            message=(
                 f"Hi {user.first_name},\n\n"
                 "We received your request to delete your CommonGround account. "
                 f"Your account and data will be permanently deleted on {deletion_date.strftime('%B %d, %Y')}.\n\n"

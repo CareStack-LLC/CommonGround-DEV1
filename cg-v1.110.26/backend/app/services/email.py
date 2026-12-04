@@ -1657,3 +1657,19 @@ class EmailService:
 
 # Create a singleton instance
 email_service = EmailService()
+
+
+async def send_admin_email(subject: str, body: str) -> bool:
+    """Send a plain-text internal summary to ADMIN_NOTIFICATION_EMAIL.
+
+    Used by background workers. Returns False (and only logs) when no admin
+    address is configured.
+    """
+    import html as _html
+
+    to = getattr(settings, "ADMIN_NOTIFICATION_EMAIL", None)
+    if not to:
+        logger.info("ADMIN_NOTIFICATION_EMAIL not set; admin email not sent: %s", subject)
+        return False
+    html_body = f"<pre style=\"font-family:monospace;white-space:pre-wrap\">{_html.escape(body)}</pre>"
+    return bool(await email_service._send_email(to, subject, html_body, text_body=body))

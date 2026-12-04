@@ -203,10 +203,6 @@ export default function ProfessionalPortalLayout({
         if (typeof window !== 'undefined') {
           import('@sentry/nextjs')
             .then((Sentry) => {
-              Sentry.setUser({
-                id: data.user_id,
-                email: data.user_email,
-              });
               Sentry.setTag('portal', 'professional');
               Sentry.setTag('professional_type', data.professional_type);
               if (data.firm_id) {

@@ -56,7 +56,7 @@ def _configured_keys() -> list[str]:
     try:
         from app.core.config import settings
 
-        raw = getattr(settings, "FIELD_ENCRYPTION_KEY", None)
+        raw = settings.FIELD_ENCRYPTION_KEY
     except Exception:  # settings unavailable (e.g. bare migration context)
         raw = None
     raw = raw or os.environ.get("FIELD_ENCRYPTION_KEY")

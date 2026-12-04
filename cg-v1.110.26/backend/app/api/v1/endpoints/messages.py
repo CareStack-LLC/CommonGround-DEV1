@@ -357,8 +357,8 @@ async def _store_reply_suggestions(
             return
 
         # Store in DB via raw SQL (avoids model dependency)
-        from app.core.database import async_session_maker
-        async with async_session_maker() as db_bg:
+        from app.core.database import AsyncSessionLocal
+        async with AsyncSessionLocal() as db_bg:
             stmt = text("""
                 INSERT INTO aria_reply_suggestions
                     (id, message_id, family_file_id, recipient_id, suggestions, aria_mode, created_at)

@@ -249,9 +249,9 @@ async def get_current_user(
             detail="Inactive user",
         )
 
-    # Set Sentry user context for error tracking
+    # No user identifier on the Sentry scope (COPPA data minimisation): error
+    # reports carry the request id only. The tier tag is not personal data.
     import sentry_sdk as _sentry
-    _sentry.set_user({"id": str(user.id)})
     if user.profile:
         _sentry.set_tag("subscription_tier", user.profile.subscription_tier or "unknown")
 
@@ -426,9 +426,7 @@ async def get_current_child_user(
             detail="Inactive child user",
         )
 
-    import sentry_sdk as _sentry
-    _sentry.set_user({"id": str(child_user.id)})
-    _sentry.set_tag("user_type", "child")
+    # No child identifier is ever sent to Sentry (COPPA).
 
     return child_user
 

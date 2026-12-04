@@ -30,6 +30,15 @@ class Settings(BaseSettings):
     SECRET_KEY: str
     API_VERSION: str = "v1"
 
+    # Fernet key(s) for field-level encryption of sensitive child fields
+    # (app/core/field_crypto.py). Comma-separated "new,old" during rotation.
+    # Unset: a key is derived from SECRET_KEY (dev/test only — set it in prod).
+    FIELD_ENCRYPTION_KEY: Optional[str] = None
+
+    # Where internal worker summaries (bug triage, inbox digest) are sent.
+    # Unset: they are only logged.
+    ADMIN_NOTIFICATION_EMAIL: Optional[str] = None
+
     # Server
     HOST: str = "0.0.0.0"
     PORT: int = 8000
