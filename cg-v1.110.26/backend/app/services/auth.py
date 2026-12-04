@@ -3,7 +3,7 @@ Authentication service for user registration, login, and token management.
 """
 
 import logging
-from datetime import datetime
+from datetime import date, datetime
 from typing import Tuple, Optional
 
 from fastapi import HTTPException, status
@@ -21,6 +21,43 @@ from app.schemas.auth import RegisterRequest, LoginRequest, OAuthSyncRequest
 import logging
 
 logger = logging.getLogger(__name__)
+
+
+ADULT_AGE = 18
+
+
+def require_adult(age_attested: bool, date_of_birth: Optional[date]) -> None:
+    """Age gate for parent accounts. Refuse anyone who hasn't confirmed they
+    are 18+ or whose date of birth makes them under 18. The date of birth is
+    only checked here; it is never stored.
+
+    Children never register themselves: child access is a ChildUser the
+    parent creates (PIN login).
+    """
+    if not age_attested:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Confirm you are 18 or older to create an account.",
+        )
+    if date_of_birth is None:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Enter your date of birth to create an account.",
+        )
+    today = date.today()
+    if date_of_birth > today or date_of_birth.year < today.year - 120:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Check your date of birth and try again.",
+        )
+    age = today.year - date_of_birth.year - (
+        (today.month, today.day) < (date_of_birth.month, date_of_birth.day)
+    )
+    if age < ADULT_AGE:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="You must be 18 or older to create a CommonGround account.",
+        )
 
 
 class AuthService:
@@ -52,6 +89,9 @@ class AuthService:
         Raises:
             HTTPException: If registration fails
         """
+        # Age gate before anything is created at Supabase or Stripe.
+        require_adult(request.age_attested, request.date_of_birth)
+
         try:
             logger.info(f"Starting registration for: {request.email}")
             
@@ -113,6 +153,7 @@ class AuthService:
                 last_name=request.last_name,
                 phone=request.phone,
                 is_active=True,
+                age_attested_at=datetime.utcnow(),
             )
             self.db.add(user)
 
@@ -654,8 +695,12 @@ class AuthService:
             await self.db.refresh(existing_user)
             user = existing_user
         else:
+            # A new account via OAuth passes the same age gate as email
+            # sign-up (the register page collects it before redirecting).
+            require_adult(request.age_attested, request.date_of_birth)
             # Create new user from OAuth data
             user = User(
+                age_attested_at=datetime.utcnow(),
                 email=request.email,
                 supabase_id=request.supabase_id,
                 first_name=request.first_name,

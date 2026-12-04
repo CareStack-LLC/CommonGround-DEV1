@@ -40,6 +40,8 @@ interface AuthContextType {
     first_name: string;
     last_name: string;
     subscription_price_id?: string | null;
+    age_attested: boolean;
+    date_of_birth: string;
   }) => Promise<{ user: User; checkout_url?: string | null }>;
   logout: () => Promise<void>;
   refreshUser: () => Promise<void>;
@@ -127,6 +129,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     first_name: string;
     last_name: string;
     subscription_price_id?: string | null;
+    age_attested: boolean;
+    date_of_birth: string;
   }) => {
     const response = await authAPI.register(data);
     setUser(response.user);
