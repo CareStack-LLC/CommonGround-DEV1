@@ -31,7 +31,7 @@ export const GAME_MSG_TYPE = 'cg-game';
 /** Two-player games that run inside a call (ids match lib/games). */
 export const SHARED_GAME_IDS = [
   'tic-tac-toe', 'connect-four', 'checkers', 'dots-and-boxes', 'memory-match', 'question-jar', 'story-stones',
-  'word-hunt', 'jigsaw', 'bridge-builder', 'colour-mixers', 'drone-race', 'puck-pond',
+  'word-hunt', 'jigsaw', 'bridge-builder', 'colour-mixers', 'drone-race', 'puck-pond', 'river-run',
 ] as const;
 export type SharedGameId = (typeof SHARED_GAME_IDS)[number];
 
@@ -176,8 +176,9 @@ export function isPlausibleState(game: SharedGameId, s: PlainObject): boolean {
       );
     case 'drone-race':
     case 'puck-pond':
-      // Solar Sprint and Puck Pond have their own real-time messages
-      // ('cg-race', 'cg-puck'); they never send game states.
+    case 'river-run':
+      // The real-time games have their own messages ('cg-race',
+      // 'cg-puck', 'cg-river'); they never send game states.
       return false;
     case 'bridge-builder': {
       const rot = s.rot, at = s.at;

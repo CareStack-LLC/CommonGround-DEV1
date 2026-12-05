@@ -58,6 +58,10 @@ const PuckPond = dynamic(() => import('./puck-pond/puck-pond').then((m) => m.Puc
   ssr: false,
   loading: () => <p className="p-6 text-center text-lg">Freezing the pond…</p>,
 });
+const RiverRun = dynamic(() => import('./river-run/river-run').then((m) => m.RiverRun), {
+  ssr: false,
+  loading: () => <p className="p-6 text-center text-lg">Filling the post bag…</p>,
+});
 
 /** Invite ids are Date.now() * 100 + n (see useGameInvites). */
 const FRESH_INVITE_MS = 15_000;
@@ -115,11 +119,13 @@ export function ArcadeMode({ isActive, call, participants, onExit, initialGame =
 
   let header: React.ReactNode = null;
   let body: React.ReactNode;
-  const racing = game === 'drone-race' || game === 'puck-pond';
+  const racing = game === 'drone-race' || game === 'puck-pond' || game === 'river-run';
   if (game === 'drone-race') {
     body = <DroneRace call={call} participants={participants} onExit={toList} />;
   } else if (game === 'puck-pond') {
     body = <PuckPond call={call} participants={participants} onExit={toList} />;
+  } else if (game === 'river-run') {
+    body = <RiverRun call={call} participants={participants} onExit={toList} />;
   } else if (game) {
     body = <SharedGame key={game} gameId={game} call={call} participants={participants} onExit={toList} />;
   } else if (practice) {

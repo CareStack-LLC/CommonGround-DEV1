@@ -43,6 +43,7 @@ next-env.d.ts
 .games-test/
 .race-test/
 .pond-test/
+.river-test/
 .telemetry-test/
 .theater-test/
 .draw-test/
