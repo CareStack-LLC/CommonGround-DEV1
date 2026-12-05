@@ -33,6 +33,8 @@ export function notifyApiError(
   endpoint: string,
   kind: ApiErrorKind,
   reference?: string,
+  /** Author-written message for a temporary outage (HTTP 503). */
+  unavailableMessage?: string,
 ): void {
   if (typeof window === "undefined") return
 
@@ -61,6 +63,12 @@ export function notifyApiError(
       variant: "destructive",
       title: "Connection problem",
       description: "We couldn't reach the server. Check your connection and try again.",
+    })
+  } else if (unavailableMessage) {
+    toast({
+      variant: "destructive",
+      title: "Please try again in a moment",
+      description: unavailableMessage,
     })
   } else {
     if (reference) {

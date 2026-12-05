@@ -2,6 +2,7 @@
 Authentication service for user registration, login, and token management.
 """
 
+import httpx
 import logging
 from datetime import date, datetime
 from typing import Tuple, Optional
@@ -306,10 +307,14 @@ class AuthService:
             logger.debug(f"Attempting login for email: {request.email}")
             # Authenticate with Supabase
             try:
-                auth_response = self.supabase.auth.sign_in_with_password({
-                    "email": request.email,
-                    "password": request.password,
-                })
+                # Sync SDK call: run it in a thread so a slow Supabase can't freeze
+                # every other request on this worker while we wait.
+                import asyncio
+
+                auth_response = await asyncio.to_thread(
+                    self.supabase.auth.sign_in_with_password,
+                    {"email": request.email, "password": request.password},
+                )
                 logger.debug("Supabase auth successful")
             except Exception as supabase_error:
                 logger.error(f"Supabase auth failed: {supabase_error}")
@@ -462,6 +467,15 @@ class AuthService:
         except HTTPException:
             metric_increment("auth.login.failure", tags={"reason": "http_error"})
             raise
+        except (httpx.TimeoutException, httpx.ConnectError) as e:
+            # Supabase Auth too slow or unreachable: say so, instead of a generic 500.
+            logger.warning("Login: Supabase Auth unavailable: %s", type(e).__name__)
+            metric_increment("auth.login.failure", tags={"reason": "auth_provider_timeout"})
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail="Sign-in is taking longer than usual. Please try again in a moment.",
+                headers={"Retry-After": "15"},
+            ) from e
         except Exception as e:
             logger.error(f"Login failed with exception: {type(e).__name__}: {str(e)}", exc_info=True)
             capture_error(e, tags={"service": "auth", "operation": "login"})
