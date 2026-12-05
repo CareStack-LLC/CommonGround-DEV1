@@ -43,6 +43,7 @@ const SMALL_BTN = 'min-h-12 rounded-2xl px-4 text-base font-bold';
 
 const GROUPS = [
   { group: 'talk', title: 'Talk together', hint: 'Questions and stories to share' },
+  { group: 'puzzle', title: 'Puzzles', hint: 'Solve them together' },
   { group: 'board', title: 'Board games', hint: 'Take turns to win' },
 ] as const;
 

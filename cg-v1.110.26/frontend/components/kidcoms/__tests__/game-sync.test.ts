@@ -37,6 +37,8 @@ const FRESH: Record<string, () => Record<string, unknown>> = {
   }),
   'question-jar': () => ({ band: 'middle', topic: 'all', seed: 42, n: 0, card: null, turn: 0, outcome: null }),
   'story-stones': () => ({ stones: [3, 14, 0, 22, 9, 31, 7, 40, 18], order: [], turn: 0, outcome: null }),
+  'word-hunt': () => ({ level: 'easy', theme: 'animals', seed: 4, found: [], finders: [], turn: 0, outcome: null }),
+  jigsaw: () => ({ level: 'p6', picture: 'big-fish', seed: 4, placed: fill(6, null), held: [null, null], turn: 0, outcome: null }),
 };
 const GAMES = Object.fromEntries(Object.entries(FRESH).map(([k, f]) => [k, { init: () => f() }]));
 
@@ -70,6 +72,23 @@ test('talk game states: only well-formed ids and settings pass', () => {
   assert.equal(parseGameMsg(state('story-stones', { ...ss, order: [9] })), null);
   assert.equal(parseGameMsg(state('story-stones', { ...ss, stones: ['dragon', ...ss.stones.slice(1)] })), null);
   assert.equal(parseGameMsg(state('story-stones', { ...ss, stones: ss.stones.slice(1) })), null);
+});
+
+test('puzzle states: only well-formed levels, ids and piece lists pass', () => {
+  const wh = FRESH['word-hunt']();
+  assert.ok(parseGameMsg(state('word-hunt', { ...wh, found: [2, 0], finders: [1, 0] })));
+  assert.equal(parseGameMsg(state('word-hunt', { ...wh, found: [2, 2], finders: [1, 0] })), null, 'a word twice');
+  assert.equal(parseGameMsg(state('word-hunt', { ...wh, found: [2], finders: [] })), null);
+  assert.equal(parseGameMsg(state('word-hunt', { ...wh, found: ['CAT'], finders: [0] })), null);
+  assert.equal(parseGameMsg(state('word-hunt', { ...wh, theme: 'Rude Words' })), null);
+  assert.equal(parseGameMsg(state('word-hunt', { ...wh, level: 'impossible' })), null);
+  const jg = FRESH.jigsaw();
+  assert.ok(parseGameMsg(state('jigsaw', { ...jg, placed: [0, null, 1, null, null, null], held: [1, 3] })));
+  assert.equal(parseGameMsg(state('jigsaw', { ...jg, placed: fill(7, null) })), null, 'wrong piece count');
+  assert.equal(parseGameMsg(state('jigsaw', { ...jg, held: [9, null] })), null);
+  assert.equal(parseGameMsg(state('jigsaw', { ...jg, held: [null] })), null);
+  assert.equal(parseGameMsg(state('jigsaw', { ...jg, picture: '../../etc' })), null);
+  assert.equal(parseGameMsg(state('jigsaw', { ...jg, level: 'p1000' })), null);
 });
 
 test('resolveGameId: Goodnight ids map safely; unknown ids fall back to the list', () => {

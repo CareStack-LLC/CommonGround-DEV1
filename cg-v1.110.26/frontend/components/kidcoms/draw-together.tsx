@@ -62,7 +62,8 @@ import {
   type ColouringPage,
   type PageBand,
 } from './colouring-pages';
-import { labelRegions, regionAt, regionMask, type RegionMap } from './colouring-fill';
+import { regionAt, regionMask, type RegionMap } from './colouring-fill';
+import { pageRegions } from './colouring-raster';
 
 /** How often a stroke being drawn is sent to the other person. */
 const FLUSH_MS = 60;
@@ -199,26 +200,9 @@ const rasters = new Map<string, PageRaster | null>();
 
 function rasterFor(page: ColouringPage): PageRaster | null {
   if (rasters.has(page.id)) return rasters.get(page.id) ?? null;
-  let raster: PageRaster | null = null;
-  try {
-    const c = document.createElement('canvas');
-    c.width = PAGE_W;
-    c.height = PAGE_H;
-    const ctx = c.getContext('2d', { willReadFrequently: true });
-    if (ctx) {
-      ctx.lineWidth = LINE_WIDTH[page.band];
-      ctx.lineJoin = 'round';
-      ctx.lineCap = 'round';
-      ctx.strokeStyle = '#000';
-      for (const d of page.paths) ctx.stroke(new Path2D(d));
-      const px = ctx.getImageData(0, 0, PAGE_W, PAGE_H).data;
-      const walls = new Uint8Array(PAGE_W * PAGE_H);
-      for (let i = 0; i < walls.length; i += 1) walls[i] = px[i * 4 + 3] >= 64 ? 1 : 0;
-      raster = { labels: labelRegions(walls, PAGE_W, PAGE_H).labels, shapes: new Map() };
-    }
-  } catch {
-    raster = null; // No canvas (very old browser): fills just don't show.
-  }
+  const regions = pageRegions(page);
+  // No canvas (very old browser): fills just don't show.
+  const raster = regions ? { labels: regions.labels, shapes: new Map() } : null;
   rasters.set(page.id, raster);
   return raster;
 }
