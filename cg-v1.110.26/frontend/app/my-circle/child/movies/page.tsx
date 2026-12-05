@@ -58,6 +58,8 @@ export default function MoviesPage() {
   // Watch Together state
   const [contacts, setContacts] = useState<ChildContact[]>([]);
   const [watchTogetherMovie, setWatchTogetherMovie] = useState<any | null>(null);
+  // "Watch together" card: first pick the movie, then who to watch it with.
+  const [choosingWatchMovie, setChoosingWatchMovie] = useState(false);
   const [isStartingCall, setIsStartingCall] = useState(false);
 
   // Fetch movies from KidSpace API only — no hardcoded fallback
@@ -516,10 +518,9 @@ export default function MoviesPage() {
                   </p>
                   <button
                     onClick={() => {
-                      // Pick the first video as a default for the Watch Together flow
-                      if (allVideos.length > 0) {
-                        setWatchTogetherMovie(allVideos[0]);
-                      }
+                      // Let the child choose the movie (it used to always be the first one).
+                      if (allVideos.length === 1) setWatchTogetherMovie(allVideos[0]);
+                      else if (allVideos.length > 1) setChoosingWatchMovie(true);
                     }}
                     className="kid-target inline-flex items-center gap-2 px-5 py-3 rounded-kid text-lg font-bold text-white bg-kid-go hover:bg-kid-go-hover transition-colors"
                     style={{ fontFamily: 'var(--font-kid-heading)' }}
@@ -578,6 +579,64 @@ export default function MoviesPage() {
         progress={selectedMovie ? progressMap[selectedMovie.id] : null}
         rating={selectedMovie ? 4.5 - allVideos.indexOf(selectedMovie) * 0.1 : 4.5}
       />
+
+      {/* ── Watch Together: pick a movie ── */}
+      {choosingWatchMovie && (
+        <div
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4"
+          style={{ background: 'var(--portal-overlay)' }}
+          onClick={() => setChoosingWatchMovie(false)}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="pick-movie-title"
+            className="w-full max-w-lg rounded-t-kid sm:rounded-kid shadow-md overflow-hidden bg-kid-card border border-kid-line"
+            onClick={e => e.stopPropagation()}
+          >
+            <div className="px-6 py-5 flex items-center justify-between border-b border-kid-line bg-kid-card">
+              <h3 id="pick-movie-title" className="text-xl font-bold text-kid-ink" style={{ fontFamily: 'var(--font-kid-heading)' }}>
+                Pick a movie to watch together
+              </h3>
+              <button
+                onClick={() => setChoosingWatchMovie(false)}
+                className="w-12 h-12 rounded-full flex items-center justify-center transition-colors bg-kid-wash text-kid-ink hover:bg-kid-line"
+                aria-label="Close"
+              >
+                <X className="w-6 h-6" />
+              </button>
+            </div>
+            <div className="p-4 max-h-[60vh] overflow-y-auto grid grid-cols-2 sm:grid-cols-3 gap-3">
+              {allVideos.map(video => (
+                <button
+                  key={video.id}
+                  onClick={() => {
+                    setChoosingWatchMovie(false);
+                    setWatchTogetherMovie(video);
+                  }}
+                  className="kid-target text-left rounded-kid overflow-hidden border border-kid-line bg-kid-card hover:bg-kid-wash transition-colors"
+                >
+                  <div className="relative aspect-[2/3]">
+                    {video.thumbnail ? (
+                      <img src={video.thumbnail} alt="" className="w-full h-full object-cover" />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center bg-kid-info-wash">
+                        <Play className="w-8 h-8 text-kid-info" aria-hidden="true" />
+                      </div>
+                    )}
+                  </div>
+                  <span
+                    className="block px-3 py-2 text-base font-bold text-kid-ink line-clamp-2"
+                    style={{ fontFamily: 'var(--font-kid-heading)' }}
+                  >
+                    {video.title}
+                  </span>
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* ── Watch Together Contact Picker Modal ── */}
       {watchTogetherMovie && (
