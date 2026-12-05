@@ -31,7 +31,7 @@ export const GAME_MSG_TYPE = 'cg-game';
 /** Two-player games that run inside a call (ids match lib/games). */
 export const SHARED_GAME_IDS = [
   'tic-tac-toe', 'connect-four', 'checkers', 'dots-and-boxes', 'memory-match', 'question-jar', 'story-stones',
-  'word-hunt', 'jigsaw', 'bridge-builder', 'colour-mixers',
+  'word-hunt', 'jigsaw', 'bridge-builder', 'colour-mixers', 'drone-race',
 ] as const;
 export type SharedGameId = (typeof SHARED_GAME_IDS)[number];
 
@@ -174,6 +174,9 @@ export function isPlausibleState(game: SharedGameId, s: PlainObject): boolean {
         isUniqueIndexList(s.found, MAX_WORDS, MAX_WORDS) &&
         Array.isArray(s.finders) && s.finders.length === (s.found as unknown[]).length && s.finders.every(isPlayer)
       );
+    case 'drone-race':
+      // Solar Sprint has its own messages (type 'cg-race'); it never sends game states.
+      return false;
     case 'bridge-builder': {
       const rot = s.rot, at = s.at;
       if (!BB_LEVELS.includes(s.level as string) || !isCount(s.seed)) return false;

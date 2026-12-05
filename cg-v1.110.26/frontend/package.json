@@ -17,6 +17,7 @@
     "test:telemetry": "rm -rf .telemetry-test && tsc components/analytics/child-surface.ts components/analytics/sentry-scrub.ts components/analytics/__tests__/*.ts --outDir .telemetry-test --module commonjs --target es2020 --strict --skipLibCheck --esModuleInterop --types node && node --test .telemetry-test/__tests__/",
     "test:theater": "rm -rf .theater-test && tsc components/kidcoms/theater-sync.ts components/kidcoms/theater-protocol.ts components/kidcoms/__tests__/theater-sync.test.ts --outDir .theater-test --module commonjs --target es2020 --strict --skipLibCheck --esModuleInterop --types node && node --test .theater-test/__tests__/",
     "test:draw": "rm -rf .draw-test && tsc components/kidcoms/draw-protocol.ts components/kidcoms/draw-brushes.ts components/kidcoms/colouring-fill.ts components/kidcoms/colouring-pages.ts components/kidcoms/__tests__/draw-protocol.test.ts components/kidcoms/__tests__/draw-brushes.test.ts components/kidcoms/__tests__/colouring.test.ts --outDir .draw-test --module commonjs --target es2020 --strict --skipLibCheck --esModuleInterop --types node && node --test .draw-test/__tests__/",
+    "test:race": "rm -rf .race-test && tsc components/kidcoms/drone-race/race-core.ts components/kidcoms/drone-race/__tests__/race-core.test.ts --outDir .race-test --module commonjs --target es2020 --strict --skipLibCheck --esModuleInterop --types node && node --test .race-test/__tests__/",
     "test:gamesync": "rm -rf .gamesync-test && tsc components/kidcoms/games/game-sync.ts components/kidcoms/__tests__/game-sync.test.ts --outDir .gamesync-test --module commonjs --target es2020 --strict --skipLibCheck --esModuleInterop --types node && node --test .gamesync-test/__tests__/"
   },
   "dependencies": {
@@ -65,7 +66,8 @@
     "recharts": "^3.7.0",
     "remark-gfm": "^4.0.1",
     "sharp": "^0.35.5",
-    "tailwind-merge": "^3.4.0"
+    "tailwind-merge": "^3.4.0",
+    "three": "0.187.0"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
@@ -74,6 +76,7 @@
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "@types/three": "0.187.0",
     "eslint": "^9",
     "eslint-config-next": "16.4.6",
     "tailwindcss": "^4",

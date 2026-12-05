@@ -1,6 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
+import dynamic from 'next/dynamic';
 import type { DailyCall } from '@daily-co/daily-js';
 import { X, Gamepad2, ChevronLeft, Cpu } from 'lucide-react';
 import { CallBubbles, type BubbleParticipant } from './call-bubbles';
@@ -43,9 +44,16 @@ const SMALL_BTN = 'min-h-12 rounded-2xl px-4 text-base font-bold';
 
 const GROUPS = [
   { group: 'talk', title: 'Talk together', hint: 'Questions and stories to share' },
+  { group: 'race', title: 'Race', hint: 'A friendly race: everyone finishes' },
   { group: 'puzzle', title: 'Puzzles', hint: 'Solve them together' },
   { group: 'board', title: 'Board games', hint: 'Take turns to win' },
 ] as const;
+
+// Solar Sprint brings three.js, so it loads only when someone opens it.
+const DroneRace = dynamic(() => import('./drone-race/drone-race').then((m) => m.DroneRace), {
+  ssr: false,
+  loading: () => <p className="p-6 text-center text-lg">Warming up the drones…</p>,
+});
 
 /** Invite ids are Date.now() * 100 + n (see useGameInvites). */
 const FRESH_INVITE_MS = 15_000;
@@ -103,7 +111,10 @@ export function ArcadeMode({ isActive, call, participants, onExit, initialGame =
 
   let header: React.ReactNode = null;
   let body: React.ReactNode;
-  if (game) {
+  const racing = game === 'drone-race';
+  if (racing) {
+    body = <DroneRace call={call} participants={participants} onExit={toList} />;
+  } else if (game) {
     body = <SharedGame key={game} gameId={game} call={call} participants={participants} onExit={toList} />;
   } else if (practice) {
     header = (
@@ -213,7 +224,7 @@ export function ArcadeMode({ isActive, call, participants, onExit, initialGame =
 
       <div className="relative flex-1 overflow-hidden">
         <CallBubbles participants={participants} />
-        <div className="h-full overflow-y-auto p-4 pb-8 md:pr-48">{body}</div>
+        <div className={racing ? 'h-full overflow-y-auto p-2 md:p-4 md:pr-48' : 'h-full overflow-y-auto p-4 pb-8 md:pr-48'}>{body}</div>
       </div>
     </div>
   );

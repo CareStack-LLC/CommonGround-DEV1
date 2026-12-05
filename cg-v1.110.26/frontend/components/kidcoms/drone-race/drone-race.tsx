@@ -1,0 +1,569 @@
+'use client';
+
+/**
+ * Solar Sprint: a friendly drone race on a call. Pick a drone in the
+ * hangar, both press Ready, and race through a solarpunk world. Bumps only
+ * slow you down; everyone finishes and everyone gets an award.
+ *
+ * Sync (race-core.ts, Daily app-messages of type 'cg-race'): lobby choices
+ * are shared every couple of seconds; the host (smallest session id) starts
+ * the race with a seed, so both devices build the same track; during the
+ * race each device sends its own position a dozen times a second.
+ */
+
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type { DailyCall } from '@daily-co/daily-js';
+import { ChevronLeft, ChevronRight, Flag, Gauge, Sparkles, Timer, Trophy, X } from 'lucide-react';
+import { choosePlayers, makeEpoch } from '../games/game-sync';
+import {
+  BIOMES, DRONES, HEAD_START, MAX_LAPS, awards, buildTrack, raceMsg, readRaceMsg, startFlight, stepFlight,
+  type Award, type Flight, type RaceMsg, type RaceResult,
+} from './race-core';
+import type { DronePreview, RaceWorld, RacerView } from './race-world';
+
+interface Participant { odId: string; odName: string; isLocal: boolean }
+interface Props {
+  call: DailyCall | null;
+  participants: Map<string, Participant>;
+  onExit: () => void;
+}
+
+type Phase = 'lobby' | 'countdown' | 'racing' | 'results';
+interface Setup { biome: string; laps: number; at: number; by: string }
+interface Partner { drone: string; ready: boolean; gift: boolean; seen: number }
+interface GoInfo { race: string; biome: string; seed: number; laps: number; gifts: [boolean, boolean] }
+interface Pose { d: number; x: number; y: number; s: number; at: number }
+
+const LOBBY_EVERY_MS = 1500;
+const POSE_EVERY_MS = 80;
+const COUNTDOWN_MS = 3000;
+const PARTNER_WAIT_MS = 40000;
+const DRONE_KEY = 'cg-solar-sprint-drone';
+const EASY_KEY = 'cg-solar-sprint-easy';
+
+const BTN = 'min-h-12 rounded-2xl px-5 text-base font-bold focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-white';
+
+function readPref(key: string, fallback: string): string {
+  try { return window.localStorage.getItem(key) ?? fallback; } catch { return fallback; }
+}
+function writePref(key: string, v: string) {
+  try { window.localStorage.setItem(key, v); } catch { /* private mode */ }
+}
+/** Wall-clock time (kept out of render code). */
+const clock = () => Date.now();
+
+function prefersReducedMotion(): boolean {
+  return typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+}
+
+function Hangar({ drone, setDrone }: { drone: string; setDrone: (id: string) => void }) {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const previewRef = useRef<DronePreview | null>(null);
+  const spec = DRONES.find((d) => d.id === drone) ?? DRONES[0];
+  useEffect(() => {
+    let raf = 0, alive = true, last = performance.now();
+    let ro: ResizeObserver | null = null;
+    import('./race-world').then(({ DronePreview: P }) => {
+      if (!alive || !canvasRef.current) return;
+      const p = new P(canvasRef.current, prefersReducedMotion());
+      previewRef.current = p;
+      p.show(drone);
+      const fit = () => { const c = canvasRef.current; if (c) p.resize(c.clientWidth, c.clientHeight); };
+      fit();
+      ro = new ResizeObserver(fit);
+      ro.observe(canvasRef.current);
+      const loop = (now: number) => { p.frame((now - last) / 1000); last = now; raf = requestAnimationFrame(loop); };
+      raf = requestAnimationFrame(loop);
+    });
+    return () => { alive = false; cancelAnimationFrame(raf); ro?.disconnect(); previewRef.current?.dispose(); previewRef.current = null; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- built once; show() below swaps the drone
+  }, []);
+  useEffect(() => { previewRef.current?.show(drone); }, [drone]);
+  const i = DRONES.findIndex((d) => d.id === drone);
+  const step = (k: number) => setDrone(DRONES[(i + k + DRONES.length) % DRONES.length].id);
+  return (
+    <section aria-label="Pick your drone" className="rounded-3xl bg-white/10 p-3">
+      <div className="relative">
+        <canvas ref={canvasRef} className="block h-44 w-full sm:h-56" aria-hidden="true" />
+        <button type="button" onClick={() => step(-1)} aria-label="Previous drone" className={`${BTN} absolute left-0 top-1/2 -translate-y-1/2 bg-white/15 px-3 text-white`}>
+          <ChevronLeft className="h-6 w-6" aria-hidden="true" />
+        </button>
+        <button type="button" onClick={() => step(1)} aria-label="Next drone" className={`${BTN} absolute right-0 top-1/2 -translate-y-1/2 bg-white/15 px-3 text-white`}>
+          <ChevronRight className="h-6 w-6" aria-hidden="true" />
+        </button>
+      </div>
+      <p className="text-center text-2xl font-bold text-white" style={{ fontFamily: 'var(--font-kid-heading)' }} aria-live="polite">{spec.name}</p>
+      <p className="text-center text-sm text-white/80">{spec.tagline}</p>
+      <div role="radiogroup" aria-label="Drones" className="mt-2 flex flex-wrap justify-center gap-2">
+        {DRONES.map((d) => (
+          <button key={d.id} type="button" role="radio" aria-checked={d.id === drone} aria-label={d.name} onClick={() => setDrone(d.id)}
+                  className={`h-11 w-11 rounded-full border-4 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-white ${d.id === drone ? 'border-white' : 'border-white/20'}`}
+                  style={{ background: `linear-gradient(135deg, ${d.body} 55%, ${d.glow} 55%)` }} />
+        ))}
+      </div>
+    </section>
+  );
+}
+
+export function DroneRace({ call, participants, onExit }: Props) {
+  const { localId, players, partner } = useMemo(() => {
+    const list = Array.from(participants.values());
+    return {
+      localId: list.find((p) => p.isLocal)?.odId ?? null,
+      players: choosePlayers(list.map((p) => p.odId)),
+      partner: list.find((p) => !p.isLocal) ?? null,
+    };
+  }, [participants]);
+  const isHost = !!localId && localId === players.host;
+  const role: 0 | 1 = isHost ? 0 : 1;
+  const partnerName = partner?.odName || 'Your partner';
+
+  const [phase, setPhase] = useState<Phase>('lobby');
+  const [drone, setDroneState] = useState(() => readPref(DRONE_KEY, 'sunbird'));
+  const [easy, setEasyState] = useState(() => readPref(EASY_KEY, '1') === '1');
+  const [ready, setReady] = useState(false);
+  const [gift, setGift] = useState(false);
+  const [setup, setSetup] = useState<Setup>({ biome: BIOMES[0].id, laps: 2, at: 0, by: '' });
+  const [mate, setMate] = useState<Partner | null>(null);
+  const [mateLeft, setMateLeft] = useState(false);
+  const [go, setGo] = useState<GoInfo | null>(null);
+  const [count, setCount] = useState(3);
+  const [hud, setHud] = useState({ lap: 1, time: 0, rings: 0, place: 1, boost: 0, myP: 0, mateP: 0, bump: 0 });
+  const [mine, setMine] = useState<RaceResult | null>(null);
+  const [theirs, setTheirs] = useState<RaceResult | null>(null);
+  const [waitedOut, setWaitedOut] = useState(false);
+
+  const setDrone = (id: string) => { setDroneState(id); writePref(DRONE_KEY, id); };
+  const setEasy = (v: boolean) => { setEasyState(v); writePref(EASY_KEY, v ? '1' : '0'); };
+
+  const send = useCallback((m: RaceMsg) => {
+    try { call?.sendAppMessage(raceMsg(m), '*'); } catch { /* not joined */ }
+  }, [call]);
+
+  // Refs for the game loop and message handler.
+  const st = useRef({ phase: phase as Phase, drone, ready, gift, setup, go, mate, easy });
+  const poses = useRef<Pose[]>([]);
+  const worldRef = useRef<RaceWorld | null>(null);
+  const flightRef = useRef<Flight | null>(null);
+
+  // ── Messages ───────────────────────────────────────────────────────────
+  const startRace = useCallback((g: GoInfo) => {
+    setGo(g);
+    poses.current = [];
+    setMine(null);
+    setTheirs(null);
+    setWaitedOut(false);
+    setReady(false);
+    setPhase('countdown');
+  }, []);
+
+  useEffect(() => {
+    if (!call) return;
+    const onMsg = (ev: { data?: unknown; fromId?: string }) => {
+      const m = readRaceMsg(ev?.data);
+      if (!m || !ev.fromId || ev.fromId === localId) return;
+      const cur = st.current;
+      switch (m.kind) {
+        case 'lobby':
+          setMateLeft(false);
+          setMate({ drone: m.drone, ready: m.ready, gift: m.gift, seen: clock() });
+          break;
+        case 'setup':
+          if (m.at > cur.setup.at || (m.at === cur.setup.at && ev.fromId > cur.setup.by)) setSetup({ biome: m.biome, laps: m.laps, at: m.at, by: ev.fromId });
+          break;
+        case 'go':
+          if (ev.fromId === players.host && (cur.phase === 'lobby' || cur.phase === 'results' || (cur.phase === 'countdown' && cur.go?.race !== m.race))) startRace(m);
+          break;
+        case 'pose':
+          if (cur.go && m.race === cur.go.race) {
+            poses.current.push({ d: m.d, x: m.x, y: m.y, s: m.s, at: performance.now() });
+            if (poses.current.length > 8) poses.current.shift();
+          }
+          break;
+        case 'done':
+          if (cur.go && m.race === cur.go.race) setTheirs(m.result);
+          break;
+        case 'leave':
+          setMateLeft(true);
+          setMate(null);
+          break;
+      }
+    };
+    call.on('app-message', onMsg);
+    return () => { call.off('app-message', onMsg); };
+  }, [call, localId, players.host, startRace]);
+
+  // Tell the other device we left.
+  useEffect(() => () => send({ kind: 'leave' }), [send]);
+
+  // Lobby: share choices now and every so often (so a late joiner catches up).
+  useEffect(() => {
+    if (phase !== 'lobby') return;
+    const share = () => {
+      send({ kind: 'lobby', drone: st.current.drone, ready: st.current.ready, gift: st.current.gift });
+      if (st.current.setup.at > 0) send({ kind: 'setup', biome: st.current.setup.biome, laps: st.current.setup.laps, at: st.current.setup.at });
+    };
+    share();
+    const id = window.setInterval(share, LOBBY_EVERY_MS);
+    return () => window.clearInterval(id);
+  }, [phase, drone, ready, gift, setup, send]);
+
+  /** Change the world or laps; reads the latest choice so quick taps don't undo each other. */
+  const setupRef = useRef(setup);
+  useEffect(() => { setupRef.current = setup; }, [setup]);
+  const chooseSetup = (change: { biome?: string; laps?: number }) => {
+    const cur = setupRef.current;
+    const next = { biome: change.biome ?? cur.biome, laps: change.laps ?? cur.laps, at: Math.max(clock(), cur.at + 1), by: localId ?? '' };
+    setupRef.current = next;
+    setSetup(next);
+    send({ kind: 'setup', biome: next.biome, laps: next.laps, at: next.at });
+  };
+
+  // A clock tick in the lobby, to notice when the other person stops answering.
+  const [now, setNow] = useState(clock);
+  useEffect(() => {
+    if (phase !== 'lobby') return;
+    const id = window.setInterval(() => setNow(clock()), 1000);
+    return () => window.clearInterval(id);
+  }, [phase]);
+  const mateFresh = !!mate && now - mate.seen < LOBBY_EVERY_MS * 3;
+
+  // Host: start once when both are ready. One race id per start, never
+  // re-sent (lobby updates keep arriving while it starts).
+  const sentGo = useRef<string | null>(null);
+  const goTimer = useRef<number | null>(null);
+  useEffect(() => {
+    if (phase === 'lobby' && !ready) sentGo.current = null;
+    if (!isHost || phase !== 'lobby' || !ready || !mate?.ready || sentGo.current) return;
+    const g: GoInfo = {
+      race: makeEpoch(), biome: setup.biome, seed: Math.floor(Math.random() * 2 ** 31), laps: setup.laps,
+      gifts: [gift, mate.gift],
+    };
+    sentGo.current = g.race;
+    send({ kind: 'go', ...g });
+    // Start a moment after the message, so both countdowns line up.
+    goTimer.current = window.setTimeout(() => startRace(g), 120);
+  }, [isHost, phase, ready, mate, setup, gift, send, startRace]);
+  useEffect(() => () => { if (goTimer.current !== null) window.clearTimeout(goTimer.current); }, []);
+
+  // ── The race ───────────────────────────────────────────────────────────
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const keys = useRef({ x: 0, y: 0 });
+  const stick = useRef<{ id: number; ox: number; oy: number; x: number; y: number } | null>(null);
+  const [stickUi, setStickUi] = useState<{ ox: number; oy: number; x: number; y: number } | null>(null);
+
+  useEffect(() => {
+    if (phase !== 'countdown' || !go || !canvasRef.current) return;
+    let alive = true, raf = 0;
+    let ro: ResizeObserver | null = null;
+    const track = buildTrack(go.biome, go.seed);
+    const headStart = go.gifts[1 - role] ? HEAD_START : 0;
+    // Host on the left lane, guest on the right.
+    const flight = startFlight(track, go.laps, headStart, role === 0 ? -2 : 2);
+    flightRef.current = flight;
+    const mateDrone = st.current.mate?.drone ?? null;
+    const begin = performance.now();
+    let last = begin, lastPose = 0, lastHud = 0, racing = false, bumpFlash = 0;
+
+    import('./race-world').then(({ RaceWorld: W }) => {
+      if (!alive || !canvasRef.current) return;
+      const world = new W({ canvas: canvasRef.current, track, myDrone: st.current.drone, otherDrone: mateDrone, otherName: partnerName, reducedMotion: prefersReducedMotion() });
+      worldRef.current = world;
+      const fit = () => { const c = canvasRef.current; if (c) world.resize(c.clientWidth, c.clientHeight); };
+      fit();
+      ro = new ResizeObserver(fit);
+      ro.observe(canvasRef.current);
+
+      const loop = (now: number) => {
+        const dt = Math.min(0.05, (now - last) / 1000);
+        last = now;
+        const left = COUNTDOWN_MS - (now - begin);
+        if (!racing) {
+          setCount(Math.max(0, Math.ceil(left / 1000)));
+          if (left <= 0) { racing = true; setPhase('racing'); }
+        }
+        if (racing && !flight.finished) {
+          const s = stick.current;
+          const steerX = s ? Math.max(-1, Math.min(1, (s.x - s.ox) / 70)) : keys.current.x;
+          const steerY = s ? Math.max(-1, Math.min(1, -(s.y - s.oy) / 70)) : keys.current.y;
+          const ringBefore = flight.nextRing;
+          const events = stepFlight(track, flight, { steerX, steerY, easy: st.current.easy }, dt);
+          if (events.includes('ring')) world.popRing((ringBefore + track.rings.length) % track.rings.length);
+          if (events.includes('bump')) bumpFlash = now;
+          if (events.includes('finish')) {
+            const best = Math.min(...flight.laps);
+            const result: RaceResult = { time: flight.time, best, rings: flight.rings, bumps: flight.bumps, top: flight.topSpeed };
+            setMine(result);
+            send({ kind: 'done', race: go.race, result });
+          }
+          if (now - lastPose > POSE_EVERY_MS) {
+            lastPose = now;
+            send({ kind: 'pose', race: go.race, d: Math.round(flight.d * 10) / 10, x: Math.round(flight.x * 100) / 100, y: Math.round(flight.y * 100) / 100, s: Math.round(flight.speed * 10) / 10 });
+          }
+        }
+        // The other drone, drawn about 100 ms behind its latest position, smoothed.
+        let other: RacerView | null = null;
+        const ps = poses.current;
+        if (ps.length) {
+          const tRender = now - 110;
+          let a = ps[0], b = ps[ps.length - 1];
+          for (let i = 0; i < ps.length - 1; i += 1) if (ps[i].at <= tRender && ps[i + 1].at >= tRender) { a = ps[i]; b = ps[i + 1]; break; }
+          const span = b.at - a.at;
+          const k = span > 0 ? Math.max(0, Math.min(1.5, (tRender - a.at) / span)) : 1;
+          const stale = now - ps[ps.length - 1].at > 5000;
+          if (!stale) other = { d: a.d + (b.d - a.d) * k, x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k, speed: b.s, boost: b.s > 32, wobble: 0 };
+        }
+        world.frame(dt, { d: flight.d, x: flight.x, y: flight.y, speed: flight.speed, boost: flight.boost > 0, wobble: flight.wobble }, other);
+        if (now - lastHud > 100) {
+          lastHud = now;
+          const L = track.length;
+          setHud({
+            lap: Math.min(go.laps, Math.floor(flight.d / L) + 1), time: flight.time, rings: flight.rings,
+            place: other && other.d > flight.d ? 2 : 1, boost: flight.boost,
+            myP: Math.min(1, flight.d / flight.goal), mateP: other ? Math.min(1, other.d / flight.goal) : 0,
+            bump: now - bumpFlash < 700 ? 1 : 0,
+          });
+        }
+        raf = requestAnimationFrame(loop);
+      };
+      raf = requestAnimationFrame(loop);
+    });
+    return () => {
+      alive = false;
+      cancelAnimationFrame(raf);
+      ro?.disconnect();
+      worldRef.current?.dispose();
+      worldRef.current = null;
+    };
+    // The world lives for the whole race (countdown, racing and results).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [go]);
+
+  // Steering: arrow keys / WASD.
+  useEffect(() => {
+    if (phase !== 'racing' && phase !== 'countdown') return;
+    const down = new Set<string>();
+    const apply = () => {
+      keys.current.x = (down.has('ArrowRight') || down.has('d') ? 1 : 0) - (down.has('ArrowLeft') || down.has('a') ? 1 : 0);
+      keys.current.y = (down.has('ArrowUp') || down.has('w') ? 1 : 0) - (down.has('ArrowDown') || down.has('s') ? 1 : 0);
+    };
+    const kd = (e: KeyboardEvent) => {
+      const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+      if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'a', 'd', 'w', 's'].includes(k)) { e.preventDefault(); down.add(k); apply(); }
+    };
+    const ku = (e: KeyboardEvent) => { down.delete(e.key.length === 1 ? e.key.toLowerCase() : e.key); apply(); };
+    window.addEventListener('keydown', kd);
+    window.addEventListener('keyup', ku);
+    return () => { window.removeEventListener('keydown', kd); window.removeEventListener('keyup', ku); keys.current = { x: 0, y: 0 }; };
+  }, [phase]);
+
+  // Results once both have finished (or the other person left, or took too long).
+  const resultsReady = !!mine && (!!theirs || mateLeft || waitedOut || !partner);
+  useEffect(() => {
+    if (!mine || resultsReady) return;
+    const t = window.setTimeout(() => setWaitedOut(true), PARTNER_WAIT_MS);
+    return () => window.clearTimeout(t);
+  }, [mine, resultsReady]);
+  const view: Phase = phase === 'racing' && resultsReady ? 'results' : phase;
+  useEffect(() => { st.current = { phase: view, drone, ready, gift, setup, go, mate, easy }; });
+
+  const myAwards: Award[] = useMemo(() => {
+    if (!mine) return [];
+    if (!theirs) return [{ title: 'Finished!', detail: `${mine.time.toFixed(1)} seconds, ${mine.rings} rings` }];
+    const [a0, a1] = role === 0 ? awards(mine, theirs) : awards(theirs, mine);
+    return role === 0 ? a0 : a1;
+  }, [mine, theirs, role]);
+  const mateAwards: Award[] = useMemo(() => {
+    if (!mine || !theirs) return [];
+    const [a0, a1] = role === 0 ? awards(mine, theirs) : awards(theirs, mine);
+    return role === 0 ? a1 : a0;
+  }, [mine, theirs, role]);
+
+  const leave = () => { send({ kind: 'leave' }); onExit(); };
+  const backToLobby = () => { sentGo.current = null; setGo(null); setPhase('lobby'); };
+
+  // ── Lobby screen ───────────────────────────────────────────────────────
+  if (phase === 'lobby') {
+    const mateSpec = mate ? DRONES.find((d) => d.id === mate.drone) : null;
+    return (
+      <div className="mx-auto max-w-2xl space-y-4 rounded-3xl bg-[#14213D] p-4 text-white">
+        {/* Leave on the left: the call bubble covers the top-right corner on phones. */}
+        <div className="flex items-center gap-3 pr-24 md:pr-0">
+          <button type="button" onClick={leave} aria-label="Leave the race" className={`${BTN} flex h-12 w-12 shrink-0 items-center justify-center bg-white/15 p-0 text-white`}>
+            <ChevronLeft className="h-6 w-6" aria-hidden="true" />
+          </button>
+          <div>
+            <h2 className="text-2xl font-bold" style={{ fontFamily: 'var(--font-kid-heading)' }}>Solar Sprint</h2>
+            <p className="text-sm text-white/80">A friendly drone race. Bumps only slow you down.</p>
+          </div>
+        </div>
+        {mateLeft && <p role="status" className="rounded-2xl bg-white/10 p-3 text-center font-bold">{partnerName} left the race.</p>}
+
+        <Hangar drone={drone} setDrone={setDrone} />
+
+        <section aria-label="Where to race" className="space-y-2">
+          <p className="font-bold">Where to race</p>
+          <div role="radiogroup" aria-label="World" className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+            {BIOMES.map((b) => (
+              <button key={b.id} type="button" role="radio" aria-checked={setup.biome === b.id} onClick={() => chooseSetup({ biome: b.id })}
+                      className={`rounded-2xl border-4 p-3 text-left focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-white ${setup.biome === b.id ? 'border-white' : 'border-transparent'}`}
+                      style={{ background: `linear-gradient(180deg, ${b.sky[0]}, ${b.sky[1]} 55%, ${b.ground[0]} 56%, ${b.ground[1]})` }}>
+                <span className="block text-lg font-bold text-[#14213D]">{b.name}</span>
+                <span className="block text-sm font-semibold text-[#14213D]/80">{b.blurb}</span>
+              </button>
+            ))}
+          </div>
+          <div role="radiogroup" aria-label="Laps" className="flex flex-wrap items-center gap-2">
+            <span className="font-bold">Laps:</span>
+            {Array.from({ length: MAX_LAPS }, (_, i) => i + 1).map((n) => (
+              <button key={n} type="button" role="radio" aria-checked={setup.laps === n} onClick={() => chooseSetup({ laps: n })}
+                      className={`${BTN} ${setup.laps === n ? 'bg-white text-[#14213D]' : 'bg-white/15 text-white'}`}>{n}</button>
+            ))}
+          </div>
+        </section>
+
+        <section aria-label="Options" className="space-y-2">
+          <label className="flex min-h-12 items-center gap-3 rounded-2xl bg-white/10 px-4">
+            <input type="checkbox" checked={easy} onChange={(e) => setEasy(e.target.checked)} className="h-6 w-6" />
+            <span><span className="font-bold">Steering help</span> <span className="text-white/80">(flies towards the rings for you)</span></span>
+          </label>
+          {partner && (
+            <label className="flex min-h-12 items-center gap-3 rounded-2xl bg-white/10 px-4">
+              <input type="checkbox" checked={gift} onChange={(e) => setGift(e.target.checked)} className="h-6 w-6" />
+              <span><span className="font-bold">Give {partnerName} a head start</span></span>
+            </label>
+          )}
+        </section>
+
+        <section aria-label="Ready" className="space-y-2 text-center" aria-live="polite">
+          {partner ? (
+            <p className="text-base">
+              {mateFresh && mateSpec ? <>{partnerName} picked <span className="font-bold">{mateSpec.name}</span>{mate?.ready ? ' and is ready!' : '.'}</> : `Waiting for ${partnerName} to open Solar Sprint…`}
+              {mate?.gift ? ` ${partnerName} is giving you a head start.` : ''}
+            </p>
+          ) : <p>Nobody else is on the call, so you can fly on your own.</p>}
+          {partner ? (
+            <button type="button" onClick={() => setReady((r) => !r)} className={`${BTN} min-h-14 px-8 text-lg ${ready ? 'bg-white/20 text-white' : 'bg-[#FFB547] text-[#14213D]'}`}>
+              {ready ? (mate?.ready ? 'Starting…' : 'Ready! (tap to wait)') : "I'm ready"}
+            </button>
+          ) : (
+            <button type="button" onClick={() => startRace({ race: makeEpoch(), biome: setup.biome, seed: Math.floor(Math.random() * 2 ** 31), laps: setup.laps, gifts: [false, false] })}
+                    className={`${BTN} min-h-14 bg-[#FFB547] px-8 text-lg text-[#14213D]`}>
+              Fly on my own
+            </button>
+          )}
+        </section>
+      </div>
+    );
+  }
+
+  // ── Race screen (countdown, racing, results) ──────────────────────────
+  const fmt = (t: number) => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, '0')}`;
+  return (
+    <div className="relative h-full min-h-[24rem] w-full overflow-hidden rounded-2xl bg-[#14213D] text-white">
+      <canvas
+        ref={canvasRef}
+        className="block h-full w-full touch-none select-none"
+        role="img"
+        aria-label={`Solar Sprint race in ${BIOMES.find((b) => b.id === go?.biome)?.name ?? 'Garden City'}. Steer with the arrow keys, or drag on the screen.`}
+        onPointerDown={(e) => {
+          if (view !== 'racing' && phase !== 'countdown') return;
+          try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* synthetic */ }
+          stick.current = { id: e.pointerId, ox: e.clientX, oy: e.clientY, x: e.clientX, y: e.clientY };
+          const r = e.currentTarget.getBoundingClientRect();
+          setStickUi({ ox: e.clientX - r.left, oy: e.clientY - r.top, x: e.clientX - r.left, y: e.clientY - r.top });
+        }}
+        onPointerMove={(e) => {
+          const s = stick.current;
+          if (!s || s.id !== e.pointerId) return;
+          s.x = e.clientX; s.y = e.clientY;
+          const r = e.currentTarget.getBoundingClientRect();
+          setStickUi({ ox: s.ox - r.left, oy: s.oy - r.top, x: e.clientX - r.left, y: e.clientY - r.top });
+        }}
+        onPointerUp={() => { stick.current = null; setStickUi(null); }}
+        onPointerCancel={() => { stick.current = null; setStickUi(null); }}
+      />
+
+      {/* Thumb stick where the finger went down */}
+      {stickUi && (
+        <div aria-hidden="true" className="pointer-events-none absolute h-28 w-28 -translate-x-1/2 -translate-y-1/2 rounded-full border-4 border-white/50 bg-white/10"
+             style={{ left: stickUi.ox, top: stickUi.oy }}>
+          <div className="absolute h-12 w-12 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white/70"
+               style={{ left: 56 + Math.max(-40, Math.min(40, stickUi.x - stickUi.ox)), top: 56 + Math.max(-40, Math.min(40, stickUi.y - stickUi.oy)) }} />
+        </div>
+      )}
+
+      {/* Heads-up display (kept left: the call bubble sits top-right) */}
+      <div className="pointer-events-none absolute left-3 top-3 flex flex-col gap-1.5 text-base font-bold" aria-hidden={view !== 'racing'}>
+        <span className="inline-flex items-center gap-2 rounded-xl bg-black/45 px-3 py-1"><Flag className="h-4 w-4" aria-hidden="true" /> Lap {hud.lap} of {go?.laps ?? 1}</span>
+        <span className="inline-flex items-center gap-2 rounded-xl bg-black/45 px-3 py-1"><Timer className="h-4 w-4" aria-hidden="true" /> {fmt(hud.time)}</span>
+        <span className="inline-flex items-center gap-2 rounded-xl bg-black/45 px-3 py-1"><Sparkles className="h-4 w-4" aria-hidden="true" /> {hud.rings} rings</span>
+        {partner && !mateLeft && <span className="inline-flex items-center gap-2 rounded-xl bg-black/45 px-3 py-1"><Trophy className="h-4 w-4" aria-hidden="true" /> {hud.place === 1 ? 'In front' : 'Catch up!'}</span>}
+        {hud.boost > 0 && <span className="inline-flex items-center gap-2 rounded-xl bg-[#FFB547] px-3 py-1 text-[#14213D]"><Gauge className="h-4 w-4" aria-hidden="true" /> Boost!</span>}
+      </div>
+      {hud.bump > 0 && <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle,transparent_55%,rgba(255,120,80,0.35))]" />}
+
+      {/* Progress: both drones along the course */}
+      <div className="pointer-events-none absolute inset-x-6 bottom-4 h-3 rounded-full bg-black/40" aria-hidden="true">
+        <div className="absolute top-1/2 h-5 w-5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white" style={{ left: `${hud.myP * 100}%`, background: DRONES.find((d) => d.id === drone)?.glow }} />
+        {partner && !mateLeft && <div className="absolute top-1/2 h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white/80" style={{ left: `${hud.mateP * 100}%`, background: DRONES.find((d) => d.id === mate?.drone)?.glow ?? '#ccc' }} />}
+      </div>
+
+      {view === 'countdown' && (
+        <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+          <p role="status" aria-live="assertive" className="text-8xl font-black drop-shadow-[0_4px_12px_rgba(0,0,0,0.5)]" style={{ fontFamily: 'var(--font-kid-heading)' }}>
+            {count > 0 ? count : 'Go!'}
+          </p>
+          <p className="absolute bottom-16 rounded-xl bg-black/45 px-4 py-2 text-base font-bold">Drag on the screen (or use the arrow keys) to steer</p>
+        </div>
+      )}
+
+      {view === 'racing' && mine && !theirs && !mateLeft && partner && (
+        <div className="absolute inset-x-0 top-1/3 flex justify-center">
+          <p role="status" className="rounded-2xl bg-black/55 px-5 py-3 text-xl font-bold">You finished! Waiting for {partnerName}…</p>
+        </div>
+      )}
+
+      {view === 'results' && mine && (
+        <div className="absolute inset-0 flex items-center justify-center bg-black/55 p-3">
+          <div role="dialog" aria-modal="true" aria-labelledby="race-results" className="max-h-full w-full max-w-lg overflow-y-auto rounded-3xl bg-[#14213D] p-5 text-center">
+            <h3 id="race-results" className="text-3xl font-black" style={{ fontFamily: 'var(--font-kid-heading)' }}>Race finished!</h3>
+            <p className="mt-1 text-white/80">{fmt(mine.time)} · {mine.rings} rings · {mine.bumps} bumps</p>
+            <ul className="mt-4 space-y-2 text-left" aria-label="Your awards">
+              {myAwards.map((a) => (
+                <li key={a.title} className="flex items-center gap-3 rounded-2xl bg-[#FFB547] px-4 py-2 text-[#14213D]">
+                  <Trophy className="h-6 w-6 shrink-0" aria-hidden="true" />
+                  <span><span className="block font-bold">{a.title}</span><span className="block text-sm">{a.detail}</span></span>
+                </li>
+              ))}
+            </ul>
+            {theirs && (
+              <>
+                <p className="mt-4 font-bold">{partnerName}&apos;s awards</p>
+                <ul className="mt-2 space-y-2 text-left" aria-label={`${partnerName}'s awards`}>
+                  {mateAwards.map((a) => (
+                    <li key={a.title} className="flex items-center gap-3 rounded-2xl bg-white/15 px-4 py-2">
+                      <Trophy className="h-5 w-5 shrink-0" aria-hidden="true" />
+                      <span><span className="block font-bold">{a.title}</span><span className="block text-sm text-white/80">{a.detail}</span></span>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
+            {!theirs && partner && !mateLeft && <p className="mt-3 text-white/80">{partnerName} is still flying.</p>}
+            <div className="mt-5 flex flex-wrap justify-center gap-2">
+              <button type="button" onClick={backToLobby} className={`${BTN} min-h-14 bg-[#FFB547] px-8 text-lg text-[#14213D]`}>Race again</button>
+              <button type="button" onClick={leave} className={`${BTN} min-h-14 bg-white/15 text-white`}>Back to games</button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {(view === 'racing' || view === 'countdown') && (
+        <button type="button" onClick={leave} aria-label="Leave the race" className={`${BTN} absolute bottom-10 right-3 flex h-12 w-12 items-center justify-center bg-black/45 p-0 text-white`}>
+          <X className="h-6 w-6" aria-hidden="true" />
+        </button>
+      )}
+    </div>
+  );
+}

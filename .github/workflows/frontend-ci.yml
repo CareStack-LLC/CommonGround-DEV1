@@ -66,6 +66,7 @@ jobs:
           pnpm run test:theater
           pnpm run test:draw
           pnpm run test:gamesync
+          pnpm run test:race
 
       - name: Build application
         env:

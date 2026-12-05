@@ -41,6 +41,7 @@ yarn-error.log*
 next-env.d.ts
 .env*.local
 .games-test/
+.race-test/
 .telemetry-test/
 .theater-test/
 .draw-test/
