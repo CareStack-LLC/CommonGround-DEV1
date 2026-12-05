@@ -48,6 +48,21 @@ CHECKS = [
 SAMPLES = 3
 
 
+def _admin_login(c: "httpx.Client", attempts: int = 3) -> "str | None":
+    """Log in as the QA admin, retrying when the response is not a token."""
+    import time
+    for i in range(attempts):
+        try:
+            r = c.post(f"{API}/auth/login", json={"email": ADMIN_EMAIL, "password": ADMIN_PW})
+            if r.status_code == 200:
+                return r.json().get("access_token")
+            print(f"admin login attempt {i + 1}: HTTP {r.status_code}")
+        except (httpx.HTTPError, ValueError) as e:
+            print(f"admin login attempt {i + 1}: {type(e).__name__}")
+        time.sleep(10 * (i + 1))
+    return None
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--sentry", action="store_true")
@@ -55,7 +70,12 @@ def main() -> int:
     args = ap.parse_args()
 
     with httpx.Client(timeout=30.0, follow_redirects=True) as c:
-        atok = c.post(f"{API}/auth/login", json={"email": ADMIN_EMAIL, "password": ADMIN_PW}).json()["access_token"]
+        atok = _admin_login(c)
+        if not atok:
+            # Auth provider slow or down: report a skipped run instead of
+            # crashing with JSONDecodeError (154 Sentry events).
+            print("ABORT: admin login failed after retries; skipping this run")
+            return 2
         ah = {"Authorization": f"Bearer {atok}"}
         cohorts = c.get(f"{API}/admin/bug-hunts", headers=ah).json()
         cohorts = cohorts.get("items", cohorts) if isinstance(cohorts, dict) else cohorts
