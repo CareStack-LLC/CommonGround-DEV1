@@ -4,6 +4,8 @@ import {
   COORD_MAX,
   MAX_MESSAGE_BYTES,
   MAX_POINTS_PER_CHUNK,
+  PALETTE,
+  SWATCH_ROWS,
   applyDrawMessage,
   chunkStroke,
   drawMessage,
@@ -246,4 +248,66 @@ test('simple kinds validate to a bare message', () => {
   }
   assert.deepEqual(readDrawMessage({ type: 'draw_together', data: { v: 1, kind: 'undo', senderId: 'bob', strokeId: 's1' } }), undoMessage('bob', 's1'));
   assert.equal(readDrawMessage({ type: 'draw_together', data: { v: 1, kind: 'undo', senderId: 'bob' } }), null);
+});
+
+// ── Brushes and colours (version 2 of the pad) ───────────────────────────
+
+test('the palette has 40 colours, 8 skin tones and 8 neutrals, all distinct ids', () => {
+  const ids = SWATCH_ROWS.flatMap((r) => r.swatches.map((s) => s.id));
+  assert.equal(ids.length, 56);
+  assert.equal(new Set(ids).size, 56);
+  assert.equal(SWATCH_ROWS.filter((r) => r.swatches.every((s) => /^[a-z]+-[1-5]$/.test(s.id) && !s.id.startsWith('skin') && !s.id.startsWith('grey') && !s.id.startsWith('brown'))).length, 5);
+  for (const id of ids) assert.match(PALETTE[id], /^#[0-9A-F]{6}$/);
+});
+
+test('colour ids from the first version still read', () => {
+  for (const legacy of ['black', 'red', 'orange', 'yellow', 'green', 'blue', 'purple', 'pink']) {
+    assert.ok(readDrawMessage(withData({ color: legacy })), legacy);
+  }
+  assert.equal(PALETTE.blue, PALETTE['blue-3']);
+});
+
+test('new tools validate, and unknown tools do not', () => {
+  for (const tool of ['pencil', 'crayon', 'marker', 'paint', 'watercolor', 'spray', 'glitter', 'rainbow', 'eraser', 'pen']) {
+    assert.ok(readDrawMessage(withData({ tool })), tool);
+  }
+  assert.equal(readDrawMessage(withData({ tool: 'flamethrower' })), null);
+  assert.equal(readDrawMessage(withData({ tool: 'constructor' })), null);
+});
+
+test('a stamp needs a known shape; other tools drop a stray stamp field', () => {
+  assert.equal(readDrawMessage(withData({ tool: 'stamp' })), null);
+  assert.equal(readDrawMessage(withData({ tool: 'stamp', stamp: 'skull' })), null);
+  const ok = readDrawMessage(withData({ tool: 'stamp', stamp: 'heart' }));
+  assert.ok(ok && ok.data.kind === 'stroke' && ok.data.stamp === 'heart');
+  const crayon = readDrawMessage(withData({ tool: 'crayon', stamp: 'heart' }));
+  assert.ok(crayon && crayon.data.kind === 'stroke' && crayon.data.stamp === undefined);
+});
+
+test('seed must be an unsigned 32-bit integer', () => {
+  assert.ok(readDrawMessage(withData({ seed: 0 })));
+  assert.ok(readDrawMessage(withData({ seed: 0xffffffff })));
+  for (const seed of [-1, 0x100000000, 1.5, '7', null]) {
+    assert.equal(readDrawMessage(withData({ seed })), null, String(seed));
+  }
+});
+
+test('seed and stamp survive a snapshot, and a full chunk with them stays under the cap', () => {
+  const points = scribble(MAX_POINTS_PER_CHUNK * 3);
+  const msgs = chunkStroke(points).map((p, seq, all) =>
+    strokeMessage('alice', {
+      strokeId: 's1', seq, color: 'skin-6', size: 3, tool: 'stamp', stamp: 'flower', seed: 0xffffffff,
+      points: p, done: seq === all.length - 1,
+    }),
+  );
+  for (const m of msgs) assert.ok(messageBytes(m) < MAX_MESSAGE_BYTES);
+  const state = applyAll(emptyDrawState(), msgs);
+  const snap = snapshotMessages(state, 'bob').map((m) => readDrawMessage(JSON.parse(JSON.stringify(m))));
+  const replayed = applyAll(emptyDrawState(), snap.filter((m): m is DrawMessage => m !== null));
+  const stroke = replayed.strokes.get(strokeKey('alice', 's1'));
+  assert.ok(stroke);
+  assert.equal(stroke.seed, 0xffffffff);
+  assert.equal(stroke.stamp, 'flower');
+  assert.equal(stroke.color, 'skin-6');
+  assert.deepEqual(stroke.points, points);
 });

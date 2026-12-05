@@ -2,17 +2,33 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { DailyCall } from '@daily-co/daily-js';
-import { Eraser, Trash2, Undo2, X } from 'lucide-react';
+import {
+  Brush,
+  ChevronDown,
+  Droplets,
+  Eraser,
+  Highlighter,
+  Paintbrush,
+  Pencil,
+  Rainbow,
+  Sparkles,
+  SprayCan,
+  Stamp,
+  Trash2,
+  Undo2,
+  X,
+  type LucideIcon,
+} from 'lucide-react';
 import { CallBubbles, type BubbleParticipant } from './call-bubbles';
 import {
   BOARD_ASPECT,
   BRUSH_SIZES,
-  COORD_MAX,
-  DRAW_COLORS,
   MAX_CHUNKS_PER_STROKE,
   MAX_POINTS_PER_CHUNK,
   MAX_POINTS_PER_STROKE,
   PALETTE,
+  STAMP_SHAPES,
+  SWATCH_ROWS,
   applyDrawMessage,
   chunkStroke,
   drawMessage,
@@ -23,14 +39,15 @@ import {
   snapshotMessages,
   strokeKey,
   strokeMessage,
-  strokeWidth,
   undoMessage,
   type BrushSize,
   type DrawColor,
   type DrawMessage,
   type DrawState,
   type DrawTool,
+  type StampShape,
 } from './draw-protocol';
+import { newSeed, paintBrushStroke, stampPathData, type Ctx2D } from './draw-brushes';
 
 /** How often a stroke being drawn is sent to the other person. */
 const FLUSH_MS = 60;
@@ -38,15 +55,42 @@ const FLUSH_MS = 60;
 const SNAPSHOT_BATCH = 15;
 const SNAPSHOT_GAP_MS = 80;
 
-const COLOR_NAMES: Record<DrawColor, string> = {
-  black: 'Black',
-  red: 'Red',
-  orange: 'Orange',
-  yellow: 'Yellow',
-  green: 'Green',
-  blue: 'Blue',
-  purple: 'Purple',
-  pink: 'Pink',
+const COLOR_NAMES: Record<string, string> = Object.fromEntries(
+  SWATCH_ROWS.flatMap((r) => r.swatches.map((sw) => [sw.id, sw.name])),
+);
+
+type PickTool = Exclude<DrawTool, 'pen'>;
+interface ToolInfo {
+  id: PickTool;
+  label: string;
+  icon: LucideIcon;
+}
+/** Always on the toolbar. */
+const MAIN_TOOLS: ToolInfo[] = [
+  { id: 'crayon', label: 'Crayon', icon: Brush },
+  { id: 'marker', label: 'Marker', icon: Highlighter },
+  { id: 'paint', label: 'Paint', icon: Paintbrush },
+  { id: 'stamp', label: 'Stamps', icon: Stamp },
+  { id: 'eraser', label: 'Eraser', icon: Eraser },
+];
+/** Behind "More". */
+const MORE_TOOLS: ToolInfo[] = [
+  { id: 'pencil', label: 'Pencil', icon: Pencil },
+  { id: 'watercolor', label: 'Watercolour', icon: Droplets },
+  { id: 'spray', label: 'Spray', icon: SprayCan },
+  { id: 'glitter', label: 'Glitter', icon: Sparkles },
+  { id: 'rainbow', label: 'Rainbow', icon: Rainbow },
+];
+
+const STAMP_NAMES: Record<StampShape, string> = {
+  star: 'Star',
+  heart: 'Heart',
+  flower: 'Flower',
+  sun: 'Sun',
+  moon: 'Moon',
+  cloud: 'Cloud',
+  paw: 'Paw print',
+  fish: 'Fish',
 };
 
 const SIZE_NAMES: Record<BrushSize, string> = { 1: 'Thin', 2: 'Medium', 3: 'Thick' };
@@ -94,6 +138,8 @@ interface LiveStroke {
   color: DrawColor;
   size: BrushSize;
   tool: DrawTool;
+  seed: number;
+  stamp?: StampShape;
   /** Points not yet sent. */
   pending: number[];
   /** Points sent so far. */
@@ -122,45 +168,23 @@ function myLastStroke(store: PadStore, senderId: string): string | null {
   return null;
 }
 
-/** Draw one stroke (flat normalized points) on a board of w×h CSS pixels. */
-function paintStroke(
-  ctx: CanvasRenderingContext2D,
-  points: readonly number[],
-  color: DrawColor,
-  size: BrushSize,
-  tool: DrawTool,
-  w: number,
-  h: number,
-) {
-  if (points.length < 2) return;
-  const sx = w / COORD_MAX;
-  const sy = h / COORD_MAX;
-  const width = Math.max(1, strokeWidth(size, tool) * sx);
-  ctx.globalCompositeOperation = tool === 'eraser' ? 'destination-out' : 'source-over';
-  ctx.strokeStyle = PALETTE[color];
-  ctx.fillStyle = PALETTE[color];
-  ctx.lineWidth = width;
-  ctx.lineCap = 'round';
-  ctx.lineJoin = 'round';
+type StrokeLike = Parameters<typeof paintBrushStroke>[1];
 
-  const n = points.length / 2;
-  const x = (i: number) => points[i * 2] * sx;
-  const y = (i: number) => points[i * 2 + 1] * sy;
-  if (n === 1) {
-    ctx.beginPath();
-    ctx.arc(x(0), y(0), width / 2, 0, Math.PI * 2);
-    ctx.fill();
-    return;
-  }
-  ctx.beginPath();
-  ctx.moveTo(x(0), y(0));
-  for (let i = 1; i < n - 1; i += 1) {
-    const mx = (x(i) + x(i + 1)) / 2;
-    const my = (y(i) + y(i + 1)) / 2;
-    ctx.quadraticCurveTo(x(i), y(i), mx, my);
-  }
-  ctx.lineTo(x(n - 1), y(n - 1));
-  ctx.stroke();
+function paint(ctx: CanvasRenderingContext2D, stroke: StrokeLike, w: number, h: number) {
+  paintBrushStroke(ctx as unknown as Ctx2D, stroke, w, h);
+}
+
+/**
+ * Finished strokes are drawn once into this layer, so a board full of
+ * textured brushes doesn't have to be redrawn every frame.
+ */
+interface BakedLayer {
+  canvas: HTMLCanvasElement | null;
+  /** Keys of the strokes baked in, in board order. */
+  keys: string[];
+  w: number;
+  h: number;
+  dpr: number;
 }
 
 /**
@@ -177,9 +201,12 @@ export function DrawTogether({ isActive, userId, call, callRef, participants, on
   const [, setVersion] = useState(0);
   const bump = useCallback(() => setVersion((v) => v + 1), []);
 
-  const [color, setColor] = useState<DrawColor>('blue');
+  const [color, setColor] = useState<DrawColor>('blue-3');
   const [size, setSize] = useState<BrushSize>(2);
-  const [tool, setTool] = useState<DrawTool>('pen');
+  const [tool, setTool] = useState<PickTool>('crayon');
+  const [stamp, setStamp] = useState<StampShape>('star');
+  const [panel, setPanel] = useState<'colours' | 'stamps' | null>(null);
+  const [moreOpen, setMoreOpen] = useState(false);
   const [confirmClear, setConfirmClear] = useState(false);
   const [peerClosed, setPeerClosed] = useState<string | null>(null);
 
@@ -193,6 +220,7 @@ export function DrawTogether({ isActive, userId, call, callRef, participants, on
   const liveRef = useRef<LiveStroke | null>(null);
   const flushTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const rafRef = useRef<number | null>(null);
+  const bakedRef = useRef<BakedLayer>({ canvas: null, keys: [], w: 0, h: 0, dpr: 1 });
   const gotSnapshotRef = useRef(false);
   const titleRef = useRef<HTMLHeadingElement>(null);
   const noButtonRef = useRef<HTMLButtonElement>(null);
@@ -227,24 +255,57 @@ export function DrawTogether({ isActive, userId, call, callRef, participants, on
     if (!canvas || w === 0 || h === 0) return;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.globalCompositeOperation = 'source-over';
-    ctx.clearRect(0, 0, w, h);
     const live = liveRef.current;
     const liveKey = live ? strokeKey(senderRef.current, live.strokeId) : null;
+    const strokes = Array.from(storeRef.current.state.strokes.values());
+
+    // Bring the baked layer up to date: rebuild if a baked stroke went away
+    // (undo, clear) or the board changed size, then add newly finished strokes.
+    const baked = bakedRef.current;
+    if (!baked.canvas) baked.canvas = document.createElement('canvas');
+    let valid = baked.w === w && baked.h === h && baked.dpr === dpr && baked.keys.length <= strokes.length;
+    for (let i = 0; valid && i < baked.keys.length; i += 1) {
+      if (strokes[i].key !== baked.keys[i]) valid = false;
+    }
+    const bctx = baked.canvas.getContext('2d');
+    if (!bctx) return;
+    if (!valid) {
+      baked.canvas.width = Math.round(w * dpr);
+      baked.canvas.height = Math.round(h * dpr);
+      baked.keys = [];
+      baked.w = w;
+      baked.h = h;
+      baked.dpr = dpr;
+    }
+    bctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    let i = baked.keys.length;
+    while (i < strokes.length && strokes[i].done && strokes[i].key !== liveKey) {
+      paint(bctx, strokes[i], w, h);
+      baked.keys.push(strokes[i].key);
+      i += 1;
+    }
+
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.globalAlpha = 1;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(baked.canvas, 0, 0);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    // Strokes still arriving (and anything after them) are drawn fresh.
     let livePainted = false;
-    for (const stroke of storeRef.current.state.strokes.values()) {
+    for (; i < strokes.length; i += 1) {
+      const stroke = strokes[i];
       if (stroke.key === liveKey && live) {
-        paintStroke(ctx, stroke.points.concat(live.pending), stroke.color, stroke.size, stroke.tool, w, h);
+        paint(ctx, { ...stroke, points: stroke.points.concat(live.pending) }, w, h);
         livePainted = true;
       } else {
-        paintStroke(ctx, stroke.points, stroke.color, stroke.size, stroke.tool, w, h);
+        paint(ctx, stroke, w, h);
       }
     }
     if (live && !livePainted && live.pending.length > 0) {
-      paintStroke(ctx, live.pending, live.color, live.size, live.tool, w, h);
+      paint(ctx, { points: live.pending, color: live.color, size: live.size, tool: live.tool, seed: live.seed, stamp: live.stamp }, w, h);
     }
-    ctx.globalCompositeOperation = 'source-over';
   }, []);
 
   const scheduleRedraw = useCallback(() => {
@@ -398,6 +459,15 @@ export function DrawTogether({ isActive, userId, call, callRef, participants, on
   }, [isActive]);
 
   useEffect(() => {
+    if (!panel) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setPanel(null);
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [panel]);
+
+  useEffect(() => {
     if (!confirmClear) return;
     noButtonRef.current?.focus();
     const onKey = (e: KeyboardEvent) => {
@@ -431,6 +501,8 @@ export function DrawTogether({ isActive, userId, call, callRef, participants, on
           color: live.color,
           size: live.size,
           tool: live.tool,
+          seed: live.seed,
+          ...(live.stamp ? { stamp: live.stamp } : {}),
           points,
           done: done && last,
         });
@@ -476,10 +548,11 @@ export function DrawTogether({ isActive, userId, call, callRef, participants, on
     if (x === live.lastX && y === live.lastY) return;
     // A very long stroke is finished and continued as a new one.
     if (live.sent + live.pending.length / 2 >= MAX_POINTS_PER_STROKE - 1 || live.seq >= MAX_CHUNKS_PER_STROKE - 2) {
-      const { color: c, size: sz, tool: t, pointerId, lastX, lastY } = live;
+      const { color: c, size: sz, tool: t, seed: sd, stamp: st, pointerId, lastX, lastY } = live;
       endStroke();
       liveRef.current = {
-        strokeId: newId(), seq: 0, color: c, size: sz, tool: t, pending: [lastX, lastY], sent: 0, lastX, lastY, pointerId,
+        strokeId: newId(), seq: 0, color: c, size: sz, tool: t, seed: sd, stamp: st,
+        pending: [lastX, lastY], sent: 0, lastX, lastY, pointerId,
       };
       flushTimerRef.current = setInterval(() => flush(false), FLUSH_MS);
     }
@@ -492,6 +565,7 @@ export function DrawTogether({ isActive, userId, call, callRef, participants, on
 
   const handlePointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
     if (liveRef.current || confirmClear) return;
+    setPanel(null);
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     const p = pointFrom(e);
     if (!p) return;
@@ -507,6 +581,8 @@ export function DrawTogether({ isActive, userId, call, callRef, participants, on
       color,
       size,
       tool,
+      seed: newSeed(),
+      ...(tool === 'stamp' ? { stamp } : {}),
       pending: [p[0], p[1]],
       sent: 0,
       lastX: p[0],
@@ -665,6 +741,68 @@ export function DrawTogether({ isActive, userId, call, callRef, participants, on
         </div>
         <CallBubbles participants={participants} />
 
+      {/* Colour and stamp panels float over the bottom of the board, so it doesn't jump */}
+      {panel === 'colours' && (
+        <div
+          id="draw-colour-panel"
+          className="absolute inset-x-0 bottom-0 z-10 px-2 pt-2 pb-2 bg-cg-ink/95 border-t border-cg-sage/20 surface-dark max-h-[70%] overflow-y-auto"
+        >
+          <div className="mx-auto max-w-md space-y-1">
+            {SWATCH_ROWS.map((row) => (
+              <div key={row.label} role="group" aria-label={row.label} className="grid grid-cols-8 gap-1">
+                {row.swatches.map((sw) => {
+                  const selected = color === sw.id;
+                  return (
+                    <button
+                      key={sw.id}
+                      type="button"
+                      aria-label={sw.name}
+                      aria-pressed={selected}
+                      title={sw.name}
+                      onClick={() => {
+                        setColor(sw.id);
+                        if (tool === 'eraser' || tool === 'rainbow') setTool('crayon');
+                        setPanel(null);
+                      }}
+                      className={`aspect-square w-full min-h-10 rounded-full border-4 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-white ${
+                        selected ? 'border-white' : 'border-white/10'
+                      }`}
+                      style={{ background: sw.hex }}
+                    />
+                  );
+                })}
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+      {panel === 'stamps' && (
+        <div id="draw-stamp-panel" className="absolute inset-x-0 bottom-0 z-10 px-2 pt-2 pb-2 bg-cg-ink/95 border-t border-cg-sage/20 surface-dark">
+          <div role="group" aria-label="Stamps" className="mx-auto max-w-md grid grid-cols-8 gap-1">
+            {STAMP_SHAPES.map((shape) => (
+              <button
+                key={shape}
+                type="button"
+                aria-label={STAMP_NAMES[shape]}
+                aria-pressed={stamp === shape}
+                title={STAMP_NAMES[shape]}
+                onClick={() => {
+                  setStamp(shape);
+                  setPanel(null);
+                }}
+                className={`aspect-square w-full min-h-10 rounded-xl flex items-center justify-center focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-white ${
+                  stamp === shape ? 'bg-white' : 'bg-white/10 hover:bg-white/20'
+                }`}
+              >
+                <svg viewBox="-50 -50 100 100" className="h-7 w-7" aria-hidden="true">
+                  <path d={stampPathData(shape)} fill={PALETTE[color]} stroke={stamp === shape ? 'none' : '#fff'} strokeWidth={stamp === shape ? 0 : 3} />
+                </svg>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
         {confirmClear && (
           <div className="absolute inset-0 z-20 flex items-center justify-center bg-black/60 p-4">
             <div
@@ -704,64 +842,87 @@ export function DrawTogether({ isActive, userId, call, callRef, participants, on
         role="toolbar"
         aria-label="Drawing tools"
       >
-        <div className="flex flex-wrap items-center justify-center gap-2">
-          <div className="flex flex-wrap items-center justify-center gap-1.5" role="group" aria-label="Colours">
-            {DRAW_COLORS.map((c) => {
-              const selected = tool === 'pen' && color === c;
-              return (
-                <button
-                  key={c}
-                  type="button"
-                  aria-label={COLOR_NAMES[c]}
-                  aria-pressed={selected}
-                  title={COLOR_NAMES[c]}
-                  onClick={() => {
-                    setColor(c);
-                    setTool('pen');
-                  }}
-                  className={`h-12 w-12 rounded-full border-4 transition-transform focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-white ${
-                    selected ? 'border-white scale-110' : 'border-transparent'
-                  }`}
-                  style={{ background: PALETTE[c] }}
-                />
-              );
-            })}
-          </div>
-
-          <div className="flex items-center gap-1.5" role="group" aria-label="Brush size">
-            {BRUSH_SIZES.map((s) => (
+        <div className="flex flex-col gap-2 items-center">
+          <div
+            className="flex max-w-full flex-wrap items-center justify-center gap-1 md:gap-1.5"
+            role="group"
+            aria-label="Brushes"
+          >
+            {(moreOpen ? [...MAIN_TOOLS, ...MORE_TOOLS] : MAIN_TOOLS).map(({ id, label, icon: Icon }) => (
               <button
-                key={s}
+                key={id}
                 type="button"
-                aria-label={`${SIZE_NAMES[s]} brush`}
-                aria-pressed={size === s}
-                title={SIZE_NAMES[s]}
-                onClick={() => setSize(s)}
-                className={`${toolButton} ${size === s ? 'bg-white text-cg-ink' : 'bg-white/10 text-white hover:bg-white/20'}`}
+                aria-pressed={tool === id}
+                onClick={() => {
+                  setTool(id);
+                  // Stamps opens its picker; tapping Stamps again closes it.
+                  setPanel(id === 'stamp' ? (tool === 'stamp' && panel === 'stamps' ? null : 'stamps') : null);
+                }}
+                className={`${toolButton} flex-col gap-0.5 py-1 px-1 w-[3.4rem] md:w-auto md:min-w-16 md:px-3 ${
+                  tool === id ? 'bg-white text-cg-ink' : 'bg-white/10 text-white hover:bg-white/20'
+                }`}
               >
-                <span
-                  aria-hidden="true"
-                  className="rounded-full"
-                  style={{
-                    width: SIZE_DOT[s],
-                    height: SIZE_DOT[s],
-                    background: size === s ? 'currentColor' : '#fff',
-                  }}
-                />
+                <Icon className="h-5 w-5" aria-hidden="true" />
+                <span className="text-xs">{label}</span>
               </button>
             ))}
-          </div>
-
-          <div className="flex items-center gap-1.5">
             <button
               type="button"
-              aria-pressed={tool === 'eraser'}
-              onClick={() => setTool(tool === 'eraser' ? 'pen' : 'eraser')}
-              className={`${toolButton} ${tool === 'eraser' ? 'bg-white text-cg-ink' : 'bg-white/10 text-white hover:bg-white/20'}`}
+              aria-expanded={moreOpen}
+              onClick={() => setMoreOpen((o) => !o)}
+              className={`${toolButton} flex-col gap-0.5 py-1 px-1 w-[3.4rem] md:w-auto md:min-w-16 md:px-3 bg-white/10 text-white hover:bg-white/20`}
             >
-              <Eraser className="h-5 w-5" aria-hidden="true" />
-              <span>Eraser</span>
+              <ChevronDown className={`h-5 w-5 transition-transform ${moreOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
+              <span className="text-xs">{moreOpen ? 'Less' : 'More'}</span>
             </button>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-center gap-1.5">
+            <button
+              type="button"
+              aria-expanded={panel === 'colours'}
+              aria-controls="draw-colour-panel"
+              onClick={() => setPanel(panel === 'colours' ? null : 'colours')}
+              className={`${toolButton} bg-white/10 text-white hover:bg-white/20`}
+            >
+              <span
+                aria-hidden="true"
+                className="h-7 w-7 rounded-full border-2 border-white"
+                style={{
+                  background:
+                    tool === 'rainbow'
+                      ? 'conic-gradient(#E5383B, #FFC800, #2DA44E, #1F7AE0, #8E44DE, #E5383B)'
+                      : PALETTE[color],
+                }}
+              />
+              <span className="max-sm:sr-only">Colour</span>
+              <span className="sr-only">: {tool === 'rainbow' ? 'Rainbow' : COLOR_NAMES[color] ?? 'Blue'}</span>
+            </button>
+
+            <div className="flex items-center gap-1.5" role="group" aria-label="Brush size">
+              {BRUSH_SIZES.map((sz) => (
+                <button
+                  key={sz}
+                  type="button"
+                  aria-label={`${SIZE_NAMES[sz]} brush`}
+                  aria-pressed={size === sz}
+                  title={SIZE_NAMES[sz]}
+                  onClick={() => setSize(sz)}
+                  className={`${toolButton} ${size === sz ? 'bg-white text-cg-ink' : 'bg-white/10 text-white hover:bg-white/20'}`}
+                >
+                  <span
+                    aria-hidden="true"
+                    className="rounded-full"
+                    style={{
+                      width: SIZE_DOT[sz],
+                      height: SIZE_DOT[sz],
+                      background: size === sz ? 'currentColor' : '#fff',
+                    }}
+                  />
+                </button>
+              ))}
+            </div>
+
             <button
               type="button"
               onClick={handleUndo}
@@ -770,7 +931,7 @@ export function DrawTogether({ isActive, userId, call, callRef, participants, on
               className={`${toolButton} bg-white/10 text-white hover:bg-white/20`}
             >
               <Undo2 className="h-5 w-5" aria-hidden="true" />
-              <span>Undo</span>
+              <span className="max-sm:sr-only">Undo</span>
             </button>
             <button
               type="button"
@@ -780,7 +941,7 @@ export function DrawTogether({ isActive, userId, call, callRef, participants, on
               className={`${toolButton} bg-white/10 text-white hover:bg-white/20`}
             >
               <Trash2 className="h-5 w-5" aria-hidden="true" />
-              <span>Clear</span>
+              <span className="max-sm:sr-only">Clear</span>
             </button>
           </div>
         </div>
