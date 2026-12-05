@@ -13,6 +13,7 @@ const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
 import { ARIAHelper } from '@/components/kidcoms/aria-helper';
 import { KidSpaceHeader } from '@/components/kidcoms/kidspace-header';
 import { BookDetailModal } from '@/components/kidcoms/book-detail-modal';
+import { TogetherCallPicker } from '@/components/kidcoms/together-call-picker';
 import type { StorybookContent } from '@/lib/theater-content';
 
 import type { ReadingProgress, ReadingStats } from '@/lib/reading-progress';
@@ -62,6 +63,7 @@ export default function LibraryPage() {
   const [selectedCategory, setSelectedCategory] = useState<BookCategory | 'all' | 'reading'>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedBook, setSelectedBook] = useState<StorybookContent | null>(null);
+  const [readTogetherBook, setReadTogetherBook] = useState<StorybookContent | null>(null);
   const [stats, setStats] = useState<ReadingStats>({ booksRead: 0, booksCompleted: 0, pagesRead: 0, streak: 0, lastReadDate: null });
   const [currentlyReading, setCurrentlyReading] = useState<ReadingProgress[]>([]);
   const [progressMap, setProgressMap] = useState<Record<string, ReadingProgress | null>>({});
@@ -76,7 +78,7 @@ export default function LibraryPage() {
   async function fetchApiContent() {
     try {
       const [booksRes, authorsRes] = await Promise.all([
-        kidspaceFetch(`${API_BASE}/api/v1/kidspace/books?limit=50`).catch(() => null),
+        kidspaceFetch(`${API_BASE}/api/v1/kidspace/books?limit=200`).catch(() => null),
         kidspaceFetch(`${API_BASE}/api/v1/kidspace/authors/featured`).catch(() => null),
       ]);
 
@@ -399,10 +401,17 @@ export default function LibraryPage() {
         book={selectedBook}
         onClose={() => setSelectedBook(null)}
         onStartReading={(b) => router.push(`/my-circle/child/library/${b.id}`)}
-        onStartReadTogether={(b) =>
-          router.push(`/my-circle/child/library/${b.id}?together=1`)
-        }
+        onStartReadTogether={(b) => {
+          setSelectedBook(null);
+          setReadTogetherBook(b);
+        }}
         progress={selectedBook ? progressMap[selectedBook.id] : null}
+      />
+
+      {/* Read with a grown-up: pick who to call; the call opens this book. */}
+      <TogetherCallPicker
+        media={readTogetherBook ? { type: 'book', id: readTogetherBook.id, title: readTogetherBook.title } : null}
+        onClose={() => setReadTogetherBook(null)}
       />
 
       <style>{`

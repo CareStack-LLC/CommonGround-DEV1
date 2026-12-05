@@ -3,20 +3,23 @@
 /**
  * Parent-side library picker.
  *
- * Arrived at with `?childId={id}`; lists every visible KidSpace book and
- * links into the synced parent reader at
- * `/family-files/[id]/read/[bookId]?childId=…`. Kids don't see this
- * route — they browse through `/my-circle/child/library`.
+ * Arrived at with `?childId={id}` from the child's row on the Family File.
+ * "Read together" starts a KidComs video call with that child and opens the
+ * book in Theater on both screens (the call page reads `?book=`). Reading
+ * together only happens inside a call. The cover opens a solo preview at
+ * `/family-files/[id]/read/[bookId]`. Kids don't see this route: they browse
+ * through `/my-circle/child/library`.
  */
 
 import { useEffect, useState } from 'react';
-import { useParams, useSearchParams } from 'next/navigation';
+import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
-import { ArrowLeft, BookOpen, Users } from 'lucide-react';
+import { ArrowLeft, BookOpen, Loader2, Users, Video } from 'lucide-react';
 
 import { ProtectedRoute } from '@/components/protected-route';
 import { Navigation } from '@/components/navigation';
 import { mediaFetch } from '@/components/kidcoms/theater-playback';
+import { kidcomsAPI } from '@/lib/api';
 
 interface ApiBook {
   id: string;
@@ -30,12 +33,15 @@ interface ApiBook {
 
 function LibraryContent() {
   const params = useParams();
+  const router = useRouter();
   const searchParams = useSearchParams();
   const familyFileId = params?.id as string;
   const childId = searchParams?.get('childId');
 
   const [books, setBooks] = useState<ApiBook[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [callError, setCallError] = useState<string | null>(null);
+  const [startingBookId, setStartingBookId] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -66,10 +72,31 @@ function LibraryContent() {
     };
   }, [childId]);
 
-  const bookHref = (bookId: string) => {
+  const previewHref = (bookId: string) => {
     const qs = childId ? `?childId=${encodeURIComponent(childId)}` : '';
     return `/family-files/${familyFileId}/read/${bookId}${qs}`;
   };
+
+  /** Start a video call with the child; the call opens this book in Theater. */
+  async function readTogether(book: ApiBook) {
+    if (!childId || startingBookId) return;
+    setStartingBookId(book.id);
+    setCallError(null);
+    try {
+      const session = await kidcomsAPI.createSession({
+        family_file_id: familyFileId,
+        child_id: childId,
+        session_type: 'video_call',
+      });
+      router.push(
+        `/family-files/${familyFileId}/kidcoms/session/${session.id}?book=${encodeURIComponent(book.id)}`,
+      );
+    } catch (err) {
+      console.error('Error starting read-together call:', err);
+      setCallError("We couldn't start the video call. Check your connection and try again.");
+      setStartingBookId(null);
+    }
+  }
 
   return (
     <div className="min-h-screen bg-background">
@@ -91,7 +118,9 @@ function LibraryContent() {
               Read together
             </h1>
             <p className="text-sm text-muted-foreground mt-0.5">
-              Pick a book. Page turns sync to{childId ? ' your child\u2019s screen' : ' the other reader'} automatically.
+              {childId
+                ? 'Pick a book. We’ll start a video call and open it on both screens, so you turn the pages together.'
+                : 'Pick a book to read on your own.'}
             </p>
           </div>
         </header>
@@ -101,6 +130,12 @@ function LibraryContent() {
             <Users className="h-4 w-4 flex-shrink-0" />
             No child selected, so books open for reading on your own. To read
             with a child, start from that child on the Family File page.
+          </div>
+        )}
+
+        {callError && (
+          <div role="alert" className="mb-4 p-4 rounded-xl bg-cg-error-subtle border border-cg-error-subtle text-sm text-cg-error-dark">
+            {callError}
           </div>
         )}
 
@@ -119,41 +154,64 @@ function LibraryContent() {
         ) : (
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
             {books.map((book) => (
-              <Link
+              <div
                 key={book.id}
-                href={bookHref(book.id)}
-                className="block text-left bg-card border-2 border-border rounded-2xl overflow-hidden hover:border-cg-sage/40 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cg-sage focus-visible:ring-offset-2"
+                className="flex flex-col bg-card border-2 border-border rounded-2xl overflow-hidden hover:border-cg-sage/40 transition-colors"
               >
-                <div className="relative w-full aspect-[2/3] bg-muted">
-                  {book.cover_url ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={book.cover_url}
-                      alt=""
-                      className="w-full h-full object-cover"
-                    />
-                  ) : (
-                    <div className="w-full h-full flex items-center justify-center">
-                      <BookOpen className="w-10 h-10 text-muted-foreground" />
-                    </div>
-                  )}
-                  {book.is_featured && (
-                    <div className="absolute top-2 left-2 px-2 py-0.5 rounded-full text-xs font-bold bg-cg-amber text-white">
-                      Featured
-                    </div>
-                  )}
-                </div>
-                <div className="p-3">
-                  <h3 className="text-sm font-bold text-foreground truncate">
-                    {book.title}
-                  </h3>
-                  {book.author_name && (
-                    <p className="text-sm text-muted-foreground truncate">
-                      by {book.author_name}
-                    </p>
-                  )}
-                </div>
-              </Link>
+                <Link
+                  href={previewHref(book.id)}
+                  className="block text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cg-sage focus-visible:ring-inset"
+                  aria-label={`${childId ? 'Preview' : 'Read'} ${book.title}`}
+                >
+                  <div className="relative w-full aspect-[2/3] bg-muted">
+                    {book.cover_url ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={book.cover_url}
+                        alt=""
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center">
+                        <BookOpen className="w-10 h-10 text-muted-foreground" />
+                      </div>
+                    )}
+                    {book.is_featured && (
+                      <div className="absolute top-2 left-2 px-2 py-0.5 rounded-full text-xs font-bold bg-cg-amber text-white">
+                        Featured
+                      </div>
+                    )}
+                  </div>
+                  <div className="p-3 pb-2">
+                    <h3 className="text-sm font-bold text-foreground truncate">
+                      {book.title}
+                    </h3>
+                    {book.author_name && (
+                      <p className="text-sm text-muted-foreground truncate">
+                        by {book.author_name}
+                      </p>
+                    )}
+                  </div>
+                </Link>
+                {childId && (
+                  <div className="px-3 pb-3 mt-auto">
+                    <button
+                      type="button"
+                      onClick={() => readTogether(book)}
+                      disabled={!!startingBookId}
+                      className="w-full min-h-11 flex items-center justify-center gap-1.5 rounded-xl bg-cg-sage text-white text-sm font-semibold hover:bg-cg-sage-dark transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
+                      aria-label={`Read ${book.title} together on a video call`}
+                    >
+                      {startingBookId === book.id ? (
+                        <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                      ) : (
+                        <Video className="h-4 w-4" aria-hidden="true" />
+                      )}
+                      {startingBookId === book.id ? 'Calling…' : 'Read together'}
+                    </button>
+                  </div>
+                )}
+              </div>
             ))}
           </div>
         )}

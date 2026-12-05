@@ -19,6 +19,8 @@ import { TheaterPdfViewer } from './theater-pdf-viewer';
 import { ContentLibrary, type SelectedContent } from './content-library';
 import {
   currentCallSessionId,
+  isPageNumber,
+  pageForCurrentBook,
   readTheaterMessage,
   theaterMessage,
   type PlaybackKind,
@@ -134,6 +136,7 @@ export function TheaterMode({
   const [theaterState, setTheaterState] = useState<TheaterState>({
     isPlaying: false,
     currentTime: 0,
+    currentPage: 1,
     at: 0,
     version: 0,
   });
@@ -290,7 +293,8 @@ export function TheaterMode({
             stamp(prev, {
               isPlaying: isPlaying ?? false,
               currentTime: currentTime ?? 0,
-              currentPage: currentPage,
+              // The presenter's page (late joiners land on it); a book starts on 1.
+              currentPage: currentPage ?? 1,
               command: true,
             }),
           );
@@ -333,12 +337,13 @@ export function TheaterMode({
           }
           break;
 
-        case 'page':
-          setTheaterState((prev) => ({
-            ...prev,
-            currentPage: currentPage,
-          }));
+        case 'page': {
+          // Only a whole page of the book open here: a late turn for the
+          // previous book must not move this one.
+          const page = pageForCurrentBook(data, contentRef.current);
+          if (page !== null) setTheaterState((prev) => ({ ...prev, currentPage: page }));
           break;
+        }
 
         case 'sync_request': {
           // The presenter answers with the latest snapshot. If the presenter
@@ -529,8 +534,9 @@ export function TheaterMode({
   );
 
   const handlePageChange = (page: number) => {
+    if (!isPageNumber(page)) return;
     setTheaterState((prev) => ({ ...prev, currentPage: page }));
-    if (content) broadcast('page', content, { currentPage: page });
+    if (content?.kind === 'book') broadcast('page', content, { currentPage: page });
   };
 
   // Stable, and does not re-stamp: local progress is not a change to apply.
@@ -561,9 +567,8 @@ export function TheaterMode({
     command: theaterState.command,
   };
 
-  const participantList = Array.from(participants.values());
-  const localParticipant = participantList.find((p) => p.isLocal);
-  const remoteParticipants = participantList.filter((p) => !p.isLocal);
+  // Someone else is in the call, so a storybook page is shared with them.
+  const someoneElseHere = Array.from(participants.values()).some((p) => !p.isLocal);
 
   // The server names the title; a peer never does.
   const shownTitle = playback.title || content?.title || '';
@@ -692,10 +697,12 @@ export function TheaterMode({
           ) : content.kind === 'book' && playback.url ? (
             <div className="flex-1 min-h-0">
               <TheaterPdfViewer
+                key={content.id}
                 src={playback.url}
                 title={shownTitle}
                 currentPage={theaterState.currentPage}
                 onPageChange={handlePageChange}
+                together={someoneElseHere}
               />
             </div>
           ) : null}

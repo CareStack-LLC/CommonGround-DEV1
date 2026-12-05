@@ -6,7 +6,13 @@ import {
   keepPresentingOnConflict,
   MIN_CORRECTION_GAP_MS,
 } from '../theater-sync';
-import { readTheaterMessage, theaterMessage } from '../theater-protocol';
+import {
+  clampPage,
+  isPageNumber,
+  pageForCurrentBook,
+  readTheaterMessage,
+  theaterMessage,
+} from '../theater-protocol';
 
 test('clock advances while playing and holds while paused', () => {
   assert.equal(expectedPosition(10, true, 1_000, 3_500, 100), 12.5);
@@ -105,4 +111,57 @@ test('the clock tick flag survives the message reader', () => {
   const read = readTheaterMessage(theaterMessage('seek', 'p', { currentTime: 5, tick: true }));
   assert.equal(read?.tick, true);
   assert.equal(readTheaterMessage(theaterMessage('seek', 'p', { currentTime: 5 }))?.tick, undefined);
+});
+
+test('storybook pages are whole numbers from 1', () => {
+  assert.equal(isPageNumber(1), true);
+  assert.equal(isPageNumber(12), true);
+  assert.equal(isPageNumber(0), false);
+  assert.equal(isPageNumber(-1), false);
+  assert.equal(isPageNumber(2.5), false);
+  assert.equal(isPageNumber(Number.NaN), false);
+  assert.equal(isPageNumber('3'), false);
+  const page = (currentPage: unknown) =>
+    readTheaterMessage({
+      type: 'theater_control',
+      data: { v: 2, action: 'seek', senderId: 'x', currentTime: 1, currentPage },
+    })?.currentPage;
+  assert.equal(page(0), undefined);
+  assert.equal(page(1.5), undefined);
+  assert.equal(page(1), 1);
+  assert.equal(page(7), 7);
+});
+
+test('a page turn without a named book is dropped', () => {
+  assert.equal(
+    readTheaterMessage({ type: 'theater_control', data: { v: 2, action: 'page', senderId: 'x', currentPage: 2 } }),
+    null,
+  );
+});
+
+test('pages are clamped to the book', () => {
+  assert.equal(clampPage(0, 10), 1);
+  assert.equal(clampPage(11, 10), 10);
+  assert.equal(clampPage(4, 10), 4);
+  assert.equal(clampPage(3, 0), 3);
+  assert.equal(clampPage(Number.NaN, 10), 1);
+});
+
+test('a page turn only applies to the book open here', () => {
+  const open = { kind: 'book' as const, id: 'book-a' };
+  const turn = (contentId: string, currentPage: number) =>
+    readTheaterMessage(theaterMessage('page', 'p', { contentKind: 'book', contentId, currentPage }))!;
+  assert.equal(pageForCurrentBook(turn('book-a', 3), open), 3);
+  assert.equal(pageForCurrentBook(turn('book-b', 3), open), null, 'stale page for another book');
+  assert.equal(pageForCurrentBook(turn('book-a', 3), null), null);
+  assert.equal(pageForCurrentBook(turn('book-a', 3), { kind: 'movie', id: 'book-a' }), null);
+  assert.equal(pageForCurrentBook({ contentKind: 'book', contentId: 'book-a', currentPage: 0 }, open), null);
+});
+
+test("the presenter's snapshot carries the page for late joiners", () => {
+  const read = readTheaterMessage(
+    theaterMessage('start', 'p', { contentKind: 'book', contentId: 'book-a', currentPage: 5, isPlaying: false }),
+  );
+  assert.equal(read?.currentPage, 5);
+  assert.equal(read?.contentKind, 'book');
 });

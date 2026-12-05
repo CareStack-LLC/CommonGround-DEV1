@@ -1284,7 +1284,7 @@ function FamilyFileDetailContent() {
                           href={`/family-files/${familyFile.id}/library?childId=${child.id}`}
                           className="flex items-center justify-center gap-1.5 flex-shrink-0 min-h-11 min-w-11 px-3 rounded-xl bg-cg-amber-subtle text-cg-amber-dark hover:bg-cg-amber/20 transition-colors text-sm font-semibold"
                           aria-label={`Read together with ${childDisplayName}`}
-                          title={`Read a book together with ${childDisplayName}`}
+                          title={`Read a book together with ${childDisplayName} on a video call`}
                         >
                           <BookOpen className="h-4 w-4" />
                           <span className="hidden sm:inline" aria-hidden="true">Read together</span>

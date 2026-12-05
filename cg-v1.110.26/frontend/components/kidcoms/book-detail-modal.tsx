@@ -19,7 +19,8 @@ interface BookDetailModalProps {
   onStartReading: (book: StorybookContent) => void;
   /**
    * Optional: if provided, the modal shows a secondary "Read with a
-   * grown-up" button that hands the same book into the synced reader.
+   * grown-up" button. The library page then lets the child pick who to
+   * call; the video call opens this book in Theater for both of them.
    * Pass undefined on pages where co-reading is not available.
    */
   onStartReadTogether?: (book: StorybookContent) => void;

@@ -54,7 +54,7 @@ interface CallSession {
   participantName: string;
   contactName: string;
   callType: 'video' | 'voice';
-  /** Set by KidSpace movies "Watch together": the title to open on join. */
+  /** Set by KidSpace "Watch together" (video) or "Read with a grown-up" (book): the title to open on join. */
   autoPlayMedia?: { type?: string; id?: string; title?: string } | null;
 }
 
@@ -113,10 +113,10 @@ function ChildCallContent() {
   // Goodnight call: opens into the story or calm game; the server ends it.
   // (The timer asks the server and stays hidden for ordinary calls.)
   const [goodnightOpen, setGoodnightOpen] = useState<GoodnightOpening | null>(null);
-  // Watch together from KidSpace movies: the movie the child picked opens in
-  // Theater as soon as the call is joined (it still goes through the
-  // playback grant on each device).
-  const [pickedMovie, setPickedMovie] = useState<SelectedContent | null>(null);
+  // Watch/read together from KidSpace movies or the library: the movie or
+  // storybook the child picked opens in Theater as soon as the call is joined
+  // (it still goes through the playback grant on each device).
+  const [pickedTitle, setPickedTitle] = useState<SelectedContent | null>(null);
   const pickedOpenedRef = useRef(false);
 
   const handleGoodnightContent = useCallback((st: GoodnightStatus) => {
@@ -131,14 +131,14 @@ function ChildCallContent() {
   const [childUserName, setChildUserName] = useState<string>('');
 
   useEffect(() => {
-    if (!isCallJoined || !pickedMovie || pickedOpenedRef.current || goodnightOpen) return;
+    if (!isCallJoined || !pickedTitle || pickedOpenedRef.current || goodnightOpen) return;
     if (!featureAllowed('theater')) return;
     pickedOpenedRef.current = true;
     // eslint-disable-next-line react-hooks/set-state-in-effect -- open once when the call is ready
     setIsTheaterMode(true);
     // featureAllowed reads callSession, which is set before the call joins.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isCallJoined, pickedMovie, goodnightOpen]);
+  }, [isCallJoined, pickedTitle, goodnightOpen]);
 
   // Mirror of callRef in state so hooks can react to it.
   const [joinedCall, setJoinedCall] = useState<DailyCall | null>(null);
@@ -250,8 +250,15 @@ function ChildCallContent() {
       }
 
       const media = session.autoPlayMedia;
-      if (media && media.type === 'video' && isLibraryTitleId(media.id)) {
-        setPickedMovie({ kind: 'movie', id: media.id, title: media.title || 'Watch together' });
+      // Movies "Watch together" (video) or a storybook "Read with a grown-up"
+      // (book). Only a library id is kept; each device's grant still decides.
+      if (media && (media.type === 'video' || media.type === 'book') && isLibraryTitleId(media.id)) {
+        const kind = media.type === 'book' ? 'book' : 'movie';
+        setPickedTitle({
+          kind,
+          id: media.id,
+          title: media.title || (kind === 'book' ? 'Read together' : 'Watch together'),
+        });
       }
 
       setCallSession(session);
@@ -823,12 +830,12 @@ function ChildCallContent() {
         key={
           goodnightOpen?.mode === 'theater'
             ? 'goodnight-theater'
-            : pickedMovie
-              ? `picked-${pickedMovie.id}`
+            : pickedTitle
+              ? `picked-${pickedTitle.kind}-${pickedTitle.id}`
               : 'theater'
         }
         openOnStart={
-          goodnightOpen?.mode === 'theater' ? goodnightOpen.open : pickedMovie
+          goodnightOpen?.mode === 'theater' ? goodnightOpen.open : pickedTitle
         }
         isActive={isTheaterMode}
         userId={childUserId}
