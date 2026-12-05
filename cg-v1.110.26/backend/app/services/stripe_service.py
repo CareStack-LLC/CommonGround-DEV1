@@ -50,6 +50,23 @@ async def _stripe_call(func, *args, **kwargs):
     return await asyncio.to_thread(func, *args, **kwargs)
 
 
+
+def _invoice_subscription_id(invoice) -> Optional[str]:
+    """Subscription id on an invoice, across Stripe API versions.
+
+    Before 2025-03-31.basil it is ``invoice.subscription``; from basil on it
+    lives at ``invoice.parent.subscription_details.subscription``.
+    """
+    sub = invoice.get("subscription")
+    if sub:
+        return sub if isinstance(sub, str) else sub.get("id")
+    parent = invoice.get("parent") or {}
+    details = parent.get("subscription_details") or {}
+    sub = details.get("subscription")
+    if sub and not isinstance(sub, str):
+        sub = sub.get("id")
+    return sub
+
 class StripeService:
     """
     Stripe service for all Stripe API interactions.
@@ -894,11 +911,11 @@ class StripeService:
                 "subscription_id": data.id,
                 "customer_id": data.customer,
                 "status": data.status,
-                "current_period_start": data.current_period_start,
-                "current_period_end": data.current_period_end,
-                "cancel_at_period_end": data.cancel_at_period_end,
-                "cancel_at": data.cancel_at,
-                "canceled_at": data.canceled_at,
+                "current_period_start": data.get("current_period_start") or (items_data[0].get("current_period_start") if items_data else None),
+                "current_period_end": data.get("current_period_end") or (items_data[0].get("current_period_end") if items_data else None),
+                "cancel_at_period_end": data.get("cancel_at_period_end"),
+                "cancel_at": data.get("cancel_at"),
+                "canceled_at": data.get("canceled_at"),
                 "price_id": price_id,
                 "product_id": product_id,
                 "metadata": dict(data.metadata) if data.metadata else {},
@@ -909,7 +926,7 @@ class StripeService:
                 "subscription_id": data.id,
                 "customer_id": data.customer,
                 "status": data.status,
-                "canceled_at": data.canceled_at,
+                "canceled_at": data.get("canceled_at"),
                 "metadata": dict(data.metadata) if data.metadata else {},
             })
 
@@ -917,7 +934,7 @@ class StripeService:
             result.update({
                 "invoice_id": data.id,
                 "customer_id": data.customer,
-                "subscription_id": data.subscription,
+                "subscription_id": _invoice_subscription_id(data),
                 "amount_paid": Decimal(data.amount_paid) / 100 if data.amount_paid else Decimal(0),
                 "status": data.status,
                 "billing_reason": data.billing_reason,
@@ -927,7 +944,7 @@ class StripeService:
             result.update({
                 "invoice_id": data.id,
                 "customer_id": data.customer,
-                "subscription_id": data.subscription,
+                "subscription_id": _invoice_subscription_id(data),
                 "amount_due": Decimal(data.amount_due) / 100 if data.amount_due else Decimal(0),
                 "attempt_count": data.attempt_count,
                 "next_payment_attempt": data.next_payment_attempt,
@@ -943,7 +960,7 @@ class StripeService:
                 "amount_total": getattr(data, "amount_total", None),
                 "session_id": data.id,
                 "customer_id": data.customer,
-                "subscription_id": data.subscription,
+                "subscription_id": _invoice_subscription_id(data),
                 "mode": data.mode,
                 "payment_status": data.payment_status,
                 "metadata": dict(data.metadata) if data.metadata else {},

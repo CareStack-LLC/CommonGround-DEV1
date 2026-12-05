@@ -42,7 +42,10 @@ weasyprint>=60.0  # HTML-to-PDF for branded reports
 python-docx>=1.1.0  # Document generation
 
 # Payments
-stripe>=7.10.0
+# <15: stripe 15 made StripeObject stop being a dict; this codebase uses
+# obj.get(...) on Stripe objects in ~380 places. Unpinned, prod got 17.x and
+# every .get() raised AttributeError('get').
+stripe>=14.4.2,<15
 
 # Monitoring & Logging
 sentry-sdk[fastapi,anthropic,openai,sqlalchemy,httpx]>=2.44.0  # Logs, Metrics, AI monitoring, DB spans
