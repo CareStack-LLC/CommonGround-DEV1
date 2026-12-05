@@ -2,7 +2,7 @@
 
 One path, the same one supervised visits use:
 
-    adult's device -> 8s microphone clips -> Whisper -> policy check
+    adult's device -> 8s microphone clips -> Deepgram -> ARIA 3 check
                    -> Daily REST (private warning / mute / end) -> watchdog
 
 The ADULT's own device uploads its microphone. Quiet clips are not uploaded;
@@ -207,15 +207,9 @@ async def evaluate(text: str, policy: Policy) -> Verdict:
         f'Speaker said: "{text[:2000]}"'
     )
     try:
-        from app.core.ai_clients import call_blocking, get_openai
+        from app.core import llm
 
-        resp = await call_blocking(
-            get_openai().chat.completions.create, timeout=8,
-            model=settings.ARIA_V2_LLM_MODEL, temperature=0, max_tokens=120,
-            response_format={"type": "json_object"},
-            messages=[{"role": "user", "content": prompt}],
-        )
-        out = json.loads(resp.choices[0].message.content)
+        out = await llm.complete_json(prompt, tier="fast", max_tokens=200, timeout=8)
         violation = bool(out.get("violation"))
         category = out.get("category") if out.get("category") in policy.rules else None
         if violation and category is None:
@@ -648,7 +642,7 @@ async def ingest(
             "muted"  the device says its microphone is off
     """
     from app.services.daily_video import daily_service
-    from app.services.whisper_transcription import whisper_service
+    from app.services.transcription import transcription_service
 
     if mon.status == "ended":
         return {"action": "ended"}
@@ -656,7 +650,7 @@ async def ingest(
 
     if state == "audio":
         _bump(mon, "clips")
-        result = await whisper_service.transcribe_checked(audio or b"", audio_format=audio_format)
+        result = await transcription_service.transcribe_checked(audio or b"", audio_format=audio_format)
         if not result.ok:
             return await _record_failure(db, mon, "transcription")
         return await process_text(db, mon, result.text, source="relay")

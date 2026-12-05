@@ -15,8 +15,8 @@ These are the service providers that process personal information for CommonGrou
 | **Render** | Hosts the CommonGround API (us-east) | Yes, in transit and in memory while processing | Deployment (`api.find-commonground.com`) |
 | **Vercel** | Hosts the website and web app | Yes, in transit (pages and requests) | Deployment (`www.find-commonground.com`) |
 | **Daily.co** | Video and voice calls. Records a call **only** when a call is flagged or a court order requires it; the recording is copied to our storage and deleted from Daily | Yes: live call audio and video; recordings when triggered | `backend/app/services/daily_video.py`, `DAILY_*` |
-| **OpenAI** | AI safety checks of text and images; transcription (Whisper) of the **adult's** microphone during monitored calls | Yes: child chat text and images for safety checks. Adult audio, which may pick up a child's voice in the adult's room | `backend/app/core/ai_clients.py`, `services/whisper_transcription.py`, `services/aria_vision_monitor.py`, `services/aria_child_chat.py` |
-| **Anthropic** | AI safety checks of text | Yes: message text for safety checks | `backend/app/core/ai_clients.py` |
+| **Anthropic** | All AI features (Claude, business API): ARIA safety checks of co-parent messages, children's chats (Circle and parent-child) and monitored-call text; picture safety checks in kids' chat (Claude vision); agreement guidance; court-order and form extraction; the help assistant; internal admin tools | Yes: message and child chat text, images and call text for safety checks | `backend/app/core/llm.py`, `backend/app/core/ai_clients.py`, `services/aria_child_chat.py` |
+| **Deepgram** | Speech-to-text (Nova-3) of the **adult's** microphone during monitored calls, sent as short clips. Every request carries Deepgram's model-improvement opt-out (`mip_opt_out=true`), so the audio is not used to train its models. DPA status: **needs signing**; Deepgram's retention period to be confirmed in the DPA | Adult call audio clips only, which may pick up a child's voice in the adult's room | `backend/app/services/transcription.py`, `DEEPGRAM_*` |
 | **Mux** | Video delivery for the KidSpace library. No viewer tracking for children | Plays video to the child's device; no child identifiers sent | `backend/app/services/mux.py`, `MUX_*` |
 | **Stripe** | Payments; card verification for parental consent | No. Parent payment and card data only. Card numbers go to Stripe, never to us | `STRIPE_*`, `backend/app/services/` Stripe wrappers |
 | **Sentry** | Error monitoring | Error reports only. No IP addresses; no session replay on child screens | `SENTRY_DSN`, frontend Sentry config |
@@ -49,3 +49,4 @@ Before a vendor receives child data it must have:
 | Date | Change |
 |---|---|
 | 2026-12-04 | First full list (COPPA compliance wave). Added Daily.co, OpenAI, Mux, Sentry, Google Analytics, Upstash, Resend, SendGrid, Mapbox, Render and push services, which the previous Privacy Policy did not name. |
+| 2026-12-04 | Removed OpenAI. Added Deepgram (call transcription). Anthropic now handles all AI checks. |

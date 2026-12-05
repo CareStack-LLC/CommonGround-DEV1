@@ -12,7 +12,6 @@ import json
 import logging
 
 from fastapi import HTTPException, status
-from app.core.ai_clients import get_openai, get_anthropic
 
 logger = logging.getLogger(__name__)
 from sqlalchemy import select
@@ -50,82 +49,42 @@ class AriaAgreementService:
 
     def __init__(self, db: AsyncSession):
         self.db = db
-        # Initialize AI clients - prefer Claude, fallback to OpenAI
-        self._anthropic_client = get_anthropic() if settings.ANTHROPIC_API_KEY else None
-        self._openai_client = get_openai() if getattr(settings, 'OPENAI_API_KEY', None) else None
-        # Legacy attribute for any direct references
-        self.client = self._openai_client
 
     async def _achat_completion(self, messages: list, max_tokens: int = 2000, model: str = None) -> str:
-        """Async entry point: the sync SDK calls run in a worker thread."""
-        import asyncio
-
-        return await asyncio.wait_for(
-            asyncio.to_thread(self._chat_completion, messages, max_tokens, model), 150
-        )
-
-    def _chat_completion(self, messages: list, max_tokens: int = 2000, model: str = None) -> str:
         """
-        Make a chat completion call, trying Claude first then OpenAI.
+        Make a chat completion call with Claude.
 
         Args:
-            messages: OpenAI-format messages (list of {role, content} dicts)
+            messages: chat-format messages (list of {role, content} dicts; system entries allowed)
             max_tokens: Maximum tokens in response
-            model: Optional model override
+            model: Unused (kept for call-site compatibility)
 
         Returns:
             The assistant's response text
         """
-        # Try Claude first
-        if self._anthropic_client:
-            try:
-                # Convert OpenAI message format to Anthropic format
-                system_msg = None
-                anthropic_messages = []
-                for msg in messages:
-                    if msg["role"] == "system":
-                        system_msg = (system_msg + "\n\n" + msg["content"]) if system_msg else msg["content"]
-                    else:
-                        anthropic_messages.append({
-                            "role": msg["role"],
-                            "content": msg["content"],
-                        })
+        from app.core import llm
 
-                # Keep only the last 15 conversation messages to avoid
-                # excessive token usage on long agreement conversations
-                if len(anthropic_messages) > 15:
-                    anthropic_messages = anthropic_messages[-15:]
+        system_parts = [m["content"] for m in messages if m["role"] == "system"]
+        convo = [{"role": m["role"], "content": m["content"]} for m in messages if m["role"] != "system"]
+        # Keep only the last 15 conversation messages to avoid
+        # excessive token usage on long agreement conversations
+        if len(convo) > 15:
+            convo = convo[-15:]
 
-                kwargs = {
-                    "model": "claude-sonnet-4-5",
-                    "max_tokens": max_tokens,
-                    "messages": anthropic_messages,
-                }
-                if system_msg:
-                    kwargs["system"] = [{"type": "text", "text": system_msg, "cache_control": {"type": "ephemeral"}}]
-
-                response = self._anthropic_client.messages.create(**kwargs)
-                return response.content[0].text
-            except Exception as e:
-                logger.warning(f"Claude API failed, falling back to OpenAI: {e}")
-
-        # Fallback to OpenAI
-        if self._openai_client:
-            # Keep system message + last 15 conversation messages
-            if len(messages) > 16:
-                messages = [messages[0]] + messages[-15:]
-
-            response = self._openai_client.chat.completions.create(
-                model=model or "gpt-4o",
+        try:
+            return await llm.complete(
+                system="\n\n".join(system_parts) or None,
+                messages=convo,
+                tier="smart",
                 max_tokens=max_tokens,
-                messages=messages,
+                timeout=150,
             )
-            return response.choices[0].message.content
-
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="No AI provider available. Configure ANTHROPIC_API_KEY or OPENAI_API_KEY."
-        )
+        except llm.LLMUnavailable as e:
+            logger.warning(f"Claude API failed: {e}")
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail="AI provider unavailable. Configure ANTHROPIC_API_KEY."
+            )
 
     async def _get_children_names(self, family_file_id: str) -> list:
         """Get children names for this family file."""
@@ -299,11 +258,11 @@ Start by warmly greeting the parent and letting them know they'll fill in names 
             )
         )
 
-        # Call OpenAI API
+        # Call Claude
         try:
-            # Format messages for OpenAI (add system message at the start)
+            # Format messages (add system message at the start)
             # Sanitize user messages to prevent prompt injection
-            openai_messages = [
+            chat_messages = [
                 {"role": "system", "content": system_prompt}
             ] + [
                 {
@@ -317,7 +276,7 @@ Start by warmly greeting the parent and letting them know they'll fill in names 
                 for msg in conversation.messages
             ]
 
-            assistant_message = await self._achat_completion(openai_messages, max_tokens=2000)
+            assistant_message = await self._achat_completion(chat_messages, max_tokens=2000)
 
             # Add assistant response to conversation
             conversation.messages.append({
@@ -424,10 +383,10 @@ Start by warmly greeting the parent and letting them know they'll fill in names 
             "so the parent knows you read it."
         )
 
-        # Build OpenAI messages — system prompt + document instruction + conversation history
+        # Build chat messages — system prompt + document instruction + conversation history
         # Sanitize user messages (including document content) before sending to LLM
         try:
-            openai_messages = [
+            chat_messages = [
                 {"role": "system", "content": system_prompt},
                 {"role": "system", "content": document_instruction},
             ] + [
@@ -444,7 +403,7 @@ Start by warmly greeting the parent and letting them know they'll fill in names 
                 for msg in conversation.messages
             ]
 
-            assistant_message = await self._achat_completion(openai_messages, max_tokens=3000)
+            assistant_message = await self._achat_completion(chat_messages, max_tokens=3000)
 
             # Add assistant response to conversation
             conversation.messages.append(
@@ -536,8 +495,8 @@ Use simple, clear language that both parents can understand."""
         )
 
         try:
-            # Format messages for OpenAI — sanitize user content
-            openai_messages = [
+            # Format messages — sanitize user content
+            chat_messages = [
                 {"role": "system", "content": system_prompt}
             ] + [
                 {
@@ -551,7 +510,7 @@ Use simple, clear language that both parents can understand."""
                 for msg in messages
             ]
 
-            summary = await self._achat_completion(openai_messages, max_tokens=3000)
+            summary = await self._achat_completion(chat_messages, max_tokens=3000)
 
             # Save summary
             conversation.summary = summary
@@ -640,7 +599,7 @@ Use simple, clear language. Keep it practical - holiday details and travel plans
         )
 
         try:
-            openai_messages = [
+            chat_messages = [
                 {"role": "system", "content": system_prompt}
             ] + [
                 {
@@ -654,7 +613,7 @@ Use simple, clear language. Keep it practical - holiday details and travel plans
                 for msg in messages
             ]
 
-            summary = await self._achat_completion(openai_messages, max_tokens=2000)
+            summary = await self._achat_completion(chat_messages, max_tokens=2000)
 
             # Save summary
             conversation.summary = summary
@@ -1128,7 +1087,7 @@ Start warmly and explain you'll help them build a simple, clear agreement."""
         )
 
         try:
-            openai_messages = [
+            chat_messages = [
                 {"role": "system", "content": system_prompt}
             ] + [
                 {
@@ -1142,7 +1101,7 @@ Start warmly and explain you'll help them build a simple, clear agreement."""
                 for msg in conversation.messages
             ]
 
-            assistant_message = await self._achat_completion(openai_messages, max_tokens=1500)
+            assistant_message = await self._achat_completion(chat_messages, max_tokens=1500)
 
             # Add assistant response
             conversation.messages.append({

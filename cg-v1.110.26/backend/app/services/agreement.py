@@ -21,7 +21,6 @@ from reportlab.lib.enums import TA_CENTER, TA_JUSTIFY
 import io
 
 from anthropic import Anthropic
-from openai import OpenAI
 
 from app.models.agreement import Agreement, AgreementSection, AgreementVersion
 from app.models.case import Case, CaseParticipant
@@ -1197,8 +1196,8 @@ class AgreementService:
 
         # Generate comprehensive summary using AI
         try:
-            client = OpenAI(api_key=settings.OPENAI_API_KEY)
-            
+            from app.core import llm
+
             sections_text = "\n\n".join([
                 f"## {data['title']}\n{data['content']}" 
                 for data in section_dict.values()
@@ -1226,11 +1225,17 @@ class AgreementService:
 """
 
             import json
-            response = await asyncio.to_thread(
-                client.chat.completions.create,
-                model="gpt-4o",
+            result_json = await llm.complete_json(
+                schema={
+                    "type": "object",
+                    "properties": {"court_ready_markdown": {"type": "string"}},
+                    "required": ["court_ready_markdown"],
+                    "additionalProperties": False,
+                },
+                tier="smart",
+                think=True,
                 max_tokens=3500,
-                response_format={ "type": "json_object" },
+                timeout=120,
                 messages=[
                     {
                         "role": "system",
@@ -1269,7 +1274,6 @@ AGREEMENT SECTIONS:
                 ]
             )
 
-            result_json = json.loads(response.choices[0].message.content)
             sections_markdown = result_json.get("court_ready_markdown", "Error generating summary.")
 
             # 3. Combine parts

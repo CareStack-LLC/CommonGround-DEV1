@@ -4059,10 +4059,25 @@ async def get_system_status(
         resp = await client.models.list(limit=1)
         return f"Claude API connected"
 
-    async def check_openai():
-        if not cfg.OPENAI_API_KEY:
-            raise ValueError("OPENAI_API_KEY not set")
-        return "API key configured"
+    async def check_aria_claude():
+        from app.core.ai_clients import aria_anthropic_key
+        key = aria_anthropic_key()
+        if not key:
+            raise ValueError("ARIA_ANTHROPIC_API_KEY / ANTHROPIC_API_KEY not set")
+        import anthropic
+        await anthropic.AsyncAnthropic(api_key=key).models.list(limit=1)
+        return "ARIA 3 Claude key connected" + ("" if cfg.ARIA3_ENABLED else " (ARIA3_ENABLED is off)")
+
+    async def check_deepgram():
+        if not cfg.DEEPGRAM_API_KEY:
+            raise ValueError("DEEPGRAM_API_KEY not set (call transcription unavailable)")
+        import httpx
+        async with httpx.AsyncClient(timeout=10) as hc:
+            r = await hc.get("https://api.deepgram.com/v1/projects",
+                             headers={"Authorization": f"Token {cfg.DEEPGRAM_API_KEY}"})
+        if r.status_code != 200:
+            raise ValueError(f"Deepgram rejected the key (HTTP {r.status_code})")
+        return "Deepgram connected"
 
     async def check_stripe():
         """Rich Stripe health: mode, account, webhooks, recent payments.
@@ -4272,7 +4287,8 @@ async def get_system_status(
         _check_service("Database (PostgreSQL)", "database", "infrastructure", check_database),
         _check_service("Authentication (Supabase)", "supabase_auth", "infrastructure", check_supabase_auth),
         _check_service("ARIA — Claude API", "claude", "ai", check_claude),
-        _check_service("ARIA Fallback — OpenAI", "openai", "ai", check_openai),
+        _check_service("ARIA 3 — Claude", "aria_claude", "ai", check_aria_claude),
+        _check_service("Call transcription (Deepgram)", "deepgram", "ai", check_deepgram),
         _check_service("Payment Processing (Stripe)", "stripe", "infrastructure", check_stripe),
         _check_service("KidComs Video (Daily.co)", "daily", "communication", check_daily),
         _check_service("Email Notifications (SendGrid)", "sendgrid", "communication", check_sendgrid),

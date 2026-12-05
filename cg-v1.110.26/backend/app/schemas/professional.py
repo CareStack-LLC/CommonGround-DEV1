@@ -710,7 +710,7 @@ class TimelineFilters(BaseModel):
 class ARIASettings(BaseModel):
     """Schema for ARIA settings on a case."""
     aria_enabled: bool
-    aria_provider: str  # claude, openai, regex
+    aria_provider: str  # claude, regex (legacy rows may hold a retired provider name)
     sensitivity_level: str = "medium"  # low, medium, high
     auto_intervene: bool = True
     intervention_threshold: float = 0.3
@@ -985,7 +985,7 @@ class IntakeSessionDetail(IntakeSessionListItem):
     started_at: Optional[datetime] = None
     parent_confirmed: bool = False
     parent_confirmed_at: Optional[datetime] = None
-    aria_provider: str = "openai"
+    aria_provider: str = "claude"
     aria_summary: Optional[str] = None
     extracted_data: Optional[dict] = None
     draft_form_url: Optional[str] = None

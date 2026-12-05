@@ -8,7 +8,7 @@ Provides content moderation for ALL messaging channels:
 
 Uses a hybrid two-tier approach:
 1. Fast regex pass (158+ patterns from aria_patterns.py + 100+ child-specific)
-2. LLM deep analysis (Claude primary, OpenAI fallback) for contextual understanding
+2. LLM deep analysis (Claude) for contextual understanding
 
 Categories monitored:
 - Hate speech, sexual harassment, threats (zero tolerance)
@@ -30,7 +30,7 @@ from typing import Optional, List, Dict, Any
 from dataclasses import dataclass, field
 
 from app.core.config import settings
-from app.core.ai_clients import get_anthropic, get_openai
+from app.core import llm
 from app.utils.sentry_helpers import capture_error
 from app.services.aria_sanitize import (
     sanitize_for_prompt,
@@ -38,7 +38,6 @@ from app.services.aria_sanitize import (
     sanitize_context_messages,
     add_injection_guard,
 )
-from app.core.ai_clients import call_blocking
 from app.services.aria_patterns import (
     HATE_SPEECH_PATTERNS,
     SEXUAL_HARASSMENT_PATTERNS,
@@ -168,7 +167,7 @@ class ARIAChildChatMonitor:
 
     Uses a hybrid approach:
     1. Fast regex scan (300+ compiled patterns) — catches obvious violations instantly
-    2. LLM deep analysis (Claude/OpenAI) — catches contextual threats, subtlety, manipulation
+    2. LLM deep analysis (Claude) — catches contextual threats, subtlety, manipulation
     """
 
     def __init__(self):
@@ -355,7 +354,7 @@ class ARIAChildChatMonitor:
         """
         Deep LLM analysis for contextual understanding.
 
-        Calls Claude (primary) / OpenAI (fallback) with a channel-appropriate
+        Calls Claude with a channel-appropriate
         system prompt to catch nuanced threats that regex misses.
         """
         start_time = time.time()
@@ -399,8 +398,6 @@ If the message is safe, respond with: {{"labels": [], "severity": 0.0, "action":
 
         try:
             result = await self._call_claude(system_prompt, user_prompt)
-            if not result:
-                result = await self._call_openai(system_prompt, user_prompt)
             if not result:
                 return self._unavailable_result(int((time.time() - start_time) * 1000))
 
@@ -554,42 +551,17 @@ Return ONLY valid JSON. No extra text."""
         return base
 
     async def _call_claude(self, system_prompt: str, user_prompt: str) -> Optional[str]:
-        """Call Claude API for analysis."""
+        """Call Claude for analysis."""
         try:
-            if not settings.ANTHROPIC_API_KEY:
-                return None
-            client = get_anthropic()
-            response = await call_blocking(client.messages.create, timeout=10,
-                model="claude-sonnet-4-5",
+            return await llm.complete(
+                user_prompt,
+                system=system_prompt,
+                tier="smart",
                 max_tokens=500,
-                temperature=0.1,
-                system=[{"type": "text", "text": system_prompt, "cache_control": {"type": "ephemeral"}}],
-                messages=[{"role": "user", "content": user_prompt}],
+                timeout=10,
             )
-            return response.content[0].text.strip()
-        except Exception as e:
+        except llm.LLMUnavailable as e:
             logger.warning(f"[ARIA] Claude analysis failed: {e}")
-            return None
-
-    async def _call_openai(self, system_prompt: str, user_prompt: str) -> Optional[str]:
-        """Call OpenAI API as fallback."""
-        try:
-            if not settings.OPENAI_API_KEY:
-                return None
-            client = get_openai()
-            response = await call_blocking(client.chat.completions.create, timeout=10,
-                model="gpt-4o-mini",
-                messages=[
-                    {"role": "system", "content": system_prompt},
-                    {"role": "user", "content": user_prompt},
-                ],
-                response_format={"type": "json_object"},
-                temperature=0.1,
-                max_tokens=500,
-            )
-            return response.choices[0].message.content.strip()
-        except Exception as e:
-            logger.warning(f"[ARIA] OpenAI analysis failed: {e}")
             return None
 
     def _parse_llm_result(self, raw_json: str, response_time_ms: int) -> ChatAnalysisResult:

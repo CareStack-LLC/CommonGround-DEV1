@@ -27,7 +27,7 @@ from app.schemas.kidcoms import ChildSessionCreate
 from app.services import call_monitor as cm
 from app.services import feature_flags
 from app.services.circle_call import circle_call_service
-from app.services.whisper_transcription import TranscriptionResult
+from app.services.transcription import TranscriptionResult
 
 ROOM = "cg-circle-room"
 
@@ -151,13 +151,13 @@ async def ctx(monkeypatch):
     whisper = FakeWhisper()
     import app.services.aria_circle_monitor as acm
     import app.services.daily_video as dv
-    import app.services.whisper_transcription as wt
+    import app.services.transcription as wt
 
     monkeypatch.setattr(dv, "daily_service", daily)
     monkeypatch.setattr(acm, "daily_service", daily)
     monkeypatch.setattr(kidcoms_ep, "daily_service", daily)
     monkeypatch.setattr(circle_call_service, "daily_service", daily)
-    monkeypatch.setattr(wt, "whisper_service", whisper)
+    monkeypatch.setattr(wt, "transcription_service", whisper)
 
     notes = []
 
@@ -766,21 +766,23 @@ async def test_daily_transcription_webhook_feeds_the_same_monitor(ctx, monkeypat
 
 @pytest.mark.asyncio
 async def test_policy_check_failure_is_reported_not_swallowed(monkeypatch):
-    import app.core.ai_clients as ai
+    from app.core import llm
+    from app.core.config import settings
+
+    monkeypatch.setattr(settings, "ARIA3_ENABLED", False)   # the pre-ARIA-3 path
 
     async def boom(*a, **kw):
-        raise TimeoutError("llm timeout")
+        raise llm.LLMUnavailable("llm timeout")
 
-    monkeypatch.setattr(ai, "call_blocking", boom)
+    monkeypatch.setattr(llm, "complete_json", boom)
     verdict = await cm.evaluate("How was school today?", cm.CIRCLE_POLICY)
     assert verdict.analysis_ok is False
 
-    async def answer(fn, *a, **kw):
+    async def answer(prompt, **kw):
         assert kw["timeout"] == 8
-        content = '{"violation": true, "severe": false, "category": "secrecy"}'
-        return SimpleNamespace(choices=[SimpleNamespace(message=SimpleNamespace(content=content))])
+        return {"violation": True, "severe": False, "category": "secrecy"}
 
-    monkeypatch.setattr(ai, "call_blocking", answer)
+    monkeypatch.setattr(llm, "complete_json", answer)
     verdict = await cm.evaluate("Let's keep this between us", cm.CIRCLE_POLICY)
     assert (verdict.analysis_ok, verdict.violation, verdict.category) == (True, True, "secrecy")
     assert (await cm.evaluate("   ", cm.CIRCLE_POLICY)).violation is False

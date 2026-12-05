@@ -493,8 +493,6 @@ async def generate_blog_post(
     without saving to database. Admin can review and then create.
     """
     import json
-    import os
-    from app.core.config import settings
 
     keywords_text = ""
     if data.keywords:
@@ -531,48 +529,23 @@ async def generate_blog_post(
         "Return ONLY valid JSON, no markdown code fences."
     )
 
-    content_text = ""
+    from app.core import llm
 
-    # Try Anthropic first, fall back to OpenAI
     try:
-        if settings.ANTHROPIC_API_KEY:
-            import anthropic
-            client = anthropic.Anthropic(api_key=settings.ANTHROPIC_API_KEY)
-            response = await asyncio.to_thread(
-                client.messages.create,
-                model="claude-sonnet-4-5",
-                max_tokens=8192,
-                system=system_prompt,
-                messages=[{"role": "user", "content": user_prompt}],
-            )
-            content_text = response.content[0].text
-            logger.info("Blog generated via Anthropic Claude")
-        else:
-            raise Exception("No Anthropic key, falling back to OpenAI")
-
-    except Exception as anthropic_err:
-        logger.warning(f"Anthropic failed ({anthropic_err}), trying OpenAI fallback")
-
-        openai_key = os.environ.get("OPENAI_API_KEY") or getattr(settings, "OPENAI_API_KEY", None)
-        if not openai_key:
-            raise HTTPException(
-                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-                detail="Neither ANTHROPIC_API_KEY nor OPENAI_API_KEY configured.",
-            )
-
-        from openai import OpenAI
-        openai_client = OpenAI(api_key=openai_key)
-        response = await asyncio.to_thread(
-            openai_client.chat.completions.create,
-            model="gpt-4o",
+        content_text = await llm.complete(
+            user_prompt,
+            system=system_prompt,
+            tier="smart",
             max_tokens=8192,
-            messages=[
-                {"role": "system", "content": system_prompt},
-                {"role": "user", "content": user_prompt},
-            ],
+            timeout=300.0,
         )
-        content_text = response.choices[0].message.content or ""
-        logger.info("Blog generated via OpenAI GPT-4o fallback")
+        logger.info("Blog generated via Claude")
+    except llm.LLMUnavailable as exc:
+        logger.warning("Blog generation AI unavailable: %s", exc)
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="AI blog generation is unavailable (check ANTHROPIC_API_KEY).",
+        )
 
     # Parse JSON response
     try:
@@ -586,18 +559,10 @@ async def generate_blog_post(
 
         generated = json.loads(cleaned)
 
-        # Generate feature image with DALL-E 3
+        # No AI image generation; the admin adds a
+        # featured image manually before publishing.
         featured_image_url = None
         featured_image_alt = None
-        try:
-            featured_image_url, featured_image_alt = await _generate_blog_image(
-                title=generated.get("title", data.topic),
-                excerpt=generated.get("excerpt", ""),
-                category=generated.get("suggested_category", ""),
-                slug=generated.get("suggested_slug", _slugify(generated.get("title", data.topic))),
-            )
-        except Exception as img_err:
-            logger.warning(f"Blog image generation failed (non-blocking): {img_err}")
 
         # Build marketing content with blog URL
         slug = generated.get("suggested_slug", _slugify(generated.get("title", data.topic)))
@@ -653,88 +618,3 @@ async def generate_blog_post(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"Blog generation failed: {str(e)}",
         )
-
-
-async def _generate_blog_image(
-    title: str,
-    excerpt: str,
-    category: str,
-    slug: str,
-) -> tuple[Optional[str], Optional[str]]:
-    """
-    Generate a feature image for a blog post using DALL-E 3,
-    upload it to Supabase storage, and return (url, alt_text).
-
-    Returns (None, None) if generation fails.
-    """
-    import os
-    import httpx
-    from openai import OpenAI
-    from app.core.config import settings
-    from app.services.storage import storage_service, StorageBucket
-
-    openai_key = os.environ.get("OPENAI_API_KEY") or getattr(settings, "OPENAI_API_KEY", None)
-    if not openai_key:
-        logger.info("No OPENAI_API_KEY configured — skipping blog image generation")
-        return None, None
-
-    # Build the DALL-E prompt with CommonGround brand style
-    brand_style = (
-        "Warm, organic illustration style with flowing teal (#3DAA8A) blob outlines "
-        "and soft color-pencil texture. Soft white (#F4F8F7) background. "
-        "Small coral-pink (#E85D75) hand-drawn accent icons floating nearby. "
-        "Calm, child-centered, trustworthy mood. "
-        "No text, no words, no letters, no numbers in the image."
-    )
-
-    subject = f"Blog topic: {title}"
-    if excerpt:
-        subject += f". {excerpt}"
-    if category:
-        subject += f" Category: {category}."
-
-    dalle_prompt = (
-        f"{brand_style}\n\n"
-        f"Subject: Create an illustration for a co-parenting blog post. {subject}\n\n"
-        "The image should feel warm and supportive, showing themes of family, "
-        "cooperation, children's wellbeing, or peaceful co-parenting. "
-        "Use diverse, inclusive representation."
-    )
-
-    # Generate image with DALL-E 3
-    openai_client = OpenAI(api_key=openai_key)
-    response = await asyncio.to_thread(
-        openai_client.images.generate,
-        model="dall-e-3",
-        prompt=dalle_prompt,
-        size="1792x1024",
-        quality="standard",
-        n=1,
-    )
-
-    image_url = response.data[0].url
-    if not image_url:
-        logger.warning("DALL-E 3 returned no image URL")
-        return None, None
-
-    # Download the image from OpenAI's temporary URL
-    async with httpx.AsyncClient(timeout=30.0) as http_client:
-        img_response = await http_client.get(image_url)
-        img_response.raise_for_status()
-        image_bytes = img_response.content
-
-    # Upload to Supabase blog-images bucket
-    storage_path = f"{slug}.png"
-    public_url = await storage_service.upload_file(
-        bucket=StorageBucket.BLOG_IMAGES,
-        path=storage_path,
-        file_content=image_bytes,
-        content_type="image/png",
-        upsert=True,
-    )
-
-    # Generate alt text from title
-    alt_text = f"Illustration for blog post: {title}"
-
-    logger.info(f"Blog image generated and uploaded: {public_url}")
-    return public_url, alt_text

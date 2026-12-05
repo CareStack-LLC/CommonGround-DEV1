@@ -63,7 +63,7 @@ DATA_DELETION_ENDPOINT = "/api/v1/child-data/{child_id}"
 # (16 CFR 312.4(c)). Any change to the wording MUST bump
 # CONSENT_NOTICE_VERSION so parents are asked again and the record shows the
 # exact text each parent agreed to.
-CONSENT_NOTICE_VERSION = "2026-12-04.1"
+CONSENT_NOTICE_VERSION = "2026-12-04.2"
 
 CONSENT_NOTICE_SECTIONS: list[dict[str, Any]] = [
     {
@@ -116,9 +116,10 @@ CONSENT_NOTICE_SECTIONS: list[dict[str, Any]] = [
         "items": [
             "Hosting and database: Supabase stores KidSpace data.",
             "Video calls: Daily.co carries call audio and video.",
-            "Safety checks: OpenAI and Anthropic check messages and flagged calls "
-            "for safety. Their terms do not allow them to train their models on "
-            "this data.",
+            "Safety checks: Anthropic checks messages and flagged calls for "
+            "safety. Its terms do not allow it to train its models on this data.",
+            "Call transcription: Deepgram turns call audio into text so it can "
+            "be checked for safety.",
             "Video delivery: Mux streams KidSpace movies and shows.",
             "Error monitoring: Sentry receives technical error reports, which do "
             "not include your child's information.",

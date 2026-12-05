@@ -73,7 +73,7 @@ Status key: **Done** = in product. Done (PR #68) = done in this wave, confirm me
 ## 7. Owner and counsel actions before launch
 
 1. **Fill in operator details:** `OPERATOR_NAME` and `OPERATOR_ADDRESS` in `frontend/app/(marketing)/legal/privacy/_data.ts`; the same placeholders in `docs/legal/*.md`. The Terms used to say "CommonGround, Inc., Los Angeles, CA"; confirm the correct legal entity.
-2. **Sign DPAs with no-training terms** with every vendor in `SUBPROCESSORS.md`. Priority: OpenAI, Anthropic, Daily.co, Supabase, Mux, Sentry, Stripe. For OpenAI, request zero data retention for the moderation, vision and Whisper endpoints if available.
+2. **Sign DPAs with no-training terms** with every vendor in `SUBPROCESSORS.md`. Priority: Anthropic, Deepgram, Daily.co, Supabase, Mux, Sentry, Stripe. For Anthropic, request zero data retention if available. For Deepgram, confirm the audio storage and retention period in the DPA (we already send `mip_opt_out=true` on every request).
 3. **Choose a COPPA Safe Harbor program** (for example kidSAFE Seal, PRIVO, iKeepSafe, CARU) and apply. kidSAFE also checks the items above.
 4. **Counsel review** of: Privacy Policy, `/legal/children`, Terms "Children and KidSpace", the Circle call notice (version `2026-12-04-1`), `SUPERVISED_CALLS_CONSENT_DRAFT.md`, the 7-year co-parent retention period, and the Stripe consent method.
 5. **Name the Information Security Coordinator** and backup; run the first risk assessment.

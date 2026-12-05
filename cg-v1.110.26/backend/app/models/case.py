@@ -72,7 +72,7 @@ class Case(Base, UUIDMixin, TimestampMixin):
     )  # ARIA analysis enabled by default (court protection)
     aria_provider: Mapped[str] = mapped_column(
         String(20), default="claude"
-    )  # AI provider: claude, openai, or regex
+    )  # AI provider: claude or regex (legacy rows may hold a retired provider name)
     aria_disabled_at: Mapped[Optional[datetime]] = mapped_column(
         DateTime, nullable=True
     )  # When ARIA was disabled (tracked for court)

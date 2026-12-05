@@ -11,6 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, and_, or_, desc, text, func
 from sqlalchemy.orm import selectinload
 
+from app.core import llm
 from app.core.config import settings
 from app.core.database import get_db
 from app.core.security import get_current_user
@@ -332,10 +333,10 @@ async def analyze_message_content(
     use_ai = draft_rewrites_allowed or free_tier_needs_ai(
         content, aria_service.analyze_message(content).is_flagged
     )
-    if ai_provider == "claude" and use_ai:
+    from app.services.aria_send_guard import provider_uses_llm
+
+    if provider_uses_llm(ai_provider) and use_ai:
         analysis = await aria_service.analyze_with_ai(content, case_context)
-    elif ai_provider == "openai" and use_ai:
-        analysis = await aria_service.analyze_with_openai(content, case_context)
     else:
         result = aria_service.analyze_message(content)
         analysis = {
@@ -756,15 +757,14 @@ async def send_message(
             llm_triggers = []
             llm_suggestion = None
 
-            if ai_provider in ("claude", "openai") and (
+            from app.services.aria_send_guard import provider_uses_llm
+
+            if provider_uses_llm(ai_provider) and (
                 rewrites_allowed
                 or free_tier_needs_ai(message_data.content, regex_analysis.is_flagged)
             ):
                 try:
-                    if ai_provider == "claude":
-                        analysis_result = await aria_service.analyze_with_ai(message_data.content, case_context)
-                    else:
-                        analysis_result = await aria_service.analyze_with_openai(message_data.content, case_context)
+                    analysis_result = await aria_service.analyze_with_ai(message_data.content, case_context)
 
                     llm_score = analysis_result.get("toxicity_score", 0.0)
                     llm_categories = aria_service.map_categories(analysis_result.get("categories", []))
@@ -2229,13 +2229,14 @@ async def upload_message_attachment(
                         context_data, original_content
                     ) VALUES (
                         :msg_id, :uid, :ff_id, 'image',
-                        'llm', 'gpt-4o',
+                        'llm', :model_version,
                         :score, 'severe', :labels,
                         'blocked', :explanation, :explanation,
                         :ctx_data, :orig_content
                     )
                 """)
                 await db.execute(stmt, {
+                    "model_version": llm.model_for("smart"),
                     "msg_id": message_id,
                     "uid": str(current_user.id),
                     "ff_id": family_file_id,
@@ -2278,13 +2279,14 @@ async def upload_message_attachment(
                     context_data, original_content
                 ) VALUES (
                     :msg_id, :uid, :ff_id, 'image',
-                     'llm', 'gpt-4o',
+                     'llm', :model_version,
                     :score, 'computed_now', :labels,
                     :action, :explanation, :explanation,
                     :ctx_data, :orig_content
                 )
             """)
             await db.execute(stmt, {
+                "model_version": llm.model_for("smart"),
                 "msg_id": message_id,
                 "uid": str(current_user.id),
                 "ff_id": family_file_id,

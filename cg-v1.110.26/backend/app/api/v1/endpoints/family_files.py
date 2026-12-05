@@ -680,7 +680,7 @@ async def update_aria_settings(
     Args:
         family_file_id: ID of the Family File
         aria_enabled: Whether to enable ARIA
-        aria_provider: AI provider (claude, openai, regex)
+        aria_provider: AI provider (claude, regex)
 
     Returns:
         Updated ARIA settings

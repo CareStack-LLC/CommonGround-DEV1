@@ -13,7 +13,7 @@ from sqlalchemy import select, func
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import Settings
-from app.core.ai_clients import get_async_anthropic, get_async_openai
+from app.core import llm
 from app.models.inbox import MonitoredEmail, EmailDigest, GoogleOAuthToken
 
 logger = logging.getLogger(__name__)
@@ -490,14 +490,7 @@ async def analyze_email(db: AsyncSession, email_id: str) -> dict:
     )
 
     try:
-        client = get_async_anthropic()
-        response = await client.messages.create(
-            model="claude-sonnet-4-5",
-            max_tokens=2048,
-            messages=[{"role": "user", "content": prompt}],
-        )
-
-        text = response.content[0].text
+        text = await llm.complete(prompt, tier="smart", max_tokens=2048)
         if "```json" in text:
             text = text.split("```json")[1].split("```")[0]
         elif "```" in text:
@@ -1037,31 +1030,10 @@ async def generate_thread_reply(
     provider = None
 
     try:
-        if settings.ANTHROPIC_API_KEY:
-            client = get_async_anthropic()
-            response = await client.messages.create(
-                model="claude-sonnet-4-5",
-                max_tokens=1500,
-                messages=[{"role": "user", "content": prompt}],
-            )
-            draft = response.content[0].text.strip()
-            provider = "claude"
-    except Exception as e:
+        draft = (await llm.complete(prompt, tier="smart", max_tokens=1500)).strip()
+        provider = "claude"
+    except llm.LLMUnavailable as e:
         logger.warning("Claude thread reply failed: %s", e)
-
-    if not draft:
-        try:
-            if settings.OPENAI_API_KEY:
-                oai = get_async_openai()
-                resp = await oai.chat.completions.create(
-                    model="gpt-4o",
-                    messages=[{"role": "user", "content": prompt}],
-                    max_tokens=1500,
-                )
-                draft = (resp.choices[0].message.content or "").strip()
-                provider = "openai"
-        except Exception as e:
-            logger.warning("OpenAI thread reply also failed: %s", e)
 
     if not draft:
         draft = "Unable to generate a reply at this time. Please compose manually."

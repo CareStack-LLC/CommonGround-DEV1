@@ -13,7 +13,7 @@ os.environ.setdefault("DATABASE_URL", DB_URL)
 os.environ.setdefault("SUPABASE_URL", "https://mock.supabase.co")
 os.environ.setdefault("SUPABASE_ANON_KEY", "mock_anon_key")
 os.environ.setdefault("SUPABASE_SERVICE_KEY", "mock_service_key")
-os.environ.setdefault("OPENAI_API_KEY", "mock_openai_key")
+os.environ.setdefault("ANTHROPIC_API_KEY", "mock_anthropic_key")
 os.environ.setdefault("NEXT_PUBLIC_SITE_URL", "http://localhost:3000")
 os.environ.setdefault("FRONTEND_URL", "http://localhost:3000")
 

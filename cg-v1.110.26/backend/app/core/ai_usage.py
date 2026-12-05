@@ -1,7 +1,7 @@
 """
 AI usage tracking — alert-only cost visibility (reliability batch 1).
 
-Token counts from every OpenAI/Anthropic response are accumulated in Redis
+Token counts from every Anthropic response are accumulated in Redis
 daily counters:
 
     ai:usage:{YYYYMMDD}:{provider}:{model}:in
@@ -126,16 +126,6 @@ def record_usage_threadsafe(
     except Exception:
         pass
 
-
-def extract_openai_usage(response) -> tuple[int, int]:
-    """(input_tokens, output_tokens) from an OpenAI response, or (0, 0)."""
-    usage = getattr(response, "usage", None)
-    if not usage:
-        return (0, 0)
-    return (
-        int(getattr(usage, "prompt_tokens", 0) or 0),
-        int(getattr(usage, "completion_tokens", 0) or 0),
-    )
 
 
 def extract_anthropic_usage(response) -> tuple[int, int]:

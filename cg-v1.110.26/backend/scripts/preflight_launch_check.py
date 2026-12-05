@@ -17,8 +17,10 @@ Usage:
 
 Environment variables required:
     SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY,
-    DATABASE_URL, STRIPE_SECRET_KEY, SENDGRID_API_KEY, ANTHROPIC_API_KEY,
-    DAILY_API_KEY, REDIS_URL, MAPBOX_API_KEY
+    DATABASE_URL, STRIPE_SECRET_KEY, SENDGRID_API_KEY, ANTHROPIC_API_KEY
+
+Optional (warning only):
+    DAILY_API_KEY, MAPBOX_API_KEY, DEEPGRAM_API_KEY, ARIA_ANTHROPIC_API_KEY, REDIS_URL
 """
 from __future__ import annotations
 
@@ -65,7 +67,8 @@ SUPABASE_SERVICE_KEY_ALIASES = ["SUPABASE_SERVICE_ROLE_KEY", "SUPABASE_SERVICE_K
 OPTIONAL_ENV_VARS = [
     "DAILY_API_KEY",
     "MAPBOX_API_KEY",
-    "OPENAI_API_KEY",
+    "DEEPGRAM_API_KEY",       # call transcription
+    "ARIA_ANTHROPIC_API_KEY", # separate key for ARIA; falls back to ANTHROPIC_API_KEY
     "REDIS_URL",
 ]
 
@@ -472,32 +475,43 @@ async def ping_externals(report: Report) -> None:
         else:
             print("  ⚠ daily.co skipped — DAILY_API_KEY unset (KidComs call UI won't work)")
 
-        # Anthropic — 1-token ping via messages API
+        # Anthropic — list-models ping (auth check, no tokens spent, no model id)
+        async def _ping_anthropic(name: str, key: str) -> None:
+            try:
+                r = await client.get(
+                    "https://api.anthropic.com/v1/models?limit=1",
+                    headers={"x-api-key": key, "anthropic-version": "2023-06-01"},
+                )
+                report.add(name, r.status_code == 200, f"HTTP {r.status_code}")
+            except Exception as e:
+                report.add(name, False, str(e)[:120])
+
         anthro_key = os.getenv("ANTHROPIC_API_KEY", "")
         if anthro_key:
-            try:
-                r = await client.post(
-                    "https://api.anthropic.com/v1/messages",
-                    headers={
-                        "x-api-key": anthro_key,
-                        "anthropic-version": "2023-06-01",
-                        "content-type": "application/json",
-                    },
-                    json={
-                        "model": "claude-3-5-haiku-latest",
-                        "max_tokens": 1,
-                        "messages": [{"role": "user", "content": "."}],
-                    },
-                )
-                report.add(
-                    "anthropic",
-                    r.status_code in (200, 400),
-                    f"HTTP {r.status_code}",
-                )
-            except Exception as e:
-                report.add("anthropic", False, str(e)[:120])
+            await _ping_anthropic("anthropic", anthro_key)
         else:
             report.add("anthropic", False, "ANTHROPIC_API_KEY missing")
+
+        # ARIA's own Anthropic key — optional (ARIA falls back to ANTHROPIC_API_KEY).
+        aria_key = os.getenv("ARIA_ANTHROPIC_API_KEY", "")
+        if aria_key:
+            await _ping_anthropic("anthropic-aria", aria_key)
+        else:
+            print("  ⚠ anthropic-aria skipped — ARIA_ANTHROPIC_API_KEY unset (ARIA uses ANTHROPIC_API_KEY)")
+
+        # Deepgram — call transcription. Optional; skip quietly if no key.
+        dg_key = os.getenv("DEEPGRAM_API_KEY", "")
+        if dg_key:
+            try:
+                r = await client.get(
+                    "https://api.deepgram.com/v1/projects",
+                    headers={"Authorization": f"Token {dg_key}"},
+                )
+                report.add("deepgram", r.status_code == 200, f"HTTP {r.status_code}")
+            except Exception as e:
+                report.add("deepgram", False, str(e)[:120])
+        else:
+            print("  ⚠ deepgram skipped — DEEPGRAM_API_KEY unset (call transcription won't work)")
 
         # Supabase auth settings
         supa_url = os.getenv("SUPABASE_URL", "")

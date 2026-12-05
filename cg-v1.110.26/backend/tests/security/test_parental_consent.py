@@ -452,8 +452,9 @@ async def test_admin_count_uses_real_consent_records(ctx):
 def test_notice_covers_required_disclosures():
     text = svc.notice_text()
     for needle in ("display name", "PIN", "Messages", "Call audio and video",
-                   "screen", "Chore photos", "Supabase", "Daily.co", "OpenAI",
+                   "screen", "Chore photos", "Supabase", "Daily.co", "Deepgram",
                    "Anthropic", "Mux", "Sentry", "Email", "/legal/privacy#children",
                    "Download", "delete", "Withdraw"):
         assert needle.lower() in text.lower(), needle
+    assert "openai" not in text.lower()
     assert svc.notice_payload()["version"] == svc.CONSENT_NOTICE_VERSION

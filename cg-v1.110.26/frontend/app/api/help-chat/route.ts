@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
 import Anthropic from '@anthropic-ai/sdk';
-import OpenAI from 'openai';
 
 /**
  * Help Center ARIA Chat — AI-powered support assistant.
@@ -9,8 +8,7 @@ import OpenAI from 'openai';
  * Body: { messages: [{ role: 'user' | 'assistant', content: string }] }
  * Returns: streamed text response
  *
- * Primary: Anthropic Claude
- * Fallback: OpenAI GPT-4o-mini
+ * Anthropic Claude (Haiku 5.5): fast and inexpensive for a help desk.
  */
 
 const SYSTEM_PROMPT = `You are ARIA, CommonGround's help center assistant. You help parents and family law professionals find answers about CommonGround's co-parenting platform.
@@ -30,20 +28,21 @@ KNOWLEDGE BASE — FEATURES:
 
 2. **Schedule** — Shared custody calendar visible to both parents. Supports recurring schedules, holiday rotation, automatic reminders. Plus plan adds automated recurring schedules. Guide: [Calendar & Scheduling](/help/guides/calendar-scheduling)
 
-3. **Silent Handoff** — GPS-verified custody exchanges with QR code check-in. Zero in-person interaction needed. Tracks on-time compliance, grace periods, location verification. Complete plan only. Guide: [Custody Exchanges](/help/guides/custody-exchanges)
+3. **Silent Handoff** — GPS-verified custody exchanges with QR code check-in. Zero in-person interaction needed. Tracks on-time compliance, grace periods, location verification. Included on every plan, including the free one. Guide: [Custody Exchanges](/help/guides/custody-exchanges)
 
 4. **ClearFund** — Expense tracking for child-related costs. Upload receipts, auto-split based on custody percentages, track payments, manage court-ordered obligations. Guide: [Expenses & ClearFund](/help/guides/expenses)
 
 5. **Agreement Builder** — 18-section custody agreement wizard with ARIA guidance. Dual-parent approval, version history, court-ready PDF generation. Quick Accords for one-time modifications. Guide: [Agreement Builder](/help/guides/agreements)
 
-6. **KidSpace** — Safe space for children ages 3-12. Video calls, Read Together, Watch Together, Play Together activities. Parents approve all contacts (My Circle). ARIA monitors for safety. Guide: [KidSpace](/help/guides/kidspace)
+6. **KidSpace** — Safe space for children ages 3-12: video calls, play-together games and books with each parent (Plus). Complete adds Watch Together and up to 5 approved adults such as grandparents (My Circle). ARIA monitors for safety. Guide: [KidSpace](/help/guides/kidspace)
 
 7. **Court-Ready Exports** — 5 export types: Full Case, Communication Log, Schedule Report, Financial Summary, ARIA Assessment. SHA-256 tamper-proof verification accepted in all 50 states. Guide: [Court Documentation](/help/guides/court-exports)
 
 KNOWLEDGE BASE — PRICING:
-- **Web Starter (FREE forever):** ARIA messaging, shared calendar, expense tracking, basic web access. No credit card required.
-- **Plus ($17.99/month or $199.99/year):** Everything in Starter + automated recurring schedules, Quick Accords, PDF exports, holiday rotation, reminders. (Does NOT include KidSpace.)
-- **Complete ($34.99/month or $349.99/year):** Everything in Plus + KidSpace for kids (video/voice calls, messaging, activities, up to 5 My Circle contacts, 2-hour max call duration, parent-controlled circle), Silent Handoff GPS, custody analytics, court-ready exports, SHA-256 verification, priority support. KidSpace is only on the Complete plan.
+- **Web Starter (FREE forever):** Messaging checked by ARIA (threats are always blocked), shared calendar, Silent Handoff GPS check-ins, custody tracker, expense log. One family file. No credit card required.
+- **Plus ($17.99/month or $199.99/year):** Everything in Web Starter + ARIA rewrite suggestions, automatic schedule from your agreement or court order, reminders, payments, court-ready exports, parent video calls, and KidSpace for you and your own children (calls, games, books).
+- **Complete ($34.99/month or $349.99/year):** Everything in Plus + My Circle (up to 5 approved adults such as grandparents), Watch Together, supervised visits, court reports, professional access, up to 3 family files.
+- A family is covered by whichever parent has the better plan.
 - **Hardship pricing:** Available on a case-by-case basis. Contact support@find-commonground.com.
 - Pricing page: [See Pricing](/pricing)
 
@@ -112,58 +111,7 @@ export async function POST(request: NextRequest) {
       })
     );
 
-    // Try OpenAI first (primary)
-    const openaiKey = process.env.OPENAI_API_KEY;
-    if (openaiKey) {
-      try {
-        const openai = new OpenAI({ apiKey: openaiKey });
-
-        const openaiMessages: OpenAI.ChatCompletionMessageParam[] = [
-          { role: 'system' as const, content: SYSTEM_PROMPT },
-          ...sanitizedMessages.map((m: { role: string; content: string }) => ({
-            role: m.role as 'user' | 'assistant',
-            content: m.content,
-          })),
-        ];
-
-        const openaiStream = await openai.chat.completions.create({
-          model: 'gpt-4o-mini',
-          max_tokens: 600,
-          stream: true,
-          messages: openaiMessages,
-        });
-
-        const encoder = new TextEncoder();
-        const readable = new ReadableStream({
-          async start(controller) {
-            try {
-              for await (const chunk of openaiStream) {
-                const text = chunk.choices[0]?.delta?.content;
-                if (text) {
-                  controller.enqueue(encoder.encode(text));
-                }
-              }
-              controller.close();
-            } catch (err) {
-              controller.error(err);
-            }
-          },
-        });
-
-        return new Response(readable, {
-          headers: {
-            'Content-Type': 'text/plain; charset=utf-8',
-            'Cache-Control': 'no-cache',
-            'Transfer-Encoding': 'chunked',
-          },
-        });
-      } catch (openaiError) {
-        console.error('OpenAI API error, falling back to Anthropic:', openaiError);
-        // Fall through to Anthropic
-      }
-    }
-
-    // Fallback: Anthropic Claude
+    // Anthropic Claude
     const anthropicKey = process.env.ANTHROPIC_API_KEY;
     if (!anthropicKey) {
       return NextResponse.json(
@@ -176,8 +124,10 @@ export async function POST(request: NextRequest) {
       const anthropic = new Anthropic({ apiKey: anthropicKey });
 
       const stream = anthropic.messages.stream({
-        model: 'claude-sonnet-4-20250514',
-        max_tokens: 600,
+        model: process.env.HELP_CHAT_MODEL || 'claude-haiku-5-5',
+        max_tokens: 800,
+        // Short help answers: no extended thinking, so text streams straight away.
+        thinking: { type: 'disabled' },
         system: SYSTEM_PROMPT,
         messages: sanitizedMessages.map(
           (m: { role: string; content: string }) => ({

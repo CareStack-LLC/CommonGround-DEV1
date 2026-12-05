@@ -105,17 +105,14 @@ class Settings(BaseSettings):
 
     # AI Services (for ARIA)
     ANTHROPIC_API_KEY: Optional[str] = None
-    OPENAI_API_KEY: Optional[str] = None
     GEMINI_API_KEY: Optional[str] = None
-    ARIA_DEFAULT_PROVIDER: str = "openai"  # "openai", "claude", or "gemini"
+    ARIA_DEFAULT_PROVIDER: str = "claude"  # legacy setting; every value now means Claude
 
     # ARIA V2 Sentinel Shield
     ARIA_V2_ENABLED: bool = True  # Feature flag for V2 analysis pipeline
     # Generate reply suggestions after each message (LLM call). Off until a UI shows them.
     ARIA_REPLY_SUGGESTIONS_ENABLED: bool = False
     ARIA_V3_BETA_ENABLED: bool = False  # Feature flag for V3 beta features
-    ARIA_V2_LLM_MODEL: str = "gpt-4o-mini"  # Default LLM for V2 analysis
-    ARIA_V2_SEVERITY_MODEL: str = "gpt-4o"  # Model for severity 4-5 analysis
     ARIA_JOB_MAX_RETRIES: int = 3  # aria_jobs worker retries before dead-letter
 
     # ARIA 3 (Claude). One pipeline for parent<->parent, adult->child,
@@ -123,6 +120,14 @@ class Settings(BaseSettings):
     # because when it is on and the AI cannot be reached, adult->child messages
     # are held (not delivered) until they can be checked.
     ARIA3_ENABLED: bool = False
+    # Claude models for every non-ARIA AI feature (replaced OpenAI gpt-4o-mini / gpt-4o).
+    LLM_FAST_MODEL: str = "claude-haiku-5-5"
+    LLM_SMART_MODEL: str = "claude-sonnet-5-5"
+    # Speech-to-text for call monitoring (replaced OpenAI Whisper).
+    DEEPGRAM_API_KEY: Optional[str] = None
+    DEEPGRAM_MODEL: str = "nova-3"
+    # "multi" follows speakers who switch between English and Spanish (slightly dearer than "en").
+    DEEPGRAM_LANGUAGE: str = "multi"
     # Key used only by ARIA (so its cost can be tracked and capped separately).
     # Falls back to ANTHROPIC_API_KEY when unset.
     ARIA_ANTHROPIC_API_KEY: Optional[str] = None

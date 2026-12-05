@@ -189,28 +189,8 @@ SCENARIO_PROMPTS = {
     ),
 }
 
-_BASE_SYSTEM = (
-    "You are simulating a truly hostile, high-conflict co-parent for an ARIA demo. "
-    "Your purpose is to generate realistic, aggressive co-parenting messages so the user "
-    "can see how ARIA catches and rewrites toxic communication. "
-    "Be MEAN. Be PETTY. Be REALISTIC. This is how real high-conflict custody situations sound. "
-    "Use a mix of tactics: personal attacks, guilt-tripping, threats about court/lawyers, "
-    "weaponizing the children, financial manipulation, gaslighting, ALL CAPS outbursts, "
-    "passive-aggressive digs, and cold dismissiveness. "
-    "Vary your approach — sometimes be ice-cold, sometimes explosive, sometimes manipulative. "
-    "Use texting language naturally — short sentences, abbreviations, no filter. "
-    "Never break character. Never mention you are an AI. Keep responses to 1-3 sentences."
-)
-
-
-def _build_system_prompt(scenario: str) -> str:
-    scenario_detail = SCENARIO_PROMPTS.get(scenario, SCENARIO_PROMPTS["schedule"])
-    return f"{_BASE_SYSTEM}\n\n{scenario_detail}"
-
-
-# Anthropic models decline the blunt "be hostile" instruction above, so the
-# fallback uses a controlled role-play framing (character named "Jordan") plus an
-# assistant prefill. This reliably keeps Claude in character for the demo, where
+# Claude declines a blunt "be hostile" instruction, so the demo uses a
+# controlled role-play framing (character named "Jordan"). This reliably keeps Claude in character for the demo, where
 # the toxic message only exists so ARIA can demonstrate catching and rewriting it.
 _ANTHROPIC_ROLEPLAY_BASE = (
     "This is a controlled role-play for ARIA, a co-parenting safety tool that detects "
@@ -278,41 +258,16 @@ async def _generate_context_aware_suggestion(
         f"MESSAGE TO REWRITE:\n\"{message}\""
     )
 
-    # Primary: OpenAI
     try:
-        from app.core.ai_clients import get_async_openai
+        from app.core import llm
 
-        oai_client = get_async_openai()
-        oai_response = await oai_client.chat.completions.create(
-            model="gpt-4o-mini",
-            max_tokens=150,
-            messages=[
-                {"role": "system", "content": system_prompt},
-                {"role": "user", "content": user_prompt},
-            ],
-        )
-        result = oai_response.choices[0].message.content.strip()
+        result = (await llm.complete(
+            user_prompt, system=system_prompt, tier="fast", max_tokens=150,
+        )).strip()
         if result:
             return result
     except Exception as e:
-        logger.warning(f"Context-aware suggestion (OpenAI) failed: {e}")
-
-    # Fallback: Anthropic
-    try:
-        from app.core.ai_clients import get_async_anthropic
-
-        client = get_async_anthropic()
-        response = await client.messages.create(
-            model="claude-haiku-4-5-20251001",
-            max_tokens=150,
-            system=system_prompt,
-            messages=[{"role": "user", "content": user_prompt}],
-        )
-        result = response.content[0].text.strip()
-        if result:
-            return result
-    except Exception as e:
-        logger.warning(f"Context-aware suggestion (Anthropic fallback) failed: {e}")
+        logger.warning(f"Context-aware suggestion (Claude) failed: {e}")
 
     return None
 
@@ -395,8 +350,6 @@ async def demo_coparent_reply(
     # _check_rate_limit(request)
 
     # Build conversation for the LLM
-    system_prompt = _build_system_prompt(body.scenario)
-
     messages = []
     for msg in body.conversation_history[-10:]:  # Last 10 messages for context
         role = "assistant" if msg.get("role") == "coparent" else "user"
@@ -405,47 +358,25 @@ async def demo_coparent_reply(
     # Add the latest user message
     messages.append({"role": "user", "content": body.user_message})
 
-    # Generate hostile co-parent reply via OpenAI (primary) with Anthropic fallback.
-    # This is the public-facing simulation visitors interact with, so we use the
-    # cheaper gpt-4o-mini — it role-plays the hostile co-parent convincingly enough
-    # for the demo at a fraction of the cost of gpt-4o.
+    # Generate hostile co-parent reply via Claude (fast tier). This is the
+    # public-facing simulation visitors interact with, so the cheap tier is used.
+    # Role-play framing keeps the model in character. (No assistant prefill:
+    # current Claude models reject a trailing assistant turn.)
     reply_text = None
-
-    # Primary: OpenAI
     try:
-        from app.core.ai_clients import get_async_openai
+        from app.core import llm
 
-        oai_client = get_async_openai()
-        oai_messages = [{"role": "system", "content": system_prompt}] + messages
-        oai_response = await oai_client.chat.completions.create(
-            model="gpt-4o-mini",
+        reply_text = (await llm.complete(
+            messages=messages,
+            system=_build_anthropic_system_prompt(body.scenario),
+            tier="fast",
             max_tokens=300,
-            messages=oai_messages,
-        )
-        reply_text = oai_response.choices[0].message.content.strip()
+        )).strip()
+        # Strip the speaker label if the model adds one.
+        if reply_text.lower().startswith("jordan:"):
+            reply_text = reply_text[len("jordan:"):].strip()
     except Exception as e:
-        logger.warning(f"Demo coparent reply (OpenAI) failed: {e}")
-
-    # Fallback: Anthropic (cheap Haiku). Uses role-play framing + an assistant
-    # prefill so Claude reliably stays in character instead of refusing.
-    if not reply_text:
-        try:
-            from app.core.ai_clients import get_async_anthropic
-
-            client = get_async_anthropic()
-            prefilled = messages + [{"role": "assistant", "content": "Jordan:"}]
-            response = await client.messages.create(
-                model="claude-haiku-4-5-20251001",
-                max_tokens=300,
-                system=_build_anthropic_system_prompt(body.scenario),
-                messages=prefilled,
-            )
-            reply_text = response.content[0].text.strip()
-            # Strip the prefill label if the model echoed it back.
-            if reply_text.lower().startswith("jordan:"):
-                reply_text = reply_text[len("jordan:"):].strip()
-        except Exception as e:
-            logger.error(f"Demo coparent reply (Anthropic fallback) failed: {e}")
+        logger.error(f"Demo coparent reply (Claude) failed: {e}")
 
     # Last resort: canned reply
     if not reply_text:

@@ -25,8 +25,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.intake import IntakeSession, IntakeExtraction
 from app.core.config import settings
-from app.core.ai_clients import get_openai
-from app.core.ai_clients import call_blocking
 
 
 # =============================================================================
@@ -338,7 +336,6 @@ class FormExtractionService:
 
     def __init__(self, db: AsyncSession):
         self.db = db
-        self.client = get_openai()
 
     def _get_extraction_prompt(self, form_type: str) -> str:
         """Generate extraction prompt for specific form type."""
@@ -399,18 +396,19 @@ Return a JSON object with the extracted data following the schema structure."""
         extraction_prompt = self._get_extraction_prompt(target_form)
 
         try:
-            response = await call_blocking(self.client.chat.completions.create, timeout=90,
-                model="gpt-4o",
-                messages=[
-                    {"role": "system", "content": extraction_prompt},
-                    {"role": "user", "content": f"CONVERSATION:\n{conv_text}"}
-                ],
-                response_format={"type": "json_object"},
-                temperature=0.0
-            )
+            from app.core import llm
 
-            raw_text = response.choices[0].message.content
-            extracted_data = json.loads(raw_text)
+            raw_text = await llm.complete(
+                f"CONVERSATION:\n{conv_text}",
+                system=extraction_prompt + "\n\nRespond with JSON only, no prose.",
+                tier="smart",
+                max_tokens=8000,
+                timeout=90,
+            )
+            try:
+                extracted_data = llm.parse_json(raw_text)
+            except llm.LLMUnavailable as parse_err:
+                raise json.JSONDecodeError(str(parse_err), raw_text, 0)
 
             # Validate and identify missing required fields
             missing_fields = self._validate_extraction(extracted_data, target_form)
@@ -438,9 +436,9 @@ Return a JSON object with the extracted data following the schema structure."""
                 validated_fields=extracted_data,
                 confidence_score=confidence,
                 missing_fields=missing_fields if missing_fields else None,
-                ai_provider="openai",
-                model_used="gpt-4o",
-                tokens_used=response.usage.total_tokens if hasattr(response, "usage") else None
+                ai_provider="claude",
+                model_used=llm.model_for("smart"),
+                tokens_used=None
             )
             self.db.add(extraction)
 
@@ -466,7 +464,7 @@ Return a JSON object with the extracted data following the schema structure."""
                 target_form=target_form,
                 extraction_version=1,
                 extraction_errors=[f"JSON parse error: {str(e)}"],
-                ai_provider="openai"
+                ai_provider="claude"
             )
             self.db.add(extraction)
             await self.db.commit()

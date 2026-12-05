@@ -19,7 +19,6 @@ from enum import Enum
 from sqlalchemy import select, and_
 from sqlalchemy.ext.asyncio import AsyncSession
 import anthropic
-from openai import AsyncOpenAI
 
 from app.core.config import settings
 from app.models.parent_call import (
@@ -140,9 +139,8 @@ class ARIACallMonitor:
         self.compiled_patterns = self._compile_patterns()
 
         # Initialize AI clients (shared singletons)
-        from app.core.ai_clients import get_async_anthropic, get_async_openai
+        from app.core.ai_clients import get_async_anthropic
         self.claude_client = get_async_anthropic()
-        self.openai_client = get_async_openai() if settings.OPENAI_API_KEY else None
 
     def _compile_patterns(self) -> Dict[ToxicityCategory, List[re.Pattern]]:
         """Compile all detection patterns for real-time analysis"""
@@ -237,9 +235,7 @@ class ARIACallMonitor:
         )
 
     async def _quick_toxicity_analysis(self, content: str) -> float:
-        """Quick AI analysis for violation scoring using OpenAI."""
-        if not self.openai_client:
-            raise ValueError("OpenAI client not configured")
+        """Quick AI analysis for violation scoring (Claude Haiku)."""
 
         prompt = f"""Analyze this co-parenting communication for violations.
 
@@ -263,17 +259,13 @@ Respond with ONLY a number from 0.0 to 1.0:
 Score:"""
 
         try:
-            response = await self.openai_client.chat.completions.create(
-                model="gpt-4o-mini",
-                max_tokens=10,
-                temperature=0,
-                messages=[{"role": "user", "content": prompt}]
-            )
-            score_text = response.choices[0].message.content.strip()
-            score = float(score_text)
+            from app.core import llm
+
+            score_text = await llm.complete(prompt, tier="fast", max_tokens=10, timeout=8)
+            score = float(score_text.strip().split()[0])
             return max(0.0, min(1.0, score))
         except Exception as e:
-            logger.error(f"OpenAI toxicity analysis error: {e}")
+            logger.error(f"Toxicity analysis error: {type(e).__name__}")
             capture_error(e)
             raise
 

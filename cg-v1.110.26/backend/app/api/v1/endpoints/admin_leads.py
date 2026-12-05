@@ -602,7 +602,7 @@ async def generate_landing_page(
     db: AsyncSession = Depends(get_db),
     admin_user: User = Depends(get_current_admin_user),
 ) -> dict:
-    """Generate a full landing page using AI (Claude/OpenAI) with SEO + UTM.
+    """Generate a full landing page using AI (Claude) with SEO + UTM.
 
     If the `landing_pages` table isn't migrated yet we 503 instead of
     returning a 200 with `saved: false` — the old behaviour made the UI

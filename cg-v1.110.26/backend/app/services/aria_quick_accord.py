@@ -19,7 +19,6 @@ import logging
 import uuid
 
 from fastapi import HTTPException, status
-from app.core.ai_clients import get_openai, get_anthropic
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -138,26 +137,7 @@ class AriaQuickAccordService:
 
     def __init__(self, db: AsyncSession):
         self.db = db
-        # Initialize both clients for fallback support
-        self.anthropic = None
-        self.openai = None
-
-        # Primary provider
-        if settings.ARIA_DEFAULT_PROVIDER == "claude" and settings.ANTHROPIC_API_KEY:
-            self.provider = "claude"
-            try:
-                self.anthropic = get_anthropic()
-            except Exception:
-                self.provider = "openai"
-        else:
-            self.provider = "openai"
-
-        # Always initialize OpenAI as fallback
-        if settings.OPENAI_API_KEY:
-            try:
-                self.openai = get_openai()
-            except Exception:
-                pass
+        self.provider = "claude"
 
         # Reference to module-level conversation store
         self._conversations = _conversation_store
@@ -501,10 +481,7 @@ Return ONLY the JSON object, no other text."""
         user_message: str
     ) -> str:
         """Get conversational response from AI."""
-        if self.provider == "claude":
-            return await self._get_claude_response(system_prompt, messages, user_message)
-        else:
-            return await self._get_openai_response(system_prompt, messages, user_message)
+        return await self._get_claude_response(system_prompt, messages, user_message)
 
     async def _get_claude_response(
         self,
@@ -512,99 +489,46 @@ Return ONLY the JSON object, no other text."""
         messages: List[Dict],
         user_message: str
     ) -> str:
-        """Get response from Claude with OpenAI fallback."""
-        # Try Claude first
-        if self.anthropic:
-            try:
-                response = await asyncio.to_thread(
-                    self.anthropic.messages.create,
-                    model="claude-haiku-4-5-20251001",
-                    max_tokens=1024,
-                    system=system_prompt,
-                    messages=messages + [{"role": "user", "content": user_message}]
-                    if user_message not in [m.get("content") for m in messages]
-                    else messages
-                )
-                return response.content[0].text
-            except Exception as e:
-                # Log the error and fall through to OpenAI
-                logger.warning(f"Claude API error, falling back to OpenAI: {e}")
+        """Get response from Claude, with a canned fallback."""
+        from app.core import llm
 
-        # Fallback to OpenAI
-        if self.openai:
-            try:
-                return await self._get_openai_response(system_prompt, messages, user_message)
-            except Exception as e:
-                logger.error(f"OpenAI API error: {e}")
-                capture_error(e)
+        try:
+            return await llm.complete(
+                system=system_prompt,
+                messages=messages + [{"role": "user", "content": user_message}]
+                if user_message not in [m.get("content") for m in messages]
+                else messages,
+                tier="fast",
+                max_tokens=1024,
+            )
+        except llm.LLMUnavailable as e:
+            logger.warning(f"Claude API error: {e}")
+            capture_error(e)
 
         # Ultimate fallback response
         return "I'd be happy to help you create a QuickAccord. What situation do you need to document?"
-
-    async def _get_openai_response(
-        self,
-        system_prompt: str,
-        messages: List[Dict],
-        user_message: str
-    ) -> str:
-        """Get response from OpenAI."""
-        try:
-            formatted_messages = [{"role": "system", "content": system_prompt}]
-            for msg in messages:
-                formatted_messages.append({"role": msg["role"], "content": msg["content"]})
-
-            response = await asyncio.to_thread(
-                self.openai.chat.completions.create,
-                model="gpt-4o",
-                messages=formatted_messages,
-                max_tokens=1024
-            )
-            return response.choices[0].message.content
-        except Exception as e:
-            # Fallback response
-            return "I'd be happy to help you create a QuickAccord. What situation do you need to document?"
 
     async def _extract_data(
         self,
         system_prompt: str,
         messages: List[Dict]
     ) -> Optional[Dict]:
-        """Extract structured data from conversation with fallback support."""
+        """Extract structured data from conversation."""
+        from app.core import llm
+
         extraction_prompt = self._get_extraction_prompt()
         json_str = None
 
-        # Try Claude first if available
-        if self.anthropic:
-            try:
-                response = await asyncio.to_thread(
-                    self.anthropic.messages.create,
-                    model="claude-haiku-4-5-20251001",
-                    max_tokens=1024,
-                    system="You are a data extraction assistant. Extract structured data from conversations.",
-                    messages=[
-                        {"role": "user", "content": f"Conversation:\n{json.dumps(messages)}\n\n{extraction_prompt}"}
-                    ]
-                )
-                json_str = response.content[0].text
-            except Exception as e:
-                logger.warning(f"Claude extraction error, falling back to OpenAI: {e}")
-
-        # Fallback to OpenAI if Claude failed or unavailable
-        if json_str is None and self.openai:
-            try:
-                response = await asyncio.to_thread(
-                    self.openai.chat.completions.create,
-                    model="gpt-4o",
-                    messages=[
-                        {"role": "system", "content": "You are a data extraction assistant. Return only valid JSON."},
-                        {"role": "user", "content": f"Conversation:\n{json.dumps(messages)}\n\n{extraction_prompt}"}
-                    ],
-                    max_tokens=1024
-                )
-                json_str = response.choices[0].message.content
-            except Exception as e:
-                logger.error(f"OpenAI extraction error: {e}")
-                capture_error(e)
+        try:
+            json_str = await llm.complete(
+                f"Conversation:\n{json.dumps(messages)}\n\n{extraction_prompt}",
+                system="You are a data extraction assistant. Extract structured data from conversations.",
+                tier="fast",
+                max_tokens=1024,
+            )
+        except llm.LLMUnavailable as e:
+            logger.error(f"Claude extraction error: {e}")
+            capture_error(e)
 
         # Parse JSON if we got a response
         if json_str:

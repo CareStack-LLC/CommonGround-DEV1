@@ -5,7 +5,7 @@ Analyzes parent-to-parent communication and helps prevent conflict.
 V2 Sentinel Shield Architecture (4 layers):
 1. Regex pattern matching (always runs) — 32-category V2 taxonomy
 2. Thread Intelligence (rolling window heat + session memory)
-3. LLM Deep Analysis (triggered by heat/severity/novelty) — OpenAI primary
+3. LLM Deep Analysis (triggered by heat/severity/novelty) — Claude
 4. V3 Proactive Intelligence (beta, toggled)
 
 V1 fallback: When ARIA_V2_ENABLED=False, uses original 14-category flat scoring.
@@ -23,10 +23,9 @@ from sqlalchemy import select, and_, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
-from app.core.ai_clients import get_openai, get_anthropic
+from app.core import llm
 from app.models.message import Message, MessageFlag
 from app.utils.sentry_helpers import capture_error, metric_increment, metric_distribution
-from app.core.ai_clients import call_blocking
 
 logger = logging.getLogger(__name__)
 
@@ -1023,29 +1022,7 @@ class ARIAService:
         case_context: Optional[Dict[str, Any]] = None
     ) -> Dict[str, Any]:
         """
-        Deep AI-powered analysis using OpenAI (default) for nuanced detection.
-
-        Delegates to analyze_with_openai to ensure consistency across the platform.
-
-        Args:
-            message: Message content to analyze
-            case_context: Optional context (children names, agreement details, etc.)
-
-        Returns:
-            AI analysis result with detailed feedback
-        """
-        return await self.analyze_with_openai(message, case_context)
-
-
-    async def analyze_with_openai(
-        self,
-        message: str,
-        case_context: Optional[Dict[str, Any]] = None
-    ) -> Dict[str, Any]:
-        """
-        Deep AI-powered analysis using OpenAI GPT-4 for nuanced detection.
-
-        Alternative to Claude - uses OpenAI's GPT-4 model.
+        Deep AI-powered analysis using Claude (smart tier) for nuanced detection.
 
         Args:
             message: Message content to analyze
@@ -1055,8 +1032,6 @@ class ARIAService:
             AI analysis result with detailed feedback
         """
         try:
-            client = get_openai()
-
             # Build context
             context_info = ""
             if case_context and "children" in case_context:
@@ -1123,42 +1098,34 @@ Respond in JSON format:
     "suggestions": ["Brief, Informative, Friendly, Firm alternative"]
 }}"""
 
-            # Call OpenAI API with Sentry AI span
+            # Call Claude with Sentry AI span
             from app.utils.sentry_helpers import ai_span
-            with ai_span("message_analysis", "gpt-4", "openai") as span:
-                response = await call_blocking(client.chat.completions.create, timeout=10,
-                    model="gpt-4o",
-                    messages=[
-                        {"role": "system", "content": system_prompt},
-                        {"role": "user", "content": prompt}
-                    ],
-                    temperature=0.2,
+            with ai_span("message_analysis", llm.model_for("smart"), "anthropic"):
+                analysis = await llm.complete_json(
+                    prompt,
+                    system=system_prompt,
+                    tier="smart",
                     max_tokens=1024,
-                    response_format={"type": "json_object"}
+                    timeout=10,
                 )
-                if hasattr(response, 'usage') and response.usage:
-                    span.set_data("input_tokens", response.usage.prompt_tokens)
-                    span.set_data("output_tokens", response.usage.completion_tokens)
-
-            # Parse response
-            response_text = response.choices[0].message.content
-            analysis = json.loads(response_text)
+            if not isinstance(analysis, dict):
+                raise llm.LLMUnavailable("reply was not a JSON object")
 
             return {
                 "ai_powered": True,
-                "provider": "openai",
+                "provider": "anthropic",
                 "toxicity_score": float(analysis.get("toxicity_score", 0.0)),
                 "categories": analysis.get("categories", []),
                 "triggers": analysis.get("triggers", []),
                 "explanation": analysis.get("explanation", ""),
                 "suggestions": analysis.get("suggestions", []),
-                "model": "gpt-4"
+                "model": llm.model_for("smart")
             }
 
         except Exception as e:
             # Fallback to regex analysis
-            logger.error(f"OpenAI analysis failed: {e}")
-            capture_error(e, tags={"service": "aria", "operation": "openai_analysis"})
+            logger.error(f"AI analysis failed: {e}")
+            capture_error(e, tags={"service": "aria", "operation": "ai_analysis"})
             regex_analysis = self.analyze_message(message)
             return {
                 "ai_powered": False,
@@ -1400,8 +1367,6 @@ Respond in JSON format:
             The rewritten message string, or None if rewrite fails
         """
         try:
-            client = get_anthropic()
-
             thread_context = ""
             if thread_history:
                 # Show up to the last 10 messages for context
@@ -1440,43 +1405,18 @@ The parent just tried to send this message:
 
 This message was flagged for: {flag_reason}
 """
-            response = await call_blocking(client.messages.create, timeout=15,
-                model="claude-sonnet-4-5",
+            rewrite = await llm.complete(
+                user_prompt,
+                system=system_prompt,
+                tier="smart",
                 max_tokens=256,
-                system=[{"type": "text", "text": system_prompt, "cache_control": {"type": "ephemeral"}}],
-                messages=[{"role": "user", "content": user_prompt}]
+                timeout=15,
             )
-
-            rewrite = response.content[0].text.strip()
-            return rewrite if rewrite else None
+            return rewrite.strip() or None
 
         except Exception as e:
             logger.error(f"[ARIA v2] generate_contextual_rewrite (Claude) failed: {e}")
             capture_error(e, tags={"service": "aria", "operation": "contextual_rewrite"})
-            
-            # Fallback to OpenAI if Anthropic fails
-            try:
-                logger.info("[ARIA v2] Attempting OpenAI fallback for contextual rewrite...")
-                openai_client = get_openai()
-
-                # Use a similar prompt for OpenAI
-                response = await call_blocking(openai_client.chat.completions.create, timeout=15,
-                    model="gpt-4o",
-                    messages=[
-                        {"role": "system", "content": "You are ARIA, a co-parenting communication assistant for CommonGround. Rewrite provided toxic messages to be calm, child-focused, and productive. Follow the BIFF method (Brief, Informative, Friendly, Firm). Output ONLY the rewritten message."},
-                        {"role": "user", "content": user_prompt}
-                    ],
-                    max_tokens=256,
-                    temperature=0.7
-                )
-                
-                rewrite = response.choices[0].message.content.strip()
-                if rewrite:
-                    logger.info("[ARIA v2] OpenAI fallback successful.")
-                    return rewrite
-            except Exception as oe:
-                logger.error(f"[ARIA v2] OpenAI fallback failed: {oe}")
-                
             return None
 
     async def generate_reply_suggestion(
@@ -1503,8 +1443,6 @@ This message was flagged for: {flag_reason}
             return []
 
         try:
-            client = get_anthropic()
-
             thread_context = ""
             if thread_history:
                 recent = thread_history[-10:]
@@ -1539,45 +1477,19 @@ Respond in valid JSON only:
 An incoming message was just received:
 "{incoming_message}"
 """
-            response = await call_blocking(client.messages.create, timeout=15,
-                model="claude-sonnet-4-5",
+            raw = await llm.complete(
+                user_prompt,
+                system=system_prompt,
+                tier="smart",
                 max_tokens=200,
-                system=[{"type": "text", "text": system_prompt, "cache_control": {"type": "ephemeral"}}],
-                messages=[{"role": "user", "content": user_prompt}]
+                timeout=15,
             )
-
-            import json as _json
-            raw = response.content[0].text.strip()
-            parsed = _json.loads(raw)
+            parsed = llm.parse_json(raw)
             return parsed.get("suggestions", [])[:2]
 
         except Exception as e:
             logger.error(f"[ARIA v2] generate_reply_suggestion (Claude) failed: {e}")
             capture_error(e, tags={"service": "aria", "operation": "reply_suggestion"})
-
-            # Fallback to OpenAI if Anthropic fails
-            try:
-                logger.info("[ARIA v2] Attempting OpenAI fallback for reply suggestions...")
-                openai_client = get_openai()
-
-                response = await call_blocking(openai_client.chat.completions.create, timeout=15,
-                    model="gpt-4o",
-                    messages=[
-                        {"role": "system", "content": "You are ARIA, a co-parenting communication assistant for CommonGround. Provide concise, civil reply options in JSON format: {\"suggestions\": [\"reply one\", \"reply two\"]}"},
-                        {"role": "user", "content": user_prompt}
-                    ],
-                    max_tokens=200,
-                    response_format={"type": "json_object"}
-                )
-
-                import json as _json
-                parsed = _json.loads(response.choices[0].message.content)
-                suggestions = parsed.get("suggestions", [])[:2]
-                if suggestions:
-                    logger.info("[ARIA v2] OpenAI fallback successful.")
-                    return suggestions
-            except Exception as oe:
-                logger.error(f"[ARIA v2] OpenAI fallback failed: {oe}")
 
             return []
 

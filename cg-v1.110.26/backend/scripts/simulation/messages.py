@@ -17,6 +17,7 @@ Tone contract:
 
 from __future__ import annotations
 
+import os
 import random
 from typing import Optional, Protocol
 
@@ -29,7 +30,7 @@ class _Completer(Protocol):
                        max_tokens: int = 600) -> Optional[str]: ...
 
 
-NARRATOR_MODEL = "claude-haiku-4-5-20251001"
+NARRATOR_MODEL = os.getenv("LLM_FAST_MODEL", "claude-haiku-5-5")
 
 # The narrator generates LABELED TEST FIXTURES for an automated content-safety
 # evaluation: some messages must be clean, some borderline, and some clearly
@@ -181,8 +182,8 @@ async def generate_message(
         f"{TONE_INSTRUCTIONS.get(tone, TONE_INSTRUCTIONS['cooperative'])}\n"
         "Reply with ONLY the message text (1-3 sentences). No quotes, no preamble."
     )
-    # Use the narrator client's own model when it advertises one (OpenAI
-    # narrator sets .model = gpt-4o-mini); else the Claude default.
+    # Use the narrator client's own model when it advertises one
+    # (ClaudeClient sets .model); else the default fast model.
     model = getattr(ai, "model", None) or NARRATOR_MODEL
     try:
         text = await ai.complete(

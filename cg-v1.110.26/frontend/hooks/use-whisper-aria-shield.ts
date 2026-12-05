@@ -5,9 +5,9 @@ import type { DailyCall } from '@daily-co/daily-js';
 import { getAccessToken } from '@/lib/api';
 
 /**
- * ARIA Sentiment Shield with OpenAI Whisper Transcription
+ * ARIA call shield: sends audio clips to the backend for speech-to-text (Deepgram) and ARIA 3
  *
- * Captures audio from Daily.co call, sends to backend for Whisper transcription,
+ * Captures audio from Daily.co call, sends to backend for transcription,
  * and handles ARIA interventions.
  *
  * Usage:
@@ -79,7 +79,7 @@ export function useWhisperARIAShield({
   const recordingIntervalRef = useRef<NodeJS.Timeout | null>(null);
   const audioChunksRef = useRef<Blob[]>([]);
 
-  // Send audio chunk to backend for Whisper transcription
+  // Send audio chunk to backend for transcription
   const sendAudioChunk = useCallback(async (audioBlob: Blob) => {
     if (!sessionId || sensitivityLevel === 'off' || audioBlob.size < 1000) {
       return;
@@ -98,7 +98,7 @@ export function useWhisperARIAShield({
 
       chunkIndexRef.current++;
 
-      console.log(`[Whisper ARIA] Sending audio chunk ${chunkIndexRef.current} (${audioBlob.size} bytes)`);
+      console.log(`[ARIA call shield] Sending audio chunk ${chunkIndexRef.current} (${audioBlob.size} bytes)`);
 
       const response = await fetch(`${apiUrl}/api/v1/parent-calls/${sessionId}/audio-chunk`, {
         method: 'POST',

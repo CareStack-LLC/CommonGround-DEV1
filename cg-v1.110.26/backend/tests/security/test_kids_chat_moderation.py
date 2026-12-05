@@ -692,7 +692,6 @@ async def test_analyser_reports_ai_unavailable(monkeypatch):
         return None
 
     monkeypatch.setattr(aria_child_chat_monitor, "_call_claude", nothing)
-    monkeypatch.setattr(aria_child_chat_monitor, "_call_openai", nothing)
     result = await aria_child_chat_monitor.analyze_message_hybrid(CLEAN, "circle_contact")
     assert result.ai_unavailable is True and result.should_flag is False
 

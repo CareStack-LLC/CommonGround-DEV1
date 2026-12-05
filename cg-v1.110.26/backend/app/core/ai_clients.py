@@ -1,5 +1,5 @@
 """
-Singleton AI client instances for OpenAI and Anthropic.
+Singleton Anthropic client instances (OpenAI has been removed; see app/core/llm.py).
 
 Reuse these instead of creating new clients per-request to:
 - Share HTTP connection pools (fewer TCP handshakes, less memory)
@@ -7,12 +7,12 @@ Reuse these instead of creating new clients per-request to:
 - Ensure consistent timeout configuration
 
 Usage:
-    from app.core.ai_clients import get_openai, get_anthropic, get_async_openai, get_async_anthropic
+    from app.core.ai_clients import get_anthropic, get_async_anthropic
 
-    client = get_openai()       # Sync OpenAI client
-    client = get_anthropic()    # Sync Anthropic client
-    client = get_async_openai()       # Async OpenAI client
+    client = get_anthropic()          # Sync Anthropic client
     client = get_async_anthropic()    # Async Anthropic client
+
+Most features should call app.core.llm instead of these clients directly.
 """
 
 import logging
@@ -24,55 +24,15 @@ logger = logging.getLogger(__name__)
 
 # 15s was too aggressive: any long generation (bug triage, bug-hunt AI
 # overview, blog drafts — all max_tokens=4096) takes longer than 15s and
-# timed out on EVERY run, falling back to the (unconfigured) OpenAI key.
+# timed out on EVERY run.
 # The ceiling only bounds failures — fast calls still return fast; slow paths
 # are guarded by the ARIA circuit breaker.
 DEFAULT_TIMEOUT = 120.0
 DEFAULT_MAX_RETRIES = 1
 
 # Lazy singletons — created on first access
-_openai_sync: Optional["openai.OpenAI"] = None
-_openai_async: Optional["openai.AsyncOpenAI"] = None
 _anthropic_sync: Optional["anthropic.Anthropic"] = None
 _anthropic_async: Optional["anthropic.AsyncAnthropic"] = None
-
-
-def _instrument_openai_sync(client) -> None:
-    """Wrap chat.completions.create to record token usage (alert-only)."""
-    original = client.chat.completions.create
-
-    def create_with_usage(*args, **kwargs):
-        response = original(*args, **kwargs)
-        try:
-            from app.core.ai_usage import extract_openai_usage, record_usage_threadsafe
-            tokens_in, tokens_out = extract_openai_usage(response)
-            if tokens_in or tokens_out:
-                model = kwargs.get("model", "unknown")
-                record_usage_threadsafe("openai", model, tokens_in, tokens_out)
-        except Exception:
-            pass
-        return response
-
-    client.chat.completions.create = create_with_usage
-
-
-def _instrument_openai_async(client) -> None:
-    original = client.chat.completions.create
-
-    async def create_with_usage(*args, **kwargs):
-        response = await original(*args, **kwargs)
-        try:
-            import asyncio
-            from app.core.ai_usage import extract_openai_usage, record_usage
-            tokens_in, tokens_out = extract_openai_usage(response)
-            if tokens_in or tokens_out:
-                model = kwargs.get("model", "unknown")
-                asyncio.create_task(record_usage("openai", model, tokens_in, tokens_out))
-        except Exception:
-            pass
-        return response
-
-    client.chat.completions.create = create_with_usage
 
 
 def _instrument_anthropic_sync(client) -> None:
@@ -110,34 +70,6 @@ def _instrument_anthropic_async(client) -> None:
         return response
 
     client.messages.create = create_with_usage
-
-
-def get_openai() -> "openai.OpenAI":
-    """Get the shared sync OpenAI client."""
-    global _openai_sync
-    if _openai_sync is None:
-        from openai import OpenAI
-        _openai_sync = OpenAI(
-            api_key=settings.OPENAI_API_KEY,
-            timeout=DEFAULT_TIMEOUT,
-            max_retries=DEFAULT_MAX_RETRIES,
-        )
-        _instrument_openai_sync(_openai_sync)
-    return _openai_sync
-
-
-def get_async_openai() -> "openai.AsyncOpenAI":
-    """Get the shared async OpenAI client."""
-    global _openai_async
-    if _openai_async is None:
-        from openai import AsyncOpenAI
-        _openai_async = AsyncOpenAI(
-            api_key=settings.OPENAI_API_KEY,
-            timeout=DEFAULT_TIMEOUT,
-            max_retries=DEFAULT_MAX_RETRIES,
-        )
-        _instrument_openai_async(_openai_async)
-    return _openai_async
 
 
 def get_anthropic() -> "anthropic.Anthropic":
@@ -199,7 +131,7 @@ def get_aria_anthropic() -> "anthropic.AsyncAnthropic":
 # ---------------------------------------------------------------------------
 
 async def call_blocking(fn, /, *args, timeout: float, **kwargs):
-    """Run a sync OpenAI/Anthropic SDK call without blocking the event loop.
+    """Run a sync Anthropic SDK call without blocking the event loop.
 
     Calling the sync clients directly inside ``async def`` froze the whole
     worker for the duration of the request (up to DEFAULT_TIMEOUT=120s with a

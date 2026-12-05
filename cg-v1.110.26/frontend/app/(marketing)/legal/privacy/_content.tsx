@@ -233,7 +233,7 @@ export function PrivacyPolicyContent() {
           <div className="space-y-4">
             {[
               { title: 'Provide the service', desc: 'Messaging, scheduling, agreements, expenses, KidSpace and calls.' },
-              { title: 'Power ARIA', desc: 'Check the tone of messages and suggest calmer wording. Message text is sent to an AI provider (OpenAI or Anthropic) for this check.' },
+              { title: 'Power ARIA', desc: 'Check the tone of messages and suggest calmer wording. Message text is sent to our AI provider (Anthropic) for this check.' },
               { title: 'Keep children safe', desc: 'Automated safety checks of messages, images and monitored calls, and alerts to parents.' },
               { title: 'Create court documents', desc: 'Build verified exports when you ask for them.' },
               { title: 'Send notifications', desc: 'Messages, schedule changes and other updates you have turned on.' },

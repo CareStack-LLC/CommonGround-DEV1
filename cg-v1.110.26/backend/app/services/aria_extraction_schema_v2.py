@@ -382,7 +382,7 @@ def get_extraction_prompt_v2(conversation_history: str, version: str = "v2_stand
         version: Agreement version (v2_standard or v2_lite)
 
     Returns:
-        Complete prompt string ready to send to Claude/OpenAI
+        Complete prompt string ready to send to Claude
     """
     if version == "v2_lite":
         return EXTRACTION_PROMPT_V2_LITE.format(

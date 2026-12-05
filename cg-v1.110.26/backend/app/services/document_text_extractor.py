@@ -15,7 +15,7 @@ import fitz  # pymupdf
 from docx import Document as DocxDocument
 
 
-# Max chars to return (fits comfortably in GPT-4-Turbo 128K context
+# Max chars to return (fits comfortably in the Claude context window
 # alongside system prompt + conversation history)
 MAX_TEXT_LENGTH = 30_000
 

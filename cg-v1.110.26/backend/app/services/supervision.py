@@ -4,7 +4,7 @@ Flow for a supervised parent joining a KidComs call:
 1. join -> `prepare_join` starts a SupervisedSession, issues a non-owner token
    limited to the profile's max duration, and returns the policy + consent text.
 2. The supervised parent's device relays its own microphone audio in short
-   chunks; each chunk is transcribed (Whisper) and checked against the profile
+   chunks; each chunk is transcribed (Deepgram) and checked against the profile
    (`evaluate`): ARIA's threat detection plus an LLM check for the topics the
    parent must avoid.
 3. Escalation: 1st violation -> private warning; 2nd -> pause (supervised
@@ -137,15 +137,9 @@ async def evaluate(text: str, profile: SupervisionProfile) -> Verdict:
         f"Parent said: \"{text[:2000]}\""
     )
     try:
-        from app.core.ai_clients import call_blocking, get_openai
+        from app.core import llm
 
-        resp = await call_blocking(
-            get_openai().chat.completions.create, timeout=8,
-            model="gpt-4o-mini", temperature=0, max_tokens=200,
-            response_format={"type": "json_object"},
-            messages=[{"role": "user", "content": prompt}],
-        )
-        out = json.loads(resp.choices[0].message.content)
+        out = await llm.complete_json(prompt, tier="fast", max_tokens=250, timeout=8)
         return Verdict(True, bool(out.get("violation")), bool(out.get("severe")),
                        out.get("rule"), out.get("reason"))
     except Exception as exc:

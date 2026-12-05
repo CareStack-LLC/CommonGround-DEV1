@@ -32,9 +32,9 @@ Sources: `backend/app/services/supervision.py`, `backend/app/models/supervision.
 - **What is listened to.** The supervised parent's own device sends short clips of **their own microphone**, about 8 seconds each, to CommonGround.
   - The child's device and the other parent's device do not send audio for supervision.
   - The supervised parent's microphone can still pick up anything audible in their room. That could include the child's voice coming out of their speaker.
-- **How it is checked.** Each clip is turned into text by OpenAI's Whisper service. The text is checked two ways:
+- **How it is checked.** Each clip is turned into text by Deepgram's speech-to-text service. The text is checked two ways:
   - by CommonGround's own threat-detection rules (ARIA);
-  - by an OpenAI language model, against the visit rules.
+  - by Claude, an AI model from Anthropic, against the visit rules.
 
   The default rules forbid:
   - criticising the other parent;
@@ -87,7 +87,7 @@ Separate from supervision, some calls are **recorded** (video and audio). See se
   - It turns what is said into text.
   - It checks the text against the visit rules you agreed (or the court set).
   - The rules are listed below.
-- A computer system does the listening, not a person. It uses CommonGround's own tools and services from OpenAI. OpenAI receives short audio clips and the text made from them so it can do this.
+- A computer system does the listening, not a person. It uses CommonGround's own tools and services from Deepgram and Anthropic. Deepgram receives short audio clips and turns them into text; Anthropic receives the text so it can be checked against the rules.
 - If a rule is broken:
   - the first time, CommonGround sends a private warning;
   - the second time, the call pauses;
@@ -124,7 +124,7 @@ Separate from supervision, some calls are **recorded** (video and audio). See se
 **Please confirm**
 
 - [ ] (S/O) I understand that during supervised calls CommonGround listens to [Supervised parent's name]'s microphone, turns it into text, and checks it against the visit rules.
-- [ ] (S/O) I understand that OpenAI processes short audio clips and text for CommonGround to do this.
+- [ ] (S/O) I understand that Deepgram processes short audio clips, and Anthropic processes the text made from them, for CommonGround to do this.
 - [ ] (S) I understand that the call may be paused or ended if I break the rules, or if my microphone stops sending sound.
 - [ ] (S) I will be the only adult speaking on my side of the call, and I'll tell anyone else in the room that the call is being monitored. *(Counsel: see question 7.1 about other people in the room.)*
 - [ ] (S/O) As [child's name]'s parent, I agree to these calls being supervised [and recorded], for [child's name]. *(Counsel: see questions 7.1 and 7.2.)*
@@ -175,7 +175,7 @@ Separate from supervision, some calls are **recorded** (video and audio). See se
 | Anyone | Call is being recorded | **● Recording.** This call is being recorded. *(the dot must sit next to the word "Recording", not stand alone)* |
 | Joining screen, before the call starts | Recorded call | This call will be recorded, including video of everyone on it. [Join] [Don't join] |
 
-**Note for engineering:** the consent text the backend stores today (`CONSENT_TEXT` in `supervision.py`) is shorter than section 2. It doesn't mention OpenAI, retention or recording. Once counsel approves this draft, update `CONSENT_TEXT` so the logged consent matches what parents actually agreed to. Also store the version of the consent each parent accepted, and when.
+**Note for engineering:** the consent text the backend stores today (`CONSENT_TEXT` in `supervision.py`) is shorter than section 2. It doesn't mention Deepgram, Anthropic, retention or recording. Once counsel approves this draft, update `CONSENT_TEXT` so the logged consent matches what parents actually agreed to. Also store the version of the consent each parent accepted, and when.
 
 ---
 
@@ -188,13 +188,13 @@ Separate from supervision, some calls are **recorded** (video and audio). See se
 | What | Where it's stored | Who can see it (today) | How long (today) | Proposed |
 |---|---|---|---|---|
 | Visit rules: forbidden topics, time windows, maximum length, who proposed and approved, court-order upload ID | `supervision_profiles` table | Both parents in the family file | Until the family file is deleted (cascade delete) | Same, plus a record of each change |
-| Supervised parent's microphone audio (about 8-second clips) | Briefly in a temporary file on our server; sent to OpenAI Whisper; the temporary file is deleted after transcription (`whisper_transcription.py`) | No one at CommonGround. OpenAI processes it under its API terms | Seconds on our side. On OpenAI's side, per CommonGround's OpenAI agreement (counsel to confirm: zero data retention?) | State the OpenAI retention terms in the notice |
+| Supervised parent's microphone audio (about 8-second clips) | Briefly in a temporary file on our server; sent to Deepgram with the model-training opt-out (`mip_opt_out=true`); the temporary file is deleted after transcription (`transcription.py`) | No one at CommonGround. Deepgram processes it under its API terms | Seconds on our side. On Deepgram's side, per the signed DPA (owner/counsel to confirm the retention period; DPA not yet signed) | State Deepgram's retention terms in the notice once the DPA confirms them |
 | Transcript text of what the supervised parent said | `supervision_events` (`kind = transcript`), hash-chained | Both parents, through the visit report | **No limit. Nothing deletes it** | [X] years, or longer under legal hold |
 | Rule checks: rule, reason, strike number | `supervision_events` (`flag`, `warning`) | Both parents | No limit | Same as transcripts |
 | Pauses, resumes, gaps, ending and reason | `supervision_events` | Both parents | No limit | Same as transcripts |
 | Consent text and the rules in force at the start | `supervision_events` (`kind = consent`) | Both parents | No limit | Keep for as long as the transcript |
 | Session details: start, end, strikes, outcome, assurance level | `supervised_sessions` | Both parents | No limit | Same as transcripts |
-| Text sent for rule checking | Sent to OpenAI (`gpt-4o-mini`) with the rules | OpenAI processes it | Per OpenAI terms | As above |
+| Text sent for rule checking | Sent to Anthropic (Claude) with the rules | Anthropic processes it | Per Anthropic business-API terms, subject to the signed DPA | As above |
 
 ### 5.2 Other monitored and recorded calls (KidComs, My Circle, parent-to-parent)
 
@@ -206,7 +206,7 @@ These aren't "supervision", but parents will see them as the same thing. The not
 | Video and audio recording **and live transcription** of My Circle calls (child with approved contacts such as grandparents) | **Always on** (`services/circle_call.py`, "Always record for child safety") | Daily.co, then Supabase Storage; transcripts go to the circle-call transcript endpoint | Parents | As above |
 | Parent-to-parent calls | Recording turned off in code because of the Daily.co plan (`services/parent_call.py`) | n/a | n/a | n/a |
 | Live transcript chunks and ARIA scores for KidComs calls | During KidComs calls | Stored as KidComs messages with ARIA fields; a full-call ARIA report is saved on the session (`aria_report`). Severe findings notify both parents | Parents | No limit. The child-data deletion endpoint deletes KidComs sessions |
-| Video frame checks | During monitored calls | Frames are analysed by Anthropic's Claude (vision). **Only flagged frames are saved**, to Supabase Storage (`aria_vision_monitor.py`, `models/call_video_flag.py`) | Parents (via call reports) | No limit |
+| Video frame checks | Not done | Removed in the COPPA release (PR #68): call video is not captured, sent to any AI provider, or stored by CommonGround. ARIA checks only the adult's speech. | — |
 
 ---
 
@@ -220,7 +220,7 @@ Engineering items, to fix before the notice goes live. None is fixed on this bra
 4. **Stored consent text is too thin** (see section 4). It also doesn't record which version each parent agreed to.
 5. **My Circle calls always record**, and the contacts on those calls (grandparents, other relatives) aren't asked for consent in the app today. Add a join-screen notice and a consent step for circle contacts, or make recording a parent setting.
    - *Update (branch `fix/assets-and-circle-consent`):* a one-time notice and "I agree" step now exist (`frontend/components/my-circle/circle-call-consent-dialog.tsx`, version `2026-11-29-draft-1`, stored in `circle_call_consents`). Call-token endpoints refuse with 409 `consent_required` until the contact agrees. The wording is a draft and needs counsel's review. It says recordings are kept for 7 years, which matches `retain_until` but not practice, since nothing deletes them (item 2).
-6. **Disclosure to AI providers.** OpenAI (audio and text) and Anthropic (video frames) both process call content. The privacy policy and the consent text must name them, and our agreements with them should cover children's data.
+6. **Disclosure to AI providers.** Deepgram (the adult's audio) and Anthropic (the resulting text) both process call content; no video is sent to either. The privacy policy and the consent text must name them, and our agreements with them should cover children's data.
 7. **The report can be opened by either parent**, including the supervised parent. That's probably right (fairness and due process), but counsel should confirm. See question 7.4.
 
 ---
@@ -250,7 +250,7 @@ Engineering items, to fix before the notice goes live. None is fixed on this bra
    - Is parental consent given through the parent's authenticated CommonGround account "verifiable parental consent"?
    - Does each parent need to consent, or is one enough?
 2. **Audio exception.** The FTC's audio-file policy allows collecting a child's voice without consent only to stand in for typed text, and only if it's deleted right away. Is there anything in the supervision flow that relies on that policy? (Supervision targets the adult's audio, but the child's voice may come through.)
-3. **2025 COPPA amendments.** These require a written data-retention policy and separate consent before disclosing children's data to third parties. Do our transcription and vision providers (OpenAI, Anthropic) count as "third parties" needing that separate consent, or as operators' service providers?
+3. **2025 COPPA amendments.** These require a written data-retention policy and separate consent before disclosing children's data to third parties. Do our transcription and vision providers (Deepgram, Anthropic) count as "third parties" needing that separate consent, or as operators' service providers?
 4. **State laws.** Which state children's privacy and age-appropriate design laws (for example California) apply, and what do they add? For example: default settings, data protection impact assessments, limits on profiling.
 5. **Deletion versus court records.** When a parent asks us to delete a child's data, must we also delete supervision transcripts and recordings that concern the child? Or may we keep them as records of the adult's conduct, or because of a court order or legal hold? (See section 6, item 3.)
 6. **Biometrics.** We don't create voiceprints or face templates. Please confirm that transcription and frame analysis don't fall under biometric privacy laws such as Illinois BIPA.
@@ -261,7 +261,7 @@ Engineering items, to fix before the notice goes live. None is fixed on this bra
    - (a) supervision transcripts and reports;
    - (b) call recordings;
    - (c) access logs;
-   - (d) flagged video frames?
+   - (d) (no longer applies: video frames are not captured)
 2. Are 7 years (recordings) and 10 years (legal hold) in the code appropriate? Or should we keep less by default and more only on request or under a hold?
 3. Who may place and release a legal hold? What notice must the other parent get?
 4. What should happen to the records when a family file is closed, or when supervision is revoked or ends by court order?

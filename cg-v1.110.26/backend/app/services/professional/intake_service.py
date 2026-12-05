@@ -130,7 +130,7 @@ class ProfessionalIntakeService:
             target_forms=target_forms or [],
             custom_questions=custom_questions,
             status=IntakeStatus.PENDING.value,
-            aria_provider="openai",
+            aria_provider="claude",
             access_token=access_token,
             access_link_expires_at=expires_at,
             messages=[

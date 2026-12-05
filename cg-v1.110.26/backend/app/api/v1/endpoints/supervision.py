@@ -234,7 +234,7 @@ async def relay_audio(
     A heartbeat without audio must say "muted"; it is cross-checked with Daily
     when Daily reports it, and otherwise recorded as a self-reported mute.
     """
-    from app.services.whisper_transcription import whisper_service
+    from app.services.transcription import transcription_service
 
     sup, fam, profile = await _session_for(db, session_id, current_user)
     if current_user.id != sup.supervised_parent_id:
@@ -249,7 +249,7 @@ async def relay_audio(
         result = await svc.record_muted_heartbeat(db, sup, profile, mic_state)
     else:
         fmt = "mp4" if "mp4" in (audio.content_type or "") else "webm"
-        transcript = await whisper_service.transcribe_checked(data, audio_format=fmt)
+        transcript = await transcription_service.transcribe_checked(data, audio_format=fmt)
         if not transcript.ok:
             # Failure is not silence: count it, record the gap, pause after 3.
             result = await svc.record_unchecked(db, sup, "transcription_failed")
