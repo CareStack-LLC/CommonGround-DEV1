@@ -10,8 +10,10 @@ import {
   chunkStroke,
   drawMessage,
   emptyDrawState,
+  isNewerPage,
   messageBytes,
   normalize,
+  pageMessage,
   quantizePoint,
   readDrawMessage,
   snapshotMessages,
@@ -310,4 +312,80 @@ test('seed and stamp survive a snapshot, and a full chunk with them stays under 
   assert.equal(stroke.stamp, 'flower');
   assert.equal(stroke.color, 'skin-6');
   assert.deepEqual(stroke.points, points);
+});
+
+// ── Colouring pages and fill ─────────────────────────────────────────────
+
+const fillStroke = (over: Record<string, unknown> = {}) => ({
+  type: 'draw_together',
+  data: { v: 1, kind: 'stroke', senderId: 'a', strokeId: 'f1', seq: 0, color: 'red-3', size: 2, tool: 'fill', seed: 0, points: [5000, 5000], done: true, ...over },
+});
+
+test('a fill is one point, sent whole', () => {
+  assert.ok(readDrawMessage(fillStroke()));
+  assert.equal(readDrawMessage(fillStroke({ points: [1, 2, 3, 4] })), null);
+  assert.equal(readDrawMessage(fillStroke({ points: [] })), null);
+  assert.equal(readDrawMessage(fillStroke({ seq: 1 })), null);
+  assert.equal(readDrawMessage(fillStroke({ done: false })), null);
+});
+
+test('page messages validate ids, times and choosers', () => {
+  assert.deepEqual(readDrawMessage(pageMessage('a', 'big-fish', 100)), pageMessage('a', 'big-fish', 100, 'a'));
+  assert.ok(readDrawMessage(pageMessage('a', '', 100)), 'blank page');
+  const bad = (data: Record<string, unknown>) =>
+    readDrawMessage({ type: 'draw_together', data: { v: 1, kind: 'page', senderId: 'a', page: 'big-fish', at: 5, by: 'a', ...data } });
+  assert.equal(bad({ page: '<img>' }), null);
+  assert.equal(bad({ page: 'Big Fish' }), null);
+  assert.equal(bad({ page: 7 }), null);
+  assert.equal(bad({ at: -1 }), null);
+  assert.equal(bad({ at: 1.5 }), null);
+  assert.equal(bad({ at: '5' }), null);
+  assert.equal(bad({ by: '' }), null);
+});
+
+test('starting a page clears the board; the later choice wins on every device', () => {
+  let s: DrawState = emptyDrawState();
+  s = applyDrawMessage(s, strokeMessage('a', { strokeId: 's1', seq: 0, color: 'blue-3', size: 2, tool: 'crayon', points: [1, 1, 2, 2], done: true }));
+  s = applyDrawMessage(s, pageMessage('a', 'apple', 100));
+  assert.equal(s.page?.id, 'apple');
+  assert.equal(s.strokes.size, 0, 'board cleared');
+  assert.ok(s.removed.has(strokeKey('a', 's1')), 'late chunks of old strokes ignored');
+
+  // Two people pick at once: both devices converge whatever order they hear it in.
+  const p1 = pageMessage('a', 'car', 200);
+  const p2 = pageMessage('b', 'cat-face', 200);
+  const x = applyDrawMessage(applyDrawMessage(s, p1), p2);
+  const y = applyDrawMessage(applyDrawMessage(s, p2), p1);
+  assert.equal(x.page?.id, 'cat-face');
+  assert.equal(y.page?.id, 'cat-face');
+
+  const older = applyDrawMessage(x, pageMessage('a', 'rocket', 150));
+  assert.equal(older, x, 'an older choice changes nothing');
+  assert.equal(isNewerPage(null, { id: '', at: 0, by: 'a' }), true);
+});
+
+test('clear and undo keep the page; a snapshot sends the page before the strokes', () => {
+  let s: DrawState = applyDrawMessage(emptyDrawState(), pageMessage('a', 'flower', 100));
+  s = applyDrawMessage(s, strokeMessage('a', { strokeId: 'f1', seq: 0, color: 'red-3', size: 2, tool: 'fill', points: [5000, 4000], done: true }));
+  s = applyDrawMessage(s, strokeMessage('a', { strokeId: 's2', seq: 0, color: 'green-3', size: 2, tool: 'crayon', points: [1, 1, 9, 9], done: true }));
+  const snap = snapshotMessages(s, 'b');
+  assert.equal(snap[1].data.kind, 'page');
+  assert.deepEqual(readDrawMessage(snap[1]), pageMessage('b', 'flower', 100, 'a'), 'keeps who chose it');
+
+  // A late joiner with an older page lands on the same picture.
+  let joiner: DrawState = applyDrawMessage(emptyDrawState(), pageMessage('c', 'apple', 50));
+  for (const m of snap) {
+    const read = readDrawMessage(m);
+    assert.ok(read);
+    joiner = applyDrawMessage(joiner, read!);
+  }
+  assert.equal(joiner.page?.id, 'flower');
+  assert.deepEqual(Array.from(joiner.strokes.keys()), Array.from(s.strokes.keys()));
+  assert.equal(joiner.strokes.get(strokeKey('a', 'f1'))?.tool, 'fill');
+
+  const undone = applyDrawMessage(s, undoMessage('a', 'f1'));
+  assert.equal(undone.page?.id, 'flower');
+  const cleared = applyDrawMessage(s, drawMessage('clear', 'a'));
+  assert.equal(cleared.page?.id, 'flower');
+  assert.equal(cleared.strokes.size, 0);
 });

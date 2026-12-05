@@ -3,11 +3,13 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { DailyCall } from '@daily-co/daily-js';
 import {
+  BookImage,
   Brush,
   ChevronDown,
   Droplets,
   Eraser,
   Highlighter,
+  PaintBucket,
   Paintbrush,
   Pencil,
   Rainbow,
@@ -23,6 +25,7 @@ import { CallBubbles, type BubbleParticipant } from './call-bubbles';
 import {
   BOARD_ASPECT,
   BRUSH_SIZES,
+  COORD_MAX,
   MAX_CHUNKS_PER_STROKE,
   MAX_POINTS_PER_CHUNK,
   MAX_POINTS_PER_STROKE,
@@ -34,6 +37,7 @@ import {
   drawMessage,
   emptyDrawState,
   isSenderId,
+  pageMessage,
   quantizePoint,
   readDrawMessage,
   snapshotMessages,
@@ -48,6 +52,17 @@ import {
   type StampShape,
 } from './draw-protocol';
 import { newSeed, paintBrushStroke, stampPathData, type Ctx2D } from './draw-brushes';
+import {
+  COLOURING_PAGES,
+  LINE_WIDTH,
+  PAGE_BANDS,
+  PAGE_H,
+  PAGE_W,
+  pageById,
+  type ColouringPage,
+  type PageBand,
+} from './colouring-pages';
+import { labelRegions, regionAt, regionMask, type RegionMap } from './colouring-fill';
 
 /** How often a stroke being drawn is sent to the other person. */
 const FLUSH_MS = 60;
@@ -73,6 +88,8 @@ const MAIN_TOOLS: ToolInfo[] = [
   { id: 'stamp', label: 'Stamps', icon: Stamp },
   { id: 'eraser', label: 'Eraser', icon: Eraser },
 ];
+/** Shown first while a colouring page is open. */
+const FILL_TOOL: ToolInfo = { id: 'fill', label: 'Fill', icon: PaintBucket };
 /** Behind "More". */
 const MORE_TOOLS: ToolInfo[] = [
   { id: 'pencil', label: 'Pencil', icon: Pencil },
@@ -170,8 +187,100 @@ function myLastStroke(store: PadStore, senderId: string): string | null {
 
 type StrokeLike = Parameters<typeof paintBrushStroke>[1];
 
-function paint(ctx: CanvasRenderingContext2D, stroke: StrokeLike, w: number, h: number) {
-  paintBrushStroke(ctx as unknown as Ctx2D, stroke, w, h);
+/**
+ * A colouring page's lines on the fixed fill grid, with its shapes numbered.
+ * Built once per page; coloured shape images are cached as they're used.
+ */
+interface PageRaster {
+  labels: RegionMap;
+  shapes: Map<string, HTMLCanvasElement>;
+}
+const rasters = new Map<string, PageRaster | null>();
+
+function rasterFor(page: ColouringPage): PageRaster | null {
+  if (rasters.has(page.id)) return rasters.get(page.id) ?? null;
+  let raster: PageRaster | null = null;
+  try {
+    const c = document.createElement('canvas');
+    c.width = PAGE_W;
+    c.height = PAGE_H;
+    const ctx = c.getContext('2d', { willReadFrequently: true });
+    if (ctx) {
+      ctx.lineWidth = LINE_WIDTH[page.band];
+      ctx.lineJoin = 'round';
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = '#000';
+      for (const d of page.paths) ctx.stroke(new Path2D(d));
+      const px = ctx.getImageData(0, 0, PAGE_W, PAGE_H).data;
+      const walls = new Uint8Array(PAGE_W * PAGE_H);
+      for (let i = 0; i < walls.length; i += 1) walls[i] = px[i * 4 + 3] >= 64 ? 1 : 0;
+      raster = { labels: labelRegions(walls, PAGE_W, PAGE_H).labels, shapes: new Map() };
+    }
+  } catch {
+    raster = null; // No canvas (very old browser): fills just don't show.
+  }
+  rasters.set(page.id, raster);
+  return raster;
+}
+
+function hexToRgb(hex: string): [number, number, number] {
+  const v = parseInt(hex.slice(1), 16);
+  return [(v >> 16) & 255, (v >> 8) & 255, v & 255];
+}
+
+/** Paint a fill: the shape under the tap, in the stroke's colour. */
+function paintFill(ctx: CanvasRenderingContext2D, stroke: StrokeLike, w: number, h: number, page: ColouringPage | undefined) {
+  if (!page || stroke.points.length < 2) return;
+  const raster = rasterFor(page);
+  if (!raster) return;
+  const gx = (stroke.points[0] / COORD_MAX) * (PAGE_W - 1);
+  const gy = (stroke.points[1] / COORD_MAX) * (PAGE_H - 1);
+  const label = regionAt(raster.labels, PAGE_W, PAGE_H, gx, gy);
+  if (!label) return;
+  const hex = PALETTE[stroke.color] ?? '#1F2328';
+  const key = `${label}|${hex}`;
+  let shape = raster.shapes.get(key);
+  if (!shape) {
+    const mask = regionMask(raster.labels, PAGE_W, PAGE_H, label);
+    shape = document.createElement('canvas');
+    shape.width = PAGE_W;
+    shape.height = PAGE_H;
+    const sctx = shape.getContext('2d');
+    if (!sctx) return;
+    const img = sctx.createImageData(PAGE_W, PAGE_H);
+    const [r, g, b] = hexToRgb(hex);
+    for (let i = 0; i < mask.length; i += 1) {
+      if (!mask[i]) continue;
+      img.data[i * 4] = r;
+      img.data[i * 4 + 1] = g;
+      img.data[i * 4 + 2] = b;
+      img.data[i * 4 + 3] = 255;
+    }
+    sctx.putImageData(img, 0, 0);
+    raster.shapes.set(key, shape);
+  }
+  ctx.save();
+  ctx.globalAlpha = 1;
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.imageSmoothingEnabled = true;
+  ctx.drawImage(shape, 0, 0, w, h);
+  ctx.restore();
+}
+
+function paint(ctx: CanvasRenderingContext2D, stroke: StrokeLike, w: number, h: number, page?: ColouringPage) {
+  if (stroke.tool === 'fill') paintFill(ctx, stroke, w, h, page);
+  else paintBrushStroke(ctx as unknown as Ctx2D, stroke, w, h);
+}
+
+/** The page's lines, drawn above the paint so colouring never covers them. */
+function PageLines({ page, className }: { page: ColouringPage; className?: string }) {
+  return (
+    <svg viewBox={`0 0 ${PAGE_W} ${PAGE_H}`} className={className} aria-hidden="true" preserveAspectRatio="none">
+      {page.paths.map((d, i) => (
+        <path key={i} d={d} fill="none" stroke="#1F2328" strokeWidth={LINE_WIDTH[page.band]} strokeLinejoin="round" strokeLinecap="round" />
+      ))}
+    </svg>
+  );
 }
 
 /**
@@ -205,7 +314,10 @@ export function DrawTogether({ isActive, userId, call, callRef, participants, on
   const [size, setSize] = useState<BrushSize>(2);
   const [tool, setTool] = useState<PickTool>('crayon');
   const [stamp, setStamp] = useState<StampShape>('star');
-  const [panel, setPanel] = useState<'colours' | 'stamps' | null>(null);
+  const [panel, setPanel] = useState<'colours' | 'stamps' | 'pages' | null>(null);
+  const [pageBand, setPageBand] = useState<PageBand>('little');
+  /** A page waiting for "Yes, start it" because the board isn't empty. */
+  const [pendingPage, setPendingPage] = useState<string | null>(null);
   const [moreOpen, setMoreOpen] = useState(false);
   const [confirmClear, setConfirmClear] = useState(false);
   const [peerClosed, setPeerClosed] = useState<string | null>(null);
@@ -224,6 +336,7 @@ export function DrawTogether({ isActive, userId, call, callRef, participants, on
   const gotSnapshotRef = useRef(false);
   const titleRef = useRef<HTMLHeadingElement>(null);
   const noButtonRef = useRef<HTMLButtonElement>(null);
+  const noPageRef = useRef<HTMLButtonElement>(null);
 
   const send = useCallback(
     (msg: DrawMessage) => {
@@ -258,6 +371,7 @@ export function DrawTogether({ isActive, userId, call, callRef, participants, on
     const live = liveRef.current;
     const liveKey = live ? strokeKey(senderRef.current, live.strokeId) : null;
     const strokes = Array.from(storeRef.current.state.strokes.values());
+    const page = pageById(storeRef.current.state.page?.id);
 
     // Bring the baked layer up to date: rebuild if a baked stroke went away
     // (undo, clear) or the board changed size, then add newly finished strokes.
@@ -280,7 +394,7 @@ export function DrawTogether({ isActive, userId, call, callRef, participants, on
     bctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     let i = baked.keys.length;
     while (i < strokes.length && strokes[i].done && strokes[i].key !== liveKey) {
-      paint(bctx, strokes[i], w, h);
+      paint(bctx, strokes[i], w, h, page);
       baked.keys.push(strokes[i].key);
       i += 1;
     }
@@ -297,10 +411,10 @@ export function DrawTogether({ isActive, userId, call, callRef, participants, on
     for (; i < strokes.length; i += 1) {
       const stroke = strokes[i];
       if (stroke.key === liveKey && live) {
-        paint(ctx, { ...stroke, points: stroke.points.concat(live.pending) }, w, h);
+        paint(ctx, { ...stroke, points: stroke.points.concat(live.pending) }, w, h, page);
         livePainted = true;
       } else {
-        paint(ctx, stroke, w, h);
+        paint(ctx, stroke, w, h, page);
       }
     }
     if (live && !livePainted && live.pending.length > 0) {
@@ -403,6 +517,7 @@ export function DrawTogether({ isActive, userId, call, callRef, participants, on
           break;
         case 'undo':
         case 'clear':
+        case 'page':
           if (apply(msg)) bump();
           break;
         case 'sync_request':
@@ -466,6 +581,16 @@ export function DrawTogether({ isActive, userId, call, callRef, participants, on
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
   }, [panel]);
+
+  useEffect(() => {
+    if (pendingPage === null) return;
+    noPageRef.current?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setPendingPage(null);
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [pendingPage]);
 
   useEffect(() => {
     if (!confirmClear) return;
@@ -563,6 +688,7 @@ export function DrawTogether({ isActive, userId, call, callRef, participants, on
     cur.lastY = y;
   };
 
+  const selectedTool = tool;
   const handlePointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
     if (liveRef.current || confirmClear) return;
     setPanel(null);
@@ -574,6 +700,19 @@ export function DrawTogether({ isActive, userId, call, callRef, participants, on
       e.currentTarget.setPointerCapture(e.pointerId);
     } catch {
       // Not capturable (synthetic event); drawing still works.
+    }
+    // Fill only works on a page (see activeTool).
+    const tool = selectedTool === 'fill' && !pageById(storeRef.current.state.page?.id) ? 'crayon' : selectedTool;
+    if (tool === 'fill') {
+      // One tap, sent whole: both devices fill the same shape of the page.
+      const id = newId();
+      const msg = strokeMessage(senderRef.current, {
+        strokeId: id, seq: 0, color, size, tool: 'fill', seed: 0, points: [p[0], p[1]], done: true,
+      });
+      if (apply(msg)) storeRef.current.mine.push(id);
+      sendRef.current(msg);
+      bump();
+      return;
     }
     liveRef.current = {
       strokeId: newId(),
@@ -649,6 +788,26 @@ export function DrawTogether({ isActive, userId, call, callRef, participants, on
     bump();
   };
 
+  /** Start a colouring page (or a blank board) for both people. */
+  const startPage = (id: string) => {
+    const s = storeRef.current;
+    if (liveRef.current) endStroke();
+    // Later than whatever is showing, even if this device's clock is behind.
+    const at = Math.max(Date.now(), (s.state.page?.at ?? 0) + 1);
+    const msg = pageMessage(senderId, id, at);
+    apply(msg);
+    send(msg);
+    s.mine = [];
+    setTool(id ? 'fill' : tool === 'fill' ? 'crayon' : tool);
+    setPendingPage(null);
+    setPanel(null);
+    bump();
+  };
+  const choosePage = (id: string) => {
+    if (storeRef.current.state.strokes.size > 0) setPendingPage(id);
+    else startPage(id);
+  };
+
   const handleClose = () => {
     if (liveRef.current) endStroke();
     send(drawMessage('close', senderId));
@@ -661,6 +820,14 @@ export function DrawTogether({ isActive, userId, call, callRef, participants, on
 
   const canUndo = myLastStroke(store, senderId) !== null;
   const isEmpty = store.state.strokes.size === 0;
+  const page = pageById(store.state.page?.id);
+  // Fill only works on a page; if the page went away, fall back to a crayon.
+  const activeTool: PickTool = tool === 'fill' && !page ? 'crayon' : tool;
+  // On a page, Fill joins the main row and Stamps moves under More, so the
+  // toolbar still fits a phone in two rows.
+  const mainTools = page ? [FILL_TOOL, ...MAIN_TOOLS.filter((t) => t.id !== 'stamp')] : MAIN_TOOLS;
+  const moreTools = page ? [...MORE_TOOLS, ...MAIN_TOOLS.filter((t) => t.id === 'stamp')] : MORE_TOOLS;
+  const pendingTitle = pendingPage === null ? null : pendingPage === '' ? 'a blank page' : pageById(pendingPage)?.title ?? null;
 
   const toolButton =
     'min-h-12 min-w-12 rounded-xl flex items-center justify-center gap-2 px-3 text-sm font-semibold transition-colors ' +
@@ -685,15 +852,32 @@ export function DrawTogether({ isActive, userId, call, callRef, participants, on
         >
           Draw together
         </h2>
-        <button
-          type="button"
-          onClick={handleClose}
-          className="min-h-12 flex items-center gap-2 px-4 bg-destructive hover:bg-destructive/90 text-white rounded-xl transition-colors text-sm font-semibold focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-white"
-          style={{ fontFamily: 'var(--font-kid-body)' }}
-        >
-          <X className="h-5 w-5" aria-hidden="true" />
-          <span>Close</span>
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            aria-label="Colouring pages"
+            aria-expanded={panel === 'pages'}
+            aria-controls="draw-pages-panel"
+            onClick={() => {
+              if (panel !== 'pages' && page) setPageBand(page.band);
+              setPanel(panel === 'pages' ? null : 'pages');
+            }}
+            className={`${toolButton} ${panel === 'pages' ? 'bg-white text-cg-ink' : 'bg-white/10 text-white hover:bg-white/20'}`}
+            style={{ fontFamily: 'var(--font-kid-body)' }}
+          >
+            <BookImage className="h-5 w-5" aria-hidden="true" />
+            <span>Pages</span>
+          </button>
+          <button
+            type="button"
+            onClick={handleClose}
+            className="min-h-12 flex items-center gap-2 px-4 bg-destructive hover:bg-destructive/90 text-white rounded-xl transition-colors text-sm font-semibold focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-white"
+            style={{ fontFamily: 'var(--font-kid-body)' }}
+          >
+            <X className="h-5 w-5" aria-hidden="true" />
+            <span>Close</span>
+          </button>
+        </div>
       </div>
 
       {peerClosed && (
@@ -724,19 +908,22 @@ export function DrawTogether({ isActive, userId, call, callRef, participants, on
       <div className="flex-1 relative overflow-hidden min-h-0">
         <div className="h-full p-2 max-md:portrait:pt-36 max-md:landscape:pr-28 md:p-4 md:pr-48">
           <div ref={areaRef} className="h-full w-full flex items-center justify-center">
-            <canvas
-              ref={canvasRef}
-              role="img"
-              aria-label={isEmpty ? 'Drawing board, empty' : 'Drawing board'}
-              className="bg-white rounded-2xl shadow-lg cursor-crosshair select-none"
-              style={{ width: board.w, height: board.h, touchAction: 'none' }}
-              onPointerDown={handlePointerDown}
-              onPointerMove={handlePointerMove}
-              onPointerUp={handlePointerUp}
-              onPointerCancel={handlePointerUp}
-              onLostPointerCapture={handlePointerUp}
-              onContextMenu={(e) => e.preventDefault()}
-            />
+            <div className="relative overflow-hidden rounded-2xl shadow-lg" style={{ width: board.w, height: board.h }}>
+              <canvas
+                ref={canvasRef}
+                role="img"
+                aria-label={`${page ? `Colouring page: ${page.title}` : 'Drawing board'}${isEmpty ? ', not coloured yet' : ''}`}
+                className={`block bg-white select-none ${activeTool === 'fill' ? 'cursor-pointer' : 'cursor-crosshair'}`}
+                style={{ width: board.w, height: board.h, touchAction: 'none' }}
+                onPointerDown={handlePointerDown}
+                onPointerMove={handlePointerMove}
+                onPointerUp={handlePointerUp}
+                onPointerCancel={handlePointerUp}
+                onLostPointerCapture={handlePointerUp}
+                onContextMenu={(e) => e.preventDefault()}
+              />
+              {page && <PageLines page={page} className="pointer-events-none absolute inset-0 h-full w-full" />}
+            </div>
           </div>
         </div>
         <CallBubbles participants={participants} />
@@ -803,6 +990,87 @@ export function DrawTogether({ isActive, userId, call, callRef, participants, on
         </div>
       )}
 
+      {panel === 'pages' && (
+        <div
+          id="draw-pages-panel"
+          className="absolute inset-x-0 bottom-0 z-10 px-2 pt-2 pb-2 bg-cg-ink/95 border-t border-cg-sage/20 surface-dark max-h-[80%] overflow-y-auto"
+        >
+          <div className="mx-auto max-w-2xl space-y-2">
+            <div className="flex flex-wrap items-center justify-center gap-1.5" role="group" aria-label="Pages for">
+              {PAGE_BANDS.map(({ band, label }) => (
+                <button
+                  key={band}
+                  type="button"
+                  aria-pressed={pageBand === band}
+                  onClick={() => setPageBand(band)}
+                  className={`${toolButton} ${pageBand === band ? 'bg-white text-cg-ink' : 'bg-white/10 text-white hover:bg-white/20'}`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            <ul className="grid grid-cols-2 sm:grid-cols-4 gap-2" aria-label="Pages to colour">
+              <li>
+                <button
+                  type="button"
+                  onClick={() => choosePage('')}
+                  aria-current={!page ? 'true' : undefined}
+                  className={`w-full rounded-xl p-1 text-sm font-semibold text-white focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-white ${!page ? 'bg-white/30' : 'bg-white/10 hover:bg-white/20'}`}
+                >
+                  <span className="block aspect-[4/3] rounded-lg bg-white" aria-hidden="true" />
+                  <span className="block py-1">Blank page</span>
+                </button>
+              </li>
+              {COLOURING_PAGES.filter((pg) => pg.band === pageBand).map((pg) => (
+                <li key={pg.id}>
+                  <button
+                    type="button"
+                    onClick={() => choosePage(pg.id)}
+                    aria-current={page?.id === pg.id ? 'true' : undefined}
+                    className={`w-full rounded-xl p-1 text-sm font-semibold text-white focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-white ${page?.id === pg.id ? 'bg-white/30' : 'bg-white/10 hover:bg-white/20'}`}
+                  >
+                    <PageLines page={pg} className="block aspect-[4/3] w-full rounded-lg bg-white" />
+                    <span className="block py-1">{pg.title}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      )}
+
+        {pendingTitle !== null && (
+          <div className="absolute inset-0 z-20 flex items-center justify-center bg-black/60 p-4">
+            <div
+              role="alertdialog"
+              aria-modal="true"
+              aria-labelledby="draw-page-title"
+              className="bg-white text-cg-ink rounded-2xl p-6 max-w-sm w-full text-center shadow-xl"
+            >
+              <p id="draw-page-title" className="text-lg font-bold mb-5" style={{ fontFamily: 'var(--font-kid-heading)' }}>
+                Start {pendingTitle}? This clears the drawing for both of you.
+              </p>
+              <div className="flex gap-3 justify-center">
+                <button
+                  type="button"
+                  onClick={() => startPage(pendingPage ?? '')}
+                  className="min-h-14 flex-1 rounded-xl bg-cg-sage-deep text-white text-lg font-bold focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-cg-ink"
+                >
+                  Yes
+                </button>
+                <button
+                  ref={noPageRef}
+                  type="button"
+                  onClick={() => setPendingPage(null)}
+                  className="min-h-14 flex-1 rounded-xl bg-cg-ink text-white text-lg font-bold focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-cg-ink"
+                >
+                  No
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
         {confirmClear && (
           <div className="absolute inset-0 z-20 flex items-center justify-center bg-black/60 p-4">
             <div
@@ -848,18 +1116,18 @@ export function DrawTogether({ isActive, userId, call, callRef, participants, on
             role="group"
             aria-label="Brushes"
           >
-            {(moreOpen ? [...MAIN_TOOLS, ...MORE_TOOLS] : MAIN_TOOLS).map(({ id, label, icon: Icon }) => (
+            {(moreOpen ? [...mainTools, ...moreTools] : mainTools).map(({ id, label, icon: Icon }) => (
               <button
                 key={id}
                 type="button"
-                aria-pressed={tool === id}
+                aria-pressed={activeTool === id}
                 onClick={() => {
                   setTool(id);
                   // Stamps opens its picker; tapping Stamps again closes it.
                   setPanel(id === 'stamp' ? (tool === 'stamp' && panel === 'stamps' ? null : 'stamps') : null);
                 }}
                 className={`${toolButton} flex-col gap-0.5 py-1 px-1 w-[3.4rem] md:w-auto md:min-w-16 md:px-3 ${
-                  tool === id ? 'bg-white text-cg-ink' : 'bg-white/10 text-white hover:bg-white/20'
+                  activeTool === id ? 'bg-white text-cg-ink' : 'bg-white/10 text-white hover:bg-white/20'
                 }`}
               >
                 <Icon className="h-5 w-5" aria-hidden="true" />

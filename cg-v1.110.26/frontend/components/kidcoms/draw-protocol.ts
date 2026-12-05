@@ -112,10 +112,11 @@ export type DrawTool =
   | 'glitter'
   | 'rainbow'
   | 'stamp'
+  | 'fill'
   | 'eraser'
   | 'pen';
 export const DRAW_TOOLS: readonly DrawTool[] = [
-  'pencil', 'crayon', 'marker', 'paint', 'watercolor', 'spray', 'glitter', 'rainbow', 'stamp', 'eraser', 'pen',
+  'pencil', 'crayon', 'marker', 'paint', 'watercolor', 'spray', 'glitter', 'rainbow', 'stamp', 'fill', 'eraser', 'pen',
 ];
 
 export type StampShape = 'star' | 'heart' | 'flower' | 'sun' | 'moon' | 'cloud' | 'paw' | 'fish';
@@ -138,6 +139,7 @@ const TOOL_WIDTH: Record<DrawTool, number> = {
   glitter: 1,
   rainbow: 1,
   stamp: 0,
+  fill: 0,
   eraser: 2,
 };
 
@@ -158,7 +160,8 @@ export type DrawKind =
   | 'clear'
   | 'sync_request'
   | 'snapshot_begin'
-  | 'snapshot_end';
+  | 'snapshot_end'
+  | 'page';
 
 const KINDS: readonly DrawKind[] = [
   'open',
@@ -169,6 +172,7 @@ const KINDS: readonly DrawKind[] = [
   'sync_request',
   'snapshot_begin',
   'snapshot_end',
+  'page',
 ];
 
 interface BaseData {
@@ -205,7 +209,22 @@ export interface SimpleData extends BaseData {
   kind: 'open' | 'close' | 'clear' | 'sync_request' | 'snapshot_begin' | 'snapshot_end';
 }
 
-export type DrawData = StrokeData | UndoData | SimpleData;
+/**
+ * Choose the colouring page (or '' for a blank board). Starting a page
+ * clears the board for everyone. When two people pick at once, the later
+ * `at` wins (ties broken by `by`), so every device ends on the same page.
+ */
+export interface PageData extends BaseData {
+  kind: 'page';
+  /** A colouring page id, or '' for a blank board. */
+  page: string;
+  /** When it was chosen (the chooser's clock, ms). */
+  at: number;
+  /** Who chose it (kept when replayed in a snapshot). */
+  by: string;
+}
+
+export type DrawData = StrokeData | UndoData | SimpleData | PageData;
 
 export interface DrawMessage<D extends DrawData = DrawData> {
   type: 'draw_together';
@@ -221,6 +240,10 @@ export function drawMessage(
 
 export function undoMessage(senderId: string, strokeId: string): DrawMessage<UndoData> {
   return { type: 'draw_together', data: { v: 1, kind: 'undo', senderId, strokeId } };
+}
+
+export function pageMessage(senderId: string, page: string, at: number, by: string = senderId): DrawMessage<PageData> {
+  return { type: 'draw_together', data: { v: 1, kind: 'page', senderId, page, at, by } };
 }
 
 export function strokeMessage(
@@ -281,6 +304,7 @@ export function quantizePoint(x: number, y: number, width: number, height: numbe
 // ── Validation ───────────────────────────────────────────────────────────
 
 const ID = /^[A-Za-z0-9_-]{1,64}$/;
+const PAGE_ID = /^[a-z0-9-]{1,40}$/;
 const SENDER_ID = /^[A-Za-z0-9_.:-]{1,128}$/;
 
 /** True when `value` can be used as a senderId / author. */
@@ -340,6 +364,8 @@ export function readDrawMessage(raw: unknown): DrawMessage | null {
     }
     if (typeof d.done !== 'boolean') return null;
     if (!isPoints(d.points)) return null;
+    // A fill is one tap: a single point, sent whole.
+    if (tool === 'fill' && (d.points.length !== 2 || d.seq !== 0 || !d.done)) return null;
     if (d.points.length === 0 && !d.done) return null;
     let author: string | undefined;
     if (d.author !== undefined) {
@@ -363,6 +389,13 @@ export function readDrawMessage(raw: unknown): DrawMessage | null {
   if (kind === 'undo') {
     if (typeof d.strokeId !== 'string' || !ID.test(d.strokeId)) return null;
     return undoMessage(senderId, d.strokeId);
+  }
+
+  if (kind === 'page') {
+    if (typeof d.page !== 'string' || (d.page !== '' && !PAGE_ID.test(d.page))) return null;
+    if (typeof d.at !== 'number' || !Number.isSafeInteger(d.at) || d.at < 0) return null;
+    if (typeof d.by !== 'string' || !SENDER_ID.test(d.by)) return null;
+    return pageMessage(senderId, d.page, d.at, d.by);
   }
 
   return drawMessage(kind, senderId);
@@ -390,15 +423,31 @@ export interface DrawStroke {
   done: boolean;
 }
 
+export interface PageChoice {
+  /** Colouring page id, or '' for blank. */
+  id: string;
+  at: number;
+  by: string;
+}
+
 export interface DrawState {
   /** In drawing order (Map keeps insertion order). */
   strokes: ReadonlyMap<string, DrawStroke>;
   /** Strokes undone or cleared: late chunks for them are ignored. */
   removed: ReadonlySet<string>;
+  /** The colouring page, once someone has chosen one. */
+  page: PageChoice | null;
 }
 
 export function emptyDrawState(): DrawState {
-  return { strokes: new Map(), removed: new Set() };
+  return { strokes: new Map(), removed: new Set(), page: null };
+}
+
+/** Does choice `b` replace choice `a`? Later wins; ties go to the larger id. */
+export function isNewerPage(a: PageChoice | null, b: PageChoice): boolean {
+  if (!a) return true;
+  if (b.at !== a.at) return b.at > a.at;
+  return b.by > a.by;
 }
 
 export function strokeKey(author: string, strokeId: string): string {
@@ -461,7 +510,7 @@ export function applyDrawMessage(state: DrawState, msg: DrawMessage): DrawState 
       };
       const strokes = new Map(state.strokes);
       strokes.set(key, stroke);
-      return { strokes, removed: state.removed };
+      return { strokes, removed: state.removed, page: state.page };
     }
 
     case 'undo': {
@@ -469,17 +518,26 @@ export function applyDrawMessage(state: DrawState, msg: DrawMessage): DrawState 
       const key = strokeKey(d.senderId, d.strokeId);
       const removed = new Set(state.removed);
       removed.add(key);
-      if (!state.strokes.has(key)) return { strokes: state.strokes, removed };
+      if (!state.strokes.has(key)) return { strokes: state.strokes, removed, page: state.page };
       const strokes = new Map(state.strokes);
       strokes.delete(key);
-      return { strokes, removed };
+      return { strokes, removed, page: state.page };
     }
 
     case 'clear': {
       if (state.strokes.size === 0) return state;
       const removed = new Set(state.removed);
       for (const key of state.strokes.keys()) removed.add(key);
-      return { strokes: new Map(), removed };
+      return { strokes: new Map(), removed, page: state.page };
+    }
+
+    case 'page': {
+      const choice: PageChoice = { id: d.page, at: d.at, by: d.by };
+      if (!isNewerPage(state.page, choice)) return state;
+      // A new page starts with a clean board.
+      const removed = new Set(state.removed);
+      for (const key of state.strokes.keys()) removed.add(key);
+      return { strokes: new Map(), removed, page: choice };
     }
 
     default:
@@ -494,6 +552,9 @@ export function applyDrawMessage(state: DrawState, msg: DrawMessage): DrawState 
  */
 export function snapshotMessages(state: DrawState, senderId: string): DrawMessage[] {
   const out: DrawMessage[] = [drawMessage('snapshot_begin', senderId)];
+  // The page first: on a device that had an older page it clears the board,
+  // and the strokes that follow then land on the right page.
+  if (state.page) out.push(pageMessage(senderId, state.page.id, state.page.at, state.page.by));
   for (const stroke of state.strokes.values()) {
     const chunks = chunkStroke(stroke.points, MAX_POINTS_PER_CHUNK);
     chunks.forEach((points, seq) => {

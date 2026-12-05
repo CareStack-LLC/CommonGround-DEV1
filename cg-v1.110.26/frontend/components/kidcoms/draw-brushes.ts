@@ -274,6 +274,9 @@ export function stampPathData(shape: StampShape): string {
  * drawing state as it found it.
  */
 export function paintBrushStroke(ctx: Ctx2D, stroke: BrushStroke, w: number, h: number) {
+  // Fills depend on the colouring page's lines; the board paints those
+  // itself (colouring-fill.ts).
+  if (stroke.tool === 'fill') return;
   const pts = toPts(stroke.points);
   if (pts.length === 0) return;
   const sx = w / COORD_MAX;
