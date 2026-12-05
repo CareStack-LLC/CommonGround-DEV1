@@ -1030,8 +1030,7 @@ async def process_circle_call_transcript_chunk(
     # Verify the webhook signature so only Daily.co can submit transcript chunks
     # (same protection the recording webhooks already use).
     body = await request.body()
-    signature = request.headers.get("x-daily-signature", "")
-    if not recording_service.verify_daily_webhook_signature(body, signature):
+    if not recording_service.verify_daily_webhook_request(request.headers, body):
         logger.warning(f"Invalid Daily.co signature on transcript-chunk for session {session_id}")
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid signature")
 

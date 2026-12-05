@@ -69,7 +69,9 @@ function PiPVideoTile({ participant }: { participant: BubbleParticipant }) {
     } else {
       video.srcObject = null;
     }
-  }, [participant.videoTrack]);
+  // The <video> mounts only once the track is playable (videoOn), often after
+  // the track itself arrived: re-attach then too, or the tile stays black.
+  }, [participant.videoTrack, participant.videoOn]);
 
   // Sound comes from the call page's single <RemoteAudio>; a tile only shows video.
 

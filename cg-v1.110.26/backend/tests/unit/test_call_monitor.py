@@ -462,15 +462,85 @@ async def test_watchdog_pauses_at_45s_and_ends_at_120s(ctx):
 
 
 @pytest.mark.asyncio
-async def test_watchdog_closes_quietly_when_the_contact_has_left(ctx):
+async def test_watchdog_keeps_watching_when_the_contact_leaves_and_checks_a_rejoin(ctx):
     mon = await _contact_joins(ctx)
     ctx.call.status = "active"
+    await cm.watchdog(ctx.db)  # Daily shows them in: the clock is running
+    assert not cm.awaiting_join(mon)
+
     ctx.daily.present = {ctx.child_user.id: "sid-child"}  # Daily confirms the contact is gone
     mon.last_heartbeat_at = datetime.utcnow() - timedelta(seconds=130)
     await ctx.db.commit()
     await cm.watchdog(ctx.db)
-    assert mon.status == "ended" and mon.outcome == "contact_left"
-    assert ctx.daily.kinds("end") == [] and ctx.notes == []
+    # Left quietly: no end, no mute, no alarm, but the monitor stays open.
+    assert mon.status == "active" and cm.awaiting_join(mon)
+    assert ctx.daily.kinds("end") == [] and ctx.daily.kinds("can_send") == [] and ctx.notes == []
+    assert cm.status_payload(mon)["state"] == "waiting"
+
+    # They come back and their device never relays: checked like any join.
+    ctx.daily.present = {ctx.circle_user.id: "sid-contact", ctx.child_user.id: "sid-child"}
+    await cm.watchdog(ctx.db)
+    assert not cm.awaiting_join(mon)
+    mon.last_heartbeat_at = datetime.utcnow() - timedelta(seconds=60)
+    await ctx.db.commit()
+    await cm.watchdog(ctx.db)
+    assert mon.status == "paused" and ("can_send", "sid-contact", False) in ctx.daily.calls
+
+
+@pytest.mark.asyncio
+async def test_slow_joiner_is_not_closed_before_joining_and_the_clock_starts_on_join(ctx):
+    ctx.daily.present = {ctx.child_user.id: "sid-child"}  # contact has a token, not in yet
+    mon = await _contact_joins(ctx)
+    ctx.call.status = "active"
+    assert cm.awaiting_join(mon)
+
+    # 90s after the token, still not in: nothing to check, nothing closed.
+    mon.started_at = mon.last_heartbeat_at = datetime.utcnow() - timedelta(seconds=90)
+    await ctx.db.commit()
+    await cm.watchdog(ctx.db)
+    assert mon.status == "active" and cm.awaiting_join(mon)
+    assert ctx.daily.kinds("can_send") == [] and ctx.daily.kinds("end") == []
+
+    # They join at last: the 45s clock starts now, not at token time.
+    ctx.daily.present[ctx.circle_user.id] = "sid-contact"
+    await cm.watchdog(ctx.db)
+    assert not cm.awaiting_join(mon)
+    assert datetime.utcnow() - mon.last_heartbeat_at < timedelta(seconds=5)
+    assert mon.status == "active"
+    events = (await ctx.db.execute(
+        select(CallMonitorEvent.kind).where(CallMonitorEvent.session_id == mon.id)
+    )).scalars().all()
+    assert "joined" in events
+
+    # ...and a device that never relays is muted 45s after the join.
+    mon.last_heartbeat_at = datetime.utcnow() - timedelta(seconds=50)
+    await ctx.db.commit()
+    await cm.watchdog(ctx.db)
+    assert mon.status == "paused" and mon.pause_kind == "monitoring"
+
+
+@pytest.mark.asyncio
+async def test_unknown_presence_while_awaiting_join_still_fails_closed(ctx):
+    mon = await _contact_joins(ctx)
+    ctx.call.status = "active"
+
+    async def no_answer(room):
+        return None
+
+    ctx.daily.presence_user_ids = no_answer
+    mon.last_heartbeat_at = datetime.utcnow() - timedelta(seconds=60)
+    await ctx.db.commit()
+    await cm.watchdog(ctx.db)
+    assert mon.status == "paused"
+
+
+@pytest.mark.asyncio
+async def test_first_upload_counts_as_the_join(ctx):
+    ctx.daily.present = {}
+    mon = await _contact_joins(ctx)
+    assert cm.awaiting_join(mon)
+    await cm.ingest(ctx.db, mon, state="silent")
+    assert not cm.awaiting_join(mon)
 
 
 # --- recording ---------------------------------------------------------------
@@ -572,6 +642,11 @@ async def test_status_is_only_protected_after_a_recent_check_and_child_gets_no_d
     assert out == {"state": "waiting", "protected": False}
 
     mon = await _contact_joins(ctx)
+    # A token alone isn't a join: still waiting until Daily shows them in.
+    out = await ep(ctx.call.id, db=ctx.db, participant=child)
+    assert out == {"state": "waiting", "protected": False}
+    ctx.call.status = "active"
+    await cm.watchdog(ctx.db)
     out = await ep(ctx.call.id, db=ctx.db, participant=child)
     assert out == {"state": "starting", "protected": False}
     assert (await ep(ctx.call.id, db=ctx.db, participant=contact))["relay"]["clip_seconds"] == 8
@@ -786,3 +861,55 @@ async def test_policy_check_failure_is_reported_not_swallowed(monkeypatch):
     verdict = await cm.evaluate("Let's keep this between us", cm.CIRCLE_POLICY)
     assert (verdict.analysis_ok, verdict.violation, verdict.category) == (True, True, "secrecy")
     assert (await cm.evaluate("   ", cm.CIRCLE_POLICY)).violation is False
+
+
+# --- ending a KidComs call ---------------------------------------------------
+
+class _NoTasks:
+    def add_task(self, *a, **kw):
+        pass
+
+
+@pytest.mark.asyncio
+async def test_child_can_end_their_own_call_and_it_ends_for_everyone(ctx):
+    ctx.ks.status = "active"
+    ctx.ks.started_at = datetime.utcnow()
+    await ctx.db.commit()
+    child = {"type": "child", "user": ctx.child_user}
+    out = await kidcoms_ep.end_session(ctx.ks.id, _NoTasks(), None, participant=child, db=ctx.db)
+    assert out.status == "completed"
+    # Both sides hanging up at once is fine.
+    again = await kidcoms_ep.end_session(ctx.ks.id, _NoTasks(), None, participant=child, db=ctx.db)
+    assert again.status == "completed"
+
+
+@pytest.mark.asyncio
+async def test_a_daily_failure_never_leaves_the_session_active(ctx, monkeypatch):
+    ctx.ks.status = "active"
+    await ctx.db.commit()
+
+    async def boom(room):
+        raise RuntimeError("daily is down")
+
+    monkeypatch.setattr(ctx.daily, "delete_room", boom)
+    parent = {"type": "parent", "user": ctx.a}
+    out = await kidcoms_ep.end_session(ctx.ks.id, _NoTasks(), None, participant=parent, db=ctx.db)
+    assert out.status == "completed"
+    await ctx.db.refresh(ctx.ks)
+    assert ctx.ks.status == "completed"
+
+
+@pytest.mark.asyncio
+async def test_only_people_on_the_call_can_end_it(ctx):
+    ctx.ks.status = "active"
+    await ctx.db.commit()
+    other_child = ChildUser(id=new_id(), child_id=new_id(), family_file_id=ctx.fam.id, username="x")
+    stranger_contact = CircleUser(id=new_id(), circle_contact_id=new_id(), email=f"{new_id()}@t.com")
+    for who in ({"type": "child", "user": other_child},
+                {"type": "circle_contact", "user": stranger_contact},
+                {"type": "parent", "user": make_user("x")}):
+        with pytest.raises(HTTPException) as exc:
+            await kidcoms_ep.end_session(ctx.ks.id, _NoTasks(), None, participant=who, db=ctx.db)
+        assert exc.value.status_code in (403, 404)
+    await ctx.db.refresh(ctx.ks)
+    assert ctx.ks.status == "active"

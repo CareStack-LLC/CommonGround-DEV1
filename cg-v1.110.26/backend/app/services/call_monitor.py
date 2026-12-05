@@ -262,6 +262,30 @@ def _bump(mon: CallMonitorSession, key: str, by: int = 1) -> None:
     mon.stats = stats  # reassign so the JSON column is marked dirty
 
 
+def _set_stat(mon: CallMonitorSession, key: str, value: object) -> None:
+    stats = dict(mon.stats or {})
+    stats[key] = value
+    mon.stats = stats
+
+
+def awaiting_join(mon: CallMonitorSession) -> bool:
+    """The adult has a token but isn't on the call (yet, or any more).
+
+    The 45s upload clock only runs while they are on the call: it starts when
+    Daily shows them in the room or their first upload lands, whichever is
+    first. A monitor is never closed just because the adult is away, so a
+    late or returning joiner is always checked.
+    """
+    return bool((mon.stats or {}).get("awaiting_join"))
+
+
+async def _joined(db: AsyncSession, mon: CallMonitorSession, how: str) -> None:
+    now = datetime.utcnow()
+    _set_stat(mon, "awaiting_join", False)
+    mon.last_heartbeat_at = now
+    await append_event(db, mon, "joined", "Joined the call; checks are expected now.", {"seen_by": how})
+
+
 # ---------------------------------------------------------------------------
 # Starting and finding monitors
 # ---------------------------------------------------------------------------
@@ -295,9 +319,11 @@ async def start(
     )
     existing = (await db.execute(q)).scalars().first()
     if existing:
-        # Re-join: give the device a fresh 45s to start sending again.
+        # A new token: the clock waits for the (re-)join again.
         existing.last_heartbeat_at = datetime.utcnow()
         existing.daily_user_id = str(daily_user_id)
+        if POLICIES[existing.policy].fail_closed:
+            _set_stat(existing, "awaiting_join", True)
         return existing
 
     now = datetime.utcnow()
@@ -308,7 +334,9 @@ async def start(
         monitored_party_type=party_type, monitored_party_id=str(party_id),
         daily_user_id=str(daily_user_id),
         status="active", coverage="pending", strikes=0, failures=0,
-        started_at=now, last_heartbeat_at=now, last_hash="0" * 64, stats={},
+        started_at=now, last_heartbeat_at=now, last_hash="0" * 64,
+        # Fail-closed (circle) monitors wait for the join before the clock runs.
+        stats={"awaiting_join": True} if POLICIES[policy].fail_closed else {},
         notified_strikes=0, assurance="client_relay", report_sent=False,
     )
     db.add(mon)
@@ -512,6 +540,8 @@ async def _mark_checked(db: AsyncSession, mon: CallMonitorSession, clip: bool = 
     """
     if not clip and (mon.failures or mon.pause_kind == "unchecked"):
         return
+    if awaiting_join(mon):
+        await _joined(db, mon, "check")
     now = datetime.utcnow()
     was_gap = mon.coverage == "gap"
     mon.failures, mon.failing_since = 0, None
@@ -646,6 +676,8 @@ async def ingest(
 
     if mon.status == "ended":
         return {"action": "ended"}
+    if awaiting_join(mon):
+        await _joined(db, mon, "upload")
     mon.last_heartbeat_at = datetime.utcnow()
 
     if state == "audio":
@@ -773,17 +805,24 @@ async def _call_is_over(db: AsyncSession, mon: CallMonitorSession) -> bool:
     return status not in (SessionStatus.WAITING.value, SessionStatus.RINGING.value, SessionStatus.ACTIVE.value)
 
 
-async def _adult_verified_absent(mon: CallMonitorSession) -> bool:
-    """True only when Daily positively says the adult is no longer in the room."""
+async def _adult_present(mon: CallMonitorSession) -> Optional[bool]:
+    """Whether Daily says the adult is in the room; None when Daily can't say."""
     from app.services.daily_video import daily_service
 
     if not mon.room_name:
-        return False
+        return None
     try:
         present = await daily_service.presence_user_ids(mon.room_name)
     except Exception:  # noqa: BLE001
-        return False
-    return present is not None and mon.daily_user_id not in present
+        return None
+    if present is None:
+        return None
+    return mon.daily_user_id in present
+
+
+async def _adult_verified_absent(mon: CallMonitorSession) -> bool:
+    """True only when Daily positively says the adult is not in the room."""
+    return await _adult_present(mon) is False
 
 
 async def watchdog(db: AsyncSession, now: Optional[datetime] = None) -> int:
@@ -804,6 +843,19 @@ async def watchdog(db: AsyncSession, now: Optional[datetime] = None) -> int:
                 await finish(db, mon, "completed", "The call ended.")
                 changed += 1
                 continue
+            if policy.fail_closed and awaiting_join(mon):
+                present = await _adult_present(mon)
+                if present is True:
+                    # Start the clock on join, not when the token was issued.
+                    await _joined(db, mon, "presence")
+                    continue
+                if present is False:
+                    # Not on the call, so there is nothing to check yet.
+                    if now - mon.started_at > STALE_AFTER:
+                        await finish(db, mon, "contact_left", "The contact never joined.")
+                        changed += 1
+                    continue
+                # Daily can't say: fall through to the fail-closed clock.
             silent = now - mon.last_heartbeat_at
             if silent <= HEARTBEAT_PAUSE_AFTER:
                 continue
@@ -821,8 +873,12 @@ async def watchdog(db: AsyncSession, now: Optional[datetime] = None) -> int:
                 continue
 
             if await _adult_verified_absent(mon):
-                await finish(db, mon, "contact_left", "The contact left the call.")
-                changed += 1
+                # Left the call. Keep the monitor open (and any mute in place)
+                # so that coming back starts the checks again.
+                if not awaiting_join(mon):
+                    _set_stat(mon, "awaiting_join", True)
+                    await append_event(db, mon, "left", "The contact left the call.")
+                    changed += 1
             elif silent > HEARTBEAT_END_AFTER:
                 await end_call(db, mon, "ended_no_monitoring",
                                "Safety checks stopped, so the call ended.")
@@ -861,6 +917,8 @@ def status_payload(mon: Optional[CallMonitorSession], now: Optional[datetime] = 
         return {"state": "waiting", "protected": False}
     if mon.status == "ended":
         state = "ended"
+    elif mon.status == "active" and awaiting_join(mon):
+        state = "waiting"
     elif mon.status == "paused":
         state = "paused"
     elif mon.coverage == "gap":

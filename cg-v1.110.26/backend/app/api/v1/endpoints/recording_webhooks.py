@@ -26,6 +26,16 @@ logger = logging.getLogger(__name__)
 router = APIRouter()
 
 
+def daily_event_payload(event: Dict[str, Any]) -> Dict[str, Any]:
+    """The event fields of a Daily webhook.
+
+    Daily's envelope is {"version", "type", "id", "payload", "event_ts"}:
+    the fields live under "payload", not "data".
+    """
+    data = event.get("payload")
+    return data if isinstance(data, dict) else {}
+
+
 @router.post("/daily/recording")
 async def handle_daily_recording_webhook(
     request: Request,
@@ -55,8 +65,7 @@ async def handle_daily_recording_webhook(
         return {"status": "ok"}
 
     # Verify webhook signature
-    signature = request.headers.get("x-daily-signature", "")
-    if not recording_service.verify_daily_webhook_signature(body, signature):
+    if not recording_service.verify_daily_webhook_request(request.headers, body):
         logger.warning("Invalid Daily.co webhook signature")
         raise HTTPException(status_code=401, detail="Invalid signature")
 
@@ -69,7 +78,7 @@ async def handle_daily_recording_webhook(
         raise HTTPException(status_code=400, detail="Invalid JSON payload")
 
     event_type = payload.get("type")
-    event_data = payload.get("data", {})
+    event_data = daily_event_payload(payload)
 
     logger.info(f"Received Daily.co webhook: {event_type}")
     logger.debug(f"Webhook payload: {payload}")
@@ -158,11 +167,15 @@ async def download_and_store_recording(data: Dict[str, Any]):
     from app.models.recording import RecordingType
 
     daily_recording_id = data.get("recording_id")
-    download_url = data.get("download_link") or data.get("download_url")
     duration = data.get("duration")
     room_name = data.get("room_name")
 
     logger.info(f"Downloading recording {daily_recording_id} from Daily.co")
+
+    # recording.ready-to-download carries no link; ask Daily for a
+    # short-lived one (GET /recordings/:id/access-link).
+    from app.services.daily_video import daily_service
+    download_url = await daily_service.get_recording_access_link(daily_recording_id)
 
     if not download_url:
         logger.error(f"No download URL for recording {daily_recording_id}")
@@ -281,7 +294,7 @@ async def _store_circle_recording(db: AsyncSession, daily_recording_id: str, roo
 async def handle_recording_error(db: AsyncSession, data: Dict[str, Any]):
     """Handle recording.error event."""
     daily_recording_id = data.get("recording_id")
-    error = data.get("error", "Unknown error")
+    error = data.get("error_msg") or data.get("error") or "Unknown error"
 
     logger.error(f"Recording failed: {daily_recording_id} - {error}")
 
@@ -319,8 +332,7 @@ async def handle_daily_transcription_webhook(
         return {"status": "ok"}
 
     # Verify webhook signature
-    signature = request.headers.get("x-daily-signature", "")
-    if not recording_service.verify_daily_webhook_signature(body, signature):
+    if not recording_service.verify_daily_webhook_request(request.headers, body):
         logger.warning("Invalid Daily.co webhook signature")
         raise HTTPException(status_code=401, detail="Invalid signature")
 
@@ -333,7 +345,7 @@ async def handle_daily_transcription_webhook(
         raise HTTPException(status_code=400, detail="Invalid JSON payload")
 
     event_type = payload.get("type")
-    event_data = payload.get("data", {})
+    event_data = daily_event_payload(payload)
 
     logger.info(f"Received Daily.co transcription webhook: {event_type}")
 
