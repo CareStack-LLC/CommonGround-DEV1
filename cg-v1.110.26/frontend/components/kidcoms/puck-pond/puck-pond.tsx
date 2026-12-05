@@ -11,10 +11,11 @@ import type { DailyCall } from '@daily-co/daily-js';
 import { ChevronLeft, Fish, Timer, Trophy, X } from 'lucide-react';
 import { choosePlayers, makeEpoch } from '../games/game-sync';
 import {
-  FISH_REST_S, KEEP_FEEDS, KEEP_SECONDS, PADDLE_MAX_SPEED, WIN_GOALS,
+  FISH_REST_S, GIANT_SCALE, KEEP_FEEDS, KEEP_SECONDS, PADDLE_MAX_SPEED, POND, POWER_GAP_S, POWER_INFO, POWER_KINDS, PUCK_R,
+  SNOWMAN_R, SNOWMEN_GAP_S, SNOWMEN_LIFE_S, TOKEN_LIFE_S, TOKEN_R, WIDE_MOUTH, WIN_GOALS,
   acceptPuck, clampPaddle, crossed, fishPaths, fishTouched, halfOf, homeOf, paddleRFor, puckMsg, r3, readPuckMsg,
-  serveSpot, sideOf, speedFor, stepPuck,
-  type Help, type Mode, type Ownership, type Paddle, type Puck, type PuckMsg, type Role,
+  serveSpot, shotOf, sideOf, snowmenSpots, speedFor, stepPuck, tokenSpot,
+  type Bumper, type Help, type Mode, type Ownership, type Paddle, type PowerKind, type Puck, type PuckMsg, type Role, type Shot, type StepOpts,
 } from './pond-core';
 import { PLAYER_COLOUR_NAMES, PondView, colourOf } from './pond-view';
 
@@ -29,8 +30,8 @@ type Phase = 'lobby' | 'countdown' | 'playing' | 'results';
 interface Setup { mode: Mode; help: Help; at: number; by: string }
 interface GoInfo { game: string; mode: Mode; help: Help; seed: number; serve: Role; solo: boolean }
 interface Seen { ready: boolean; seen: number }
-interface Hud { mine: number; theirs: number; fed: number; left: number; paused: boolean }
-type Outcome = { mode: 'match'; mine: number; theirs: number } | { mode: 'keep'; fed: number; timeUp: boolean };
+interface Hud { mine: number; theirs: number; fed: number; left: number; paused: boolean; chips: { key: string; text: string; colour: string }[] }
+type Outcome = { mode: 'match'; mine: number; theirs: number; stats: Live['stats'] } | { mode: 'keep'; fed: number; timeUp: boolean };
 
 const LOBBY_EVERY_MS = 1500;
 const PUCK_EVERY_MS = 50;
@@ -47,6 +48,41 @@ const BTN = 'min-h-12 rounded-2xl px-5 text-base font-bold focus-visible:outline
 /** Square icon buttons (no side padding, so the icon keeps its size). */
 const ICON_BTN = 'flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#12355B]';
 const clock = () => Date.now();
+
+/** One player's side of the scoreboard: colour, name, big score and goal dots. */
+function ScoreSide({ name, score, colour, lead }: { name: string; score: number; colour: string; lead: boolean }) {
+  return (
+    <div className="flex min-w-[5.5rem] flex-col items-center px-2 pb-1.5 pt-1">
+      <span className="mb-0.5 h-1.5 w-full rounded-full" style={{ background: colour }} />
+      <span className="max-w-[7rem] truncate text-xs font-bold uppercase tracking-wider text-white/85">{name}</span>
+      <span key={score} className={`text-4xl font-black leading-none text-white motion-safe:animate-[bounce_0.5s_ease-out_1] ${lead ? 'drop-shadow-[0_0_8px_rgba(255,255,255,0.6)]' : ''}`}
+            style={{ fontFamily: 'var(--font-kid-heading)' }}>{score}</span>
+      <span className="mt-1 flex gap-1">
+        {Array.from({ length: WIN_GOALS }, (_, i) => (
+          <span key={i} className="h-2.5 w-2.5 rounded-full border border-white/50" style={i < score ? { background: colour, borderColor: colour } : undefined} />
+        ))}
+      </span>
+    </div>
+  );
+}
+
+function Scoreboard({ mine, theirs, myColour, theirColour, partnerName }: { mine: number; theirs: number; myColour: string; theirColour: string; partnerName: string }) {
+  const close = Math.max(mine, theirs) === WIN_GOALS - 1;
+  return (
+    <div className="inline-flex flex-col items-center rounded-2xl border-2 border-white/40 bg-[#12355B]/95 shadow-lg">
+      <div className="flex items-center">
+        <ScoreSide name="You" score={mine} colour={myColour} lead={mine > theirs} />
+        <span className="text-2xl font-black text-white/60">:</span>
+        <ScoreSide name={partnerName} score={theirs} colour={theirColour} lead={theirs > mine} />
+      </div>
+      {close && (
+        <span className="-mt-0.5 mb-1.5 rounded-full bg-[#F7D046] px-2.5 py-0.5 text-xs font-black uppercase tracking-wider text-[#12355B] motion-safe:animate-pulse">
+          {mine === theirs ? 'Next goal wins' : 'Match point'}
+        </span>
+      )}
+    </div>
+  );
+}
 
 function prefersReducedMotion(): boolean {
   return typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -75,7 +111,48 @@ interface Live {
   lastHeard: number;
   played: number; // seconds of unpaused play
   waveUntil: number;
-  events: { goal?: 'me' | 'mate'; hole?: boolean; fed?: boolean }[];
+  events: LiveEvent[];
+  /** Who hit the stone last, and how often it bounced since (for "bank shot"). */
+  lastHit: Role | null;
+  bounces: number;
+  /** Power-ups on the ice, snowmen, and when each player's powers run out (in `played` seconds). */
+  tokens: { id: number; what: PowerKind; x: number; y: number; born: number }[];
+  snowmen: { id: number; list: Bumper[]; born: number }[];
+  powers: Record<PowerKind, [number, number]>;
+  streak: { who: Role | null; n: number };
+  /** Host only: when the next surprises are due, and the next id. */
+  nextPower: number;
+  nextSnow: number;
+  nextId: number;
+  /** Highlights for the results screen. */
+  stats: { rockets: number; banks: number; powers: number; best: number };
+}
+type LiveEvent =
+  | { goal: 'me' | 'mate'; shot: Shot; pts: number }
+  | { hole: true }
+  | { fed: true }
+  | { power: PowerKind; to: Role; x: number; y: number }
+  | { snow: true };
+
+const between = ([a, b]: [number, number]) => a + Math.random() * (b - a);
+const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
+/** " 2 rocket shots, 1 bank shot, 3 power-ups. Best streak: 3 in a row." */
+function highlights(st: Live['stats']): string {
+  const bits = [st.rockets && plural(st.rockets, 'rocket shot'), st.banks && plural(st.banks, 'bank shot'), st.powers && plural(st.powers, 'power-up')].filter(Boolean);
+  return (bits.length ? ` ${bits.join(', ')}.` : '') + (st.best >= 2 ? ` Best streak: ${st.best} in a row.` : '');
+}
+/** The parts of the physics that power-ups and snowmen change. */
+function arena(L: Live): Pick<StepOpts, 'open' | 'mouths' | 'bumpers'> {
+  const t = L.played, p = L.powers;
+  return {
+    open: [!(p.shield[0] > t), !(p.shield[1] > t)],
+    // A "wide goal" won by one player widens the OTHER player's goal.
+    mouths: [p.wide[1] > t ? WIDE_MOUTH : POND.mouth, p.wide[0] > t ? WIDE_MOUTH : POND.mouth],
+    bumpers: L.snowmen.filter((sm) => t - sm.born < SNOWMEN_LIFE_S).flatMap((sm) => sm.list),
+  };
+}
+function applyPower(L: Live, what: PowerKind, to: Role) {
+  L.powers[what][to] = L.played + POWER_INFO[what].seconds;
 }
 
 export function PuckPond({ call, participants, onExit }: Props) {
@@ -99,8 +176,8 @@ export function PuckPond({ call, participants, onExit }: Props) {
   const [mateLeft, setMateLeft] = useState(false);
   const [go, setGo] = useState<GoInfo | null>(null);
   const [count, setCount] = useState(3);
-  const [hud, setHud] = useState<Hud>({ mine: 0, theirs: 0, fed: 0, left: KEEP_SECONDS, paused: false });
-  const [toast, setToast] = useState<{ text: string; at: number } | null>(null);
+  const [hud, setHud] = useState<Hud>({ mine: 0, theirs: 0, fed: 0, left: KEEP_SECONDS, paused: false, chips: [] });
+  const [toast, setToast] = useState<{ text: string; sub?: string[]; colour?: string; big?: boolean; at: number } | null>(null);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
 
   const send = useCallback((m: PuckMsg) => {
@@ -122,11 +199,19 @@ export function PuckPond({ call, participants, onExit }: Props) {
       matePads: [], against: 0, mateAgainst: 0, fed: 0, mateFed: 0,
       fishRest: paths.map(() => 0), fedAt: paths.map(() => -1), frozenUntil: 0, pendingHand: null, lastHandSend: 0,
       lastHeard: performance.now(), played: 0, waveUntil: 0, events: [],
+      lastHit: null, bounces: 0, tokens: [], snowmen: [],
+      powers: { giant: [0, 0], wide: [0, 0], double: [0, 0], shield: [0, 0] },
+      streak: { who: null, n: 0 }, nextPower: between([8, 12]), nextSnow: between([16, 24]), nextId: 1,
+      stats: { rockets: 0, banks: 0, powers: 0, best: 0 },
     };
+    if (process.env.NODE_ENV === 'development') {
+      // For the two-player dev harness: lets a test script look inside and hand out powers.
+      (window as unknown as Record<string, unknown>)[`__puckPond${me}`] = live.current;
+    }
     setGo(g);
     setOutcome(null);
     setReady(false);
-    setHud({ mine: 0, theirs: 0, fed: 0, left: KEEP_SECONDS, paused: false });
+    setHud({ mine: 0, theirs: 0, fed: 0, left: KEEP_SECONDS, paused: false, chips: [] });
     setPhase('countdown');
   }, [role]);
 
@@ -170,18 +255,41 @@ export function PuckPond({ call, participants, onExit }: Props) {
           const shown: [number, number] = [L.p.x + L.err[0], L.p.y + L.err[1]];
           const np: Puck = { x: m.x, y: m.y, vx: m.vx, vy: m.vy };
           // The message is a moment old: slide it on by about one trip.
-          if (m.owner !== L.role) stepPuck(np, ASSUMED_LAG_S, { maxSpeed: 10, open: [true, true] });
+          if (m.owner !== L.role) stepPuck(np, ASSUMED_LAG_S, { maxSpeed: 10, ...arena(L) });
           L.own = { hand: m.hand, owner: m.owner };
+          L.lastHit = m.by;
+          if (m.owner === L.role) L.bounces = 0;
           L.p = np;
           L.err = [shown[0] - np.x, shown[1] - np.y];
           if (L.pendingHand && L.pendingHand.kind === 'puck' && m.hand >= L.pendingHand.hand) L.pendingHand = null;
           break;
         }
-        case 'goal':
+        case 'goal': {
           if (!L || m.game !== L.go.game || m.against <= L.mateAgainst) break;
+          const pts = m.against - L.mateAgainst;
           L.mateAgainst = m.against;
-          L.events.push({ goal: 'me' });
+          if (pts > 1) L.powers.double[L.role] = 0; // my double goal is used up
+          L.events.push({ goal: 'me', shot: m.shot, pts });
           break;
+        }
+        case 'spawn': {
+          if (!L || m.game !== L.go.game || ev.fromId !== players.host) break;
+          if (m.what === 'snowmen') {
+            L.snowmen.push({ id: m.id, list: [{ x: m.x, y: m.y, r: SNOWMAN_R }, { x: -m.x, y: -m.y, r: SNOWMAN_R }], born: L.played });
+            L.events.push({ snow: true });
+          } else {
+            L.tokens.push({ id: m.id, what: m.what, x: m.x, y: m.y, born: L.played });
+          }
+          break;
+        }
+        case 'power': {
+          if (!L || m.game !== L.go.game) break;
+          const tk = L.tokens.find((x) => x.id === m.id);
+          L.tokens = L.tokens.filter((x) => x.id !== m.id);
+          applyPower(L, m.what, m.to);
+          L.events.push({ power: m.what, to: m.to, x: tk?.x ?? 0, y: tk?.y ?? 0 });
+          break;
+        }
         case 'fed':
           if (!L || m.game !== L.go.game) break;
           L.mateFed = Math.max(L.mateFed, m.fed);
@@ -273,7 +381,7 @@ export function PuckPond({ call, participants, onExit }: Props) {
     let last = begin, lastPuck = 0, lastPad = 0, lastHud = 0, started = false, ended = false;
 
     const sendPuck = () => {
-      send({ kind: 'puck', game: go.game, hand: L.own.hand, owner: L.own.owner, x: r3(L.p.x), y: r3(L.p.y), vx: r3(L.p.vx), vy: r3(L.p.vy) });
+      send({ kind: 'puck', game: go.game, hand: L.own.hand, owner: L.own.owner, x: r3(L.p.x), y: r3(L.p.y), vx: r3(L.p.vx), vy: r3(L.p.vy), by: L.lastHit });
     };
     const finish = (o: Outcome) => {
       if (ended) return;
@@ -293,6 +401,8 @@ export function PuckPond({ call, participants, onExit }: Props) {
       }
       const paused = !solo && t - L.lastHeard > PAUSE_AFTER_MS;
 
+      // A giant paddle while that power lasts.
+      L.pad.r = paddleRFor(L.role, go.help) * (L.powers.giant[L.role] > L.played ? GIANT_SCALE : 1);
       // My paddle: chase the finger (or keys), never faster than a real arm.
       const prev: [number, number] = [L.pad.x, L.pad.y];
       if (keys.current.x || keys.current.y) {
@@ -315,8 +425,10 @@ export function PuckPond({ call, participants, onExit }: Props) {
         for (let i = 1; i <= SUBSTEPS; i += 1) {
           const k = i / SUBSTEPS;
           const paddle = mine ? { ...L.pad, x: prev[0] + (L.pad.x - prev[0]) * k, y: prev[1] + (L.pad.y - prev[1]) * k } : null;
-          const ev = stepPuck(L.p, h, { paddle, maxSpeed: mine ? speedFor(halfOf(L.p.y), go.help) : 10, open: [true, true] });
-          if (ev.some((e) => e.kind === 'hit')) { hit = true; view.chips(L.p.x, L.p.y); }
+          const ev = stepPuck(L.p, h, { paddle, maxSpeed: mine ? speedFor(halfOf(L.p.y), go.help) : 10, ...arena(L) });
+          if (ev.some((e) => e.kind === 'hit')) { hit = true; view.chips(L.p.x, L.p.y); if (mine) { L.lastHit = L.role; L.bounces = 0; } }
+          if (mine) L.bounces += ev.filter((e) => e.kind === 'wall' || e.kind === 'bumper').length;
+          if (ev.some((e) => e.kind === 'bumper')) view.chips(L.p.x, L.p.y);
           const goal = ev.find((e) => e.kind === 'goal');
           if (goal && goal.kind === 'goal') {
             if (!mine) { L.p.vx = 0; L.p.vy = 0; break; } // wait for the owner to say what happened
@@ -324,12 +436,18 @@ export function PuckPond({ call, participants, onExit }: Props) {
             // The splash is in the scorer's colour: whoever defends the other end.
             view.splash(goal.end, colourOf(goal.end === 0 ? 1 : 0));
             if (go.mode === 'match' && !solo) {
-              L.against += 1;
-              send({ kind: 'goal', game: go.game, against: L.against });
-              L.events.push({ goal: 'mate' });
+              const scorer: Role = L.role === 0 ? 1 : 0;
+              const pts = L.powers.double[scorer] > L.played ? 2 : 1;
+              L.powers.double[scorer] = 0;
+              const shot = shotOf(Math.hypot(L.p.vx, L.p.vy), L.bounces);
+              L.against += pts;
+              send({ kind: 'goal', game: go.game, against: L.against, shot });
+              L.events.push({ goal: 'mate', shot, pts });
             } else {
               L.events.push({ hole: true });
             }
+            L.lastHit = null;
+            L.bounces = 0;
             L.p = { x: sx, y: sy, vx: 0, vy: 0 };
             L.err = [0, 0];
             L.own = { hand: L.own.hand + 1, owner: L.role };
@@ -348,10 +466,20 @@ export function PuckPond({ call, participants, onExit }: Props) {
             send({ kind: 'fed', game: go.game, fish: i, fed: L.fed });
           }
         }
+        // The stone slides over a power-up: whoever hit it last gets it.
+        if (mine && go.mode === 'match' && L.lastHit !== null) {
+          for (const tk of L.tokens) {
+            if (Math.hypot(tk.x - L.p.x, tk.y - L.p.y) > PUCK_R + TOKEN_R) continue;
+            L.tokens = L.tokens.filter((x) => x.id !== tk.id);
+            applyPower(L, tk.what, L.lastHit);
+            L.events.push({ power: tk.what, to: L.lastHit, x: tk.x, y: tk.y });
+            if (!solo) send({ kind: 'power', game: go.game, id: tk.id, what: tk.what, to: L.lastHit });
+          }
+        }
         if (mine && !solo && crossed(L.role, L.p)) {
           // Over the middle line: the stone is theirs now.
           L.own = { hand: L.own.hand + 1, owner: L.role === 0 ? 1 : 0 };
-          const m: PuckMsg = { kind: 'puck', game: go.game, hand: L.own.hand, owner: L.own.owner, x: r3(L.p.x), y: r3(L.p.y), vx: r3(L.p.vx), vy: r3(L.p.vy) };
+          const m: PuckMsg = { kind: 'puck', game: go.game, hand: L.own.hand, owner: L.own.owner, x: r3(L.p.x), y: r3(L.p.y), vx: r3(L.p.vx), vy: r3(L.p.vy), by: L.lastHit };
           L.pendingHand = m;
           L.lastHandSend = t;
           send(m);
@@ -360,6 +488,34 @@ export function PuckPond({ call, participants, onExit }: Props) {
           sendPuck();
         }
       }
+      // Surprises, chosen by the host: power-ups in a match, snowmen in both games.
+      if (live2) {
+        L.tokens = L.tokens.filter((tk) => L.played - tk.born < TOKEN_LIFE_S);
+        L.snowmen = L.snowmen.filter((sm) => L.played - sm.born < SNOWMEN_LIFE_S);
+        if (L.role === 0 || solo) {
+          if (go.mode === 'match' && !solo && L.played >= L.nextPower) {
+            L.nextPower = L.played + between(POWER_GAP_S);
+            if (!L.tokens.length) {
+              const what = POWER_KINDS[Math.floor(Math.random() * POWER_KINDS.length)];
+              const [x, y] = tokenSpot(Math.random);
+              const tk = { id: L.nextId++, what, x: r3(x), y: r3(y), born: L.played };
+              L.tokens.push(tk);
+              send({ kind: 'spawn', game: go.game, id: tk.id, what, x: tk.x, y: tk.y });
+            }
+          }
+          if (L.played >= L.nextSnow) {
+            L.nextSnow = L.played + between(SNOWMEN_GAP_S);
+            if (!L.snowmen.length) {
+              const list = snowmenSpots(Math.random).map((b) => ({ ...b, x: r3(b.x), y: r3(b.y) }));
+              const id = L.nextId++;
+              L.snowmen.push({ id, list, born: L.played });
+              L.events.push({ snow: true });
+              if (!solo) send({ kind: 'spawn', game: go.game, id, what: 'snowmen', x: list[0].x, y: list[0].y });
+            }
+          }
+        }
+      }
+
       // A lost hand-over would leave nobody moving the stone: keep offering it.
       if (L.pendingHand && t - L.lastHandSend > HAND_RESEND_MS) { L.lastHandSend = t; send(L.pendingHand); }
       const fade = Math.exp(-10 * dt);
@@ -378,39 +534,82 @@ export function PuckPond({ call, participants, onExit }: Props) {
         let a = ps[0], b = ps[ps.length - 1];
         for (let i = 0; i < ps.length - 1; i += 1) if (ps[i].at <= tr && ps[i + 1].at >= tr) { a = ps[i]; b = ps[i + 1]; break; }
         const span = b.at - a.at, k = span > 0 ? Math.max(0, Math.min(1, (tr - a.at) / span)) : 1;
-        matePad = { x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k, vx: 0, vy: 0, r: L.mateR };
+        matePad = { x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k, vx: 0, vy: 0, r: L.mateR * (L.powers.giant[mateRole] > L.played ? GIANT_SCALE : 1) };
       }
 
       // Goals, holes and fish: effects and words.
       for (const e of L.events.splice(0)) {
-        if (e.goal === 'me') {
-          view.splash(mateRole, colourOf(role));
-          L.waveUntil = L.played + 1.2;
-          setToast({ text: 'You scored!', at: clock() });
-        } else if (e.goal === 'mate') {
-          setToast({ text: `${partnerName} scored!`, at: clock() });
-        } else if (e.hole) {
+        if ('goal' in e) {
+          const scorer: Role = e.goal === 'me' ? role : mateRole;
+          if (e.goal === 'me') { view.splash(mateRole, colourOf(role)); L.waveUntil = L.played + 1.2; }
+          view.celebrate(colourOf(scorer));
+          L.streak = L.streak.who === scorer ? { who: scorer, n: L.streak.n + 1 } : { who: scorer, n: 1 };
+          if (e.shot === 'rocket') L.stats.rockets += 1;
+          if (e.shot === 'bank') L.stats.banks += 1;
+          L.stats.best = Math.max(L.stats.best, L.streak.n);
+          const sub: string[] = [];
+          if (e.shot === 'rocket') sub.push('Rocket shot!');
+          else if (e.shot === 'bank') sub.push('Bank shot!');
+          if (e.pts > 1) sub.push(`Double goal: ${e.pts} points!`);
+          if (L.streak.n === 2) sub.push('Two in a row!');
+          else if (L.streak.n === 3) sub.push('Hat trick!');
+          else if (L.streak.n >= 4) sub.push('Unstoppable!');
+          const my = L.mateAgainst, th = L.against;
+          if (my < WIN_GOALS && th < WIN_GOALS) {
+            if (my === WIN_GOALS - 1 && th === WIN_GOALS - 1) sub.push('Next goal wins!');
+            else if (my === WIN_GOALS - 1 || th === WIN_GOALS - 1) sub.push('Match point!');
+            else if (my === th) sub.push('All square!');
+          }
+          sub.push(`You ${my} – ${th} ${partnerName}`);
+          setToast({ text: scorer === role ? 'GOAL!' : `${partnerName} scores!`, sub, colour: colourOf(scorer), big: true, at: clock() });
+        } else if ('hole' in e) {
           setToast({ text: 'Plop! The stone popped back out.', at: clock() });
-        } else if (e.fed) {
+        } else if ('fed' in e) {
           view.ring(L.p.x, L.p.y, '#F4C152');
+        } else if ('power' in e) {
+          L.stats.powers += 1;
+          view.pop(e.x, e.y, colourOf(e.to));
+          const me = e.to === role, p = partnerName;
+          const blurb = {
+            giant: me ? 'Your paddle is huge!' : `${p}'s paddle is huge!`,
+            wide: me ? `${p}'s goal got wider!` : 'Your goal got wider. Defend!',
+            double: me ? 'Your next goal counts twice!' : `${p}'s next goal counts twice!`,
+            shield: me ? 'An ice wall guards your goal!' : `An ice wall guards ${p}'s goal!`,
+          }[e.power];
+          setToast({ text: `${me ? 'You' : p} got ${POWER_INFO[e.power].name}!`, sub: [blurb], colour: colourOf(e.to), at: clock() });
+        } else if ('snow' in e) {
+          setToast({ text: 'Snowmen on the ice!', sub: ['Bounce the stone off them.'], at: clock() });
         }
       }
 
+      const ar = arena(L);
       view.frame(dt, {
         t: L.played, puck: { ...L.p, x: L.p.x + L.err[0], y: L.p.y + L.err[1] }, me: L.pad, mate: matePad,
         fedAt: L.fedAt, waveUntil: L.waveUntil,
+        tokens: L.tokens.map((tk) => ({ id: tk.id, what: tk.what, x: tk.x, y: tk.y, age: L.played - tk.born, life: TOKEN_LIFE_S })),
+        snowmen: L.snowmen.flatMap((sm) => sm.list.map((b) => ({ ...b, age: L.played - sm.born, life: SNOWMEN_LIFE_S }))),
+        shields: [!ar.open[0], !ar.open[1]], mouths: ar.mouths ?? [POND.mouth, POND.mouth], lastHit: L.lastHit,
       });
 
       const myScore = L.mateAgainst, theirScore = L.against, fedAll = L.fed + L.mateFed;
       if (started && !ended) {
-        if (go.mode === 'match' && !solo && (myScore >= WIN_GOALS || theirScore >= WIN_GOALS)) finish({ mode: 'match', mine: myScore, theirs: theirScore });
+        if (go.mode === 'match' && !solo && (myScore >= WIN_GOALS || theirScore >= WIN_GOALS)) finish({ mode: 'match', mine: myScore, theirs: theirScore, stats: { ...L.stats } });
         if (go.mode === 'keep' && (fedAll >= KEEP_FEEDS || L.played >= KEEP_SECONDS)) finish({ mode: 'keep', fed: fedAll, timeUp: fedAll < KEEP_FEEDS });
       }
       if (t - lastHud > 100) {
         lastHud = t;
         setHud((h) => {
-          const n: Hud = { mine: myScore, theirs: theirScore, fed: Math.min(KEEP_FEEDS, fedAll), left: Math.max(0, Math.ceil(KEEP_SECONDS - L.played)), paused: paused && started };
-          return h.mine === n.mine && h.theirs === n.theirs && h.fed === n.fed && h.left === n.left && h.paused === n.paused ? h : n;
+          const chips: Hud['chips'] = [];
+          for (const what of POWER_KINDS) for (const r of [role, mateRole] as Role[]) {
+            const left = Math.ceil(L.powers[what][r] - L.played);
+            if (left <= 0) continue;
+            const who = r === role ? 'You' : partnerName;
+            chips.push({ key: `${what}${r}`, colour: colourOf(r), text: what === 'double' ? `${who}: double goal ready` : `${who}: ${POWER_INFO[what].name} ${left}s` });
+          }
+          const n: Hud = { mine: myScore, theirs: theirScore, fed: Math.min(KEEP_FEEDS, fedAll), left: Math.max(0, Math.ceil(KEEP_SECONDS - L.played)), paused: paused && started, chips };
+          const same = h.mine === n.mine && h.theirs === n.theirs && h.fed === n.fed && h.left === n.left && h.paused === n.paused
+            && JSON.stringify(h.chips) === JSON.stringify(n.chips);
+          return same ? h : n;
         });
       }
       raf = requestAnimationFrame(loop);
@@ -481,7 +680,7 @@ export function PuckPond({ call, participants, onExit }: Props) {
           <p className="font-bold">What to play</p>
           <div role="radiogroup" aria-label="Game" className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             {([
-              { v: 'match' as Mode, title: 'Friendly match', blurb: `First to ${WIN_GOALS} goals. Nothing is saved.`, Icon: Trophy },
+              { v: 'match' as Mode, title: 'Friendly match', blurb: `First to ${WIN_GOALS} goals, with power-ups and snowmen popping up. Nothing is saved.`, Icon: Trophy },
               { v: 'keep' as Mode, title: 'Keep It In', blurb: 'No goals. Feed the fish together and keep the stone out of the holes.', Icon: Fish },
             ]).map(({ v, title, blurb, Icon }) => (
               <button key={v} type="button" role="radio" aria-checked={setup.mode === v} onClick={() => chooseSetup({ mode: v })}
@@ -562,22 +761,42 @@ export function PuckPond({ call, participants, onExit }: Props) {
       {/* Score (left: the call bubble sits top-right) */}
       <div className="pointer-events-none absolute left-3 top-3 flex flex-col gap-1.5 text-base font-bold" aria-hidden="true">
         {mode === 'match' && go && !go.solo ? (
-          <span className="inline-flex items-center gap-2 rounded-xl bg-white/90 px-3 py-1 shadow-sm">
-            <span className="h-3 w-3 rounded-full" style={{ background: colourOf(role) }} /> You {hud.mine}
-            <span className="opacity-50">·</span>
-            <span className="h-3 w-3 rounded-full" style={{ background: colourOf(mateRole) }} /> {partnerName} {hud.theirs}
-          </span>
+          <Scoreboard mine={hud.mine} theirs={hud.theirs} myColour={colourOf(role)} theirColour={colourOf(mateRole)} partnerName={partnerName} />
+        ) : null}
+        {mode === 'match' && go && !go.solo ? (
+          hud.chips.map((c) => (
+            <span key={c.key} className="inline-flex w-fit items-center gap-2 rounded-xl bg-[#12355B]/85 px-3 py-0.5 text-sm text-white shadow-sm">
+              <span className="h-3 w-3 rounded-full" style={{ background: c.colour }} aria-hidden="true" />{c.text}
+            </span>
+          ))
         ) : (
           <>
-            <span className="inline-flex items-center gap-2 rounded-xl bg-white/90 px-3 py-1 shadow-sm"><Fish className="h-4 w-4" aria-hidden="true" /> Fish fed {hud.fed} of {KEEP_FEEDS}</span>
-            <span className="inline-flex items-center gap-2 rounded-xl bg-white/90 px-3 py-1 shadow-sm"><Timer className="h-4 w-4" aria-hidden="true" /> {mmss(hud.left)}</span>
+            <div className="inline-flex w-fit flex-col gap-1 rounded-2xl border-2 border-white/40 bg-[#12355B]/95 px-3 py-2 text-white shadow-lg">
+              <span className="inline-flex items-center gap-2 text-sm font-bold uppercase tracking-wider text-white/85"><Fish className="h-4 w-4" aria-hidden="true" /> Fish fed</span>
+              <span className="flex items-baseline gap-1"><span key={hud.fed} className="text-4xl font-black leading-none motion-safe:animate-[bounce_0.5s_ease-out_1]" style={{ fontFamily: 'var(--font-kid-heading)' }}>{hud.fed}</span><span className="text-lg font-bold text-white/70">/ {KEEP_FEEDS}</span></span>
+              <span className="flex gap-1">{Array.from({ length: KEEP_FEEDS }, (_, i) => <span key={i} className={`h-2.5 w-2.5 rounded-full border border-white/50 ${i < hud.fed ? 'border-[#F4C152] bg-[#F4C152]' : ''}`} />)}</span>
+              <span className="inline-flex items-center gap-1.5 text-sm font-bold"><Timer className="h-4 w-4" aria-hidden="true" /> {mmss(hud.left)}</span>
+            </div>
           </>
         )}
       </div>
 
-      {toast && phase === 'playing' && (
+      {toast && phase === 'playing' && toast.big && (
+        <div className="pointer-events-none absolute inset-x-0 top-[28%] flex justify-center px-4">
+          <div className="rounded-3xl px-6 py-4 text-center text-white shadow-lg motion-safe:animate-[bounce_0.6s_ease-out_1]" style={{ background: toast.colour }}>
+            <p className="text-5xl font-black tracking-wide drop-shadow" style={{ fontFamily: 'var(--font-kid-heading)' }}>{toast.text}</p>
+            {toast.sub?.map((line, i) => (
+              <p key={i} className={i === toast.sub!.length - 1 ? 'mt-1 text-lg font-bold opacity-95' : 'text-xl font-black'}>{line}</p>
+            ))}
+          </div>
+        </div>
+      )}
+      {toast && phase === 'playing' && !toast.big && (
         <div className="pointer-events-none absolute inset-x-0 top-1/3 flex justify-center">
-          <p className="rounded-2xl bg-white/95 px-5 py-3 text-2xl font-black shadow" style={{ fontFamily: 'var(--font-kid-heading)' }}>{toast?.text}</p>
+          <div className="rounded-2xl border-4 bg-white/90 px-4 py-2 text-center shadow" style={{ borderColor: toast.colour ?? 'transparent' }}>
+            <p className="text-xl font-black" style={{ fontFamily: 'var(--font-kid-heading)' }}>{toast.text}</p>
+            {toast.sub?.map((line, i) => <p key={i} className="text-sm font-bold">{line}</p>)}
+          </div>
         </div>
       )}
 
@@ -607,9 +826,14 @@ export function PuckPond({ call, participants, onExit }: Props) {
                 ? (outcome.mine > outcome.theirs ? `You win ${outcome.mine}–${outcome.theirs}!` : `${partnerName} wins ${outcome.theirs}–${outcome.mine}!`)
                 : (outcome.timeUp ? 'Time for the fish to nap!' : 'All the fish are fed!')}
             </h3>
+            {outcome.mode === 'match' && (
+              <div className="mt-3 flex justify-center">
+                <Scoreboard mine={outcome.mine} theirs={outcome.theirs} myColour={colourOf(role)} theirColour={colourOf(mateRole)} partnerName={partnerName} />
+              </div>
+            )}
             <p className="mt-2">
               {outcome.mode === 'match'
-                ? 'Great match, both of you.'
+                ? `Great match, both of you.${highlights(outcome.stats)}`
                 : `You fed the fish ${outcome.fed} ${outcome.fed === 1 ? 'time' : 'times'}${go?.solo ? '' : ' together'}.`}
             </p>
             {!go?.solo && (

@@ -50,6 +50,7 @@ export interface Puck { x: number; y: number; vx: number; vy: number }
 export interface Paddle { x: number; y: number; vx: number; vy: number; r: number }
 export type PuckEvent =
   | { kind: 'wall'; speed: number }
+  | { kind: 'bumper'; speed: number }
   | { kind: 'hit'; speed: number }
   | { kind: 'goal'; end: Role }; // the stone went in `end`'s goal (or hole)
 
@@ -60,10 +61,22 @@ const clampSpeed = (p: Puck, max: number) => {
 };
 
 /** Where the two posts of an end's mouth stand (on the rim). */
-export function postsOf(end: Role): [number, number][] {
+export function postsOf(end: Role, mouth: number = POND.mouth): [number, number][] {
   const cy = sideOf(end) * POND.L;
-  const dy = Math.sqrt(POND.R * POND.R - POND.mouth * POND.mouth);
-  return [[-POND.mouth, cy + sideOf(end) * dy], [POND.mouth, cy + sideOf(end) * dy]];
+  const dy = Math.sqrt(POND.R * POND.R - mouth * mouth);
+  return [[-mouth, cy + sideOf(end) * dy], [mouth, cy + sideOf(end) * dy]];
+}
+
+/** A round thing on the ice the stone bounces off (a snowman). */
+export interface Bumper { x: number; y: number; r: number }
+export interface StepOpts {
+  paddle?: Paddle | null;
+  maxSpeed: number;
+  /** Is each end's mouth open (false = closed, e.g. an ice shield)? */
+  open: [boolean, boolean];
+  /** Half-width of each end's mouth (a "wide goal" power makes one wider). */
+  mouths?: [number, number];
+  bumpers?: Bumper[];
 }
 
 /** True when (x, y) is inside the pond, at least `r` from the rim (mouths count as rim). */
@@ -74,8 +87,9 @@ export function inside(x: number, y: number, r = 0): boolean {
 }
 
 /** One small step of the stone: friction, an optional paddle, the rim, the mouths. */
-export function stepPuck(p: Puck, dt: number, opts: { paddle?: Paddle | null; maxSpeed: number; open: [boolean, boolean] }): PuckEvent[] {
+export function stepPuck(p: Puck, dt: number, opts: StepOpts): PuckEvent[] {
   const ev: PuckEvent[] = [];
+  const mouths = opts.mouths ?? [POND.mouth, POND.mouth];
   const f = Math.exp(-FRICTION * dt);
   p.vx *= f; p.vy *= f;
   p.x += p.vx * dt; p.y += p.vy * dt;
@@ -97,9 +111,27 @@ export function stepPuck(p: Puck, dt: number, opts: { paddle?: Paddle | null; ma
     }
   }
 
-  // Posts first: they are the only thing inside a mouth that can bounce the stone.
+  // Snowmen: a lively bounce.
+  for (const b of opts.bumpers ?? []) {
+    const dx = p.x - b.x, dy = p.y - b.y, d = hyp(dx, dy), min = PUCK_R + b.r;
+    if (d < min && d > 1e-6) {
+      const nx = dx / d, ny = dy / d;
+      p.x = b.x + nx * min; p.y = b.y + ny * min;
+      const vn = p.vx * nx + p.vy * ny;
+      if (vn < 0) {
+        p.vx -= 2 * vn * nx; p.vy -= 2 * vn * ny;
+        // A little kick, so a slow stone doesn't stick to a snowman.
+        const sp = hyp(p.vx, p.vy);
+        if (sp < 0.8) { p.vx += nx * 0.6; p.vy += ny * 0.6; }
+        clampSpeed(p, Math.max(opts.maxSpeed, 0.8));
+        ev.push({ kind: 'bumper', speed: -vn });
+      }
+    }
+  }
+
+  // Posts: they are the only thing inside a mouth that can bounce the stone.
   for (const end of [0, 1] as Role[]) {
-    for (const [px, py] of postsOf(end)) {
+    for (const [px, py] of postsOf(end, mouths[end])) {
       const dx = p.x - px, dy = p.y - py, d = hyp(dx, dy);
       if (d < PUCK_R && d > 1e-6) {
         const nx = dx / d, ny = dy / d;
@@ -120,7 +152,7 @@ export function stepPuck(p: Puck, dt: number, opts: { paddle?: Paddle | null; ma
     const end = halfOf(p.y);
     const cy = Math.sign(p.y) * POND.L;
     const dx = p.x, dy = p.y - cy, d = hyp(dx, dy);
-    const inMouth = opts.open[end] && Math.abs(p.x) < POND.mouth;
+    const inMouth = opts.open[end] && Math.abs(p.x) < mouths[end];
     if (inMouth) {
       if (d > POND.R + PUCK_R) ev.push({ kind: 'goal', end });
     } else if (d > POND.R - PUCK_R) {
@@ -156,6 +188,51 @@ export const serveSpot = (role: Role): [number, number] => [0, sideOf(role) * 0.
 /** The stone's top speed on a half, slower on the half of a player who gets help. */
 export const speedFor = (half: Role, help: Role | null): number => (help === half ? MAX_SPEED_HELP : MAX_SPEED);
 export const paddleRFor = (role: Role, help: Role | null): number => (help === role ? PADDLE_R_HELP : PADDLE_R);
+
+// ── Power-ups and snowmen ────────────────────────────────────────────────
+
+export type PowerKind = 'giant' | 'wide' | 'double' | 'shield';
+export const POWER_KINDS: PowerKind[] = ['giant', 'wide', 'double', 'shield'];
+export type SpawnKind = PowerKind | 'snowmen';
+export const SPAWN_KINDS: SpawnKind[] = [...POWER_KINDS, 'snowmen'];
+export const POWER_INFO: Record<PowerKind, { name: string; seconds: number; blurb: string }> = {
+  giant: { name: 'Giant paddle', seconds: 8, blurb: 'Your paddle is huge!' },
+  wide: { name: 'Wide goal', seconds: 8, blurb: 'Their goal got wider!' },
+  double: { name: 'Double goal', seconds: 15, blurb: 'Your next goal counts twice!' },
+  shield: { name: 'Ice shield', seconds: 6, blurb: 'An ice wall guards your goal!' },
+};
+export const TOKEN_R = 0.11;
+export const TOKEN_LIFE_S = 10;
+export const SNOWMAN_R = 0.13;
+export const SNOWMEN_LIFE_S = 15;
+export const GIANT_SCALE = 1.6;
+export const WIDE_MOUTH = 0.5;
+/** How long between surprises (seconds), chosen at random in this range. */
+export const POWER_GAP_S: [number, number] = [12, 20];
+export const SNOWMEN_GAP_S: [number, number] = [22, 34];
+
+/** A spot for a power-up token: on the ice, clear of the goals and the middle line. */
+export function tokenSpot(r: () => number): [number, number] {
+  for (let i = 0; i < 50; i += 1) {
+    const x = (r() * 2 - 1) * 0.7, y = (r() * 2 - 1) * (POND.L + 0.35);
+    if (Math.abs(y) > 0.2 && inside(x, y, 0.3)) return [x, y];
+  }
+  return [0.4, 0.4];
+}
+/** Two snowmen, one on each half, mirrored so neither player is luckier. */
+export function snowmenSpots(r: () => number): Bumper[] {
+  const x = (r() * 2 - 1) * 0.55, y = 0.3 + r() * 0.5;
+  return [{ x, y, r: SNOWMAN_R }, { x: -x, y: -y, r: SNOWMAN_R }];
+}
+
+/** What kind of goal it was (for the cheer). */
+export type Shot = 'rocket' | 'bank' | 'plain';
+export const ROCKET_SPEED = 2.4;
+export function shotOf(speed: number, bounces: number): Shot {
+  if (speed >= ROCKET_SPEED) return 'rocket';
+  if (bounces > 0) return 'bank';
+  return 'plain';
+}
 
 // ── Fish (Keep It In) ────────────────────────────────────────────────────
 
@@ -202,8 +279,13 @@ export type PuckMsg =
   | { kind: 'go'; game: string; mode: Mode; help: Help; seed: number; serve: Role }
   /** My paddle, plus my own tallies (goals let in, fish fed) so a missed message heals. */
   | { kind: 'pad'; game: string; x: number; y: number; against: number; fed: number }
-  | { kind: 'puck'; game: string; hand: number; owner: Role; x: number; y: number; vx: number; vy: number }
-  | { kind: 'goal'; game: string; against: number }
+  /** `by`: who hit the stone last (a power-up goes to them), or null. */
+  | { kind: 'puck'; game: string; hand: number; owner: Role; x: number; y: number; vx: number; vy: number; by: Role | null }
+  | { kind: 'goal'; game: string; against: number; shot: Shot }
+  /** The host puts a power-up token or a pair of snowmen on the ice. */
+  | { kind: 'spawn'; game: string; id: number; what: SpawnKind; x: number; y: number }
+  /** The stone's owner saw it slide over a token: `to` gets the power. */
+  | { kind: 'power'; game: string; id: number; what: PowerKind; to: Role }
   | { kind: 'fed'; game: string; fish: number; fed: number }
   | { kind: 'leave' };
 
@@ -215,6 +297,9 @@ const isRole = (v: unknown): v is Role => v === 0 || v === 1;
 const isHelp = (v: unknown): v is Help => v === null || isRole(v);
 const isMode = (v: unknown): v is Mode => v === 'match' || v === 'keep';
 const isGame = (v: unknown): v is string => typeof v === 'string' && GAME_ID.test(v);
+const isShot = (v: unknown): v is Shot => v === 'rocket' || v === 'bank' || v === 'plain';
+const isPower = (v: unknown): v is PowerKind => typeof v === 'string' && (POWER_KINDS as string[]).includes(v);
+const isSpawn = (v: unknown): v is SpawnKind => typeof v === 'string' && (SPAWN_KINDS as string[]).includes(v);
 const SPAN = POND_TIP + 0.5;
 
 /** Read a message from the other device; null for anything malformed. */
@@ -236,10 +321,17 @@ export function readPuckMsg(raw: unknown): PuckMsg | null {
     case 'puck':
       if (!isGame(raw.game) || !int(raw.hand, 0, 1e9) || !isRole(raw.owner)) return null;
       if (!num(raw.x, -2, 2) || !num(raw.y, -SPAN, SPAN) || !num(raw.vx, -10, 10) || !num(raw.vy, -10, 10)) return null;
-      return { kind: 'puck', game: raw.game, hand: raw.hand, owner: raw.owner, x: raw.x, y: raw.y, vx: raw.vx, vy: raw.vy };
+      if (!(raw.by === null || isRole(raw.by))) return null;
+      return { kind: 'puck', game: raw.game, hand: raw.hand, owner: raw.owner, x: raw.x, y: raw.y, vx: raw.vx, vy: raw.vy, by: raw.by };
     case 'goal':
-      if (!isGame(raw.game) || !int(raw.against, 0, 99)) return null;
-      return { kind: 'goal', game: raw.game, against: raw.against };
+      if (!isGame(raw.game) || !int(raw.against, 0, 99) || !isShot(raw.shot)) return null;
+      return { kind: 'goal', game: raw.game, against: raw.against, shot: raw.shot };
+    case 'spawn':
+      if (!isGame(raw.game) || !int(raw.id, 0, 1e6) || !isSpawn(raw.what) || !num(raw.x, -1, 1) || !num(raw.y, -SPAN, SPAN)) return null;
+      return { kind: 'spawn', game: raw.game, id: raw.id, what: raw.what, x: raw.x, y: raw.y };
+    case 'power':
+      if (!isGame(raw.game) || !int(raw.id, 0, 1e6) || !isPower(raw.what) || !isRole(raw.to)) return null;
+      return { kind: 'power', game: raw.game, id: raw.id, what: raw.what, to: raw.to };
     case 'fed':
       if (!isGame(raw.game) || !int(raw.fish, 0, FISH_COUNT - 1) || !int(raw.fed, 0, 999)) return null;
       return { kind: 'fed', game: raw.game, fish: raw.fish, fed: raw.fed };
