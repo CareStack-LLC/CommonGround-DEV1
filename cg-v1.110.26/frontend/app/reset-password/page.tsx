@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, Suspense } from 'react';
+import { useEffect, useState, Suspense } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { Loader2, Lock, ArrowLeft, CheckCircle, Eye, EyeOff, AlertCircle } from 'lucide-react';
@@ -24,7 +24,25 @@ function ResetPasswordForm() {
   const [isSuccess, setIsSuccess] = useState(false);
   // Token comes straight from the URL; derived so the form doesn't flash the
   // "invalid link" state on first render.
-  const token = searchParams.get('token') || searchParams.get('access_token');
+  const queryToken = searchParams.get('token') || searchParams.get('access_token');
+  // Supabase recovery links put the token in the URL fragment
+  // (#access_token=...&type=recovery), which useSearchParams can't see.
+  const [hashToken, setHashToken] = useState<string | null>(null);
+  const [hashChecked, setHashChecked] = useState(false);
+  useEffect(() => {
+    const hash = window.location.hash.replace(/^#/, '');
+    if (hash) {
+      const params = new URLSearchParams(hash);
+      const t = params.get('access_token');
+      if (t) {
+        setHashToken(t);
+        // Don't leave the token in the address bar or browser history.
+        window.history.replaceState(null, '', window.location.pathname + window.location.search);
+      }
+    }
+    setHashChecked(true);
+  }, []);
+  const token = queryToken || hashToken;
 
   const validatePassword = (pwd: string): string | null => {
     if (pwd.length < 8) {
@@ -76,6 +94,16 @@ function ResetPasswordForm() {
       setIsLoading(false);
     }
   };
+
+  // Still reading the link's #fragment: avoid flashing the "invalid link" state.
+  if (!token && !isSuccess && !hashChecked) {
+    return (
+      <div className="min-h-screen flex items-center justify-center" role="status" aria-live="polite">
+        <Loader2 className="h-6 w-6 animate-spin text-cg-sage" aria-hidden="true" />
+        <span className="sr-only">Checking your reset link…</span>
+      </div>
+    );
+  }
 
   // No token state
   if (!token && !isSuccess) {
