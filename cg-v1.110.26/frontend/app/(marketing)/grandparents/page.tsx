@@ -52,7 +52,7 @@ const problems = [
 ];
 
 const steps = [
-  { title: 'Ask a parent to add you', body: 'Either parent can invite you to their child’s Circle. Share this page if they haven’t heard of it.' },
+  { title: 'Ask a parent to add you', body: 'Either parent can invite you to their child’s Circle. Unless the family changes the setting, both parents approve. Share this page if they haven’t heard of it.' },
   { title: 'Accept the invite', body: 'Open the email link and set up your account in a few minutes.' },
   { title: 'Call when the kids are free', body: 'Video call and play together inside the hours the parents set.' },
 ];
@@ -67,12 +67,12 @@ const doTogether = [
   {
     icon: Gamepad2,
     title: 'Games you play together',
-    body: 'Connect four, checkers, memory match, dots and boxes and tic-tac-toe, played together on the call.',
+    body: 'Four in a Row, Checkers, Memory Match, Dots and Boxes and Tic Tac Toe, played together on the call.',
     accent: '#E85D75',
   },
   {
     icon: BookOpen,
-    title: 'Books and shows for their age',
+    title: 'Books and videos for their age',
     body: 'The KidSpace library has curated, age-filtered books and videos to share. No open YouTube.',
     accent: 'var(--cg-amber)',
   },
@@ -87,7 +87,7 @@ const safeSimple = [
   {
     icon: Heart,
     title: 'Limits the parents set',
-    body: 'Calling hours, calls up to 2 hours, and an activity log the parents can check.',
+    body: 'Calling hours, call time limits, and an activity log the parents can check.',
   },
   {
     icon: Smartphone,
@@ -99,7 +99,7 @@ const safeSimple = [
 const faqs = [
   {
     q: 'Is this taking sides?',
-    a: 'No. Either parent can add you, and KidSpace is only for you and the kids. Parent business stays out of it.',
+    a: 'No. A parent invites you, and KidSpace is only for you and the kids. Parent business stays out of it.',
   },
   {
     q: 'Who decides whether I can reach the kids?',

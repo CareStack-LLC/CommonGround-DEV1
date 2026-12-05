@@ -86,7 +86,7 @@ const features = [
     name: 'KidSpace',
     tagline: 'Stay close between visits',
     description:
-      'Your kids video call you in KidSpace and play games with you during the call, like checkers or connect four. Parents set the controls.',
+      'Your kids video call you in KidSpace and play games with you during the call, like Checkers or Four in a Row. Parents set the controls.',
     accent: 'var(--cg-sage)',
   },
   {

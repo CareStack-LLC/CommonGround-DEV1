@@ -1895,7 +1895,7 @@ function TwoHomes() {
         It can sting to encourage your child&apos;s bond with someone you&apos;re no longer with. But a child&apos;s love for their other parent is not a threat &mdash; it&apos;s a strength worth protecting. When kids feel free to miss and reach the parent who isn&apos;t in the room, they relax into both homes.
       </p>
       <p>
-        Let your child call, text, or share a goodnight with the other parent without making it feel like a betrayal. CommonGround&apos;s KidSpace makes this easy and safe, letting kids video-call the other parent &mdash; and approved grandparents &mdash; during the other household&apos;s time, so connection never has to wait for the calendar. Whatever tools you use, the goal is the same: your child never has to choose whose love to hold.
+        Let your child call, text, or share a goodnight with the other parent without making it feel like a betrayal. CommonGround&apos;s KidSpace makes this easy and safe, letting kids video-call the other parent &mdash; and, on the Complete plan, approved grandparents &mdash; during the other household&apos;s time, so connection never has to wait for the calendar. Whatever tools you use, the goal is the same: your child never has to choose whose love to hold.
       </p>
 
       <h2>What helps at each age</h2>
@@ -2358,7 +2358,7 @@ function LongDistanceCoParenting() {
         </li>
       </ul>
       <p>
-        The channel matters too. A child who has to borrow the other parent&apos;s phone to call you doesn&apos;t control their own connection to you &mdash; and on tense days, that connection can quietly not happen. This is exactly what CommonGround&apos;s KidSpace is for: kids get their own safe, parent-approved space to video-call the distant parent (and approved grandparents) during the other household&apos;s time, so staying in touch never depends on anyone&apos;s mood at handoff.
+        The channel matters too. A child who has to borrow the other parent&apos;s phone to call you doesn&apos;t control their own connection to you &mdash; and on tense days, that connection can quietly not happen. This is exactly what CommonGround&apos;s KidSpace is for: kids get their own safe, parent-approved space to video-call the distant parent (and, on the Complete plan, approved grandparents) during the other household&apos;s time, so staying in touch never depends on anyone&apos;s mood at handoff.
       </p>
 
       <div className="bg-cg-amber-subtle rounded-xl p-6 my-8 not-prose">

@@ -59,7 +59,7 @@ const DO_TOGETHER: {
         eyebrow: 'Call',
         brandIcon: 'kidspace',
         title: 'Goodnight is one tap away',
-        body: 'Your kids video call you, the other parent and the family you approve. No borrowed phone, no asking permission each time.',
+        body: 'Your kids video call you and the other parent, and on Complete, the family you approve. No borrowed phone, no asking permission each time.',
         image: '/images/marketing/cg_kidspace_call.jpg',
         alt: 'A child happily video-calling a parent from KidSpace',
         accent: 'sage',
@@ -68,7 +68,7 @@ const DO_TOGETHER: {
         eyebrow: 'Play',
         icon: Gamepad2,
         title: 'Something to do besides “how was school?”',
-        body: 'Play together during the call: connect four, checkers, memory match, dots and boxes or tic-tac-toe. Easier than small talk.',
+        body: 'Play together during the call: Four in a Row, Checkers, Memory Match, Dots and Boxes or Tic Tac Toe. Easier than small talk.',
         image: '/images/marketing/cg_kidspace_play.jpg',
         alt: 'Two siblings laughing while playing a game together in KidSpace',
         accent: 'amber',
@@ -76,8 +76,8 @@ const DO_TOGETHER: {
     {
         eyebrow: 'Watch and read',
         icon: Film,
-        title: 'Share a show or a story from two homes',
-        body: 'Pick from curated, age-filtered books and videos and enjoy them together on a call. No open YouTube.',
+        title: 'Share a video or a story from two homes',
+        body: 'Pick from a small, age-filtered library of books and videos. On Complete, Watch Together lets you enjoy them at the same moment on a call. No open YouTube.',
         image: '/images/marketing/cg_kidspace_movie.jpg',
         alt: 'A child cozy under a blanket watching a show in KidSpace',
         accent: 'sage',
@@ -94,17 +94,17 @@ const MORE_FEATURES = [
 
 /* Safety and parent controls */
 const SAFETY = [
-    { icon: Users, title: 'You approve every contact', body: 'Only you, the other parent and up to 5 approved contacts can call. Remove anyone at any time.' },
-    { icon: PhoneCall, title: 'Calls have limits', body: 'Set calling hours. No call runs longer than 2 hours.' },
+    { icon: Users, title: 'You approve every contact', body: 'Only you, the other parent and, on Complete, up to 5 approved contacts can call. New contacts need both parents’ approval unless your family changes that setting. Remove anyone at any time.' },
+    { icon: PhoneCall, title: 'Calls have limits', body: 'Set calling hours and how long calls can last.' },
     { icon: Eye, title: 'You can see each call', body: 'The activity log shows who called and when.' },
-    { icon: Flag, title: 'Supervised visits when required', body: 'If a court or both parents require it, ARIA can supervise calls and write a report.' },
+    { icon: Flag, title: 'Supervised visits when required', body: 'On Complete, if a court or both parents require it, ARIA can supervise calls and write a report.' },
 ];
 
 const FAQS = [
     {
         value: 'other-parent',
         q: 'What if the other parent won’t join?',
-        a: 'You can set up KidSpace on your own. Your kids can play, read, watch and call the family you approve. If the other parent joins later, they can call too.',
+        a: 'You can set up KidSpace and give consent on your own. Your kids can play, read, watch and call you, and on Complete, the family you approve. If the other parent joins later, they can call too.',
     },
     {
         value: 'middle',
@@ -114,12 +114,12 @@ const FAQS = [
     {
         value: 'who',
         q: 'Who can my child talk to?',
-        a: 'Only you, the other parent and up to 5 approved contacts, such as grandparents. You can remove anyone at any time.',
+        a: 'Only you and the other parent. On Complete, you can also approve up to 5 contacts, such as grandparents. New contacts need both parents’ approval unless your family changes that setting. You can remove anyone at any time.',
     },
     {
         value: 'supervised',
         q: 'How do supervised calls work?',
-        a: 'When a court or both parents require it, ARIA watches the call. It sends the parent a private warning, then pauses, then ends the call if needed, and writes a report. It doesn’t replace court-ordered supervision.',
+        a: 'Supervised visits are part of Complete. When a court or both parents require it, ARIA watches the call. It sends the parent a private warning, then pauses, then ends the call if needed, and writes a report. It doesn’t replace court-ordered supervision.',
     },
     {
         value: 'age',
@@ -129,7 +129,7 @@ const FAQS = [
     {
         value: 'private',
         q: 'Is it private?',
-        a: 'Your family’s data is encrypted in transit and at rest, and we never sell it.',
+        a: 'Your family’s data is encrypted in transit, and children’s health and care details are also encrypted in our database. We never sell your data.',
     },
     {
         value: 'cost',
@@ -379,7 +379,7 @@ export function KidSpaceContent() {
                                 Grandparents can be part of it too
                             </h2>
                             <p className="text-gray-600 text-lg mb-4">
-                                Add grandparents, aunts or uncles to your child&apos;s Circle. They call and play together inside KidSpace, within the limits you set.
+                                On the Complete plan, add grandparents, aunts or uncles to your child&apos;s Circle. They call and play together inside KidSpace, within the limits you set.
                             </p>
                             <Link
                                 href="/grandparents"

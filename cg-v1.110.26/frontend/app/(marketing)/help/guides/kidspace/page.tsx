@@ -19,18 +19,18 @@ import {
 export const metadata = {
   title: 'KidSpace Guide | CommonGround Help Center',
   description:
-    'Learn how to set up KidSpace for your child, use video calls, Read Together, Watch Together, Play Together, and manage My Circle contacts.',
+    'Learn how to set up KidSpace for your child, use video calls, books and videos, Watch Together, Play Together, and manage Circle contacts.',
 };
 
 const tocItems = [
   { id: 'what-is-kidspace', label: 'What is KidSpace?' },
   { id: 'setting-up', label: 'Setting up for your child' },
   { id: 'video-calls', label: 'Video calls' },
-  { id: 'read-together', label: 'Read Together' },
+  { id: 'read-together', label: 'Books and videos' },
   { id: 'watch-together', label: 'Watch Together' },
   { id: 'play-together', label: 'Play Together' },
-  { id: 'my-circle', label: 'My Circle' },
-  { id: 'aria-safety', label: 'ARIA safety monitoring' },
+  { id: 'my-circle', label: 'Circle' },
+  { id: 'aria-safety', label: 'ARIA safety checks' },
   { id: 'plans-pricing', label: 'Plans & availability' },
 ];
 
@@ -50,7 +50,7 @@ export default function KidSpaceGuidePage() {
             <span className="text-cg-sage">KidSpace</span>
           </h1>
           <p className="text-lg text-gray-600 max-w-xl mx-auto">
-            A safe, monitored space for children ages 3 to 12 to connect with their other parent through video calls, stories, movies, and games.
+            A space for children ages 3 to 12 to stay close to each parent through video calls, games, books and videos, with contacts and limits you set.
           </p>
         </div>
       </section>
@@ -82,10 +82,10 @@ export default function KidSpaceGuidePage() {
             </h2>
           </div>
           <p className="text-gray-600 leading-relaxed mb-4">
-            KidSpace is a child-friendly environment within CommonGround designed for children ages 3 to 12. It gives kids a safe, monitored way to stay connected with their other parent when they are not together, through video calls, shared reading, movies, and cooperative games.
+            KidSpace is a child-friendly space within CommonGround for children ages 3 to 12. It helps kids stay close to each parent when they are apart, through video calls, games played together on a call, and a small, age-filtered library of videos and books.
           </p>
           <p className="text-gray-600 leading-relaxed">
-            Every interaction in KidSpace is age-appropriate and supervised by ARIA, which provides content filtering, monitors for concerning patterns, and ensures a positive experience. Parents maintain full control over what activities are available, who can interact with their child, and when calls can take place.
+            ARIA checks your child&apos;s messages before they are delivered, and checks calls with Circle contacts live. Calls between you and your child are supervised only when a court or both parents turn supervision on. Parents choose which activities are available, who can contact their child, and when calls can take place.
           </p>
         </section>
 
@@ -107,10 +107,10 @@ export default function KidSpaceGuidePage() {
             {[
               'Navigate to KidSpace from your family file dashboard.',
               'Create a child profile with their name, age, and an optional avatar.',
-              'Set age-appropriate content levels based on your child\'s age.',
-              'Choose which activities are available (video calls, reading, watching, games).',
+              'The library shows titles for your child\'s age. You can hide any title.',
+              'Choose which activities are available (video calls, games, books and videos).',
               'Configure calling hours to define when video calls are allowed.',
-              'Both parents must confirm the settings before KidSpace is activated.',
+              'Give consent. One parent can set up KidSpace and give consent; the other parent can join later.',
             ].map((step, i) => (
               <li key={i} className="flex gap-3">
                 <span className="flex-shrink-0 w-6 h-6 rounded-full bg-cg-sage/10 text-cg-sage text-sm font-semibold flex items-center justify-center">
@@ -142,15 +142,15 @@ export default function KidSpaceGuidePage() {
             </h2>
           </div>
           <p className="text-gray-600 leading-relaxed mb-4">
-            KidSpace video calls let your child have face-to-face time with their other parent. Calls are powered by secure video technology and include built-in parental controls.
+            KidSpace video calls let your child have face-to-face time with their other parent. Calls happen inside KidSpace, within the hours and limits you set.
           </p>
           <ul className="space-y-2 mb-4">
             {[
               'Start a call from the KidSpace dashboard during allowed calling hours.',
               'Set calling windows so calls only happen at agreed-upon times.',
-              'Parental controls let you enable or disable camera and microphone access.',
-              'All calls are logged with date, time, duration, and participants.',
-              'Call history is available to both parents for transparency.',
+              'Choose how long calls can last.',
+              'The activity log shows who called and when.',
+              'Both parents can see the call history.',
             ].map((item, i) => (
               <li key={i} className="flex gap-2 text-sm text-gray-600">
                 <CheckCircle2 className="w-4 h-4 text-cg-sage mt-0.5 flex-shrink-0" />
@@ -176,14 +176,14 @@ export default function KidSpaceGuidePage() {
               className="text-2xl text-foreground"
               style={{ fontFamily: 'var(--font-serif)' }}
             >
-              Read Together
+              Books and videos
             </h2>
           </div>
           <p className="text-gray-600 leading-relaxed mb-4">
-            Read Together lets parents share bedtime stories with their child, even when they are miles apart. Both parents can take turns reading from a library of illustrated children&apos;s books.
+            KidSpace has a small, age-filtered library of videos and books. Your child only sees titles for their age, and you can hide any title.
           </p>
           <p className="text-gray-600 leading-relaxed">
-            The shared reading experience features visual storybooks that display on both screens simultaneously. A parent can read aloud while the child follows along, turning pages together in real time. It is a meaningful way to maintain the bedtime ritual regardless of which home the child is in.
+            Your child can read or watch on their own. On the Complete plan, you can also open a book together in Watch Together, so you both see the same page while you read aloud on the call.
           </p>
         </section>
 
@@ -199,10 +199,10 @@ export default function KidSpaceGuidePage() {
             </h2>
           </div>
           <p className="text-gray-600 leading-relaxed mb-4">
-            Watch Together lets a parent and child enjoy age-appropriate movies and episodes at the same time. Content is curated based on the child&apos;s age, and playback is synchronized so both viewers see the same thing.
+            Watch Together is part of the Complete plan. It lets a parent and child watch a video from the KidSpace library at the same time. Playback stays in step, so you both see the same moment.
           </p>
           <p className="text-gray-600 leading-relaxed">
-            This feature turns screen time into bonding time. Your child can watch their favorite show with their other parent, talk about it during and after, and feel like they are sharing a couch even when they are in different homes.
+            You can talk about it on the call while you watch, even when you are in different homes.
           </p>
         </section>
 
@@ -218,10 +218,10 @@ export default function KidSpaceGuidePage() {
             </h2>
           </div>
           <p className="text-gray-600 leading-relaxed mb-4">
-            Play Together offers simple, cooperative games that parents and children can play in real time. Activities include classics like tic-tac-toe, puzzles, and other age-appropriate games that encourage interaction and fun.
+            Play Together lets you and your child play a game during a call. Your move shows up on their screen. Games include Question Jar, Story Stones, Spot It Together, Solar Sprint, Puck Pond, River Run, Jigsaw Together, Word Hunt, Bridge Builder, Colour Mixers, Tic Tac Toe, Four in a Row, Checkers, Dots and Boxes and Memory Match.
           </p>
           <p className="text-gray-600 leading-relaxed">
-            Games are designed to be collaborative rather than competitive, fostering positive interactions between parent and child. New games are added regularly based on age group and user feedback.
+            Some games are played as a team, like River Run and Spot It Together. Others, like Checkers and Four in a Row, are one against one.
           </p>
         </section>
 
@@ -233,11 +233,11 @@ export default function KidSpaceGuidePage() {
               className="text-2xl text-foreground"
               style={{ fontFamily: 'var(--font-serif)' }}
             >
-              My Circle
+              Circle
             </h2>
           </div>
           <p className="text-gray-600 leading-relaxed mb-4">
-            My Circle lets you add trusted family members, like grandparents, aunts, and uncles, as approved contacts who can interact with your child through KidSpace. Both parents must approve every contact added to the circle.
+            On the Complete plan, Circle lets you add trusted family members, like grandparents, aunts, and uncles, as approved contacts who can call and chat with your child in KidSpace. Who has to approve a new contact follows your family setting: both parents by default.
           </p>
           <div className="bg-white rounded-xl border border-gray-100 p-5 mb-4">
             <h3 className="text-sm font-semibold text-foreground mb-3">Circle limits</h3>
@@ -248,17 +248,17 @@ export default function KidSpaceGuidePage() {
               </div>
               <div className="border-t border-gray-50" />
               <div className="flex justify-between items-center text-sm">
-                <span className="text-gray-600">Max call duration</span>
-                <span className="font-medium text-foreground">2 hours</span>
+                <span className="text-gray-600">Call length</span>
+                <span className="font-medium text-foreground">Set by parents</span>
               </div>
             </div>
-            <p className="text-xs text-gray-500 mt-3">You stay in full control of My Circle — add or remove any contact at any time.</p>
+            <p className="text-xs text-gray-500 mt-3">You can remove any contact at any time.</p>
           </div>
           <div className="bg-cg-amber/5 border-l-4 border-cg-amber rounded-lg px-5 py-4">
             <div className="flex gap-2 items-start">
               <Lightbulb className="w-4 h-4 text-cg-amber mt-0.5 flex-shrink-0" />
               <p className="text-sm text-gray-700">
-                <strong>Tip:</strong> Adding grandparents to My Circle can provide your child with additional emotional support and help maintain important family bonds during the transition.
+                <strong>Tip:</strong> Adding grandparents to Circle can provide your child with additional emotional support and help maintain important family bonds during the transition.
               </p>
             </div>
           </div>
@@ -272,19 +272,18 @@ export default function KidSpaceGuidePage() {
               className="text-2xl text-foreground"
               style={{ fontFamily: 'var(--font-serif)' }}
             >
-              ARIA safety monitoring
+              ARIA safety checks
             </h2>
           </div>
           <p className="text-gray-600 leading-relaxed mb-4">
-            ARIA actively monitors all KidSpace interactions to ensure your child&apos;s safety. This includes content filtering for text-based communication, detection of concerning behavioral patterns, and age-appropriate guidance.
+            Here is what ARIA checks in KidSpace today, and what it does not.
           </p>
           <ul className="space-y-2 mb-4">
             {[
-              'Content filtering prevents inappropriate language or topics.',
-              'Behavioral pattern analysis alerts parents to potential concerns.',
-              'Age-appropriate guidance helps children express their feelings constructively.',
-              'All monitoring is transparent. Parents can review ARIA\'s activity logs.',
-              'ARIA never records or stores video call content, only metadata like duration and participants.',
+              'Your child\'s messages are checked before they are delivered.',
+              'Calls with Circle contacts are checked live. Parents are notified when ARIA flags something.',
+              'Calls between you and your child are supervised only when a court or both parents turn supervision on.',
+              'Calls are not recorded by default. Our policy allows a recording only when safety checks flag a call or a court order requires it, kept for 30 days. Recording is not switched on yet, so no calls are recorded today.',
             ].map((item, i) => (
               <li key={i} className="flex gap-2 text-sm text-gray-600">
                 <CheckCircle2 className="w-4 h-4 text-cg-sage mt-0.5 flex-shrink-0" />
@@ -306,13 +305,17 @@ export default function KidSpaceGuidePage() {
             </h2>
           </div>
           <p className="text-gray-600 leading-relaxed mb-4">
-            KidSpace is part of the Complete plan. Here is what is included.
+            KidSpace comes with the Plus plan. Complete adds Circle, Watch Together and supervised visits.
           </p>
           <div className="bg-white rounded-xl border border-gray-100 p-5 mb-4">
             <div className="space-y-4">
               <div>
+                <h3 className="text-sm font-semibold text-foreground mb-1">Plus &mdash; $17.99/month</h3>
+                <p className="text-xs text-gray-500">Your child&apos;s own login, chat and video calls with you, Play Together, the age-filtered library of videos and books, and screen time controls.</p>
+              </div>
+              <div>
                 <h3 className="text-sm font-semibold text-foreground mb-1">Complete &mdash; $34.99/month</h3>
-                <p className="text-xs text-gray-500">Video &amp; voice calls, messaging, Read Together, Watch Together, Play Together, up to 5 My Circle contacts, 2-hour call limit, and full ARIA safety monitoring.</p>
+                <p className="text-xs text-gray-500">Everything in Plus, plus Circle (up to 5 approved contacts, like grandparents), Watch Together, and supervised visits.</p>
               </div>
             </div>
           </div>
@@ -320,7 +323,7 @@ export default function KidSpaceGuidePage() {
             <div className="flex gap-2 items-start">
               <Lightbulb className="w-4 h-4 text-cg-amber mt-0.5 flex-shrink-0" />
               <p className="text-sm text-gray-700">
-                <strong>Tip:</strong> KidSpace shines when the whole village joins — add grandparents, aunts, and uncles to My Circle so your child stays close to everyone who loves them.
+                <strong>Tip:</strong> On Complete, add grandparents, aunts, and uncles to Circle so your child stays close to everyone who loves them.
               </p>
             </div>
           </div>

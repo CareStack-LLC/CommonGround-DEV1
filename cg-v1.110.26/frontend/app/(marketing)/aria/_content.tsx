@@ -1080,7 +1080,7 @@ export function ARIAContent() {
                   'Schedule from your court order',
                   'Shared expenses, approved first',
                   'Court-ready exports',
-                  'KidSpace calls for your kids',
+                  'KidSpace for your kids, on Plus',
                   'No card to join',
                 ].map((feature) => (
                   <div key={feature} className="flex items-center gap-2">

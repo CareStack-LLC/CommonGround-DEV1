@@ -66,7 +66,7 @@ const HOME_FAQ_ITEMS = [
   {
     question: 'What about my kids?',
     answer:
-      'KidSpace gives children their own space on a tablet you set up: video calls with each parent and approved family, games you play together during a call, and books and videos picked for their age. You control screen time and who they can call.',
+      'KidSpace gives children their own space on a tablet you set up: video calls with each parent (and, on Complete, approved family), games you play together during a call, and books and videos picked for their age. You control screen time and who they can call.',
   },
   {
     question: 'Is my information private?',
@@ -176,7 +176,7 @@ const PROBLEMS: { icon: BrandIconName; problem: string; relief: string; how: str
     icon: 'kidspace',
     problem: 'Your kids end up carrying messages between homes.',
     relief:
-      'Kids get their own space to video call you, play games and read together, on a tablet you set up and control.',
+      'Kids get their own space to video call you, play games and read, on a tablet you set up and control.',
     how: 'KidSpace',
   },
   {
@@ -406,18 +406,18 @@ export default function HomePage() {
         </section>
 
         {/* ═══════════════════════════════════════════════════════════════
-            TOGETHER — movie night and game night from either home
+            TOGETHER — game night and story time from either home
         ═══════════════════════════════════════════════════════════════ */}
         <section className="py-16 sm:py-24 bg-background" aria-labelledby="together-heading">
           <div className="max-w-6xl mx-auto px-6">
             <div className="grid gap-10 lg:grid-cols-12 lg:items-end mb-10 sm:mb-12">
               <div className="lg:col-span-7">
                 <h2 id="together-heading" className="text-3xl sm:text-5xl font-serif text-foreground mb-4 text-balance">
-                  Movie night and game night, from either home.
+                  Game night and story time, from either home.
                 </h2>
                 <p className="text-lg text-gray-600 max-w-2xl leading-relaxed">
                   Not your night? You can still be there. Call your kids and play a game together on the same
-                  screen, or press play on the same show and watch it side by side.
+                  screen, or open the same video or book and enjoy it side by side.
                 </p>
               </div>
               <div className="lg:col-span-5 lg:pb-2">
@@ -437,14 +437,14 @@ export default function HomePage() {
                   src: '/images/marketing/cg_kidspace_play.jpg',
                   alt: 'Two children on the floor playing a game on a tablet during a call',
                   title: 'Play together',
-                  body: 'Connect four, checkers, dots and boxes and memory match, played live on the call. Your move shows up on their screen.',
+                  body: 'Four in a Row, Checkers, Dots and Boxes and Memory Match, played live on the call. Your move shows up on their screen.',
                   plan: 'Included with Plus',
                 },
                 {
                   src: '/images/marketing/cg_kidspace_movie.jpg',
                   alt: 'A child on the sofa with popcorn, watching a show on a tablet',
                   title: 'Watch together',
-                  body: 'Pick a show or a story from your family’s age-filtered library and watch at the same moment, from two homes.',
+                  body: 'Pick a video or a book from your family’s age-filtered library and enjoy it at the same moment, from two homes.',
                   plan: 'Included with Complete',
                 },
               ].map((item) => (

@@ -93,7 +93,7 @@ const COMPARISON_ROWS: ComparisonTableRow[] = [
   },
   {
     feature: 'A space for your kids',
-    ours: 'KidSpace calls, games, books and videos (Complete)',
+    ours: 'KidSpace calls, games, books and videos (Plus; Watch Together on Complete)',
     theirs: 'Free limited-access child accounts',
   },
   {
