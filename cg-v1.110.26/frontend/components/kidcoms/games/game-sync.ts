@@ -31,7 +31,7 @@ export const GAME_MSG_TYPE = 'cg-game';
 /** Two-player games that run inside a call (ids match lib/games). */
 export const SHARED_GAME_IDS = [
   'tic-tac-toe', 'connect-four', 'checkers', 'dots-and-boxes', 'memory-match', 'question-jar', 'story-stones',
-  'word-hunt', 'jigsaw', 'bridge-builder', 'colour-mixers', 'drone-race', 'puck-pond', 'river-run',
+  'word-hunt', 'jigsaw', 'bridge-builder', 'colour-mixers', 'drone-race', 'puck-pond', 'river-run', 'spot-it',
 ] as const;
 export type SharedGameId = (typeof SHARED_GAME_IDS)[number];
 
@@ -133,6 +133,11 @@ const BB_LEVELS = ['little', 'middle', 'big'];
 const BB_MAX_TILES = 24;
 const BB_MAX_CELLS = 36;
 const CM_LEVELS = ['match', 'mix', 'shade'];
+const SI_SCENES = ['kitchen', 'beach', 'space'];
+const SI_LEVELS = ['easy', 'medium', 'hard'];
+/** Spot It: a scene has at most 16 spots, a round at most 7 differences. */
+const SI_MAX_SPOTS = 16;
+const SI_MAX_DIFFS = 7;
 const CM_MAX_PATCHES = 12;
 const CM_MAX_DROPS = 8;
 const isUniqueIndexList = (v: unknown, max: number, n: number) =>
@@ -189,6 +194,12 @@ export function isPlausibleState(game: SharedGameId, s: PlainObject): boolean {
       const placed = (at as number[]).filter((c) => c >= 0);
       return new Set(placed).size === placed.length;
     }
+    case 'spot-it':
+      return (
+        SI_SCENES.includes(s.scene as string) && SI_LEVELS.includes(s.level as string) && isCount(s.seed) &&
+        isUniqueIndexList(s.found, SI_MAX_SPOTS, SI_MAX_DIFFS) &&
+        Array.isArray(s.finders) && s.finders.length === (s.found as unknown[]).length && s.finders.every(isPlayer)
+      );
     case 'colour-mixers': {
       const pot = s.pot;
       return (
