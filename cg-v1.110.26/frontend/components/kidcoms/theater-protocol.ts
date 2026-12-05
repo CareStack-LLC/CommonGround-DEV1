@@ -53,6 +53,33 @@ function finite(value: unknown): number | undefined {
   return typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : undefined;
 }
 
+/** A storybook page number: a whole number from 1 up. */
+export function isPageNumber(value: unknown): value is number {
+  return typeof value === 'number' && Number.isInteger(value) && value >= 1;
+}
+
+/** Keep a page inside the book (1..numPages); only the lower bound while the page count is unknown. */
+export function clampPage(page: number, numPages: number): number {
+  if (!Number.isFinite(page)) return 1;
+  const whole = Math.max(1, Math.round(page));
+  if (!(numPages >= 1)) return whole;
+  return Math.min(whole, Math.floor(numPages));
+}
+
+/**
+ * The page to show from a peer's `page` message, or null to ignore it: it
+ * must name the storybook open here (a late page for the previous book is
+ * stale) and carry a valid page number.
+ */
+export function pageForCurrentBook(
+  message: Pick<TheaterMessage['data'], 'contentKind' | 'contentId' | 'currentPage'>,
+  current: { kind: PlaybackKind; id: string } | null,
+): number | null {
+  if (!current || current.kind !== 'book') return null;
+  if (message.contentKind !== 'book' || message.contentId !== current.id) return null;
+  return isPageNumber(message.currentPage) ? message.currentPage : null;
+}
+
 /**
  * Read a message from a peer. Returns null for anything that is not a
  * well-formed library message; address fields from older clients
@@ -65,7 +92,8 @@ export function readTheaterMessage(raw: unknown): TheaterMessage['data'] | null 
   if (!ACTIONS.includes(d.action as TheaterAction) || typeof d.senderId !== 'string') return null;
   const action = d.action as TheaterAction;
   const hasTitle = isPlaybackKind(d.contentKind) && isLibraryTitleId(d.contentId);
-  if (action === 'start' && !hasTitle) return null;
+  // A page turn only means something for a named book.
+  if ((action === 'start' || action === 'page') && !hasTitle) return null;
   return {
     v: 2,
     action,
@@ -73,7 +101,7 @@ export function readTheaterMessage(raw: unknown): TheaterMessage['data'] | null 
     contentKind: hasTitle ? (d.contentKind as PlaybackKind) : undefined,
     contentId: hasTitle ? (d.contentId as string) : undefined,
     currentTime: finite(d.currentTime),
-    currentPage: finite(d.currentPage),
+    currentPage: isPageNumber(d.currentPage) ? d.currentPage : undefined,
     isPlaying: typeof d.isPlaying === 'boolean' ? d.isPlaying : undefined,
     tick: d.tick === true ? true : undefined,
   };

@@ -1,7 +1,7 @@
 'use client';
 
-import { useState, useEffect, useCallback, useRef } from 'react';
-import { useParams, useRouter } from 'next/navigation';
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import DailyIframe, { DailyCall, DailyParticipant } from '@daily-co/daily-js';
 import {
@@ -23,6 +23,8 @@ import {
 import { kidcomsAPI, KidComsSession, KidComsMessage } from '@/lib/api';
 import { useAuth } from '@/lib/auth-context';
 import { TheaterMode } from '@/components/kidcoms/theater-mode';
+import type { SelectedContent } from '@/components/kidcoms/content-library';
+import { isLibraryTitleId } from '@/components/kidcoms/theater-protocol';
 import { RemoteAudio } from '@/components/kidcoms/remote-audio';
 import { ArcadeMode } from '@/components/kidcoms/arcade-mode';
 import { DrawTogether } from '@/components/kidcoms/draw-together';
@@ -49,6 +51,7 @@ interface VideoParticipant {
 export default function SessionPage() {
   const params = useParams();
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { user } = useAuth();
   const familyFileId = params.id as string;
   const sessionId = params.sessionId as string;
@@ -113,6 +116,21 @@ export default function SessionPage() {
     if (opening.mode === 'arcade') setIsArcadeMode(true);
     else setIsTheaterMode(true);
   }, []);
+  // "Read together" from the Family File library: `?book=<id>` opens that
+  // storybook in Theater once the call is joined. Only a library id is taken;
+  // the server's grant names the title and decides whether it opens.
+  const bookParam = searchParams?.get('book') ?? null;
+  const pickedBook = useMemo<SelectedContent | null>(
+    () => (isLibraryTitleId(bookParam) ? { kind: 'book', id: bookParam, title: 'Read together' } : null),
+    [bookParam],
+  );
+  const pickedOpenedRef = useRef(false);
+  useEffect(() => {
+    if (!isCallJoined || !pickedBook || pickedOpenedRef.current || goodnightOpen) return;
+    pickedOpenedRef.current = true;
+    setIsTheaterMode(true);
+  }, [isCallJoined, pickedBook, goodnightOpen]);
+
   const handleGoodnightEnded = useCallback(() => {
     if (callRef.current) {
       void callRef.current.leave();
@@ -760,8 +778,14 @@ export default function SessionPage() {
       {/* Theater Mode Overlay */}
       <RemoteAudio participants={participants.values()} />
       <TheaterMode
-        key={goodnightOpen?.mode === 'theater' ? 'goodnight-theater' : 'theater'}
-        openOnStart={goodnightOpen?.mode === 'theater' ? goodnightOpen.open : null}
+        key={
+          goodnightOpen?.mode === 'theater'
+            ? 'goodnight-theater'
+            : pickedBook
+              ? `picked-book-${pickedBook.id}`
+              : 'theater'
+        }
+        openOnStart={goodnightOpen?.mode === 'theater' ? goodnightOpen.open : pickedBook}
         isActive={isTheaterMode}
         userId={user?.id || ''}
         userName={user?.first_name || 'Guest'}

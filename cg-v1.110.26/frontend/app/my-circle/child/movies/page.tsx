@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
-import { Search, Bell, Users, Phone, Video, X, Play, Star, Sparkles, Film, Heart, Popcorn } from 'lucide-react';
+import { Search, Bell, Users, Phone, X, Play, Star, Sparkles, Film, Heart, Popcorn } from 'lucide-react';
 import { KidBottomNav } from '@/components/kidcoms/kid-bottom-nav';
 import { KidSpaceHeader } from '@/components/kidcoms/kidspace-header';
 import { FeaturedHeroBanner } from '@/components/kidcoms/featured-hero-banner';
@@ -10,7 +10,7 @@ import { HorizontalScrollRow } from '@/components/kidcoms/horizontal-scroll-row'
 import { StreamingMovieCard } from '@/components/kidcoms/streaming-movie-card';
 import { OriginalsBadge } from '@/components/kidcoms/originals-badge';
 import { MovieDetailModal } from '@/components/kidcoms/movie-detail-modal';
-import { kidcomsAPI } from '@/lib/api';
+import { TogetherCallPicker } from '@/components/kidcoms/together-call-picker';
 import { theaterContent, VideoCategory, videoCategories } from '@/lib/theater-content';
 import type { VideoContent } from '@/lib/theater-content';
 import type { WatchProgress, VideoStats } from '@/lib/watch-progress';
@@ -24,15 +24,6 @@ interface ChildUserData {
   childName: string;
   avatarId?: string;
   familyFileId: string;
-}
-
-interface ChildContact {
-  contact_id: string;
-  display_name: string;
-  contact_type: 'parent_a' | 'parent_b' | 'circle';
-  relationship?: string;
-  can_video_call: boolean;
-  can_voice_call: boolean;
 }
 
 export default function MoviesPage() {
@@ -56,11 +47,9 @@ export default function MoviesPage() {
   const [isLoadingVideos, setIsLoadingVideos] = useState(true);
 
   // Watch Together state
-  const [contacts, setContacts] = useState<ChildContact[]>([]);
   const [watchTogetherMovie, setWatchTogetherMovie] = useState<any | null>(null);
   // "Watch together" card: first pick the movie, then who to watch it with.
   const [choosingWatchMovie, setChoosingWatchMovie] = useState(false);
-  const [isStartingCall, setIsStartingCall] = useState(false);
 
   // Fetch movies from KidSpace API only — no hardcoded fallback
   useEffect(() => {
@@ -128,12 +117,6 @@ export default function MoviesPage() {
 
       setUserData(user);
 
-      // Load contacts
-      const contactsStr = localStorage.getItem('child_contacts');
-      if (contactsStr) {
-        try { setContacts(JSON.parse(contactsStr) as ChildContact[]); } catch { setContacts([]); }
-      }
-
       const { getVideoStats, getContinueWatching, getWatchProgress, getFavorites } = require('@/lib/watch-progress');
       setStats(getVideoStats());
       setContinueWatching(getContinueWatching());
@@ -182,40 +165,6 @@ export default function MoviesPage() {
     });
     return grouped;
   }, []);
-
-  async function handleWatchTogetherCall(contact: ChildContact, movie: any) {
-    if (isStartingCall) return;
-    setIsStartingCall(true);
-    try {
-      const response = await kidcomsAPI.createChildSession({
-        contact_type: contact.contact_type,
-        contact_id: contact.contact_id,
-        session_type: 'video_call',
-      });
-
-      localStorage.setItem('child_call_session', JSON.stringify({
-        sessionId: response.session_id,
-        roomUrl: response.room_url,
-        token: response.token,
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        allowedFeatures: (response as any).allowed_features ?? null,
-        participantName: response.participant_name,
-        contactName: contact.display_name,
-        callType: 'video',
-        autoPlayMedia: {
-          type: 'video',
-          id: movie.id,
-          title: movie.title
-        }
-      }));
-
-      router.push(`/my-circle/child/call?session=${response.session_id}`);
-    } catch (error) {
-      console.error('Failed to start watch together call:', error);
-      alert("We couldn't start the call. Try again in a little while.");
-      setIsStartingCall(false);
-    }
-  }
 
   const userInitial = userData?.childName?.charAt(0).toUpperCase() || 'K';
 
@@ -638,107 +587,15 @@ export default function MoviesPage() {
         </div>
       )}
 
-      {/* ── Watch Together Contact Picker Modal ── */}
-      {watchTogetherMovie && (
-        <div
-          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4"
-          style={{ background: 'var(--portal-overlay)' }}
-          onClick={() => setWatchTogetherMovie(null)}
-        >
-          <div
-            className="w-full max-w-lg rounded-t-kid sm:rounded-kid shadow-md overflow-hidden bg-kid-card border border-kid-line"
-            onClick={e => e.stopPropagation()}
-          >
-            {/* Modal Header */}
-            <div className="px-6 py-5 flex items-center justify-between border-b border-kid-line bg-kid-card">
-              <div className="min-w-0">
-                <h3 className="text-xl font-bold mb-1 text-kid-ink" style={{ fontFamily: 'var(--font-kid-heading)' }}>
-                  Watch together
-                </h3>
-                <p className="text-base truncate max-w-[260px] text-kid-muted" style={{ fontFamily: 'var(--font-kid-body)' }}>
-                  Who do you want to watch <span className="text-kid-info font-bold">{watchTogetherMovie.title}</span> with?
-                </p>
-              </div>
-              <button
-                onClick={() => setWatchTogetherMovie(null)}
-                className="w-12 h-12 rounded-full flex items-center justify-center transition-colors bg-kid-wash text-kid-ink hover:bg-kid-line"
-                aria-label="Close"
-              >
-                <X className="w-6 h-6" />
-              </button>
-            </div>
-
-            {/* Contacts List */}
-            <div className="p-4 max-h-[60vh] overflow-y-auto scrollbar-hide space-y-3">
-              {contacts.length === 0 ? (
-                <div className="text-center py-10 px-6">
-                  <p className="text-lg text-kid-muted" style={{ fontFamily: 'var(--font-kid-body)' }}>
-                    There's nobody in your circle yet. Ask your parent to add someone.
-                  </p>
-                </div>
-              ) : (
-                contacts.map(contact => {
-                  const avatarColor = ['bg-kid-go', 'bg-kid-info', 'bg-kid-warm'][contact.display_name.length % 3];
-
-                  return (
-                    <button
-                      key={contact.contact_id}
-                      onClick={() => handleWatchTogetherCall(contact, watchTogetherMovie)}
-                      disabled={!contact.can_video_call}
-                      className="kid-target w-full flex items-center gap-4 rounded-kid p-4 transition-colors group bg-kid-card border border-kid-line hover:bg-kid-wash disabled:opacity-50 disabled:cursor-not-allowed"
-                    >
-                      <div className={`w-12 h-12 rounded-full overflow-hidden flex items-center justify-center ${avatarColor} flex-shrink-0`}>
-                        <span className="text-white font-bold text-lg">{contact.display_name.charAt(0).toUpperCase()}</span>
-                      </div>
-                      <div className="flex-1 text-left min-w-0">
-                        <h4 className="font-bold text-lg truncate text-kid-ink" style={{ fontFamily: 'var(--font-kid-heading)' }}>
-                          {contact.display_name}
-                        </h4>
-                        <p className="text-base capitalize text-kid-muted" style={{ fontFamily: 'var(--font-kid-body)' }}>
-                          {contact.relationship?.replace('_', ' ') || 'In your circle'}
-                        </p>
-                      </div>
-                      <div className="w-12 h-12 rounded-full bg-kid-go-wash flex items-center justify-center text-kid-go group-hover:bg-kid-go group-hover:text-white transition-colors">
-                        <Video className="w-6 h-6" aria-hidden="true" />
-                      </div>
-                    </button>
-                  );
-                })
-              )}
-            </div>
-
-            {/* Modal Footer */}
-            <div className="p-6 border-t border-kid-line bg-kid-card">
-              <button
-                onClick={() => setWatchTogetherMovie(null)}
-                className="kid-target w-full py-4 rounded-kid font-bold text-lg transition-colors bg-kid-wash text-kid-ink hover:bg-kid-line"
-                style={{ fontFamily: 'var(--font-kid-body)' }}
-              >
-                Not now
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Calling overlay */}
-      {isStartingCall && (
-        <div className="fixed inset-0 bg-kid-cream flex items-center justify-center z-[60]" role="status">
-          <div className="text-center space-y-6 px-6">
-            <div className="w-24 h-24 rounded-full bg-kid-go flex items-center justify-center mx-auto">
-              <Video className="w-12 h-12 text-white" aria-hidden="true" />
-            </div>
-            <div>
-              <h2 className="text-2xl font-bold text-kid-ink mb-2" style={{ fontFamily: 'var(--font-kid-heading)' }}>
-                Calling…
-              </h2>
-              <p className="text-lg text-kid-muted" style={{ fontFamily: 'var(--font-kid-body)' }}>
-                Getting the movie ready for you both.
-              </p>
-            </div>
-          </div>
-        </div>
-      )}
+      {/* ── Watch Together: who to call ── */}
+      <TogetherCallPicker
+        media={
+          watchTogetherMovie
+            ? { type: 'video', id: watchTogetherMovie.id, title: watchTogetherMovie.title }
+            : null
+        }
+        onClose={() => setWatchTogetherMovie(null)}
+      />
 
       <style>{`
         .scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
