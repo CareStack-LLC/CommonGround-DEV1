@@ -191,7 +191,14 @@ export async function fetchAPI<T>(
       if (response.status >= 500 && !silent) {
         try {
           const { notifyApiError } = await import('./api-error-notify');
-          notifyApiError(endpoint, 'server', errorData?.error?.reference);
+          notifyApiError(
+            endpoint,
+            'server',
+            errorData?.error?.reference,
+            response.status === 503 && typeof errorData?.detail === 'string'
+              ? errorData.detail
+              : undefined,
+          );
         } catch { /* never block the error path on the notifier */ }
       }
 
