@@ -29,6 +29,7 @@ import { RemoteAudio } from '@/components/kidcoms/remote-audio';
 import { ArcadeMode } from '@/components/kidcoms/arcade-mode';
 import { DrawTogether } from '@/components/kidcoms/draw-together';
 import { readDrawMessage } from '@/components/kidcoms/draw-protocol';
+import { useGameInvites } from '@/components/kidcoms/games/use-game-invites';
 import { useSupervisedVisit } from '@/hooks/use-supervised-visit';
 import { SupervisionBanner } from '@/components/kidcoms/supervision-banner';
 import { useCallMonitor } from '@/hooks/use-call-monitor';
@@ -105,6 +106,9 @@ export default function SessionPage() {
   const [isArcadeMode, setIsArcadeMode] = useState(false);
   // Draw Together pad
   const [isDrawTogether, setIsDrawTogether] = useState(false);
+  // The other person opened a game: open the games on that game here too.
+  const gameInvite = useGameInvites(isCallJoined ? joinedCall : null, () => setIsArcadeMode(true));
+  const [isWhiteboardMode, setIsWhiteboardMode] = useState(false);
 
   // Goodnight call: opens straight into a story or a calm game; the server
   // owns the timer and ends the call.
@@ -803,10 +807,9 @@ export default function SessionPage() {
         key={goodnightOpen?.mode === 'arcade' ? 'goodnight-arcade' : 'arcade'}
         initialGame={goodnightOpen?.mode === 'arcade' ? goodnightOpen.game : null}
         isActive={isArcadeMode}
-        userId={user?.id || ''}
-        userName={user?.first_name || 'Guest'}
-        callRef={callRef}
+        call={isCallJoined ? joinedCall : null}
         participants={participants}
+        invite={gameInvite}
         onExit={() => setIsArcadeMode(false)}
       />
 

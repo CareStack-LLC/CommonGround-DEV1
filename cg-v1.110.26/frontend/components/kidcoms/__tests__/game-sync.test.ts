@@ -1,0 +1,171 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  GAME_MSG_TYPE,
+  SHARED_GAME_IDS,
+  acceptMove,
+  acceptState,
+  choosePlayers,
+  fromRemote,
+  isEpoch,
+  makeEpoch,
+  opponentOf,
+  parseGameMsg,
+  resolveGameId,
+  roleOf,
+} from '../games/game-sync';
+// Fresh states, as lib/games init() builds them. (This file must not import
+// lib/games: test:theater compiles this folder and its output layout
+// depends on every imported file living under components/kidcoms.)
+const fill = <T,>(n: number, v: T): T[] => Array(n).fill(v);
+const checkersInit = () => {
+  const board: ({ p: 0 | 1; king: boolean } | null)[] = fill(64, null);
+  for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+    if ((r + c) % 2 === 1 && r < 3) board[r * 8 + c] = { p: 1, king: false };
+    if ((r + c) % 2 === 1 && r > 4) board[r * 8 + c] = { p: 0, king: false };
+  }
+  return { board, turn: 0, outcome: null, mustContinue: null };
+};
+const FRESH: Record<string, () => Record<string, unknown>> = {
+  'tic-tac-toe': () => ({ board: fill(9, null), turn: 0, outcome: null, line: [] }),
+  'connect-four': () => ({ board: fill(42, null), turn: 0, outcome: null, last: null }),
+  checkers: checkersInit,
+  'dots-and-boxes': () => ({ h: fill(20, null), v: fill(20, null), boxes: fill(16, null), turn: 0, outcome: null, score: [0, 0] }),
+  'memory-match': () => ({
+    cards: ['🐶', '🐱', '🦊', '🐼', '🐸', '🦁', '🐵', '🐰', '🐶', '🐱', '🦊', '🐼', '🐸', '🦁', '🐵', '🐰'],
+    matched: fill(16, null), open: [], turn: 0, outcome: null, score: [0, 0],
+  }),
+};
+const GAMES = Object.fromEntries(Object.entries(FRESH).map(([k, f]) => [k, { init: () => f() }]));
+
+const EP = 'abc123def456';
+const state = (game: string, s: unknown, extra: Record<string, unknown> = {}) => ({
+  type: GAME_MSG_TYPE, game, kind: 'state', epoch: EP, seq: 1, host: 'sess-a', state: s, ...extra,
+});
+
+test('every shared game has a fixture and its fresh state passes validation', () => {
+  for (const id of SHARED_GAME_IDS) {
+    const g = GAMES[id];
+    assert.ok(g, `missing game ${id}`);
+    assert.ok(parseGameMsg(state(id, g.init())), `init state of ${id} should validate`);
+  }
+  const won = { ...FRESH['tic-tac-toe'](), board: [0, 0, 0, 1, 1, null, null, null, null], outcome: 0, line: [0, 1, 2] };
+  assert.ok(parseGameMsg(state('tic-tac-toe', won)));
+});
+
+test('resolveGameId: Goodnight ids map safely; unknown ids fall back to the list', () => {
+  assert.equal(resolveGameId('memory-game'), 'memory-match');
+  assert.equal(resolveGameId('drawing-pad'), null);
+  assert.equal(resolveGameId('checkers'), 'checkers');
+  assert.equal(resolveGameId('nope'), null);
+  assert.equal(resolveGameId(null), null);
+  assert.equal(resolveGameId(''), null);
+});
+
+test('parseGameMsg: drops unknown kinds, games and malformed fields', () => {
+  assert.equal(parseGameMsg(null), null);
+  assert.equal(parseGameMsg('x'), null);
+  assert.equal(parseGameMsg({ type: 'other', game: 'checkers', kind: 'hello' }), null);
+  assert.equal(parseGameMsg({ type: GAME_MSG_TYPE, game: 'chess', kind: 'hello' }), null);
+  assert.equal(parseGameMsg({ type: GAME_MSG_TYPE, game: 'checkers', kind: 'boom' }), null);
+  assert.deepEqual(parseGameMsg({ type: GAME_MSG_TYPE, game: 'checkers', kind: 'invite', extra: '<b>' }), {
+    type: GAME_MSG_TYPE, game: 'checkers', kind: 'invite',
+  });
+  assert.ok(parseGameMsg({ type: GAME_MSG_TYPE, game: 'checkers', kind: 'leave' }));
+  // move needs an epoch and an object move
+  assert.equal(parseGameMsg({ type: GAME_MSG_TYPE, game: 'checkers', kind: 'move', move: { from: 1, to: 2 } }), null);
+  assert.equal(parseGameMsg({ type: GAME_MSG_TYPE, game: 'checkers', kind: 'move', epoch: EP, move: [1] }), null);
+  assert.ok(parseGameMsg({ type: GAME_MSG_TYPE, game: 'checkers', kind: 'move', epoch: EP, move: { from: 1, to: 2 } }));
+  assert.equal(parseGameMsg({ type: GAME_MSG_TYPE, game: 'checkers', kind: 'reset' }), null);
+  assert.ok(parseGameMsg({ type: GAME_MSG_TYPE, game: 'checkers', kind: 'reset', epoch: EP }));
+});
+
+test('parseGameMsg: state needs epoch, positive seq, host id and a plausible board', () => {
+  const ttt = GAMES['tic-tac-toe'].init();
+  assert.ok(parseGameMsg(state('tic-tac-toe', ttt)));
+  assert.equal(parseGameMsg(state('tic-tac-toe', ttt, { seq: 0 })), null);
+  assert.equal(parseGameMsg(state('tic-tac-toe', ttt, { seq: 1.5 })), null);
+  assert.equal(parseGameMsg(state('tic-tac-toe', ttt, { epoch: 'x' })), null);
+  assert.equal(parseGameMsg(state('tic-tac-toe', ttt, { host: '' })), null);
+  assert.equal(parseGameMsg(state('tic-tac-toe', ttt, { host: '<script>' })), null);
+  assert.equal(parseGameMsg(state('tic-tac-toe', { ...ttt, board: [1, 2] })), null);
+  assert.equal(parseGameMsg(state('tic-tac-toe', { ...ttt, turn: 2 })), null);
+  assert.equal(parseGameMsg(state('tic-tac-toe', { ...ttt, outcome: 'won' })), null);
+  assert.equal(parseGameMsg(state('tic-tac-toe', null)), null);
+  const mm = GAMES['memory-match'].init();
+  assert.equal(parseGameMsg(state('memory-match', { ...mm, cards: (mm.cards as string[]).map(() => '<img src=x onerror=alert(1)>') })), null);
+  const ck = GAMES['checkers'].init();
+  assert.equal(parseGameMsg(state('checkers', { ...ck, board: (ck.board as unknown[]).map(() => ({ p: 3, king: false })) })), null);
+});
+
+test('makeEpoch: valid, random-looking ids', () => {
+  const a = makeEpoch();
+  const b = makeEpoch();
+  assert.ok(isEpoch(a) && isEpoch(b));
+  assert.notEqual(a, b);
+  assert.ok(isEpoch(makeEpoch(() => 0)));
+});
+
+test('choosePlayers: smallest session id hosts, identical on both sides', () => {
+  const p1 = choosePlayers(['b', 'a']);
+  const p2 = choosePlayers(['a', 'b']);
+  assert.deepEqual(p1, { host: 'a', guest: 'b' });
+  assert.deepEqual(p1, p2);
+  assert.deepEqual(choosePlayers(['b']), { host: 'b', guest: null });
+  assert.deepEqual(choosePlayers(['c', 'a', 'b', 'a', '']), { host: 'a', guest: 'b' });
+  const p = choosePlayers(['c', 'a', 'b']);
+  assert.equal(roleOf('a', p), 0);
+  assert.equal(roleOf('b', p), 1);
+  assert.equal(roleOf('c', p), null, 'third person watches');
+  assert.equal(roleOf(undefined, p), null);
+  assert.equal(opponentOf('a', p), 'b');
+  assert.equal(opponentOf('b', p), 'a');
+  assert.equal(opponentOf('c', p), null);
+});
+
+test('role flip: a smaller id joining takes over as host on both devices', () => {
+  // A alone hosts; B (smaller id) joins: both now compute B as host.
+  assert.equal(choosePlayers(['sess-m']).host, 'sess-m');
+  const both = choosePlayers(['sess-m', 'sess-c']);
+  assert.equal(both.host, 'sess-c');
+  assert.equal(roleOf('sess-m', both), 1);
+  assert.equal(roleOf('sess-c', both), 0);
+});
+
+test('acceptState: new epoch wins regardless of seq; same epoch needs higher seq', () => {
+  const msg = (epoch: string, seq: number, host = 'h') => ({ epoch, seq, host });
+  // host restarted (seq back to 1) with a new epoch: accepted
+  assert.equal(acceptState({ epoch: 'old000', seq: 40 }, msg('new000', 1), 'h', 'h'), true);
+  // first state ever
+  assert.equal(acceptState({ epoch: null, seq: 0 }, msg('new000', 7), 'h', 'h'), true);
+  // same epoch
+  assert.equal(acceptState({ epoch: 'e00000', seq: 5 }, msg('e00000', 6), 'h', 'h'), true);
+  assert.equal(acceptState({ epoch: 'e00000', seq: 5 }, msg('e00000', 5), 'h', 'h'), false);
+  assert.equal(acceptState({ epoch: 'e00000', seq: 5 }, msg('e00000', 4), 'h', 'h'), false);
+});
+
+test('acceptState: only from the expected host, and the message must name its sender', () => {
+  const m = { epoch: 'e00000', seq: 9, host: 'h' };
+  assert.equal(acceptState({ epoch: null, seq: 0 }, m, 'x', 'h'), false, 'sender is not the host');
+  assert.equal(acceptState({ epoch: null, seq: 0 }, m, 'h', 'x'), false, 'host changed');
+  assert.equal(acceptState({ epoch: null, seq: 0 }, { ...m, host: 'x' }, 'h', 'h'), false, 'spoofed host field');
+  assert.equal(acceptState({ epoch: null, seq: 0 }, m, undefined, 'h'), false);
+  assert.equal(acceptState({ epoch: null, seq: 0 }, m, 'h', null), false);
+});
+
+test('acceptMove: only the guest, only in the current epoch', () => {
+  const p = choosePlayers(['a', 'b', 'c']);
+  assert.equal(acceptMove('b', p, 'e00000', 'e00000'), true);
+  assert.equal(acceptMove('c', p, 'e00000', 'e00000'), false, 'spectator cannot move');
+  assert.equal(acceptMove('a', p, 'e00000', 'e00000'), false, 'host does not send moves');
+  assert.equal(acceptMove('b', p, 'old000', 'e00000'), false, 'move against an old game');
+  assert.equal(acceptMove('b', p, 'e00000', null), false, 'no game yet');
+  assert.equal(acceptMove(undefined, p, 'e00000', 'e00000'), false);
+});
+
+test('fromRemote: invites and leaves only from someone else on the call', () => {
+  assert.equal(fromRemote('b', 'a', ['b']), true);
+  assert.equal(fromRemote('a', 'a', ['b']), false);
+  assert.equal(fromRemote('z', 'a', ['b']), false);
+  assert.equal(fromRemote(undefined, 'a', ['b']), false);
+});

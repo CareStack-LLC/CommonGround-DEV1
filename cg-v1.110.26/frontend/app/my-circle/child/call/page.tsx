@@ -28,6 +28,7 @@ import {
   Phone,
 } from 'lucide-react';
 import { RemoteAudio } from '@/components/kidcoms/remote-audio';
+import { useGameInvites } from '@/components/kidcoms/games/use-game-invites';
 import type { SelectedContent } from '@/components/kidcoms/content-library';
 import { isLibraryTitleId } from '@/components/kidcoms/theater-protocol';
 import { readDrawMessage } from '@/components/kidcoms/draw-protocol';
@@ -143,6 +144,10 @@ function ChildCallContent() {
 
   // Mirror of callRef in state so hooks can react to it.
   const [joinedCall, setJoinedCall] = useState<DailyCall | null>(null);
+  // The other person opened a game: open the games on that game here too.
+  const gameInvite = useGameInvites(isCallJoined ? joinedCall : null, () => {
+    if (featureAllowed('arcade')) setIsArcadeMode(true);
+  });
 
   // Safety status comes from the server. This screen only says the call is
   // checked while the server confirmed a recent check of the adult's audio.
@@ -869,9 +874,9 @@ function ChildCallContent() {
         key={goodnightOpen?.mode === 'arcade' ? 'goodnight-arcade' : 'arcade'}
         initialGame={goodnightOpen?.mode === 'arcade' ? goodnightOpen.game : null}
         isActive={isArcadeMode}
-        userId={childUserId}
-        callRef={callRef}
+        call={isCallJoined ? joinedCall : null}
         participants={participants}
+        invite={featureAllowed('arcade') ? gameInvite : null}
         onExit={() => setIsArcadeMode(false)}
       />
 
