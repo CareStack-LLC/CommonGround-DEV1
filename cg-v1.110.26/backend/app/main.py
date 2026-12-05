@@ -815,7 +815,9 @@ async def root():
 #    (each Redis ping counts against the Upstash command quota), and
 #  - throttles so a degraded dependency alerts Sentry at most once per window
 #    instead of on every poll.
-_HEALTH_CACHE_TTL = 15.0          # seconds to reuse the last deep-check result
+# 60s: Render's health probe polls often, and each deep check costs Redis
+# commands against the Upstash quota.
+_HEALTH_CACHE_TTL = 60.0          # seconds to reuse the last deep-check result
 # One alert per component per hour per process. At 10 minutes, a day-long
 # Upstash outage across workers and restarts sent ~780 events and helped
 # exhaust the Sentry error quota.
@@ -890,15 +892,24 @@ async def health_check():
     # Upstash "max requests limit exceeded" case (quota exhausted → all commands,
     # incl. PING, are rejected), which correctly reports redis as unhealthy.
     try:
-        import redis.asyncio as aioredis
-        r = aioredis.from_url(
-            settings.REDIS_URL, socket_timeout=1, socket_connect_timeout=1
-        )
-        try:
-            await r.ping()
-            checks["redis"] = "healthy"
-        finally:
-            await r.aclose()
+        # Reuse the shared pooled client: a fresh client per check opened a new
+        # TLS connection (HELLO + PING) every time. Fall back to a one-off
+        # client only if the shared one could not be created.
+        import asyncio
+        from app.core.redis_client import get_redis
+        shared = await get_redis()
+        if shared is not None:
+            await asyncio.wait_for(shared.ping(), timeout=2)
+        else:
+            import redis.asyncio as aioredis
+            r = aioredis.from_url(
+                settings.REDIS_URL, socket_timeout=1, socket_connect_timeout=1
+            )
+            try:
+                await r.ping()
+            finally:
+                await r.aclose()
+        checks["redis"] = "healthy"
     except Exception as e:
         checks["redis"] = "unhealthy"
         _alert_unhealthy("redis", str(e)[:200])

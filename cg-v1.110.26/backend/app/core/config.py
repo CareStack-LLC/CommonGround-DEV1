@@ -187,6 +187,10 @@ class Settings(BaseSettings):
     ARIA_SEVERE_IMMEDIATE_TERMINATE: bool = True
     ARIA_DEFAULT_SENSITIVITY: str = "moderate"  # strict, moderate, relaxed, off
 
+    # Background scheduler: one worker process per host runs the jobs; the
+    # winner holds an flock on this file (default /tmp/commonground-scheduler.lock).
+    SCHEDULER_LOCK_FILE: Optional[str] = None
+
     # File Upload
     MAX_UPLOAD_SIZE: int = 10485760  # 10MB
 
