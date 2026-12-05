@@ -27,7 +27,7 @@ CommonGround is a comprehensive platform designed to reduce conflict between sep
 | **Backend** | FastAPI (Python 3.11+), SQLAlchemy 2.0, Alembic |
 | **Database** | PostgreSQL 15, Redis 7 |
 | **Auth** | Supabase Auth with JWT |
-| **AI** | Anthropic Claude API (primary), OpenAI (fallback) |
+| **AI** | Anthropic Claude (Haiku 5.5 / Sonnet 5.5); Deepgram for call speech-to-text |
 | **Video** | Daily.co |
 | **Payments** | Stripe |
 
@@ -134,7 +134,8 @@ SUPABASE_SERVICE_ROLE_KEY=your-service-role-key
 
 # AI Services
 ANTHROPIC_API_KEY=your-anthropic-key
-OPENAI_API_KEY=your-openai-key
+ARIA_ANTHROPIC_API_KEY=your-aria-key   # optional; falls back to ANTHROPIC_API_KEY
+DEEPGRAM_API_KEY=your-deepgram-key
 
 # Video (KidComs)
 DAILY_API_KEY=your-daily-api-key
@@ -168,7 +169,7 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=your-anon-key
 Real-time sentiment analysis and message mediation using a 3-tier system:
 1. Regex pattern matching for common issues
 2. Claude AI for nuanced analysis
-3. OpenAI fallback for reliability
+3. Claude Sonnet 5.5 second opinion on hard calls (see docs/ARIA3.md)
 
 Features include toxicity detection, message rewriting suggestions, and good faith communication metrics.
 

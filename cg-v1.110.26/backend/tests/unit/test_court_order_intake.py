@@ -154,10 +154,11 @@ async def test_intake_requires_the_family_flag(ctx):
 def test_document_parts_for_each_format():
     svc = CustodyExtractionService.__new__(CustodyExtractionService)
     pdf = svc._document_parts(_pdf_bytes(), "application/pdf")
-    assert any(p["type"] == "image_url" for p in pdf)
+    assert any(p["type"] == "image" for p in pdf)
     assert any("Text layer" in p.get("text", "") for p in pdf)
     img = svc._document_parts(b"\xff\xd8\xff fake", "image/jpeg")
-    assert img[0]["image_url"]["url"].startswith("data:image/jpeg;base64,")
+    assert img[0]["source"]["media_type"] == "image/jpeg"
+    assert img[0]["source"]["type"] == "base64"
     with pytest.raises(ValueError):
         svc._document_parts(b"x", "text/plain")
 

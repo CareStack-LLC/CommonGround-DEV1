@@ -1,7 +1,7 @@
 """
 Custody Order Extraction Service.
 
-Uses AI (OpenAI GPT-4o) to extract structured data from custody agreement PDFs.
+Uses AI (Claude, with vision) to extract structured data from custody agreement PDFs.
 Matches CA FL-311 and similar court forms.
 """
 
@@ -17,7 +17,6 @@ import io
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 import fitz  # PyMuPDF for PDF to image conversion
-from app.core.ai_clients import get_openai
 
 from app.core.config import settings
 from app.models.custody_order import (
@@ -30,7 +29,6 @@ from app.models.custody_order import (
     AgreementUpload,
 )
 from app.schemas.custody_order import CustodyOrderExtraction
-from app.core.ai_clients import call_blocking
 
 logger = logging.getLogger(__name__)
 
@@ -218,11 +216,10 @@ class CustodyExtractionService:
 
     def __init__(self, db: AsyncSession):
         self.db = db
-        self.client = get_openai()
 
     def _pdf_to_images(self, pdf_content: bytes, max_pages: int = 10) -> list[str]:
         """
-        Convert PDF pages to base64-encoded PNG images for OpenAI Vision.
+        Convert PDF pages to base64-encoded PNG images for Claude vision.
 
         Args:
             pdf_content: Raw PDF bytes
@@ -304,18 +301,17 @@ class CustodyExtractionService:
         await self.db.commit()
 
         try:
-            # Convert PDF pages to images for OpenAI Vision
+            from app.core import llm
+
+            # Convert PDF pages to images for Claude vision
             page_images = self._pdf_to_images(pdf_content)
 
             # Build message content with all page images
             content = []
             for i, img_base64 in enumerate(page_images):
                 content.append({
-                    "type": "image_url",
-                    "image_url": {
-                        "url": f"data:image/png;base64,{img_base64}",
-                        "detail": "high"  # Use high detail for better OCR
-                    }
+                    "type": "image",
+                    "source": {"type": "base64", "media_type": "image/png", "data": img_base64},
                 })
 
             content.append({
@@ -323,24 +319,15 @@ class CustodyExtractionService:
                 "text": "Extract all custody order information from this document into the specified JSON format. Be thorough and accurate. This is a multi-page document - analyze all pages provided."
             })
 
-            # Call OpenAI GPT-4o with Vision
-            response = await call_blocking(self.client.chat.completions.create, timeout=90,
-                model="gpt-4o",
+            # Call Claude with vision (court-order extraction: smart tier + thinking)
+            response_text = await llm.complete(
+                system=EXTRACTION_SYSTEM_PROMPT,
+                messages=[{"role": "user", "content": content}],
+                tier="smart",
+                think=True,
                 max_tokens=8000,
-                messages=[
-                    {
-                        "role": "system",
-                        "content": EXTRACTION_SYSTEM_PROMPT
-                    },
-                    {
-                        "role": "user",
-                        "content": content
-                    }
-                ],
+                timeout=180,
             )
-
-            # Parse the response
-            response_text = response.choices[0].message.content
 
             # Try to extract JSON from the response
             try:
@@ -415,12 +402,12 @@ class CustodyExtractionService:
             if text.strip():
                 parts.append({"type": "text", "text": "Text layer of the document:\n" + text})
             for img in self._pdf_to_images(content, max_pages=self.MAX_PAGES):
-                parts.append({"type": "image_url",
-                              "image_url": {"url": f"data:image/png;base64,{img}", "detail": "high"}})
+                parts.append({"type": "image",
+                              "source": {"type": "base64", "media_type": "image/png", "data": img}})
         elif kind == "image":
             b64 = base64.standard_b64encode(content).decode("utf-8")
-            parts.append({"type": "image_url",
-                          "image_url": {"url": f"data:{mime};base64,{b64}", "detail": "high"}})
+            parts.append({"type": "image",
+                          "source": {"type": "base64", "media_type": mime, "data": b64}})
         else:  # docx
             import io
 
@@ -438,21 +425,20 @@ class CustodyExtractionService:
 
     async def extract_document(self, content: bytes, mime: str) -> Tuple[CustodyOrderExtraction, dict]:
         """Extract a CustodyOrderExtraction from any supported document (2 attempts)."""
+        from app.core import llm
+
         parts = self._document_parts(content, mime)
         last_error: Optional[Exception] = None
         for _attempt in range(2):
             try:
-                response = await call_blocking(
-                    self.client.chat.completions.create, timeout=120,
-                    model="gpt-4o",
+                data = await llm.complete_json(
+                    system=EXTRACTION_SYSTEM_PROMPT,
+                    messages=[{"role": "user", "content": parts}],
+                    tier="smart",
+                    think=True,
                     max_tokens=8000,
-                    response_format={"type": "json_object"},
-                    messages=[
-                        {"role": "system", "content": EXTRACTION_SYSTEM_PROMPT},
-                        {"role": "user", "content": parts},
-                    ],
+                    timeout=180,
                 )
-                data = json.loads(response.choices[0].message.content)
                 return CustodyOrderExtraction(**data), data
             except Exception as exc:  # bad JSON / schema mismatch / timeout -> retry once
                 last_error = exc

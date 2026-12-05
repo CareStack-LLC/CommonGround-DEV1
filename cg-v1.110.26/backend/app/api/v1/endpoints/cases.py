@@ -594,7 +594,7 @@ async def get_aria_settings(
 
     Returns the current ARIA configuration including:
     - Whether ARIA is enabled
-    - AI provider being used (claude, openai, or regex)
+    - AI provider being used (claude or regex; older rows may hold a legacy value)
     - When it was disabled (if applicable)
     - Who disabled it (if applicable)
 
@@ -619,7 +619,7 @@ async def get_aria_settings(
 async def update_aria_settings(
     case_id: str,
     aria_enabled: bool = Body(..., embed=True),
-    aria_provider: str = Body(default="claude", embed=True, regex="^(claude|openai|regex)$"),
+    aria_provider: str = Body(default="claude", embed=True, regex="^(claude|regex)$"),
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db)
 ):
@@ -632,7 +632,7 @@ async def update_aria_settings(
     Args:
         case_id: ID of the case
         aria_enabled: Whether to enable or disable ARIA
-        aria_provider: AI provider to use (claude, openai, or regex)
+        aria_provider: AI provider to use (claude or regex)
 
     Returns:
         Updated ARIA settings

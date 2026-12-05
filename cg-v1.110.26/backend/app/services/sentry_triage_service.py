@@ -456,56 +456,27 @@ async def ai_triage(issues: list[dict]) -> dict:
             text = text.split("```")[1].split("```")[0]
         return json.loads(text.strip())
 
-    # --- Try Claude first ---
-    if settings.ANTHROPIC_API_KEY:
-        try:
-            from app.core.ai_clients import get_async_anthropic
+    if not settings.ANTHROPIC_API_KEY:
+        return {
+            "summary": "No AI provider configured. Set ANTHROPIC_API_KEY.",
+            "recommendations": [],
+            "error": True,
+        }
 
-            client = get_async_anthropic()
-            response = await client.messages.create(
-                model="claude-sonnet-4-5",
-                max_tokens=4096,
-                messages=[{"role": "user", "content": prompt}],
-            )
-            text = response.content[0].text
-            result = _parse_ai_response(text)
-            result["provider"] = "claude"
-            return result
-        except Exception as e:
-            logger.warning("Claude triage failed, falling back to OpenAI: %s", e)
+    try:
+        from app.core import llm
 
-    # --- Fallback to OpenAI ---
-    if settings.OPENAI_API_KEY:
-        try:
-            from app.core.ai_clients import get_async_openai
-
-            oai_client = get_async_openai()
-            oai_response = await oai_client.chat.completions.create(
-                model="gpt-4o",
-                max_tokens=4096,
-                messages=[
-                    {"role": "system", "content": "You are a senior software engineer. Respond only with valid JSON."},
-                    {"role": "user", "content": prompt},
-                ],
-                response_format={"type": "json_object"},
-            )
-            text = oai_response.choices[0].message.content or "{}"
-            result = json.loads(text)
-            result["provider"] = "openai"
-            return result
-        except Exception as e:
-            logger.error("OpenAI triage also failed: %s", e)
-            return {
-                "summary": f"AI triage failed (both Claude and OpenAI): {str(e)}",
-                "recommendations": [],
-                "error": True,
-            }
-
-    return {
-        "summary": "No AI provider configured. Set ANTHROPIC_API_KEY or OPENAI_API_KEY.",
-        "recommendations": [],
-        "error": True,
-    }
+        text = await llm.complete(prompt, tier="smart", max_tokens=4096)
+        result = _parse_ai_response(text)
+        result["provider"] = "claude"
+        return result
+    except Exception as e:
+        logger.error("Claude triage failed: %s", e)
+        return {
+            "summary": f"AI triage failed: {str(e)}",
+            "recommendations": [],
+            "error": True,
+        }
 
 
 async def generate_sprint_plan(triaged_data: dict, days: int = 3) -> dict:

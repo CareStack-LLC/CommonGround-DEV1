@@ -27,7 +27,6 @@ postgrest>=0.13.0
 
 # AI/ML (ARIA)
 anthropic>=0.18.0
-openai>=2.14.0
 
 # Utilities
 python-dotenv>=1.0.0

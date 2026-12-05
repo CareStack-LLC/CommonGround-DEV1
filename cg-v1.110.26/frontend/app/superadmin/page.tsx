@@ -769,7 +769,7 @@ function DashboardInner() {
                 <MetricCard
                   icon={Brain} label="AI Tokens Used" value={formatNumber(perfData.summary?.total_tokens_used || 0)}
                   color="sage"
-                  tooltip="Total AI tokens consumed across Claude and OpenAI calls"
+                  tooltip="Total AI tokens consumed by Claude calls"
                 />
               </>
             )}

@@ -183,7 +183,7 @@ if settings.SENTRY_DSN:
     from sentry_sdk.integrations.logging import LoggingIntegration
     from sentry_sdk.integrations.httpx import HttpxIntegration
 
-    # AI Agent Monitoring — auto-instruments Anthropic + OpenAI calls.
+    # AI Agent Monitoring — auto-instruments Anthropic calls.
     # PRIVACY: include_prompts=False so Sentry records latency/token-count/model
     # (useful for ARIA debugging) but NOT the prompt/response TEXT. Those prompts
     # are co-parents' and children's actual messages — custody content that must
@@ -195,13 +195,6 @@ if settings.SENTRY_DSN:
         logger.info("Sentry: Anthropic AI monitoring enabled (prompts NOT captured)")
     except ImportError:
         logger.debug("Sentry: AnthropicIntegration not available (SDK too old?)")
-
-    try:
-        from sentry_sdk.integrations.openai import OpenAIIntegration
-        _ai_integrations.append(OpenAIIntegration(include_prompts=False))
-        logger.info("Sentry: OpenAI AI monitoring enabled (prompts NOT captured)")
-    except ImportError:
-        logger.debug("Sentry: OpenAIIntegration not available (SDK too old?)")
 
     # Tie the release to the deployed commit (Render sets RENDER_GIT_COMMIT)
     # so Sentry can attribute errors to specific deploys — enables suspect
@@ -248,7 +241,7 @@ if settings.SENTRY_DSN:
                 sentry_logs_level=logging.WARNING,  # Sentry Logs from WARNING+
             ),
             HttpxIntegration(),
-            *_ai_integrations,  # Anthropic + OpenAI auto-instrumentation
+            *_ai_integrations,  # Anthropic auto-instrumentation
         ],
 
         # ── PII ──

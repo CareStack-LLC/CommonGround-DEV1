@@ -1,7 +1,7 @@
 """
 ARIA Circuit Breaker
 
-Protects LLM-dependent paths from cascading failures when OpenAI/Anthropic
+Protects LLM-dependent paths from cascading failures when Anthropic
 is slow or returning errors. Under load, a single bad minute upstream
 otherwise stalls every V2 analysis for `timeout` seconds before falling
 back — enough to starve the worker pool at 300 concurrent users.

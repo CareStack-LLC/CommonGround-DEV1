@@ -2,9 +2,24 @@
 
 import { useEffect, useState, useCallback } from 'react';
 import {
-  Activity, RefreshCw, CheckCircle, AlertTriangle, XCircle,
-  Database, Shield, Brain, MessageSquare, Video, Mail,
-  CreditCard, MapPin, Bug, Globe, Zap, FileText, Layers,
+  Activity,
+  RefreshCw,
+  CheckCircle,
+  AlertTriangle,
+  XCircle,
+  Database,
+  Shield,
+  Brain,
+  MessageSquare,
+  Video,
+  Mail,
+  CreditCard,
+  MapPin,
+  Bug,
+  Globe,
+  FileText,
+  Layers,
+  Mic,
 } from 'lucide-react';
 import { adminAPI, type SystemStatusResponse, type ServiceStatus } from '@/lib/admin-api';
 
@@ -19,7 +34,8 @@ const SLUG_ICONS: Record<string, React.ElementType> = {
   database: Database,
   supabase_auth: Shield,
   claude: Brain,
-  openai: Zap,
+  aria_claude: Brain,
+  deepgram: Mic,
   stripe: CreditCard,
   daily: Video,
   sendgrid: Mail,

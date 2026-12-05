@@ -18,7 +18,6 @@ import json
 import logging
 
 from fastapi import HTTPException, status
-from app.core.ai_clients import get_openai, get_anthropic
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
@@ -48,8 +47,6 @@ class AriaParalegalService:
 
     def __init__(self, db: AsyncSession):
         self.db = db
-        self.anthropic_client = get_anthropic()
-        self.openai_client = get_openai()
 
     @staticmethod
     def _sanitize_custom_questions(
@@ -342,7 +339,7 @@ Ready to begin? First, could you tell me a little about yourself and your situat
             "content": initial_message,
             "timestamp": datetime.utcnow().isoformat()
         }]
-        session.aria_provider = "openai"  # Force OpenAI for new sessions
+        session.aria_provider = "claude"
         session.message_count = 1
         flag_modified(session, "messages")
 
@@ -434,10 +431,8 @@ Ready to begin? First, could you tell me a little about yourself and your situat
 
         # Call AI
         try:
-            if session.aria_provider == "claude":
-                response = await self._call_claude(system_prompt, session.messages)
-            else:
-                response = await self._call_openai(system_prompt, session.messages)
+            # All sessions use Claude (legacy rows may name the old provider).
+            response = await self._call_claude(system_prompt, session.messages)
 
             # Add assistant response
             session.messages.append({
@@ -475,43 +470,20 @@ Ready to begin? First, could you tell me a little about yourself and your situat
         messages: List[dict]
     ) -> str:
         """Call Claude API for response."""
+        from app.core import llm
+
         # Format messages for Claude
         claude_messages = [
             {"role": msg["role"], "content": msg["content"]}
             for msg in messages
         ]
 
-        response = await asyncio.to_thread(
-            self.anthropic_client.messages.create,
-            model="claude-sonnet-4-6",
+        return await llm.complete(
+            system=system_prompt,
+            messages=claude_messages,
+            tier="smart",
             max_tokens=1500,
-            system=[{"type": "text", "text": system_prompt, "cache_control": {"type": "ephemeral"}}],
-            messages=claude_messages
         )
-
-        return response.content[0].text
-
-    async def _call_openai(
-        self,
-        system_prompt: str,
-        messages: List[dict]
-    ) -> str:
-        """Call OpenAI API for response (fallback)."""
-        openai_messages = [
-            {"role": "system", "content": system_prompt}
-        ] + [
-            {"role": msg["role"], "content": msg["content"]}
-            for msg in messages
-        ]
-
-        response = await asyncio.to_thread(
-            self.openai_client.chat.completions.create,
-            model="gpt-4o",
-            max_tokens=1500,
-            messages=openai_messages
-        )
-
-        return response.choices[0].message.content
 
     def _check_completion(
         self,
@@ -628,19 +600,15 @@ Rules:
                 if m.get('role') in ('assistant', 'user')
             ])
 
-            response = await asyncio.to_thread(
-                self.openai_client.chat.completions.create,
-                model="gpt-4o",
-                max_tokens=3000,
-                response_format={"type": "json_object"},
-                messages=[
-                    {"role": "system", "content": summary_prompt},
-                    {"role": "user", "content": f"CONVERSATION:\n{conv_text}"}
-                ]
-            )
+            from app.core import llm
 
-            raw = response.choices[0].message.content
-            structured = json.loads(raw)
+            raw = await llm.complete(
+                f"CONVERSATION:\n{conv_text}",
+                system=summary_prompt,
+                tier="smart",
+                max_tokens=3000,
+            )
+            structured = llm.parse_json(raw)
 
             # Save plain-text overview as aria_summary (backward compat)
             session.aria_summary = structured.get("case_overview", raw)

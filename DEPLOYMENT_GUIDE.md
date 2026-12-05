@@ -145,7 +145,8 @@ export RENDER_API_KEY=your_key
 # - NEXT_PUBLIC_SUPABASE_URL
 # - NEXT_PUBLIC_SUPABASE_ANON_KEY
 # - ANTHROPIC_API_KEY (optional)
-# - OPENAI_API_KEY (optional)
+# - ARIA_ANTHROPIC_API_KEY (optional; ARIA's own key)
+# - DEEPGRAM_API_KEY (call transcription)
 ```
 
 ---
@@ -232,7 +233,8 @@ Set these in Render dashboard:
 - `SUPABASE_SERVICE_ROLE_KEY` - Service role key
 - `SECRET_KEY` - JWT secret
 - `ANTHROPIC_API_KEY` - For AI features
-- `OPENAI_API_KEY` - Fallback AI
+- `DEEPGRAM_API_KEY` - Speech-to-text for monitored calls
+- `ARIA_ANTHROPIC_API_KEY` - ARIA 3's own Claude key (falls back to `ANTHROPIC_API_KEY`)
 - `DAILY_API_KEY` - For video calls
 - `STRIPE_SECRET_KEY` - For payments
 

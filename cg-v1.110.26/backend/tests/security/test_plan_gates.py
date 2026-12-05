@@ -415,7 +415,7 @@ async def aria_world(world, monkeypatch):
 
     world.fam.aria_enabled = True
     world.fam.aria_mode = "standard"
-    world.fam.aria_provider = "openai"
+    world.fam.aria_provider = "claude"
     await world.db.commit()
     monkeypatch.setattr(settings, "ARIA_V2_ENABLED", False, raising=False)
     calls = {"llm": 0, "rewrite": 0}
@@ -431,7 +431,6 @@ async def aria_world(world, monkeypatch):
     async def _noop(*args, **kwargs):
         return None
 
-    monkeypatch.setattr(aria_service, "analyze_with_openai", _llm)
     monkeypatch.setattr(aria_service, "analyze_with_ai", _llm)
     monkeypatch.setattr(aria_service, "generate_contextual_rewrite", _rewrite)
     monkeypatch.setattr(aria_service, "log_event", _noop)

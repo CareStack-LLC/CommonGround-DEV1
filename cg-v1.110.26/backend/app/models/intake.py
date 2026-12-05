@@ -161,8 +161,8 @@ class IntakeSession(Base, UUIDMixin, TimestampMixin):
         JSON, default=list
     )  # Full conversation history
     aria_provider: Mapped[str] = mapped_column(
-        String(20), default="openai"
-    )  # claude | openai
+        String(20), default="claude"
+    )  # claude (legacy rows may hold a retired provider name)
     message_count: Mapped[int] = mapped_column(
         Integer, default=0
     )

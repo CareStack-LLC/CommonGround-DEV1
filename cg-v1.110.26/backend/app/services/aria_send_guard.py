@@ -27,6 +27,11 @@ logger = logging.getLogger(__name__)
 _LLM_RECHECK_TIMEOUT_S = 10.0
 
 
+def provider_uses_llm(ai_provider: Optional[str]) -> bool:
+    """Every configured provider value now means Claude; only "regex" (or unset) skips the LLM."""
+    return bool(ai_provider) and ai_provider != "regex"
+
+
 def _token_payload(user_id: str, family_file_id: Optional[str], rewrite: str) -> bytes:
     digest = hashlib.sha256(rewrite.strip().encode()).hexdigest()
     return f"aria-rewrite|{user_id}|{family_file_id or ''}|{digest}".encode()
@@ -86,15 +91,11 @@ async def recheck_content(
     categories = list(regex.categories)
     score = float(regex.toxicity_score or 0.0)
 
-    if ai_provider in ("claude", "openai"):
-        analyze = (
-            aria_service.analyze_with_ai
-            if ai_provider == "claude"
-            else aria_service.analyze_with_openai
-        )
+    if provider_uses_llm(ai_provider):
         try:
             llm = await asyncio.wait_for(
-                analyze(text, case_context or {}), timeout=_LLM_RECHECK_TIMEOUT_S
+                aria_service.analyze_with_ai(text, case_context or {}),
+                timeout=_LLM_RECHECK_TIMEOUT_S,
             )
             score = max(score, float(llm.get("toxicity_score", 0.0) or 0.0))
             categories = list(

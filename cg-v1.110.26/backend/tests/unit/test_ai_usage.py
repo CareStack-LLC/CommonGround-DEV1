@@ -21,12 +21,12 @@ def fake_redis(monkeypatch):
 
 @pytest.mark.asyncio
 async def test_record_usage_increments_daily_counters(fake_redis):
-    await ai_usage.record_usage("openai", "gpt-4o-mini", 100, 50)
-    await ai_usage.record_usage("openai", "gpt-4o-mini", 10, 5)
+    await ai_usage.record_usage("anthropic", "claude-haiku-5-5", 100, 50)
+    await ai_usage.record_usage("anthropic", "claude-haiku-5-5", 10, 5)
 
     day = ai_usage._today()
-    assert int(await fake_redis.get(f"ai:usage:{day}:openai:gpt-4o-mini:in")) == 110
-    assert int(await fake_redis.get(f"ai:usage:{day}:openai:gpt-4o-mini:out")) == 55
+    assert int(await fake_redis.get(f"ai:usage:{day}:anthropic:claude-haiku-5-5:in")) == 110
+    assert int(await fake_redis.get(f"ai:usage:{day}:anthropic:claude-haiku-5-5:out")) == 55
     assert int(await fake_redis.get(f"ai:usage:{day}:total")) == 165
 
 
@@ -46,13 +46,6 @@ async def test_budget_alert_fires_once(fake_redis, monkeypatch):
 
 @pytest.mark.asyncio
 async def test_usage_extractors():
-    class OpenAIUsage:
-        prompt_tokens = 12
-        completion_tokens = 7
-
-    class OpenAIResp:
-        usage = OpenAIUsage()
-
     class AnthropicUsage:
         input_tokens = 20
         output_tokens = 9
@@ -63,20 +56,19 @@ async def test_usage_extractors():
     class NoUsage:
         usage = None
 
-    assert ai_usage.extract_openai_usage(OpenAIResp()) == (12, 7)
     assert ai_usage.extract_anthropic_usage(AnthropicResp()) == (20, 9)
-    assert ai_usage.extract_openai_usage(NoUsage()) == (0, 0)
+    assert ai_usage.extract_anthropic_usage(NoUsage()) == (0, 0)
 
 
 @pytest.mark.asyncio
 async def test_summary_reports_models_and_budget(fake_redis, monkeypatch):
     monkeypatch.setattr(settings, "AI_DAILY_TOKEN_BUDGET", 0)
-    await ai_usage.record_usage("openai", "gpt-4o-mini", 100, 50)
+    await ai_usage.record_usage("anthropic", "claude-haiku-5-5", 100, 50)
 
     summary = await ai_usage.get_usage_summary()
     assert summary["available"] is True
     assert summary["total_tokens"] == 150
-    assert summary["models"]["openai/gpt-4o-mini"] == {
+    assert summary["models"]["anthropic/claude-haiku-5-5"] == {
         "input_tokens": 100,
         "output_tokens": 50,
     }

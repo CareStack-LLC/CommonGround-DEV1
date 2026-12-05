@@ -60,7 +60,6 @@ MarkupSafe==3.0.3
 multidict==6.7.1
 mypy==2.1.0
 mypy_extensions==1.1.0
-openai==2.44.0
 packaging==26.2
 passlib==1.7.4
 pathspec==1.1.1

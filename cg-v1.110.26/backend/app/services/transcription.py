@@ -1,32 +1,37 @@
+"""Speech-to-text for live call monitoring (Deepgram; replaced OpenAI Whisper).
+
+The adult's device uploads short audio clips during a call with a child; this
+turns them into text for ARIA 3 to check. Deepgram's pre-recorded API with the
+Nova-3 model, language "multi" by default so calls that mix English and Spanish
+are transcribed (settings DEEPGRAM_MODEL / DEEPGRAM_LANGUAGE).
+
+Audio buffering: short chunks are accumulated per session/speaker and sent in
+batches (8+ seconds) to cut requests and give the model more context.
 """
-OpenAI Whisper Transcription Service.
-
-Provides speech-to-text using OpenAI's Whisper API for ARIA call monitoring.
-
-Audio buffering: accumulates short chunks per session/speaker and flushes
-to Whisper in batches (8+ seconds) to reduce API calls ~5-8x and improve
-transcription quality from longer context.
-"""
-
 import logging
-import io
-import tempfile
-import os
 import time
 from collections import defaultdict
 from dataclasses import dataclass
-from typing import Optional, Tuple, Dict, List
 from datetime import datetime
+from typing import Dict, List, Optional, Tuple
 
 from app.core.config import settings
 from app.utils.sentry_helpers import capture_error
 
 logger = logging.getLogger(__name__)
 
+DEEPGRAM_URL = "https://api.deepgram.com/v1/listen"
+
 # Buffer config
 BUFFER_FLUSH_SECONDS = 8.0  # Accumulate audio for this long before flushing
 BUFFER_MIN_SIZE = 16_000    # Minimum buffer size in bytes before considering flush
 BUFFER_MAX_SIZE = 500_000   # Force flush if buffer exceeds this (avoid memory bloat)
+
+# Request timeout for live monitoring clips (seconds).
+LIVE_CLIP_TIMEOUT = 12.0
+
+_CONTENT_TYPES = {"webm": "audio/webm", "mp4": "audio/mp4", "m4a": "audio/mp4",
+                  "ogg": "audio/ogg", "wav": "audio/wav", "mp3": "audio/mpeg"}
 
 
 class AudioBuffer:
@@ -57,10 +62,6 @@ class AudioBuffer:
         return combined
 
 
-# Whisper request timeout for live monitoring clips (seconds).
-LIVE_CLIP_TIMEOUT = 12.0
-
-
 @dataclass
 class TranscriptionResult:
     """Outcome of one transcription attempt.
@@ -75,29 +76,44 @@ class TranscriptionResult:
     error: Optional[str] = None
 
 
-class WhisperTranscriptionService:
-    """Service for transcribing audio using OpenAI Whisper with buffering."""
+@dataclass
+class TranscriptionResult:
+    """Outcome of one transcription attempt.
+
+    `ok=False` means the audio was NOT checked (no key, API error, timeout).
+    `ok=True` with empty `text` means it was checked and nothing was said.
+    Callers that protect a child must treat the two differently.
+    """
+
+    ok: bool
+    text: str = ""
+    error: Optional[str] = None
+    confidence: float = 0.0
+
+
+class TranscriptionService:
+    """Deepgram speech-to-text with per-speaker buffering."""
 
     def __init__(self):
-        self.client = None
-        self._initialize_client()
-        # Per-session, per-speaker audio buffers
         self._buffers: Dict[str, AudioBuffer] = defaultdict(AudioBuffer)
+        self._client = None
 
-    def _initialize_client(self):
-        """Initialize the OpenAI client."""
-        if settings.OPENAI_API_KEY:
-            from app.core.ai_clients import get_async_openai
-            self.client = get_async_openai()
-            logger.info("WhisperTranscriptionService initialized")
-        else:
-            logger.warning("OPENAI_API_KEY not configured - Whisper transcription unavailable")
+    @property
+    def configured(self) -> bool:
+        return bool(settings.DEEPGRAM_API_KEY)
+
+    def _http(self):
+        if self._client is None:
+            import httpx
+
+            self._client = httpx.AsyncClient(timeout=LIVE_CLIP_TIMEOUT)
+        return self._client
 
     async def transcribe_checked(
         self,
         audio_data: bytes,
         audio_format: str = "webm",
-        language: str = "en",
+        language: Optional[str] = None,
         timeout: float = LIVE_CLIP_TIMEOUT,
     ) -> TranscriptionResult:
         """Transcribe one clip and say whether the attempt worked.
@@ -105,38 +121,36 @@ class WhisperTranscriptionService:
         Silence (`ok=True, text=""`) and failure (`ok=False`) are distinct, so
         live monitoring never mistakes an outage for a quiet moment.
         """
-        if not self.client:
-            logger.error("Whisper client not initialized - missing API key")
+        if not self.configured:
+            logger.error("Transcription unavailable: DEEPGRAM_API_KEY is not set")
             return TranscriptionResult(ok=False, error="not_configured")
-
         if not audio_data or len(audio_data) < 100:
             return TranscriptionResult(ok=False, error="empty_audio")
 
+        params = {
+            "model": settings.DEEPGRAM_MODEL,
+            "language": language or settings.DEEPGRAM_LANGUAGE,
+            "smart_format": "true",
+            "punctuate": "true",
+            # Children's call audio must never be used to train Deepgram's models.
+            "mip_opt_out": "true",
+        }
+        headers = {
+            "Authorization": f"Token {settings.DEEPGRAM_API_KEY}",
+            "Content-Type": _CONTENT_TYPES.get(audio_format, "audio/webm"),
+        }
         try:
-            suffix = f".{audio_format}"
-            with tempfile.NamedTemporaryFile(suffix=suffix, delete=False) as temp_file:
-                temp_file.write(audio_data)
-                temp_file_path = temp_file.name
-
-            try:
-                with open(temp_file_path, "rb") as audio_file:
-                    response = await self.client.audio.transcriptions.create(
-                        model="whisper-1",
-                        file=audio_file,
-                        language=language,
-                        response_format="verbose_json",
-                        timeout=timeout,
-                    )
-                text = (getattr(response, "text", "") or "").strip()
-                return TranscriptionResult(ok=True, text=text)
-            finally:
-                try:
-                    os.unlink(temp_file_path)
-                except Exception:
-                    pass
-
-        except Exception as e:
-            logger.error(f"Whisper transcription failed: {e}")
+            resp = await self._http().post(DEEPGRAM_URL, params=params, headers=headers,
+                                           content=audio_data, timeout=timeout)
+            if resp.status_code != 200:
+                logger.error("Deepgram transcription failed: HTTP %s %s", resp.status_code, resp.text[:200])
+                return TranscriptionResult(ok=False, error=f"http_{resp.status_code}")
+            data = resp.json()
+            alt = (((data.get("results") or {}).get("channels") or [{}])[0].get("alternatives") or [{}])[0]
+            text = (alt.get("transcript") or "").strip()
+            return TranscriptionResult(ok=True, text=text, confidence=float(alt.get("confidence") or 0.0))
+        except Exception as e:  # noqa: BLE001 - any failure means "not checked"
+            logger.error("Deepgram transcription failed: %s", type(e).__name__)
             capture_error(e)
             return TranscriptionResult(ok=False, error=type(e).__name__)
 
@@ -147,7 +161,7 @@ class WhisperTranscriptionService:
         language: str = "en"
     ) -> Tuple[Optional[str], float]:
         """
-        Transcribe audio data using OpenAI Whisper.
+        Transcribe audio data (Deepgram).
 
         Returns:
             Tuple of (transcribed text, confidence score)
@@ -159,7 +173,7 @@ class WhisperTranscriptionService:
         if not result.ok:
             return None, 0.0
         if result.text:
-            logger.info("Whisper transcribed %d characters", len(result.text))
+            logger.info("Transcribed %d characters", len(result.text))
         return result.text, (0.9 if result.text else 0.0)
 
     async def transcribe_audio_stream(
@@ -174,7 +188,7 @@ class WhisperTranscriptionService:
         Buffer audio chunks and transcribe in batches for cost efficiency.
 
         Short chunks are accumulated until 8+ seconds of audio is buffered,
-        then flushed to Whisper in a single API call.
+        then sent to Deepgram in a single request.
 
         Returns:
             Dict with transcription data. has_speech=False if still buffering.
@@ -239,5 +253,6 @@ class WhisperTranscriptionService:
         return results
 
 
+
 # Global singleton instance
-whisper_service = WhisperTranscriptionService()
+transcription_service = TranscriptionService()

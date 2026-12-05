@@ -394,47 +394,16 @@ async def analyze_inbox(
         f"Emails:\n{''.join(email_summaries)}"
     )
 
-    # Try Claude first, fallback to OpenAI
     analysis = None
     provider = None
     try:
-        from anthropic import AsyncAnthropic
-        from app.core.config import settings
-        if settings.ANTHROPIC_API_KEY:
-            client = AsyncAnthropic(api_key=settings.ANTHROPIC_API_KEY)
-            resp = await client.messages.create(
-                model="claude-sonnet-4-5",
-                max_tokens=1000,
-                messages=[{"role": "user", "content": prompt}],
-            )
-            raw = resp.content[0].text
+        from app.core import llm
+        result = await llm.complete_json(prompt, tier="smart", max_tokens=1000)
+        if isinstance(result, dict):
+            analysis = result
             provider = "claude"
-            # Parse JSON from response
-            import json
-            start = raw.find("{")
-            end = raw.rfind("}") + 1
-            if start >= 0 and end > start:
-                analysis = json.loads(raw[start:end])
     except Exception as exc:
-        logger.warning("Claude inbox analysis failed, trying OpenAI: %s", exc)
-
-    if not analysis:
-        try:
-            from openai import AsyncOpenAI
-            from app.core.config import settings
-            if settings.OPENAI_API_KEY:
-                client = AsyncOpenAI(api_key=settings.OPENAI_API_KEY)
-                resp = await client.chat.completions.create(
-                    model="gpt-4o",
-                    messages=[{"role": "user", "content": prompt}],
-                    response_format={"type": "json_object"},
-                    max_tokens=1000,
-                )
-                import json
-                analysis = json.loads(resp.choices[0].message.content or "{}")
-                provider = "openai"
-        except Exception as exc:
-            logger.warning("OpenAI inbox analysis also failed: %s", exc)
+        logger.warning("Claude inbox analysis failed: %s", exc)
 
     return {
         "analysis": analysis,
@@ -503,45 +472,13 @@ async def analyze_selected_emails(
     provider = None
 
     try:
-        import anthropic
-        from app.core.config import Settings
-        s = Settings()
-        if s.ANTHROPIC_API_KEY:
-            client = anthropic.AsyncAnthropic(api_key=s.ANTHROPIC_API_KEY)
-            response = await client.messages.create(
-                model="claude-sonnet-4-5",
-                max_tokens=2000,
-                messages=[{"role": "user", "content": prompt}],
-            )
-            text = response.content[0].text
-            if "```json" in text:
-                text = text.split("```json")[1].split("```")[0]
-            elif "```" in text:
-                text = text.split("```")[1].split("```")[0]
-            import json
-            analysis = json.loads(text.strip())
+        from app.core import llm
+        result = await llm.complete_json(prompt, tier="smart", max_tokens=2000)
+        if isinstance(result, dict):
+            analysis = result
             provider = "claude"
     except Exception as exc:
         logger.warning("Claude multi-select analysis failed: %s", exc)
-
-    if not analysis:
-        try:
-            from openai import AsyncOpenAI
-            from app.core.config import Settings
-            s = Settings()
-            if s.OPENAI_API_KEY:
-                oai = AsyncOpenAI(api_key=s.OPENAI_API_KEY)
-                resp = await oai.chat.completions.create(
-                    model="gpt-4o",
-                    messages=[{"role": "user", "content": prompt}],
-                    response_format={"type": "json_object"},
-                    max_tokens=2000,
-                )
-                import json
-                analysis = json.loads(resp.choices[0].message.content or "{}")
-                provider = "openai"
-        except Exception as exc:
-            logger.warning("OpenAI multi-select analysis also failed: %s", exc)
 
     return {
         "analysis": analysis,

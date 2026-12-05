@@ -7,7 +7,7 @@ import json
 import logging
 from typing import Dict, Any, List, Optional
 from datetime import datetime
-from app.core.ai_clients import get_openai
+from app.core import llm
 from app.services.aria_sanitize import (
     sanitize_for_prompt,
     sanitize_context_messages,
@@ -17,7 +17,6 @@ from app.services.aria_sanitize import (
 from app.utils.sentry_helpers import capture_error
 logger = logging.getLogger(__name__)
 
-client = get_openai()
 
 ARIA_SYSTEM_PROMPT = """
 You are ARIA (AI-Powered Relationship Intelligence Assistant), a court-grade safety monitor for co-parenting communication.
@@ -65,7 +64,7 @@ def analyze_message_with_llm(
     context: Optional[List[str]] = None
 ) -> Dict[str, Any]:
     """
-    Analyzes a message using OpenAI GPT-4o-mini (or available model).
+    Analyzes a message using Claude (fast tier).
     Returns the strict JSON classification.
     """
     
@@ -84,19 +83,12 @@ def analyze_message_with_llm(
     guarded_system_prompt = add_injection_guard(ARIA_SYSTEM_PROMPT)
 
     try:
-        response = client.chat.completions.create(
-            model="gpt-4o-mini", # efficient for classification
-            messages=[
-                {"role": "system", "content": guarded_system_prompt},
-                {"role": "user", "content": user_prompt}
-            ],
-            response_format={"type": "json_object"},
-            temperature=0.1, # Low temperature for consistent classification
-            max_tokens=500
+        return llm.complete_json_sync(
+            user_prompt,
+            system=guarded_system_prompt,
+            tier="fast",  # efficient for classification
+            max_tokens=500,
         )
-        
-        result_json = response.choices[0].message.content
-        return json.loads(result_json)
 
     except Exception as e:
         logger.error(f"ARIA Inference Error: {e}")
@@ -117,7 +109,7 @@ def analyze_image_with_llm(
     context: Optional[List[str]] = None
 ) -> Dict[str, Any]:
     """
-    Analyzes an image for safety using GPT-4o (Vision).
+    Analyzes an image for safety using Claude vision (smart tier).
     Detects Nudity, Violence, Hate Symbols, and Weapons.
     """
     
@@ -148,31 +140,13 @@ def analyze_image_with_llm(
     """
 
     try:
-        response = client.chat.completions.create(
-            model="gpt-4o", # Vision supported
-            messages=[
-                {"role": "system", "content": system_prompt},
-                {
-                    "role": "user", 
-                    "content": [
-                        {"type": "text", "text": "Analyze this image validation for a family court app."},
-                        {
-                            "type": "image_url",
-                            "image_url": {
-                                "url": image_url,
-                                "detail": "low" # Low detail is sufficient for safety check and faster/cheaper
-                            }
-                        }
-                    ]
-                }
-            ],
-            response_format={"type": "json_object"},
-            temperature=0.1,
-            max_tokens=300
+        return llm.complete_json_sync(
+            "Analyze this image validation for a family court app.",
+            system=system_prompt,
+            tier="smart",
+            max_tokens=300,
+            images=[{"type": "url", "url": image_url}],
         )
-        
-        result_json = response.choices[0].message.content
-        return json.loads(result_json)
 
     except Exception as e:
         logger.error(f"ARIA Vision Error: {e}")

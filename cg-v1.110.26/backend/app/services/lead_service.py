@@ -13,7 +13,7 @@ from sqlalchemy import select, func
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import Settings
-from app.core.ai_clients import get_async_anthropic, get_async_openai
+from app.core import llm
 from app.models.lead import LeadList, Lead, EmailCampaign, CampaignTemplate, LandingPage
 from app.models.user import User
 
@@ -247,14 +247,7 @@ async def generate_campaign_content(
     )
 
     try:
-        client = get_async_anthropic()
-        response = await client.messages.create(
-            model="claude-sonnet-4-5",
-            max_tokens=4096,
-            messages=[{"role": "user", "content": prompt}],
-        )
-
-        text = response.content[0].text
+        text = await llm.complete(prompt, tier="smart", max_tokens=4096)
         # Extract JSON from possible markdown code fences
         if "```json" in text:
             text = text.split("```json")[1].split("```")[0]
@@ -903,38 +896,16 @@ async def ai_generate_landing_page(
         "Return ONLY valid JSON. No markdown, no code fences."
     )
 
-    result = None
     try:
-        if settings.ANTHROPIC_API_KEY:
-            client = get_async_anthropic()
-            response = await client.messages.create(
-                model="claude-sonnet-4-5",
-                max_tokens=4096,
-                messages=[{"role": "user", "content": prompt}],
-            )
-            text = response.content[0].text
-            if "```json" in text:
-                text = text.split("```json")[1].split("```")[0]
-            elif "```" in text:
-                text = text.split("```")[1].split("```")[0]
-            result = json.loads(text.strip())
+        text = await llm.complete(prompt, tier="smart", max_tokens=4096)
+        if "```json" in text:
+            text = text.split("```json")[1].split("```")[0]
+        elif "```" in text:
+            text = text.split("```")[1].split("```")[0]
+        result = json.loads(text.strip())
     except Exception as e:
         logger.warning("Claude landing page generation failed: %s", e)
-
-    if not result:
-        try:
-            if settings.OPENAI_API_KEY:
-                client = get_async_openai()
-                resp = await client.chat.completions.create(
-                    model="gpt-4o",
-                    messages=[{"role": "user", "content": prompt}],
-                    response_format={"type": "json_object"},
-                    max_tokens=4096,
-                )
-                result = json.loads(resp.choices[0].message.content or "{}")
-        except Exception as e:
-            logger.warning("OpenAI landing page generation also failed: %s", e)
-            raise ValueError("Both AI providers failed to generate landing page")
+        raise ValueError("AI failed to generate landing page") from e
 
     # Fill in defaults
     result.setdefault("slug", slug)
@@ -959,19 +930,8 @@ async def ai_generate_landing_page(
         "utm_campaign": result.get("utm_campaign", f"lp-{slug}"),
     }
 
-    # --- Generate hero image with DALL-E ---
-    hero_image_url = None
-    try:
-        hero_image_url = await _generate_landing_page_image(
-            headline=result.get("headline", target_audience),
-            target_audience=target_audience,
-            slug=top_level["slug"],
-        )
-        if hero_image_url:
-            top_level["hero_image_url"] = hero_image_url
-            top_level["og_image_url"] = hero_image_url
-    except Exception as exc:
-        logger.warning("Landing page image generation failed: %s", exc)
+    # No AI hero image generation; hero/og images are set by the
+    # admin when editing the page.
 
     # --- Generate social media posts ---
     social_posts = await _generate_landing_page_social_posts(
@@ -998,73 +958,6 @@ async def ai_generate_landing_page(
     )
 
     return top_level
-
-
-async def _generate_landing_page_image(
-    headline: str,
-    target_audience: str,
-    slug: str,
-) -> Optional[str]:
-    """Generate a hero image for a landing page using DALL-E 3."""
-    import os
-
-    openai_key = os.environ.get("OPENAI_API_KEY") or getattr(settings, "OPENAI_API_KEY", None)
-    if not openai_key:
-        logger.info("No OPENAI_API_KEY — skipping landing page image generation")
-        return None
-
-    brand_style = (
-        "Warm, organic illustration style with flowing teal (#3DAA8A) blob outlines "
-        "and soft color-pencil texture. Soft white (#F4F8F7) background. "
-        "Small coral-pink (#E85D75) hand-drawn accent icons floating nearby. "
-        "Calm, child-centered, trustworthy mood. "
-        "No text, no words, no letters, no numbers in the image."
-    )
-
-    dalle_prompt = (
-        f"{brand_style}\n\n"
-        f"Subject: Create an illustration for a co-parenting landing page "
-        f"targeting {target_audience}. Headline: {headline}\n\n"
-        "The image should feel warm and supportive, showing themes of family, "
-        "cooperation, children's wellbeing, or peaceful co-parenting. "
-        "Use diverse, inclusive representation."
-    )
-
-    from openai import OpenAI
-    client = OpenAI(api_key=openai_key)
-    response = client.images.generate(
-        model="dall-e-3",
-        prompt=dalle_prompt,
-        size="1792x1024",
-        quality="standard",
-        n=1,
-    )
-
-    image_url = response.data[0].url
-    if not image_url:
-        return None
-
-    # Download and upload to Supabase
-    async with httpx.AsyncClient(timeout=30.0) as http_client:
-        img_response = await http_client.get(image_url)
-        img_response.raise_for_status()
-        image_bytes = img_response.content
-
-    try:
-        from app.services.storage import storage_service, StorageBucket
-        storage_path = f"lp-{slug}.png"
-        public_url = await storage_service.upload_file(
-            bucket=StorageBucket.BLOG_IMAGES,
-            path=storage_path,
-            file_content=image_bytes,
-            content_type="image/png",
-            upsert=True,
-        )
-        logger.info("Landing page image uploaded: %s", public_url)
-        return public_url
-    except Exception as exc:
-        logger.warning("Supabase upload failed, using temporary URL: %s", exc)
-        return image_url  # Fallback to OpenAI temp URL
 
 
 async def _generate_landing_page_social_posts(
@@ -1102,27 +995,20 @@ async def _generate_landing_page_social_posts(
     )
 
     try:
-        if settings.ANTHROPIC_API_KEY:
-            client = get_async_anthropic()
-            response = await client.messages.create(
-                model="claude-sonnet-4-5",
-                max_tokens=4096,
-                messages=[{"role": "user", "content": prompt}],
+        text = await llm.complete(prompt, tier="smart", max_tokens=4096)
+        if "```json" in text:
+            text = text.split("```json")[1].split("```")[0]
+        elif "```" in text:
+            text = text.split("```")[1].split("```")[0]
+        posts = json.loads(text.strip())
+        # Add CTA URL to each post
+        for post in posts:
+            platform = post.get("platform", "direct")
+            post["cta_url"] = (
+                f"{page_url}?utm_source={platform}"
+                f"&utm_medium=social&utm_campaign={utm_campaign}"
             )
-            text = response.content[0].text
-            if "```json" in text:
-                text = text.split("```json")[1].split("```")[0]
-            elif "```" in text:
-                text = text.split("```")[1].split("```")[0]
-            posts = json.loads(text.strip())
-            # Add CTA URL to each post
-            for post in posts:
-                platform = post.get("platform", "direct")
-                post["cta_url"] = (
-                    f"{page_url}?utm_source={platform}"
-                    f"&utm_medium=social&utm_campaign={utm_campaign}"
-                )
-            return posts
+        return posts
     except Exception as exc:
         logger.warning("Social post generation failed: %s", exc)
 

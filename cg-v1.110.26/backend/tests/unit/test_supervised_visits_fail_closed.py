@@ -16,7 +16,7 @@ from app.models.child import Child
 from app.models.kidcoms import KidComsSession
 from app.services import feature_flags
 from app.services import supervision as svc
-from app.services.whisper_transcription import TranscriptionResult, WhisperTranscriptionService
+from app.services.transcription import TranscriptionResult, TranscriptionService
 
 
 class FakeDaily:
@@ -85,11 +85,11 @@ async def ctx(monkeypatch):
 
     daily, whisper = FakeDaily(), FakeWhisper()
     import app.services.daily_video as dv
-    import app.services.whisper_transcription as wt
+    import app.services.transcription as wt
 
     monkeypatch.setattr(dv, "daily_service", daily)
     monkeypatch.setattr(kidcoms_ep, "daily_service", daily)
-    monkeypatch.setattr(wt, "whisper_service", whisper)
+    monkeypatch.setattr(wt, "transcription_service", whisper)
 
     async def clean(text, profile):
         return svc.Verdict(True)
@@ -189,31 +189,42 @@ async def test_the_reason_for_a_pause_is_never_broadcast_to_the_room(ctx, monkey
 
 
 @pytest.mark.asyncio
-async def test_whisper_reports_failure_separately_from_silence():
-    service = WhisperTranscriptionService.__new__(WhisperTranscriptionService)
+async def test_transcription_reports_failure_separately_from_silence(monkeypatch):
+    from app.core.config import settings
 
-    class Transcriptions:
+    service = TranscriptionService()
+    monkeypatch.setattr(settings, "DEEPGRAM_API_KEY", "dg-test")
+
+    class FakeHTTP:
         def __init__(self, outcome):
             self.outcome = outcome
 
-        async def create(self, **kw):
+        async def post(self, *a, **kw):
             if isinstance(self.outcome, Exception):
                 raise self.outcome
-            return SimpleNamespace(text=self.outcome)
+            status, body = self.outcome
+            return SimpleNamespace(status_code=status, text="", json=lambda: body)
 
-    def client(outcome):
-        return SimpleNamespace(audio=SimpleNamespace(transcriptions=Transcriptions(outcome)))
+    def respond(transcript):
+        return (200, {"results": {"channels": [{"alternatives": [{"transcript": transcript, "confidence": 0.9}]}]}})
 
-    service.client = client("")
+    service._client = FakeHTTP(respond(""))
     quiet = await service.transcribe_checked(b"x" * 500)
     assert quiet.ok is True and quiet.text == ""
 
-    service.client = client(RuntimeError("503"))
-    failed = await service.transcribe_checked(b"x" * 500)
-    assert failed.ok is False and failed.error == "RuntimeError"
+    service._client = FakeHTTP(respond("is your mom home"))
+    heard = await service.transcribe_checked(b"x" * 500)
+    assert heard.ok is True and heard.text == "is your mom home"
 
-    service.client = None
+    service._client = FakeHTTP((503, {}))
+    failed = await service.transcribe_checked(b"x" * 500)
+    assert failed.ok is False and failed.error == "http_503"
+
+    service._client = FakeHTTP(RuntimeError("network"))
     assert (await service.transcribe_checked(b"x" * 500)).ok is False
+
+    monkeypatch.setattr(settings, "DEEPGRAM_API_KEY", None)
+    assert (await service.transcribe_checked(b"x" * 500)).error == "not_configured"
 
 
 @pytest.mark.asyncio

@@ -44,7 +44,7 @@
 
 - **"Last activity"** for a child chat means the most recent message sent by anyone in that conversation.
 - **Recordings start only on a trigger.** Ordinary calls are not recorded. A recording exists only when a call is flagged by a safety check or a court order requires recording.
-- **Transcription is of the adult.** During monitored calls, only the adult's microphone is sent for transcription (OpenAI Whisper). The adult's microphone can pick up sound in the adult's room, including a child's voice from the speaker.
+- **Transcription is of the adult.** During monitored calls, only the adult's microphone is sent for transcription (Deepgram), as short clips. The adult's microphone can pick up sound in the adult's room, including a child's voice from the speaker.
 - **Backups.** A deleted item can survive in a backup until that backup rolls off (at most 30 days). Backups are not restored except for disaster recovery; if one is restored, deletions made since the backup are re-applied.
 
 ## 3. Why co-parent records are kept longer
@@ -81,7 +81,8 @@ We acknowledge emailed requests within 5 business days. We verify that the perso
 Vendors must delete our data on the same timelines or sooner (see `SUBPROCESSORS.md`):
 
 - **Daily.co:** recordings are copied to our storage and deleted from Daily straight away.
-- **OpenAI and Anthropic:** text, images and audio are sent through their business APIs for safety checks only. Under their API terms the content is not used for training and is kept only for their short abuse-monitoring window. **Owner action:** confirm zero-retention or no-training terms in a signed DPA.
+- **Anthropic:** text and images are sent through its business API for safety checks and the other AI features listed in `SUBPROCESSORS.md`. Under its API terms the content is not used for training and is kept only for its short abuse-monitoring window. **Owner action:** confirm zero-retention or no-training terms in a signed DPA.
+- **Deepgram:** short clips of the adult's call audio are sent for transcription only. Every request carries Deepgram's model-improvement opt-out (`mip_opt_out=true`), so the audio is not used to train its models. **Owner action:** confirm Deepgram's storage and retention period in a signed DPA; until then this policy does not state one.
 - **Sentry:** error events are kept for the plan's retention period. No IP addresses and no session replay on child screens.
 
 ## 7. Change log

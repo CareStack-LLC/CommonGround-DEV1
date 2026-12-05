@@ -43,7 +43,7 @@ from app.services.parent_call import parent_call_service
 from app.services.aria_call_monitor import aria_call_monitor
 from app.services.aria_violation_tracker import ARIAViolationTrackerService
 from app.services.daily_video import daily_service
-from app.services.whisper_transcription import whisper_service
+from app.services.transcription import transcription_service
 from app.services.storage import storage_service, StorageBucket, build_recording_path
 from app.core.config import settings
 from app.core.websocket import manager
@@ -691,11 +691,11 @@ async def process_audio_chunk(
     current_user: User = Depends(get_current_user),
 ):
     """
-    Process audio chunk using OpenAI Whisper for transcription.
+    Process audio chunk using Deepgram for transcription.
 
     This endpoint:
     1. Receives audio data from the frontend
-    2. Transcribes it using OpenAI Whisper
+    2. Transcribes it (Deepgram)
     3. Runs ARIA analysis on the transcription
     4. Returns/broadcasts interventions if needed
 
@@ -750,8 +750,8 @@ async def process_audio_chunk(
     }
     audio_format = format_map.get(content_type, "webm")
 
-    # Transcribe with Whisper
-    transcription = await whisper_service.transcribe_audio_stream(
+    # Transcribe (Deepgram)
+    transcription = await transcription_service.transcribe_audio_stream(
         audio_data=audio_data,
         session_id=session_id,
         speaker_id=speaker_id,
@@ -767,7 +767,7 @@ async def process_audio_chunk(
             "intervention": None
         }
 
-    logger.info(f"Whisper transcribed: '{transcription.get('content', '')[:50]}...'")
+    logger.info("Transcribed %d characters", len(transcription.get("content", "") or ""))
 
     # Store transcript chunk
     chunk = None

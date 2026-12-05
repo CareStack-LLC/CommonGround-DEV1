@@ -21,8 +21,7 @@ from sqlalchemy.orm import selectinload
 from app.models.message import Message, MessageFlag
 from app.models.user import User
 from app.core.config import settings
-from app.core.ai_clients import get_openai
-from app.core.ai_clients import call_blocking
+from app.core import llm
 
 
 class ARIAAnalyzerService:
@@ -30,7 +29,6 @@ class ARIAAnalyzerService:
 
     def __init__(self, db: AsyncSession):
         self.db = db
-        self.openai_client = get_openai()
 
     async def analyze_thread(
         self,
@@ -234,7 +232,7 @@ class ARIAAnalyzerService:
     async def _get_ai_analysis(
         self, messages: List[Message], v2_stats: Dict[str, Any]
     ) -> Dict[str, Any]:
-        """Use GPT-4o to analyze the thread with V2 enrichment context."""
+        """Use Claude (smart tier) to analyze the thread with V2 enrichment context."""
         transcript = []
         first_sender = messages[0].sender_id if messages else None
 
@@ -331,15 +329,13 @@ Transcript:
 """
 
         try:
-            response = await call_blocking(self.openai_client.chat.completions.create, timeout=60,
-                model="gpt-4o",
-                messages=[
-                    {"role": "system", "content": prompt},
-                    {"role": "user", "content": transcript_text}
-                ],
-                response_format={"type": "json_object"}
+            return await llm.complete_json(
+                transcript_text,
+                system=prompt,
+                tier="smart",
+                max_tokens=4096,
+                timeout=60,
             )
-            return json.loads(response.choices[0].message.content)
         except Exception as e:
             logger.error("ARIA Analysis error: %s", e)
             return {

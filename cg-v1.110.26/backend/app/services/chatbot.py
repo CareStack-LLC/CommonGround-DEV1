@@ -19,11 +19,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.core.config import settings
-from app.core.ai_clients import get_openai
 from app.models.chatbot import ChatbotVisitor, ChatbotSession, ChatbotMessage, ChatbotConfig
 from app.services.email import email_service
 from app.utils.sentry_helpers import capture_error
-from app.core.ai_clients import call_blocking
 
 logger = logging.getLogger(__name__)
 
@@ -67,7 +65,7 @@ GREETING_MESSAGE = (
 class ChatbotService:
     """Service for the public-facing Aria customer success chatbot."""
 
-    MODEL = "gpt-4o-mini"
+    TIER = "fast"
 
     _config_table_exists: Optional[bool] = None  # Cache table existence check
 
@@ -210,20 +208,23 @@ class ChatbotService:
         db.add(user_msg)
         await db.flush()
 
-        # Call OpenAI
+        # Call Claude
+        from app.core import llm
+
         try:
-            client = get_openai()
-            oai_messages = [{"role": "system", "content": system_prompt}] + messages
-            response = await call_blocking(client.chat.completions.create, timeout=30,
-                model=self.MODEL,
+            reply_text = await llm.complete(
+                system=system_prompt,
+                messages=messages,
+                tier=self.TIER,
                 max_tokens=250,
-                messages=oai_messages,
+                timeout=30,
             )
-            reply_text = response.choices[0].message.content
-            token_count = (response.usage.prompt_tokens + response.usage.completion_tokens) if response.usage else None
-        except Exception as e:
-            logger.error(f"OpenAI API error in chatbot: {type(e).__name__}: {e}")
-            logger.error(f"OpenAI API key present: {bool(settings.OPENAI_API_KEY)}, model: {self.MODEL}, messages count: {len(messages)}")
+            token_count = None
+        except llm.LLMUnavailable as e:
+            logger.error(
+                f"Claude API error in chatbot: {e} "
+                f"(model: {llm.model_for(self.TIER)}, messages count: {len(messages)})"
+            )
             capture_error(e)
             reply_text = (
                 "I'm sorry, I'm having a little trouble right now. "

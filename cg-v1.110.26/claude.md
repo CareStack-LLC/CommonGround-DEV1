@@ -80,7 +80,7 @@ mypy app/
 | Frontend | Next.js 16, React 19, TypeScript 5, Tailwind CSS 4 |
 | Database | PostgreSQL 15, Redis 7 |
 | Auth | Supabase Auth + JWT |
-| AI | Anthropic Claude (primary), OpenAI (fallback) |
+| AI | Anthropic Claude (Haiku 5.5 / Sonnet 5.5 via `app/core/llm.py`; ARIA 3 in `app/services/aria3/`); Deepgram for call speech-to-text. No OpenAI. |
 | Video | Daily.co (KidComs) |
 | Payments | Stripe |
 
@@ -164,10 +164,10 @@ Central hub for co-parenting cases:
 
 ### ARIA (AI Relationship Intelligence Assistant)
 
-3-tier sentiment analysis for message mediation:
-1. Regex pattern matching (fast, common issues)
-2. Claude AI analysis (nuanced understanding)
-3. OpenAI fallback (reliability)
+ARIA 3 (see `docs/ARIA3.md`) reviews every message and call line:
+1. Patterns with evasion normalising (instant, always runs)
+2. Claude Haiku 5.5 on every message
+3. Claude Sonnet 5.5 second opinion on hard calls
 
 **Toxicity categories:** hostility, blame, passive-aggressive, profanity, dismissive, controlling
 
@@ -329,7 +329,8 @@ SECRET_KEY=your-jwt-secret
 ANTHROPIC_API_KEY=your-anthropic-key
 
 # Optional
-OPENAI_API_KEY=your-openai-key
+ARIA_ANTHROPIC_API_KEY=your-aria-key   # ARIA's own key; falls back to ANTHROPIC_API_KEY
+DEEPGRAM_API_KEY=your-deepgram-key     # call transcription
 DAILY_API_KEY=your-daily-key
 REDIS_URL=redis://localhost:6379
 STRIPE_SECRET_KEY=your-stripe-key

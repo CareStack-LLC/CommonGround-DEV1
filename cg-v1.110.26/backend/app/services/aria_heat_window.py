@@ -33,7 +33,7 @@ LLM_TRIGGER_HEAT = 1.8
 # gates alone, a single hostile message the regex under-matches is silently
 # passed through with no LLM second opinion. Give the LLM a look at any message
 # substantive enough to carry hostility, or any message where the regex layer
-# saw even a weak signal. gpt-4o-mini is cheap, the 10s deadline + circuit
+# saw even a weak signal. The fast tier is cheap, the 10s deadline + circuit
 # breaker bound the downside, and this is a child-safety-adjacent path where
 # recall matters more than saving a model call.
 LLM_MIN_WORDS = 5

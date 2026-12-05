@@ -7,15 +7,12 @@ ARIA Sentinel Shield V2 — LLM Router & Decision Matrix
   Layer 3: LLM Deep Analysis — triggered by heat/severity/novelty
   Layer 4: V3 Proactive Intelligence (beta, toggled separately)
 
-OpenAI is the PRIMARY provider. Claude is available as future alternative.
-Fallback chain: OpenAI → regex-only (graceful degradation).
+Claude (via app.core.llm) is the provider.
+Fallback chain: Claude → regex-only (graceful degradation).
 """
 
-import json
 import logging
 from typing import Dict, Any, List, Optional
-
-from openai import OpenAI
 
 from app.core.config import settings
 from app.services.aria_taxonomy_v2 import (
@@ -26,7 +23,7 @@ from app.services.aria_taxonomy_v2 import (
 from app.services.aria_session_memory import format_session_context_for_llm
 from app.services.aria_circuit_breaker import aria_breaker
 from app.utils.sentry_helpers import capture_error, ai_span
-from app.core.ai_clients import call_blocking
+from app.core import llm
 
 logger = logging.getLogger(__name__)
 
@@ -117,7 +114,7 @@ async def run_llm_deep_analysis(
     time_signals: Optional[List[str]] = None,
 ) -> Optional[Dict[str, Any]]:
     """
-    Layer 3: LLM Deep Analysis using OpenAI (primary).
+    Layer 3: LLM Deep Analysis using Claude (fast tier).
 
     Only called when triggered by:
     - window_heat >= 3.5
@@ -133,8 +130,8 @@ async def run_llm_deep_analysis(
     Returns:
         Dict with LLM analysis results, or None on failure.
     """
-    if not settings.OPENAI_API_KEY:
-        logger.warning("[ARIA V2] No OpenAI API key configured, skipping LLM analysis")
+    if not settings.ANTHROPIC_API_KEY:
+        logger.warning("[ARIA V2] No Anthropic API key configured, skipping LLM analysis")
         return None
 
     if await aria_breaker.is_open():
@@ -142,8 +139,6 @@ async def run_llm_deep_analysis(
         return None
 
     try:
-        from app.core.ai_clients import get_openai
-        client = get_openai()
 
         # Build enriched user prompt.
         # The background block is explicitly labelled PAST-ONLY so the model
@@ -170,23 +165,16 @@ CURRENT MESSAGE: "{message}"
 Reminder: the background above is the sender's PAST behavior only. Assign a category ONLY if the CURRENT MESSAGE's own words support it; if the current message is neutral/cooperative/logistical, return empty categories.
 Respond in JSON format with categories, triggers, explanation, and suggestion."""
 
-        with ai_span("aria_v2_deep_analysis", "gpt-4o-mini", "openai") as span:
-            response = await call_blocking(client.chat.completions.create, timeout=10,
-                model="gpt-4o-mini",
-                messages=[
-                    {"role": "system", "content": V2_SYSTEM_PROMPT},
-                    {"role": "user", "content": user_prompt},
-                ],
-                temperature=0.1,
+        with ai_span("aria_v2_deep_analysis", llm.model_for("fast"), "anthropic"):
+            result = await llm.complete_json(
+                user_prompt,
+                system=V2_SYSTEM_PROMPT,
+                tier="fast",
                 max_tokens=512,
-                response_format={"type": "json_object"},
+                timeout=10,
             )
-            if hasattr(response, "usage") and response.usage:
-                span.set_data("input_tokens", response.usage.prompt_tokens)
-                span.set_data("output_tokens", response.usage.completion_tokens)
-
-        raw = response.choices[0].message.content
-        result = json.loads(raw)
+        if not isinstance(result, dict):
+            raise llm.LLMUnavailable("reply was not a JSON object")
 
         # Parse LLM categories into V2Category format
         llm_categories: Dict[V2Category, float] = {}
@@ -208,8 +196,8 @@ Respond in JSON format with categories, triggers, explanation, and suggestion.""
             "triggers": result.get("triggers", []),
             "explanation": result.get("explanation", ""),
             "suggestion": result.get("suggestion"),
-            "provider": "openai",
-            "model": "gpt-4o-mini",
+            "provider": "anthropic",
+            "model": llm.model_for("fast"),
         }
 
     except Exception as e:
@@ -225,11 +213,11 @@ async def run_llm_severity_analysis(
 ) -> Optional[Dict[str, Any]]:
     """
     Elevated analysis for severity 4-5 messages using a more capable model.
-    Uses gpt-4o for higher accuracy on critical threats.
+    Uses the smart tier for higher accuracy on critical threats.
 
-    Falls back to gpt-4o-mini if gpt-4o fails.
+    Falls back to the fast-tier deep analysis if it fails.
     """
-    if not settings.OPENAI_API_KEY:
+    if not settings.ANTHROPIC_API_KEY:
         return None
 
     if await aria_breaker.is_open():
@@ -237,8 +225,6 @@ async def run_llm_severity_analysis(
         return None
 
     try:
-        from app.core.ai_clients import get_openai
-        client = get_openai()
 
         background = (
             f"SENDER BACKGROUND (PAST SESSIONS — context only, NOT evidence about this message):\n{session_context}"
@@ -254,23 +240,16 @@ CURRENT MESSAGE: "{message}"
 This message's regex layer flagged severity 4-5 (high/severe). Analyze the current message's own language with extra care; the background above is past behavior only and cannot by itself create a category.
 Respond in JSON format with categories, triggers, explanation, and suggestion."""
 
-        with ai_span("aria_v2_severity_analysis", "gpt-4o", "openai") as span:
-            response = await call_blocking(client.chat.completions.create, timeout=10,
-                model="gpt-4o",
-                messages=[
-                    {"role": "system", "content": V2_SYSTEM_PROMPT},
-                    {"role": "user", "content": user_prompt},
-                ],
-                temperature=0.1,
+        with ai_span("aria_v2_severity_analysis", llm.model_for("smart"), "anthropic"):
+            result = await llm.complete_json(
+                user_prompt,
+                system=V2_SYSTEM_PROMPT,
+                tier="smart",
                 max_tokens=512,
-                response_format={"type": "json_object"},
+                timeout=10,
             )
-            if hasattr(response, "usage") and response.usage:
-                span.set_data("input_tokens", response.usage.prompt_tokens)
-                span.set_data("output_tokens", response.usage.completion_tokens)
-
-        raw = response.choices[0].message.content
-        result = json.loads(raw)
+        if not isinstance(result, dict):
+            raise llm.LLMUnavailable("reply was not a JSON object")
 
         llm_categories: Dict[V2Category, float] = {}
         for cat_name, confidence in result.get("categories", {}).items():
@@ -286,13 +265,13 @@ Respond in JSON format with categories, triggers, explanation, and suggestion.""
             "triggers": result.get("triggers", []),
             "explanation": result.get("explanation", ""),
             "suggestion": result.get("suggestion"),
-            "provider": "openai",
-            "model": "gpt-4o",
+            "provider": "anthropic",
+            "model": llm.model_for("smart"),
         }
 
     except Exception as e:
         await aria_breaker.record_failure(e)
-        logger.error(f"[ARIA V2] Severity analysis (gpt-4o) failed, trying gpt-4o-mini: {e}")
+        logger.error(f"[ARIA V2] Severity analysis (smart tier) failed, trying fast tier: {e}")
         # Fallback to standard analysis (respects breaker)
         return await run_llm_deep_analysis(message, session_context)
 

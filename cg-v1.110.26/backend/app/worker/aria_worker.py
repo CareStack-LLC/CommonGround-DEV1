@@ -31,6 +31,7 @@ if sentry_dsn:
     )
 
 # Import the inference service
+from app.core import llm
 from app.services.aria_inference import analyze_message_with_llm
 
 
@@ -111,11 +112,11 @@ async def run_worker():
                     from app.services.aria_inference import analyze_image_with_llm
                     logger.info("Analyzing image for job %s...", job.id)
                     analysis = analyze_image_with_llm(str(job.message_id), context_list.get("image_url"))
-                    model_used = "gpt-4o"
+                    model_used = llm.model_for("smart")
                 else:
                     # Text Analysis
                     analysis = analyze_message_with_llm(str(job.message_id), job.message_text, context_list)
-                    model_used = "gpt-4o-mini"
+                    model_used = llm.model_for("fast")
                 # ----------------
 
                 # Insert Result into aria_events

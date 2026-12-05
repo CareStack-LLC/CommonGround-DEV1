@@ -302,7 +302,7 @@ def get_extraction_prompt(conversation_history: str) -> str:
         conversation_history: The conversation between ARIA and the parent
 
     Returns:
-        Complete prompt string ready to send to Claude/OpenAI
+        Complete prompt string ready to send to Claude
     """
     return EXTRACTION_PROMPT_TEMPLATE.format(
         schema=EXTRACTION_SCHEMA,

@@ -22,7 +22,7 @@ from typing import Any, Optional
 
 from scripts.bug_campaign.admin_client import AdminClient
 from scripts.bug_campaign.ai.anthropic_client import AnthropicClient
-from scripts.bug_campaign.ai.openai_client import OpenAIClient
+from scripts.bug_campaign.ai.claude_client import ClaudeClient
 from scripts.bug_campaign.client import ApiError, ParentAgentClient
 from scripts.bug_campaign.geo_oracle import is_within_geofence
 from scripts.bug_campaign.ledger import append_ledger, load_state, save_state
@@ -62,13 +62,13 @@ def _sim_run_key(day: int, family_id: str, action_index: int) -> str:
 
 
 def _build_narrator(cfg):
-    """Pick the message-writing model. OpenAI reliably produces the labeled
-    adversarial (hostile) fixtures the sim needs to exercise ARIA; Claude
-    refuses that tone. Prefer OpenAI when configured, else fall back to
-    Anthropic so the sim still runs (refusal guard + templates cover the gap)."""
+    """Pick the message-writing client. Default is ClaudeClient (fast model,
+    thinking off); CAMPAIGN_NARRATOR_PROVIDER=anthropic selects the generic
+    AnthropicClient. Refused hostile-tone fixtures return None and the
+    narrator falls back to its curated templates, so the sim still runs."""
     provider = (getattr(cfg, "narrator_provider", "") or "").lower()
-    if provider == "openai" and getattr(cfg, "openai_api_key", None):
-        client = OpenAIClient(cfg)
+    if provider in ("", "claude"):
+        client = ClaudeClient(cfg)
         if not client.degraded:
             return client
     return AnthropicClient(cfg)

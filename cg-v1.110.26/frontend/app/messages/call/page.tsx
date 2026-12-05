@@ -122,7 +122,7 @@ function ParentCallContent() {
     });
   }, []);
 
-  // ARIA Sentiment Shield hook - uses OpenAI Whisper transcription
+  // ARIA call shield: audio clips -> backend (Deepgram speech-to-text) -> ARIA 3
   const {
     isMonitoring,
     isRecording,
@@ -138,7 +138,8 @@ function ParentCallContent() {
     sensitivityLevel: ariaSensitivity as SensitivityLevel,
     chunkIntervalMs: 2500, // Send audio every 2.5 seconds for faster response
     onIntervention: handleARIAIntervention,
-    onTranscript: (text) => console.log('[ARIA Whisper] Transcribed:', text),
+    // Never log what was said on a call (a child may be on it).
+    onTranscript: () => {},
     onError: (err) => console.error('[ARIA Shield] Error:', err),
   });
 
