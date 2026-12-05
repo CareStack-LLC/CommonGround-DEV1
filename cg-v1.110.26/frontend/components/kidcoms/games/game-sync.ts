@@ -31,6 +31,7 @@ export const GAME_MSG_TYPE = 'cg-game';
 /** Two-player games that run inside a call (ids match lib/games). */
 export const SHARED_GAME_IDS = [
   'tic-tac-toe', 'connect-four', 'checkers', 'dots-and-boxes', 'memory-match', 'question-jar', 'story-stones',
+  'word-hunt', 'jigsaw',
 ] as const;
 export type SharedGameId = (typeof SHARED_GAME_IDS)[number];
 
@@ -121,6 +122,12 @@ const MAX_STONE_ID = 100;
 const QJ_BANDS = ['little', 'middle', 'big'];
 const QJ_TOPICS = ['all', 'silly', 'favourites', 'today', 'imagine'];
 const isCount = (v: unknown) => Number.isSafeInteger(v) && (v as number) >= 0;
+const WH_LEVELS = ['easy', 'medium', 'hard'];
+const WH_THEMES = ['animals', 'ocean', 'space', 'food', 'nature', 'sports'];
+/** Word Hunt has at most this many words; jigsaw piece counts per level. */
+const MAX_WORDS = 20;
+const JIGSAW_PIECES: Record<string, number> = { p6: 6, p12: 12, p20: 20, p48: 48 };
+const PAGE_ID_RE = /^[a-z0-9-]{1,40}$/;
 const isUniqueIndexList = (v: unknown, max: number, n: number) =>
   isIndexList(v, max, n) && new Set(v as number[]).size === (v as number[]).length;
 
@@ -154,6 +161,20 @@ export function isPlausibleState(game: SharedGameId, s: PlainObject): boolean {
         cells(s.stones, SHAPES.storyStones, (x) => Number.isInteger(x) && (x as number) >= 0 && (x as number) < MAX_STONE_ID) &&
         isUniqueIndexList(s.order, SHAPES.storyStones, SHAPES.storyStones)
       );
+    case 'word-hunt':
+      return (
+        WH_LEVELS.includes(s.level as string) && WH_THEMES.includes(s.theme as string) && isCount(s.seed) &&
+        isUniqueIndexList(s.found, MAX_WORDS, MAX_WORDS) &&
+        Array.isArray(s.finders) && s.finders.length === (s.found as unknown[]).length && s.finders.every(isPlayer)
+      );
+    case 'jigsaw': {
+      const n = JIGSAW_PIECES[s.level as string];
+      const heldOk = (v: unknown) => v === null || (Number.isInteger(v) && (v as number) >= 0 && (v as number) < n);
+      return (
+        !!n && typeof s.picture === 'string' && PAGE_ID_RE.test(s.picture) && isCount(s.seed) &&
+        cells(s.placed, n, isCell) && Array.isArray(s.held) && s.held.length === 2 && s.held.every(heldOk)
+      );
+    }
   }
 }
 

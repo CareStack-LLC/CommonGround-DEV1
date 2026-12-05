@@ -16,7 +16,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { DailyCall } from '@daily-co/daily-js';
-import { X, Circle, CircleDot, Crown, PenLine, Brain, Grid3x3, MessageCircleQuestion, BookOpen, type LucideIcon } from 'lucide-react';
+import { X, Circle, CircleDot, Crown, PenLine, Brain, Grid3x3, MessageCircleQuestion, BookOpen, Puzzle, WholeWord, type LucideIcon } from 'lucide-react';
 import { GAMES, type Player } from '@/lib/games';
 import { COLS, ROWS, type C4State } from '@/lib/games/connect-four';
 import { N, type DBState } from '@/lib/games/dots-and-boxes';
@@ -24,6 +24,8 @@ import { PAIRS, type MMState } from '@/lib/games/memory-match';
 import { checkers, type CKState } from '@/lib/games/checkers';
 import type { TTTState } from '@/lib/games/tic-tac-toe';
 import { QuestionJarBoard, StoryStonesBoard } from './talk-games';
+import { WordHuntBoard } from './word-hunt-board';
+import { JigsawBoard } from './jigsaw-board';
 import {
   GAME_MSG_TYPE,
   acceptMove,
@@ -400,10 +402,11 @@ export function SharedGame({ gameId, call, participants, onExit }: SharedGamePro
   const connected = !!players.guest;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const s = state as any;
-  const talk = TALK_GAMES.has(gameId);
+  const talk = COOP_GAMES.has(gameId);
+  const wide = gameId === 'jigsaw';
   const mark = (p: number) => (gameId === 'tic-tac-toe' ? (p === 0 ? 'X' : 'O') : COLOR_NAMES[p]);
   return (
-    <div className="mx-auto flex w-full max-w-md flex-col">
+    <div className={`mx-auto flex w-full flex-col ${wide ? 'max-w-2xl' : 'max-w-md'}`}>
       {/* On phones the other person's video sits top-right: keep text clear of it. */}
       <div className="min-h-[8.5rem] pr-28 md:min-h-0 md:pr-0">
         <div className="flex items-center justify-between gap-3">
@@ -445,7 +448,9 @@ export function SharedGame({ gameId, call, participants, onExit }: SharedGamePro
             {gameId === 'checkers' && <CheckersBoard key={seq} s={s} me={role} play={play} />}
             {gameId === 'question-jar' && <QuestionJarBoard s={s} me={role} play={play} names={names} />}
             {gameId === 'story-stones' && <StoryStonesBoard s={s} me={role} play={play} names={names} />}
-            {s.outcome !== null && role !== null && (
+            {gameId === 'word-hunt' && <WordHuntBoard s={s} me={role} play={play} names={names} />}
+            {gameId === 'jigsaw' && <JigsawBoard s={s} me={role} play={play} names={names} />}
+            {s.outcome !== null && role !== null && !OWN_RESTART.has(gameId) && (
               <div className="text-center">
                 <button type="button" onClick={reset} className={`${PRIMARY_BTN} min-h-16 px-8`}>
                   {gameId === 'story-stones' ? 'New story' : 'Play again'}
@@ -459,13 +464,17 @@ export function SharedGame({ gameId, call, participants, onExit }: SharedGamePro
   );
 }
 
-/** Co-op talk games: nobody wins, so no score or "your turn" banner from Status. */
-const TALK_GAMES = new Set<SharedGameId>(['question-jar', 'story-stones']);
+/** Co-op games: nobody wins, so no score or "your turn" banner from Status. */
+const COOP_GAMES = new Set<SharedGameId>(['question-jar', 'story-stones', 'word-hunt', 'jigsaw']);
+/** Games with their own "new puzzle" controls instead of "Play again". */
+const OWN_RESTART = new Set<SharedGameId>(['word-hunt', 'jigsaw']);
 
-export type GameGroup = 'talk' | 'board';
+export type GameGroup = 'talk' | 'puzzle' | 'board';
 export const SHARED_GAMES: { id: SharedGameId; title: string; icon: LucideIcon; group: GameGroup }[] = [
   { id: 'question-jar', title: 'Question Jar', icon: MessageCircleQuestion, group: 'talk' },
   { id: 'story-stones', title: 'Story Stones', icon: BookOpen, group: 'talk' },
+  { id: 'jigsaw', title: 'Jigsaw Together', icon: Puzzle, group: 'puzzle' },
+  { id: 'word-hunt', title: 'Word Hunt', icon: WholeWord, group: 'puzzle' },
   { id: 'tic-tac-toe', title: 'Tic Tac Toe', icon: Grid3x3, group: 'board' },
   { id: 'connect-four', title: 'Four in a Row', icon: CircleDot, group: 'board' },
   { id: 'checkers', title: 'Checkers', icon: Crown, group: 'board' },
