@@ -54,7 +54,7 @@ test('every shared game has a fixture and its fresh state passes validation', ()
   assert.equal(parseGameMsg(state('drone-race', { turn: 0, outcome: null })), null);
   assert.ok(parseGameMsg({ type: GAME_MSG_TYPE, game: 'drone-race', kind: 'invite' }), 'but it can be opened by invite');
   for (const id of SHARED_GAME_IDS) {
-    if (id === 'drone-race') continue;
+    if (id === 'drone-race' || id === 'puck-pond') continue;
     const g = GAMES[id];
     assert.ok(g, `missing game ${id}`);
     assert.ok(parseGameMsg(state(id, g.init())), `init state of ${id} should validate`);

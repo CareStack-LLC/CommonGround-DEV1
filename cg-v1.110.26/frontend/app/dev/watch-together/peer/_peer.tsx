@@ -23,7 +23,7 @@ const ArcadeMode = dynamic(
 );
 
 type Handler = (evt: unknown) => void;
-type Activity = 'movie' | 'book' | 'draw' | 'games';
+export type Activity = 'movie' | 'book' | 'draw' | 'games';
 
 /**
  * Stand-in for a Daily call between two harness tabs: app messages go over a
@@ -91,11 +91,12 @@ class FakeCall {
   }
 }
 
-export function HarnessPeer() {
+/** Props override the URL (the side-by-side page shows two peers at once). */
+export function HarnessPeer(props: { id?: string; presenter?: boolean; activity?: Activity } = {}) {
   const params = useSearchParams();
-  const id = params.get('id') || 'peer';
-  const presenter = params.get('role') === 'presenter';
-  const activity = (params.get('activity') || 'movie') as Activity;
+  const id = props.id ?? (params.get('id') || 'peer');
+  const presenter = props.presenter ?? params.get('role') === 'presenter';
+  const activity = props.activity ?? ((params.get('activity') || 'movie') as Activity);
   const name = presenter ? 'Parent' : 'Child';
   const otherId = presenter ? 'child-b' : 'parent-a';
   const callRef = useRef<DailyCall | null>(null);

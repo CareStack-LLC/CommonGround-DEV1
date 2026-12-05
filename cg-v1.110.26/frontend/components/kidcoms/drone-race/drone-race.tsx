@@ -42,6 +42,8 @@ const DRONE_KEY = 'cg-solar-sprint-drone';
 const EASY_KEY = 'cg-solar-sprint-easy';
 
 const BTN = 'min-h-12 rounded-2xl px-5 text-base font-bold focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-white';
+/** Square icon buttons (no side padding, so the icon keeps its size). */
+const ICON_BTN = 'flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-white';
 
 function readPref(key: string, fallback: string): string {
   try { return window.localStorage.getItem(key) ?? fallback; } catch { return fallback; }
@@ -389,7 +391,7 @@ export function DroneRace({ call, participants, onExit }: Props) {
       <div className="mx-auto max-w-2xl space-y-4 rounded-3xl bg-[#14213D] p-4 text-white">
         {/* Leave on the left: the call bubble covers the top-right corner on phones. */}
         <div className="flex items-center gap-3 pr-24 md:pr-0">
-          <button type="button" onClick={leave} aria-label="Leave the race" className={`${BTN} flex h-12 w-12 shrink-0 items-center justify-center bg-white/15 p-0 text-white`}>
+          <button type="button" onClick={leave} aria-label="Leave the race" className={`${ICON_BTN} bg-white/15 text-white`}>
             <ChevronLeft className="h-6 w-6" aria-hidden="true" />
           </button>
           <div>
@@ -560,7 +562,7 @@ export function DroneRace({ call, participants, onExit }: Props) {
       )}
 
       {(view === 'racing' || view === 'countdown') && (
-        <button type="button" onClick={leave} aria-label="Leave the race" className={`${BTN} absolute bottom-10 right-3 flex h-12 w-12 items-center justify-center bg-black/45 p-0 text-white`}>
+        <button type="button" onClick={leave} aria-label="Leave the race" className={`${ICON_BTN} absolute bottom-10 right-3 bg-black/45 text-white`}>
           <X className="h-6 w-6" aria-hidden="true" />
         </button>
       )}

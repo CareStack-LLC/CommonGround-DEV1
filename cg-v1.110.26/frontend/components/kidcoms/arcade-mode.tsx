@@ -44,7 +44,7 @@ const SMALL_BTN = 'min-h-12 rounded-2xl px-4 text-base font-bold';
 
 const GROUPS = [
   { group: 'talk', title: 'Talk together', hint: 'Questions and stories to share' },
-  { group: 'race', title: 'Race', hint: 'A friendly race: everyone finishes' },
+  { group: 'race', title: 'Play live', hint: 'Fast games you play at the same time' },
   { group: 'puzzle', title: 'Puzzles', hint: 'Solve them together' },
   { group: 'board', title: 'Board games', hint: 'Take turns to win' },
 ] as const;
@@ -53,6 +53,10 @@ const GROUPS = [
 const DroneRace = dynamic(() => import('./drone-race/drone-race').then((m) => m.DroneRace), {
   ssr: false,
   loading: () => <p className="p-6 text-center text-lg">Warming up the drones…</p>,
+});
+const PuckPond = dynamic(() => import('./puck-pond/puck-pond').then((m) => m.PuckPond), {
+  ssr: false,
+  loading: () => <p className="p-6 text-center text-lg">Freezing the pond…</p>,
 });
 
 /** Invite ids are Date.now() * 100 + n (see useGameInvites). */
@@ -111,9 +115,11 @@ export function ArcadeMode({ isActive, call, participants, onExit, initialGame =
 
   let header: React.ReactNode = null;
   let body: React.ReactNode;
-  const racing = game === 'drone-race';
-  if (racing) {
+  const racing = game === 'drone-race' || game === 'puck-pond';
+  if (game === 'drone-race') {
     body = <DroneRace call={call} participants={participants} onExit={toList} />;
+  } else if (game === 'puck-pond') {
+    body = <PuckPond call={call} participants={participants} onExit={toList} />;
   } else if (game) {
     body = <SharedGame key={game} gameId={game} call={call} participants={participants} onExit={toList} />;
   } else if (practice) {
