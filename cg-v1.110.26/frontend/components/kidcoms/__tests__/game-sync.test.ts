@@ -39,6 +39,8 @@ const FRESH: Record<string, () => Record<string, unknown>> = {
   'story-stones': () => ({ stones: [3, 14, 0, 22, 9, 31, 7, 40, 18], order: [], turn: 0, outcome: null }),
   'word-hunt': () => ({ level: 'easy', theme: 'animals', seed: 4, found: [], finders: [], turn: 0, outcome: null }),
   jigsaw: () => ({ level: 'p6', picture: 'big-fish', seed: 4, placed: fill(6, null), held: [null, null], turn: 0, outcome: null }),
+  'bridge-builder': () => ({ level: 'little', seed: 4, rot: [1, 2, 0, 3], at: [-1, -1, -1, -1], turn: 0, outcome: null }),
+  'colour-mixers': () => ({ level: 'match', painting: 0, seed: 4, filled: fill(6, null), sel: null, pot: [0, 0, 0, 0], turn: 0, outcome: null }),
 };
 const GAMES = Object.fromEntries(Object.entries(FRESH).map(([k, f]) => [k, { init: () => f() }]));
 
@@ -48,7 +50,11 @@ const state = (game: string, s: unknown, extra: Record<string, unknown> = {}) =>
 });
 
 test('every shared game has a fixture and its fresh state passes validation', () => {
+  // Solar Sprint sends its own messages (type 'cg-race') and never a game state.
+  assert.equal(parseGameMsg(state('drone-race', { turn: 0, outcome: null })), null);
+  assert.ok(parseGameMsg({ type: GAME_MSG_TYPE, game: 'drone-race', kind: 'invite' }), 'but it can be opened by invite');
   for (const id of SHARED_GAME_IDS) {
+    if (id === 'drone-race') continue;
     const g = GAMES[id];
     assert.ok(g, `missing game ${id}`);
     assert.ok(parseGameMsg(state(id, g.init())), `init state of ${id} should validate`);
@@ -89,6 +95,21 @@ test('puzzle states: only well-formed levels, ids and piece lists pass', () => {
   assert.equal(parseGameMsg(state('jigsaw', { ...jg, held: [null] })), null);
   assert.equal(parseGameMsg(state('jigsaw', { ...jg, picture: '../../etc' })), null);
   assert.equal(parseGameMsg(state('jigsaw', { ...jg, level: 'p1000' })), null);
+});
+
+test('bridge and paint states: only well-formed tiles, patches and pots pass', () => {
+  const bb = FRESH['bridge-builder']();
+  assert.ok(parseGameMsg(state('bridge-builder', { ...bb, at: [3, -1, 0, 8] })));
+  assert.equal(parseGameMsg(state('bridge-builder', { ...bb, at: [3, 3, -1, -1] })), null, 'two tiles on one spot');
+  assert.equal(parseGameMsg(state('bridge-builder', { ...bb, rot: [4, 0, 0, 0] })), null);
+  assert.equal(parseGameMsg(state('bridge-builder', { ...bb, at: [99, -1, -1, -1] })), null);
+  assert.equal(parseGameMsg(state('bridge-builder', { ...bb, rot: [0, 0, 0] })), null, 'lists must match');
+  const cm = FRESH['colour-mixers']();
+  assert.ok(parseGameMsg(state('colour-mixers', { ...cm, sel: 2, pot: [1, 0, 2, 1], filled: [0, null, 1, null, null, null] })));
+  assert.equal(parseGameMsg(state('colour-mixers', { ...cm, pot: [9, 0, 0, 0] })), null);
+  assert.equal(parseGameMsg(state('colour-mixers', { ...cm, pot: [1, 0, 0] })), null);
+  assert.equal(parseGameMsg(state('colour-mixers', { ...cm, sel: 6 })), null);
+  assert.equal(parseGameMsg(state('colour-mixers', { ...cm, level: 'rainbow' })), null);
 });
 
 test('resolveGameId: Goodnight ids map safely; unknown ids fall back to the list', () => {

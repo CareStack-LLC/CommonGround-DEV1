@@ -31,7 +31,7 @@ export const GAME_MSG_TYPE = 'cg-game';
 /** Two-player games that run inside a call (ids match lib/games). */
 export const SHARED_GAME_IDS = [
   'tic-tac-toe', 'connect-four', 'checkers', 'dots-and-boxes', 'memory-match', 'question-jar', 'story-stones',
-  'word-hunt', 'jigsaw',
+  'word-hunt', 'jigsaw', 'bridge-builder', 'colour-mixers', 'drone-race',
 ] as const;
 export type SharedGameId = (typeof SHARED_GAME_IDS)[number];
 
@@ -128,6 +128,13 @@ const WH_THEMES = ['animals', 'ocean', 'space', 'food', 'nature', 'sports'];
 const MAX_WORDS = 20;
 const JIGSAW_PIECES: Record<string, number> = { p6: 6, p12: 12, p20: 20, p48: 48 };
 const PAGE_ID_RE = /^[a-z0-9-]{1,40}$/;
+const BB_LEVELS = ['little', 'middle', 'big'];
+/** Bridge Builder: at most 16 path tiles + 3 spares, on a grid of at most 6 × 6. */
+const BB_MAX_TILES = 24;
+const BB_MAX_CELLS = 36;
+const CM_LEVELS = ['match', 'mix', 'shade'];
+const CM_MAX_PATCHES = 12;
+const CM_MAX_DROPS = 8;
 const isUniqueIndexList = (v: unknown, max: number, n: number) =>
   isIndexList(v, max, n) && new Set(v as number[]).size === (v as number[]).length;
 
@@ -167,6 +174,27 @@ export function isPlausibleState(game: SharedGameId, s: PlainObject): boolean {
         isUniqueIndexList(s.found, MAX_WORDS, MAX_WORDS) &&
         Array.isArray(s.finders) && s.finders.length === (s.found as unknown[]).length && s.finders.every(isPlayer)
       );
+    case 'drone-race':
+      // Solar Sprint has its own messages (type 'cg-race'); it never sends game states.
+      return false;
+    case 'bridge-builder': {
+      const rot = s.rot, at = s.at;
+      if (!BB_LEVELS.includes(s.level as string) || !isCount(s.seed)) return false;
+      if (!Array.isArray(rot) || !Array.isArray(at) || rot.length !== at.length || rot.length > BB_MAX_TILES) return false;
+      if (!rot.every((r) => r === 0 || r === 1 || r === 2 || r === 3)) return false;
+      if (!at.every((c) => Number.isInteger(c) && c >= -1 && c < BB_MAX_CELLS)) return false;
+      const placed = (at as number[]).filter((c) => c >= 0);
+      return new Set(placed).size === placed.length;
+    }
+    case 'colour-mixers': {
+      const pot = s.pot;
+      return (
+        CM_LEVELS.includes(s.level as string) && Number.isInteger(s.painting) && (s.painting as number) >= 0 && (s.painting as number) < 50 &&
+        isCount(s.seed) && Array.isArray(s.filled) && s.filled.length > 0 && s.filled.length <= CM_MAX_PATCHES && s.filled.every(isCell) &&
+        (s.sel === null || (Number.isInteger(s.sel) && (s.sel as number) >= 0 && (s.sel as number) < s.filled.length)) &&
+        Array.isArray(pot) && pot.length === 4 && pot.every((v) => Number.isInteger(v) && v >= 0 && v <= CM_MAX_DROPS)
+      );
+    }
     case 'jigsaw': {
       const n = JIGSAW_PIECES[s.level as string];
       const heldOk = (v: unknown) => v === null || (Number.isInteger(v) && (v as number) >= 0 && (v as number) < n);
