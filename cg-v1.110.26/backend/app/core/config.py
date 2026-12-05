@@ -118,6 +118,21 @@ class Settings(BaseSettings):
     ARIA_V2_SEVERITY_MODEL: str = "gpt-4o"  # Model for severity 4-5 analysis
     ARIA_JOB_MAX_RETRIES: int = 3  # aria_jobs worker retries before dead-letter
 
+    # ARIA 3 (Claude). One pipeline for parent<->parent, adult->child,
+    # child->anyone and call transcripts. Off until ARIA_ANTHROPIC_API_KEY is set,
+    # because when it is on and the AI cannot be reached, adult->child messages
+    # are held (not delivered) until they can be checked.
+    ARIA3_ENABLED: bool = False
+    # Key used only by ARIA (so its cost can be tracked and capped separately).
+    # Falls back to ANTHROPIC_API_KEY when unset.
+    ARIA_ANTHROPIC_API_KEY: Optional[str] = None
+    ARIA3_FAST_MODEL: str = "claude-haiku-5-5"     # checks every message
+    ARIA3_CHECK_MODEL: str = "claude-sonnet-5-5"   # second opinion on hard calls
+    ARIA3_FAST_TIMEOUT_S: float = 8.0
+    ARIA3_CHECK_TIMEOUT_S: float = 15.0
+    # Escalate to the check model when the fast model's confidence is below this.
+    ARIA3_ESCALATE_BELOW_CONFIDENCE: float = 0.7
+
     # AI usage tracking (reliability batch 1) — alert-only daily token
     # budget across all providers; 0 disables the budget alert.
     AI_DAILY_TOKEN_BUDGET: int = 0

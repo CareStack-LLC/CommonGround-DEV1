@@ -66,7 +66,16 @@ def _message_view(message, requester_type: str) -> ParentChildMessageResponse:
 
 
 def _held_response(exc: MessageNotDelivered) -> JSONResponse:
-    """422 for a blocked message, 202 when the sender must reword it."""
+    """422 for a blocked message, 202 when the sender must reword it, 503 when held."""
+    if getattr(exc, "held", False):
+        from app.services.child_chat_guard import HOLD_RETRY_AFTER_S
+
+        return JSONResponse(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            headers={"Retry-After": str(HOLD_RETRY_AFTER_S)},
+            content={"detail": exc.detail, "code": "message_held_for_check",
+                     "retry_after": HOLD_RETRY_AFTER_S},
+        )
     if exc.blocked:
         return JSONResponse(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,

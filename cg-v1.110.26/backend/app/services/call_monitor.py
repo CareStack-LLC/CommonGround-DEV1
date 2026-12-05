@@ -180,6 +180,14 @@ async def evaluate(text: str, policy: Policy) -> Verdict:
 
     if not text.strip():
         return Verdict(analysis_ok=True)
+    if getattr(settings, "ARIA3_ENABLED", False):
+        from app.services.aria3 import Direction as Aria3Direction, review as aria3_review
+        from app.services.aria3.adapters import to_call_verdict
+
+        direction = (Aria3Direction.CALL_CONTACT_TO_CHILD if policy.name == "circle"
+                     else Aria3Direction.CALL_PARENT_TO_CHILD)
+        res = await aria3_review(text[:2000], direction)
+        return to_call_verdict(res, policy)
     try:
         regex = aria_service.analyze_message(text)
         if getattr(regex, "block_send", False):

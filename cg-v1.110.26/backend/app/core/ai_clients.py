@@ -168,6 +168,32 @@ def get_async_anthropic() -> "anthropic.AsyncAnthropic":
     return _anthropic_async
 
 
+_aria_anthropic_async = None
+
+
+def aria_anthropic_key() -> "str | None":
+    """ARIA's own key, falling back to the shared Anthropic key."""
+    return settings.ARIA_ANTHROPIC_API_KEY or settings.ANTHROPIC_API_KEY
+
+
+def get_aria_anthropic() -> "anthropic.AsyncAnthropic":
+    """Async Anthropic client used only by ARIA 3.
+
+    Short timeouts and a single retry: a message send must never wait on a
+    slow model for long. ARIA 3 decides what happens when the call fails.
+    """
+    global _aria_anthropic_async
+    if _aria_anthropic_async is None:
+        import anthropic
+        _aria_anthropic_async = anthropic.AsyncAnthropic(
+            api_key=aria_anthropic_key(),
+            timeout=settings.ARIA3_CHECK_TIMEOUT_S,
+            max_retries=1,
+        )
+        _instrument_anthropic_async(_aria_anthropic_async)
+    return _aria_anthropic_async
+
+
 # ---------------------------------------------------------------------------
 # Running sync SDK calls from async code
 # ---------------------------------------------------------------------------

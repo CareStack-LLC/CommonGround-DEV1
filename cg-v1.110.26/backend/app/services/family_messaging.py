@@ -56,6 +56,15 @@ class MessageNotDelivered(Exception):
         self.rewrite_token = rewrite_token
 
 
+class MessageHeldForCheck(MessageNotDelivered):
+    """ARIA 3 could not check an adult->child message, so it was not sent. Retry later."""
+
+    held = True
+
+    def __init__(self, original: str) -> None:
+        super().__init__(blocked=False, detail=chat_guard.HOLD_MESSAGE, severity="info", original=original)
+
+
 class FamilyMessagingService:
     """Service for the persistent parent↔child messaging inbox."""
 
@@ -272,6 +281,8 @@ class FamilyMessagingService:
         )
         if verdict.action == chat_guard.ACTION_ALLOW:
             return verdict
+        if verdict.action == chat_guard.ACTION_HOLD:
+            raise MessageHeldForCheck(content)
 
         blocked = verdict.action == chat_guard.ACTION_BLOCK
         rewrite, token = (None, None)

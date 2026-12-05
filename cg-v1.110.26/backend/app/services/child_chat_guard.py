@@ -56,6 +56,13 @@ ROLE_PARENT = "parent"
 ACTION_ALLOW = "allow"
 ACTION_REWRITE = "rewrite"
 ACTION_BLOCK = "block"
+# ARIA 3: the AI could not check an adult->child message; do not deliver it yet.
+ACTION_HOLD = "hold"
+HOLD_MESSAGE = (
+    "We couldn't check this message yet, so it hasn't been sent. "
+    "Please try again in a minute."
+)
+HOLD_RETRY_AFTER_S = 60
 
 HIDDEN_PLACEHOLDER = "This message is not shown."
 
@@ -185,6 +192,24 @@ async def review_text(
             return Verdict(action=ACTION_ALLOW, analysis=_clean_safe(), used_rewrite=True)
         # Fall through: treat as a fresh message.
 
+    from app.core.config import settings as _settings
+
+    if getattr(_settings, "ARIA3_ENABLED", False):
+        from app.services.aria3 import HOLD as ARIA3_HOLD, Direction as Aria3Direction, review as aria3_review
+        from app.services.aria3.adapters import to_chat_analysis
+
+        if sender_role == ROLE_CHILD:
+            direction = Aria3Direction.CHILD_TO_PARENT if recipient_is_parent else Aria3Direction.CHILD_TO_CONTACT
+        elif sender_role == ROLE_CONTACT:
+            direction = Aria3Direction.CONTACT_TO_CHILD
+        else:
+            direction = Aria3Direction.PARENT_TO_CHILD
+        res = await aria3_review(content, direction, context, strict=strict)
+        analysis = to_chat_analysis(res)
+        if res.decision == ARIA3_HOLD:
+            return Verdict(action=ACTION_HOLD, analysis=analysis, unreviewed_by_ai=True)
+        return _verdict_from_analysis(analysis, sender_role, recipient_is_parent, strict)
+
     try:
         analysis = await aria_child_chat_monitor.analyze_message_hybrid(
             content=content,
@@ -200,6 +225,13 @@ async def review_text(
         )
         analysis.ai_unavailable = True
 
+    return _verdict_from_analysis(analysis, sender_role, recipient_is_parent, strict)
+
+
+def _verdict_from_analysis(
+    analysis: ChatAnalysisResult, sender_role: str, recipient_is_parent: bool, strict: bool
+) -> Verdict:
+    """Turn one analysis into allow / rewrite / block (shared by ARIA 2 and ARIA 3)."""
     categories = list(analysis.all_categories or [])
     if analysis.category is not None and analysis.category.value not in categories:
         categories.append(analysis.category.value)
