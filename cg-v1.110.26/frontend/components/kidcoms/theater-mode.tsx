@@ -12,7 +12,8 @@ import {
   Video,
   VideoOff,
 } from 'lucide-react';
-import { TheaterVideoPlayer } from './theater-video-player';
+import { TheaterVideoPlayer, type SharedPlayback } from './theater-video-player';
+import { keepPresentingOnConflict } from './theater-sync';
 import { TheaterPdfViewer } from './theater-pdf-viewer';
 import { ContentLibrary, type SelectedContent } from './content-library';
 import {
@@ -44,6 +45,29 @@ interface TheaterState {
   currentTime: number;
   currentPage?: number;
   duration?: number;
+  /**
+   * The shared clock: position (s) at local time `at` (ms). Kept apart from
+   * currentTime, which follows this device's own progress, so local
+   * timeupdates never move the reference the follower syncs to.
+   */
+  clockTime?: number;
+  at?: number;
+  /** Bumped on every change the player must apply. */
+  version?: number;
+  /** The last change was a person's action (not the periodic clock). */
+  command?: boolean;
+}
+
+/** Stamp a playback change so the player applies it (even a repeat seek). */
+function stamp(prev: TheaterState, next: Partial<TheaterState>): TheaterState {
+  const merged = { ...prev, ...next };
+  return {
+    ...merged,
+    clockTime: next.currentTime ?? prev.currentTime,
+    command: next.command ?? false,
+    at: Date.now(),
+    version: (prev.version ?? 0) + 1,
+  };
 }
 
 interface VideoParticipant {
@@ -77,6 +101,11 @@ interface TheaterModeProps {
    * The title still goes through this device's own playback grant.
    */
   openOnStart?: SelectedContent | 'library' | null;
+  /**
+   * Test harness only (/dev/watch-together): stands in for the server's
+   * playback grant so two players can be exercised without a backend.
+   */
+  playbackOverride?: ReturnType<typeof usePlaybackGrant>;
 }
 
 export function TheaterMode({
@@ -93,6 +122,7 @@ export function TheaterMode({
   sessionId,
   authToken,
   openOnStart = null,
+  playbackOverride,
 }: TheaterModeProps) {
   const [showLibrary, setShowLibrary] = useState(openOnStart === 'library');
   const [content, setContent] = useState<TheaterContent | null>(() =>
@@ -103,12 +133,25 @@ export function TheaterMode({
   const [theaterState, setTheaterState] = useState<TheaterState>({
     isPlaying: false,
     currentTime: 0,
+    at: 0,
+    version: 0,
   });
   const [presenterDisconnected, setPresenterDisconnected] = useState(false);
   // The presenter is whoever started the current content. Only the presenter
   // broadcasts the periodic clock, so the two players never drift-fight by
   // echoing each other's timestamps.
-  const [isPresenter, setIsPresenter] = useState(false);
+  // Opening straight into a title (Goodnight calls) makes this device the
+  // presenter: otherwise nobody sent the clock and the other side drifted.
+  const openedWithTitle = !!openOnStart && openOnStart !== 'library';
+  const [isPresenter, setIsPresenter] = useState(openedWithTitle);
+  const isPresenterRef = useRef(openedWithTitle);
+  useEffect(() => {
+    isPresenterRef.current = isPresenter;
+  }, [isPresenter]);
+  const onExitRef = useRef(onExit);
+  useEffect(() => {
+    onExitRef.current = onExit;
+  }, [onExit]);
 
   // The call this theater runs in (so a contact or parent gets the child's
   // limits). Call pages that don't pass it keep it in their call session.
@@ -116,17 +159,23 @@ export function TheaterMode({
 
   // Ask the server for this title with OUR sign-in. Nothing plays until it
   // answers, and the player is taken away when it later refuses a renewal.
-  const playback = usePlaybackGrant(content?.kind ?? null, content?.id ?? null, {
-    active: isActive && !!content && (content.kind === 'book' || theaterState.isPlaying),
-    autoStart: isActive && !!content,
+  const granted = usePlaybackGrant(content?.kind ?? null, content?.id ?? null, {
+    active:
+      !playbackOverride && isActive && !!content && (content.kind === 'book' || theaterState.isPlaying),
+    autoStart: !playbackOverride && isActive && !!content,
     sessionId: callSessionId,
   });
+  const playback = playbackOverride ?? granted;
   const playbackRef = useRef(playback);
   useEffect(() => {
     playbackRef.current = playback;
   }, [playback]);
 
-  const presenterIdRef = useRef<string | null>(null);
+  const presenterIdRef = useRef<string | null>(openedWithTitle ? userId : null);
+  // The presenter's Daily session id (from app-message `fromId`), which is
+  // what participant-left reports. App user ids and Daily user ids differ
+  // for contacts, so comparing those never matched.
+  const presenterSessionRef = useRef<string | null>(null);
   // Live mirrors so the periodic-sync interval and sync replies can read the
   // latest state without being torn down on every timeupdate.
   const theaterStateRef = useRef(theaterState);
@@ -154,16 +203,20 @@ export function TheaterMode({
           ? getAccessToken() || localStorage.getItem('authToken')
           : null);
       if (!token) return;
+      // Read the latest state from refs: depending on it re-created this
+      // callback (and every listener using it) several times a second.
+      const c = contentRef.current;
+      const st = theaterStateRef.current;
       const payload = {
         session_id: sessionId,
         action,
-        content_type: content ? (content.kind === 'movie' ? 'video' : 'pdf') : undefined,
+        content_type: c ? (c.kind === 'movie' ? 'video' : 'pdf') : undefined,
         // A library reference, never an address.
-        content_url: content ? `library:${content.kind}:${content.id}` : undefined,
-        content_title: content?.title,
-        current_time: theaterState.currentTime,
-        current_page: theaterState.currentPage,
-        is_playing: theaterState.isPlaying,
+        content_url: c ? `library:${c.kind}:${c.id}` : undefined,
+        content_title: c?.title,
+        current_time: st.currentTime,
+        current_page: st.currentPage,
+        is_playing: st.isPlaying,
         ...extra,
       };
       // Fire-and-forget. Don't block UI on audit.
@@ -175,13 +228,34 @@ export function TheaterMode({
         console.warn('theater audit: POST failed', err);
       });
     },
-    [sessionId, authToken, content, theaterState.currentTime, theaterState.currentPage, theaterState.isPlaying],
+    [sessionId, authToken],
   );
+  const reportRef = useRef(reportTheaterEvent);
+  useEffect(() => {
+    reportRef.current = reportTheaterEvent;
+  }, [reportTheaterEvent]);
 
   // Handle incoming theater messages from other participant
   useEffect(() => {
     const call = callRef.current;
     if (!call) return;
+
+    const sendStartSnapshot = () => {
+      const c = contentRef.current;
+      const st = theaterStateRef.current;
+      if (!c || !callRef.current) return;
+      callRef.current.sendAppMessage(
+        theaterMessage('start', userId, {
+          contentKind: c.kind,
+          contentId: c.id,
+          currentTime: st.currentTime,
+          currentPage: st.currentPage,
+          isPlaying: st.isPlaying,
+          senderName: userName,
+        }),
+        '*',
+      );
+    };
 
     const handleAppMessage = (event: { data: unknown; fromId: string }) => {
       // Only well-formed library messages get through. A message carrying an
@@ -190,58 +264,71 @@ export function TheaterMode({
       if (!data) return;
       if (data.senderId === userId) return;
 
-      const { action, contentKind, contentId, currentTime, currentPage, isPlaying } = data;
+      const { action, contentKind, contentId, currentTime, currentPage, isPlaying, tick } = data;
 
       switch (action) {
         case 'start': {
           if (!contentKind || !contentId) return;
+          // Both picked something at the same moment: exactly one keeps
+          // presenting (the same rule on both sides), so the clock never stops.
+          if (
+            isPresenterRef.current &&
+            contentRef.current &&
+            keepPresentingOnConflict(userId, data.senderId)
+          ) {
+            sendStartSnapshot();
+            return;
+          }
           const same =
             contentRef.current?.kind === contentKind && contentRef.current?.id === contentId;
           if (!same) {
             // Just the id: our own sign-in decides whether it plays here.
             setContent({ kind: contentKind, id: contentId, title: 'Watch Together' });
           }
-          setTheaterState({
-            isPlaying: isPlaying ?? false,
-            currentTime: currentTime ?? 0,
-            currentPage: currentPage,
-          });
+          setTheaterState((prev) =>
+            stamp(prev, {
+              isPlaying: isPlaying ?? false,
+              currentTime: currentTime ?? 0,
+              currentPage: currentPage,
+              command: true,
+            }),
+          );
           // Remember the presenter so we can detect when they drop (B6).
           presenterIdRef.current = data.senderId;
+          presenterSessionRef.current = event.fromId || null;
           setIsPresenter(false); // content came from the peer — we follow
           setPresenterDisconnected(false);
           break;
         }
 
         case 'stop':
+          // The other person closed Watch Together: close it here too, so
+          // nobody is left on an empty theater screen.
           setContent(null);
           setIsPresenter(false);
-          setTheaterState({ isPlaying: false, currentTime: 0 });
+          presenterIdRef.current = null;
+          presenterSessionRef.current = null;
+          setTheaterState((prev) => stamp(prev, { isPlaying: false, currentTime: 0 }));
+          onExitRef.current();
           break;
 
         case 'play':
-          setTheaterState((prev) => ({
-            ...prev,
-            isPlaying: true,
-            currentTime: currentTime ?? prev.currentTime,
-          }));
+          setTheaterState((prev) =>
+            stamp(prev, { isPlaying: true, currentTime: currentTime ?? prev.currentTime, command: true }),
+          );
           break;
 
         case 'pause':
-          setTheaterState((prev) => ({
-            ...prev,
-            isPlaying: false,
-            currentTime: currentTime ?? prev.currentTime,
-          }));
+          setTheaterState((prev) =>
+            stamp(prev, { isPlaying: false, currentTime: currentTime ?? prev.currentTime, command: true }),
+          );
           break;
 
         case 'seek':
           if (currentTime !== undefined) {
-            setTheaterState((prev) => ({
-              ...prev,
-              currentTime: currentTime,
-              isPlaying: isPlaying ?? prev.isPlaying,
-            }));
+            setTheaterState((prev) =>
+              stamp(prev, { currentTime, isPlaying: isPlaying ?? prev.isPlaying, command: !tick }),
+            );
           }
           break;
 
@@ -253,21 +340,10 @@ export function TheaterMode({
           break;
 
         case 'sync_request': {
-          // Only the presenter answers, with the latest snapshot from refs.
-          const c = contentRef.current;
-          const st = theaterStateRef.current;
-          if (c && callRef.current) {
-            callRef.current.sendAppMessage(
-              theaterMessage('start', userId, {
-                contentKind: c.kind,
-                contentId: c.id,
-                currentTime: st.currentTime,
-                currentPage: st.currentPage,
-                isPlaying: st.isPlaying,
-                senderName: userName,
-              }),
-              '*',
-            );
+          // The presenter answers with the latest snapshot. If the presenter
+          // has left, whoever still has the title answers so a rejoin works.
+          if (isPresenterRef.current || (!presenterIdRef.current && contentRef.current)) {
+            sendStartSnapshot();
           }
           break;
         }
@@ -278,15 +354,21 @@ export function TheaterMode({
     // theater is active, auto-pause and surface a banner so the local user
     // isn't left staring at a frozen frame.
     const handleParticipantLeft = (evt: { participant?: { user_id?: string; session_id?: string } }) => {
-      const leftId =
-        evt?.participant?.user_id || evt?.participant?.session_id;
+      const leftSession = evt?.participant?.session_id;
+      const leftUser = evt?.participant?.user_id;
+      const leftId = leftUser || leftSession;
       if (!leftId) return;
-      if (presenterIdRef.current && leftId === presenterIdRef.current) {
-        setTheaterState((prev) => ({ ...prev, isPlaying: false }));
+      const presenterLeft =
+        (!!presenterSessionRef.current && leftSession === presenterSessionRef.current) ||
+        (!!presenterIdRef.current && leftUser === presenterIdRef.current);
+      if (presenterLeft) {
+        setTheaterState((prev) => stamp(prev, { isPlaying: false }));
         setPresenterDisconnected(true);
-        reportTheaterEvent('presenter_left', { presenter_id: leftId });
+        presenterIdRef.current = null;
+        presenterSessionRef.current = null;
+        reportRef.current('presenter_left', { presenter_id: leftId });
       } else {
-        reportTheaterEvent('participant_left', { participant_id: leftId });
+        reportRef.current('participant_left', { participant_id: leftId });
       }
     };
 
@@ -297,7 +379,7 @@ export function TheaterMode({
       call.off('app-message', handleAppMessage as Parameters<typeof call.on>[1]);
       call.off('participant-left', handleParticipantLeft as Parameters<typeof call.on>[1]);
     };
-  }, [callRef, userId, userName, content, reportTheaterEvent]);
+  }, [callRef, userId, userName]);
 
   // Request current state on entry, retrying until content arrives. This fixes
   // the "joined late / first request dropped" case where a follower would never
@@ -330,7 +412,7 @@ export function TheaterMode({
     (
       action: 'start' | 'play' | 'pause' | 'seek' | 'page',
       c: TheaterContent,
-      options: { currentTime?: number; currentPage?: number; isPlaying?: boolean },
+      options: { currentTime?: number; currentPage?: number; isPlaying?: boolean; tick?: boolean },
     ) => {
       callRef.current?.sendAppMessage(
         theaterMessage(action, userId, {
@@ -344,6 +426,18 @@ export function TheaterMode({
     },
     [callRef, userId, userName],
   );
+
+  // Announce a title we opened with, once the call can carry messages. If the
+  // other side opened one too, the start conflict rule picks one presenter.
+  const announcedRef = useRef(false);
+  useEffect(() => {
+    if (!isActive || !openedWithTitle || announcedRef.current) return;
+    const c = contentRef.current;
+    if (!c || !isPresenterRef.current || !callRef.current) return;
+    announcedRef.current = true;
+    const st = theaterStateRef.current;
+    broadcast('start', c, { currentTime: st.currentTime, currentPage: st.currentPage, isPlaying: st.isPlaying });
+  }, [isActive, openedWithTitle, callRef, broadcast]);
 
   // Periodic clock sync — ONLY the presenter broadcasts, so the two players
   // can't drift-fight by echoing each other's times. Reads from refs with a
@@ -359,6 +453,7 @@ export function TheaterMode({
         currentTime: st.currentTime,
         currentPage: st.currentPage,
         isPlaying: st.isPlaying,
+        tick: true,
       });
     }, 2000);
     return () => clearInterval(id);
@@ -368,8 +463,9 @@ export function TheaterMode({
     const next: TheaterContent = { kind: selected.kind, id: selected.id, title: selected.title };
     setContent(next);
     setShowLibrary(false);
-    setTheaterState({ isPlaying: false, currentTime: 0, currentPage: 1 });
+    setTheaterState((prev) => stamp(prev, { isPlaying: false, currentTime: 0, currentPage: 1 }));
     presenterIdRef.current = userId; // we are now the presenter
+    presenterSessionRef.current = null;
     setIsPresenter(true);
     setPresenterDisconnected(false);
 
@@ -381,53 +477,75 @@ export function TheaterMode({
     });
   };
 
-  const handlePlay = async () => {
+  /** Returns false when this device may not play (the player stops again). */
+  const handlePlay = async (): Promise<boolean> => {
     // After a pause the grant may have run out: the server checks again
     // (today's time included) before anything plays.
-    if (!(await playbackRef.current.resume())) return;
-    setTheaterState((prev) => ({ ...prev, isPlaying: true }));
-    if (content) {
-      broadcast('play', content, { currentTime: theaterState.currentTime, isPlaying: true });
-    }
+    if (!(await playbackRef.current.resume())) return false;
+    const at = theaterStateRef.current.currentTime;
+    setTheaterState((prev) => stamp(prev, { isPlaying: true }));
+    const c = contentRef.current;
+    if (c) broadcast('play', c, { currentTime: at, isPlaying: true });
     reportTheaterEvent('play');
+    return true;
   };
 
-  const handlePause = () => {
-    setTheaterState((prev) => ({ ...prev, isPlaying: false }));
-    if (content) {
-      broadcast('pause', content, { currentTime: theaterState.currentTime, isPlaying: false });
-    }
+  const handlePause = (time: number) => {
+    setTheaterState((prev) => stamp(prev, { isPlaying: false, currentTime: time }));
+    const c = contentRef.current;
+    if (c) broadcast('pause', c, { currentTime: time, isPlaying: false });
     reportTheaterEvent('pause');
   };
 
   const handleSeek = (time: number) => {
-    setTheaterState((prev) => ({ ...prev, currentTime: time }));
-    if (content) {
-      broadcast('seek', content, { currentTime: time, isPlaying: theaterState.isPlaying });
-    }
+    setTheaterState((prev) => stamp(prev, { currentTime: time }));
+    const c = contentRef.current;
+    if (c) broadcast('seek', c, { currentTime: time, isPlaying: theaterStateRef.current.isPlaying });
   };
+
+  /** The video finished: everyone stops at the end instead of restarting. */
+  const handleEnded = useCallback(
+    (duration: number) => {
+      const end = Number.isFinite(duration) ? duration : theaterStateRef.current.currentTime;
+      setTheaterState((prev) => stamp(prev, { isPlaying: false, currentTime: end }));
+      const c = contentRef.current;
+      if (c && isPresenterRef.current) broadcast('pause', c, { currentTime: end, isPlaying: false });
+    },
+    [broadcast],
+  );
 
   const handlePageChange = (page: number) => {
     setTheaterState((prev) => ({ ...prev, currentPage: page }));
     if (content) broadcast('page', content, { currentPage: page });
   };
 
-  const handleTimeUpdate = (time: number, duration: number) => {
+  // Stable, and does not re-stamp: local progress is not a change to apply.
+  const handleTimeUpdate = useCallback((time: number, duration: number) => {
     setTheaterState((prev) => ({ ...prev, currentTime: time, duration }));
-  };
+  }, []);
 
   const handleExit = () => {
     callRef.current?.sendAppMessage(theaterMessage('stop', userId, { senderName: userName }), '*');
     reportTheaterEvent('stop');
     presenterIdRef.current = null;
+    presenterSessionRef.current = null;
     setIsPresenter(false);
     setPresenterDisconnected(false);
     setContent(null);
-    setTheaterState({ isPlaying: false, currentTime: 0 });
+    setTheaterState((prev) => stamp(prev, { isPlaying: false, currentTime: 0 }));
     onExit();
   };
 
   if (!isActive) return null;
+
+  const shared: SharedPlayback = {
+    currentTime: theaterState.clockTime ?? theaterState.currentTime,
+    isPlaying: theaterState.isPlaying,
+    at: theaterState.at ?? 0,
+    version: theaterState.version ?? 0,
+    following: !isPresenter,
+    command: theaterState.command,
+  };
 
   const participantList = Array.from(participants.values());
   const localParticipant = participantList.find((p) => p.isLocal);
@@ -443,7 +561,7 @@ export function TheaterMode({
       : playback.url;
 
   return (
-    <div className="fixed inset-0 z-40 bg-cg-ink flex flex-col surface-dark">
+    <div data-theater-root className="fixed inset-0 z-40 bg-cg-ink flex flex-col surface-dark">
       {presenterDisconnected && (
         <div
           className="text-white text-sm font-medium px-4 py-2 text-center"
@@ -577,13 +695,12 @@ export function TheaterMode({
                 src={videoSrc}
                 muxToken={source.mux_token}
                 title={shownTitle}
-                isController={true}
-                currentTime={theaterState.currentTime}
-                isPlaying={theaterState.isPlaying}
+                shared={shared}
                 onPlay={handlePlay}
                 onPause={handlePause}
                 onSeek={handleSeek}
                 onTimeUpdate={handleTimeUpdate}
+                onEnded={handleEnded}
               />
             </div>
           ) : content.kind === 'book' && playback.url ? (
@@ -655,10 +772,9 @@ function TheaterNotice({ icon, title, body }: { icon: React.ReactNode; title: st
   );
 }
 
-// Small PiP video tile component
+// Small PiP video tile component (video only)
 function PiPVideoTile({ participant }: { participant: VideoParticipant }) {
   const videoRef = useRef<HTMLVideoElement>(null);
-  const audioRef = useRef<HTMLAudioElement>(null);
 
   useEffect(() => {
     const video = videoRef.current;
@@ -673,22 +789,7 @@ function PiPVideoTile({ participant }: { participant: VideoParticipant }) {
     }
   }, [participant.videoTrack]);
 
-  useEffect(() => {
-    if (participant.isLocal) return;
-
-    if (participant.audioTrack && audioRef.current) {
-      const stream = new MediaStream([participant.audioTrack]);
-      audioRef.current.srcObject = stream;
-      audioRef.current.play().catch(console.error);
-    }
-
-    return () => {
-      if (audioRef.current) {
-        audioRef.current.pause();
-        audioRef.current.srcObject = null;
-      }
-    };
-  }, [participant.audioTrack, participant.isLocal]);
+  // Sound comes from the call page's single <RemoteAudio>; a tile only shows video.
 
   return (
     <div className="relative h-full w-full">
@@ -710,8 +811,6 @@ function PiPVideoTile({ participant }: { participant: VideoParticipant }) {
           </div>
         </div>
       )}
-
-      {!participant.isLocal && <audio ref={audioRef} />}
 
       {/* Name label */}
       <div className="absolute bottom-0 left-0 right-0 bg-cg-ink/80 px-2 py-1">

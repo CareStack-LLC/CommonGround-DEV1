@@ -42,3 +42,7 @@ next-env.d.ts
 .env*.local
 .games-test/
 .telemetry-test/
+.theater-test/
+
+# Generated Watch Together test video (dev harness only)
+public/dev/

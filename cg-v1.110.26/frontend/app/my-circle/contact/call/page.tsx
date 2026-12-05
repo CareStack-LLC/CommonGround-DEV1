@@ -21,6 +21,8 @@ import {
   AlertTriangle,
 } from 'lucide-react';
 
+import { RemoteAudio } from '@/components/kidcoms/remote-audio';
+
 // Dynamically import TheaterMode to avoid SSR issues with Daily.co
 const TheaterMode = dynamic(
   () => import('@/components/kidcoms/theater-mode').then((mod) => mod.TheaterMode),
@@ -761,6 +763,7 @@ function CircleContactCallContent() {
       )}
 
       {/* Theater Mode Overlay */}
+      <RemoteAudio participants={participants.values()} />
       <TheaterMode
         isActive={isTheaterMode}
         userId={circleUserId}
@@ -787,7 +790,6 @@ interface VideoTileProps {
 
 function VideoTile({ participant, isFullScreen, isCompact, childAvatar }: VideoTileProps) {
   const videoRef = useRef<HTMLVideoElement>(null);
-  const audioRef = useRef<HTMLAudioElement>(null);
 
   function getChildAvatar(avatarId?: string): string {
     if (avatarId && CHILD_AVATARS[avatarId]) {
@@ -809,23 +811,7 @@ function VideoTile({ participant, isFullScreen, isCompact, childAvatar }: VideoT
     }
   }, [participant.videoTrack]);
 
-  // Handle audio for remote participants
-  useEffect(() => {
-    if (participant.isLocal) return;
-
-    if (participant.audioTrack && audioRef.current) {
-      const stream = new MediaStream([participant.audioTrack]);
-      audioRef.current.srcObject = stream;
-      audioRef.current.play().catch(console.error);
-    }
-
-    return () => {
-      if (audioRef.current) {
-        audioRef.current.pause();
-        audioRef.current.srcObject = null;
-      }
-    };
-  }, [participant.audioTrack, participant.isLocal]);
+  // Audio is played once per page by <RemoteAudio>, not per tile.
 
   // Compact mode for PiP
   if (isCompact) {
@@ -851,7 +837,6 @@ function VideoTile({ participant, isFullScreen, isCompact, childAvatar }: VideoT
             <MicOff className="h-3 w-3 text-white" />
           </div>
         )}
-        {!participant.isLocal && <audio ref={audioRef} />}
       </div>
     );
   }
@@ -894,7 +879,6 @@ function VideoTile({ participant, isFullScreen, isCompact, childAvatar }: VideoT
             </div>
           )}
         </div>
-        {!participant.isLocal && <audio ref={audioRef} />}
       </div>
     );
   }
@@ -932,7 +916,6 @@ function VideoTile({ participant, isFullScreen, isCompact, childAvatar }: VideoT
         </div>
       </div>
 
-      {!participant.isLocal && <audio ref={audioRef} />}
     </div>
   );
 }
