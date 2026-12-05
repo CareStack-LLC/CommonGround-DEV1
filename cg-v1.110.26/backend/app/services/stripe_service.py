@@ -743,16 +743,22 @@ class StripeService:
             # Access ALL fields via dict-style access, not attribute access
             # The Stripe library returns objects where .attribute returns dict methods
             items_data = sub.get("items", {}).get("data", [])
-            price_id = items_data[0]["price"]["id"] if items_data else None
+            first_item = items_data[0] if items_data else {}
+            price = first_item.get("price") or {}
+            price_id = price.get("id")
+            product = price.get("product")
+            product_id = product if isinstance(product, str) else (product or {}).get("id")
             logger.info(f"Subscription {sub.get('id')}: status={sub.get('status')}, price_id={price_id}")
 
+            # From API 2025-03-31.basil the billing period lives on the item.
             result.append({
                 "id": sub.get("id"),
                 "status": sub.get("status"),
-                "current_period_start": sub.get("current_period_start"),
-                "current_period_end": sub.get("current_period_end"),
+                "current_period_start": sub.get("current_period_start") or first_item.get("current_period_start"),
+                "current_period_end": sub.get("current_period_end") or first_item.get("current_period_end"),
                 "cancel_at_period_end": sub.get("cancel_at_period_end"),
                 "price_id": price_id,
+                "product_id": product_id,
             })
 
         logger.info(f"Returning {len(result)} subscriptions: {result}")

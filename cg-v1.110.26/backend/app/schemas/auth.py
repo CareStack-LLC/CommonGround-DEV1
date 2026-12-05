@@ -15,6 +15,10 @@ class RegisterRequest(BaseModel):
     last_name: str = Field(..., min_length=1, max_length=100)
     phone: Optional[str] = Field(None, max_length=20)
     subscription_price_id: Optional[str] = Field(None, max_length=100)
+    # Preferred over subscription_price_id: the backend resolves the price for
+    # the Stripe account in use, so the frontend never hardcodes price ids.
+    plan_code: Optional[str] = Field(None, pattern="^(web_starter|plus|complete)$")
+    billing_cycle: Optional[str] = Field(None, pattern="^(monthly|annual|annually|month|year)$")
     # Age gate: the parent confirms they are 18+ and gives a date of birth.
     # The date is checked and discarded; only the attestation time is stored.
     age_attested: bool = False
