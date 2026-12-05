@@ -16,7 +16,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { DailyCall } from '@daily-co/daily-js';
-import { X, Circle, CircleDot, Crown, PenLine, Brain, Grid3x3, MessageCircleQuestion, BookOpen, Puzzle, WholeWord, type LucideIcon } from 'lucide-react';
+import { X, Circle, CircleDot, Crown, PenLine, Brain, Grid3x3, MessageCircleQuestion, BookOpen, Puzzle, WholeWord, Waypoints, Palette, type LucideIcon } from 'lucide-react';
 import { GAMES, type Player } from '@/lib/games';
 import { COLS, ROWS, type C4State } from '@/lib/games/connect-four';
 import { N, type DBState } from '@/lib/games/dots-and-boxes';
@@ -26,6 +26,8 @@ import type { TTTState } from '@/lib/games/tic-tac-toe';
 import { QuestionJarBoard, StoryStonesBoard } from './talk-games';
 import { WordHuntBoard } from './word-hunt-board';
 import { JigsawBoard } from './jigsaw-board';
+import { BridgeBuilderBoard } from './bridge-builder-board';
+import { ColourMixersBoard } from './colour-mixers-board';
 import {
   GAME_MSG_TYPE,
   acceptMove,
@@ -403,7 +405,7 @@ export function SharedGame({ gameId, call, participants, onExit }: SharedGamePro
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const s = state as any;
   const talk = COOP_GAMES.has(gameId);
-  const wide = gameId === 'jigsaw';
+  const wide = gameId === 'jigsaw' || gameId === 'bridge-builder' || gameId === 'colour-mixers';
   const mark = (p: number) => (gameId === 'tic-tac-toe' ? (p === 0 ? 'X' : 'O') : COLOR_NAMES[p]);
   return (
     <div className={`mx-auto flex w-full flex-col ${wide ? 'max-w-2xl' : 'max-w-md'}`}>
@@ -450,6 +452,8 @@ export function SharedGame({ gameId, call, participants, onExit }: SharedGamePro
             {gameId === 'story-stones' && <StoryStonesBoard s={s} me={role} play={play} names={names} />}
             {gameId === 'word-hunt' && <WordHuntBoard s={s} me={role} play={play} names={names} />}
             {gameId === 'jigsaw' && <JigsawBoard s={s} me={role} play={play} names={names} />}
+            {gameId === 'bridge-builder' && <BridgeBuilderBoard s={s} me={role} play={play} names={names} />}
+            {gameId === 'colour-mixers' && <ColourMixersBoard s={s} me={role} play={play} names={names} />}
             {s.outcome !== null && role !== null && !OWN_RESTART.has(gameId) && (
               <div className="text-center">
                 <button type="button" onClick={reset} className={`${PRIMARY_BTN} min-h-16 px-8`}>
@@ -465,9 +469,9 @@ export function SharedGame({ gameId, call, participants, onExit }: SharedGamePro
 }
 
 /** Co-op games: nobody wins, so no score or "your turn" banner from Status. */
-const COOP_GAMES = new Set<SharedGameId>(['question-jar', 'story-stones', 'word-hunt', 'jigsaw']);
+const COOP_GAMES = new Set<SharedGameId>(['question-jar', 'story-stones', 'word-hunt', 'jigsaw', 'bridge-builder', 'colour-mixers']);
 /** Games with their own "new puzzle" controls instead of "Play again". */
-const OWN_RESTART = new Set<SharedGameId>(['word-hunt', 'jigsaw']);
+const OWN_RESTART = new Set<SharedGameId>(['word-hunt', 'jigsaw', 'bridge-builder', 'colour-mixers']);
 
 export type GameGroup = 'talk' | 'puzzle' | 'board';
 export const SHARED_GAMES: { id: SharedGameId; title: string; icon: LucideIcon; group: GameGroup }[] = [
@@ -475,6 +479,8 @@ export const SHARED_GAMES: { id: SharedGameId; title: string; icon: LucideIcon; 
   { id: 'story-stones', title: 'Story Stones', icon: BookOpen, group: 'talk' },
   { id: 'jigsaw', title: 'Jigsaw Together', icon: Puzzle, group: 'puzzle' },
   { id: 'word-hunt', title: 'Word Hunt', icon: WholeWord, group: 'puzzle' },
+  { id: 'bridge-builder', title: 'Bridge Builder', icon: Waypoints, group: 'puzzle' },
+  { id: 'colour-mixers', title: 'Colour Mixers', icon: Palette, group: 'puzzle' },
   { id: 'tic-tac-toe', title: 'Tic Tac Toe', icon: Grid3x3, group: 'board' },
   { id: 'connect-four', title: 'Four in a Row', icon: CircleDot, group: 'board' },
   { id: 'checkers', title: 'Checkers', icon: Crown, group: 'board' },
