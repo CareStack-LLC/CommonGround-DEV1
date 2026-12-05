@@ -372,12 +372,25 @@ export function TheaterMode({
       }
     };
 
+    // Someone joined after the title was picked (e.g. the child started a
+    // "Watch together" call and the parent picked up later): tell them what
+    // is playing, so their page opens Theater on the same title.
+    const joinTimers: ReturnType<typeof setTimeout>[] = [];
+    const handleParticipantJoined = () => {
+      if (!isPresenterRef.current || !contentRef.current) return;
+      // Give the new page a moment to subscribe to messages.
+      joinTimers.push(setTimeout(sendStartSnapshot, 1500));
+    };
+
     call.on('app-message', handleAppMessage as Parameters<typeof call.on>[1]);
     call.on('participant-left', handleParticipantLeft as Parameters<typeof call.on>[1]);
+    call.on('participant-joined', handleParticipantJoined as Parameters<typeof call.on>[1]);
 
     return () => {
       call.off('app-message', handleAppMessage as Parameters<typeof call.on>[1]);
       call.off('participant-left', handleParticipantLeft as Parameters<typeof call.on>[1]);
+      call.off('participant-joined', handleParticipantJoined as Parameters<typeof call.on>[1]);
+      joinTimers.forEach(clearTimeout);
     };
   }, [callRef, userId, userName]);
 
