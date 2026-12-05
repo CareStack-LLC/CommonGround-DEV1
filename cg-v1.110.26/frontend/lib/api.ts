@@ -413,6 +413,8 @@ export interface RegisterRequest {
   first_name: string;
   last_name: string;
   subscription_price_id?: string | null;
+  plan_code?: string | null;
+  billing_cycle?: 'monthly' | 'annual' | null;
   /** Age gate: the server refuses sign-up without these, and under 18. */
   age_attested: boolean;
   date_of_birth: string; // YYYY-MM-DD; checked, not stored

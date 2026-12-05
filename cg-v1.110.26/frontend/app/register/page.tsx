@@ -155,22 +155,19 @@ function RegisterContent() {
       id: 'web_starter',
       name: 'Web Starter',
       price: { month: 0, year: 0 },
-      features: ['Basic messaging', 'Case management', 'Standard reports'],
-      priceId: { month: 'price_1TE0bXBJIivbOFX7luV9H7OZ', year: 'price_1TE0bXBJIivbOFX7luV9H7OZ' }
+      features: ['Basic messaging', 'Case management', 'Standard reports']
     },
     {
       id: 'plus',
       name: 'Plus',
       price: { month: 17.99, year: 199.99 },
-      features: ['Priority support', 'Advanced analytics', 'Unlimited storage'],
-      priceId: { month: 'price_1TE0bXBJIivbOFX70Ysv656Q', year: 'price_1TE0bYBJIivbOFX7atup1qAE' }
+      features: ['Priority support', 'Advanced analytics', 'Unlimited storage']
     },
     {
       id: 'complete',
       name: 'Complete',
       price: { month: 34.99, year: 349.99 },
-      features: ['Everything in Plus', 'Legal assistance', 'Expert consultation'],
-      priceId: { month: 'price_1TE0bYBJIivbOFX7VqmtQH23', year: 'price_1TE0bZBJIivbOFX77f2QUPc6' }
+      features: ['Everything in Plus', 'Legal assistance', 'Expert consultation']
     }
   ];
 
@@ -217,7 +214,9 @@ function RegisterContent() {
         last_name: formData.last_name,
         age_attested: isAdult,
         date_of_birth: dateOfBirth,
-        subscription_price_id: billingInterval === 'month' ? plan?.priceId.month : plan?.priceId.year
+        // The API looks up the Stripe price for this plan; no price ids here.
+        plan_code: plan?.id,
+        billing_cycle: billingInterval === 'month' ? 'monthly' : 'annual',
       });
 
       // Track signup completion

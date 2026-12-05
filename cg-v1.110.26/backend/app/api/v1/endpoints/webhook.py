@@ -481,24 +481,39 @@ STRIPE_PRODUCT_TO_TIER: dict[str, str] = {
 }
 
 
-async def _get_tier_from_price_id(db: AsyncSession, price_id: str) -> str:
-    """Map Stripe price ID to subscription tier (plan_code)."""
-    if not price_id:
-        return "web_starter"
+async def _get_tier_from_price_id(
+    db: AsyncSession,
+    price_id: Optional[str],
+    product_id: Optional[str] = None,
+    current: Optional[str] = None,
+) -> str:
+    """Map a Stripe price (or its product) to a subscription tier (plan_code).
 
-    # 1. Check hardcoded mapping first (fastest, always correct)
-    if price_id in STRIPE_PRICE_TO_TIER:
+    Order: known price ids, known product ids, the subscription_plans table.
+    An unrecognised price no longer silently drops the customer to the free
+    tier: we keep their current tier and log an error so it gets fixed.
+    """
+    if price_id and price_id in STRIPE_PRICE_TO_TIER:
         return STRIPE_PRICE_TO_TIER[price_id]
+    if product_id and product_id in STRIPE_PRODUCT_TO_TIER:
+        return STRIPE_PRODUCT_TO_TIER[product_id]
 
-    # 2. Fall back to database lookup
-    result = await db.execute(
-        select(SubscriptionPlan).where(
-            (SubscriptionPlan.stripe_price_id_monthly == price_id) |
-            (SubscriptionPlan.stripe_price_id_annual == price_id)
+    if price_id:
+        result = await db.execute(
+            select(SubscriptionPlan).where(
+                (SubscriptionPlan.stripe_price_id_monthly == price_id) |
+                (SubscriptionPlan.stripe_price_id_annual == price_id)
+            )
         )
+        plan = result.scalars().first()
+        if plan:
+            return plan.plan_code
+
+    logger.error(
+        "Unknown Stripe price %s (product %s); keeping tier %s",
+        price_id, product_id, current or "web_starter",
     )
-    plan = result.scalar_one_or_none()
-    return plan.plan_code if plan else "web_starter"
+    return current or "web_starter"
 
 
 async def _get_profile_by_stripe_customer(db: AsyncSession, customer_id: str) -> Optional[UserProfile]:
@@ -543,7 +558,9 @@ async def _sync_professional_subscription(db: AsyncSession, event_data: dict) ->
     period_end = event_data.get("current_period_end")
 
     # Map price to tier
-    tier = await _get_tier_from_price_id(db, price_id)
+    tier = await _get_tier_from_price_id(
+        db, price_id, event_data.get("product_id"), prof.subscription_tier
+    )
 
     # Update professional profile
     prof.subscription_tier = tier
@@ -596,7 +613,9 @@ async def handle_subscription_created(db: AsyncSession, event_data: dict) -> Non
         return
 
     # Map price to tier
-    tier = await _get_tier_from_price_id(db, price_id)
+    tier = await _get_tier_from_price_id(
+        db, price_id, event_data.get("product_id"), profile.subscription_tier
+    )
     from app.services.feature_gate import _effective_tier_for_profile
     old_effective_tier = _effective_tier_for_profile(profile)
 
@@ -646,7 +665,9 @@ async def handle_subscription_updated(db: AsyncSession, event_data: dict) -> Non
         return
 
     # Map price to tier
-    tier = await _get_tier_from_price_id(db, price_id)
+    tier = await _get_tier_from_price_id(
+        db, price_id, event_data.get("product_id"), profile.subscription_tier
+    )
     from app.services.feature_gate import _effective_tier_for_profile
     old_effective_tier = _effective_tier_for_profile(profile)
 
@@ -852,15 +873,26 @@ async def handle_checkout_completed(db: AsyncSession, event_data: dict) -> None:
             from app.services.email import email_service
             from sqlalchemy import select
             from app.models.user import User
-            user = (await db.execute(select(User).where(User.stripe_customer_id == customer_id))).scalar_one_or_none()
+            from app.models.user import UserProfile
+            from app.services.feature_gate import PLANS
+            # stripe_customer_id lives on UserProfile, not User (the old
+            # User.stripe_customer_id lookup raised and no email was sent).
+            user = (await db.execute(
+                select(User).join(UserProfile, UserProfile.user_id == User.id)
+                .where(UserProfile.stripe_customer_id == customer_id)
+            )).scalars().first()
             if user:
-                plan_name = metadata.get("plan_name", "CommonGround Pro")
+                plan_code = metadata.get("plan_code") or ""
+                plan_name = next(
+                    (p["name"] for p in PLANS if p["code"] == plan_code),
+                    "CommonGround",
+                )
                 await email_service.send_subscription_activated(
                     to_email=user.email,
                     to_name=user.first_name or "there",
                     plan_name=plan_name,
                     features=["Unlimited messaging with ARIA", "Full compliance reports", "ClearFund expense tracking", "Priority support"],
-                    manage_url=f"{email_service.frontend_url}/dashboard/settings/subscription"
+                    manage_url=f"{email_service.frontend_url}/settings/billing"
                 )
         except Exception as e:
             logger.warning(f"Failed to send subscription activated email: {e}")

@@ -277,7 +277,9 @@ def _effective_tier_for_profile(profile: Any) -> str:
         return canonical_tier(tier or "plus")
     if status_ in ("active", "trial", "trialing", "cancelling"):
         return canonical_tier(tier)
-    if status_ in ("past_due", "cancelled", "canceled", "unpaid", "incomplete_expired"):
+    # "incomplete": the first payment has not gone through (e.g. a declined
+    # card or pending 3DS), so paid features must not unlock yet.
+    if status_ in ("past_due", "cancelled", "canceled", "unpaid", "incomplete", "incomplete_expired"):
         return "web_starter"
     return canonical_tier(tier)
 

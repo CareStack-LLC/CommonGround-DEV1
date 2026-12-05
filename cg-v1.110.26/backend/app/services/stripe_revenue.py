@@ -63,8 +63,11 @@ DEFAULT_CAC: float = 45.0
 
 # Yearly price IDs (interval == "year") — used for MRR normalisation
 _YEARLY_PRICE_IDS: set[str] = {
-    "price_1TE0bYBJIivbOFX7atup1qAE",  # plus yearly
-    "price_1TE0bZBJIivbOFX77f2QUPc6",  # complete yearly
+    "price_1T7WgnB3EXvvERPfe7NNFlru",  # plus yearly
+    "price_1T7WgoB3EXvvERPfmDy9KtDh",  # complete yearly
+    "price_1TyI6iB3EXvvERPfwRk49YUO",  # solo yearly
+    "price_1TyI6kB3EXvvERPfhPqijeyu",  # small_firm yearly
+    "price_1TyI6lB3EXvvERPfNgxwaX0w",  # mid_size yearly
 }
 
 # ─────────────────────────────────────────────────────────────────────

@@ -194,6 +194,14 @@ class AuthService:
             )
             self.db.add(user)
 
+            from app.services.plan_prices import resolve_signup_price
+            paid_price_id, paid_plan_code = await resolve_signup_price(
+                self.db,
+                request.plan_code,
+                request.billing_cycle,
+                request.subscription_price_id,
+            )
+
             # Create user profile with terms acceptance
             profile = UserProfile(
                 user_id=user.id,
@@ -201,7 +209,7 @@ class AuthService:
                 last_name=request.last_name,
                 stripe_customer_id=stripe_customer["id"],
                 subscription_tier="web_starter",
-                subscription_status="active" if not request.subscription_price_id else "trial",
+                subscription_status="trial" if paid_price_id else "active",
                 terms_accepted_at=datetime.utcnow(),
                 terms_version="1.0",
                 privacy_policy_accepted_at=datetime.utcnow(),
@@ -212,28 +220,26 @@ class AuthService:
             self.db.add(profile)
             logger.info(f"Local database records prepared for {user.id}")
 
-            # 2. Handle Subscription Checkout if needed
+            # 2. Paid plan chosen at sign-up: start Stripe Checkout. A Stripe
+            # failure must not fail registration (the Supabase user and Stripe
+            # customer already exist); the account stays on the free plan and
+            # the parent can upgrade from Settings > Billing.
             checkout_url = None
-            if request.subscription_price_id and "price_1TE0bXBJIivbOFX7luV9H7OZ" not in request.subscription_price_id:
-                logger.info(f"Initiating checkout for price: {request.subscription_price_id}")
-                is_free = request.subscription_price_id == "price_1TE0bXBJIivbOFX7luV9H7OZ"
-                
-                if not is_free:
-                    # Note: `settings` is imported at module level (line 13);
-                    # a local `from app.core.config import settings` inside
-                    # this `if` branch would cause Python to treat `settings`
-                    # as a function-local variable throughout register_user,
-                    # which raises UnboundLocalError on lines 168+178 when
-                    # this branch isn't taken (free-tier signups).
+            if paid_price_id:
+                try:
                     checkout = await stripe_service.create_subscription_checkout(
                         customer_id=stripe_customer["id"],
-                        price_id=request.subscription_price_id,
-                        success_url=f"{settings.FRONTEND_URL}/dashboard?registration=complete",
-                        cancel_url=f"{settings.FRONTEND_URL}/register?step=2&error=checkout_cancelled",
-                        metadata={"user_id": user.id}
+                        price_id=paid_price_id,
+                        success_url=f"{settings.FRONTEND_URL}/settings/billing?success=true",
+                        cancel_url=f"{settings.FRONTEND_URL}/settings/billing?cancelled=true",
+                        metadata={"user_id": user.id, "plan_code": paid_plan_code or ""},
                     )
                     checkout_url = checkout["url"]
-                    logger.info(f"Checkout URL generated: {checkout_url}")
+                    logger.info("Checkout session created for new user %s", user.id)
+                except Exception as e:
+                    logger.error("Sign-up checkout failed for %s: %s", user.id, e)
+                    capture_error(e)
+                    profile.subscription_status = "active"
 
             await self.db.commit()
             logger.info(f"Database transaction committed for {user.id}")

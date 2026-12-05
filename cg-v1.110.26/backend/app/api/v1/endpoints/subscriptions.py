@@ -58,31 +58,32 @@ router = APIRouter()
 # Outdated Stripe Price ID that must be bypassed if found in DB
 OLD_PRICE_ID = "price_1SpxbpBQiJH5qPMu2hVbTv2F"
 
-# Source of truth for Stripe IDs in March 2026 test account
+# Fallback Stripe IDs (used when a subscription_plans row is missing) for the
+# account production uses: acct_1T7SY5B3EXvvERPf ("CommonGround").
 _PLAN_COPY = {
     "web_starter": dict(
         id="plan_web_starter_001",
         description="Talk and keep track, free.",
         badge=None,
-        stripe_price_id_monthly="price_1TE0bXBJIivbOFX7luV9H7OZ",
+        stripe_price_id_monthly="price_1T7WgnB3EXvvERPfyu40gtfE",
         stripe_price_id_annual=None,
-        stripe_product_id="prod_UCPQdxPYuteQUA",
+        stripe_product_id="prod_U5i6vWb4ktGrTN",
     ),
     "plus": dict(
         id="plan_plus_001",
         description="Automation, and time with your kids in KidSpace.",
         badge="Most Popular",
-        stripe_price_id_monthly="price_1TE0bXBJIivbOFX70Ysv656Q",
-        stripe_price_id_annual="price_1TE0bYBJIivbOFX7atup1qAE",
-        stripe_product_id="prod_UCPQBUvNRmZ4Cs",
+        stripe_price_id_monthly="price_1T7WgnB3EXvvERPfcpZeMSSH",
+        stripe_price_id_annual="price_1T7WgnB3EXvvERPfe7NNFlru",
+        stripe_product_id="prod_U5i6Efw49ipfb3",
     ),
     "complete": dict(
         id="plan_complete_001",
         description="Everything, including Circle, supervised visits and court-ready reports.",
         badge="Best Value",
-        stripe_price_id_monthly="price_1TE0bYBJIivbOFX7VqmtQH23",
-        stripe_price_id_annual="price_1TE0bZBJIivbOFX77f2QUPc6",
-        stripe_product_id="prod_UCPQxC2eRt7g6K",
+        stripe_price_id_monthly="price_1T7WgoB3EXvvERPfDm7qKpBN",
+        stripe_price_id_annual="price_1T7WgoB3EXvvERPfmDy9KtDh",
+        stripe_product_id="prod_U5i6lsgC2mOHxn",
     ),
 }
 
@@ -198,12 +199,13 @@ async def get_current_subscription(
                     profile.subscription_status = stripe_status
                     needs_update = True
                 
-                # Map Stripe Price ID back to our plan codes
-                new_tier = None
-                for plan in HARDCODED_PLANS:
-                    if stripe_price_id in (plan.stripe_price_id_monthly, plan.stripe_price_id_annual):
-                        new_tier = plan.plan_code
-                        break
+                # Map Stripe price/product back to our plan code (same resolver
+                # as the webhook, so every path agrees).
+                from datetime import datetime
+                from app.api.v1.endpoints.webhook import _get_tier_from_price_id
+                new_tier = await _get_tier_from_price_id(
+                    db, stripe_price_id, sub.get("product_id"), profile.subscription_tier
+                )
                 
                 if new_tier and profile.subscription_tier != new_tier:
                     logger.info(f"Sync: Updating user {current_user.id} tier from {profile.subscription_tier} to {new_tier}")
@@ -211,13 +213,18 @@ async def get_current_subscription(
                     needs_update = True
                 
                 # Sync dates if available
-                if sub.get("current_period_start") and profile.subscription_period_start != sub["current_period_start"]:
-                    profile.subscription_period_start = sub["current_period_start"]
-                    needs_update = True
-                
-                if sub.get("current_period_end") and profile.subscription_period_end != sub["current_period_end"]:
-                    profile.subscription_period_end = sub["current_period_end"]
-                    needs_update = True
+                # Stripe gives unix timestamps; the columns are naive-UTC DateTime.
+                if sub.get("current_period_start"):
+                    start = datetime.utcfromtimestamp(sub["current_period_start"])
+                    if profile.subscription_period_start != start:
+                        profile.subscription_period_start = start
+                        needs_update = True
+
+                if sub.get("current_period_end"):
+                    end = datetime.utcfromtimestamp(sub["current_period_end"])
+                    if profile.subscription_period_end != end:
+                        profile.subscription_period_end = end
+                        needs_update = True
 
                 if needs_update:
                     await db.commit()
@@ -490,7 +497,7 @@ async def create_checkout_session(
             return SubscribeResponse(
                 action="upgraded",
                 new_tier=request.plan_code,
-                message=f"Successfully upgraded to {plan.display_name}!"
+                message=f"Successfully upgraded to {(plan or fallback_plan).display_name}!"
             )
 
         except Exception as e:
@@ -504,7 +511,11 @@ async def create_checkout_session(
     # =========================================================================
     # No existing subscription: Create Stripe Checkout session
     # =========================================================================
-    trial_days = plan.trial_days if profile.subscription_status == "trial" else 0
+    trial_days = (
+        (plan or fallback_plan).trial_days or 0
+        if profile.subscription_status == "trial" and (plan or fallback_plan)
+        else 0
+    )
 
     logger.info(
         f"Creating NEW checkout session: customer={profile.stripe_customer_id}, "
@@ -678,7 +689,7 @@ async def upgrade_subscription(
         return UpgradeResponse(
             success=True,
             new_tier=request.plan_code,
-            message=f"Successfully upgraded to {plan.display_name}!"
+            message=f"Successfully upgraded to {(plan or fallback_plan).display_name}!"
         )
 
     except Exception as e:
@@ -1067,22 +1078,14 @@ async def sync_subscription_from_stripe(
                     break
             return await get_current_subscription(current_user, db)
 
-        # Map price ID to tier
+        # Map price/product to tier (shared with the webhook; an unknown price
+        # keeps the current tier instead of silently dropping to free).
+        from app.api.v1.endpoints.webhook import _get_tier_from_price_id
         price_id = active_sub.get("price_id")
-        logger.info(f"Sync: Mapping price_id {price_id} to tier")
-        if price_id:
-            result = await db.execute(
-                select(SubscriptionPlan).where(
-                    (SubscriptionPlan.stripe_price_id_monthly == price_id) |
-                    (SubscriptionPlan.stripe_price_id_annual == price_id)
-                )
-            )
-            plan = result.scalar_one_or_none()
-            tier = plan.plan_code if plan else "web_starter"
-            logger.info(f"Sync: Found plan {plan.plan_code if plan else 'None'}, tier={tier}")
-        else:
-            tier = "web_starter"
-            logger.info("Sync: No price_id, defaulting to starter")
+        tier = await _get_tier_from_price_id(
+            db, price_id, active_sub.get("product_id"), profile.subscription_tier
+        )
+        logger.info(f"Sync: price_id {price_id} -> tier {tier}")
 
         # Update profile
         logger.info(f"Sync: Updating profile to tier={tier}, subscription_id={active_sub['id']}")
