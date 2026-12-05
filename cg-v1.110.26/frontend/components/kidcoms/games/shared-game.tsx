@@ -16,7 +16,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { DailyCall } from '@daily-co/daily-js';
-import { X, Circle, CircleDot, Crown, PenLine, Brain, Grid3x3, MessageCircleQuestion, BookOpen, Puzzle, WholeWord, Waypoints, Palette, Drone, type LucideIcon } from 'lucide-react';
+import { X, Circle, CircleDot, Crown, PenLine, Brain, Grid3x3, MessageCircleQuestion, BookOpen, Puzzle, WholeWord, Waypoints, Palette, Drone, Snowflake, type LucideIcon } from 'lucide-react';
 import { GAMES, type Player } from '@/lib/games';
 import { COLS, ROWS, type C4State } from '@/lib/games/connect-four';
 import { N, type DBState } from '@/lib/games/dots-and-boxes';
@@ -478,6 +478,7 @@ export const SHARED_GAMES: { id: SharedGameId; title: string; icon: LucideIcon; 
   { id: 'question-jar', title: 'Question Jar', icon: MessageCircleQuestion, group: 'talk' },
   { id: 'story-stones', title: 'Story Stones', icon: BookOpen, group: 'talk' },
   { id: 'drone-race', title: 'Solar Sprint', icon: Drone, group: 'race' },
+  { id: 'puck-pond', title: 'Puck Pond', icon: Snowflake, group: 'race' },
   { id: 'jigsaw', title: 'Jigsaw Together', icon: Puzzle, group: 'puzzle' },
   { id: 'word-hunt', title: 'Word Hunt', icon: WholeWord, group: 'puzzle' },
   { id: 'bridge-builder', title: 'Bridge Builder', icon: Waypoints, group: 'puzzle' },
