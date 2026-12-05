@@ -1,0 +1,139 @@
+name: KidSpace proof
+
+# Runs the KidSpace proof suite (cg-v1.110.26/docs/kidspace/PROOF.md) against a
+# real backend and a production build of the frontend, on a seeded local
+# database. Every test keeps a video and a screenshot; they're uploaded as the
+# "kidspace-proof" artifact whether the run passes or not.
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'cg-v1.110.26/frontend/**'
+      - 'cg-v1.110.26/backend/**'
+      - 'cg-v1.110.26/docs/kidspace/**'
+      - '.github/workflows/kidspace-proof.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'cg-v1.110.26/frontend/**'
+      - 'cg-v1.110.26/backend/**'
+      - '.github/workflows/kidspace-proof.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: kidspace-proof-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Backend (dummy values only: nothing here talks to a real service).
+  SECRET_KEY: kidspace-proof-ci-only
+  ENVIRONMENT: development
+  DEBUG: 'false'
+  SUPABASE_URL: http://127.0.0.1:54321
+  SUPABASE_ANON_KEY: ci-dummy-anon-key
+  SUPABASE_SERVICE_KEY: ci-dummy-service-key
+  SUPABASE_SERVICE_ROLE_KEY: ci-dummy-service-key
+  DATABASE_URL: postgresql+asyncpg://proof:proof@localhost:5432/kidspace_proof
+  REDIS_URL: redis://localhost:6379/0
+  FRONTEND_URL: http://localhost:3000
+  EMAIL_ENABLED: 'false'
+  # Frontend.
+  NEXT_PUBLIC_API_URL: http://localhost:8000
+  NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
+  NEXT_PUBLIC_SUPABASE_ANON_KEY: ci-dummy-anon-key
+  NEXT_PUBLIC_SITE_URL: http://localhost:3000
+  NEXT_TELEMETRY_DISABLED: '1'
+  E2E_BASE_URL: http://localhost:3000
+  E2E_API_URL: http://localhost:8000
+
+jobs:
+  proof:
+    name: KidSpace proof suite
+    # Playwright 1.59 can't install Chromium on ubuntu-latest (26.04) yet.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+
+    services:
+      postgres:
+        image: postgres:15
+        env:
+          POSTGRES_USER: proof
+          POSTGRES_PASSWORD: proof
+          POSTGRES_DB: kidspace_proof
+        options: >-
+          --health-cmd pg_isready --health-interval 10s --health-timeout 5s --health-retries 5
+        ports: ['5432:5432']
+      redis:
+        image: redis:7
+        options: >-
+          --health-cmd "redis-cli ping" --health-interval 10s --health-timeout 5s --health-retries 5
+        ports: ['6379:6379']
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+          cache-dependency-path: cg-v1.110.26/backend/requirements.lock
+
+      - name: Install backend
+        working-directory: cg-v1.110.26/backend
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.lock
+
+      - name: Migrate and seed
+        working-directory: cg-v1.110.26/backend
+        run: |
+          python -m alembic upgrade head
+          python -m scripts.dev.seed_local_kidspace
+
+      - name: Start backend
+        working-directory: cg-v1.110.26/backend
+        run: |
+          nohup python -m uvicorn app.main:app --port 8000 > backend.log 2>&1 &
+          npx --yes wait-on@8.0.1 --timeout 120000 http://localhost:8000/health
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'pnpm'
+          cache-dependency-path: pnpm-lock.yaml
+
+      - name: Install frontend
+        working-directory: cg-v1.110.26/frontend
+        run: pnpm install --frozen-lockfile
+
+      - name: Install Playwright Chromium
+        working-directory: cg-v1.110.26/frontend
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Build and start frontend
+        working-directory: cg-v1.110.26/frontend
+        run: |
+          pnpm run build
+          nohup pnpm start > next-start.log 2>&1 &
+          npx --yes wait-on@8.0.1 --timeout 120000 http://localhost:3000
+
+      - name: Run the proof suite
+        working-directory: cg-v1.110.26/frontend
+        run: pnpm exec playwright test -c playwright.kidspace.config.ts
+
+      - name: Upload evidence (videos, screenshots, report)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: kidspace-proof
+          path: |
+            cg-v1.110.26/frontend/e2e/kidspace/results/
+            cg-v1.110.26/backend/backend.log
+            cg-v1.110.26/frontend/next-start.log
+          retention-days: 30

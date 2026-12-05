@@ -44,6 +44,8 @@ next-env.d.ts
 .race-test/
 .pond-test/
 .river-test/
+e2e/kidspace/.seed.json
+e2e/kidspace/results/
 .telemetry-test/
 .theater-test/
 .draw-test/
