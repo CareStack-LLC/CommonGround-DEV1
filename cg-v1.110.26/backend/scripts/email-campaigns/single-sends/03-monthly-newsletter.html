@@ -72,7 +72,7 @@
                 March 2026 Newsletter
               </h1>
               <p style="margin: 0; font-family: Arial, Helvetica, sans-serif; font-size: 15px; color: #6B8A9A; line-height: 1.6;">
-                Hey {{first_name | default("there")}}, here's what's new at CommonGround this month.
+                Hey {{{contact.first_name|there}}}, here's what's new at CommonGround this month.
               </p>
             </td>
           </tr>
@@ -250,7 +250,7 @@
                 CommonGround &mdash; Co-parenting, reimagined.
               </p>
               <p style="margin: 0; font-size: 12px; color: #8CA0A8; font-family: Arial, Helvetica, sans-serif; line-height: 1.6;">
-                <a href="[unsubscribe]" style="color: #3DAA8A; text-decoration: underline;">Unsubscribe</a> &middot;
+                <a href="{{{RESEND_UNSUBSCRIBE_URL}}}" style="color: #3DAA8A; text-decoration: underline;">Unsubscribe</a> &middot;
                 <a href="https://www.find-commonground.com/help" style="color: #3DAA8A; text-decoration: underline;">Help Center</a>
               </p>
             </td>

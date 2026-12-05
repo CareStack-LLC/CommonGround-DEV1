@@ -78,57 +78,7 @@ services:
     schedule: "*/5 * * * *"  # every 5 minutes, per worker docstring
     plan: starter
 
-  - type: cron
-    name: commonground-endpoint-sweep
-    runtime: docker
-    dockerfilePath: ./Dockerfile
-    # Synthetic monitoring: exercises every registered route against prod,
-    # alerts 5xx/unreachable routes to Sentry (tag source=endpoint_sweep).
-    # Paced (~85 req/min) to stay under the per-IP rate limit.
-    dockerCommand: python -m scripts.endpoint_sweep --base-url https://api.find-commonground.com --sentry
-    schedule: "30 6,18 * * *"  # twice daily 06:30/18:30 UTC
-    plan: starter
-
-  - type: cron
-    name: commonground-custody-soak
-    runtime: docker
-    dockerfilePath: ./Dockerfile
-    # Real-time custody-accuracy soak: drives daily exchanges for a dedicated
-    # synthetic family and verifies cumulative custody math via the oracle.
-    # Stateless-safe: the orchestrator recovers its cohort from the server by
-    # name, so the ephemeral cron filesystem is fine. Needs CAMPAIGN_* env vars
-    # (admin creds + prod gates) set on this service in the Render dashboard.
-    dockerCommand: python -m scripts.bug_campaign.run --mode custody-soak --confirm-production
-    # Once/day: custody accrues per CALENDAR day, so re-running the same day
-    # can't add a second custody-day — 3x/day produced false "delta=0" failures.
-    schedule: "0 9 * * *"
-    plan: starter
-
-  - type: cron
-    name: commonground-family-sim
-    runtime: docker
-    dockerfilePath: ./Dockerfile
-    # 14-day family simulation (docs/SIMULATION_2WEEK.md): ~50 scripted
-    # families live out daily co-parenting life (messages/exchanges/expenses/
-    # events); every action is ledgered and a daily expected-vs-actual report
-    # is generated. Stateless-safe: cohort recovered from the server by name,
-    # day derived from SIM_START_DATE. NO-FIX POLICY — records only.
-    # Requires CAMPAIGN_* (base URL, admin creds, prod gates, ANTHROPIC_API_KEY)
-    # + SIM_* (SIM_START_DATE, SIM_FAMILY_COUNT, SIM_COHORT_NAME) env vars set
-    # on this service in the Render dashboard (or via the shared env group).
-    dockerCommand: python -m scripts.simulation.run --mode day --confirm-production
-    schedule: "0 15 * * *"  # daily 15:00 UTC — exchange windows are built around this
-    plan: starter
-
-  - type: cron
-    name: commonground-perf-gate
-    runtime: docker
-    dockerfilePath: ./Dockerfile
-    # Cheap latency/availability regression gate: one low-load pass over the hot
-    # endpoints, alerts Sentry (source=perf_gate) if any exceeds its threshold.
-    # Needs CAMPAIGN_BASE_URL + CAMPAIGN_ADMIN_EMAIL/PASSWORD (set on this service).
-    # Thresholds have headroom over the cross-region baseline — tighten after
-    # app+DB are co-located.
-    dockerCommand: python -m scripts.perf_gate --sentry
-    schedule: "15 */3 * * *"  # every 3 hours
-    plan: starter
+  # QA jobs (endpoint-sweep, custody-soak, family-sim, perf-gate) were removed
+  # on 2026-12-05: they drove synthetic traffic, emails and Sentry errors
+  # against production. Their scripts remain in backend/scripts/ to run against
+  # a staging stack. The Render services are suspended, not deleted.

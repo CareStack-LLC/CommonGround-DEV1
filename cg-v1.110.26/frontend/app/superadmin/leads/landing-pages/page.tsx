@@ -58,7 +58,7 @@ export default function LandingPagesPage() {
     landing_pages_table?: boolean;
     campaigns_table?: boolean;
     lists_table?: boolean;
-    sendgrid_configured?: boolean;
+    email_configured?: boolean;
     features?: Record<string, boolean>;
   };
   const [leadsStatus, setLeadsStatus] = useState<LeadsStatus | null>(null);

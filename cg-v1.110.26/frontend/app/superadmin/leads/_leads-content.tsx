@@ -269,15 +269,15 @@ export default function LeadsContent() {
     }
   };
 
-  const syncToSendGrid = async (listId: string) => {
+  const syncToResend = async (listId: string) => {
     try {
       setSyncing(listId);
       setError(null);
-      await adminAPI.syncLeadsToSendGrid(listId);
-      setSuccess('Synced to SendGrid');
+      await adminAPI.syncLeadsToResend(listId);
+      setSuccess('Synced to Resend');
       await fetchLists();
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'We couldn’t sync to SendGrid. Try again.');
+      setError(err instanceof Error ? err.message : 'We couldn’t sync to Resend. Try again.');
     } finally {
       setSyncing(null);
     }
@@ -349,11 +349,11 @@ export default function LeadsContent() {
             <Plus className="w-4 h-4" aria-hidden="true" /> Add Lead
           </button>
           <button
-            onClick={() => syncToSendGrid(selectedList.id)}
+            onClick={() => syncToResend(selectedList.id)}
             disabled={syncing === selectedList.id}
             className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-medium transition-colors disabled:opacity-50"
           >
-            <CloudUpload className={`w-4 h-4 ${syncing === selectedList.id ? 'animate-pulse' : ''}`} /> Sync SendGrid
+            <CloudUpload className={`w-4 h-4 ${syncing === selectedList.id ? 'animate-pulse' : ''}`} /> Sync to Resend
           </button>
         </div>
 
@@ -909,7 +909,7 @@ export default function LeadsContent() {
                     <th className="text-left px-4 py-3 text-xs font-medium text-muted-foreground uppercase tracking-wider">Name</th>
                     <th className="text-left px-4 py-3 text-xs font-medium text-muted-foreground uppercase tracking-wider">Type</th>
                     <th className="text-right px-4 py-3 text-xs font-medium text-muted-foreground uppercase tracking-wider">Leads</th>
-                    <th className="text-left px-4 py-3 text-xs font-medium text-muted-foreground uppercase tracking-wider hidden md:table-cell">SendGrid</th>
+                    <th className="text-left px-4 py-3 text-xs font-medium text-muted-foreground uppercase tracking-wider hidden md:table-cell">Resend</th>
                     <th className="text-left px-4 py-3 text-xs font-medium text-muted-foreground uppercase tracking-wider hidden lg:table-cell">Created</th>
                     <th className="text-right px-4 py-3 text-xs font-medium text-muted-foreground uppercase tracking-wider w-40">Actions</th>
                   </tr>
@@ -929,10 +929,10 @@ export default function LeadsContent() {
                       <td className="px-4 py-3 text-right text-cg-slate-tint font-medium">{list.lead_count}</td>
                       <td className="px-4 py-3 hidden md:table-cell">
                         <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium ${
-                          list.sendgrid_list_id ? 'bg-emerald-500/15 text-emerald-400' : 'bg-zinc-700/50 text-muted-foreground'
+                          list.provider_list_id ? 'bg-emerald-500/15 text-emerald-400' : 'bg-zinc-700/50 text-muted-foreground'
                         }`}>
-                          <span className={`w-1.5 h-1.5 rounded-full ${list.sendgrid_list_id ? 'bg-emerald-400' : 'bg-zinc-600'}`} />
-                          {list.sendgrid_list_id ? 'Synced' : 'Not synced'}
+                          <span className={`w-1.5 h-1.5 rounded-full ${list.provider_list_id ? 'bg-emerald-400' : 'bg-zinc-600'}`} />
+                          {list.provider_list_id ? 'Synced' : 'Not synced'}
                         </span>
                       </td>
                       <td className="px-4 py-3 hidden lg:table-cell text-muted-foreground text-xs">
@@ -948,10 +948,10 @@ export default function LeadsContent() {
                             <ExternalLink className="w-4 h-4" aria-hidden="true" />
                           </button>
                           <button
-                            onClick={() => syncToSendGrid(list.id)}
+                            onClick={() => syncToResend(list.id)}
                             disabled={syncing === list.id}
                             className="p-1.5 rounded-lg hover:bg-cg-slate/20 text-muted-foreground hover:text-emerald-400 transition-colors disabled:opacity-50"
-                            title="Sync to SendGrid"
+                            title="Sync to Resend"
                           >
                             <CloudUpload className={`w-4 h-4 ${syncing === list.id ? 'animate-pulse' : ''}`} />
                           </button>

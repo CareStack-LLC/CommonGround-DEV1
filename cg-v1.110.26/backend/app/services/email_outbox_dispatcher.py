@@ -69,7 +69,7 @@ async def dispatch_pending_emails(db: AsyncSession) -> dict:
 
         if message_id:
             row.status = OutboxStatus.SENT
-            row.sendgrid_message_id = message_id
+            row.provider_message_id = message_id
             row.sent_at = datetime.utcnow()
             sent += 1
         elif row.attempts >= MAX_ATTEMPTS:

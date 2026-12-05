@@ -262,13 +262,13 @@ class AuthService:
             except Exception as e:
                 logger.warning(f"Failed to send welcome email to {user.email}: {e}")
 
-            # Add to SendGrid Marketing Contacts — Registered Users list
-            # Non-blocking: don't fail registration if SendGrid is down
+            # Add to Resend contacts (Registered Users segment)
+            # Non-blocking: don't fail registration if Resend is down
             try:
                 from app.services.email import email_service as _email_svc
                 user_list_ids = []
-                if settings.SENDGRID_USERS_LIST_ID:
-                    user_list_ids = [settings.SENDGRID_USERS_LIST_ID]
+                if settings.RESEND_SEGMENT_USERS:
+                    user_list_ids = [settings.RESEND_SEGMENT_USERS]
                 await _email_svc.add_marketing_contact(
                     email=user.email,
                     first_name=request.first_name or "",
@@ -283,7 +283,7 @@ class AuthService:
                     },
                 )
             except Exception as e:
-                logger.warning(f"Failed to add {user.email} to SendGrid Marketing: {e}")
+                logger.warning(f"Failed to add {user.email} to marketing contacts: {e}")
 
             # Notify growth team of new registration
             try:

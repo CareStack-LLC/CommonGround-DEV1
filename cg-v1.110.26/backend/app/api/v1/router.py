@@ -76,7 +76,7 @@ from app.api.v1.endpoints import (
     analytics,
     smart_analytics,
     invitations,
-    sendgrid_webhooks,
+    resend_webhooks,
     marketing,
     verify,
     blog,
@@ -232,8 +232,8 @@ api_router.include_router(partners.router, prefix="/partners", tags=["Partner Pr
 # Invitations - Case invitation flow with magic link auth
 api_router.include_router(invitations.router, prefix="/invitations", tags=["Invitations"])
 
-# SendGrid Webhooks - Email delivery tracking
-api_router.include_router(sendgrid_webhooks.router, prefix="/webhooks", tags=["SendGrid Webhooks"])
+# Resend Webhooks - Email delivery tracking
+api_router.include_router(resend_webhooks.router, prefix="/webhooks", tags=["Resend Webhooks"])
 
 # Marketing - Newsletter and contact form
 api_router.include_router(marketing.router, prefix="/marketing", tags=["Marketing"])
@@ -247,7 +247,7 @@ api_router.include_router(blog.router, prefix="/blog", tags=["Blog"])
 # KidSpace Media - Public read + admin CRUD
 api_router.include_router(kidspace_media.router, prefix="/kidspace", tags=["KidSpace Media"])
 
-# Admin Lead Generator - Lead lists, campaigns, SendGrid
+# Admin Lead Generator - Lead lists, campaigns, Resend
 api_router.include_router(admin_leads.router, prefix="/admin/leads", tags=["Admin Lead Generator"])
 
 # Public Landing Pages (no auth)

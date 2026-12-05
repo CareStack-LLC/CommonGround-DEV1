@@ -1,8 +1,8 @@
 """
-Admin Lead Generator API - Lead list management, campaigns, and SendGrid integration.
+Admin Lead Generator API - Lead list management, campaigns, and Resend integration.
 
 Endpoints for managing lead lists, importing contacts, creating email campaigns,
-generating AI content, and syncing with SendGrid.
+generating AI content, and syncing with Resend (segments + broadcasts).
 
 All endpoints require is_admin=True on the authenticated user.
 """
@@ -98,7 +98,7 @@ async def get_leads_status(
     from sqlalchemy import text
     from app.core.config import settings
 
-    features = {"lists": True, "campaigns": True, "landing_pages": True, "sendgrid": False}
+    features = {"lists": True, "campaigns": True, "landing_pages": True, "email": False}
     for table, key in (
         ("lead_lists", "lists"),
         ("lead_campaigns", "campaigns"),
@@ -111,7 +111,7 @@ async def get_leads_status(
             # by the aborted-transaction state Postgres leaves behind.
             await db.rollback()
             features[key] = False
-    features["sendgrid"] = bool(getattr(settings, "SENDGRID_API_KEY", None))
+    features["email"] = bool(getattr(settings, "RESEND_API_KEY", None))
     # Top-level fields mirrored for UI convenience so callers don't have to
     # pattern-match `features.landing_pages` — follows the shape other
     # status endpoints (inbox, reddit) expose.
@@ -120,7 +120,7 @@ async def get_leads_status(
         "landing_pages_table": features["landing_pages"],
         "campaigns_table": features["campaigns"],
         "lists_table": features["lists"],
-        "sendgrid_configured": features["sendgrid"],
+        "email_configured": features["email"],
     }
 
 
@@ -135,7 +135,7 @@ class LeadListResponse(BaseModel):
     description: Optional[str] = None
     lead_type: str
     lead_count: int
-    sendgrid_list_id: Optional[str] = None
+    provider_list_id: Optional[str] = None
     created_at: Optional[str] = None
     updated_at: Optional[str] = None
 
@@ -350,18 +350,18 @@ async def update_lead_stage(
 
 
 @router.post(
-    "/lists/{list_id}/sync-sendgrid",
-    summary="Sync lead list to SendGrid",
+    "/lists/{list_id}/sync",
+    summary="Sync lead list to a Resend segment",
 )
-async def sync_sendgrid(
+async def sync_list(
     list_id: str,
     db: AsyncSession = Depends(get_db),
     admin_user: User = Depends(get_current_admin_user),
 ) -> dict:
-    """Push leads in a list to a SendGrid contact list."""
-    from app.services.lead_service import sync_list_to_sendgrid
+    """Add the leads in a list to its Resend segment (created on first sync)."""
+    from app.services.lead_service import sync_list_to_provider
 
-    result = await sync_list_to_sendgrid(db, list_id)
+    result = await sync_list_to_provider(db, list_id)
     return result
 
 
@@ -423,14 +423,14 @@ async def generate_campaign_content(
 
 @router.post(
     "/campaigns/{campaign_id}/send",
-    summary="Send campaign via SendGrid",
+    summary="Send campaign as a Resend broadcast",
 )
 async def send_campaign(
     campaign_id: str,
     db: AsyncSession = Depends(get_db),
     admin_user: User = Depends(get_current_admin_user),
 ) -> dict:
-    """Send a campaign to its target list via SendGrid."""
+    """Send a campaign to its target list as a Resend broadcast."""
     from app.services.lead_service import send_campaign as svc_send_campaign
 
     result = await svc_send_campaign(db, campaign_id)

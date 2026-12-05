@@ -378,7 +378,7 @@ def main():
     print(f"\n{BLUE}💡 Next Steps:{RESET}")
     print(f"{BLUE}1. Review the email content in the console{RESET}")
     print(f"{BLUE}2. Verify HTML formatting looks correct{RESET}")
-    print(f"{BLUE}3. For production: Add SendGrid/AWS SES API keys to .env{RESET}")
+    print(f"{BLUE}3. For production: Add RESEND_API_KEY to .env{RESET}")
     print(f"{BLUE}4. Set EMAIL_ENABLED=true in .env for production{RESET}\n")
 
 if __name__ == "__main__":

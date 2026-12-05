@@ -6,7 +6,7 @@ resolves each enabled rule's metric, compares to threshold, and writes
 an AlertHistory row when transitioning from OK → firing (and again
 firing → OK on recovery).
 
-Notification delivery uses existing push infra (VAPID) + SendGrid email.
+Notification delivery uses existing push infra (VAPID) + Resend email.
 """
 
 from datetime import datetime

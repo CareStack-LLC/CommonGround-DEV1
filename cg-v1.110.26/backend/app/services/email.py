@@ -1,10 +1,9 @@
 """
 Email notification service for transactional emails.
 
-Delivery provider is configurable (settings.EMAIL_PROVIDER): Resend is the
-default when RESEND_API_KEY is set; SendGrid remains supported. SendGrid
-Marketing (contact lists) is independent of the transactional provider and
-runs only when a SendGrid key + list ID are configured.
+Delivery is via Resend (app/services/resend_client.py), which also holds the
+marketing contacts and segments. Without RESEND_API_KEY (or with
+EMAIL_ENABLED off) emails are logged instead of sent.
 
 Uses Jinja2 templates for consistent, branded email rendering.
 """
@@ -31,8 +30,8 @@ class EmailService:
     Service for sending transactional email notifications.
 
     In development mode (EMAIL_ENABLED=False), emails are logged to console.
-    In production (EMAIL_ENABLED=True), emails are sent via the configured
-    provider (Resend or SendGrid — see settings.EMAIL_PROVIDER).
+    In production (EMAIL_ENABLED=True and RESEND_API_KEY set), emails are sent
+    via Resend.
 
     Uses Jinja2 templates from backend/app/templates/emails/ for rendering.
     """
@@ -42,24 +41,13 @@ class EmailService:
         self.enabled = settings.EMAIL_ENABLED
         self.from_email = settings.FROM_EMAIL
         self.from_name = getattr(settings, 'FROM_NAME', 'CommonGround')
-        # SendGrid key also powers the (optional) marketing contact lists.
-        self.api_key = settings.SENDGRID_API_KEY
         self.resend_api_key = getattr(settings, 'RESEND_API_KEY', None)
         self.frontend_url = getattr(settings, 'FRONTEND_URL', 'https://www.find-commonground.com')
+        self.provider = "resend"
 
-        # Resolve transactional provider
-        provider = (getattr(settings, 'EMAIL_PROVIDER', 'auto') or 'auto').lower()
-        if provider == 'auto':
-            provider = 'resend' if self.resend_api_key else 'sendgrid'
-        self.provider = provider
-
-        # Validate configuration
-        provider_key = self.resend_api_key if self.provider == 'resend' else self.api_key
-        if self.enabled and not provider_key:
+        if self.enabled and not self.resend_api_key:
             logger.warning(
-                "EMAIL_ENABLED is True but no API key is set for provider "
-                f"'{self.provider}' (need "
-                f"{'RESEND_API_KEY' if self.provider == 'resend' else 'SENDGRID_API_KEY'}). "
+                "EMAIL_ENABLED is True but RESEND_API_KEY is not set. "
                 "Emails will be logged only."
             )
             self.enabled = False
@@ -195,7 +183,7 @@ class EmailService:
 
         result = await self._send_email(to_email, subject, html_body, outbox_category="case_invitation")
 
-        # Track invitee in SendGrid for pipeline visibility
+        # Track invitee as a marketing contact for pipeline visibility
         try:
             await self.add_marketing_contact(
                 email=to_email,
@@ -208,7 +196,7 @@ class EmailService:
                 },
             )
         except Exception as e:
-            logger.warning(f"Failed to track co-parent invitee {to_email} in SendGrid: {e}")
+            logger.warning(f"Failed to track co-parent invitee {to_email} as a marketing contact: {e}")
 
         return result
 
@@ -254,11 +242,11 @@ class EmailService:
 
         result = await self._send_email(to_email, subject, html_body, outbox_category="professional_invitation")
 
-        # Track professional invitee in SendGrid
+        # Track professional invitee as a marketing contact
         try:
             pro_list_ids = []
-            if settings.SENDGRID_PROFESSIONAL_LIST_ID:
-                pro_list_ids = [settings.SENDGRID_PROFESSIONAL_LIST_ID]
+            if settings.RESEND_SEGMENT_PROFESSIONALS:
+                pro_list_ids = [settings.RESEND_SEGMENT_PROFESSIONALS]
             await self.add_marketing_contact(
                 email=to_email,
                 first_name=to_name.split()[0] if to_name else "",
@@ -272,7 +260,7 @@ class EmailService:
                 },
             )
         except Exception as e:
-            logger.warning(f"Failed to track professional invitee {to_email} in SendGrid: {e}")
+            logger.warning(f"Failed to track professional invitee {to_email} as a marketing contact: {e}")
 
         return result
 
@@ -312,7 +300,7 @@ class EmailService:
 
         result = await self._send_email(to_email, subject, html_body, outbox_category="circle_invitation")
 
-        # Track circle invitee in SendGrid
+        # Track circle invitee as a marketing contact
         try:
             await self.add_marketing_contact(
                 email=to_email,
@@ -325,7 +313,7 @@ class EmailService:
                 },
             )
         except Exception as e:
-            logger.warning(f"Failed to track circle invitee {to_email} in SendGrid: {e}")
+            logger.warning(f"Failed to track circle invitee {to_email} as a marketing contact: {e}")
 
         return result
 
@@ -894,11 +882,11 @@ class EmailService:
             children_names: Children's names
             attorney_name: Attorney name for branding
             attorney_firm: Attorney firm for branding
-            from_name_override: Custom From Name for SendGrid
+            from_name_override: Custom From name
             is_resend: Whether this is a follow-up resend
 
         Returns:
-            SendGrid message ID for tracking, or None
+            Resend email id for tracking, or None
         """
         if is_resend:
             subject = f"Reminder: {inviter_name} is waiting for you on CommonGround"
@@ -925,7 +913,7 @@ class EmailService:
             outbox_category="attorney_case_invitation",
         )
 
-        # Track attorney-invited parent in SendGrid
+        # Track attorney-invited parent as a marketing contact
         try:
             await self.add_marketing_contact(
                 email=to_email,
@@ -939,7 +927,7 @@ class EmailService:
                 },
             )
         except Exception as e:
-            logger.warning(f"Failed to track attorney invitee {to_email} in SendGrid: {e}")
+            logger.warning(f"Failed to track attorney invitee {to_email} as a marketing contact: {e}")
 
         return result
 
@@ -1058,102 +1046,24 @@ class EmailService:
         list_ids: Optional[List[str]] = None,
         custom_fields: Optional[Dict[str, Any]] = None,
     ) -> bool:
+        """Add or update a Resend contact and put it in the given segments.
+
+        ``list_ids`` are Resend segment ids (settings.RESEND_SEGMENT_*).
+        ``custom_fields`` may use the legacy e1_T..e7_T keys; they are stored
+        as named contact properties (see resend_client.LEGACY_FIELD_NAMES).
+        Never raises: marketing tracking must not break the caller.
         """
-        Add a contact to SendGrid Marketing Contacts.
-
-        Uses the SendGrid v3 Marketing Contacts API to add/upsert a contact,
-        optionally assigning them to a list and setting custom fields.
-
-        Args:
-            email: Contact email address
-            first_name: Contact first name (optional)
-            last_name: Contact last name (optional)
-            list_ids: List of SendGrid list IDs to add the contact to
-            custom_fields: Dict of custom field IDs to values
-
-        Returns:
-            True if the contact was added successfully
-        """
-        if not self.enabled or not self.api_key:
+        if not self.enabled:
             logger.info(f"[MARKETING DEV MODE] Would add contact: {email} (first_name={first_name})")
             return True
-
         try:
-            import httpx
-
-            contact_data: Dict[str, Any] = {"email": email}
-            if first_name:
-                contact_data["first_name"] = first_name
-            if last_name:
-                contact_data["last_name"] = last_name
-            if custom_fields:
-                contact_data["custom_fields"] = custom_fields
-
-            payload: Dict[str, Any] = {"contacts": [contact_data]}
-            if list_ids:
-                payload["list_ids"] = list_ids
-
-            async with httpx.AsyncClient() as client:
-                resp = await client.put(
-                    "https://api.sendgrid.com/v3/marketing/contacts",
-                    headers={
-                        "Authorization": f"Bearer {self.api_key}",
-                        "Content-Type": "application/json",
-                    },
-                    json=payload,
-                    timeout=10.0,
-                )
-
-            if resp.status_code in [200, 201, 202]:
-                logger.info(f"Marketing contact added: {email}")
-                return True
-
-            # SendGrid rejects with 400 "invalid custom field names" when
-            # the caller passes custom fields (e1_T, e2_T, etc.) that don't
-            # exist in the account's custom-fields schema. The core contact
-            # add (email + first/last name + list assignment) would succeed
-            # without them — so retry once, dropping the custom fields, so
-            # signups actually land in the Marketing Contacts list. The
-            # custom fields can be wired later via the SendGrid dashboard
-            # and this retry becomes a no-op.
-            if (
-                resp.status_code == 400
-                and custom_fields
-                and "custom_field" in resp.text.lower()
-            ):
-                logger.warning(
-                    f"SendGrid rejected custom_fields for {email} "
-                    f"({resp.text[:120]}); retrying without them."
-                )
-                contact_data.pop("custom_fields", None)
-                async with httpx.AsyncClient() as retry_client:
-                    retry_resp = await retry_client.put(
-                        "https://api.sendgrid.com/v3/marketing/contacts",
-                        headers={
-                            "Authorization": f"Bearer {self.api_key}",
-                            "Content-Type": "application/json",
-                        },
-                        json={"contacts": [contact_data], **({"list_ids": list_ids} if list_ids else {})},
-                        timeout=10.0,
-                    )
-                if retry_resp.status_code in [200, 201, 202]:
-                    logger.info(f"Marketing contact added (without custom_fields): {email}")
-                    return True
-                logger.error(
-                    f"SendGrid Marketing Contacts retry also failed: "
-                    f"{retry_resp.status_code} {retry_resp.text[:160]}"
-                )
-                return False
-
-            logger.error(f"SendGrid Marketing Contacts returned {resp.status_code}: {resp.text}")
-            return False
-
-        except ImportError:
-            logger.error("httpx not installed. Run: pip install httpx")
-            return False
+            from app.services import resend_client
+            return await resend_client.upsert_contact(
+                email, first_name, last_name, list_ids, custom_fields,
+            )
         except Exception as e:
-            logger.error(f"Failed to add marketing contact {email}: {str(e)}")
-            capture_error(e)
+            logger.warning(f"Failed to add marketing contact {email}: {e}")
+            capture_error(e, tags={"service": "email", "operation": "marketing_contact"})
             return False
 
     async def send_early_adopter_welcome(self, to_email: str, to_name: str = "there") -> bool:
@@ -1426,13 +1336,12 @@ class EmailService:
             return None
 
         except ImportError:
-            logger.error("SendGrid library not installed. Run: pip install sendgrid")
+            logger.error("httpx is required to send email")
             return None
         except Exception as e:
-            # SendGrid raises on HTTP errors (e.g. 401 "Maximum credits
-            # exceeded"). Retry only transient failures, and report to Sentry
-            # once, when we give up: this path used to log + capture twice per
-            # attempt and retry permanent 4xx errors, ~9 events per email.
+            # Network/unexpected errors. Retry only transient failures, and
+            # report to Sentry once, when we give up (this path used to log +
+            # capture twice per attempt and retry permanent errors).
             status_code = getattr(e, "status_code", None)
             transient = status_code is None or status_code == 429 or status_code >= 500
             if transient and _retry_count < MAX_RETRIES:
@@ -1468,59 +1377,16 @@ class EmailService:
         text_body: Optional[str],
         sender_name: str,
     ) -> tuple:
-        """One delivery attempt via the configured provider.
+        """One delivery attempt via Resend.
 
         Returns (message_id, None) on success, or
         (None, (error_description, retryable)) on a non-exception failure.
-        Provider/network exceptions propagate to _send_email's handler.
+        Network exceptions propagate to _send_email's handler.
         """
-        if self.provider == "resend":
-            import httpx
-
-            payload: Dict[str, Any] = {
-                "from": f"{sender_name} <{self.from_email}>",
-                "to": [to_email],
-                "subject": subject,
-                "html": html_body,
-            }
-            if text_body:
-                payload["text"] = text_body
-
-            async with httpx.AsyncClient(timeout=15.0) as client:
-                resp = await client.post(
-                    "https://api.resend.com/emails",
-                    headers={"Authorization": f"Bearer {self.resend_api_key}"},
-                    json=payload,
-                )
-
-            if resp.status_code in (200, 201):
-                return resp.json().get("id"), None
-            # 429 (rate limit) and 5xx are transient; 4xx are not.
-            retryable = resp.status_code == 429 or resp.status_code >= 500
-            return None, (
-                f"Resend status {resp.status_code}: {resp.text[:200]}",
-                retryable,
-            )
-
-        # SendGrid (legacy provider)
-        from sendgrid import SendGridAPIClient
-        from sendgrid.helpers.mail import Mail, Email, To, Content
-
-        message = Mail(
-            from_email=Email(self.from_email, sender_name),
-            to_emails=To(to_email),
-            subject=subject,
-            html_content=Content("text/html", html_body)
-        )
-
-        sg = SendGridAPIClient(self.api_key)
-        response = sg.send(message)
-
-        if response.status_code in [200, 201, 202]:
-            return response.headers.get("X-Message-Id"), None
-        return None, (
-            f"SendGrid status {response.status_code}",
-            response.status_code >= 500,
+        from app.services import resend_client
+        return await resend_client.send_email(
+            f"{sender_name} <{self.from_email}>", to_email, subject, html_body, text_body,
+            api_key=self.resend_api_key,
         )
 
     async def _spill_to_outbox(

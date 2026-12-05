@@ -1,6 +1,6 @@
-"""Tests for the transactional email provider switch (Resend / SendGrid).
+"""Tests for transactional email via Resend (the only provider).
 
-Covers provider resolution, the Resend delivery payload, retry/outbox
+Covers configuration, the Resend delivery payload, retry/outbox
 semantics on transient vs permanent failures, and dev-mode no-send.
 """
 
@@ -26,9 +26,7 @@ def _service(**overrides) -> EmailService:
     """Build an EmailService against patched settings."""
     defaults = {
         "EMAIL_ENABLED": True,
-        "EMAIL_PROVIDER": "auto",
         "RESEND_API_KEY": "re_test_key",
-        "SENDGRID_API_KEY": None,
         "FROM_EMAIL": "noreply@find-commonground.com",
         "FROM_NAME": "CommonGround",
     }
@@ -61,27 +59,14 @@ def _mock_httpx_client(response: _FakeResponse) -> MagicMock:
 # Provider resolution
 # =============================================================================
 
-def test_auto_prefers_resend_when_key_present():
+def test_resend_is_the_provider_when_key_present():
     service = _service()
     assert service.provider == "resend"
     assert service.enabled is True
 
 
-def test_auto_falls_back_to_sendgrid_without_resend_key():
-    service = _service(RESEND_API_KEY=None, SENDGRID_API_KEY="sg_test")
-    assert service.provider == "sendgrid"
-    assert service.enabled is True
-
-
-def test_explicit_provider_overrides_auto():
-    service = _service(
-        EMAIL_PROVIDER="sendgrid", RESEND_API_KEY="re_x", SENDGRID_API_KEY="sg_x"
-    )
-    assert service.provider == "sendgrid"
-
-
-def test_missing_key_for_selected_provider_disables_sending():
-    service = _service(EMAIL_PROVIDER="resend", RESEND_API_KEY=None)
+def test_missing_resend_key_disables_sending():
+    service = _service(RESEND_API_KEY=None)
     assert service.enabled is False
 
 
@@ -104,6 +89,7 @@ async def test_resend_success_posts_correct_payload():
     kwargs = client.post.call_args.kwargs
     assert url == "https://api.resend.com/emails"
     assert kwargs["headers"]["Authorization"] == "Bearer re_test_key"
+    assert kwargs["headers"]["User-Agent"]  # Resend rejects requests without one
     assert kwargs["json"]["from"] == "CommonGround <noreply@find-commonground.com>"
     assert kwargs["json"]["to"] == ["pro@example.com"]
     assert kwargs["json"]["subject"] == "Access Invitation"
@@ -164,3 +150,47 @@ async def test_dev_mode_sends_nothing():
         msg_id = await service._send_email("a@b.com", "s", "<p>x</p>")
     assert msg_id is None
     client_cls.assert_not_called()
+
+
+# =============================================================================
+# Webhook signatures (Svix)
+# =============================================================================
+
+def _sign(secret: str, msg_id: str, ts: str, body: bytes) -> str:
+    import base64, hashlib, hmac
+    key = base64.b64decode(secret.split("_", 1)[1])
+    digest = hmac.new(key, f"{msg_id}.{ts}.".encode() + body, hashlib.sha256).digest()
+    return "v1," + base64.b64encode(digest).decode()
+
+
+def test_webhook_signature_verification():
+    import base64, time
+    from app.services import resend_client
+
+    secret = "whsec_" + base64.b64encode(b"0123456789abcdef0123456789abcdef").decode()
+    body = b'{"type":"email.delivered","data":{"to":["a@b.com"]}}'
+    ts = str(int(time.time()))
+    headers = {"svix-id": "msg_1", "svix-timestamp": ts, "svix-signature": _sign(secret, "msg_1", ts, body)}
+
+    assert resend_client.verify_webhook(body, headers, secret) is True
+    assert resend_client.verify_webhook(body + b" ", headers, secret) is False
+    assert resend_client.verify_webhook(body, headers, None) is False  # fail closed
+    old = str(int(time.time()) - 3600)
+    stale = {"svix-id": "msg_1", "svix-timestamp": old, "svix-signature": _sign(secret, "msg_1", old, body)}
+    assert resend_client.verify_webhook(body, stale, secret) is False
+
+
+@pytest.mark.asyncio
+async def test_marketing_contact_maps_legacy_fields_and_segments():
+    service = _service()
+    cm, client = _mock_httpx_client(_FakeResponse(201, {"object": "contact", "id": "c1"}))
+    with patch("httpx.AsyncClient", return_value=cm), \
+         patch("app.services.resend_client.settings.RESEND_API_KEY", "re_test_key"):
+        ok = await service.add_marketing_contact(
+            "p@example.com", "Pat", list_ids=["seg_1"], custom_fields={"e1_T": "invite", "e5_T": ""},
+        )
+    assert ok is True
+    body = client.post.call_args.kwargs["json"]
+    assert client.post.call_args.args[0] == "https://api.resend.com/contacts"
+    assert body["segments"] == [{"id": "seg_1"}]
+    assert body["properties"] == {"signup_source": "invite"}

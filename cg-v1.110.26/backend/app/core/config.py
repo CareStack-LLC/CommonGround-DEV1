@@ -192,19 +192,18 @@ class Settings(BaseSettings):
 
     # Email
     EMAIL_ENABLED: bool = False
-    # Transactional provider: "auto" uses Resend when RESEND_API_KEY is set,
-    # otherwise SendGrid. Set "resend" or "sendgrid" to force one.
-    # SendGrid Marketing (contact lists below) is unaffected by this switch —
-    # it runs only when SENDGRID_API_KEY and a list ID are configured.
-    EMAIL_PROVIDER: str = "auto"
+    # Resend is the only email provider (transactional email, marketing
+    # contacts/segments, lead broadcasts, delivery webhooks). Emails are logged,
+    # not sent, until RESEND_API_KEY is set and EMAIL_ENABLED is true.
     RESEND_API_KEY: Optional[str] = None
-    SENDGRID_API_KEY: Optional[str] = None
-    SENDGRID_WEBHOOK_VERIFICATION_KEY: Optional[str] = None  # For verifying webhook signatures
-    SENDGRID_EARLY_ADOPTER_LIST_ID: Optional[str] = None  # SendGrid Marketing contact list for early adopters
-    SENDGRID_NEWSLETTER_LIST_ID: Optional[str] = None  # SendGrid Marketing contact list for newsletter subscribers
-    SENDGRID_LEADS_LIST_ID: Optional[str] = None  # SendGrid Marketing contact list for contact form leads
-    SENDGRID_PROFESSIONAL_LIST_ID: Optional[str] = None  # SendGrid Marketing contact list for professional leads
-    SENDGRID_USERS_LIST_ID: Optional[str] = None  # SendGrid Marketing contact list for registered users
+    RESEND_WEBHOOK_SECRET: Optional[str] = None  # whsec_... from the Resend webhook page
+    # Resend segment ids for marketing contacts (create segments in Resend,
+    # then set these; unset = contact is stored without a segment).
+    RESEND_SEGMENT_EARLY_ADOPTERS: Optional[str] = None
+    RESEND_SEGMENT_NEWSLETTER: Optional[str] = None
+    RESEND_SEGMENT_LEADS: Optional[str] = None
+    RESEND_SEGMENT_PROFESSIONALS: Optional[str] = None
+    RESEND_SEGMENT_USERS: Optional[str] = None
     FROM_EMAIL: str = "noreply@find-commonground.com"
     FROM_NAME: str = "CommonGround"
 

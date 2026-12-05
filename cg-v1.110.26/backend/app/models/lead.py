@@ -18,7 +18,7 @@ class LeadList(Base, UUIDMixin, TimestampMixin):
     description: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     lead_type: Mapped[str] = mapped_column(String(20))  # professional, parent
     search_criteria: Mapped[Optional[dict]] = mapped_column(JSON, nullable=True)
-    sendgrid_list_id: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
+    provider_list_id: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
     lead_count: Mapped[int] = mapped_column(default=0)
 
     leads: Mapped[List["Lead"]] = relationship("Lead", back_populates="lead_list", cascade="all, delete-orphan")
@@ -82,7 +82,7 @@ class EmailCampaign(Base, UUIDMixin, TimestampMixin):
     html_content: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     plain_content: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     status: Mapped[str] = mapped_column(String(20), default="draft")  # draft, scheduled, sending, sent, cancelled
-    sendgrid_singlesend_id: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
+    provider_broadcast_id: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
     scheduled_at: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
     sent_at: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
     stats_json: Mapped[Optional[dict]] = mapped_column(JSON, nullable=True)

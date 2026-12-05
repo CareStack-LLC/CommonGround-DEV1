@@ -186,7 +186,7 @@ OPENAI_API_KEY=sk-your-key
 DAILY_API_KEY=your-daily-key
 
 # Email (optional for dev)
-SENDGRID_API_KEY=optional-for-dev
+RESEND_API_KEY=optional-for-dev
 ```
 
 **Generate Secret Key:**
@@ -450,7 +450,7 @@ DAILY_DOMAIN=your-domain.daily.co
 # ======================
 # EMAIL (OPTIONAL FOR DEV)
 # ======================
-SENDGRID_API_KEY=optional
+RESEND_API_KEY=optional
 FROM_EMAIL=noreply@commonground.app
 
 # ======================

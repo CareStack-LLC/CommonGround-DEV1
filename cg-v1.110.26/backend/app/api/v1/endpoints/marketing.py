@@ -52,10 +52,10 @@ async def subscribe_newsletter(request: NewsletterSubscribeRequest):
         NewsletterSubscribeResponse with success status
     """
     try:
-        # Add to SendGrid Marketing Contacts newsletter list
+        # Add to Resend contacts newsletter list
         list_ids = []
-        if settings.SENDGRID_NEWSLETTER_LIST_ID:
-            list_ids = [settings.SENDGRID_NEWSLETTER_LIST_ID]
+        if settings.RESEND_SEGMENT_NEWSLETTER:
+            list_ids = [settings.RESEND_SEGMENT_NEWSLETTER]
 
         await email_service.add_marketing_contact(
             email=request.email,
@@ -88,7 +88,7 @@ async def early_adopter_signup(request: EarlyAdopterRequest):
     """
     Sign up for the CommonGround early adopter list.
 
-    Adds the contact to the SendGrid Marketing Contacts 'Early Adopters' list
+    Adds the contact to the Resend contacts 'Early Adopters' list
     and sends a welcome email. No authentication required.
 
     Args:
@@ -98,10 +98,10 @@ async def early_adopter_signup(request: EarlyAdopterRequest):
         EarlyAdopterResponse with success status
     """
     try:
-        # Add to SendGrid Marketing Contacts list
+        # Add to Resend contacts list
         list_ids = []
-        if settings.SENDGRID_EARLY_ADOPTER_LIST_ID:
-            list_ids = [settings.SENDGRID_EARLY_ADOPTER_LIST_ID]
+        if settings.RESEND_SEGMENT_EARLY_ADOPTERS:
+            list_ids = [settings.RESEND_SEGMENT_EARLY_ADOPTERS]
 
         await email_service.add_marketing_contact(
             email=request.email,
@@ -165,10 +165,10 @@ async def submit_contact_form(request: ContactFormRequest):
     try:
         internal_email = INQUIRY_EMAIL_MAP.get(request.inquiry_type, DEFAULT_INTERNAL_EMAIL)
 
-        # Add to SendGrid Marketing Contacts leads list for CRM tracking
+        # Add to Resend contacts leads list for CRM tracking
         lead_list_ids = []
-        if settings.SENDGRID_LEADS_LIST_ID:
-            lead_list_ids = [settings.SENDGRID_LEADS_LIST_ID]
+        if settings.RESEND_SEGMENT_LEADS:
+            lead_list_ids = [settings.RESEND_SEGMENT_LEADS]
 
         # Extract first and last name from full name
         name_parts = request.name.split() if request.name else []
@@ -227,7 +227,7 @@ async def professional_interest_signup(request: ProfessionalInterestRequest):
     """
     Capture a professional's interest in CommonGround.
 
-    Adds the contact to the SendGrid Marketing Contacts 'Professional Leads' list
+    Adds the contact to the Resend contacts 'Professional Leads' list
     and sends a notification to the partnerships team. No authentication required.
 
     Args:
@@ -237,10 +237,10 @@ async def professional_interest_signup(request: ProfessionalInterestRequest):
         ProfessionalInterestResponse with success status
     """
     try:
-        # Add to SendGrid Marketing Contacts professional list
+        # Add to Resend contacts professional list
         list_ids = []
-        if settings.SENDGRID_PROFESSIONAL_LIST_ID:
-            list_ids = [settings.SENDGRID_PROFESSIONAL_LIST_ID]
+        if settings.RESEND_SEGMENT_PROFESSIONALS:
+            list_ids = [settings.RESEND_SEGMENT_PROFESSIONALS]
 
         full_name = " ".join(filter(None, [request.first_name, request.last_name]))
 

@@ -177,7 +177,7 @@ def _calc_trend(current: int, previous: int) -> Optional[float]:
 
 
 async def send_weekly_report_email(report_data: dict) -> bool:
-    """Send weekly report via SendGrid email."""
+    """Send weekly report by email (Resend)."""
     try:
         from app.services.email import email_service
 

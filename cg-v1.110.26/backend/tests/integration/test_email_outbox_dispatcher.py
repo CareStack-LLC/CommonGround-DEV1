@@ -64,7 +64,7 @@ async def test_dispatcher_sends_due_rows_and_backs_off_failures(
             future = (await db.execute(select(EmailOutbox).where(
                 EmailOutbox.id == ids["future"]))).scalar_one()
         assert due.status == OutboxStatus.SENT
-        assert due.sendgrid_message_id == "sg-message-id"
+        assert due.provider_message_id == "sg-message-id"
         assert due.sent_at is not None
         # Not yet due — untouched
         assert future.status == OutboxStatus.PENDING
