@@ -1,6 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { DRAW_TOOLS, STAMP_SHAPES, type DrawTool } from '../draw-protocol';
+
+/** Tools the brush painter draws (a fill is painted by the board, from the page's lines). */
+const BRUSH_TOOLS = DRAW_TOOLS.filter((t) => t !== 'fill');
 import { paintBrushStroke, seededRandom, stampPathData, type BrushStroke, type Ctx2D } from '../draw-brushes';
 
 /** A fake 2D context that records every call and property write. */
@@ -75,7 +78,7 @@ test('the picture scales with the board: a board twice as big gives the same mar
 });
 
 test('every tool paints something and restores the context', () => {
-  for (const tool of DRAW_TOOLS) {
+  for (const tool of BRUSH_TOOLS) {
     const rec = recorder();
     paintBrushStroke(rec.ctx, stroke(tool), 800, 600);
     assert.equal(rec.depth(), 0, `${tool} unbalanced save/restore`);
@@ -84,7 +87,7 @@ test('every tool paints something and restores the context', () => {
 });
 
 test('a single tap draws a mark with every tool', () => {
-  for (const tool of DRAW_TOOLS) {
+  for (const tool of BRUSH_TOOLS) {
     const rec = recorder();
     paintBrushStroke(rec.ctx, stroke(tool, { points: [5000, 5000] }), 800, 600);
     assert.ok(rec.log.some((l) => l === 'fill()' || l === 'stroke()'), tool);
@@ -141,4 +144,10 @@ test('seededRandom is deterministic and in [0, 1)', () => {
     assert.equal(x, b());
     assert.ok(x >= 0 && x < 1);
   }
+});
+
+test('the brush painter leaves fills to the board', () => {
+  const rec = recorder();
+  paintBrushStroke(rec.ctx, stroke('fill', { points: [5000, 5000] }), 800, 600);
+  assert.equal(rec.log.length, 0);
 });
