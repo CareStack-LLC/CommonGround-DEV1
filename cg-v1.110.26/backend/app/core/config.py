@@ -162,7 +162,11 @@ class Settings(BaseSettings):
     # Daily.co (for KidComs video calls)
     DAILY_API_KEY: Optional[str] = None
     DAILY_DOMAIN: str = "cg-mvp.daily.co"
-    DAILY_WEBHOOK_SECRET: Optional[str] = None  # For verifying webhook signatures
+    DAILY_WEBHOOK_SECRET: Optional[str] = None  # The webhook's base64 `hmac` secret
+    # Paid Daily features. Both stay off on the current plan; turn on only
+    # after the plan upgrade (cloud recording also needs the webhook re-pointed).
+    DAILY_CLOUD_RECORDING_ENABLED: bool = False
+    DAILY_TRANSCRIPTION_ENABLED: bool = False
 
     # Mux (KidSpace theater streaming). Token is created in the Mux dashboard
     # under Settings → Access Tokens → "Full access (video)".

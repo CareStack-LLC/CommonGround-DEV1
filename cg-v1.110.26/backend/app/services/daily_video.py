@@ -20,6 +20,16 @@ logger = logging.getLogger(__name__)
 DAILY_API_BASE = "https://api.daily.co/v1"
 
 
+def cloud_recording_enabled() -> bool:
+    """Cloud recording is a paid Daily feature; off until the plan has it."""
+    return bool(getattr(settings, "DAILY_CLOUD_RECORDING_ENABLED", False))
+
+
+def transcription_enabled() -> bool:
+    """Daily transcription is a paid feature; off until the plan has it."""
+    return bool(getattr(settings, "DAILY_TRANSCRIPTION_ENABLED", False))
+
+
 class DailyVideoService:
     """Service for interacting with Daily.co API."""
 
@@ -42,19 +52,49 @@ class DailyVideoService:
             "Content-Type": "application/json"
         }
 
+    @staticmethod
+    def room_properties(
+        *,
+        exp_minutes: int,
+        max_participants: int = 4,
+        enable_chat: bool = False,
+        enable_recording: bool = False,
+        start_video_off: bool = False,
+        start_audio_off: bool = False,
+    ) -> Dict[str, Any]:
+        """The room `properties` Daily gets on create and on refresh.
+
+        In-room chat (Daily Prebuilt's chat panel) stays off unless asked for:
+        KidSpace text chat is our own, ARIA-checked channel, never Daily's.
+        Cloud recording is only switched on for the room when the account's
+        plan has it (DAILY_CLOUD_RECORDING_ENABLED); otherwise the room is
+        created without it, so nothing can start a recording by accident.
+        """
+        props: Dict[str, Any] = {
+            "exp": int(time.time()) + int(exp_minutes) * 60,
+            "eject_at_room_exp": True,
+            "max_participants": int(max_participants),
+            "enable_chat": bool(enable_chat),
+            "start_video_off": bool(start_video_off),
+            "start_audio_off": bool(start_audio_off),
+        }
+        if enable_recording and cloud_recording_enabled():
+            props["enable_recording"] = "cloud"
+        return props
+
     async def create_room(
         self,
         room_name: str,
         privacy: str = "private",
         exp_minutes: int = 120,
         max_participants: int = 4,
-        enable_chat: bool = True,
+        enable_chat: bool = False,
         enable_recording: bool = False,
         start_video_off: bool = False,
         start_audio_off: bool = False,
     ) -> Dict[str, Any]:
         """
-        Create a new Daily.co room.
+        Create a new Daily.co room (POST /rooms).
 
         Args:
             room_name: Unique room name
@@ -74,13 +114,17 @@ class DailyVideoService:
             raise ValueError("Video calling is not available. Please configure DAILY_API_KEY.")
 
 
-        # Minimal config - Daily.co has sensible defaults
         room_config = {
             "name": room_name,
             "privacy": privacy,
-            "properties": {
-                "exp": int(time.time()) + int(exp_minutes) * 60,
-            }
+            "properties": self.room_properties(
+                exp_minutes=exp_minutes,
+                max_participants=max_participants,
+                enable_chat=enable_chat,
+                enable_recording=enable_recording,
+                start_video_off=start_video_off,
+                start_audio_off=start_audio_off,
+            ),
         }
 
         try:
@@ -333,42 +377,64 @@ class DailyVideoService:
             Room data
         """
         existing = await self.get_room(room_name)
-        if existing:
-            return existing
+        if not existing:
+            return await self.create_room(room_name, **kwargs)
+        # A reused room keeps the `exp` it was created with, so a room made
+        # yesterday is already closed to joins. Push exp out and re-apply the
+        # config (chat off, participant cap) on every reuse.
+        privacy = kwargs.pop("privacy", None)
+        props = self.room_properties(**kwargs)
+        return await self.update_room(room_name, props, privacy=privacy)
 
-        return await self.create_room(room_name, **kwargs)
+    async def update_room(
+        self,
+        room_name: str,
+        properties: Dict[str, Any],
+        privacy: Optional[str] = None,
+    ) -> Dict[str, Any]:
+        """Set a room's config (POST /rooms/:name). Returns the room."""
+        if not self.api_key:
+            raise ValueError("Video calling is not available. Please configure DAILY_API_KEY.")
+        body: Dict[str, Any] = {"properties": properties}
+        if privacy:
+            body["privacy"] = privacy
+        async with httpx.AsyncClient() as client:
+            response = await client.post(
+                f"{DAILY_API_BASE}/rooms/{room_name}",
+                json=body,
+                headers=self.headers,
+                timeout=30.0,
+            )
+        if response.status_code not in (200, 201):
+            logger.error("Daily update room %s failed (%s): %s",
+                         room_name, response.status_code, response.text[:300])
+            raise ValueError(f"Failed to update video room (status {response.status_code})")
+        logger.info("Refreshed Daily.co room %s (exp %s)", room_name, properties.get("exp"))
+        return response.json()
 
     async def start_recording(
         self,
         room_name: str,
-        webhook_url: Optional[str] = None,
+        recording_type: str = "cloud",
     ) -> Dict[str, Any]:
-        """
-        Start recording a Daily.co room.
+        """Start a cloud recording (POST /rooms/:name/recordings/start).
 
-        Recording files are stored temporarily by Daily.co and then
-        downloaded via webhook and stored in Supabase Storage.
-
-        Args:
-            room_name: The room to record
-            webhook_url: Optional webhook URL for recording events
-
-        Returns:
-            Recording start response
+        Off until the Daily plan has cloud recording
+        (DAILY_CLOUD_RECORDING_ENABLED). Recording events reach us through
+        the webhook registered on the account, not a per-call URL.
         """
         if not self.api_key:
             logger.error("CRITICAL: DAILY_API_KEY not set — call recording is DISABLED for room %s", room_name)
             return {"recording_disabled": True, "reason": "DAILY_API_KEY not configured"}
+        if not cloud_recording_enabled():
+            logger.info("Cloud recording is off on this Daily plan; not recording %s", room_name)
+            return {"recording_disabled": True, "reason": "cloud recording is not on this Daily plan"}
 
         try:
-            payload: Dict[str, Any] = {}
-            if webhook_url:
-                payload["webhook_url"] = webhook_url
-
             async with httpx.AsyncClient() as client:
                 response = await client.post(
-                    f"{DAILY_API_BASE}/rooms/{room_name}/recordings",
-                    json=payload,
+                    f"{DAILY_API_BASE}/rooms/{room_name}/recordings/start",
+                    json={"type": recording_type},
                     headers=self.headers,
                     timeout=30.0
                 )
@@ -385,65 +451,32 @@ class DailyVideoService:
             capture_error(e)
             raise
 
-    async def start_session_recording(
-        self,
-        room_name: str,
-        backend_url: str,
-    ) -> Dict[str, Any]:
-        """
-        Start recording with webhook for Supabase Storage.
-
-        Recordings are stored by Daily.co temporarily, then downloaded
-        and saved to Supabase Storage via webhook handler.
-
-        Args:
-            room_name: The room to record
-            backend_url: Backend URL for webhook (e.g., "https://api.yourapp.com")
-
-        Returns:
-            Recording start response including recording_id
-        """
-        webhook_url = f"{backend_url}/api/v1/webhooks/daily/recording"
-
-        return await self.start_recording(
-            room_name=room_name,
-            webhook_url=webhook_url,
-        )
-
     async def stop_recording(self, room_name: str) -> bool:
+        """Stop a cloud recording (POST /rooms/:name/recordings/stop).
+
+        Returns True only when Daily confirms a recording was stopped. A 404
+        means no recording was running: that is reported as False, never as
+        a successful stop.
         """
-        Stop recording a Daily.co room.
-
-        Note: Server-side recording requires a paid Daily.co plan.
-        This method will gracefully handle "not found" errors on free tier.
-
-        Args:
-            room_name: The room to stop recording
-
-        Returns:
-            True if stopped successfully or if recording not supported
-        """
-        if not self.api_key:
-            return True
+        if not self.api_key or not cloud_recording_enabled():
+            return False
 
         try:
             async with httpx.AsyncClient() as client:
-                response = await client.delete(
-                    f"{DAILY_API_BASE}/rooms/{room_name}/recordings",
+                response = await client.post(
+                    f"{DAILY_API_BASE}/rooms/{room_name}/recordings/stop",
                     headers=self.headers,
                     timeout=30.0
                 )
 
-                if response.status_code in [200, 204]:
+                if response.status_code in [200, 201, 204]:
                     logger.info(f"Stopped recording for room {room_name}")
                     return True
-                elif response.status_code == 404 or "not-found" in response.text:
-                    # Recording not available on free tier - this is expected
-                    logger.debug(f"Recording not available for room {room_name} (free tier)")
-                    return True
-                else:
-                    logger.warning(f"Failed to stop recording: {response.text}")
+                if response.status_code == 404:
+                    logger.info("No recording was running in room %s", room_name)
                     return False
+                logger.warning(f"Failed to stop recording: {response.text}")
+                return False
 
         except Exception as e:
             logger.error(f"Error stopping recording: {e}")
@@ -542,50 +575,32 @@ class DailyVideoService:
         logger.warning("Daily delete recording %s failed (status %s)", recording_id, response.status_code)
         return False
 
-    async def start_transcription(
-        self,
-        room_name: str,
-        webhook_url: Optional[str] = None
-    ) -> Dict[str, Any]:
-        """
-        Start live transcription for a Daily.co room.
+    async def start_transcription(self, room_name: str) -> Dict[str, Any]:
+        """Start Daily transcription (POST /rooms/:name/transcription/start).
 
-        Not used for calls with a child: whole-room transcription was replaced
-        by the adult's microphone relay (services/call_monitor.py), so the
-        child's own speech is never sent for transcription.
-
-        Args:
-            room_name: The room to transcribe
-            webhook_url: Webhook URL to receive transcript chunks
-
-        Returns:
-            Transcription start response
+        Not used for calls with a child: the adult's microphone relay
+        (services/call_monitor.py) replaced whole-room transcription, so the
+        child's speech is never transcribed. Off until the Daily plan has it
+        (DAILY_TRANSCRIPTION_ENABLED).
         """
         if not self.api_key:
             logger.error("CRITICAL: DAILY_API_KEY not set — transcription/ARIA monitoring is DISABLED")
             return {"transcription_disabled": True, "reason": "DAILY_API_KEY not configured"}
+        if not transcription_enabled():
+            return {"transcription_disabled": True, "reason": "transcription is not on this Daily plan"}
 
         try:
-            payload = {
-                "properties": {
-                    "enable_transcription": True
-                }
-            }
-
-            if webhook_url:
-                payload["properties"]["transcription_webhook_url"] = webhook_url
-
             async with httpx.AsyncClient() as client:
                 response = await client.post(
-                    f"{DAILY_API_BASE}/rooms/{room_name}/transcription",
-                    json=payload,
+                    f"{DAILY_API_BASE}/rooms/{room_name}/transcription/start",
+                    json={},
                     headers=self.headers,
                     timeout=30.0
                 )
 
                 if response.status_code in [200, 201]:
                     logger.info(f"Started transcription for room {room_name}")
-                    return response.json()
+                    return response.json() if response.content else {}
                 else:
                     logger.error(f"Failed to start transcription: {response.text}")
                     raise Exception(f"Failed to start transcription (status {response.status_code})")
@@ -596,39 +611,29 @@ class DailyVideoService:
             raise
 
     async def stop_transcription(self, room_name: str) -> bool:
+        """Stop Daily transcription (POST /rooms/:name/transcription/stop).
+
+        True only when Daily confirms the stop; 404 (nothing running) is False.
         """
-        Stop live transcription for a Daily.co room.
-
-        Note: Server-side transcription requires a paid Daily.co plan.
-        For ARIA monitoring, we use Daily.co's client-side transcription events instead.
-
-        Args:
-            room_name: The room to stop transcribing
-
-        Returns:
-            True if stopped successfully or if transcription not supported
-        """
-        if not self.api_key:
-            return True
+        if not self.api_key or not transcription_enabled():
+            return False
 
         try:
             async with httpx.AsyncClient() as client:
-                response = await client.delete(
-                    f"{DAILY_API_BASE}/rooms/{room_name}/transcription",
+                response = await client.post(
+                    f"{DAILY_API_BASE}/rooms/{room_name}/transcription/stop",
                     headers=self.headers,
                     timeout=30.0
                 )
 
-                if response.status_code in [200, 204]:
+                if response.status_code in [200, 201, 204]:
                     logger.info(f"Stopped transcription for room {room_name}")
                     return True
-                elif response.status_code == 404 or "not-found" in response.text:
-                    # Transcription not available on free tier - this is expected
-                    logger.debug(f"Server-side transcription not available for room {room_name} (free tier)")
-                    return True
-                else:
-                    logger.warning(f"Failed to stop transcription: {response.text}")
+                if response.status_code == 404:
+                    logger.info("No transcription was running in room %s", room_name)
                     return False
+                logger.warning(f"Failed to stop transcription: {response.text}")
+                return False
 
         except Exception as e:
             logger.error(f"Error stopping transcription: {e}")
