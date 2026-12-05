@@ -4,6 +4,7 @@ import { connectFour, COLS } from '../connect-four';
 import { dotsAndBoxes, N } from '../dots-and-boxes';
 import { memoryMatch } from '../memory-match';
 import { checkers } from '../checkers';
+import { ticTacToe } from '../tic-tac-toe';
 import type { GameDef } from '../types';
 
 function play<S, M>(g: GameDef<S, M>, moves: Array<[M, 0 | 1]>, seed = 1): S {
@@ -72,4 +73,51 @@ test('checkers: forward move, capture, no backward move for men', () => {
   assert.ok(s, 'capture allowed');
   assert.equal(s.board[26], null, 'captured piece removed');
   assert.equal(g.applyMove(g.init(1), { from: 40, to: 49 }, 0), null, 'men cannot move backwards');
+});
+
+test('board sizes match the sync validator (components/kidcoms/games/game-sync.ts SHAPES)', () => {
+  assert.equal(ticTacToe.init(1).board.length, 9);
+  assert.equal(connectFour.init(1).board.length, 42);
+  assert.equal(checkers.init(1).board.length, 64);
+  const d = dotsAndBoxes.init(1);
+  assert.deepEqual([d.h.length, d.v.length, d.boxes.length], [20, 20, 16]);
+  const m = memoryMatch.init(1);
+  assert.deepEqual([m.cards.length, m.matched.length], [16, 16]);
+  assert.ok(m.cards.every((c) => c.length <= 8));
+});
+
+test('tic tac toe: X first, row win, no moves after win', () => {
+  const g = ticTacToe;
+  assert.equal(g.applyMove(g.init(1), { index: 0 }, 1), null, 'O cannot move first');
+  const s = play(g, [[{ index: 0 }, 0], [{ index: 3 }, 1], [{ index: 1 }, 0], [{ index: 4 }, 1], [{ index: 2 }, 0]]);
+  assert.equal(g.outcome(s), 0);
+  assert.deepEqual(s.line, [0, 1, 2]);
+  assert.equal(g.applyMove(s, { index: 8 }, 1), null, 'game over');
+});
+
+test('tic tac toe: taken square, bad index and draw', () => {
+  const g = ticTacToe;
+  const s1 = g.applyMove(g.init(1), { index: 4 }, 0)!;
+  assert.equal(g.applyMove(s1, { index: 4 }, 1), null, 'square taken');
+  assert.equal(g.applyMove(s1, { index: 9 }, 1), null);
+  assert.equal(g.applyMove(s1, { index: 1.5 }, 1), null);
+  assert.equal(g.applyMove(s1, {} as never, 1), null, 'malformed move');
+  // X O X / X O O / O X X -> draw
+  const order: Array<[number, 0 | 1]> = [[0, 0], [1, 1], [2, 0], [4, 1], [3, 0], [5, 1], [7, 0], [6, 1], [8, 0]];
+  const s = play(g, order.map(([index, p]) => [{ index }, p] as [{ index: number }, 0 | 1]));
+  assert.equal(g.outcome(s), 'draw');
+});
+
+test('memory match: autoMove hides two unmatched cards for the current player', () => {
+  const g = memoryMatch;
+  let s = g.init(7);
+  assert.equal(g.autoMove!(s), null, 'nothing to do at start');
+  const l = s.cards.findIndex((c) => c !== s.cards[0]);
+  s = g.applyMove(s, { kind: 'flip', index: 0 }, 0)!;
+  s = g.applyMove(s, { kind: 'flip', index: l }, 0)!;
+  const auto = g.autoMove!(s);
+  assert.deepEqual(auto, { move: { kind: 'hide' }, player: 0 });
+  s = g.applyMove(s, auto!.move, auto!.player)!;
+  assert.deepEqual(s.open, []);
+  assert.equal(g.turn(s), 1);
 });
