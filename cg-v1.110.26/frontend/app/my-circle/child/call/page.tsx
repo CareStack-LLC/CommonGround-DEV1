@@ -27,6 +27,8 @@ import {
   Heart,
   Phone,
 } from 'lucide-react';
+import { RemoteAudio } from '@/components/kidcoms/remote-audio';
+
 // Dynamically import TheaterMode to avoid SSR issues with Daily.co
 const TheaterMode = dynamic(
   () => import('@/components/kidcoms/theater-mode').then((mod) => mod.TheaterMode),
@@ -791,6 +793,7 @@ function ChildCallContent() {
       )}
 
       {/* Theater Mode Overlay */}
+      <RemoteAudio participants={participants.values()} />
       <TheaterMode
         key={goodnightOpen?.mode === 'theater' ? 'goodnight-theater' : 'theater'}
         openOnStart={goodnightOpen?.mode === 'theater' ? goodnightOpen.open : null}
@@ -838,7 +841,6 @@ interface VideoTileProps {
 
 function VideoTile({ participant, isFullScreen, isCompact }: VideoTileProps) {
   const videoRef = useRef<HTMLVideoElement>(null);
-  const audioRef = useRef<HTMLAudioElement>(null);
 
   useEffect(() => {
     const video = videoRef.current;
@@ -853,23 +855,7 @@ function VideoTile({ participant, isFullScreen, isCompact }: VideoTileProps) {
     }
   }, [participant.videoTrack]);
 
-  // Handle audio for remote participants
-  useEffect(() => {
-    if (participant.isLocal) return;
-
-    if (participant.audioTrack && audioRef.current) {
-      const stream = new MediaStream([participant.audioTrack]);
-      audioRef.current.srcObject = stream;
-      audioRef.current.play().catch(console.error);
-    }
-
-    return () => {
-      if (audioRef.current) {
-        audioRef.current.pause();
-        audioRef.current.srcObject = null;
-      }
-    };
-  }, [participant.audioTrack, participant.isLocal]);
+  // Audio is played once per page by <RemoteAudio>, not per tile.
 
   const initial = participant.odName[0]?.toUpperCase() || '?';
 
@@ -897,7 +883,6 @@ function VideoTile({ participant, isFullScreen, isCompact }: VideoTileProps) {
             <MicOff className="h-4 w-4 text-white" aria-hidden="true" />
           </div>
         )}
-        {!participant.isLocal && <audio ref={audioRef} />}
       </div>
     );
   }
@@ -940,7 +925,6 @@ function VideoTile({ participant, isFullScreen, isCompact }: VideoTileProps) {
             </div>
           )}
         </div>
-        {!participant.isLocal && <audio ref={audioRef} />}
       </div>
     );
   }
@@ -984,7 +968,6 @@ function VideoTile({ participant, isFullScreen, isCompact }: VideoTileProps) {
         </div>
       </div>
 
-      {!participant.isLocal && <audio ref={audioRef} />}
     </div>
   );
 }

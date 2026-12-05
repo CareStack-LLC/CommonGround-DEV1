@@ -57,6 +57,14 @@ jobs:
       - name: Run TypeScript type checking
         run: pnpm exec tsc --noEmit
 
+      # Pure-logic unit tests (node:test): games, telemetry scrubbing and
+      # Watch Together sync rules.
+      - name: Run unit tests
+        run: |
+          pnpm run test:games
+          pnpm run test:telemetry
+          pnpm run test:theater
+
       - name: Build application
         env:
           NEXT_PUBLIC_API_URL: https://api.find-commonground.com

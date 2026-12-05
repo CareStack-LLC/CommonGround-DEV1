@@ -23,6 +23,7 @@ import { kidcomsAPI, KidComsSession, KidComsMessage } from '@/lib/api';
 import { useAuth } from '@/lib/auth-context';
 import { useRealtimeKidcoms } from '@/hooks/use-realtime-kidcoms';
 import { TheaterMode } from '@/components/kidcoms/theater-mode';
+import { RemoteAudio } from '@/components/kidcoms/remote-audio';
 import { ArcadeMode } from '@/components/kidcoms/arcade-mode';
 import { WhiteboardMode } from '@/components/kidcoms/whiteboard-mode';
 import { useSupervisedVisit } from '@/hooks/use-supervised-visit';
@@ -686,6 +687,7 @@ function SessionContent() {
       )}
 
       {/* Theater Mode Overlay */}
+      <RemoteAudio participants={participants.values()} />
       <TheaterMode
         isActive={isTheaterMode}
         userId={user?.id || ''}
@@ -744,22 +746,7 @@ function VideoTile({ participant, isFullScreen, isCompact }: VideoTileProps) {
     }
   }, [participant.videoTrack]);
 
-  // Handle audio for remote participants
-  useEffect(() => {
-    if (participant.isLocal) return;
-
-    if (participant.audioTrack) {
-      const audio = new Audio();
-      const stream = new MediaStream([participant.audioTrack]);
-      audio.srcObject = stream;
-      audio.play().catch(console.error);
-
-      return () => {
-        audio.pause();
-        audio.srcObject = null;
-      };
-    }
-  }, [participant.audioTrack, participant.isLocal]);
+  // Audio is played once per page by <RemoteAudio>, not per tile.
 
   // Compact mode for PiP
   if (isCompact) {
