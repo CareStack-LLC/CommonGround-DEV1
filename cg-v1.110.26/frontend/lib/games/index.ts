@@ -6,6 +6,7 @@ import { dotsAndBoxes } from './dots-and-boxes';
 import { memoryMatch } from './memory-match';
 import { jigsaw } from './jigsaw';
 import { questionJar } from './question-jar';
+import { spotIt } from './spot-it';
 import { storyStones } from './story-stones';
 import { wordHunt } from './word-hunt';
 import { ticTacToe } from './tic-tac-toe';
@@ -24,5 +25,6 @@ export const GAMES: Record<string, GameDef<any, any>> = {
   [jigsaw.id]: jigsaw,
   [bridgeBuilder.id]: bridgeBuilder,
   [colourMixers.id]: colourMixers,
+  [spotIt.id]: spotIt,
 };
 export type { GameDef, Player, Outcome } from './types';
