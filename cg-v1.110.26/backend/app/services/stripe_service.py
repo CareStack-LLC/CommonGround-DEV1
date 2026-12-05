@@ -476,6 +476,23 @@ class StripeService:
             "name": customer.name,
         }
 
+    async def customer_exists(self, customer_id: Optional[str]) -> bool:
+        """True if ``customer_id`` is a live customer in the current Stripe account.
+
+        A saved id can point at another account (after switching keys) or at a
+        customer deleted in the Dashboard; Stripe then answers "No such
+        customer" and every billing call for that user fails.
+        """
+        if not customer_id:
+            return False
+        try:
+            customer = await _stripe_call(stripe.Customer.retrieve, customer_id)
+        except stripe.error.InvalidRequestError as e:
+            if getattr(e, "code", None) == "resource_missing":
+                return False
+            raise
+        return not customer.get("deleted", False)
+
     async def attach_payment_method(
         self,
         payment_method_id: str,
