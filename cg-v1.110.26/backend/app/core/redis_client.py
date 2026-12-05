@@ -51,6 +51,9 @@ async def get_redis():
             socket_connect_timeout=2,
             socket_timeout=2,
             max_connections=50,
+            # TCP keepalives (not Redis commands) stop Upstash from dropping
+            # idle pooled connections, which forced a HELLO + PING reconnect.
+            socket_keepalive=True,
         )
         await _client.ping()
         _initialized = True

@@ -125,6 +125,32 @@ async def _run_schedule_roller() -> None:
         sentry_sdk.capture_exception(exc)
 
 
+async def _exists(stmt) -> bool:
+    from sqlalchemy import exists, select
+    async with AsyncSessionLocal() as db:
+        return bool(await db.scalar(select(exists(stmt))))
+
+
+async def _any_live_monitored_call() -> bool:
+    """True if a supervised visit or a monitored call is active or paused."""
+    from sqlalchemy import select
+    from app.models.call_monitor import CallMonitorSession
+    from app.models.supervision import SupervisedSession
+
+    live = ("active", "paused")
+    return (
+        await _exists(select(SupervisedSession.id).where(SupervisedSession.status.in_(live)))
+        or await _exists(select(CallMonitorSession.id).where(CallMonitorSession.status.in_(live)))
+    )
+
+
+async def _any_open_goodnight_call() -> bool:
+    from sqlalchemy import select
+    from app.models.call_window import GoodnightCall
+
+    return await _exists(select(GoodnightCall.id).where(GoodnightCall.ended_at.is_(None)))
+
+
 async def _run_supervision_watchdog() -> None:
     """Fail closed when an adult's audio relay stops on a call with a child.
 
@@ -135,6 +161,11 @@ async def _run_supervision_watchdog() -> None:
     failing never stops the other.
     """
     try:
+        # Cheap DB check first: with no live supervised/monitored call there is
+        # nothing to watch, so skip the Redis lock (this job runs every 20s and
+        # was the largest single source of Upstash commands).
+        if not await _any_live_monitored_call():
+            return
         async with redis_lock("sched:supervision_watchdog", ttl_seconds=15) as acquired:
             if not acquired:
                 return
@@ -237,6 +268,8 @@ async def _run_exchange_reminders() -> None:
 async def _run_goodnight_sweep() -> None:
     """End Goodnight calls whose timer and goodbye minute are over."""
     try:
+        if not await _any_open_goodnight_call():
+            return
         async with redis_lock("sched:goodnight_sweep", ttl_seconds=55) as acquired:
             if not acquired:
                 return
@@ -316,18 +349,51 @@ async def _run_daily_room_cleanup() -> None:
         sentry_sdk.capture_exception(exc)
 
 
-def start_scheduler(app) -> AsyncIOScheduler:  # noqa: ARG001 — FastAPI app kept for symmetry
+_leader_lock_file = None  # open file holding the per-host scheduler lock
+
+
+def _acquire_host_leadership() -> bool:
+    """Elect one scheduler per host among the uvicorn worker processes.
+
+    Every worker used to run every job, doubling the Redis lock traffic
+    (~2.5M Upstash commands/month while idle). An exclusive, non-blocking
+    flock on a local file picks one worker; the lock is released by the OS if
+    that process exits, so its replacement takes over on startup. The Redis
+    locks inside each job still guard against a second host (overlapping
+    deploys, scaling).
+    """
+    global _leader_lock_file
+    path = settings.SCHEDULER_LOCK_FILE or "/tmp/commonground-scheduler.lock"
+    try:
+        import fcntl
+    except ImportError:  # non-POSIX: no election, keep old behaviour
+        return True
+    try:
+        f = open(path, "a+")
+        fcntl.flock(f.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        return False
+    _leader_lock_file = f
+    return True
+
+
+def start_scheduler(app) -> Optional[AsyncIOScheduler]:  # noqa: ARG001 — FastAPI app kept for symmetry
     """
     Start the process-wide AsyncIOScheduler and register jobs.
 
     Called from FastAPI lifespan startup. Idempotent: calling twice is a
-    no-op (returns the existing scheduler).
+    no-op (returns the existing scheduler). Only one worker process per host
+    runs it (see _acquire_host_leadership); the others return None.
     """
     global _scheduler
 
     if _scheduler is not None and _scheduler.running:
         logger.debug("scheduler: already running, skipping start")
         return _scheduler
+
+    if not _acquire_host_leadership():
+        logger.info("scheduler: another worker on this host runs the jobs; not starting here")
+        return None
 
     interval_min = _interval_minutes()
 
