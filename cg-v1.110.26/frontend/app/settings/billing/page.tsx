@@ -99,11 +99,39 @@ function PickerLines({ code }: { code: PlanCode }) {
   );
 }
 
+/** Price for a paid plan in the chosen billing period, with the annual saving. */
+function PlanPrice({ code, cycle }: { code: PlanCode; cycle: 'monthly' | 'annual' }) {
+  const info = planInfo(code);
+  if (cycle === 'annual' && info.price_annual > 0) {
+    const yearAtMonthly = info.price_monthly * 12;
+    const saving = yearAtMonthly > 0 ? Math.round((1 - info.price_annual / yearAtMonthly) * 100) : 0;
+    return (
+      <>
+        <p className="text-2xl font-bold text-foreground">
+          {formatPrice(info.price_annual)}<span className="text-sm font-normal text-muted-foreground">/yr</span>
+        </p>
+        {saving > 0 && (
+          <p className="text-xs font-semibold text-cg-sage-dark">
+            Save {saving}% vs monthly
+          </p>
+        )}
+      </>
+    );
+  }
+  return (
+    <p className="text-2xl font-bold text-foreground">
+      {formatPrice(info.price_monthly)}<span className="text-sm font-normal text-muted-foreground">/mo</span>
+    </p>
+  );
+}
+
 export default function BillingSettingsPage() {
   const { profile } = useAuth();
   const searchParams = useSearchParams();
   const [isLoading, setIsLoading] = useState(true);
   const [subscription, setSubscription] = useState<SubscriptionStatus | null>(null);
+  // Annual billing is the only discount; the picker lets parents choose it.
+  const [billingCycle, setBillingCycle] = useState<'monthly' | 'annual'>('monthly');
   const [grantStatus, setGrantStatus] = useState<GrantStatusResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
   const checkoutSucceeded = searchParams.get('success') === 'true';
@@ -273,7 +301,8 @@ export default function BillingSettingsPage() {
       const result = await subscriptionAPI.createCheckout(
         planCode,
         `${window.location.origin}/settings/billing?success=true`,
-        `${window.location.origin}/settings/billing?cancelled=true`
+        `${window.location.origin}/settings/billing?cancelled=true`,
+        billingCycle === 'annual' ? 'annually' : 'monthly'
       );
 
       // Check response action type
@@ -555,6 +584,27 @@ export default function BillingSettingsPage() {
             <CardDescription className="font-medium">
               Pick the plan that fits your family
             </CardDescription>
+            <div
+              role="group"
+              aria-label="Billing period"
+              className="mt-3 inline-flex w-fit items-center gap-1 rounded-full border border-border bg-muted/40 p-1"
+            >
+              {(['monthly', 'annual'] as const).map((cycle) => (
+                <button
+                  key={cycle}
+                  type="button"
+                  aria-pressed={billingCycle === cycle}
+                  onClick={() => setBillingCycle(cycle)}
+                  className={`min-h-[36px] rounded-full px-4 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cg-sage-dark focus-visible:ring-offset-2 ${
+                    billingCycle === cycle
+                      ? 'bg-cg-sage-dark text-white'
+                      : 'text-muted-foreground hover:text-foreground'
+                  }`}
+                >
+                  {cycle === 'monthly' ? 'Monthly' : 'Annual'}
+                </button>
+              ))}
+            </div>
           </CardHeader>
           <CardContent>
             <div className="grid gap-4 sm:grid-cols-3">
@@ -612,9 +662,7 @@ export default function BillingSettingsPage() {
                   </div>
                 )}
                 <h3 className="font-semibold text-foreground mt-2">{planName('plus')}</h3>
-                <p className="text-2xl font-bold text-foreground">
-                  {formatPrice(planInfo('plus').price_monthly)}<span className="text-sm font-normal text-muted-foreground">/mo</span>
-                </p>
+                <PlanPrice code="plus" cycle={billingCycle} />
                 <PickerLines code="plus" />
                 {currentTier === 'plus' ? (
                   <Button
@@ -650,9 +698,7 @@ export default function BillingSettingsPage() {
                   </div>
                 )}
                 <h3 className={`font-semibold text-foreground ${(currentTier === 'complete' || currentTier === 'family_plus') ? 'mt-2' : ''}`}>{planName('complete')}</h3>
-                <p className="text-2xl font-bold text-foreground">
-                  {formatPrice(planInfo('complete').price_monthly)}<span className="text-sm font-normal text-muted-foreground">/mo</span>
-                </p>
+                <PlanPrice code="complete" cycle={billingCycle} />
                 <PickerLines code="complete" />
                 {(currentTier === 'complete' || currentTier === 'family_plus') ? (
                   <Button
