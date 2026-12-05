@@ -9,10 +9,11 @@ import { InlineNewsletterCta } from '@/components/marketing/inline-newsletter-ct
 import { ComparisonTable, FaqJsonLd } from '@/components/marketing';
 import { trackViewPricing, trackBeginCheckout } from '@/lib/analytics';
 import { limit, planInfo, planName, planStories, type FeatureValue, type PlanCode } from '@/lib/plans';
+import { EARLY_ACCESS } from '@/lib/early-access';
 
 const EARLY_ACCESS_HREF = '/early-access';
 const EARLY_ACCESS_LABEL = 'Get early access';
-const RISK_REVERSAL = 'Free to join · No card · 30% off paid plans for 3 years';
+const RISK_REVERSAL = EARLY_ACCESS.termsLine;
 
 /*
  * Plan names, prices and features come from lib/plans (one data file that
@@ -171,7 +172,7 @@ const COSTS = [
 
 /* ── Pricing FAQ items (shared between visual FAQ + JSON-LD) ─────── */
 const PRICING_FAQ_ITEMS: { question: string; answer: string }[] = [
-  { question: 'Can I sign up today?', answer: 'CommonGround is in early access. Join the list free, with no card, and you’ll get first access plus 30% off any paid plan for 3 years.' },
+  { question: 'Can I sign up today?', answer: 'CommonGround is in early access. Join the list free, with no card, and you’ll get first access when we open.' },
   { question: 'What if the other parent won’t join?', answer: 'You can start on your own and invite them later. The free plan means they never have to pay to join you.' },
   { question: 'Do both parents need to pay?', answer: 'No. One paid plan covers the shared parts of your family file, like KidSpace and Circle, for both parents and the kids. You can message each other whatever plan you’re on.' },
   { question: 'Which plan fits my situation?', answer: 'Start free if you mainly need to talk and keep track: messages checked by ARIA, a shared calendar, handoff check-ins and an expense log. Choose Plus if you want the schedule built for you, card payments, and KidSpace so your kids can reach you. Choose Complete if grandparents or other trusted adults should be in touch with your kids, or if your case is in court.' },
@@ -179,7 +180,7 @@ const PRICING_FAQ_ITEMS: { question: string; answer: string }[] = [
   { question: 'Is it private?', answer: 'Your messages and records are encrypted in transit and at rest. Your data is never sold.' },
   { question: 'Which plan includes KidSpace for my kids?', answer: 'KidSpace starts on Plus: your kids get their own login to chat, call and play games with you, plus a shorts library and screen time controls. Complete adds Circle, so up to 5 adults you approve, like grandparents, can chat and call them too, and adds watch together.' },
   { question: 'Can I cancel anytime?', answer: 'Yes. There are no contracts. Cancel from your settings.' },
-  { question: 'What happens after the 14-day trial?', answer: 'You’re charged for the plan you chose. Cancel before the trial ends and you won’t be charged. You can always move to the free Web Starter plan.' },
+  { question: 'When am I charged?', answer: 'Only when you choose a paid plan. Web Starter is free, and paying yearly saves up to 17% on paid plans. You can always move back to the free plan.' },
   { question: 'Can I switch plans anytime?', answer: 'Yes. Upgrade or downgrade from your settings. Changes take effect on your next billing cycle.' },
   { question: 'What happens to my data if I cancel?', answer: 'You keep read-only access for 90 days. Export everything you need before then.' },
   { question: 'Do you offer financial hardship discounts?', answer: 'Yes. Email support@find-commonground.com and we’ll work with you.' },
@@ -242,7 +243,7 @@ export default function PricingPage() {
             Talk to the other parent and keep track for free: messages checked by ARIA, a shared calendar, handoff check-ins and an expense log. Upgrade when you want the schedule handled for you, or a space where your kids can reach you.
           </p>
           <p className="text-base text-gray-600 mb-8 max-w-xl mx-auto">
-            Join early access now and get 30% off any paid plan for 3 years.
+            {EARLY_ACCESS.offer}
           </p>
 
           <div className="inline-flex items-center gap-4 bg-white/60 rounded-full p-2">
@@ -265,7 +266,7 @@ export default function PricingPage() {
               }`}
             >
               Annual
-              <span className="ml-2 text-xs text-cg-amber font-bold">Save 17%</span>
+              <span className="ml-2 text-xs text-cg-amber font-bold">Save up to 17%</span>
             </button>
           </div>
         </div>
@@ -290,7 +291,7 @@ export default function PricingPage() {
                   </div>
                 )}
 
-                {plan.monthly > 0 && (
+                {user && plan.monthly > 0 && (
                   <div className="absolute top-4 right-4">
                     <span className="text-[var(--portal-primary)] bg-[var(--portal-primary)]/10 text-xs font-medium px-2 py-1 rounded-full">
                       14-day free trial
@@ -308,7 +309,7 @@ export default function PricingPage() {
                   <p className="text-sm text-gray-600 mb-4">{plan.tagline}</p>
 
                   <div className="mb-2">
-                    <span className="text-5xl font-bold" style={{ color: plan.color }}>
+                    <span className="text-5xl font-semibold tabular-nums" style={{ color: plan.color, fontFamily: 'var(--font-serif)' }}>
                       {getPrice(plan)}
                     </span>
                     <span className="text-gray-600 text-sm ml-1">{getPeriod(plan)}</span>
@@ -353,7 +354,7 @@ export default function PricingPage() {
           <p className="text-center text-sm text-gray-600 mt-8">
             {user
               ? 'All paid plans include a 14-day free trial. Cancel anytime. No contracts.'
-              : `${RISK_REVERSAL}. Paid plans include a 14-day free trial.`}
+              : `${RISK_REVERSAL}.`}
           </p>
         </div>
       </section>

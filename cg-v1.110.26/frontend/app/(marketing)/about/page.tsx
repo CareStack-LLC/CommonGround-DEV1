@@ -2,6 +2,7 @@ import { Metadata } from 'next';
 import Link from 'next/link';
 import { ArrowRight, Heart, Shield, Users, CheckCircle, MessageSquare, Calendar, DollarSign } from 'lucide-react';
 import { DecorativeRules } from '@/components/marketing';
+import { EARLY_ACCESS } from '@/lib/early-access';
 
 export const metadata: Metadata = {
   title: 'About CommonGround | Built by a co-parent',
@@ -44,7 +45,7 @@ export default function AboutPage() {
                 Get early access
                 <ArrowRight className="ml-2 h-5 w-5 group-hover:translate-x-1 transition-transform" />
               </Link>
-              <p className="text-sm text-gray-500">Free to join &middot; No card &middot; 30% off paid plans for 3 years</p>
+              <p className="text-sm text-gray-500">{EARLY_ACCESS.termsLine}</p>
             </div>
           </div>
         </div>
@@ -312,7 +313,7 @@ export default function AboutPage() {
             </Link>
           </div>
           <p className="text-sm text-gray-500 mt-6">
-            Free to join &middot; No card &middot; 30% off paid plans for 3 years
+            {EARLY_ACCESS.termsLine}
           </p>
           <p className="text-sm text-gray-400 mt-3">
             Family law professional?{' '}

@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
-import { ArrowRight, Clock, Percent, Heart } from 'lucide-react';
+import { Clock, Percent, Heart } from 'lucide-react';
 import { HeroSection, CtaBand, InlineNewsletterCta } from '@/components/marketing';
+import { EARLY_ACCESS } from '@/lib/early-access';
 
 /**
  * Case studies → honest pilot program page.
@@ -15,13 +15,13 @@ import { HeroSection, CtaBand, InlineNewsletterCta } from '@/components/marketin
 export const metadata: Metadata = {
   title: 'Case studies: join the CommonGround pilot',
   description:
-    'We publish case studies only after real families and firms use CommonGround. Join the pilot free, with no card and 30% off paid plans for 3 years.',
+    'We publish case studies only after real families and firms use CommonGround. Join the pilot free, with no card.',
   alternates: { canonical: '/case-studies' },
   openGraph: {
     type: 'website',
     title: 'Case studies: join the CommonGround pilot',
     description:
-      'We publish case studies only after real families and firms use CommonGround. Join the pilot free, with no card and 30% off paid plans for 3 years.',
+      'We publish case studies only after real families and firms use CommonGround. Join the pilot free, with no card.',
     url: 'https://www.find-commonground.com/case-studies',
     siteName: 'CommonGround',
   },
@@ -41,8 +41,8 @@ const pilotPerks = [
   },
   {
     icon: Percent,
-    title: '30% off for 3 years',
-    body: 'Locked in on any paid plan. The free plan stays free.',
+    title: 'Save with annual billing',
+    body: 'Paid plans cost up to 17% less when you pay yearly. The free plan stays free.',
   },
   {
     icon: Heart,
@@ -62,7 +62,7 @@ export default function CaseStudiesIndexPage() {
         subheadline="CommonGround is in early access, so there are no case studies yet. We'll publish them only after real families and firms have used it."
         primaryCta={{ label: 'Get early access', href: '/early-access' }}
         secondaryCta={{ label: 'For firms: book a 15-min demo', href: '/demo' }}
-        trustItems={['Free to join', 'No card', '30% off paid plans for 3 years']}
+        trustItems={[...EARLY_ACCESS.terms]}
       />
 
       <section className="px-6 py-12 sm:py-16">
@@ -87,16 +87,6 @@ export default function CaseStudiesIndexPage() {
               );
             })}
           </div>
-          <p className="mt-10 text-center text-gray-600">
-            Want to hear from families already using it?{' '}
-            <Link
-              href="/testimonials"
-              className="inline-flex items-center gap-1 font-semibold text-cg-sage hover:underline"
-            >
-              Read their stories
-              <ArrowRight className="h-4 w-4" aria-hidden="true" />
-            </Link>
-          </p>
         </div>
       </section>
 
@@ -113,7 +103,7 @@ export default function CaseStudiesIndexPage() {
       <CtaBand
         background="teal"
         headline="Be one of the first families in"
-        subheadline="Join early access free. No card, and 30% off any paid plan for 3 years."
+        subheadline="Join early access free. No card needed."
         primaryCta={{ label: 'Get early access', href: '/early-access' }}
         secondaryCta={{ label: 'For firms: book a demo', href: '/demo' }}
       />

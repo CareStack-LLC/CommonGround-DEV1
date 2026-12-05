@@ -10,12 +10,12 @@ import {
   ArrowDown,
   CheckCircle,
   ChevronDown,
-  Quote,
   Shield,
   Lock,
   FileText,
   EyeOff,
 } from 'lucide-react';
+import { EARLY_ACCESS } from '@/lib/early-access';
 
 export const metadata: Metadata = {
   title: 'Moms: stop being the one who remembers it all | CommonGround',
@@ -40,7 +40,7 @@ export const metadata: Metadata = {
 
 /* Pre-launch: the primary CTA goes to the early-access form on this page. */
 const PRIMARY_CTA = { label: 'Get early access', href: '#early-adopter' };
-const RISK_REVERSAL = ['Free to join', 'No card', '30% off paid plans for 3 years'];
+const RISK_REVERSAL = EARLY_ACCESS.terms;
 
 const outcomes = [
   {
@@ -70,23 +70,6 @@ const trustBand = [
   { icon: FileText, label: 'Messages can’t be deleted' },
   { icon: Lock, label: 'Encrypted in transit and at rest' },
   { icon: EyeOff, label: 'Your data is never sold' },
-];
-
-const testimonials = [
-  {
-    quote:
-      'CommonGround gave us structure when everything felt chaotic. The automated schedule means neither of us can "forget" anymore.',
-    name: 'The Rivera Family',
-    sub: '4Ever Forward Foundation Grant Program',
-    initial: 'R',
-  },
-  {
-    quote:
-      'I used to dread my phone lighting up. Now the hard stuff is just handled — logged, calm, done. I found focus instead of fear, and my kids got a calmer mom.',
-    name: 'Diana M.',
-    sub: 'Mom of two, co-parenting two years',
-    initial: 'D',
-  },
 ];
 
 const story = [
@@ -171,10 +154,6 @@ const faqs = [
     q: 'Will this make co-parenting feel more combative?',
     a: 'It’s built to lower the temperature. ARIA suggests calmer wording before you send, reminders go out on their own, and the record is kept quietly in the background.',
   },
-  {
-    q: 'What does "30% off for 3 years" actually mean?',
-    a: 'Early-access families get 30% off any paid plan, locked in for 3 years. The discount stays with your account regardless of future price changes.',
-  },
 ];
 
 export default function ForMomsPage() {
@@ -198,9 +177,8 @@ export default function ForMomsPage() {
           },
           offers: {
             '@type': 'Offer',
-            name: 'Early Adopter — 30% Off for 3 Years',
-            description: 'Free to join, no card. Early-access families get 30% off any paid plan, locked in for 3 years.',
-            eligibleQuantity: { '@type': 'QuantitativeValue', value: 50 },
+            name: 'Early access',
+            description: 'Free to join. No card needed.',
           },
         }}
       />
@@ -489,58 +467,6 @@ export default function ForMomsPage() {
       </section>
 
       {/* ═══════════════════════════════════════════════════
-          SOCIAL PROOF — 4Ever Forward grant participants
-      ═══════════════════════════════════════════════════ */}
-      <section className="py-20 lg:py-24 bg-background">
-        <div className="max-w-5xl mx-auto px-6">
-          <div className="text-center mb-12">
-            <h2
-              className="text-3xl sm:text-4xl text-foreground"
-              style={{ fontFamily: 'var(--font-serif)' }}
-            >
-              In their words
-            </h2>
-          </div>
-
-          <div className="grid md:grid-cols-2 gap-6 lg:gap-8">
-            {testimonials.map((t) => (
-              <div
-                key={t.name}
-                className="relative bg-white rounded-3xl p-8 sm:p-10 shadow-sm border border-gray-100 flex flex-col"
-              >
-                {/* Quote icon */}
-                <Quote className="w-9 h-9 text-cg-sage/20 mb-5" />
-
-                <blockquote
-                  className="text-lg sm:text-xl text-foreground leading-relaxed mb-8 flex-1"
-                  style={{ fontFamily: 'var(--font-serif)' }}
-                >
-                  {t.quote}
-                </blockquote>
-
-                <div className="flex items-center gap-4">
-                  <div className="w-12 h-12 rounded-full bg-cg-sage/10 flex items-center justify-center">
-                    <span className="text-cg-sage font-semibold text-lg">
-                      {t.initial}
-                    </span>
-                  </div>
-                  <div>
-                    <p className="font-semibold text-foreground">{t.name}</p>
-                    <p className="text-sm text-gray-600">{t.sub}</p>
-                  </div>
-                </div>
-
-                {/* Decorative corner */}
-                <div className="absolute top-0 right-0 w-32 h-32 overflow-hidden rounded-tr-3xl pointer-events-none">
-                  <div className="absolute -top-16 -right-16 w-32 h-32 rounded-full border-2 border-cg-amber/10" />
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* ═══════════════════════════════════════════════════
           FAQ
       ═══════════════════════════════════════════════════ */}
       <section className="py-20 lg:py-24 bg-white">
@@ -591,8 +517,7 @@ export default function ForMomsPage() {
               Put some of the weight down
             </h2>
             <p className="text-gray-600 text-lg">
-              Free to join, no card needed. Early members get 30% off any paid plan,
-              locked in for 3 years.
+              Free to join, no card needed. Start on your own and invite the other parent when you’re ready.
             </p>
           </div>
 

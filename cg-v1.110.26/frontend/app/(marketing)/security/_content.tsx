@@ -11,6 +11,7 @@ import {
   ArrowRight,
   Check,
 } from 'lucide-react';
+import { EARLY_ACCESS } from '@/lib/early-access';
 
 /**
  * Security Page
@@ -110,7 +111,7 @@ export function SecurityContent() {
               <ArrowRight className="ml-2 h-6 w-6 group-hover:translate-x-1 transition-transform" />
             </Link>
             <p className="text-sm text-gray-500">
-              Free to join &middot; No card &middot; 30% off paid plans for 3 years
+              {EARLY_ACCESS.termsLine}
             </p>
           </div>
         </div>
@@ -250,7 +251,7 @@ export function SecurityContent() {
             Keep your family&apos;s record safe from day one
           </h2>
           <p className="text-xl text-white/80 mb-10 max-w-2xl mx-auto">
-            Join early access for free. No card needed, and 30% off any paid plan for 3 years.
+            Join early access for free. No card needed.
           </p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
             <Link

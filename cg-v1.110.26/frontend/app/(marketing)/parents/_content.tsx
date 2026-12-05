@@ -7,7 +7,6 @@ import {
   DollarSign,
   Calendar,
   MessageSquare,
-  Heart,
   FileCheck,
   ArrowRight,
   Check,
@@ -20,10 +19,11 @@ import {
   ComparisonTable,
   FaqJsonLd,
 } from '@/components/marketing';
+import { EARLY_ACCESS } from '@/lib/early-access';
 
 /* Shared CTA copy — pre-launch: the parent funnel is the early-access list */
 const PRIMARY_CTA = { label: 'Get early access', href: '/early-access' };
-const RISK_REVERSAL = ['Free to join', 'No card', '30% off paid plans for 3 years'];
+const RISK_REVERSAL = EARLY_ACCESS.terms;
 
 /* ── Features: 6 items rendered via FeatureGrid (columns=3) ─────── */
 const PARENT_FEATURES = [
@@ -390,28 +390,6 @@ export function ParentsContent() {
               <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
             </Link>
             <RiskReversal className="justify-center" />
-          </div>
-        </div>
-      </section>
-
-      {/* Proof — 4Ever Forward grant family */}
-      <section className="py-20 lg:py-32 bg-background">
-        <div className="max-w-4xl mx-auto px-6 sm:px-8">
-          <div className="bg-white rounded-3xl p-8 sm:p-12 border border-gray-100">
-            <blockquote className="text-xl sm:text-2xl font-serif text-foreground mb-6 leading-relaxed">
-              CommonGround gave us structure when everything felt chaotic. The automated
-              schedule means neither of us can &ldquo;forget&rdquo; anymore — and our
-              daughter stopped getting caught in the middle.
-            </blockquote>
-            <div className="flex items-center gap-4">
-              <div className="w-12 h-12 rounded-full bg-cg-sage/10 flex items-center justify-center">
-                <Heart className="w-6 h-6 text-cg-sage" />
-              </div>
-              <div>
-                <div className="font-semibold text-foreground">The Rivera Family</div>
-                <div className="text-sm text-[#6b7280]">4Ever Forward Foundation Grant Program</div>
-              </div>
-            </div>
           </div>
         </div>
       </section>

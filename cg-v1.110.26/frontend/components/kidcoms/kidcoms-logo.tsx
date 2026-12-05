@@ -1,7 +1,7 @@
 'use client';
 
 import { cn } from '@/lib/utils';
-import { useId } from 'react';
+import { BrandMark } from '@/components/brand/brand-mark';
 
 interface KidComsLogoProps {
   className?: string;
@@ -21,7 +21,6 @@ const SIZES = {
 
 export function KidComsLogo({ className, showText = true, size = 'md', variant = 'light', brandLabel = 'commonground' }: KidComsLogoProps) {
   const sizeClasses = SIZES[size];
-  const id = useId().replace(/:/g, '');
 
   return (
     <div className={cn('flex items-center gap-2.5', className)}>
@@ -32,34 +31,7 @@ export function KidComsLogo({ className, showText = true, size = 'md', variant =
           sizeClasses.container
         )}
       >
-        <svg width="100%" height="100%" viewBox="0 0 512 512" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <defs>
-            <linearGradient id={`${id}-bg`} x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0%" stopColor="#E8F4F8" />
-              <stop offset="100%" stopColor="var(--border)" />
-            </linearGradient>
-            <linearGradient id={`${id}-lf`} x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0%" stopColor="var(--cg-sage-light)" />
-              <stop offset="100%" stopColor="var(--cg-sage)" />
-            </linearGradient>
-            <linearGradient id={`${id}-rf`} x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0%" stopColor="var(--cg-slate-light)" />
-              <stop offset="100%" stopColor="var(--cg-slate)" />
-            </linearGradient>
-          </defs>
-          <rect width="512" height="512" rx="120" fill={`url(#${id}-bg)`} />
-          {/* Left parent */}
-          <circle cx="168" cy="148" r="48" fill={`url(#${id}-lf)`} />
-          <path d="M118 218 Q168 258 218 218" stroke={`url(#${id}-lf)`} strokeWidth="16" strokeLinecap="round" fill="none" />
-          {/* Right parent */}
-          <circle cx="344" cy="148" r="48" fill={`url(#${id}-rf)`} />
-          <path d="M294 218 Q344 258 394 218" stroke={`url(#${id}-rf)`} strokeWidth="16" strokeLinecap="round" fill="none" />
-          {/* Golden arch */}
-          <path d="M218 168 Q256 104 294 168" stroke="var(--cg-amber)" strokeWidth="10" strokeLinecap="round" fill="none" opacity="0.95" />
-          {/* Child */}
-          <circle cx="256" cy="330" r="38" fill="var(--cg-amber)" />
-          <path d="M218 382 Q256 414 294 382" stroke="var(--cg-amber)" strokeWidth="12" strokeLinecap="round" fill="none" />
-        </svg>
+        <BrandMark className="w-full h-full" />
       </div>
 
       {/* Brand Text */}

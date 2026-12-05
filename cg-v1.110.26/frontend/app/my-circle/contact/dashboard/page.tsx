@@ -50,6 +50,7 @@ import {
 } from '@/components/ui/dialog';
 import { cn } from '@/lib/utils';
 import { DARK_MODE_ENABLED } from '@/lib/theme';
+import { BrandMark } from '@/components/brand/brand-mark';
 
 /* =============================================================================
    CommonGround SVG Logo — same logo used across the entire platform
@@ -57,42 +58,7 @@ import { DARK_MODE_ENABLED } from '@/lib/theme';
    ============================================================================= */
 function CommonGroundLogo({ size = 48 }: { size?: number }) {
   return (
-    <svg
-      viewBox="0 0 512 512"
-      fill="none"
-      xmlns="http://www.w3.org/2000/svg"
-      width={size}
-      height={size}
-      className="flex-shrink-0"
-      aria-hidden="true"
-    >
-      <defs>
-        <linearGradient id="cg-dash-bg" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="var(--cg-slate-subtle)" />
-          <stop offset="100%" stopColor="var(--border)" />
-        </linearGradient>
-        <linearGradient id="cg-dash-pa" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="var(--cg-sage-light)" />
-          <stop offset="100%" stopColor="var(--cg-sage)" />
-        </linearGradient>
-        <linearGradient id="cg-dash-pb" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="var(--cg-slate-light)" />
-          <stop offset="100%" stopColor="var(--cg-slate)" />
-        </linearGradient>
-      </defs>
-      <rect width="512" height="512" rx="120" fill="url(#cg-dash-bg)" />
-      {/* Left parent */}
-      <circle cx="168" cy="148" r="48" fill="url(#cg-dash-pa)" />
-      <path d="M118 218 Q168 258 218 218" stroke="url(#cg-dash-pa)" strokeWidth="16" strokeLinecap="round" fill="none" />
-      {/* Right parent */}
-      <circle cx="344" cy="148" r="48" fill="url(#cg-dash-pb)" />
-      <path d="M294 218 Q344 258 394 218" stroke="url(#cg-dash-pb)" strokeWidth="16" strokeLinecap="round" fill="none" />
-      {/* Golden arch */}
-      <path d="M218 168 Q256 104 294 168" stroke="var(--cg-amber)" strokeWidth="10" strokeLinecap="round" fill="none" opacity="0.95" />
-      {/* Child */}
-      <circle cx="256" cy="330" r="38" fill="var(--cg-amber)" />
-      <path d="M218 382 Q256 414 294 382" stroke="var(--cg-amber)" strokeWidth="12" strokeLinecap="round" fill="none" />
-    </svg>
+    <BrandMark size={40} className="flex-shrink-0" />
   );
 }
 

@@ -11,6 +11,7 @@ import {
   Check,
   Shield,
 } from 'lucide-react';
+import { EARLY_ACCESS } from '@/lib/early-access';
 
 /**
  * How It Works Page
@@ -96,7 +97,7 @@ const objections = [
   },
 ];
 
-const RISK_REVERSAL = 'Free to join · No card · 30% off paid plans for 3 years';
+const RISK_REVERSAL = EARLY_ACCESS.termsLine;
 
 export function HowItWorksContent() {
   return (

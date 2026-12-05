@@ -43,6 +43,7 @@ import {
 import { EarlyAdopterForm } from '@/components/marketing/early-adopter-form';
 import { BrandIcon, type BrandIconName } from '@/components/brand/brand-icon';
 import { fallbackAnalyze, fallbackCoparentReply } from '@/components/marketing/aria-demo-fallback';
+import { EARLY_ACCESS } from '@/lib/early-access';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -111,7 +112,7 @@ const CATEGORY_LABELS: Record<string, string> = {
   sexual_harassment: 'Sexual Harassment', insult: 'Insult', sarcasm: 'Sarcasm', all_caps: 'Aggressive Tone',
 };
 
-const RISK_REVERSAL = 'Free to join · No card · 30% off paid plans for 3 years';
+const RISK_REVERSAL = EARLY_ACCESS.termsLine;
 
 const beforeAfter = [
   { before: 'You NEVER follow the schedule. The kids are sick of your crap.', after: 'I noticed the last two pickups were different from what we agreed. Can we find a time that works better?' },
@@ -900,7 +901,7 @@ export function ARIAContent() {
                   <h3 className="text-lg text-foreground mb-1" style={{ fontFamily: 'var(--font-serif)' }}>
                     Want this on your real messages?
                   </h3>
-                  <p className="text-sm text-gray-500">Join early access free. Get 30% off paid plans for 3 years.</p>
+                  <p className="text-sm text-gray-500">Join early access free. No card needed.</p>
                 </div>
                 <div className="max-w-sm mx-auto">
                   <EarlyAdopterForm source="aria_demo_report" />

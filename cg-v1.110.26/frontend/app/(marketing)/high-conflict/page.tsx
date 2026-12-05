@@ -18,6 +18,7 @@ import {
   Phone,
 } from 'lucide-react';
 import { FaqJsonLd } from '@/components/marketing';
+import { EARLY_ACCESS } from '@/lib/early-access';
 
 export const metadata: Metadata = {
   title: 'When co-parenting doesn’t feel safe | CommonGround',
@@ -34,7 +35,7 @@ export const metadata: Metadata = {
  */
 
 const PRIMARY_CTA = { label: 'Get early access', href: '/early-access' };
-const RISK_REVERSAL = ['Free to join', 'No card', '30% off paid plans for 3 years'];
+const RISK_REVERSAL = EARLY_ACCESS.terms;
 
 const signsYouCouldBenefit = [
   'Your stomach drops when your phone lights up',

@@ -8,8 +8,8 @@ import {
   ArrowDown,
   CheckCircle,
   ChevronDown,
-  Quote,
 } from 'lucide-react';
+import { EARLY_ACCESS } from '@/lib/early-access';
 
 export const metadata: Metadata = {
   title: 'Newly separated? Start co-parenting calmly | CommonGround',
@@ -34,7 +34,7 @@ export const metadata: Metadata = {
 
 /* Pre-launch: the primary CTA goes to the early-access form on this page. */
 const PRIMARY_CTA = { label: 'Get early access', href: '#early-adopter' };
-const RISK_REVERSAL = ['Free to join', 'No card', '30% off paid plans for 3 years'];
+const RISK_REVERSAL = EARLY_ACCESS.terms;
 
 const painPoints = [
   {
@@ -117,10 +117,6 @@ const faqs = [
     q: 'Is it private?',
     a: 'Yes. Your data is encrypted in transit and at rest, and it is never sold. An attorney or mediator sees your records only with consent.',
   },
-  {
-    q: 'What does "30% off for 3 years" actually mean?',
-    a: 'Early-access families get 30% off any paid plan, locked in for 3 years. The discount stays with your account regardless of future price changes.',
-  },
 ];
 
 export default function FreshStartPage() {
@@ -144,9 +140,8 @@ export default function FreshStartPage() {
           },
           offers: {
             '@type': 'Offer',
-            name: 'Early Adopter — 30% Off for 3 Years',
-            description: 'Free to join, no card. Early-access families get 30% off any paid plan, locked in for 3 years.',
-            eligibleQuantity: { '@type': 'QuantitativeValue', value: 50 },
+            name: 'Early access',
+            description: 'Free to join. No card needed.',
           },
         }}
       />
@@ -394,36 +389,6 @@ export default function FreshStartPage() {
         </div>
       </section>
 
-      {/* SOCIAL PROOF — Rivera Family (4Ever Forward grant) */}
-      <section className="py-20 lg:py-24 bg-cg-sand">
-        <div className="max-w-4xl mx-auto px-6">
-          <div className="relative bg-white rounded-3xl p-8 sm:p-12 shadow-sm border border-gray-100">
-            <Quote className="w-10 h-10 text-cg-sage/20 mb-6" />
-            <blockquote
-              className="text-xl sm:text-2xl text-foreground leading-relaxed mb-8"
-              style={{ fontFamily: 'var(--font-serif)' }}
-            >
-              Their mediator said it was the first time she had seen them
-              cooperate — on anything — after two years of conflict.
-            </blockquote>
-            <div className="flex items-center gap-4">
-              <div className="w-12 h-12 rounded-full bg-cg-sage/10 flex items-center justify-center">
-                <span className="text-cg-sage font-semibold text-lg">R</span>
-              </div>
-              <div>
-                <p className="font-semibold text-foreground">The Rivera Family</p>
-                <p className="text-sm text-gray-600">
-                  4Ever Forward Foundation Grant Program
-                </p>
-              </div>
-            </div>
-            <div className="absolute top-0 right-0 w-32 h-32 overflow-hidden rounded-tr-3xl">
-              <div className="absolute -top-16 -right-16 w-32 h-32 rounded-full border-2 border-cg-amber/10" />
-            </div>
-          </div>
-        </div>
-      </section>
-
       {/* FAQ */}
       <section className="py-20 lg:py-24 bg-white">
         <div className="max-w-3xl mx-auto px-6">
@@ -466,8 +431,7 @@ export default function FreshStartPage() {
               Start your new chapter on calm footing
             </h2>
             <p className="text-gray-600 text-lg">
-              Free to join, no card needed. Early members get 30% off any paid plan,
-              locked in for 3 years.
+              Free to join, no card needed. Start on your own and invite the other parent when you’re ready.
             </p>
           </div>
           <EarlyAdopterForm source="fresh_start" />

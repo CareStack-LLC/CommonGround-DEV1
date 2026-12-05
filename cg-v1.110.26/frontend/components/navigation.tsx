@@ -26,6 +26,7 @@ import {
 } from 'lucide-react';
 import { useState, useRef, useEffect } from 'react';
 import { ThemeToggle } from '@/components/theme-toggle';
+import { BrandMark } from '@/components/brand/brand-mark';
 
 /**
  * CommonGround Navigation Component - Warm Earth Tones
@@ -72,34 +73,7 @@ function Logo({ className = '', onClick }: { className?: string; onClick?: () =>
       onClick={onClick}
     >
       {/* Brand icon matching marketing pages */}
-      <svg width="36" height="36" viewBox="0 0 512 512" fill="none" xmlns="http://www.w3.org/2000/svg" className="flex-shrink-0">
-        <defs>
-          <linearGradient id="nav-bg" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stopColor="var(--cg-slate-subtle)" />
-            <stop offset="100%" stopColor="var(--border)" />
-          </linearGradient>
-          <linearGradient id="nav-lf" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stopColor="var(--cg-sage-light)" />
-            <stop offset="100%" stopColor="var(--cg-sage)" />
-          </linearGradient>
-          <linearGradient id="nav-rf" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stopColor="var(--cg-slate-light)" />
-            <stop offset="100%" stopColor="var(--cg-slate)" />
-          </linearGradient>
-        </defs>
-        <rect width="512" height="512" rx="120" fill="url(#nav-bg)" />
-        {/* Left parent */}
-        <circle cx="168" cy="148" r="48" fill="url(#nav-lf)" />
-        <path d="M118 218 Q168 258 218 218" stroke="url(#nav-lf)" strokeWidth="16" strokeLinecap="round" fill="none" />
-        {/* Right parent */}
-        <circle cx="344" cy="148" r="48" fill="url(#nav-rf)" />
-        <path d="M294 218 Q344 258 394 218" stroke="url(#nav-rf)" strokeWidth="16" strokeLinecap="round" fill="none" />
-        {/* Golden arch */}
-        <path d="M218 168 Q256 104 294 168" stroke="var(--cg-amber)" strokeWidth="10" strokeLinecap="round" fill="none" opacity="0.95" />
-        {/* Child */}
-        <circle cx="256" cy="330" r="38" fill="var(--cg-amber)" />
-        <path d="M218 382 Q256 414 294 382" stroke="var(--cg-amber)" strokeWidth="12" strokeLinecap="round" fill="none" />
-      </svg>
+      <BrandMark size={36} className="flex-shrink-0" />
       <span className="text-lg text-white" style={{ fontFamily: 'var(--font-serif)' }}>
         <span className="font-bold">Common</span><span className="font-normal opacity-90">Ground</span>
       </span>

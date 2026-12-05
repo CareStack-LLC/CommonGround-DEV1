@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { LandingPageTemplate } from '@/components/marketing/landing-page-template';
 import { LpAnalytics } from '@/components/marketing/lp-analytics';
 import { JsonLd } from '@/components/marketing/json-ld';
+import { EARLY_ACCESS } from '@/lib/early-access';
 
 const API_BASE = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000').replace(/\/api\/v1\/?$/, '');
 
@@ -66,9 +67,9 @@ type Props = { params: Promise<{ slug: string }> };
  */
 const EARLY_ACCESS_CTA = 'Get early access';
 const EARLY_ACCESS_HREF = '/early-access';
-const EARLY_ACCESS_MICROCOPY = 'Free to join · No card · 30% off paid plans for 3 years';
+const EARLY_ACCESS_MICROCOPY = EARLY_ACCESS.termsLine;
 const EARLY_ACCESS_OFFER =
-  'Join free, with no card, and lock in 30% off any paid plan for 3 years.';
+  'Join free, with no card. Start on your own and invite the other parent later.';
 
 /* No real customer testimonials exist yet, so the quote slot is left out
  * (seeded rows used to carry a placeholder quote). */
@@ -142,8 +143,8 @@ export default async function DynamicLandingPage({ params }: Props) {
             },
             offers: {
               '@type': 'Offer',
-              name: 'Early access — 30% off for 3 years',
-              description: 'Free to join, no card. 30% off any paid plan, locked in for 3 years.',
+              name: 'Early access',
+              description: 'Free to join. No card needed.',
             },
           }}
         />

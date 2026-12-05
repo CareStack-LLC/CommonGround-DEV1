@@ -9,6 +9,7 @@ import {
   ctaPrimaryClasses,
 } from '@/components/marketing';
 import type { ComparisonTableRow } from '@/components/marketing/primitives/comparison-table';
+import { EARLY_ACCESS } from '@/lib/early-access';
 
 export const metadata: Metadata = {
   title: 'TalkingParents Alternative | CommonGround',
@@ -32,7 +33,7 @@ export const metadata: Metadata = {
 };
 
 const PRIMARY_CTA = { label: 'Get early access', href: '/early-access' };
-const TRUST_ITEMS = ['Free to join', 'No card', '30% off paid plans for 3 years'];
+const TRUST_ITEMS = EARLY_ACCESS.terms;
 
 /** Why parents start looking — reader's situation first, then the relief. */
 const REASONS = [
@@ -131,7 +132,7 @@ const FAQ_ITEMS = [
   {
     question: 'What does it cost?',
     answer:
-      'The free plan includes ARIA messaging, the shared calendar and expense tracking. Plus is $17.99/mo and Complete is $34.99/mo, and each parent chooses their own plan. Early-access members get 30% off any paid plan for 3 years.',
+      'The free plan includes ARIA messaging, the shared calendar and expense tracking. Plus is $17.99/mo and Complete is $34.99/mo, and each parent chooses their own plan. Paying yearly saves up to 17% on paid plans.',
   },
   {
     question: 'Is it private?',
@@ -192,7 +193,7 @@ export default function VsTalkingParentsPage() {
               {PRIMARY_CTA.label}
             </Link>
             <p className="mt-3 text-sm text-gray-500">
-              Free to join &middot; No card &middot; 30% off paid plans for 3 years
+              {EARLY_ACCESS.termsLine}
             </p>
           </div>
         </div>
@@ -204,7 +205,7 @@ export default function VsTalkingParentsPage() {
       <CtaBand
         background="teal"
         headline="Keep your old record. Start a calmer one."
-        subheadline="Join early access free, with no card. You’ll get 30% off any paid plan for 3 years."
+        subheadline="Join early access free, with no card."
         primaryCta={PRIMARY_CTA}
       />
 

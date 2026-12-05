@@ -61,7 +61,7 @@ export function EarlyAdopterForm({ source, className = '' }: EarlyAdopterFormPro
           You&apos;re on the list!
         </h3>
         <p className="text-muted-foreground">
-          We&apos;ll email you when your access is ready. Your 30% discount is saved to this email.
+          We&apos;ll email you when your access is ready.
         </p>
       </div>
     );
@@ -74,10 +74,10 @@ export function EarlyAdopterForm({ source, className = '' }: EarlyAdopterFormPro
           Early access
         </span>
         <h3 className="text-xl sm:text-2xl font-semibold text-foreground font-serif mb-2">
-          Get in early, pay less later
+          Be first in line
         </h3>
         <p className="text-muted-foreground text-sm sm:text-base">
-          Free to join, no card. Early families get <span className="font-semibold text-cg-amber-dark">30% off any paid plan</span>, locked in for 3 years.
+          Free to join, no card. Early families get first access, and you can start without the other parent.
         </p>
       </div>
 

@@ -1,11 +1,12 @@
 import Link from 'next/link';
 import { Check, ArrowRight, Sparkles, Shield, Heart } from 'lucide-react';
 import { EarlyAdopterForm } from '@/components/marketing/early-adopter-form';
+import { EARLY_ACCESS } from '@/lib/early-access';
 
 export const metadata = {
   title: 'Get Early Access | CommonGround',
   description:
-    'Tired of every text turning into an argument? Join CommonGround early access free, with no card, and get 30% off any paid plan for 3 years.',
+    'Tired of every text turning into an argument? Join CommonGround early access free, with no card.',
 };
 
 /** What changes for the reader — situation first, then how. */
@@ -55,10 +56,10 @@ export default function EarlyAccessPage() {
 
           <p className="text-lg md:text-xl text-gray-600 max-w-2xl mx-auto leading-relaxed">
             CommonGround keeps messages calm and the schedule straight, so you can
-            focus on your kids. Join now for first access and 30% off any paid plan for 3 years.
+            focus on your kids. Join now for first access.
           </p>
           <p className="mt-4 text-sm text-gray-500">
-            Free to join &middot; No card &middot; 30% off paid plans for 3 years
+            {EARLY_ACCESS.termsLine}
           </p>
         </div>
       </section>
@@ -87,9 +88,9 @@ export default function EarlyAccessPage() {
                     <Sparkles className="h-5 w-5 text-cg-amber" />
                   </div>
                   <div>
-                    <p className="font-semibold text-foreground">30% off for 3 years</p>
+                    <p className="font-semibold text-foreground">Save with annual billing</p>
                     <p className="text-sm text-gray-500">
-                      On any paid plan, locked in for 3 years. The free plan stays free.
+                      Paid plans cost up to 17% less when you pay yearly. The free plan stays free.
                     </p>
                   </div>
                 </div>
