@@ -240,7 +240,12 @@ export default function ContactChatPage() {
       scrollToBottom();
     } catch (err) {
       console.error('Error sending message:', err);
-      setError("Your message wasn't sent. Check your connection and try again.");
+      // The server explains held messages (e.g. ARIA couldn't check it yet); show that.
+      setError(
+        err instanceof Error && err.message && !err.message.startsWith('API error')
+          ? err.message
+          : "Your message wasn't sent. Check your connection and try again."
+      );
       if (!overrideContent) setNewMessage(content);
     } finally {
       setIsSending(false);

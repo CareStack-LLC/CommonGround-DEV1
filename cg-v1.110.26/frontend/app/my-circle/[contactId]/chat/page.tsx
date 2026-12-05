@@ -120,7 +120,12 @@ export default function ParentCircleChatPage() {
         setIsClosed(true);
         setError("This contact is no longer active, so your message wasn't sent.");
       } else {
-        setError("Your message wasn't sent. Check your connection and try again.");
+        // The server explains held messages (e.g. ARIA couldn't check it yet); show that.
+      setError(
+        msg && !msg.startsWith('API error')
+          ? msg
+          : "Your message wasn't sent. Check your connection and try again."
+      );
       }
     } finally {
       setIsSending(false);

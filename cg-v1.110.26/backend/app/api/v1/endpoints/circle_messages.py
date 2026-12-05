@@ -1022,6 +1022,14 @@ async def _moderate_and_save(
         recipient_id=recipient_id,
     )
 
+    if verdict.action == chat_guard.ACTION_HOLD:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail={"code": "message_held_for_check", "message": chat_guard.HOLD_MESSAGE,
+                    "retry_after": chat_guard.HOLD_RETRY_AFTER_S},
+            headers={"Retry-After": str(chat_guard.HOLD_RETRY_AFTER_S)},
+        )
+
     if verdict.action in (chat_guard.ACTION_BLOCK, chat_guard.ACTION_REWRITE):
         blocked = verdict.action == chat_guard.ACTION_BLOCK
         rewrite, token = (None, None)

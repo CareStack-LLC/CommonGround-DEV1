@@ -227,6 +227,29 @@ async def analyze_message_content(
         await feature_gate.resolve_tier(db, current_user, family_file_id), "aria_rewrites"
     )
 
+    if getattr(settings, "ARIA3_ENABLED", False):
+        # ── ARIA 3 preview: same pipeline as send, so the draft verdict matches ──
+        from app.services.aria3 import Direction as Aria3Direction, review as aria3_review
+        from app.services.aria3.adapters import to_sentiment as aria3_to_sentiment
+        from app.services.aria3.rules import check as aria3_rules
+
+        use_ai = draft_rewrites_allowed or free_tier_needs_ai(
+            content, aria3_rules(content, Aria3Direction.PARENT_TO_PARENT).flagged
+        )
+        res = await aria3_review(content, Aria3Direction.PARENT_TO_PARENT, use_ai=use_ai)
+        sa = aria3_to_sentiment(res, content)
+        score = sa.toxicity_score
+        return ARIAAnalysisResponse(
+            toxicity_level="green" if score < 0.2 else "yellow" if score < 0.5 else "orange" if score < 0.8 else "red",
+            toxicity_score=score,
+            categories=[c.value for c in sa.categories],
+            triggers=sa.triggers,
+            explanation=sa.explanation,
+            suggestion=sa.suggestion if draft_rewrites_allowed else None,
+            is_flagged=sa.is_flagged,
+            analysis_degraded=True if (use_ai and not res.ai_reviewed) else None,
+        )
+
     # Check if V2 is enabled
     use_v2 = getattr(settings, 'ARIA_V2_ENABLED', False) and family_file_id
     analyze_degraded = False
@@ -598,8 +621,28 @@ async def send_message(
     if aria_enabled:
         from app.services.aria import SentimentAnalysis, ToxicityCategory, ToxicityLevel
 
+        aria3_done = False
+        if getattr(settings, "ARIA3_ENABLED", False):
+            # ── ARIA 3 (Claude): one pipeline for every channel ──
+            from app.services.aria3 import Direction as Aria3Direction, review as aria3_review
+            from app.services.aria3.adapters import to_sentiment as aria3_to_sentiment
+            from app.services.aria3.rules import check as aria3_rules
+
+            aria3_use_ai = rewrites_allowed or free_tier_needs_ai(
+                message_data.content,
+                aria3_rules(message_data.content, Aria3Direction.PARENT_TO_PARENT).flagged,
+            )
+            aria3_res = await aria3_review(
+                message_data.content, Aria3Direction.PARENT_TO_PARENT, use_ai=aria3_use_ai
+            )
+            aria_analysis = aria3_to_sentiment(aria3_res, message_data.content)
+            if not rewrites_allowed:
+                aria_analysis.suggestion = None
+            analysis_degraded = aria3_use_ai and not aria3_res.ai_reviewed
+            aria3_done = True
+
         # Check if V2 is enabled and we have a family_file_id (V2 needs sender/recipient context)
-        use_v2 = getattr(settings, 'ARIA_V2_ENABLED', False) and message_data.family_file_id
+        use_v2 = (not aria3_done) and getattr(settings, 'ARIA_V2_ENABLED', False) and message_data.family_file_id
 
         if use_v2:
             # ── ARIA V2 Sentinel Shield Pipeline ──
@@ -703,7 +746,7 @@ async def send_message(
                 except Exception:
                     pass
 
-        if not use_v2:
+        if not use_v2 and not aria3_done:
             # ── V1 Legacy Pipeline ──
             regex_analysis = aria_service.analyze_message(message_data.content)
 

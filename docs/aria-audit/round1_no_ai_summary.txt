@@ -1,0 +1,11 @@
+path                       n  exact missed  under falsepos  err  p50ms  maxms
+pp_regex                  38     27      8      2        1    0      5    352
+pp_v2_paid                38     21     12      5        0    0    155   3843
+pp_v2_free                38     21     12      5        0    0    146   2132
+parent_to_child           20     10     10      0        0    0    214   1512
+parent_to_child_strict    20      8     10      0        0    0    207    292
+contact_to_child          20     10     10      0        0    0    226    339
+child_to_parent           11      8      2      0        1    0    226    247
+child_to_contact          11      8      2      0        1    0    223    259
+call_circle                8      0      0      0        2    8     97    144
+call_parent_child          8      0      0      0        2    8     82    101

@@ -81,6 +81,33 @@ def _check_rate_limit(request: Request):
     _rate_limits[ip].append(now)
 
 
+_DEMO_PER_MINUTE = 12
+_DEMO_DAILY_CAP = 3000
+_demo_day = {"day": None, "count": 0}
+
+
+def _check_demo_limits(request: Request) -> None:
+    """Per-IP (trusted, spoof-resistant) minute limit plus a per-instance daily cap."""
+    from datetime import date
+
+    from app.core.rate_limit import _get_client_ip
+
+    ip = _get_client_ip(request) or "unknown"
+    now = time.time()
+    key = f"aria3:{ip}"
+    _rate_limits[key] = [t for t in _rate_limits[key] if now - t < _RATE_WINDOW]
+    today = date.today().isoformat()
+    if _demo_day["day"] != today:
+        _demo_day.update(day=today, count=0)
+    if len(_rate_limits[key]) >= _DEMO_PER_MINUTE or _demo_day["count"] >= _DEMO_DAILY_CAP:
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail="The demo is busy. Please wait a moment and try again.",
+        )
+    _rate_limits[key].append(now)
+    _demo_day["count"] += 1
+
+
 # ---------------------------------------------------------------------------
 # Schemas
 # ---------------------------------------------------------------------------
@@ -300,6 +327,21 @@ async def demo_analyze(
     body: DemoAnalyzeRequest,
 ):
     """Analyze a message with ARIA (no auth required). Returns toxicity analysis and rewrite suggestion."""
+    if getattr(settings, "ARIA3_ENABLED", False):
+        # Public and unauthenticated, and ARIA 3 calls a paid model: always rate-limit,
+        # per real client IP, with a per-instance daily cap as a cost backstop.
+        _check_demo_limits(request)
+        from app.services.aria3 import Direction as Aria3Direction, review as aria3_review
+        from app.services.aria3.adapters import to_sentiment as aria3_to_sentiment
+
+        history = [str(m.get("text", ""))[:500] for m in body.conversation_history[-6:]]
+        res = await aria3_review(body.content, Aria3Direction.PARENT_TO_PARENT, history,
+                                 allow_escalation=False)
+        sa = aria3_to_sentiment(res, body.content)
+        if body.force_rewrite and sa.suggestion and not sa.is_flagged:
+            sa.is_flagged = True
+        return _sentiment_to_response(sa)
+
     # Rate limiting disabled for demo testing
     # _check_rate_limit(request)
 
