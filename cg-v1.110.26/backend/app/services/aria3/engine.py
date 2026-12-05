@@ -31,6 +31,8 @@ logger = logging.getLogger(__name__)
 
 ALLOW, REWRITE, BLOCK, HOLD = "allow", "rewrite", "block", "hold"
 _RULE_FLOOR = {"custody_weaponization", "financial_coercion", "coercive_control", "self_harm"}
+# Specific adult->child patterns the AI sometimes waves through.
+_RULE_FLOOR_TO_CHILD = {"spying_on_other_home", "loyalty_pressure", "disparaging_parent"}
 
 
 @dataclass
@@ -148,6 +150,13 @@ async def review(text: str, direction: Direction | str, context: Optional[List[s
     elif decision == ALLOW and (r.categories & _RULE_FLOOR) and not d.child_sender:
         decision = REWRITE
         cats |= r.categories & _RULE_FLOOR
+    elif decision == ALLOW and d.adult_to_child and (r.categories & _RULE_FLOOR_TO_CHILD):
+        decision = REWRITE
+        cats |= r.categories & _RULE_FLOOR_TO_CHILD
+    elif decision == ALLOW and d.child_sender and "bullying" in r.categories and "child_distress" not in r.categories:
+        # Kids insulting someone: ask for kinder words (the AI tends to wave this through).
+        decision = REWRITE
+        cats.add("bullying")
     if decision != ALLOW:
         severity = max([severity] + [SEVERITY.get(c, 1) for c in cats])
 

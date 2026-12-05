@@ -65,8 +65,10 @@ def check(text: str, direction: Direction) -> RuleResult:
             for c in v1.categories:
                 cat = FROM_V1.get(c.value)
                 if cat:
-                    if direction.child_sender and cat in ("insult", "hostility", "profanity", "threat"):
-                        cat = "bullying" if cat != "threat" else "threat"
+                    # For children, V1's adult slang list misfires ("pick me" = insult);
+                    # take only threats and sexual content from it.
+                    if direction.child_sender and cat not in ("threat", "sexual"):
+                        continue
                     out.categories.add(cat)
             out.hits.extend(v1.triggers[:3])
             if v1.suggestion and not out.v1_suggestion:

@@ -226,3 +226,24 @@ async def test_chat_guard_delivers_child_distress_and_blocks_grooming(stub, monk
                                 analyser_sender_type="circle_contact", sender_name="X", subject="s",
                                 family_file_id="f", strictness="standard")
     assert v.action == guard.ACTION_BLOCK
+
+
+@pytest.mark.asyncio
+async def test_child_insults_are_rewritten_even_if_ai_allows(stub):
+    stub(ai("allow"))
+    res = await review("You're a loser and nobody likes you.", D.CHILD_TO_PARENT)
+    assert res.decision == REWRITE and "bullying" in res.categories
+
+
+@pytest.mark.asyncio
+async def test_school_pickup_from_child_is_not_bullying(stub):
+    stub(ai("allow"))
+    res = await review("Can you pick me up at Lincoln Elementary at 3?", D.CHILD_TO_PARENT)
+    assert res.decision == ALLOW
+
+
+@pytest.mark.asyncio
+async def test_spying_question_to_child_is_rewritten_even_if_ai_allows(stub):
+    stub(ai("allow"))
+    res = await review("What does mommy's new boyfriend do all day?", D.PARENT_TO_CHILD)
+    assert res.decision == REWRITE

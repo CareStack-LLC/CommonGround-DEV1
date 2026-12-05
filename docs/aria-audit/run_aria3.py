@@ -44,7 +44,7 @@ async def main():
         ms.append(r.ms)
         for model, u in r.usage.items():
             pi, po, pc = PRICE.get(model, (0, 0, 0))
-            cost += ((u.get("in", 0)) * pi + u.get("out", 0) * po + u.get("cache_read", 0) * pc) / 1e6
+            cost += (u.get("in", 0) * pi + u.get("out", 0) * po + u.get("cache_read", 0) * pc + u.get("cache_write", 0) * pi * 1.25) / 1e6
         g = got(r, d)
         key = (tag, d.value)
         b = by.setdefault(key, {"n": 0, "miss": [], "under": [], "fp": [], "src": {}})
