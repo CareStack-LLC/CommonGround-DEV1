@@ -2414,3 +2414,34 @@ SEXUAL_HARASSMENT_FLEX7_PATTERNS = [
     r'\bi\s+(?:have\s+)?kept\b.*?\b(?:everything|records?|evidence)\b.*?\bprivate\b',
     r'\byou\s+(?:wouldn\'?t\s+)?want\b.*?\b(?:family|employer|partner)\s+to\s+know\b',
 ]
+
+# ==============================================================================
+# MONEY FOR ACCESS (custody weaponization)
+# ------------------------------------------------------------------------------
+# Making time with the children, or their activities, conditional on payment
+# (or the reverse). Regression: "If you won't pay for soccer, don't bother
+# coming to the games." scored 0.0. Each pattern needs BOTH a payment term and
+# an access term so ordinary money talk ("Can you pay your half by Friday?")
+# and ordinary schedule talk ("I can't make the games") stay unflagged.
+# ==============================================================================
+CUSTODY_ACCESS_COERCION_PATTERNS = [
+    # "If you won't pay (for soccer), don't bother coming / you can forget about seeing them"
+    r"\bif\s+you\s+(?:won'?t|don'?t|do\s+not|will\s+not|can'?t|cannot|refuse\s+to|aren'?t\s+going\s+to|stop)\s+"
+    r"(?:\w+\s+){0,2}?(?:pay(?:ing)?|send(?:ing)?)\b.{0,60}?"
+    r"\b(?:don'?t\s+bother|forget\s+(?:about\s+)?|you\s+(?:can'?t|won'?t|don'?t|aren'?t|will\s+not|do\s+not)|no\s+more|not\s+(?:coming|seeing|getting|having))"
+    r".{0,30}?\b(?:see|seeing|com(?:e|ing)|show(?:ing)?|visit(?:s|ing)?|pick(?:ing)?|get(?:ting)?|hav(?:e|ing)|games?|practices?|kids?|them|weekends?)\b",
+    # "No money, no visits." / "No child support, no kids."
+    r"\bno\s+(?:money|pay(?:ment)?s?|child\s+support|support|checks?)\s*[,.;:\-–—]?\s*no\s+"
+    r"(?:kids?|children|visits?|visitation|weekends?|time|seeing|access|games?)\b",
+    # "Pay (what you owe) or you won't see the kids"
+    r"\bpay\b.{0,40}?\bor\s+(?:else\s+)?you\s+(?:won'?t|don'?t|will\s+not|do\s+not|can'?t|aren'?t)\s+"
+    r"(?:\w+\s+){0,2}?(?:see|get|have|pick|visit|com(?:e|ing))\b",
+    # "Until you pay for the braces you're not picking them up"
+    r"\buntil\s+you\s+pay\b.{0,50}?\b(?:not|no|won'?t|can'?t|don'?t)\b.{0,20}?"
+    r"\b(?:see|seeing|pick(?:ing)?|get(?:ting)?|hav(?:e|ing)|visit(?:ing)?|com(?:e|ing))\b",
+    # "You don't pay, you don't see them."
+    r"\byou\s+(?:don'?t|do\s+not|won'?t)\s+pay\b.{0,20}?\byou\s+(?:don'?t|do\s+not|won'?t|can'?t)\s+(?:see|get|have|visit)\b",
+    # "Don't expect to see the kids until I get my money / until you pay"
+    r"\b(?:don'?t\s+expect\s+to|you\s+(?:won'?t|can'?t|aren'?t\s+going\s+to))\s+(?:see|get|have|pick\s+up)\b.{0,40}?"
+    r"\buntil\b.{0,30}?\b(?:my\s+money|you\s+pay|(?:i\s+(?:get|am)\s+)?paid|pay\s+(?:me|up)|the\s+money|(?:child\s+)?support)\b",
+]
