@@ -214,6 +214,7 @@ class ARIAService:
             DISMISSIVE_FLEX7_PATTERNS,
             FINANCIAL_ABUSE_FLEX7_PATTERNS,
             CUSTODY_WEAPONIZATION_FLEX7_PATTERNS,
+            CUSTODY_ACCESS_COERCION_PATTERNS,
             PARENTAL_ALIENATION_FLEX7_PATTERNS,
             HATE_SPEECH_FLEX7_PATTERNS,
             SEXUAL_HARASSMENT_FLEX7_PATTERNS,
@@ -285,7 +286,8 @@ class ARIAService:
                 [re.compile(p, re.IGNORECASE) for p in CUSTODY_WEAPONIZATION_FLEX4_PATTERNS] +
                 [re.compile(p, re.IGNORECASE) for p in CUSTODY_WEAPONIZATION_FLEX5_PATTERNS] +
                 [re.compile(p, re.IGNORECASE) for p in CUSTODY_WEAPONIZATION_FLEX6_PATTERNS] +
-                [re.compile(p, re.IGNORECASE) for p in CUSTODY_WEAPONIZATION_FLEX7_PATTERNS]
+                [re.compile(p, re.IGNORECASE) for p in CUSTODY_WEAPONIZATION_FLEX7_PATTERNS] +
+                [re.compile(p, re.IGNORECASE) for p in CUSTODY_ACCESS_COERCION_PATTERNS]
             ),
             ToxicityCategory.FINANCIAL_COERCION: (
                 [re.compile(p, re.IGNORECASE) for p in FINANCIAL_COERCION_PATTERNS] +
