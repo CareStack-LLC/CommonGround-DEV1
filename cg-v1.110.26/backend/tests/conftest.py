@@ -7,6 +7,12 @@ is reachable.
 """
 
 import os
+
+# Never report test-run errors to the real Sentry project: a developer's .env
+# carries the production DSN, and deliberate failures in tests (circuit
+# breakers, 503s, fake keys) were landing in the production issue list.
+# Set before app modules import settings.
+os.environ["SENTRY_DSN"] = ""
 import uuid
 
 import pytest

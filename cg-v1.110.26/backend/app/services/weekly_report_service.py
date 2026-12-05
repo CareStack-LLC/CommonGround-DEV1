@@ -187,7 +187,7 @@ async def send_weekly_report_email(report_data: dict) -> bool:
         result = await email_service._send_email(
             to_email=settings.FROM_EMAIL.replace("noreply@", "tj@"),
             subject=f"CommonGround Weekly Report - {report_data['period']['end'][:10]}",
-            html_content=html,
+            html_body=html,
         )
         return result
     except Exception as e:
