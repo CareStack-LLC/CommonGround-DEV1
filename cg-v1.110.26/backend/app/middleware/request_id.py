@@ -70,6 +70,13 @@ class RequestIDMiddleware(BaseHTTPMiddleware):
                 "client_ip": request.client.host if request.client else None,
             }
 
+            # Rolling 5-minute error rate for the admin status bar.
+            try:
+                from app.core import request_stats
+                request_stats.record(status_code)
+            except Exception:
+                pass
+
             # Sentry Metrics — track response time and status codes
             try:
                 from app.utils.sentry_helpers import metric_distribution, metric_increment

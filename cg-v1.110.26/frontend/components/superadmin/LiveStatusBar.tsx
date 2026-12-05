@@ -7,8 +7,8 @@
  *   - getPlatformHealth() every 20s → active_sessions + errors_24h + status
  *   - listAlertHistory({open_only: true, page_size: 1}) every 60s → firing count
  *
- * Fields not surfaced by backend today (error_rate_5m, db_latency_ms) render
- * as "—" with clear hook-point comments so a future backend update drops in.
+ * /admin/health also returns the 5-minute error rate (5xx share of requests,
+ * sampled by the API worker that answers) and database round-trip time.
  *
  * 36px tall, fixed at the bottom. Pages should include pb-9 on their main
  * content to avoid being hidden behind it (the superadmin layout handles
@@ -78,9 +78,12 @@ export function LiveStatusBar() {
 
   const firingColor = (firing ?? 0) > 0 ? 'text-red-400' : 'text-cg-slate-tint';
 
-  // NOTE: PlatformHealth doesn't carry error_rate_5m or db_latency_ms today;
-  // these render "—". Hook point: extend the backend's platform-health
-  // endpoint to surface those and replace the "—" below.
+  const errorRate = health?.error_rate_5m_pct;
+  const errorRateColor =
+    errorRate === undefined ? 'text-white' : errorRate >= 5 ? 'text-red-400' : errorRate >= 1 ? 'text-cg-amber' : 'text-white';
+  const latency = health?.db_latency_ms;
+  const latencyColor =
+    latency === undefined ? 'text-white' : latency >= 1000 ? 'text-red-400' : latency >= 300 ? 'text-cg-amber' : 'text-white';
   return (
     <div className="fixed bottom-0 left-0 right-0 z-30 h-9 bg-cg-ink/95 border-t border-cg-slate/20 flex items-center px-4 text-xs">
       <div className="flex items-center gap-2 mr-4">
@@ -94,7 +97,7 @@ export function LiveStatusBar() {
 
       <div className="hidden sm:flex items-center gap-1.5 mr-4 text-cg-slate-muted">
         <UsersIcon className="w-3 h-3" aria-hidden="true" />
-        <span>Online admins:</span>
+        <span title="Customer accounts active in the last hour (admins not counted)">Online users:</span>
         <span className="text-white font-medium">
           {health?.active_sessions ?? '—'}
         </span>
@@ -103,8 +106,12 @@ export function LiveStatusBar() {
       <div className="hidden md:flex items-center gap-1.5 mr-4 text-cg-slate-muted">
         <Activity className="w-3 h-3" aria-hidden="true" />
         <span>Error rate (5m):</span>
-        <span className="text-white font-medium">—</span>
-        {/* Hook point: once backend exposes error_rate_5m_pct on PlatformHealth, render it here. */}
+        <span
+          className={`font-medium ${errorRateColor}`}
+          title={health?.requests_5m !== undefined ? `${health.errors_5m ?? 0} server errors in ${health.requests_5m} requests` : undefined}
+        >
+          {errorRate === undefined ? '—' : `${errorRate.toFixed(errorRate < 10 ? 1 : 0)}%`}
+        </span>
       </div>
 
       <div className="flex items-center gap-1.5 mr-4">
@@ -118,8 +125,9 @@ export function LiveStatusBar() {
       <div className="hidden lg:flex items-center gap-1.5 mr-4 text-cg-slate-muted">
         <Database className="w-3 h-3" aria-hidden="true" />
         <span>DB latency:</span>
-        <span className="text-white font-medium">—</span>
-        {/* Hook point: once backend exposes db_latency_ms on PlatformHealth, render it here. */}
+        <span className={`font-medium ${latencyColor}`}>
+          {latency === undefined ? '—' : `${Math.round(latency)} ms`}
+        </span>
       </div>
 
       <div className="flex-1" />

@@ -369,6 +369,12 @@ export interface ReportCreateResult {
 export interface PlatformHealth {
   status: 'healthy' | 'degraded' | 'critical';
   active_sessions: number;
+  /** Round-trip time of SELECT 1, measured by the API. */
+  db_latency_ms?: number;
+  /** Requests and 5xx responses in the last 5 minutes (one API worker's sample). */
+  requests_5m?: number;
+  errors_5m?: number;
+  error_rate_5m_pct?: number;
   errors_24h: number;
   suspicious_24h: number;
   database: {
