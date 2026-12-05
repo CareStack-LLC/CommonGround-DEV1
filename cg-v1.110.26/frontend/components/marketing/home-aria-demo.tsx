@@ -494,7 +494,7 @@ export function HomeARIADemo() {
                     <Shield className="w-2.5 h-2.5" aria-hidden="true" /> ARIA checks each message before it sends
                   </p>
                   <p className="text-xs text-white/70 italic">
-                    The <span className="text-cg-error-light/60 line-through">crossed-out text</span> is shown here so you can see what ARIA blocked — in the real app, only the rewritten message is sent.
+                    The <span className="text-[#FCA5A5] line-through">crossed-out text</span> is shown here so you can see what ARIA blocked — in the real app, only the rewritten message is sent.
                   </p>
                 </div>
               )}
