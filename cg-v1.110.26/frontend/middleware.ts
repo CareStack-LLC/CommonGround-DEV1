@@ -20,6 +20,9 @@
 import { NextResponse, type NextRequest } from 'next/server'
 import { createServerClient, type CookieOptions } from '@supabase/ssr'
 
+/** Longest we wait for Supabase Auth before letting the request through. */
+const AUTH_REFRESH_TIMEOUT_MS = 3000
+
 export async function middleware(request: NextRequest) {
   let supabaseResponse = NextResponse.next({
     request: {
@@ -29,6 +32,11 @@ export async function middleware(request: NextRequest) {
 
   // Skip Supabase session refresh if env vars are missing (local dev without Supabase)
   if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) {
+    return supabaseResponse
+  }
+
+  // No Supabase session cookie: nothing to refresh, so skip the network call.
+  if (!request.cookies.getAll().some((c) => c.name.startsWith('sb-'))) {
     return supabaseResponse
   }
 
@@ -55,8 +63,19 @@ export async function middleware(request: NextRequest) {
     }
   )
 
-  // Refresh session if expired - this sets the cookies correctly
-  await supabase.auth.getUser()
+  // Refresh session if expired - this sets the cookies correctly.
+  // Capped: a slow Supabase Auth must never take the page down (Vercel kills slow
+  // middleware with a 504). On timeout the request continues with the existing
+  // cookies; pages and the API still enforce sign-in themselves, and the refresh
+  // simply happens on a later request.
+  const timedOut = Symbol('timeout')
+  const result = await Promise.race([
+    supabase.auth.getUser().catch(() => null),
+    new Promise<typeof timedOut>((resolve) => setTimeout(() => resolve(timedOut), AUTH_REFRESH_TIMEOUT_MS)),
+  ])
+  if (result === timedOut) {
+    console.warn('[middleware] Supabase session refresh timed out; continuing without it')
+  }
 
   return supabaseResponse
 }
