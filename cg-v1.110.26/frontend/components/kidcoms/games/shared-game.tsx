@@ -16,13 +16,14 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { DailyCall } from '@daily-co/daily-js';
-import { X, Circle, CircleDot, Crown, PenLine, Brain, Grid3x3, type LucideIcon } from 'lucide-react';
+import { X, Circle, CircleDot, Crown, PenLine, Brain, Grid3x3, MessageCircleQuestion, BookOpen, type LucideIcon } from 'lucide-react';
 import { GAMES, type Player } from '@/lib/games';
 import { COLS, ROWS, type C4State } from '@/lib/games/connect-four';
 import { N, type DBState } from '@/lib/games/dots-and-boxes';
 import { PAIRS, type MMState } from '@/lib/games/memory-match';
 import { checkers, type CKState } from '@/lib/games/checkers';
 import type { TTTState } from '@/lib/games/tic-tac-toe';
+import { QuestionJarBoard, StoryStonesBoard } from './talk-games';
 import {
   GAME_MSG_TYPE,
   acceptMove,
@@ -399,6 +400,7 @@ export function SharedGame({ gameId, call, participants, onExit }: SharedGamePro
   const connected = !!players.guest;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const s = state as any;
+  const talk = TALK_GAMES.has(gameId);
   const mark = (p: number) => (gameId === 'tic-tac-toe' ? (p === 0 ? 'X' : 'O') : COLOR_NAMES[p]);
   return (
     <div className="mx-auto flex w-full max-w-md flex-col">
@@ -416,6 +418,8 @@ export function SharedGame({ gameId, call, participants, onExit }: SharedGamePro
           <p className={`mt-1 text-base ${MUTED}`}>
             {role === null
               ? <>{names[0]} and {names[1]} are playing.</>
+              : talk
+              ? <><span className="font-semibold">You</span> and <span className="font-semibold">{opponentName}</span>, together</>
               : <><span className="font-semibold">You</span> ({mark(role)}) vs <span className="font-semibold">{opponentName}</span> ({mark(1 - role)})</>}
           </p>
         )}
@@ -433,16 +437,18 @@ export function SharedGame({ gameId, call, participants, onExit }: SharedGamePro
         {connected && !s && <p className={`text-center text-lg ${INK}`}>Getting the game ready…</p>}
         {connected && s && (
           <div className="space-y-4">
-            <Status outcome={s.outcome} turn={s.turn} me={role} names={names} />
+            {!talk && <Status outcome={s.outcome} turn={s.turn} me={role} names={names} />}
             {gameId === 'tic-tac-toe' && <TicTacToeBoard s={s} me={role} play={play} />}
             {gameId === 'connect-four' && <ConnectFourBoard s={s} me={role} play={play} />}
             {gameId === 'dots-and-boxes' && <DotsBoard s={s} me={role} play={play} names={names} />}
             {gameId === 'memory-match' && <MemoryBoard s={s} me={role} play={play} names={names} />}
             {gameId === 'checkers' && <CheckersBoard key={seq} s={s} me={role} play={play} />}
+            {gameId === 'question-jar' && <QuestionJarBoard s={s} me={role} play={play} names={names} />}
+            {gameId === 'story-stones' && <StoryStonesBoard s={s} me={role} play={play} names={names} />}
             {s.outcome !== null && role !== null && (
               <div className="text-center">
                 <button type="button" onClick={reset} className={`${PRIMARY_BTN} min-h-16 px-8`}>
-                  Play again
+                  {gameId === 'story-stones' ? 'New story' : 'Play again'}
                 </button>
               </div>
             )}
@@ -453,10 +459,16 @@ export function SharedGame({ gameId, call, participants, onExit }: SharedGamePro
   );
 }
 
-export const SHARED_GAMES: { id: SharedGameId; title: string; icon: LucideIcon }[] = [
-  { id: 'tic-tac-toe', title: 'Tic Tac Toe', icon: Grid3x3 },
-  { id: 'connect-four', title: 'Four in a Row', icon: CircleDot },
-  { id: 'checkers', title: 'Checkers', icon: Crown },
-  { id: 'dots-and-boxes', title: 'Dots and Boxes', icon: PenLine },
-  { id: 'memory-match', title: 'Memory Match', icon: Brain },
+/** Co-op talk games: nobody wins, so no score or "your turn" banner from Status. */
+const TALK_GAMES = new Set<SharedGameId>(['question-jar', 'story-stones']);
+
+export type GameGroup = 'talk' | 'board';
+export const SHARED_GAMES: { id: SharedGameId; title: string; icon: LucideIcon; group: GameGroup }[] = [
+  { id: 'question-jar', title: 'Question Jar', icon: MessageCircleQuestion, group: 'talk' },
+  { id: 'story-stones', title: 'Story Stones', icon: BookOpen, group: 'talk' },
+  { id: 'tic-tac-toe', title: 'Tic Tac Toe', icon: Grid3x3, group: 'board' },
+  { id: 'connect-four', title: 'Four in a Row', icon: CircleDot, group: 'board' },
+  { id: 'checkers', title: 'Checkers', icon: Crown, group: 'board' },
+  { id: 'dots-and-boxes', title: 'Dots and Boxes', icon: PenLine, group: 'board' },
+  { id: 'memory-match', title: 'Memory Match', icon: Brain, group: 'board' },
 ];

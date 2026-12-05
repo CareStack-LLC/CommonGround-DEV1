@@ -29,7 +29,9 @@
 export const GAME_MSG_TYPE = 'cg-game';
 
 /** Two-player games that run inside a call (ids match lib/games). */
-export const SHARED_GAME_IDS = ['tic-tac-toe', 'connect-four', 'checkers', 'dots-and-boxes', 'memory-match'] as const;
+export const SHARED_GAME_IDS = [
+  'tic-tac-toe', 'connect-four', 'checkers', 'dots-and-boxes', 'memory-match', 'question-jar', 'story-stones',
+] as const;
 export type SharedGameId = (typeof SHARED_GAME_IDS)[number];
 
 export function isSharedGameId(v: unknown): v is SharedGameId {
@@ -112,7 +114,15 @@ const isIndexList = (v: unknown, max: number, n: number) =>
 const isScore = (v: unknown) => Array.isArray(v) && v.length === 2 && v.every((x) => Number.isInteger(x) && x >= 0);
 
 /** Board sizes; kept in step with lib/games (the tests check against init()). */
-export const SHAPES = { ticTacToe: 9, connectFour: 42, checkers: 64, dotsLines: 20, dotsBoxes: 16, memoryCards: 16 } as const;
+export const SHAPES = { ticTacToe: 9, connectFour: 42, checkers: 64, dotsLines: 20, dotsBoxes: 16, memoryCards: 16, storyStones: 9 } as const;
+/** Upper bounds for ids into the talk games' own lists (the components also check). */
+const MAX_CARD_ID = 1000;
+const MAX_STONE_ID = 100;
+const QJ_BANDS = ['little', 'middle', 'big'];
+const QJ_TOPICS = ['all', 'silly', 'favourites', 'today', 'imagine'];
+const isCount = (v: unknown) => Number.isSafeInteger(v) && (v as number) >= 0;
+const isUniqueIndexList = (v: unknown, max: number, n: number) =>
+  isIndexList(v, max, n) && new Set(v as number[]).size === (v as number[]).length;
 
 export function isPlausibleState(game: SharedGameId, s: PlainObject): boolean {
   if (!isPlayer(s.turn) || !isOutcome(s.outcome)) return false;
@@ -132,6 +142,17 @@ export function isPlausibleState(game: SharedGameId, s: PlainObject): boolean {
       return (
         cells(s.cards, SHAPES.memoryCards, (x) => typeof x === 'string' && x.length <= 8) &&
         cells(s.matched, SHAPES.memoryCards, isCell) && isIndexList(s.open, SHAPES.memoryCards, 2) && isScore(s.score)
+      );
+    case 'question-jar':
+      return (
+        QJ_BANDS.includes(s.band as string) && QJ_TOPICS.includes(s.topic as string) &&
+        isCount(s.seed) && isCount(s.n) &&
+        (s.card === null || (Number.isInteger(s.card) && (s.card as number) >= 0 && (s.card as number) < MAX_CARD_ID))
+      );
+    case 'story-stones':
+      return (
+        cells(s.stones, SHAPES.storyStones, (x) => Number.isInteger(x) && (x as number) >= 0 && (x as number) < MAX_STONE_ID) &&
+        isUniqueIndexList(s.order, SHAPES.storyStones, SHAPES.storyStones)
       );
   }
 }
