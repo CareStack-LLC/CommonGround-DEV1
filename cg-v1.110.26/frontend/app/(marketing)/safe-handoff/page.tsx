@@ -14,6 +14,7 @@ import {
   AlertTriangle,
   Eye,
 } from 'lucide-react';
+import { EARLY_ACCESS } from '@/lib/early-access';
 
 export const metadata: Metadata = {
   title: 'Dreading handoffs? Check in without talking | CommonGround',
@@ -31,7 +32,7 @@ export const metadata: Metadata = {
  * court-ready records, plus the nonprofit grant-code path.
  */
 
-const RISK_REVERSAL = 'Free to join · No card · 30% off paid plans for 3 years';
+const RISK_REVERSAL = EARLY_ACCESS.termsLine;
 
 const problems = [
   'You rehearse what to say in the car before every handoff.',

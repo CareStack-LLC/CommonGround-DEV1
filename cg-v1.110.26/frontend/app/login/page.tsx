@@ -8,6 +8,7 @@ import { APIError } from '@/lib/api';
 import { signInWithGoogle } from '@/lib/supabase';
 import { Loader2, Mail, Lock, ArrowRight, AlertCircle } from 'lucide-react';
 import { trackLogin } from '@/lib/analytics';
+import { BrandMark } from '@/components/brand/brand-mark';
 
 /** Turn a failed sign-in into "what happened → what to do" copy. */
 function loginErrorMessage(err: unknown): string {
@@ -90,30 +91,7 @@ function LoginContent() {
           href="/"
           className="inline-flex flex-col items-center gap-3 text-foreground hover:text-[var(--portal-primary)] transition-colors group"
         >
-          <svg className="w-[72px] h-[72px] sm:w-[80px] sm:h-[80px]" viewBox="0 0 512 512" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-            <defs>
-              <linearGradient id="login-bg" x1="0" y1="0" x2="1" y2="1">
-                <stop offset="0%" stopColor="var(--cg-slate-subtle)" />
-                <stop offset="100%" stopColor="var(--border)" />
-              </linearGradient>
-              <linearGradient id="login-lf" x1="0" y1="0" x2="1" y2="1">
-                <stop offset="0%" stopColor="var(--cg-sage-light)" />
-                <stop offset="100%" stopColor="var(--cg-sage)" />
-              </linearGradient>
-              <linearGradient id="login-rf" x1="0" y1="0" x2="1" y2="1">
-                <stop offset="0%" stopColor="var(--cg-slate-light)" />
-                <stop offset="100%" stopColor="var(--cg-slate)" />
-              </linearGradient>
-            </defs>
-            <rect width="512" height="512" rx="120" fill="url(#login-bg)" />
-            <circle cx="168" cy="148" r="48" fill="url(#login-lf)" />
-            <path d="M118 218 Q168 258 218 218" stroke="url(#login-lf)" strokeWidth="16" strokeLinecap="round" fill="none" />
-            <circle cx="344" cy="148" r="48" fill="url(#login-rf)" />
-            <path d="M294 218 Q344 258 394 218" stroke="url(#login-rf)" strokeWidth="16" strokeLinecap="round" fill="none" />
-            <path d="M218 168 Q256 104 294 168" stroke="var(--cg-amber)" strokeWidth="10" strokeLinecap="round" fill="none" opacity="0.95" />
-            <circle cx="256" cy="330" r="38" fill="var(--cg-amber)" />
-            <path d="M218 382 Q256 414 294 382" stroke="var(--cg-amber)" strokeWidth="12" strokeLinecap="round" fill="none" />
-          </svg>
+          <BrandMark size={40} className="w-[72px] h-[72px] sm:w-[80px] sm:h-[80px]" />
           <span
             className="text-2xl sm:text-3xl tracking-tight"
             style={{ fontFamily: 'var(--font-serif)' }}

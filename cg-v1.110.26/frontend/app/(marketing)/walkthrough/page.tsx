@@ -37,6 +37,7 @@ import {
   Line,
 } from 'recharts';
 import { EarlyAdopterForm } from '@/components/marketing/early-adopter-form';
+import { EARLY_ACCESS } from '@/lib/early-access';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -123,7 +124,7 @@ const CATEGORY_LABELS: Record<string, string> = {
   all_caps: 'Aggressive Tone',
 };
 
-const RISK_REVERSAL = 'Free to join · No card · 30% off paid plans for 3 years';
+const RISK_REVERSAL = EARLY_ACCESS.termsLine;
 
 // ---------------------------------------------------------------------------
 // API helpers
@@ -863,7 +864,7 @@ export default function ARIADemoPage() {
                     Want this on your <span className="text-cg-sage">real messages</span>?
                   </h3>
                   <p className="text-gray-600 max-w-lg mx-auto">
-                    Join early access free. Get 30% off paid plans for 3 years.
+                    Join early access free. No card needed.
                   </p>
                 </div>
                 <div className="max-w-md mx-auto">

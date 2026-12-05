@@ -14,6 +14,7 @@ import {
   Heart,
   Smartphone,
 } from 'lucide-react';
+import { EARLY_ACCESS } from '@/lib/early-access';
 
 export const metadata: Metadata = {
   title: 'Lost touch with the grandkids? | CommonGround',
@@ -36,7 +37,7 @@ export const metadata: Metadata = {
   },
 };
 
-const RISK_REVERSAL = 'Free to join · No card · 30% off paid plans for 3 years';
+const RISK_REVERSAL = EARLY_ACCESS.termsLine;
 
 const heroTrust = [
   'Parents approve every contact',

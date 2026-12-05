@@ -13,13 +13,11 @@ import {
 import {
   ArrowRight,
   Check,
-  Heart,
   Lock,
   MessageCircle,
-  Quote,
   Scale,
-  Users,
 } from 'lucide-react';
+import { EARLY_ACCESS } from '@/lib/early-access';
 
 /* ── Per-page metadata (home = canonical "/") ────────────────────── */
 const META_TITLE = 'CommonGround — Co-parent with fewer fights';
@@ -46,7 +44,7 @@ export const metadata: Metadata = {
 
 /* The one parent funnel while CommonGround is pre-launch. */
 const PRIMARY_CTA = { label: 'Get early access', href: '/early-access' };
-const RISK_REVERSAL = ['Free to join', 'No card', '30% off paid plans for 3 years'];
+const RISK_REVERSAL = EARLY_ACCESS.terms;
 
 /* ── Home FAQ items — shared by visual FAQ and FAQPage JSON-LD ──── */
 const HOME_FAQ_ITEMS = [
@@ -83,7 +81,7 @@ const HOME_FAQ_ITEMS = [
   {
     question: 'What does early access mean?',
     answer:
-      "CommonGround is opening to families in stages. Joining the list is free and needs no card. Early families get first access and 30% off any paid plan, locked in for 3 years.",
+      "CommonGround is opening to families in stages. Joining the list is free and needs no card. Early families get first access.",
   },
 ];
 
@@ -408,6 +406,73 @@ export default function HomePage() {
         </section>
 
         {/* ═══════════════════════════════════════════════════════════════
+            TOGETHER — movie night and game night from either home
+        ═══════════════════════════════════════════════════════════════ */}
+        <section className="py-16 sm:py-24 bg-background" aria-labelledby="together-heading">
+          <div className="max-w-6xl mx-auto px-6">
+            <div className="grid gap-10 lg:grid-cols-12 lg:items-end mb-10 sm:mb-12">
+              <div className="lg:col-span-7">
+                <h2 id="together-heading" className="text-3xl sm:text-5xl font-serif text-foreground mb-4 text-balance">
+                  Movie night and game night, from either home.
+                </h2>
+                <p className="text-lg text-gray-600 max-w-2xl leading-relaxed">
+                  Not your night? You can still be there. Call your kids and play a game together on the same
+                  screen, or press play on the same show and watch it side by side.
+                </p>
+              </div>
+              <div className="lg:col-span-5 lg:pb-2">
+                <Link
+                  href="/kidspace"
+                  className="inline-flex items-center gap-1.5 font-semibold text-[var(--portal-primary)] hover:underline underline-offset-4"
+                >
+                  See what kids can do in KidSpace
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </Link>
+              </div>
+            </div>
+
+            <div className="grid gap-6 md:grid-cols-2">
+              {[
+                {
+                  src: '/images/marketing/cg_kidspace_play.jpg',
+                  alt: 'Two children on the floor playing a game on a tablet during a call',
+                  title: 'Play together',
+                  body: 'Connect four, checkers, dots and boxes and memory match, played live on the call. Your move shows up on their screen.',
+                  plan: 'Included with Plus',
+                },
+                {
+                  src: '/images/marketing/cg_kidspace_movie.jpg',
+                  alt: 'A child on the sofa with popcorn, watching a show on a tablet',
+                  title: 'Watch together',
+                  body: 'Pick a show or a story from your family’s age-filtered library and watch at the same moment, from two homes.',
+                  plan: 'Included with Complete',
+                },
+              ].map((item) => (
+                <figure key={item.title} className="flex flex-col">
+                  <Image
+                    src={item.src}
+                    alt={item.alt}
+                    width={1600}
+                    height={1062}
+                    sizes="(min-width: 768px) 50vw, 100vw"
+                    className="w-full h-auto rounded-2xl object-cover"
+                  />
+                  <figcaption className="mt-5">
+                    <h3 className="text-2xl font-serif text-foreground mb-2">{item.title}</h3>
+                    <p className="text-base text-gray-600 leading-relaxed max-w-md">{item.body}</p>
+                    <p className="mt-3 text-sm font-semibold text-cg-sage">{item.plan}</p>
+                  </figcaption>
+                </figure>
+              ))}
+            </div>
+
+            <p className="mt-10 text-sm text-gray-600">
+              Kids sign in with their picture and a PIN. You approve who they can call, and there is no open internet.
+            </p>
+          </div>
+        </section>
+
+        {/* ═══════════════════════════════════════════════════════════════
             SITUATIONS — find yourself
         ═══════════════════════════════════════════════════════════════ */}
         <section className="py-16 sm:py-24 bg-white">
@@ -479,66 +544,6 @@ export default function HomePage() {
         </section>
 
         {/* ═══════════════════════════════════════════════════════════════
-            STORIES — 4Ever Forward grant program (unchanged facts)
-        ═══════════════════════════════════════════════════════════════ */}
-        <section className="py-16 sm:py-24 bg-cg-sand">
-          <div className="max-w-6xl mx-auto px-6">
-            <div className="text-center mb-12">
-              <p className="inline-flex items-center gap-2 px-4 py-2 bg-white rounded-full mb-6 text-sm font-medium text-[var(--portal-primary)]">
-                <Heart className="h-4 w-4" aria-hidden="true" />
-                4Ever Forward Foundation Grant Program
-              </p>
-              <h2 className="text-3xl sm:text-5xl font-serif text-foreground mb-4">
-                Families who were where you are
-              </h2>
-              <p className="text-lg text-gray-600 max-w-2xl mx-auto">
-                Through a partnership with the 4Ever Forward Foundation, CommonGround helped families in high-conflict situations find peace.
-              </p>
-            </div>
-
-            <div className="grid md:grid-cols-3 gap-6">
-              {[
-                {
-                  name: 'Marcus',
-                  tagline: 'From hostile texts to movie nights',
-                  quote: 'His son stopped asking "is Mom mad?" because the tension at handoffs had disappeared.',
-                  icon: MessageCircle,
-                },
-                {
-                  name: 'Diana',
-                  tagline: 'From fear to focus',
-                  quote: 'She could finally focus on her daughter instead of bracing for the next fight.',
-                  icon: Heart,
-                },
-                {
-                  name: 'The Rivera Family',
-                  tagline: 'Structure where there was chaos',
-                  quote: 'Their mediator called it a breakthrough after two years of conflict.',
-                  icon: Users,
-                },
-              ].map((story) => {
-                const Icon = story.icon;
-                return (
-                  <figure key={story.name} className="bg-white rounded-2xl p-7 border border-gray-200">
-                    <div className="flex items-center gap-3 mb-4">
-                      <span className="h-10 w-10 rounded-full bg-cg-sage-subtle flex items-center justify-center">
-                        <Icon className="h-5 w-5 text-[var(--portal-primary)]" aria-hidden="true" />
-                      </span>
-                      <figcaption>
-                        <p className="font-semibold text-gray-900">{story.name}</p>
-                        <p className="text-sm text-cg-amber">{story.tagline}</p>
-                      </figcaption>
-                    </div>
-                    <Quote className="h-6 w-6 text-cg-amber/40 mb-2" aria-hidden="true" />
-                    <blockquote className="text-gray-700 leading-relaxed">{story.quote}</blockquote>
-                  </figure>
-                );
-              })}
-            </div>
-          </div>
-        </section>
-
-        {/* ═══════════════════════════════════════════════════════════════
             PRICING TEASER — framed by situation, early-access offer on top
         ═══════════════════════════════════════════════════════════════ */}
         <section className="py-16 sm:py-20 bg-white">
@@ -548,7 +553,7 @@ export default function HomePage() {
                 Free to start. Pay only for what helps.
               </h2>
               <p className="text-base sm:text-lg text-gray-600 max-w-2xl mx-auto">
-                Join early access and get 30% off any paid plan, locked in for 3 years.
+                {EARLY_ACCESS.offer}
               </p>
             </div>
             <div className="grid md:grid-cols-3 gap-6 lg:gap-8">

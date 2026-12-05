@@ -24,6 +24,7 @@ import {
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { BrandMark } from '@/components/brand/brand-mark';
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
@@ -352,30 +353,7 @@ export default function ProfessionalPortalLayout({
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-4">
                 <Link href="/professional" className="flex items-center gap-3 group" aria-label="CommonGround Professional dashboard">
-                  <svg width="36" height="36" viewBox="0 0 512 512" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-                    <defs>
-                      <linearGradient id="pro-bg" x1="0" y1="0" x2="1" y2="1">
-                        <stop offset="0%" stopColor="var(--cg-slate-subtle)" />
-                        <stop offset="100%" stopColor="var(--border)" />
-                      </linearGradient>
-                      <linearGradient id="pro-lf" x1="0" y1="0" x2="1" y2="1">
-                        <stop offset="0%" stopColor="var(--cg-sage-light)" />
-                        <stop offset="100%" stopColor="var(--cg-sage)" />
-                      </linearGradient>
-                      <linearGradient id="pro-rf" x1="0" y1="0" x2="1" y2="1">
-                        <stop offset="0%" stopColor="var(--cg-slate-light)" />
-                        <stop offset="100%" stopColor="var(--cg-slate)" />
-                      </linearGradient>
-                    </defs>
-                    <rect width="512" height="512" rx="120" fill="url(#pro-bg)" />
-                    <circle cx="168" cy="148" r="48" fill="url(#pro-lf)" />
-                    <path d="M118 218 Q168 258 218 218" stroke="url(#pro-lf)" strokeWidth="16" strokeLinecap="round" fill="none" />
-                    <circle cx="344" cy="148" r="48" fill="url(#pro-rf)" />
-                    <path d="M294 218 Q344 258 394 218" stroke="url(#pro-rf)" strokeWidth="16" strokeLinecap="round" fill="none" />
-                    <path d="M218 168 Q256 104 294 168" stroke="var(--cg-amber)" strokeWidth="10" strokeLinecap="round" fill="none" opacity="0.95" />
-                    <circle cx="256" cy="330" r="38" fill="var(--cg-amber)" />
-                    <path d="M218 382 Q256 414 294 382" stroke="var(--cg-amber)" strokeWidth="12" strokeLinecap="round" fill="none" />
-                  </svg>
+                  <BrandMark size={36} />
                   <div className="flex items-center gap-2.5">
                     <span className="text-xl tracking-tight font-serif">
                       <span className="font-bold text-white">Common</span><span className="font-normal text-cg-sage">Ground</span>

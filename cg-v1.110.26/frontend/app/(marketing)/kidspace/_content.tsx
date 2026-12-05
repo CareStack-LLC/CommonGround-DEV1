@@ -24,6 +24,7 @@ import {
     AccordionItem,
     AccordionTrigger,
 } from '@/components/ui/accordion';
+import { EARLY_ACCESS } from '@/lib/early-access';
 
 /**
  * KidSpace Landing Page
@@ -34,7 +35,7 @@ import {
  * controls) gives the kids a calm way to stay close to both homes.
  */
 
-const RISK_REVERSAL = 'Free to join · No card · 30% off paid plans for 3 years';
+const RISK_REVERSAL = EARLY_ACCESS.termsLine;
 
 /* What the reader is living with */
 const PROBLEMS = [
@@ -133,7 +134,7 @@ const FAQS = [
     {
         value: 'cost',
         q: 'What does it cost?',
-        a: 'KidSpace is part of the Complete plan ($34.99/mo), which comes with a 14-day free trial. Early-access members get 30% off paid plans for 3 years.',
+        a: 'KidSpace comes with Plus ($17.99/mo): calls, play-together games and the book library with your kids. Complete ($34.99/mo) adds Watch Together and up to 5 grandparents or other trusted adults. Paying yearly saves up to 17% on paid plans.',
     },
 ];
 
@@ -197,7 +198,7 @@ export function KidSpaceContent() {
 
                         <p className="mt-4 text-sm text-gray-500">{RISK_REVERSAL}</p>
                         <p className="mt-1 text-sm text-gray-500">
-                            KidSpace is part of the Complete plan ($34.99/mo).
+                            KidSpace comes with Plus ($17.99/mo).
                         </p>
                     </div>
 

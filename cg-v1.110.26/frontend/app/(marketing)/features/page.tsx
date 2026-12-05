@@ -20,6 +20,7 @@ import {
   Lock,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
+import { EARLY_ACCESS } from '@/lib/early-access';
 
 export const metadata: Metadata = {
   title: 'Fewer fights over texts, pickups and money | CommonGround',
@@ -222,7 +223,7 @@ const trustPoints = [
   { icon: CheckCircle, text: 'Court-ready exports' },
 ];
 
-const RISK_REVERSAL = 'Free to join · No card · 30% off paid plans for 3 years';
+const RISK_REVERSAL = EARLY_ACCESS.termsLine;
 
 /* ── Features FAQ (shared by JSON-LD + visual) ─────────────────── */
 const FEATURES_FAQ_ITEMS = [

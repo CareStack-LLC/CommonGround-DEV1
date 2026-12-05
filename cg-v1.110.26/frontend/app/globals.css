@@ -988,6 +988,13 @@ body.child-portal.portal-transition * {
     letter-spacing: -0.02em;
   }
 
+  /* Fraunces headings read heavy at 600; 500 keeps them warm without shouting.
+     Sans (Atkinson) headings stay semibold. Explicit font-bold utilities still win. */
+  :where(h1, h2, h3, h4).font-serif,
+  :where(h1, h2, h3, h4)[style*="--font-serif"] {
+    font-weight: 500;
+  }
+
   h1 {
     @apply text-4xl md:text-5xl lg:text-6xl;
   }

@@ -10,12 +10,12 @@ import {
   ArrowDown,
   CheckCircle,
   ChevronDown,
-  Quote,
   Shield,
   Lock,
   FileCheck,
   EyeOff,
 } from 'lucide-react';
+import { EARLY_ACCESS } from '@/lib/early-access';
 
 export const metadata: Metadata = {
   title: 'Dads: co-parent without walking on eggshells | CommonGround',
@@ -40,7 +40,7 @@ export const metadata: Metadata = {
 
 /* Pre-launch: the primary CTA goes to the early-access form on this page. */
 const PRIMARY_CTA = { label: 'Get early access', href: '#early-adopter' };
-const RISK_REVERSAL = ['Free to join', 'No card', '30% off paid plans for 3 years'];
+const RISK_REVERSAL = EARLY_ACCESS.terms;
 
 const outcomes = [
   {
@@ -116,10 +116,6 @@ const faqs = [
     q: 'Can I use it in court?',
     a: 'Every message, schedule change and handoff is timestamped and kept, and exports carry a SHA-256 integrity check. What a court accepts is up to the court, so ask your attorney.',
   },
-  {
-    q: 'What does "30% off for 3 years" actually mean?',
-    a: 'Early-access families get 30% off any paid plan, locked in for 3 years. The discount stays with your account regardless of future price changes.',
-  },
 ];
 
 const story = [
@@ -151,9 +147,8 @@ export default function ForDadsPage() {
           },
           offers: {
             '@type': 'Offer',
-            name: 'Early Adopter — 30% Off for 3 Years',
-            description: 'Free to join, no card. Early-access families get 30% off any paid plan, locked in for 3 years.',
-            eligibleQuantity: { '@type': 'QuantitativeValue', value: 50 },
+            name: 'Early access',
+            description: 'Free to join. No card needed.',
           },
         }}
       />
@@ -419,37 +414,6 @@ export default function ForDadsPage() {
         </div>
       </section>
 
-      {/* SOCIAL PROOF — 4Ever Forward grant participant */}
-      <section className="py-20 lg:py-24 bg-background">
-        <div className="max-w-3xl mx-auto px-6">
-          <div className="relative bg-white rounded-3xl p-8 sm:p-10 shadow-sm border border-gray-100 overflow-hidden">
-            <Quote className="w-10 h-10 text-cg-sage/20 mb-6" />
-            <blockquote
-              className="text-xl text-foreground leading-relaxed mb-8"
-              style={{ fontFamily: 'var(--font-serif)' }}
-            >
-              My son stopped asking &ldquo;is Mom mad?&rdquo; because the tension
-              at handoffs had disappeared. Now we have a standing KidSpace movie
-              night every Wednesday — even on weeks when we&apos;re apart.
-            </blockquote>
-            <div className="flex items-center gap-4">
-              <div className="w-12 h-12 rounded-full bg-cg-slate/10 flex items-center justify-center flex-shrink-0">
-                <span className="text-cg-slate font-semibold text-lg">M</span>
-              </div>
-              <div>
-                <p className="font-semibold text-foreground">Marcus</p>
-                <p className="text-sm text-gray-600">
-                  4Ever Forward Foundation Grant Program
-                </p>
-              </div>
-            </div>
-            <div className="absolute top-0 right-0 w-32 h-32 overflow-hidden rounded-tr-3xl pointer-events-none">
-              <div className="absolute -top-16 -right-16 w-32 h-32 rounded-full border-2 border-cg-amber/10" />
-            </div>
-          </div>
-        </div>
-      </section>
-
       {/* FAQ — objections before the sign-up */}
       <section className="py-20 lg:py-24 bg-white">
         <div className="max-w-3xl mx-auto px-6">
@@ -492,8 +456,7 @@ export default function ForDadsPage() {
               Your kids need you there
             </h2>
             <p className="text-gray-600 text-lg">
-              Free to join, no card needed. Early members get 30% off any paid plan,
-              locked in for 3 years.
+              Free to join, no card needed. Start on your own and invite the other parent when you’re ready.
             </p>
           </div>
           <EarlyAdopterForm source="for_dads" />

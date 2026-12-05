@@ -10,10 +10,10 @@ import {
   ArrowDown,
   CheckCircle,
   ChevronDown,
-  Quote,
   Shield,
   Heart,
 } from 'lucide-react';
+import { EARLY_ACCESS } from '@/lib/early-access';
 
 export const metadata: Metadata = {
   title: 'Call the kids without a go-between | CommonGround',
@@ -36,7 +36,7 @@ export const metadata: Metadata = {
   },
 };
 
-const RISK_REVERSAL = 'Free to join · No card · 30% off paid plans for 3 years';
+const RISK_REVERSAL = EARLY_ACCESS.termsLine;
 
 const painPoints = [
   {
@@ -120,7 +120,7 @@ const faqs = [
   },
   {
     q: 'What is early access?',
-    a: 'CommonGround hasn’t launched yet. Joining the list is free, needs no card, and parents who join get 30% off paid plans for 3 years.',
+    a: 'CommonGround hasn’t launched yet. Joining the list is free and needs no card.',
   },
 ];
 
@@ -145,8 +145,8 @@ export default function MyCirclePage() {
           },
           offers: {
             '@type': 'Offer',
-            name: 'Early access — 30% off paid plans for 3 years',
-            description: 'Free to join, no card. Early-access families get 30% off any paid plan, locked in for 3 years.',
+            name: 'Early access',
+            description: 'Free to join. No card needed.',
           },
         }}
       />
@@ -337,36 +337,6 @@ export default function MyCirclePage() {
               <ArrowDown className="w-4 h-4" />
             </a>
             <p className="mt-4 text-sm text-gray-600">{RISK_REVERSAL}</p>
-          </div>
-        </div>
-      </section>
-
-      {/* SOCIAL PROOF — Marcus (KidSpace movie nights) */}
-      <section className="py-20 lg:py-24 bg-cg-sand">
-        <div className="max-w-4xl mx-auto px-6">
-          <div className="relative bg-white rounded-3xl p-8 sm:p-12 shadow-sm border border-gray-100">
-            <Quote className="w-10 h-10 text-cg-sage/20 mb-6" />
-            <blockquote
-              className="text-xl sm:text-2xl text-foreground leading-relaxed mb-8"
-              style={{ fontFamily: 'var(--font-serif)' }}
-            >
-              Now we have a standing KidSpace movie night every Wednesday — even
-              on weeks when we&apos;re apart. The kids light up when the call connects.
-            </blockquote>
-            <div className="flex items-center gap-4">
-              <div className="w-12 h-12 rounded-full bg-cg-amber/10 flex items-center justify-center">
-                <span className="text-cg-amber font-semibold text-lg">M</span>
-              </div>
-              <div>
-                <p className="font-semibold text-foreground">Marcus</p>
-                <p className="text-sm text-gray-600">
-                  4Ever Forward Foundation Grant Program
-                </p>
-              </div>
-            </div>
-            <div className="absolute top-0 right-0 w-32 h-32 overflow-hidden rounded-tr-3xl">
-              <div className="absolute -top-16 -right-16 w-32 h-32 rounded-full border-2 border-cg-amber/10" />
-            </div>
           </div>
         </div>
       </section>
