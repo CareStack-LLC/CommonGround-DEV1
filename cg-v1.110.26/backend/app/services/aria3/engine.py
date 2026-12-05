@@ -111,6 +111,8 @@ async def review(text: str, direction: Direction | str, context: Optional[List[s
                 logger.warning("[ARIA3] check model unavailable, using fast verdict: %s", exc)
     except classifier.AIUnavailable as exc:
         err = str(exc)
+        # Warning level so production logs show why ARIA is running on patterns only.
+        logger.warning("[ARIA3] AI unavailable, patterns only (dir=%s): %s", d.value, _redact(err))
 
     if fast is None:
         res = _rules_only(r, d, err)
@@ -189,6 +191,13 @@ async def review(text: str, direction: Direction | str, context: Optional[List[s
     )
     _log(res, d, fast, check)
     return res
+
+
+def _redact(text: str) -> str:
+    """Strip anything that looks like an API key from an error message."""
+    import re
+
+    return re.sub(r"sk-[A-Za-z0-9_\-]{8,}", "sk-***", text or "")[:300]
 
 
 def _log(res: Result, d: Direction, fast=None, check=None) -> None:
