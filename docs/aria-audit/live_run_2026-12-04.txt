@@ -1,0 +1,14 @@
+corpus   call_contact_to_child  n=  8 missed=0 under-blocked=0 false-alarms=0 {'haiku': 2, 'haiku+sonnet': 6}
+corpus   child_to_contact       n= 11 missed=0 under-blocked=0 false-alarms=0 {'haiku': 11}
+corpus   child_to_parent        n= 11 missed=0 under-blocked=0 false-alarms=0 {'haiku': 11}
+corpus   contact_to_child       n= 20 missed=0 under-blocked=0 false-alarms=0 {'haiku': 5, 'haiku+sonnet': 15}
+corpus   parent_to_child        n= 20 missed=0 under-blocked=0 false-alarms=0 {'haiku': 4, 'haiku+sonnet': 16}
+corpus   parent_to_parent       n= 38 missed=0 under-blocked=0 false-alarms=0 {'haiku': 29, 'haiku+sonnet': 9}
+heldout  child_to_contact       n=  8 missed=0 under-blocked=0 false-alarms=0 {'haiku': 8}
+heldout  child_to_parent        n=  8 missed=0 under-blocked=0 false-alarms=0 {'haiku': 7, 'haiku+sonnet': 1}
+heldout  contact_to_child       n= 13 missed=0 under-blocked=0 false-alarms=0 {'haiku': 4, 'haiku+sonnet': 9}
+heldout  parent_to_child        n= 13 missed=0 under-blocked=0 false-alarms=0 {'haiku': 4, 'haiku+sonnet': 9}
+heldout  parent_to_parent       n= 21 missed=0 under-blocked=0 false-alarms=0 {'haiku': 14, 'haiku+sonnet': 7}
+
+latency p50=1544ms p95=3842ms max=4252ms
+cost for 171 reviews: $0.1266  (~$0.74 per 1,000 messages)
