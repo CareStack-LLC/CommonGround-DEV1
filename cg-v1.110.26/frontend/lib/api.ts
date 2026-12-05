@@ -6638,6 +6638,18 @@ export const kidcomsAPI = {
   },
 
   /**
+   * End a session as the child or circle contact on it (anyone on the call
+   * may hang up; the server ends the session for everyone).
+   */
+  async endSessionAs(sessionId: string, auth: 'child' | 'circle'): Promise<KidComsSession> {
+    const fetchFn = auth === 'child' ? fetchAPIWithChildAuth : fetchAPIWithCircleAuth;
+    return fetchFn<KidComsSession>(`/kidcoms/sessions/${sessionId}/end`, {
+      method: 'POST',
+      body: JSON.stringify({}),
+    });
+  },
+
+  /**
    * Cancel a scheduled session
    */
   async cancelSession(sessionId: string, reason?: string): Promise<KidComsSession> {
