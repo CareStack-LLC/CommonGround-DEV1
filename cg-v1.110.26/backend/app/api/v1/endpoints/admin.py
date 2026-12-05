@@ -1356,6 +1356,16 @@ async def get_platform_health(
         )
     )
 
+    # Database round-trip time for a trivial query.
+    import time as _time
+    from sqlalchemy import text as _text
+    _t0 = _time.perf_counter()
+    await db.execute(_text("SELECT 1"))
+    db_latency_ms = round((_time.perf_counter() - _t0) * 1000, 1)
+
+    from app.core import request_stats
+    request_window = request_stats.snapshot()
+
     # Error count in last 24h
     error_count_24h = await db.scalar(
         select(func.count(AuditLog.id)).where(
@@ -1394,6 +1404,8 @@ async def get_platform_health(
     return {
         "status": health_status,
         "active_sessions": active_sessions,
+        "db_latency_ms": db_latency_ms,
+        **request_window,
         "errors_24h": error_count_24h,
         "suspicious_24h": suspicious_count,
         "database": {
