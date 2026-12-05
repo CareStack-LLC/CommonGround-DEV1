@@ -210,23 +210,38 @@ async def _notify_urgent_emails(urgent_emails: list):
         logger.warning(f"Failed to send urgent email notification: {exc}")
 
 
-async def _send_digest_email(digest: dict):
-    """Send the periodic email digest."""
+async def _send_digest_email(digest) -> None:
+    """Send the periodic email digest.
+
+    ``digest`` is the EmailDigest row from generate_digest(), not a dict:
+    calling .get() on it raised AttributeError every 5 minutes, before the
+    last-digest time was saved, so a fresh digest was built on every run.
+    """
+    summary = digest.summary_json or {}
+    by_category = summary.get("by_category") or {}
+    total = digest.total_emails or 0
+    urgent = digest.urgent_count or 0
     subject = (
         f"Email Digest - {datetime.utcnow().strftime('%Y-%m-%d %H:%M UTC')} | "
-        f"{digest.get('total_emails', 0)} emails processed"
+        f"{total} emails processed"
     )
 
     body_lines = [
         f"Email Digest - {datetime.utcnow().strftime('%Y-%m-%d %H:%M UTC')}",
-        f"Total emails processed: {digest.get('total_emails', 0)}",
-        f"Urgent: {digest.get('urgent_count', 0)}",
-        f"Action required: {digest.get('action_required_count', 0)}",
-        f"Informational: {digest.get('informational_count', 0)}",
-        "",
-        "Summary:",
-        digest.get("summary", "No summary available."),
+        f"Total emails processed: {total}",
+        f"Urgent: {urgent}",
     ]
+    for category, count in sorted(by_category.items(), key=lambda kv: -kv[1]):
+        body_lines.append(f"{category}: {count}")
+    body_lines += ["", "Emails:"]
+    for item in (summary.get("emails") or [])[:25]:
+        flag = "URGENT " if item.get("is_urgent") else ""
+        body_lines.append(
+            f"- {flag}{item.get('subject') or '(no subject)'} "
+            f"from {item.get('from') or 'unknown'}"
+        )
+        if item.get("summary"):
+            body_lines.append(f"    {item['summary']}")
     body = "\n".join(body_lines)
 
     try:

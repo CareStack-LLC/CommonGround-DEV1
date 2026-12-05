@@ -397,9 +397,13 @@ function DashboardInner() {
               <>
                 <MetricCard
                   icon={Users} label="Total Users" value={formatNumber(dashboard.users.total)}
-                  sub={`${dashboard.users.new_24h} new today`}
+                  sub={
+                    dashboard.users.admins
+                      ? `${dashboard.users.new_24h} new today · excludes ${dashboard.users.admins} admin${dashboard.users.admins === 1 ? '' : 's'}`
+                      : `${dashboard.users.new_24h} new today`
+                  }
                   trend={growthTrend} color="sage"
-                  tooltip="Total registered users across all plans"
+                  tooltip="Registered customer accounts across all plans. Admin accounts are not counted here; the Users page lists everyone."
                   trendData={sparklineData}
                   trendLabel="7d"
                   comparisonPct={growthTrend}
