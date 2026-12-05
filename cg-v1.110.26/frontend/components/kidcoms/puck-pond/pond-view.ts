@@ -12,8 +12,13 @@ import {
   type FishPath, type Mode, type Paddle, type Puck, type Role,
 } from './pond-core';
 
-export const ME_COLOUR = '#FF8C42';
-export const MATE_COLOUR = '#7B5CFA';
+/**
+ * Each player keeps one colour on both screens: the host is orange, the
+ * guest purple (never "me" vs "them", which would swap between screens).
+ */
+export const PLAYER_COLOURS = ['#FF8C42', '#7B5CFA'] as const;
+export const PLAYER_COLOUR_NAMES = ['orange', 'purple'] as const;
+export const colourOf = (role: Role) => PLAYER_COLOURS[role];
 
 interface Fx { kind: 'chips' | 'splash' | 'ring'; x: number; y: number; t: number; seed: number; colour?: string }
 
@@ -213,7 +218,7 @@ export class PondView {
     c.beginPath(); c.arc(this.cx, this.cy, 0.26 * k, 0, Math.PI * 2); c.stroke();
     // Each end tinted in its player's colour.
     for (const end of [0, 1] as Role[]) {
-      const col = end === this.o.role ? ME_COLOUR : MATE_COLOUR;
+      const col = colourOf(end);
       const y = this.sy(sideOf(end) * POND.L);
       c.strokeStyle = col; c.globalAlpha = 0.35; c.lineWidth = Math.max(2, 0.014 * k);
       c.beginPath(); c.arc(this.cx, y, 0.5 * k, 0, Math.PI * 2); c.stroke();
@@ -232,9 +237,9 @@ export class PondView {
     c.restore();
 
     for (const end of [0, 1] as Role[]) this.drawEnd(end, s.t);
-    if (s.mate) this.drawPaddle(s.mate, MATE_COLOUR, s.t < s.waveUntil ? Math.sin(s.t * 22) * 0.05 : 0);
+    if (s.mate) this.drawPaddle(s.mate, colourOf(this.o.role === 0 ? 1 : 0), s.t < s.waveUntil ? Math.sin(s.t * 22) * 0.05 : 0);
     this.drawStone(s.puck, dt);
-    this.drawPaddle(s.me, ME_COLOUR, 0);
+    this.drawPaddle(s.me, colourOf(this.o.role), 0);
     this.drawFx(dt);
   }
 
@@ -297,7 +302,7 @@ export class PondView {
         c.beginPath(); c.moveTo(this.sx(1) + d, this.sy(tipY - s * 0.3)); c.lineTo(this.sx(-1) + d, this.sy(tipY + s * 0.4)); c.stroke();
       }
       c.restore();
-      c.strokeStyle = end === this.o.role ? ME_COLOUR : MATE_COLOUR;
+      c.strokeStyle = colourOf(end);
       c.lineWidth = Math.max(4, 0.035 * k); c.lineCap = 'round';
       c.beginPath();
       c.moveTo(this.sx(px1), this.sy(py1));

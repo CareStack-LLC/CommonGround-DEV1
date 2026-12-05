@@ -16,7 +16,7 @@ import {
   serveSpot, sideOf, speedFor, stepPuck,
   type Help, type Mode, type Ownership, type Paddle, type Puck, type PuckMsg, type Role,
 } from './pond-core';
-import { ME_COLOUR, MATE_COLOUR, PondView } from './pond-view';
+import { PLAYER_COLOUR_NAMES, PondView, colourOf } from './pond-view';
 
 interface Participant { odId: string; odName: string; isLocal: boolean }
 interface Props {
@@ -321,7 +321,8 @@ export function PuckPond({ call, participants, onExit }: Props) {
           if (goal && goal.kind === 'goal') {
             if (!mine) { L.p.vx = 0; L.p.vy = 0; break; } // wait for the owner to say what happened
             const [sx, sy] = serveSpot(L.role);
-            view.splash(goal.end, goal.end === L.role ? MATE_COLOUR : ME_COLOUR);
+            // The splash is in the scorer's colour: whoever defends the other end.
+            view.splash(goal.end, colourOf(goal.end === 0 ? 1 : 0));
             if (go.mode === 'match' && !solo) {
               L.against += 1;
               send({ kind: 'goal', game: go.game, against: L.against });
@@ -383,7 +384,7 @@ export function PuckPond({ call, participants, onExit }: Props) {
       // Goals, holes and fish: effects and words.
       for (const e of L.events.splice(0)) {
         if (e.goal === 'me') {
-          view.splash(mateRole, ME_COLOUR);
+          view.splash(mateRole, colourOf(role));
           L.waveUntil = L.played + 1.2;
           setToast({ text: 'You scored!', at: clock() });
         } else if (e.goal === 'mate') {
@@ -506,6 +507,17 @@ export function PuckPond({ call, participants, onExit }: Props) {
           </section>
         )}
 
+        {partner && (
+          <section aria-label="Colours" className="flex flex-wrap items-center justify-center gap-2">
+            {([[role, 'You'], [mateRole, partnerName]] as const).map(([r, who]) => (
+              <span key={r} className="inline-flex min-h-10 items-center gap-2 rounded-2xl bg-white px-3 font-bold">
+                <span className="h-5 w-5 rounded-full border-2 border-white shadow" style={{ background: colourOf(r) }} aria-hidden="true" />
+                {who === 'You' ? `You're ${PLAYER_COLOUR_NAMES[r]}` : `${who} is ${PLAYER_COLOUR_NAMES[r]}`}
+              </span>
+            ))}
+          </section>
+        )}
+
         <section aria-label="Ready" className="space-y-2 text-center" aria-live="polite">
           {partner ? (
             <p className="text-base">
@@ -551,9 +563,9 @@ export function PuckPond({ call, participants, onExit }: Props) {
       <div className="pointer-events-none absolute left-3 top-3 flex flex-col gap-1.5 text-base font-bold" aria-hidden="true">
         {mode === 'match' && go && !go.solo ? (
           <span className="inline-flex items-center gap-2 rounded-xl bg-white/90 px-3 py-1 shadow-sm">
-            <span className="h-3 w-3 rounded-full" style={{ background: ME_COLOUR }} /> You {hud.mine}
+            <span className="h-3 w-3 rounded-full" style={{ background: colourOf(role) }} /> You {hud.mine}
             <span className="opacity-50">·</span>
-            <span className="h-3 w-3 rounded-full" style={{ background: MATE_COLOUR }} /> {partnerName} {hud.theirs}
+            <span className="h-3 w-3 rounded-full" style={{ background: colourOf(mateRole) }} /> {partnerName} {hud.theirs}
           </span>
         ) : (
           <>
@@ -574,7 +586,7 @@ export function PuckPond({ call, participants, onExit }: Props) {
           <p role="status" aria-live="assertive" className="text-8xl font-black text-white drop-shadow-[0_3px_10px_rgba(18,53,91,0.6)]" style={{ fontFamily: 'var(--font-kid-heading)' }}>
             {count > 0 ? count : 'Go!'}
           </p>
-          <p className="absolute bottom-16 rounded-xl bg-white/90 px-4 py-2 text-base font-bold">Your end is at the bottom. Drag to move your paddle.</p>
+          <p className="absolute bottom-16 rounded-xl bg-white/90 px-4 py-2 text-base font-bold">{go?.solo ? '' : `You're ${PLAYER_COLOUR_NAMES[role]}. `}Your end is at the bottom. Drag to move your paddle.</p>
         </div>
       )}
 
