@@ -257,7 +257,10 @@ export function DrawTogether({ isActive, userId, call, callRef, participants, on
 
   useEffect(
     () => () => {
+      // Clear the marker too: a cancelled frame left here blocks every later
+      // redraw (React re-runs effects in development, so this bit for real).
       if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
+      rafRef.current = null;
     },
     [],
   );
@@ -643,7 +646,7 @@ export function DrawTogether({ isActive, userId, call, callRef, participants, on
 
       {/* Board */}
       <div className="flex-1 relative overflow-hidden min-h-0">
-        <div className="h-full p-2 md:p-4 md:pr-48">
+        <div className="h-full p-2 max-md:portrait:pt-36 max-md:landscape:pr-28 md:p-4 md:pr-48">
           <div ref={areaRef} className="h-full w-full flex items-center justify-center">
             <canvas
               ref={canvasRef}

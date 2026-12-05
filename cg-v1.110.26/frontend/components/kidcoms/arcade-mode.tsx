@@ -41,11 +41,21 @@ const CLOSE_BTN = `flex h-12 w-12 items-center justify-center rounded-2xl border
 const BACK_BTN = `flex min-h-12 items-center gap-1 rounded-2xl px-3 text-base font-bold ${INK}`;
 const SMALL_BTN = 'min-h-12 rounded-2xl px-4 text-base font-bold';
 
+/** Invite ids are Date.now() * 100 + n (see useGameInvites). */
+const FRESH_INVITE_MS = 15_000;
+function isFreshInvite(invite: GameInvite): boolean {
+  return Date.now() - Math.floor(invite.id / 100) < FRESH_INVITE_MS;
+}
+
 export function ArcadeMode({ isActive, call, participants, onExit, initialGame = null, invite = null }: ArcadeModeProps) {
   const [game, setGame] = useState<SharedGameId | null>(() => resolveGameId(initialGame));
   const [practice, setPractice] = useState(false);
-  // An invite already present when this mounts was handled by an earlier mount.
-  const [handledInvite, setHandledInvite] = useState<number | null>(() => invite?.id ?? null);
+  // An invite already present at mount is new if it just arrived (the arcade
+  // loads lazily, so the first invite can land before it mounts); an older
+  // one was handled by an earlier mount.
+  const [handledInvite, setHandledInvite] = useState<number | null>(() =>
+    invite && !isFreshInvite(invite) ? invite.id : null,
+  );
   const [pendingInvite, setPendingInvite] = useState<GameInvite | null>(null);
 
   // The other person opened a game: join it, or ask if we're mid-game.

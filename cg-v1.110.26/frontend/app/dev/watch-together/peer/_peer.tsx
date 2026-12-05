@@ -5,37 +5,76 @@ import { useSearchParams } from 'next/navigation';
 import dynamic from 'next/dynamic';
 import type { DailyCall } from '@daily-co/daily-js';
 import type { TheaterMode as TheaterModeType } from '@/components/kidcoms/theater-mode';
+import { useGameInvites } from '@/components/kidcoms/games/use-game-invites';
+import { readDrawMessage } from '@/components/kidcoms/draw-protocol';
 
-// Client-only, like the real call pages (pdf.js needs the browser).
+// Client-only, like the real call pages (pdf.js and canvas need the browser).
 const TheaterMode = dynamic(
   () => import('@/components/kidcoms/theater-mode').then((m) => m.TheaterMode),
   { ssr: false },
 );
+const DrawTogether = dynamic(
+  () => import('@/components/kidcoms/draw-together').then((m) => m.DrawTogether),
+  { ssr: false },
+);
+const ArcadeMode = dynamic(
+  () => import('@/components/kidcoms/arcade-mode').then((m) => m.ArcadeMode),
+  { ssr: false },
+);
 
 type Handler = (evt: unknown) => void;
+type Activity = 'movie' | 'book' | 'draw' | 'games';
 
 /**
- * Stand-in for a Daily call: app messages go to the other harness frame over
- * a BroadcastChannel, with 120 ms of simulated network delay.
+ * Stand-in for a Daily call between two harness tabs: app messages go over a
+ * BroadcastChannel with 120 ms of simulated network delay. Each tab's id is
+ * its Daily session id; the other tab appears in participants() once heard.
  */
 class FakeCall {
   private handlers = new Map<string, Set<Handler>>();
   private channel: BroadcastChannel;
-  constructor(private id: string) {
+  private peers = new Map<string, string>();
+  private hello: ReturnType<typeof setInterval>;
+  constructor(private id: string, private name: string) {
     this.channel = new BroadcastChannel('watch-together-harness');
     this.channel.onmessage = (e: MessageEvent) => {
-      const { kind, data, fromId } = e.data as { kind: string; data: unknown; fromId: string };
+      const { kind, data, fromId, name: peerName } = e.data as {
+        kind: string; data: unknown; fromId: string; name?: string;
+      };
       if (fromId === this.id) return;
+      if (kind === 'hello') {
+        if (!this.peers.has(fromId)) {
+          this.peers.set(fromId, peerName || 'Guest');
+          this.emit('participant-joined', { participant: { session_id: fromId, user_id: fromId } });
+        }
+        return;
+      }
       setTimeout(() => {
         if (kind === 'app') this.emit('app-message', { data, fromId });
-        if (kind === 'left') this.emit('participant-left', { participant: { session_id: fromId, user_id: fromId } });
+        if (kind === 'left') {
+          this.peers.delete(fromId);
+          this.emit('participant-left', { participant: { session_id: fromId, user_id: fromId } });
+        }
       }, 120);
     };
+    const sayHello = () => this.channel.postMessage({ kind: 'hello', fromId: this.id, name: this.name });
+    sayHello();
+    this.hello = setInterval(sayHello, 1000);
+  }
+  participants() {
+    const out: Record<string, { session_id: string; user_id: string; user_name: string; local: boolean }> = {
+      local: { session_id: this.id, user_id: this.id, user_name: this.name, local: true },
+    };
+    this.peers.forEach((name, sid) => {
+      out[sid] = { session_id: sid, user_id: sid, user_name: name, local: false };
+    });
+    return out;
   }
   sendAppMessage(data: unknown) {
     this.channel.postMessage({ kind: 'app', data, fromId: this.id });
   }
   leave() {
+    clearInterval(this.hello);
     this.channel.postMessage({ kind: 'left', fromId: this.id });
   }
   on(event: string, h: Handler) {
@@ -56,48 +95,65 @@ export function HarnessPeer() {
   const params = useSearchParams();
   const id = params.get('id') || 'peer';
   const presenter = params.get('role') === 'presenter';
+  const activity = (params.get('activity') || 'movie') as Activity;
+  const name = presenter ? 'Parent' : 'Child';
+  const otherId = presenter ? 'child-b' : 'parent-a';
   const callRef = useRef<DailyCall | null>(null);
   const fakeRef = useRef<FakeCall | null>(null);
-  const [ready, setReady] = useState(false);
-  const [active, setActive] = useState(true);
+  const [call, setCall] = useState<DailyCall | null>(null);
+  const [active, setActive] = useState(activity !== 'games' || presenter);
 
   useEffect(() => {
-    const fake = new FakeCall(id);
+    const fake = new FakeCall(id, name);
     fakeRef.current = fake;
     callRef.current = fake as unknown as DailyCall;
     // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time setup of the fake call
-    setReady(true);
+    setCall(fake as unknown as DailyCall);
     return () => fake.leave();
-  }, [id]);
+  }, [id, name]);
+
+  // Same auto-open behaviour as the call pages.
+  const invite = useGameInvites(activity === 'games' ? call : null, () => setActive(true));
+  useEffect(() => {
+    if (!call || activity !== 'draw') return;
+    const onMsg = (ev: unknown) => {
+      const m = readDrawMessage((ev as { data?: unknown })?.data);
+      if (m && m.data.kind === 'open') setActive(true);
+    };
+    call.on('app-message', onMsg as Parameters<DailyCall['on']>[1]);
+    return () => {
+      call.off('app-message', onMsg as Parameters<DailyCall['on']>[1]);
+    };
+  }, [call, activity]);
 
   const participants = useMemo(
     () =>
       new Map([
-        [id, { odId: id, odName: presenter ? 'Parent' : 'Child', isLocal: true, videoTrack: null, audioTrack: null, videoOn: false, audioOn: true }],
-        ['other', { odId: 'other', odName: presenter ? 'Child' : 'Parent', isLocal: false, videoTrack: null, audioTrack: null, videoOn: false, audioOn: true }],
+        [id, { odId: id, odName: name, isLocal: true, videoTrack: null, audioTrack: null, videoOn: false, audioOn: true }],
+        [otherId, { odId: otherId, odName: presenter ? 'Child' : 'Parent', isLocal: false, videoTrack: null, audioTrack: null, videoOn: false, audioOn: true }],
       ]),
-    [id, presenter],
+    [id, name, otherId, presenter],
   );
 
   const playbackOverride = useMemo(
     () =>
       ({
         status: 'ready',
-        source: { provider: 'direct' },
-        url: '/dev/watch-together-test.mp4',
-        title: 'Watch Together test (counter = seconds)',
+        source: { provider: activity === 'book' ? 'pdf' : 'direct' },
+        url: activity === 'book' ? '/dev/read-together-test.pdf' : '/dev/watch-together-test.mp4',
+        title: activity === 'book' ? 'Read Together test book' : 'Watch Together test (counter = seconds)',
         usage: null,
         begin: async () => true,
         resume: async () => true,
       }) as unknown as NonNullable<Parameters<typeof TheaterModeType>[0]['playbackOverride']>,
-    [],
+    [activity],
   );
 
-  if (!ready) return null;
+  if (!call) return null;
   if (!active) {
     return (
       <div className="p-4">
-        Theater closed.{' '}
+        {name}: activity closed.{' '}
         <button className="underline" onClick={() => setActive(true)}>
           Open again
         </button>
@@ -106,23 +162,50 @@ export function HarnessPeer() {
   }
   return (
     <>
-      <TheaterMode
-        isActive
-        userId={id}
-        userName={presenter ? 'Parent' : 'Child'}
-        callRef={callRef}
-        participants={participants}
-        isVideoOn={false}
-        isAudioOn
-        onToggleVideo={() => {}}
-        onToggleAudio={() => {}}
-        onExit={() => setActive(false)}
-        openOnStart={presenter ? { kind: 'movie', id: 'harness-test', title: 'Watch Together test' } : null}
-        playbackOverride={playbackOverride}
-      />
+      {(activity === 'movie' || activity === 'book') && (
+        <TheaterMode
+          isActive
+          userId={id}
+          userName={name}
+          callRef={callRef}
+          participants={participants}
+          isVideoOn={false}
+          isAudioOn
+          onToggleVideo={() => {}}
+          onToggleAudio={() => {}}
+          onExit={() => setActive(false)}
+          openOnStart={
+            presenter
+              ? activity === 'book'
+                ? { kind: 'book', id: 'harness-book', title: 'Read Together test book' }
+                : { kind: 'movie', id: 'harness-test', title: 'Watch Together test' }
+              : null
+          }
+          playbackOverride={playbackOverride}
+        />
+      )}
+      {activity === 'draw' && (
+        <DrawTogether
+          isActive
+          userId={id}
+          call={call}
+          callRef={callRef}
+          participants={participants}
+          onExit={() => setActive(false)}
+        />
+      )}
+      {activity === 'games' && (
+        <ArcadeMode
+          isActive
+          call={call}
+          participants={participants}
+          invite={invite}
+          onExit={() => setActive(false)}
+        />
+      )}
       <button
         onClick={() => fakeRef.current?.leave()}
-        className="fixed bottom-20 left-2 z-50 text-xs bg-white/90 px-2 py-1 rounded"
+        className="fixed bottom-20 left-2 z-[200] text-xs bg-white/90 px-2 py-1 rounded"
       >
         simulate leaving
       </button>

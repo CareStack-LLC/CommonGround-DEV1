@@ -16,7 +16,7 @@ export interface BubbleParticipant {
 /**
  * The call's faces, kept on screen while watching, reading, drawing or
  * playing together. Phones show the other person top-right; tablets and up
- * show both people in a column (callers reserve md:pr-48 for it). Video only:
+ * show both people in a column (callers reserve md:pr-48 for it, and on phones max-md:portrait:pt-36 / max-md:landscape:pr-28 where the bubble would cover something you touch). Video only:
  * sound comes from the call page's single <RemoteAudio>.
  */
 export function CallBubbles({ participants }: { participants: Map<string, BubbleParticipant> | Iterable<BubbleParticipant> }) {
