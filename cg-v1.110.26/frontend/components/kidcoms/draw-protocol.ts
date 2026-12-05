@@ -25,30 +25,129 @@ export const MAX_POINTS_PER_STROKE = 10000;
 /** Strokes kept on the board; new strokes beyond this are ignored. */
 export const MAX_STROKES = 1500;
 
-export const PALETTE = {
-  black: '#1F2328',
-  red: '#E5383B',
-  orange: '#F77F00',
-  yellow: '#FFC800',
-  green: '#2DA44E',
-  blue: '#1F7AE0',
-  purple: '#8E44DE',
-  pink: '#F15BB5',
+/** Hue families, each in 5 shades from light (1) to dark (5). */
+const HUES = {
+  red: ['#FFC9C9', '#FF8A8A', '#E5383B', '#B51F24', '#7A1015'],
+  orange: ['#FFD8B0', '#FFAE5C', '#F77F00', '#C25E00', '#823E00'],
+  yellow: ['#FFF3B0', '#FFE15C', '#FFC800', '#D9A300', '#8F6B00'],
+  green: ['#C8F0CF', '#7DD68C', '#2DA44E', '#1C7A37', '#0F4D22'],
+  teal: ['#BFF0EA', '#5FD4C6', '#14A396', '#0B7469', '#054A43'],
+  blue: ['#C4DEFF', '#7AB4FF', '#1F7AE0', '#1458A8', '#0A3470'],
+  purple: ['#E3CCFA', '#BD8AF0', '#8E44DE', '#6A2BAE', '#431A70'],
+  pink: ['#FFD1EA', '#FF9ACD', '#F15BB5', '#C2378C', '#7F1E5A'],
 } as const;
 
-export type DrawColor = keyof typeof PALETTE;
-export const DRAW_COLORS = Object.keys(PALETTE) as DrawColor[];
+const HUE_NAMES: Record<keyof typeof HUES, string> = {
+  red: 'red', orange: 'orange', yellow: 'yellow', green: 'green',
+  teal: 'teal', blue: 'blue', purple: 'purple', pink: 'pink',
+};
+const SHADE_NAMES = ['Very light', 'Light', '', 'Dark', 'Very dark'];
+
+/** Skin tones, light to deep, so children can draw people like their family. */
+const SKIN = ['#FFE0C7', '#F6CBA6', '#EAB48A', '#D49A6A', '#B97C4F', '#96603B', '#6E4429', '#4A2C1A'];
+
+const NEUTRALS: [string, string, string][] = [
+  ['white', 'White', '#FFFFFF'],
+  ['grey-1', 'Light grey', '#D0D5DA'],
+  ['grey-2', 'Grey', '#8C959F'],
+  ['grey-3', 'Dark grey', '#57606A'],
+  ['black', 'Black', '#1F2328'],
+  ['brown-1', 'Light brown', '#C08A5B'],
+  ['brown-2', 'Brown', '#8B5A2B'],
+  ['brown-3', 'Dark brown', '#5C3A1E'],
+];
+
+export interface Swatch {
+  id: string;
+  name: string;
+  hex: string;
+}
+
+/** Rows of swatches as the colour panel shows them (8 per row). */
+export const SWATCH_ROWS: { label: string; swatches: Swatch[] }[] = [
+  ...[0, 1, 2, 3, 4].map((shade) => ({
+    label: shade === 2 ? 'Colours' : `${SHADE_NAMES[shade]} colours`,
+    swatches: (Object.keys(HUES) as (keyof typeof HUES)[]).map((hue) => {
+      const base = HUE_NAMES[hue];
+      const name = shade === 2 ? base[0].toUpperCase() + base.slice(1) : `${SHADE_NAMES[shade]} ${base}`;
+      return { id: `${hue}-${shade + 1}`, name, hex: HUES[hue][shade] };
+    }),
+  })),
+  {
+    label: 'Skin tones',
+    swatches: SKIN.map((hex, i) => ({ id: `skin-${i + 1}`, name: `Skin tone ${i + 1}`, hex })),
+  },
+  { label: 'Browns, greys, black and white', swatches: NEUTRALS.map(([id, name, hex]) => ({ id, name, hex })) },
+];
+
+/** Every colour a peer may name, by id. Only these ever reach the canvas. */
+export const PALETTE: Readonly<Record<string, string>> = Object.freeze(
+  Object.assign(
+    Object.create(null) as Record<string, string>,
+    Object.fromEntries(SWATCH_ROWS.flatMap((r) => r.swatches.map((s) => [s.id, s.hex]))),
+    // Ids sent by the first version of the pad (8 colours).
+    { red: HUES.red[2], orange: HUES.orange[2], yellow: HUES.yellow[2], green: HUES.green[2],
+      blue: HUES.blue[2], purple: HUES.purple[2], pink: HUES.pink[2] },
+  ),
+);
+
+/** A palette id (see PALETTE). */
+export type DrawColor = string;
+export const DRAW_COLORS: DrawColor[] = SWATCH_ROWS.flatMap((r) => r.swatches.map((s) => s.id));
 
 export type BrushSize = 1 | 2 | 3;
 export const BRUSH_SIZES: BrushSize[] = [1, 2, 3];
-export type DrawTool = 'pen' | 'eraser';
+
+/**
+ * Drawing tools. 'pen' is the first version's only brush; it is still read
+ * from older devices and drawn like a marker.
+ */
+export type DrawTool =
+  | 'pencil'
+  | 'crayon'
+  | 'marker'
+  | 'paint'
+  | 'watercolor'
+  | 'spray'
+  | 'glitter'
+  | 'rainbow'
+  | 'stamp'
+  | 'eraser'
+  | 'pen';
+export const DRAW_TOOLS: readonly DrawTool[] = [
+  'pencil', 'crayon', 'marker', 'paint', 'watercolor', 'spray', 'glitter', 'rainbow', 'stamp', 'eraser', 'pen',
+];
+
+export type StampShape = 'star' | 'heart' | 'flower' | 'sun' | 'moon' | 'cloud' | 'paw' | 'fish';
+export const STAMP_SHAPES: readonly StampShape[] = ['star', 'heart', 'flower', 'sun', 'moon', 'cloud', 'paw', 'fish'];
+
+/** Seeds are unsigned 32-bit integers. */
+export const MAX_SEED = 0xffffffff;
 
 /** Line width per brush size, as a fraction of COORD_MAX (board width). */
 const SIZE_WIDTH: Record<BrushSize, number> = { 1: 40, 2: 110, 3: 240 };
 
-/** Line width in normalized units (the eraser is twice as wide). */
+const TOOL_WIDTH: Record<DrawTool, number> = {
+  pencil: 0.45,
+  crayon: 1.1,
+  marker: 1,
+  pen: 1,
+  paint: 1.3,
+  watercolor: 1.8,
+  spray: 2.4,
+  glitter: 1,
+  rainbow: 1,
+  stamp: 0,
+  eraser: 2,
+};
+
+/** Stamp width in normalized units per brush size. */
+const STAMP_WIDTH: Record<BrushSize, number> = { 1: 320, 2: 620, 3: 1100 };
+
+/** Line width (or stamp width) in normalized units. */
 export function strokeWidth(size: BrushSize, tool: DrawTool): number {
-  return SIZE_WIDTH[size] * (tool === 'eraser' ? 2 : 1);
+  if (tool === 'stamp') return STAMP_WIDTH[size];
+  return SIZE_WIDTH[size] * TOOL_WIDTH[tool];
 }
 
 export type DrawKind =
@@ -85,6 +184,10 @@ export interface StrokeData extends BaseData {
   color: DrawColor;
   size: BrushSize;
   tool: DrawTool;
+  /** Seeds the brush texture, so every device draws the same grain. */
+  seed?: number;
+  /** Which stamp, when tool is 'stamp'. */
+  stamp?: StampShape;
   /** Flat [x0, y0, x1, y1, …] integers in 0..COORD_MAX. */
   points: number[];
   /** True on the stroke's last chunk. */
@@ -223,7 +326,18 @@ export function readDrawMessage(raw: unknown): DrawMessage | null {
     }
     if (!isColor(d.color)) return null;
     if (d.size !== 1 && d.size !== 2 && d.size !== 3) return null;
-    if (d.tool !== 'pen' && d.tool !== 'eraser') return null;
+    if (typeof d.tool !== 'string' || !(DRAW_TOOLS as readonly string[]).includes(d.tool)) return null;
+    const tool = d.tool as DrawTool;
+    let seed: number | undefined;
+    if (d.seed !== undefined) {
+      if (typeof d.seed !== 'number' || !Number.isInteger(d.seed) || d.seed < 0 || d.seed > MAX_SEED) return null;
+      seed = d.seed;
+    }
+    let stamp: StampShape | undefined;
+    if (tool === 'stamp') {
+      if (typeof d.stamp !== 'string' || !(STAMP_SHAPES as readonly string[]).includes(d.stamp)) return null;
+      stamp = d.stamp as StampShape;
+    }
     if (typeof d.done !== 'boolean') return null;
     if (!isPoints(d.points)) return null;
     if (d.points.length === 0 && !d.done) return null;
@@ -237,7 +351,9 @@ export function readDrawMessage(raw: unknown): DrawMessage | null {
       seq: d.seq,
       color: d.color,
       size: d.size,
-      tool: d.tool,
+      tool,
+      ...(seed !== undefined ? { seed } : {}),
+      ...(stamp ? { stamp } : {}),
       points: d.points.slice(),
       done: d.done,
       ...(author ? { author } : {}),
@@ -262,6 +378,8 @@ export interface DrawStroke {
   color: DrawColor;
   size: BrushSize;
   tool: DrawTool;
+  seed: number;
+  stamp?: StampShape;
   /** Received chunks by seq. */
   chunks: ReadonlyMap<number, readonly number[]>;
   /** Received chunks joined in seq order (flat x,y integers). */
@@ -334,6 +452,8 @@ export function applyDrawMessage(state: DrawState, msg: DrawMessage): DrawState 
         color: existing?.color ?? d.color,
         size: existing?.size ?? d.size,
         tool: existing?.tool ?? d.tool,
+        seed: existing?.seed ?? d.seed ?? 0,
+        ...((existing ? existing.stamp : d.stamp) ? { stamp: existing ? existing.stamp : d.stamp } : {}),
         chunks,
         points: assemble(chunks),
         lastSeq,
@@ -384,6 +504,8 @@ export function snapshotMessages(state: DrawState, senderId: string): DrawMessag
           color: stroke.color,
           size: stroke.size,
           tool: stroke.tool,
+          seed: stroke.seed,
+          ...(stroke.stamp ? { stamp: stroke.stamp } : {}),
           points,
           done: seq === chunks.length - 1,
           author: stroke.author,
