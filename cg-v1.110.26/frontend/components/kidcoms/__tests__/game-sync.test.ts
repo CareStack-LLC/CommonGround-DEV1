@@ -35,6 +35,8 @@ const FRESH: Record<string, () => Record<string, unknown>> = {
     cards: ['🐶', '🐱', '🦊', '🐼', '🐸', '🦁', '🐵', '🐰', '🐶', '🐱', '🦊', '🐼', '🐸', '🦁', '🐵', '🐰'],
     matched: fill(16, null), open: [], turn: 0, outcome: null, score: [0, 0],
   }),
+  'question-jar': () => ({ band: 'middle', topic: 'all', seed: 42, n: 0, card: null, turn: 0, outcome: null }),
+  'story-stones': () => ({ stones: [3, 14, 0, 22, 9, 31, 7, 40, 18], order: [], turn: 0, outcome: null }),
 };
 const GAMES = Object.fromEntries(Object.entries(FRESH).map(([k, f]) => [k, { init: () => f() }]));
 
@@ -51,6 +53,23 @@ test('every shared game has a fixture and its fresh state passes validation', ()
   }
   const won = { ...FRESH['tic-tac-toe'](), board: [0, 0, 0, 1, 1, null, null, null, null], outcome: 0, line: [0, 1, 2] };
   assert.ok(parseGameMsg(state('tic-tac-toe', won)));
+});
+
+test('talk game states: only well-formed ids and settings pass', () => {
+  const qj = FRESH['question-jar']();
+  assert.ok(parseGameMsg(state('question-jar', { ...qj, card: 17, n: 3, turn: 1 })));
+  assert.equal(parseGameMsg(state('question-jar', { ...qj, band: 'huge' })), null);
+  assert.equal(parseGameMsg(state('question-jar', { ...qj, topic: '<b>hi</b>' })), null);
+  assert.equal(parseGameMsg(state('question-jar', { ...qj, card: 'What is your address?' })), null);
+  assert.equal(parseGameMsg(state('question-jar', { ...qj, card: 5000 })), null);
+  assert.equal(parseGameMsg(state('question-jar', { ...qj, n: -1 })), null);
+  const ss = FRESH['story-stones']() as { stones: number[] };
+  assert.ok(parseGameMsg(state('story-stones', { ...ss, order: [4, 0, 8], turn: 1 })));
+  assert.ok(parseGameMsg(state('story-stones', { ...ss, order: [0, 1, 2, 3, 4, 5, 6, 7, 8], outcome: 'draw' })));
+  assert.equal(parseGameMsg(state('story-stones', { ...ss, order: [1, 1] })), null, 'a stone twice');
+  assert.equal(parseGameMsg(state('story-stones', { ...ss, order: [9] })), null);
+  assert.equal(parseGameMsg(state('story-stones', { ...ss, stones: ['dragon', ...ss.stones.slice(1)] })), null);
+  assert.equal(parseGameMsg(state('story-stones', { ...ss, stones: ss.stones.slice(1) })), null);
 });
 
 test('resolveGameId: Goodnight ids map safely; unknown ids fall back to the list', () => {

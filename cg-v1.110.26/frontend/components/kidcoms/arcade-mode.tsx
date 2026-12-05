@@ -41,6 +41,11 @@ const CLOSE_BTN = `flex h-12 w-12 items-center justify-center rounded-2xl border
 const BACK_BTN = `flex min-h-12 items-center gap-1 rounded-2xl px-3 text-base font-bold ${INK}`;
 const SMALL_BTN = 'min-h-12 rounded-2xl px-4 text-base font-bold';
 
+const GROUPS = [
+  { group: 'talk', title: 'Talk together', hint: 'Questions and stories to share' },
+  { group: 'board', title: 'Board games', hint: 'Take turns to win' },
+] as const;
+
 /** Invite ids are Date.now() * 100 + n (see useGameInvites). */
 const FRESH_INVITE_MS = 15_000;
 function isFreshInvite(invite: GameInvite): boolean {
@@ -140,24 +145,30 @@ export function ArcadeMode({ isActive, call, participants, onExit, initialGame =
               : 'Waiting for someone to join the call…'}
           </p>
         </div>
-        {canPlayTogether && (
-          <div role="group" aria-labelledby="play-together-title" className="grid grid-cols-2 gap-3">
-            {SHARED_GAMES.map((g) => {
-              const Icon = g.icon;
-              return (
-                <button
-                  key={g.id}
-                  type="button"
-                  onClick={() => openGame(g.id)}
-                  className={`flex min-h-24 flex-col items-center justify-center gap-2 rounded-3xl border ${BORDER} ${SURFACE} ${SURFACE_HOVER} p-4 ${INK} focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[var(--portal-primary)]`}
-                >
-                  <Icon className="h-8 w-8 text-[var(--portal-primary)]" aria-hidden />
-                  <span className="text-base font-bold">{g.title}</span>
-                </button>
-              );
-            })}
-          </div>
-        )}
+        {canPlayTogether && GROUPS.map(({ group, title, hint }) => (
+          <section key={group} aria-labelledby={`games-${group}`} className="space-y-2">
+            <div>
+              <h4 id={`games-${group}`} className={`${INK} text-base font-bold`}>{title}</h4>
+              <p className={`${MUTED} text-sm`}>{hint}</p>
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              {SHARED_GAMES.filter((g) => g.group === group).map((g) => {
+                const Icon = g.icon;
+                return (
+                  <button
+                    key={g.id}
+                    type="button"
+                    onClick={() => openGame(g.id)}
+                    className={`flex min-h-24 flex-col items-center justify-center gap-2 rounded-3xl border ${BORDER} ${SURFACE} ${SURFACE_HOVER} p-4 ${INK} focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[var(--portal-primary)]`}
+                  >
+                    <Icon className="h-8 w-8 text-[var(--portal-primary)]" aria-hidden />
+                    <span className="text-base font-bold">{g.title}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+        ))}
         {!canPlayTogether && (
           <button type="button" onClick={() => setPractice(true)} className={CARD}>
             <div className="w-14 h-14 rounded-2xl bg-[var(--portal-primary)] flex items-center justify-center flex-shrink-0">
