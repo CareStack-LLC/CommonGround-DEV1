@@ -1,9 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  MAX_SPEED, MAX_SPEED_HELP, POND, POND_TIP, PUCK_MSG, PUCK_R, acceptPuck, clampPaddle, crossed, fishAt, fishPaths, fishTouched,
+  MAX_SPEED, MAX_SPEED_HELP, POND, POND_TIP, PUCK_MSG, PUCK_R, ROCKET_SPEED, SNOWMAN_R, WIDE_MOUTH, acceptPuck, rng, shotOf, snowmenSpots, tokenSpot, clampPaddle, crossed, fishAt, fishPaths, fishTouched,
   inside, matchOver, paddleRFor, puckMsg, readPuckMsg, scores, speedFor, stepPuck,
-  type Paddle, type Puck, type PuckEvent, type Role,
+  type Paddle, type Puck, type PuckEvent, type PuckMsg, type Role,
 } from '../pond-core';
 
 const run = (p: Puck, seconds: number, open: [boolean, boolean] = [true, true], paddle: Paddle | null = null) => {
@@ -152,11 +152,14 @@ test('messages: well-formed ones round-trip, anything odd is dropped', () => {
     { kind: 'setup', mode: 'match', help: null, at: 1 },
     { kind: 'go', game: 'abcDEF123', mode: 'match', help: null, seed: 99, serve: 1 },
     { kind: 'pad', game: 'abcDEF123', x: 0.2, y: -1.1, against: 2, fed: 0 },
-    { kind: 'puck', game: 'abcDEF123', hand: 7, owner: 0, x: 0.1, y: 0.2, vx: -1.5, vy: 2 },
-    { kind: 'goal', game: 'abcDEF123', against: 3 },
+    { kind: 'puck', game: 'abcDEF123', hand: 7, owner: 0, x: 0.1, y: 0.2, vx: -1.5, vy: 2, by: 1 },
+    { kind: 'puck', game: 'abcDEF123', hand: 8, owner: 1, x: 0.1, y: -0.2, vx: 0, vy: 0, by: null },
+    { kind: 'goal', game: 'abcDEF123', against: 3, shot: 'bank' },
+    { kind: 'spawn', game: 'abcDEF123', id: 4, what: 'snowmen', x: 0.3, y: 0.5 },
+    { kind: 'power', game: 'abcDEF123', id: 4, what: 'double', to: 0 },
     { kind: 'fed', game: 'abcDEF123', fish: 4, fed: 6 },
     { kind: 'leave' },
-  ] as const;
+  ] as PuckMsg[];
   for (const m of ok) {
     const wire = JSON.parse(JSON.stringify(puckMsg(m)));
     assert.equal(wire.type, PUCK_MSG);
@@ -171,8 +174,54 @@ test('messages: well-formed ones round-trip, anything odd is dropped', () => {
     { type: PUCK_MSG, v: 1, kind: 'puck', game: 'abcDEF123', hand: 1.5, owner: 0, x: 0, y: 0, vx: 0, vy: 0 },
     { type: PUCK_MSG, v: 1, kind: 'puck', game: 'abcDEF123', hand: 1, owner: 0, x: 0, y: 0, vx: Infinity, vy: 0 },
     { type: PUCK_MSG, v: 1, kind: 'fed', game: 'abcDEF123', fish: 9, fed: 1 },
+    { type: PUCK_MSG, v: 1, kind: 'goal', game: 'abcDEF123', against: 1, shot: 'slapshot' },
+    { type: PUCK_MSG, v: 1, kind: 'puck', game: 'abcDEF123', hand: 1, owner: 0, x: 0, y: 0, vx: 0, vy: 0, by: 2 },
+    { type: PUCK_MSG, v: 1, kind: 'spawn', game: 'abcDEF123', id: 1, what: 'rocket', x: 0, y: 0 },
+    { type: PUCK_MSG, v: 1, kind: 'power', game: 'abcDEF123', id: 1, what: 'snowmen', to: 0 },
     { type: PUCK_MSG, v: 1, kind: 'dance' },
   ];
   for (const m of bad) assert.equal(readPuckMsg(m), null, JSON.stringify(m));
   assert.ok(POND.mouth < POND.R);
+});
+
+test('snowmen bounce the stone, and never trap it', () => {
+  const p: Puck = { x: 0, y: -0.3, vx: 0, vy: 1.5 };
+  const bumpers = [{ x: 0, y: 0.3, r: SNOWMAN_R }];
+  let bounced = false;
+  for (let t = 0; t < 0.6; t += 1 / 240) {
+    if (stepPuck(p, 1 / 240, { maxSpeed: MAX_SPEED, open: [false, false], bumpers }).some((e) => e.kind === 'bumper')) bounced = true;
+    assert.ok(Math.hypot(p.x - 0, p.y - 0.3) >= SNOWMAN_R + PUCK_R - 1e-6, 'never inside a snowman');
+  }
+  assert.ok(bounced && p.vy < 0, 'sent back up the pond');
+  const slow: Puck = { x: 0, y: 0.3 - SNOWMAN_R - PUCK_R + 0.01, vx: 0, vy: 0.05 };
+  stepPuck(slow, 1 / 240, { maxSpeed: MAX_SPEED, open: [false, false], bumpers });
+  assert.ok(Math.hypot(slow.vx, slow.vy) > 0.5, 'a slow stone gets a nudge');
+});
+
+test('a wide goal lets in a shot that would hit the post; a shield closes the goal', () => {
+  const shot = (mouths: [number, number], open: [boolean, boolean]) => {
+    const p: Puck = { x: 0.42, y: 0, vx: 0, vy: 2.5 };
+    for (let t = 0; t < 2; t += 1 / 240) if (stepPuck(p, 1 / 240, { maxSpeed: MAX_SPEED, open, mouths }).some((e) => e.kind === 'goal')) return true;
+    return false;
+  };
+  assert.equal(shot([POND.mouth, POND.mouth], [true, true]), false);
+  assert.equal(shot([WIDE_MOUTH, POND.mouth], [true, true]), true);
+  assert.equal(shot([WIDE_MOUTH, POND.mouth], [false, true]), false);
+});
+
+test('power-ups land on the ice, clear of the middle; snowmen come in mirrored pairs', () => {
+  const r = rng(7);
+  for (let i = 0; i < 200; i += 1) {
+    const [x, y] = tokenSpot(r);
+    assert.ok(inside(x, y, 0.3) && Math.abs(y) > 0.2);
+    const [a, b] = snowmenSpots(r);
+    assert.deepEqual([a.x, a.y], [-b.x, -b.y]);
+    assert.ok(inside(a.x, a.y, a.r + PUCK_R * 2) && a.y > 0.2);
+  }
+});
+
+test('shots: fast is a rocket, off the wall is a bank shot', () => {
+  assert.equal(shotOf(ROCKET_SPEED + 0.1, 0), 'rocket');
+  assert.equal(shotOf(1.2, 2), 'bank');
+  assert.equal(shotOf(1.2, 0), 'plain');
 });

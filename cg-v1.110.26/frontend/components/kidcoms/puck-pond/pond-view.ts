@@ -8,14 +8,21 @@
  */
 
 import {
-  FISH_R, POND, POND_TIP, PUCK_R, fishAt, postsOf, rng, sideOf,
-  type FishPath, type Mode, type Paddle, type Puck, type Role,
+  FISH_R, POND, POND_TIP, PUCK_R, TOKEN_R, fishAt, postsOf, rng, sideOf,
+  type Bumper, type FishPath, type Mode, type Paddle, type PowerKind, type Puck, type Role,
 } from './pond-core';
 
-export const ME_COLOUR = '#FF8C42';
-export const MATE_COLOUR = '#7B5CFA';
+/**
+ * Each player keeps one colour on both screens: the host is orange, the
+ * guest purple (never "me" vs "them", which would swap between screens).
+ */
+export const PLAYER_COLOURS = ['#FF8C42', '#7B5CFA'] as const;
+export const PLAYER_COLOUR_NAMES = ['orange', 'purple'] as const;
+export const colourOf = (role: Role) => PLAYER_COLOURS[role];
 
-interface Fx { kind: 'chips' | 'splash' | 'ring'; x: number; y: number; t: number; seed: number; colour?: string }
+interface Fx { kind: 'chips' | 'splash' | 'ring' | 'confetti' | 'pop'; x: number; y: number; t: number; seed: number; colour?: string }
+
+export interface TokenView { id: number; what: PowerKind; x: number; y: number; age: number; life: number }
 
 export interface FrameState {
   t: number; // seconds since the start (for the fish)
@@ -26,6 +33,13 @@ export interface FrameState {
   fedAt: number[];
   /** Mate's paddle waves (a high five) until this time. */
   waveUntil: number;
+  tokens: TokenView[];
+  snowmen: (Bumper & { age: number; life: number })[];
+  /** Ice shields over each end's goal, and each end's mouth width. */
+  shields: [boolean, boolean];
+  mouths: [number, number];
+  /** Who hit the stone last (its trail is in their colour). */
+  lastHit: Role | null;
 }
 
 export class PondView {
@@ -40,6 +54,7 @@ export class PondView {
   private fx: Fx[] = [];
   private trail: [number, number][] = [];
   private spin = 0;
+  private shakeT = 0;
   private paths: FishPath[];
 
   constructor(private canvas: HTMLCanvasElement, private o: { role: Role; mode: Mode; seed: number; paths: FishPath[]; reducedMotion: boolean }) {
@@ -73,6 +88,13 @@ export class PondView {
     this.fx.push({ kind: 'splash', x: 0, y, t: 0, seed: Math.random() * 1e9, colour });
   }
   ring(x: number, y: number, colour: string) { this.fx.push({ kind: 'ring', x, y, t: 0, seed: 0, colour }); }
+  /** A goal: confetti in the scorer's colour, and a little shake. */
+  celebrate(colour: string) {
+    if (this.o.reducedMotion) return;
+    this.fx.push({ kind: 'confetti', x: 0, y: 0, t: 0, seed: Math.random() * 1e9, colour });
+    this.shakeT = 0.35;
+  }
+  pop(x: number, y: number, colour: string) { this.fx.push({ kind: 'pop', x, y, t: 0, seed: Math.random() * 1e9, colour }); }
 
   // ── Still scenery ──────────────────────────────────────────────────────
   private stadium(c: CanvasRenderingContext2D, grow = 0) {
@@ -200,6 +222,12 @@ export class PondView {
   frame(dt: number, s: FrameState) {
     const c = this.ctx, k = this.k;
     c.clearRect(0, 0, this.w, this.h);
+    c.save();
+    if (this.shakeT > 0) {
+      this.shakeT = Math.max(0, this.shakeT - dt);
+      const a = this.shakeT * 18;
+      c.translate((Math.random() - 0.5) * a, (Math.random() - 0.5) * a);
+    }
     if (this.bg) c.drawImage(this.bg, 0, 0, this.w, this.h);
 
     c.save();
@@ -213,7 +241,7 @@ export class PondView {
     c.beginPath(); c.arc(this.cx, this.cy, 0.26 * k, 0, Math.PI * 2); c.stroke();
     // Each end tinted in its player's colour.
     for (const end of [0, 1] as Role[]) {
-      const col = end === this.o.role ? ME_COLOUR : MATE_COLOUR;
+      const col = colourOf(end);
       const y = this.sy(sideOf(end) * POND.L);
       c.strokeStyle = col; c.globalAlpha = 0.35; c.lineWidth = Math.max(2, 0.014 * k);
       c.beginPath(); c.arc(this.cx, y, 0.5 * k, 0, Math.PI * 2); c.stroke();
@@ -221,7 +249,7 @@ export class PondView {
     }
     // Scrape marks behind a fast stone.
     if (this.trail.length > 1) {
-      c.strokeStyle = 'rgba(255,255,255,0.55)'; c.lineCap = 'round';
+      c.strokeStyle = s.lastHit === null ? 'rgba(255,255,255,0.55)' : colourOf(s.lastHit); c.lineCap = 'round';
       for (let i = 1; i < this.trail.length; i += 1) {
         c.lineWidth = (i / this.trail.length) * PUCK_R * k * 0.9;
         c.globalAlpha = (i / this.trail.length) * 0.5;
@@ -231,12 +259,114 @@ export class PondView {
     }
     c.restore();
 
-    for (const end of [0, 1] as Role[]) this.drawEnd(end, s.t);
-    if (s.mate) this.drawPaddle(s.mate, MATE_COLOUR, s.t < s.waveUntil ? Math.sin(s.t * 22) * 0.05 : 0);
+    for (const sm of s.snowmen) this.drawSnowman(sm, s.t);
+    for (const tk of s.tokens) this.drawToken(tk, s.t);
+    for (const end of [0, 1] as Role[]) this.drawEnd(end, s.t, s.mouths[end], s.shields[end]);
+    if (s.mate) this.drawPaddle(s.mate, colourOf(this.o.role === 0 ? 1 : 0), s.t < s.waveUntil ? Math.sin(s.t * 22) * 0.05 : 0);
     this.drawStone(s.puck, dt);
-    this.drawPaddle(s.me, ME_COLOUR, 0);
+    this.drawPaddle(s.me, colourOf(this.o.role), 0);
     this.drawFx(dt);
+    c.restore();
   }
+
+  private drawToken(tk: TokenView, t: number) {
+    const c = this.ctx, k = this.k;
+    const x = this.sx(tk.x), y = this.sy(tk.y);
+    const grow = Math.min(1, tk.age / 0.35), fade = tk.life - tk.age < 2 ? 0.5 + 0.5 * Math.sin(t * 18) : 1;
+    const bob = this.o.reducedMotion ? 0 : Math.sin(t * 4 + tk.id) * 0.012;
+    const r = TOKEN_R * k * grow * (1 + bob * 4);
+    c.save();
+    c.globalAlpha = fade;
+    const g = c.createRadialGradient(x, y, r * 0.3, x, y, r * 1.9);
+    g.addColorStop(0, 'rgba(255,236,150,0.85)'); g.addColorStop(1, 'rgba(255,236,150,0)');
+    c.fillStyle = g; c.beginPath(); c.arc(x, y, r * 1.9, 0, Math.PI * 2); c.fill();
+    c.fillStyle = '#FFFFFF'; c.strokeStyle = '#F2B233'; c.lineWidth = Math.max(2, r * 0.18);
+    c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fill(); c.stroke();
+    // Time left, as a ring that runs down.
+    c.strokeStyle = '#12355B'; c.globalAlpha = fade * 0.5; c.lineWidth = Math.max(1.5, r * 0.08);
+    c.beginPath(); c.arc(x, y, r * 1.25, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (1 - tk.age / tk.life)); c.stroke();
+    c.globalAlpha = fade;
+    c.fillStyle = '#12355B'; c.strokeStyle = '#12355B';
+    const u = r * 0.55;
+    // Upright for the viewer whichever way the pond is turned.
+    if (tk.what === 'giant') {
+      c.beginPath(); c.arc(x, y, u * 0.95, 0, Math.PI * 2); c.lineWidth = u * 0.28; c.stroke();
+      c.beginPath(); c.arc(x, y, u * 0.38, 0, Math.PI * 2); c.fill();
+    } else if (tk.what === 'wide') {
+      c.lineWidth = u * 0.26; c.lineCap = 'round'; c.lineJoin = 'round';
+      c.beginPath(); c.moveTo(x - u, y); c.lineTo(x + u, y);
+      c.moveTo(x - u + u * 0.45, y - u * 0.45); c.lineTo(x - u, y); c.lineTo(x - u + u * 0.45, y + u * 0.45);
+      c.moveTo(x + u - u * 0.45, y - u * 0.45); c.lineTo(x + u, y); c.lineTo(x + u - u * 0.45, y + u * 0.45); c.stroke();
+    } else if (tk.what === 'double') {
+      c.font = `900 ${Math.round(u * 1.5)}px system-ui, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle';
+      c.fillText('×2', x, y + u * 0.05);
+    } else {
+      c.beginPath();
+      c.moveTo(x, y - u); c.lineTo(x + u * 0.85, y - u * 0.6); c.quadraticCurveTo(x + u * 0.8, y + u * 0.55, x, y + u);
+      c.quadraticCurveTo(x - u * 0.8, y + u * 0.55, x - u * 0.85, y - u * 0.6); c.closePath(); c.fill();
+    }
+    c.restore();
+  }
+
+  private drawSnowman(sm: Bumper & { age: number; life: number }, t: number) {
+    const c = this.ctx, k = this.k;
+    const left = sm.life - sm.age;
+    const grow = Math.min(1, sm.age / 0.4) * Math.min(1, left / 0.4);
+    if (grow <= 0) return;
+    // Seen from above and a little in front, always upright on screen. The
+    // stone bounces off the big bottom ball (radius sm.r); the rest stacks up.
+    const x = this.sx(sm.x), y = this.sy(sm.y), r = sm.r * k * grow;
+    const wob = this.o.reducedMotion ? 0 : Math.sin(t * 2.2 + sm.x * 9) * 0.04;
+    const ball = (cx: number, cy: number, rr: number) => {
+      const g = c.createRadialGradient(cx - rr * 0.35, cy - rr * 0.4, rr * 0.15, cx, cy, rr);
+      g.addColorStop(0, '#FFFFFF'); g.addColorStop(0.7, '#F1F7FB'); g.addColorStop(1, '#C9DDEA');
+      c.fillStyle = g; c.beginPath(); c.arc(cx, cy, rr, 0, Math.PI * 2); c.fill();
+      c.strokeStyle = 'rgba(120,160,190,0.55)'; c.lineWidth = Math.max(1, rr * 0.06); c.stroke();
+    };
+    // Shadow on the ice.
+    c.fillStyle = 'rgba(40,80,110,0.25)';
+    c.beginPath(); c.ellipse(x + r * 0.25, y + r * 0.3, r * 1.15, r * 0.75, 0, 0, Math.PI * 2); c.fill();
+    c.save();
+    c.translate(x, y); c.rotate(wob); c.translate(-x, -y);
+    const midY = y - r * 0.75, headY = y - r * 1.35;
+    ball(x, y, r);
+    // Stick arms from the middle ball, with twig fingers.
+    c.strokeStyle = '#6B4A33'; c.lineCap = 'round'; c.lineWidth = Math.max(2, r * 0.12);
+    for (const d of [-1, 1]) {
+      const sx = x + d * r * 0.6, sy = midY + r * 0.05, ex = x + d * r * 1.45, ey = midY - r * 0.45;
+      c.beginPath(); c.moveTo(sx, sy); c.lineTo(ex, ey);
+      c.moveTo(x + d * r * 1.2, midY - r * 0.3); c.lineTo(x + d * r * 1.32, midY - r * 0.68);
+      c.moveTo(ex, ey); c.lineTo(x + d * r * 1.7, midY - r * 0.42); c.stroke();
+    }
+    ball(x, midY, r * 0.72);
+    // Coal buttons.
+    c.fillStyle = '#2A2F38';
+    for (const dy of [0.05, 0.32]) { c.beginPath(); c.arc(x, midY + r * dy, Math.max(1.5, r * 0.08), 0, Math.PI * 2); c.fill(); }
+    ball(x, headY, r * 0.52);
+    // A red scarf with a tail.
+    c.fillStyle = '#E2412E';
+    c.beginPath(); c.ellipse(x, headY + r * 0.42, r * 0.5, r * 0.16, 0, 0, Math.PI * 2); c.fill();
+    c.beginPath(); c.moveTo(x + r * 0.15, headY + r * 0.45); c.lineTo(x + r * 0.42, headY + r * 0.95); c.lineTo(x + r * 0.2, headY + r * 0.98); c.lineTo(x + r * 0.02, headY + r * 0.5); c.closePath(); c.fill();
+    c.fillStyle = '#B92E20';
+    c.fillRect(x + r * 0.22, headY + r * 0.78, r * 0.18, r * 0.06);
+    // Face: coal eyes, a carrot nose, a little smile.
+    c.fillStyle = '#2A2F38';
+    for (const d of [-1, 1]) { c.beginPath(); c.arc(x + d * r * 0.17, headY - r * 0.04, Math.max(1.5, r * 0.07), 0, Math.PI * 2); c.fill(); }
+    for (let i = -2; i <= 2; i += 1) { c.beginPath(); c.arc(x + i * r * 0.08, headY + r * 0.24 + Math.abs(i) * -r * 0.035, Math.max(1, r * 0.035), 0, Math.PI * 2); c.fill(); }
+    c.fillStyle = '#F28C28';
+    c.beginPath(); c.moveTo(x - r * 0.02, headY + r * 0.04); c.lineTo(x + r * 0.42, headY + r * 0.14); c.lineTo(x - r * 0.02, headY + r * 0.16); c.closePath(); c.fill();
+    // Top hat, tipped a little.
+    c.save();
+    c.translate(x, headY - r * 0.42); c.rotate(-0.12);
+    c.fillStyle = '#20242C';
+    c.beginPath(); c.ellipse(0, 0, r * 0.52, r * 0.13, 0, 0, Math.PI * 2); c.fill();
+    c.fillRect(-r * 0.32, -r * 0.55, r * 0.64, r * 0.55);
+    c.beginPath(); c.ellipse(0, -r * 0.55, r * 0.32, r * 0.09, 0, 0, Math.PI * 2); c.fillStyle = '#3A404C'; c.fill();
+    c.fillStyle = '#E2412E'; c.fillRect(-r * 0.32, -r * 0.16, r * 0.64, r * 0.12);
+    c.restore();
+    c.restore();
+  }
+
 
   private drawFish(s: FrameState) {
     if (this.o.mode !== 'keep') return;
@@ -276,10 +406,10 @@ export class PondView {
     c.fillRect(0, 0, this.w, this.h);
   }
 
-  private drawEnd(end: Role, t: number) {
+  private drawEnd(end: Role, t: number, mouth: number, shield: boolean) {
     const c = this.ctx, k = this.k, s = sideOf(end);
     const tipY = s * POND_TIP;
-    const [[px1, py1], [px2, py2]] = postsOf(end);
+    const [[px1, py1], [px2, py2]] = postsOf(end, mouth);
     if (this.o.mode === 'match') {
       // A wooden goal frame with a net, just outside the gap in the rim.
       const depth = 0.2;
@@ -297,7 +427,7 @@ export class PondView {
         c.beginPath(); c.moveTo(this.sx(1) + d, this.sy(tipY - s * 0.3)); c.lineTo(this.sx(-1) + d, this.sy(tipY + s * 0.4)); c.stroke();
       }
       c.restore();
-      c.strokeStyle = end === this.o.role ? ME_COLOUR : MATE_COLOUR;
+      c.strokeStyle = colourOf(end);
       c.lineWidth = Math.max(4, 0.035 * k); c.lineCap = 'round';
       c.beginPath();
       c.moveTo(this.sx(px1), this.sy(py1));
@@ -306,7 +436,7 @@ export class PondView {
     } else {
       // A hole in the ice with dark water and a slow ripple.
       const x = this.sx(0), y = this.sy(tipY - s * 0.03);
-      const rx = POND.mouth * k * 1.05, ry = 0.13 * k;
+      const rx = mouth * k * 1.05, ry = 0.13 * k;
       c.fillStyle = '#FFFFFF';
       c.beginPath(); c.ellipse(x, y, rx + 0.025 * k, ry + 0.025 * k, 0, 0, Math.PI * 2); c.fill();
       const g = c.createRadialGradient(x, y, 0, x, y, rx);
@@ -316,6 +446,21 @@ export class PondView {
       const u = this.o.reducedMotion ? 0.5 : (t * 0.5) % 1;
       c.strokeStyle = `rgba(255,255,255,${0.5 * (1 - u)})`; c.lineWidth = 1.5;
       c.beginPath(); c.ellipse(x, y, rx * (0.3 + u * 0.6), ry * (0.3 + u * 0.6), 0, 0, Math.PI * 2); c.stroke();
+    }
+    if (shield) {
+      // A glowing wall of ice across the mouth, in the defender's colour.
+      const pulse = this.o.reducedMotion ? 0.8 : 0.65 + 0.35 * Math.sin(t * 8);
+      c.save();
+      c.lineCap = 'round';
+      c.beginPath(); c.moveTo(this.sx(px1), this.sy(py1)); c.quadraticCurveTo(this.sx(0), this.sy(tipY - s * 0.02), this.sx(px2), this.sy(py2));
+      // A soft glow in the defender's colour, a solid icy wall, and a shine along it.
+      c.strokeStyle = colourOf(end); c.globalAlpha = 0.45 * pulse; c.lineWidth = Math.max(16, 0.14 * k); c.stroke();
+      c.globalAlpha = 1;
+      c.strokeStyle = colourOf(end); c.lineWidth = Math.max(9, 0.075 * k); c.stroke();
+      c.strokeStyle = '#BFE9FF'; c.lineWidth = Math.max(6, 0.05 * k); c.stroke();
+      c.strokeStyle = '#FFFFFF'; c.lineWidth = Math.max(2, 0.014 * k); c.setLineDash([0.05 * k, 0.07 * k]); c.stroke();
+      c.setLineDash([]);
+      c.restore();
     }
     // Posts.
     for (const [px, py] of [[px1, py1], [px2, py2]]) {
@@ -371,9 +516,36 @@ export class PondView {
 
   private drawFx(dt: number) {
     const c = this.ctx, k = this.k;
-    this.fx = this.fx.filter((f) => (f.t += dt) < (f.kind === 'splash' ? 1.4 : f.kind === 'ring' ? 0.9 : 0.45));
+    const life = { splash: 1.4, ring: 0.9, chips: 0.45, confetti: 1.8, pop: 0.6 } as const;
+    this.fx = this.fx.filter((f) => (f.t += dt) < life[f.kind]);
     for (const f of this.fx) {
       const x = this.sx(f.x), y = this.sy(f.y);
+      if (f.kind === 'confetti') {
+        const r = rng(f.seed), u = f.t / 1.8;
+        for (let i = 0; i < 60; i += 1) {
+          const px = r() * this.w, vy = 0.5 + r() * 0.7, sz = 4 + r() * 5, spin = r() * 10;
+          const py = -20 + (this.h + 40) * Math.min(1, u * vy * 1.6) + Math.sin(f.t * 6 + i) * 6;
+          c.save();
+          c.translate(px + Math.sin(f.t * 3 + i) * 12, py); c.rotate(spin + f.t * 6);
+          c.globalAlpha = Math.max(0, 1 - u * 0.8);
+          c.fillStyle = i % 3 === 0 ? '#FFFFFF' : i % 3 === 1 ? (f.colour ?? '#fff') : '#F7D046';
+          c.fillRect(-sz / 2, -sz / 3, sz, sz * 0.66);
+          c.restore();
+        }
+        continue;
+      }
+      if (f.kind === 'pop') {
+        const u = f.t / 0.6, r = rng(f.seed);
+        c.strokeStyle = f.colour ?? '#fff'; c.globalAlpha = 1 - u; c.lineWidth = 3;
+        c.beginPath(); c.arc(x, y, (0.1 + u * 0.35) * k, 0, Math.PI * 2); c.stroke();
+        c.fillStyle = '#F7D046';
+        for (let i = 0; i < 8; i += 1) {
+          const a = (i / 8) * Math.PI * 2 + r(), d = (0.08 + u * 0.3) * k;
+          c.beginPath(); c.arc(x + Math.cos(a) * d, y + Math.sin(a) * d, Math.max(2, 0.018 * k), 0, Math.PI * 2); c.fill();
+        }
+        c.globalAlpha = 1;
+        continue;
+      }
       if (f.kind === 'chips') {
         const r = rng(f.seed), u = f.t / 0.45;
         c.fillStyle = `rgba(255,255,255,${1 - u})`;
