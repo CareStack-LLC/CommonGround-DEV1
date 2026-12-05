@@ -1411,7 +1411,7 @@ class EmailService:
                 return msg_id
 
             error_desc, retryable = failure
-            logger.error(f"{error_desc} for {to_email}")
+            logger.warning(f"{error_desc} for {to_email}")
             if retryable and _retry_count < MAX_RETRIES:
                 await asyncio.sleep(2 ** (_retry_count + 1))  # 2s, 4s backoff
                 return await self._send_email(
@@ -1429,27 +1429,31 @@ class EmailService:
             logger.error("SendGrid library not installed. Run: pip install sendgrid")
             return None
         except Exception as e:
-            logger.error(f"Failed to send email to {to_email}: {str(e)}")
-            capture_error(e)
-
-            # Report to Sentry
-            try:
-                import sentry_sdk
-                sentry_sdk.capture_exception(e)
-                from app.utils.sentry_helpers import metric_increment
-                metric_increment("email.failed", tags={"error": type(e).__name__})
-            except Exception:
-                pass
-
-            # Retry on transient errors
-            if _retry_count < MAX_RETRIES:
-                import asyncio
+            # SendGrid raises on HTTP errors (e.g. 401 "Maximum credits
+            # exceeded"). Retry only transient failures, and report to Sentry
+            # once, when we give up: this path used to log + capture twice per
+            # attempt and retry permanent 4xx errors, ~9 events per email.
+            status_code = getattr(e, "status_code", None)
+            transient = status_code is None or status_code == 429 or status_code >= 500
+            if transient and _retry_count < MAX_RETRIES:
+                logger.warning(
+                    "Email to %s failed (attempt %d), retrying: %s",
+                    to_email, _retry_count + 1, e,
+                )
                 await asyncio.sleep(2 ** (_retry_count + 1))
                 return await self._send_email(
                     to_email, subject, html_body, text_body,
                     from_name_override, _retry_count + 1,
                     outbox_category=outbox_category,
                 )
+
+            logger.warning("Failed to send email to %s: %s", to_email, e)
+            capture_error(e, tags={"service": "email", "status_code": str(status_code)})
+            try:
+                from app.utils.sentry_helpers import metric_increment
+                metric_increment("email.failed", tags={"error": type(e).__name__})
+            except Exception:
+                pass
             await self._spill_to_outbox(
                 to_email, subject, html_body, from_name_override,
                 outbox_category, str(e),

@@ -816,7 +816,10 @@ async def root():
 #  - throttles so a degraded dependency alerts Sentry at most once per window
 #    instead of on every poll.
 _HEALTH_CACHE_TTL = 15.0          # seconds to reuse the last deep-check result
-_HEALTH_ALERT_THROTTLE = 600.0    # seconds between Sentry alerts per component
+# One alert per component per hour per process. At 10 minutes, a day-long
+# Upstash outage across workers and restarts sent ~780 events and helped
+# exhaust the Sentry error quota.
+_HEALTH_ALERT_THROTTLE = 3600.0   # seconds between Sentry alerts per component
 _health_cache: dict = {"ts": 0.0, "result": None}
 _health_alert_ts: dict = {}       # component -> last-alerted monotonic ts
 
@@ -837,11 +840,15 @@ def _alert_unhealthy(component: str, detail: str) -> None:
     _health_alert_ts[component] = now
     try:
         import sentry_sdk
-        sentry_sdk.capture_message(
-            f"Health check: {component} unhealthy — {detail}",
-            level="error",
-            tags={"health_component": component, "health_status": "degraded"},
-        )
+        # Stable message (detail goes in extras) so every alert for a component
+        # groups into one Sentry issue.
+        with sentry_sdk.new_scope() as scope:
+            scope.set_extra("detail", detail)
+            sentry_sdk.capture_message(
+                f"Health check: {component} unhealthy",
+                level="error",
+                tags={"health_component": component, "health_status": "degraded"},
+            )
     except Exception:
         pass
 

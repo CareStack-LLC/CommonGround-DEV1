@@ -29,6 +29,31 @@ from app.services.aria3.taxonomy import SEVERITY, Direction, block_set
 
 logger = logging.getLogger(__name__)
 
+
+# One Sentry alert per hour per process while the AI layer is down. Per-message
+# errors (four events per message before ARIA 3) burned the Sentry quota.
+_AI_ALERT_EVERY = 3600.0
+_ai_alert_last = 0.0
+
+
+def _alert_ai_unavailable(detail: str) -> None:
+    global _ai_alert_last
+    now = time.monotonic()
+    if _ai_alert_last and now - _ai_alert_last < _AI_ALERT_EVERY:
+        return
+    _ai_alert_last = now
+    try:
+        import sentry_sdk
+        with sentry_sdk.new_scope() as scope:
+            scope.set_extra("detail", detail)
+            sentry_sdk.capture_message(
+                "ARIA 3: AI unavailable, moderating with patterns only",
+                level="error",
+                tags={"service": "aria3"},
+            )
+    except Exception:
+        pass
+
 ALLOW, REWRITE, BLOCK, HOLD = "allow", "rewrite", "block", "hold"
 _RULE_FLOOR = {"custody_weaponization", "financial_coercion", "coercive_control", "self_harm"}
 # Specific adult->child patterns the AI sometimes waves through.
@@ -113,6 +138,7 @@ async def review(text: str, direction: Direction | str, context: Optional[List[s
         err = str(exc)
         # Warning level so production logs show why ARIA is running on patterns only.
         logger.warning("[ARIA3] AI unavailable, patterns only (dir=%s): %s", d.value, _redact(err))
+        _alert_ai_unavailable(_redact(err))
 
     if fast is None:
         res = _rules_only(r, d, err)
