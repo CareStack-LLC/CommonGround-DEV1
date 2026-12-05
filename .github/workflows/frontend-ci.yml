@@ -68,6 +68,7 @@ jobs:
           pnpm run test:gamesync
           pnpm run test:race
           pnpm run test:pond
+          pnpm run test:river
 
       - name: Build application
         env:
