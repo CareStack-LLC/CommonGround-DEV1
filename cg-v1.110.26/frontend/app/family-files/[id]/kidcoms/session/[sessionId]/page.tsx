@@ -1,7 +1,7 @@
 'use client';
 
-import { useState, useEffect, useCallback, useRef } from 'react';
-import { useParams, useRouter } from 'next/navigation';
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import DailyIframe, { DailyCall, DailyParticipant } from '@daily-co/daily-js';
 import {
@@ -23,9 +23,13 @@ import {
 import { kidcomsAPI, KidComsSession, KidComsMessage } from '@/lib/api';
 import { useAuth } from '@/lib/auth-context';
 import { TheaterMode } from '@/components/kidcoms/theater-mode';
+import type { SelectedContent } from '@/components/kidcoms/content-library';
+import { isLibraryTitleId } from '@/components/kidcoms/theater-protocol';
 import { RemoteAudio } from '@/components/kidcoms/remote-audio';
 import { ArcadeMode } from '@/components/kidcoms/arcade-mode';
-import { WhiteboardMode } from '@/components/kidcoms/whiteboard-mode';
+import { DrawTogether } from '@/components/kidcoms/draw-together';
+import { readDrawMessage } from '@/components/kidcoms/draw-protocol';
+import { useGameInvites } from '@/components/kidcoms/games/use-game-invites';
 import { useSupervisedVisit } from '@/hooks/use-supervised-visit';
 import { SupervisionBanner } from '@/components/kidcoms/supervision-banner';
 import { useCallMonitor } from '@/hooks/use-call-monitor';
@@ -48,6 +52,7 @@ interface VideoParticipant {
 export default function SessionPage() {
   const params = useParams();
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { user } = useAuth();
   const familyFileId = params.id as string;
   const sessionId = params.sessionId as string;
@@ -99,6 +104,10 @@ export default function SessionPage() {
   const [isTheaterMode, setIsTheaterMode] = useState(false);
   // Arcade mode
   const [isArcadeMode, setIsArcadeMode] = useState(false);
+  // Draw Together pad
+  const [isDrawTogether, setIsDrawTogether] = useState(false);
+  // The other person opened a game: open the games on that game here too.
+  const gameInvite = useGameInvites(isCallJoined ? joinedCall : null, () => setIsArcadeMode(true));
   const [isWhiteboardMode, setIsWhiteboardMode] = useState(false);
 
   // Goodnight call: opens straight into a story or a calm game; the server
@@ -111,6 +120,21 @@ export default function SessionPage() {
     if (opening.mode === 'arcade') setIsArcadeMode(true);
     else setIsTheaterMode(true);
   }, []);
+  // "Read together" from the Family File library: `?book=<id>` opens that
+  // storybook in Theater once the call is joined. Only a library id is taken;
+  // the server's grant names the title and decides whether it opens.
+  const bookParam = searchParams?.get('book') ?? null;
+  const pickedBook = useMemo<SelectedContent | null>(
+    () => (isLibraryTitleId(bookParam) ? { kind: 'book', id: bookParam, title: 'Read together' } : null),
+    [bookParam],
+  );
+  const pickedOpenedRef = useRef(false);
+  useEffect(() => {
+    if (!isCallJoined || !pickedBook || pickedOpenedRef.current || goodnightOpen) return;
+    pickedOpenedRef.current = true;
+    setIsTheaterMode(true);
+  }, [isCallJoined, pickedBook, goodnightOpen]);
+
   const handleGoodnightEnded = useCallback(() => {
     if (callRef.current) {
       void callRef.current.leave();
@@ -167,6 +191,19 @@ export default function SessionPage() {
       call.off('app-message', handleTheaterMessage);
     };
   }, [isCallJoined, isTheaterMode, user?.id]);
+
+  // The other person opened Draw together: open it here too.
+  useEffect(() => {
+    if (!joinedCall || !isCallJoined) return;
+    const onDrawMessage = (event: { data?: unknown } | undefined) => {
+      const msg = readDrawMessage(event?.data);
+      if (msg?.data.kind === 'open' && msg.data.senderId !== user?.id) setIsDrawTogether(true);
+    };
+    joinedCall.on('app-message', onDrawMessage as Parameters<typeof joinedCall.on>[1]);
+    return () => {
+      joinedCall.off('app-message', onDrawMessage as Parameters<typeof joinedCall.on>[1]);
+    };
+  }, [joinedCall, isCallJoined, user?.id]);
 
   function updateParticipants(dailyParticipants: Record<string, DailyParticipant>) {
     const newParticipants = new Map<string, VideoParticipant>();
@@ -628,14 +665,14 @@ export default function SessionPage() {
             </button>
             <button
               type="button"
-              aria-label="Open whiteboard"
-              onClick={() => setIsWhiteboardMode(true)}
+              aria-label="Draw together"
+              onClick={() => setIsDrawTogether(true)}
               disabled={!isCallJoined}
-              className={`hidden md:flex p-3 rounded-full transition-colors ${!isCallJoined
+              className={`flex p-4 md:p-3 rounded-full transition-colors ${!isCallJoined
                   ? 'bg-gray-700 text-gray-300 opacity-50 cursor-not-allowed'
                   : 'bg-gray-700 hover:bg-cg-sage text-gray-300 hover:text-white'
                 }`}
-              title="Whiteboard"
+              title="Draw together"
             >
               <PenTool className="h-5 w-5" aria-hidden="true" />
             </button>
@@ -745,8 +782,14 @@ export default function SessionPage() {
       {/* Theater Mode Overlay */}
       <RemoteAudio participants={participants.values()} />
       <TheaterMode
-        key={goodnightOpen?.mode === 'theater' ? 'goodnight-theater' : 'theater'}
-        openOnStart={goodnightOpen?.mode === 'theater' ? goodnightOpen.open : null}
+        key={
+          goodnightOpen?.mode === 'theater'
+            ? 'goodnight-theater'
+            : pickedBook
+              ? `picked-book-${pickedBook.id}`
+              : 'theater'
+        }
+        openOnStart={goodnightOpen?.mode === 'theater' ? goodnightOpen.open : pickedBook}
         isActive={isTheaterMode}
         userId={user?.id || ''}
         userName={user?.first_name || 'Guest'}
@@ -764,20 +807,19 @@ export default function SessionPage() {
         key={goodnightOpen?.mode === 'arcade' ? 'goodnight-arcade' : 'arcade'}
         initialGame={goodnightOpen?.mode === 'arcade' ? goodnightOpen.game : null}
         isActive={isArcadeMode}
-        userId={user?.id || ''}
-        userName={user?.first_name || 'Guest'}
-        callRef={callRef}
+        call={isCallJoined ? joinedCall : null}
         participants={participants}
+        invite={gameInvite}
         onExit={() => setIsArcadeMode(false)}
       />
 
-      <WhiteboardMode
-        isActive={isWhiteboardMode}
+      <DrawTogether
+        isActive={isDrawTogether}
         userId={user?.id || ''}
-        userName={user?.first_name || 'Guest'}
+        call={isCallJoined ? joinedCall : null}
         callRef={callRef}
-        sessionId={sessionId}
-        onExit={() => setIsWhiteboardMode(false)}
+        participants={participants}
+        onExit={() => setIsDrawTogether(false)}
       />
     </div>
   );

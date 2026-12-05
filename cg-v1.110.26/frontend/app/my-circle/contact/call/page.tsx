@@ -13,6 +13,7 @@ import {
   MicOff,
   MessageCircle,
   Film,
+  PenTool,
   Users,
   Loader2,
   ArrowLeft,
@@ -22,6 +23,13 @@ import {
 } from 'lucide-react';
 
 import { RemoteAudio } from '@/components/kidcoms/remote-audio';
+import { readDrawMessage } from '@/components/kidcoms/draw-protocol';
+
+// Draw Together pad (canvas, browser-only)
+const DrawTogether = dynamic(
+  () => import('@/components/kidcoms/draw-together').then((mod) => mod.DrawTogether),
+  { ssr: false }
+);
 
 // Dynamically import TheaterMode to avoid SSR issues with Daily.co
 const TheaterMode = dynamic(
@@ -76,6 +84,8 @@ function CircleContactCallContent() {
   const callRef = useRef<DailyCall | null>(null);
   const callCreatedRef = useRef(false);
   const [isCallJoined, setIsCallJoined] = useState(false);
+  // Mirror of callRef in state so hooks can react to it.
+  const [joinedCall, setJoinedCall] = useState<DailyCall | null>(null);
   const [isJoiningCall, setIsJoiningCall] = useState(false);
 
   // Video/audio state
@@ -90,6 +100,8 @@ function CircleContactCallContent() {
 
   // Theater mode
   const [isTheaterMode, setIsTheaterMode] = useState(false);
+  // Draw Together pad
+  const [isDrawTogether, setIsDrawTogether] = useState(false);
 
   // Circle contact user data
   const [circleUserId, setCircleUserId] = useState<string>('');
@@ -198,6 +210,19 @@ function CircleContactCallContent() {
     };
   }, [isCallJoined, isTheaterMode, circleUserId]);
 
+  // The child opened Draw together: open it here too.
+  useEffect(() => {
+    if (!joinedCall || !isCallJoined) return;
+    const onDrawMessage = (event: { data?: unknown } | undefined) => {
+      const msg = readDrawMessage(event?.data);
+      if (msg?.data.kind === 'open' && msg.data.senderId !== circleUserId) setIsDrawTogether(true);
+    };
+    joinedCall.on('app-message', onDrawMessage as Parameters<typeof joinedCall.on>[1]);
+    return () => {
+      joinedCall.off('app-message', onDrawMessage as Parameters<typeof joinedCall.on>[1]);
+    };
+  }, [joinedCall, isCallJoined, circleUserId]);
+
   function loadCallSession() {
     try {
       const sessionStr = localStorage.getItem('circle_call_session');
@@ -268,6 +293,7 @@ function CircleContactCallContent() {
       call.on('joined-meeting', () => {
         // console.log('Daily.co: Circle contact joined meeting');
         setIsCallJoined(true);
+        setJoinedCall(call);
         setIsJoiningCall(false);
         updateParticipants(call.participants());
       });
@@ -299,6 +325,7 @@ function CircleContactCallContent() {
       call.on('left-meeting', () => {
         // console.log('Daily.co: left-meeting');
         setIsCallJoined(false);
+        setJoinedCall(null);
         handleEndCall();
       });
 
@@ -667,6 +694,22 @@ function CircleContactCallContent() {
             >
               <Film className="h-6 w-6 md:h-5 md:w-5" />
             </button>
+
+            {/* Draw Together */}
+            <button
+              type="button"
+              aria-label="Draw together"
+              onClick={() => setIsDrawTogether(true)}
+              disabled={!isCallJoined}
+              className={`p-4 md:p-3 rounded-full transition-colors ${
+                !isCallJoined
+                  ? 'bg-foreground/50 text-cg-mist/30 opacity-50 cursor-not-allowed'
+                  : 'bg-foreground/50 hover:bg-cg-sage text-white'
+              }`}
+              title="Draw together"
+            >
+              <PenTool className="h-6 w-6 md:h-5 md:w-5" aria-hidden="true" />
+            </button>
           </div>
         </div>
       </div>
@@ -775,6 +818,14 @@ function CircleContactCallContent() {
         onToggleVideo={toggleVideo}
         onToggleAudio={toggleAudio}
         onExit={() => setIsTheaterMode(false)}
+      />
+      <DrawTogether
+        isActive={isDrawTogether}
+        userId={circleUserId}
+        call={isCallJoined ? joinedCall : null}
+        callRef={callRef}
+        participants={participants}
+        onExit={() => setIsDrawTogether(false)}
       />
     </div>
   );

@@ -3,128 +3,251 @@
 /**
  * Play-together games over a Daily call.
  *
- * Sync model (host authority): the participant with the smaller Daily
- * session id is the host and player 1 ("you go first"); the other is
- * player 2. Every move goes through the host, which checks it with the
- * game's pure rules (lib/games) and broadcasts the full state with an
- * increasing sequence number. A guest that joins late or reconnects says
- * "hello" until it receives the state. States are small (< 4 KB, Daily's
+ * The protocol (host authority, epochs, seq numbers, invites, leaving) is in
+ * ./game-sync.ts. In short: the participant with the smallest Daily session
+ * id hosts and plays first; every move goes through the host, which checks
+ * it with the game's pure rules (lib/games) and broadcasts the full state
+ * with its epoch and an increasing seq. States are small (< 4 KB, Daily's
  * app-message limit).
+ *
+ * The host's game is kept for the rest of the call (module store keyed by
+ * the call object and game id), so closing and reopening the game resumes it.
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { DailyCall } from '@daily-co/daily-js';
-import { X, CircleDot, Crown, PenLine, Brain, type LucideIcon } from 'lucide-react';
+import { X, Circle, CircleDot, Crown, PenLine, Brain, Grid3x3, type LucideIcon } from 'lucide-react';
 import { GAMES, type Player } from '@/lib/games';
 import { COLS, ROWS, type C4State } from '@/lib/games/connect-four';
 import { N, type DBState } from '@/lib/games/dots-and-boxes';
-import type { MMState } from '@/lib/games/memory-match';
-import type { CKState } from '@/lib/games/checkers';
+import { PAIRS, type MMState } from '@/lib/games/memory-match';
+import { checkers, type CKState } from '@/lib/games/checkers';
+import type { TTTState } from '@/lib/games/tic-tac-toe';
+import {
+  GAME_MSG_TYPE,
+  acceptMove,
+  acceptState,
+  choosePlayers,
+  makeEpoch,
+  opponentOf,
+  parseGameMsg,
+  roleOf,
+  type GameMsg,
+  type SharedGameId,
+} from './game-sync';
 
-type Msg =
-  | { type: 'cg-game'; game: string; kind: 'hello' }
-  | { type: 'cg-game'; game: string; kind: 'move'; move: unknown }
-  | { type: 'cg-game'; game: string; kind: 'state'; state: unknown; seq: number }
-  | { type: 'cg-game'; game: string; kind: 'reset' };
+export interface GameParticipant {
+  odId: string;
+  odName: string;
+  isLocal: boolean;
+}
 
-function useSharedGame(gameId: string, call: DailyCall | null) {
+interface Stored {
+  state: unknown;
+  seq: number;
+  epoch: string | null;
+  /** Session id of the host that produced this state. */
+  owner: string | null;
+}
+
+const EMPTY: Stored = { state: null, seq: 0, epoch: null, owner: null };
+/** Games kept for the rest of a call, so closing and reopening resumes. */
+const STORE = new WeakMap<DailyCall, Map<string, Stored>>();
+const HIDE_DELAY_MS = 1200;
+
+function recall(call: DailyCall | null, gameId: string): Stored | undefined {
+  return call ? STORE.get(call)?.get(gameId) : undefined;
+}
+function remember(call: DailyCall | null, gameId: string, v: Stored) {
+  if (!call) return;
+  let m = STORE.get(call);
+  if (!m) { m = new Map(); STORE.set(call, m); }
+  m.set(gameId, v);
+}
+
+const seed = () => Date.now() % 2147483647;
+/** A message without its envelope (distributes over the union). */
+type MsgBody = GameMsg extends infer T ? (T extends GameMsg ? Omit<T, 'type' | 'game'> : never) : never;
+
+function useSharedGame(gameId: SharedGameId, call: DailyCall | null, participants: Map<string, GameParticipant>) {
   const game = GAMES[gameId];
-  const [state, setState] = useState<unknown>(null);
-  const [seq, setSeq] = useState(0);
-  const stateRef = useRef<{ state: unknown; seq: number }>({ state: null, seq: 0 });
 
-  const ids = call ? (() => {
-    const ps = call.participants();
-    const local = ps.local?.session_id;
-    const remote = Object.values(ps).find((p) => !p.local)?.session_id;
-    return { local, remote };
-  })() : { local: undefined, remote: undefined };
-  const isHost = !!ids.local && (!ids.remote || ids.local < ids.remote);
-  const me: Player = isHost ? 0 : 1;
+  const { localId, players } = useMemo(() => {
+    const list = Array.from(participants.values());
+    return {
+      localId: list.find((p) => p.isLocal)?.odId ?? null,
+      players: choosePlayers(list.map((p) => p.odId)),
+    };
+  }, [participants]);
+  const role = roleOf(localId, players);
+  const isHost = role === 0;
+  const opponentId = opponentOf(localId, players);
 
-  const send = useCallback((msg: Msg) => {
-    try { call?.sendAppMessage(msg, '*'); } catch { /* not joined yet */ }
-  }, [call]);
+  const [view, setView] = useState<Stored>(() => recall(call, gameId) ?? EMPTY);
+  const ref = useRef<Stored>(view);
+  /** Session id of the opponent who closed the game, if they did. */
+  const [leftId, setLeftId] = useState<string | null>(null);
 
-  const publish = useCallback((next: unknown) => {
-    const s = stateRef.current.seq + 1;
-    stateRef.current = { state: next, seq: s };
-    setState(next);
-    setSeq(s);
-    send({ type: 'cg-game', game: gameId, kind: 'state', state: next, seq: s });
-  }, [gameId, send]);
+  const send = useCallback((msg: MsgBody) => {
+    try { call?.sendAppMessage({ type: GAME_MSG_TYPE, game: gameId, ...msg }, '*'); } catch { /* not joined yet */ }
+  }, [call, gameId]);
 
-  // Host starts the game.
+  const commit = useCallback((next: Stored) => {
+    ref.current = next;
+    setView(next);
+    remember(call, gameId, next);
+  }, [call, gameId]);
+
+  const sendState = useCallback(() => {
+    const cur = ref.current;
+    if (!cur.state || !cur.epoch || !localId || cur.owner !== localId) return;
+    send({ kind: 'state', epoch: cur.epoch, seq: cur.seq, host: localId, state: cur.state as Record<string, unknown> });
+  }, [localId, send]);
+
+  /** Host only: make `next` the game state and tell everyone. */
+  const publish = useCallback((next: unknown, newEpoch: boolean) => {
+    const cur = ref.current;
+    const fresh = newEpoch || !cur.epoch || cur.owner !== localId;
+    commit({ state: next, seq: fresh ? 1 : cur.seq + 1, epoch: fresh ? makeEpoch() : cur.epoch, owner: localId });
+    sendState();
+  }, [commit, localId, sendState]);
+
+  // Host: start a game, resume ours, or take over the one we were shown
+  // (under a new epoch so the old host, now a guest, accepts it).
   useEffect(() => {
-    if (isHost && stateRef.current.state === null) publish(game.init(Date.now() % 2147483647));
-  }, [isHost, game, publish]);
+    if (!isHost || !localId) return;
+    const cur = ref.current;
+    if (cur.state === null) publish(game.init(seed()), true);
+    else if (cur.owner !== localId) publish(cur.state, true);
+    else sendState();
+  }, [isHost, localId, game, publish, sendState]);
 
-  // Guest asks for the state until it has one.
+  // Guest (or watcher): ask the host for the game until it answers. Asked
+  // again whenever the host changes.
+  const gotStateRef = useRef(false);
   useEffect(() => {
-    if (isHost) return;
-    const ask = () => { if (stateRef.current.state === null) send({ type: 'cg-game', game: gameId, kind: 'hello' }); };
+    if (isHost || !players.host) return;
+    gotStateRef.current = false;
+    const ask = () => { if (!gotStateRef.current) send({ kind: 'hello' }); };
     ask();
     const id = window.setInterval(ask, 2000);
     return () => window.clearInterval(id);
-  }, [isHost, gameId, send]);
+  }, [isHost, players.host, send]);
+
+  // Tell the other device when we close the game.
+  useEffect(() => () => send({ kind: 'leave' }), [send]);
 
   useEffect(() => {
     if (!call) return;
-    const onMsg = (ev: { data?: unknown }) => {
-      const m = ev?.data as Msg | undefined;
-      if (!m || m.type !== 'cg-game' || m.game !== gameId) return;
+    const onMsg = (ev: { data?: unknown; fromId?: string }) => {
+      const m = parseGameMsg(ev?.data);
+      if (!m || m.game !== gameId) return;
+      const from = ev.fromId;
+      if (from && from === opponentId) {
+        if (m.kind === 'leave') { setLeftId(from); return; }
+        setLeftId(null);
+      }
       if (isHost) {
-        if (m.kind === 'hello') send({ type: 'cg-game', game: gameId, kind: 'state', state: stateRef.current.state, seq: stateRef.current.seq });
-        if (m.kind === 'move') {
-          const next = game.applyMove(stateRef.current.state, m.move, 1);
-          if (next) publish(next);
+        if (m.kind === 'hello') sendState();
+        else if (m.kind === 'move' && acceptMove(from, players, m.epoch, ref.current.epoch)) {
+          let next: unknown = null;
+          try { next = game.applyMove(ref.current.state, m.move, 1); } catch { next = null; }
+          if (next) publish(next, false);
+        } else if (m.kind === 'reset' && acceptMove(from, players, m.epoch, ref.current.epoch)) {
+          publish(game.init(seed()), true);
         }
-        if (m.kind === 'reset') publish(game.init(Date.now() % 2147483647));
-      } else if (m.kind === 'state' && m.seq > stateRef.current.seq && m.state) {
-        stateRef.current = { state: m.state, seq: m.seq };
-        setState(m.state);
-        setSeq(m.seq);
+      } else if (m.kind === 'state' && acceptState(ref.current, m, from, players.host)) {
+        gotStateRef.current = true;
+        commit({ state: m.state, seq: m.seq, epoch: m.epoch, owner: m.host });
       }
     };
     call.on('app-message', onMsg);
     return () => { call.off('app-message', onMsg); };
-  }, [call, gameId, game, isHost, publish, send]);
+  }, [call, gameId, game, isHost, opponentId, players, publish, sendState, commit]);
 
-  const play = useCallback((move: unknown) => {
+  // Host: moves the game makes by itself (Memory Match hiding two cards),
+  // whoever's turn it is and whether or not their device is open.
+  useEffect(() => {
+    if (!isHost || !view.state || !game.autoMove) return;
+    const auto = game.autoMove(view.state);
+    if (!auto) return;
+    const { epoch, seq } = view;
+    const t = window.setTimeout(() => {
+      const cur = ref.current;
+      if (cur.epoch !== epoch || cur.seq !== seq) return;
+      const next = game.applyMove(cur.state, auto.move, auto.player);
+      if (next) publish(next, false);
+    }, HIDE_DELAY_MS);
+    return () => window.clearTimeout(t);
+  }, [isHost, view, game, publish]);
+
+  const play = useCallback((move: Record<string, unknown>) => {
+    const cur = ref.current;
+    if (role === null || !cur.state || !cur.epoch) return;
     if (isHost) {
-      const next = game.applyMove(stateRef.current.state, move, 0);
-      if (next) publish(next);
+      const next = game.applyMove(cur.state, move, 0);
+      if (next) publish(next, false);
     } else {
-      send({ type: 'cg-game', game: gameId, kind: 'move', move });
+      send({ kind: 'move', epoch: cur.epoch, move });
     }
-  }, [isHost, game, gameId, publish, send]);
+  }, [role, isHost, game, publish, send]);
 
   const reset = useCallback(() => {
-    if (isHost) publish(game.init(Date.now() % 2147483647));
-    else send({ type: 'cg-game', game: gameId, kind: 'reset' });
-  }, [isHost, game, gameId, publish, send]);
+    const cur = ref.current;
+    if (isHost) publish(game.init(seed()), true);
+    else if (role === 1 && cur.epoch) send({ kind: 'reset', epoch: cur.epoch });
+  }, [isHost, role, game, publish, send]);
 
-  return { game, state, seq, me, isHost, play, reset, connected: !!ids.remote };
+  return {
+    game, state: view.state, seq: view.seq, role, players, opponentId,
+    opponentLeft: !!leftId && leftId === opponentId, play, reset,
+  };
 }
 
 // ---------------------------------------------------------------------------
 
 // Game pieces are decoration (non-text), so the bright hues are fine here.
 const COLORS = ['bg-cg-sage-bright', 'bg-cg-amber-bright'];
-// Token colours with fallbacks: this dialog also opens on parent call pages.
+// Token colours with fallbacks: this also opens on parent call pages.
 const INK = 'text-[var(--portal-text-heading,var(--foreground))]';
 const MUTED = 'text-[var(--portal-muted,var(--muted-foreground))]';
-const NAMES = ['Green', 'Gold'];
+const SURFACE = 'bg-[var(--portal-surface,var(--card))]';
+const BORDER = 'border-[var(--portal-border,var(--border))]';
+const COLOR_NAMES = ['Green', 'Gold'];
+const PRIMARY_BTN = 'min-h-12 rounded-2xl bg-[var(--portal-primary)] px-6 py-2 text-lg font-bold text-white hover:bg-[var(--portal-primary-hover)] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[var(--portal-secondary)]';
 
-function Status({ outcome, turn, me }: { outcome: unknown; turn: Player; me: Player }) {
+type Play = (m: Record<string, unknown>) => void;
+/** Display names for player 0 and player 1, from this device's point of view. */
+type Names = [string, string];
+
+function Status({ outcome, turn, me, names }: { outcome: unknown; turn: Player; me: Player | null; names: Names }) {
   let text: string;
   if (outcome === 'draw') text = "It's a tie.";
-  else if (outcome === 0 || outcome === 1) text = outcome === me ? 'You won. Nice one!' : 'They won this one.';
-  else text = turn === me ? 'Your turn' : 'Their turn…';
+  else if (outcome === 0 || outcome === 1) text = outcome === me ? 'You won. Nice one!' : `${names[outcome]} won this one.`;
+  else text = turn === me ? 'Your turn' : `${names[turn]}'s turn…`;
   return <p role="status" aria-live="polite" className={`text-center text-xl font-bold ${INK}`}>{text}</p>;
 }
 
-function ConnectFourBoard({ s, me, play }: { s: C4State; me: Player; play: (m: unknown) => void }) {
+function TicTacToeBoard({ s, me, play }: { s: TTTState; me: Player | null; play: Play }) {
+  const can = s.turn === me && s.outcome === null;
+  return (
+    <div className="mx-auto grid max-w-[360px] grid-cols-3 gap-2">
+      {s.board.map((cell, i) => {
+        const won = s.line.includes(i);
+        return (
+          <button key={i} type="button" disabled={!can || cell !== null} onClick={() => play({ index: i })}
+                  aria-label={`Square ${i + 1}${cell === 0 ? ', X' : cell === 1 ? ', O' : ''}`}
+                  className={`flex aspect-square items-center justify-center rounded-3xl border-2 p-0 ${SURFACE} ${won ? 'border-[var(--portal-primary)] bg-[var(--portal-surface-hover,var(--muted))]' : BORDER} focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[var(--portal-primary)] disabled:cursor-default`}>
+            {cell === 0 && <X className="h-12 w-12 text-[var(--portal-primary)]" strokeWidth={3} aria-hidden="true" />}
+            {cell === 1 && <Circle className="h-12 w-12 text-[var(--portal-accent)]" strokeWidth={3} aria-hidden="true" />}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+function ConnectFourBoard({ s, me, play }: { s: C4State; me: Player | null; play: Play }) {
   return (
     <div className="mx-auto grid max-w-md gap-1 rounded-xl bg-cg-slate p-2" style={{ gridTemplateColumns: `repeat(${COLS}, 1fr)` }}>
       {Array.from({ length: COLS }, (_, c) => (
@@ -142,56 +265,57 @@ function ConnectFourBoard({ s, me, play }: { s: C4State; me: Player; play: (m: u
   );
 }
 
-function DotsBoard({ s, me, play }: { s: DBState; me: Player; play: (m: unknown) => void }) {
+function DotsBoard({ s, me, play, names }: { s: DBState; me: Player | null; play: Play; names: Names }) {
   const cell = 'h-12 w-12 sm:h-14 sm:w-14';
   const can = s.turn === me && s.outcome === null;
   const Line = ({ kind, index, horizontal }: { kind: 'h' | 'v'; index: number; horizontal: boolean }) => {
     const owner = (kind === 'h' ? s.h : s.v)[index];
+    // The visible line stays thin; the invisible ::before stretches the
+    // touch target to at least 44px across it.
     return (
       <button type="button" disabled={!can || owner !== null} onClick={() => play({ kind, index })}
               aria-label={`${horizontal ? 'Across' : 'Down'} line ${index + 1}${owner !== null ? ', drawn' : ''}`}
-              className={`${horizontal ? 'h-3 w-12 sm:w-14' : 'h-12 w-3 sm:h-14'} rounded-full ${owner === null ? 'bg-cg-slate/20 hover:bg-cg-slate/50' : COLORS[owner]} focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-cg-sage`} />
+              className={`relative ${horizontal ? 'h-3 w-12 sm:w-14 before:-inset-y-4 before:inset-x-0' : 'h-12 w-3 sm:h-14 before:-inset-x-4 before:inset-y-0'} rounded-full p-0 before:absolute before:content-[''] ${owner === null ? 'bg-cg-slate/20 hover:bg-cg-slate/50' : COLORS[owner]} focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-cg-sage disabled:cursor-default`} />
     );
   };
   return (
-    <div className="mx-auto inline-flex flex-col items-center">
-      {Array.from({ length: N + 1 }, (_, r) => (
-        <div key={r} className="flex flex-col items-center">
-          <div className="flex items-center">
-            {Array.from({ length: N }, (_, c) => (
-              <div key={c} className="flex items-center"><span className="h-3 w-3 rounded-full bg-cg-ink" /><Line kind="h" index={r * N + c} horizontal /></div>
-            ))}
-            <span className="h-3 w-3 rounded-full bg-cg-ink" />
-          </div>
-          {r < N && (
+    <div className="flex flex-col items-center">
+      <div className="inline-flex flex-col items-center">
+        {Array.from({ length: N + 1 }, (_, r) => (
+          <div key={r} className="flex flex-col items-center">
             <div className="flex items-center">
-              {Array.from({ length: N + 1 }, (_, c) => (
-                <div key={c} className="flex items-center">
-                  <Line kind="v" index={r * (N + 1) + c} horizontal={false} />
-                  {c < N && <span aria-hidden="true" className={`${cell} m-0 ${s.boxes[r * N + c] === null ? '' : `${COLORS[s.boxes[r * N + c]!]} opacity-60`}`} />}
-                </div>
+              {Array.from({ length: N }, (_, c) => (
+                <div key={c} className="flex items-center"><span className="h-3 w-3 rounded-full bg-cg-ink" /><Line kind="h" index={r * N + c} horizontal /></div>
               ))}
+              <span className="h-3 w-3 rounded-full bg-cg-ink" />
             </div>
-          )}
-        </div>
-      ))}
-      <p className={`mt-3 text-lg font-semibold ${INK}`}>Boxes — {NAMES[0]}: {s.score[0]} · {NAMES[1]}: {s.score[1]}</p>
+            {r < N && (
+              <div className="flex items-center">
+                {Array.from({ length: N + 1 }, (_, c) => (
+                  <div key={c} className="flex items-center">
+                    <Line kind="v" index={r * (N + 1) + c} horizontal={false} />
+                    {c < N && <span aria-hidden="true" className={`${cell} m-0 ${s.boxes[r * N + c] === null ? '' : `${COLORS[s.boxes[r * N + c]!]} opacity-60`}`} />}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        ))}
+      </div>
+      <p className={`mt-3 text-lg font-semibold ${INK}`}>Boxes — {names[0]}: {s.score[0]} · {names[1]}: {s.score[1]}</p>
     </div>
   );
 }
 
-function MemoryBoard({ s, me, play }: { s: MMState; me: Player; play: (m: unknown) => void }) {
+function MemoryBoard({ s, me, play, names }: { s: MMState; me: Player | null; play: Play; names: Names }) {
   const can = s.turn === me && s.outcome === null;
-  useEffect(() => {
-    if (can && s.open.length === 2) {
-      const t = window.setTimeout(() => play({ kind: 'hide' }), 1200);
-      return () => window.clearTimeout(t);
-    }
-  }, [can, s.open.length, play]);
+  // The host turns unmatched cards back over (game.autoMove) on its own.
   return (
     <div>
       <div className="mx-auto grid max-w-md grid-cols-4 gap-2">
-        {s.cards.map((face, i) => {
+        {s.cards.map((raw, i) => {
+          // Only render faces from our own deck, never a peer-provided string.
+          const face = PAIRS.includes(raw) ? raw : '?';
           const shown = s.matched[i] !== null || s.open.includes(i);
           return (
             <button key={i} type="button" disabled={!can || shown || s.open.length >= 2}
@@ -203,38 +327,50 @@ function MemoryBoard({ s, me, play }: { s: MMState; me: Player; play: (m: unknow
           );
         })}
       </div>
-      <p className={`mt-3 text-center text-lg font-semibold ${INK}`}>Pairs — {NAMES[0]}: {s.score[0]} · {NAMES[1]}: {s.score[1]}</p>
+      <p className={`mt-3 text-center text-lg font-semibold ${INK}`}>Pairs — {names[0]}: {s.score[0]} · {names[1]}: {s.score[1]}</p>
     </div>
   );
 }
 
-function CheckersBoard({ s, me, play }: { s: CKState; me: Player; play: (m: unknown) => void }) {
-  const [from, setFrom] = useState<number | null>(null);
+/** Mounted with key={seq}, so a selection never outlives the turn it was made in. */
+function CheckersBoard({ s, me, play }: { s: CKState; me: Player | null; play: Play }) {
+  const [picked, setPicked] = useState<number | null>(null);
   const can = s.turn === me && s.outcome === null;
+  // Mid multi-jump, the jumping piece is the only one that may move.
+  const from = can ? (s.mustContinue ?? picked) : null;
+  const targets = useMemo(() => {
+    if (from === null || me === null) return new Set<number>();
+    const out = new Set<number>();
+    for (let to = 0; to < 64; to++) if (checkers.applyMove(s, { from, to }, me)) out.add(to);
+    return out;
+  }, [s, from, me]);
   // Show the board from each player's side.
   const order = useMemo(() => {
     const cells = Array.from({ length: 64 }, (_, i) => i);
-    return me === 0 ? cells : cells.reverse();
+    return me === 1 ? cells.reverse() : cells;
   }, [me]);
   return (
-    <div className="mx-auto grid max-w-md grid-cols-8 overflow-hidden rounded-xl border-4 border-cg-slate">
+    <div className="mx-auto grid w-full max-w-md grid-cols-8 overflow-hidden rounded-xl border-4 border-cg-slate">
       {order.map((i) => {
         const dark = (Math.floor(i / 8) + (i % 8)) % 2 === 1;
         const piece = s.board[i];
         const selected = from === i;
-        const label = `Row ${Math.floor(i / 8) + 1}, column ${(i % 8) + 1}${piece ? `, ${NAMES[piece.p]}${piece.king ? ' king' : ''}` : ''}${selected ? ', selected' : ''}`;
+        const target = targets.has(i);
+        const label = `Row ${Math.floor(i / 8) + 1}, column ${(i % 8) + 1}${piece ? `, ${COLOR_NAMES[piece.p]}${piece.king ? ' king' : ''}` : ''}${selected ? ', selected' : ''}${target ? ', you can move here' : ''}`;
         return (
           <button key={i} type="button" disabled={!can || !dark} aria-label={label} aria-pressed={selected}
                   onClick={() => {
-                    if (piece && piece.p === me) setFrom(i);
-                    else if (from !== null) { play({ from, to: i }); setFrom(null); }
+                    if (target && from !== null) { play({ from, to: i }); setPicked(null); }
+                    else if (piece && piece.p === me && s.mustContinue === null) setPicked(i);
+                    else setPicked(null);
                   }}
-                  className={`flex aspect-square items-center justify-center ${dark ? 'bg-cg-slate/70' : 'bg-cg-sand'} ${selected ? 'ring-4 ring-inset ring-cg-amber-bright' : ''} focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-white`}>
+                  className={`flex aspect-square min-h-11 items-center justify-center p-0 ${dark ? 'bg-cg-slate/70' : 'bg-cg-sand'} ${selected ? 'ring-4 ring-inset ring-cg-amber-bright' : ''} focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-white disabled:cursor-default`}>
             {piece && (
               <span aria-hidden="true" className={`flex h-4/5 w-4/5 items-center justify-center rounded-full border-2 border-white text-lg font-bold text-cg-ink ${COLORS[piece.p]}`}>
                 {piece.king ? '♔' : ''}
               </span>
             )}
+            {!piece && target && <span aria-hidden="true" className="h-1/3 w-1/3 rounded-full bg-cg-amber-bright ring-2 ring-white" />}
           </button>
         );
       })}
@@ -242,36 +378,70 @@ function CheckersBoard({ s, me, play }: { s: CKState; me: Player; play: (m: unkn
   );
 }
 
-export function SharedGame({ gameId, call, onExit }: { gameId: string; call: DailyCall | null; onExit: () => void }) {
-  const { game, state, me, play, reset, connected } = useSharedGame(gameId, call);
+interface SharedGameProps {
+  gameId: SharedGameId;
+  call: DailyCall | null;
+  participants: Map<string, GameParticipant>;
+  /** Back to the game list. */
+  onExit: () => void;
+}
+
+/** One play-together game. Renders inside ArcadeMode's shell (no overlay of its own). */
+export function SharedGame({ gameId, call, participants, onExit }: SharedGameProps) {
+  const { game, state, seq, role, players, opponentId, opponentLeft, play, reset } = useSharedGame(gameId, call, participants);
+  const nameOf = (id: string | null) => (id ? participants.get(id)?.odName || 'Your partner' : 'Your partner');
+  // Names for player 0 / player 1 as this device shows them.
+  const names: Names = [
+    role === 0 ? 'You' : nameOf(players.host),
+    role === 1 ? 'You' : nameOf(players.guest),
+  ];
+  const opponentName = nameOf(opponentId);
+  const connected = !!players.guest;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const s = state as any;
+  const mark = (p: number) => (gameId === 'tic-tac-toe' ? (p === 0 ? 'X' : 'O') : COLOR_NAMES[p]);
   return (
-    <div role="dialog" aria-modal="true" aria-labelledby="game-title"
-         className="fixed inset-0 z-[110] flex flex-col bg-[var(--portal-background,var(--background))] p-4">
-      <div className="mx-auto flex w-full max-w-md items-center justify-between">
-        <h2 id="game-title" className={`text-2xl font-bold ${INK}`}>{game.title}</h2>
-        <button type="button" onClick={onExit} aria-label="Leave game"
-                className={`flex h-12 w-12 items-center justify-center rounded-2xl border border-[var(--portal-border,var(--border))] bg-[var(--portal-surface,var(--card))] p-0 ${INK} focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[var(--portal-primary)]`}>
-          <X className="h-6 w-6" aria-hidden="true" />
-        </button>
+    <div className="mx-auto flex w-full max-w-md flex-col">
+      {/* On phones the other person's video sits top-right: keep text clear of it. */}
+      <div className="min-h-[8.5rem] pr-28 md:min-h-0 md:pr-0">
+        <div className="flex items-center justify-between gap-3">
+          <h2 id="game-title" className={`text-2xl font-bold ${INK}`}>{game.title}</h2>
+          <button type="button" onClick={onExit} aria-label="Leave game"
+                  className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border ${BORDER} ${SURFACE} p-0 ${INK} focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[var(--portal-primary)]`}>
+            <X className="h-6 w-6" aria-hidden="true" />
+          </button>
+        </div>
+        <p className={`mt-1 text-base ${MUTED}`}>{game.howTo}</p>
+        {connected && (
+          <p className={`mt-1 text-base ${MUTED}`}>
+            {role === null
+              ? <>{names[0]} and {names[1]} are playing.</>
+              : <><span className="font-semibold">You</span> ({mark(role)}) vs <span className="font-semibold">{opponentName}</span> ({mark(1 - role)})</>}
+          </p>
+        )}
       </div>
-      <p className={`mx-auto mt-1 max-w-md text-center text-base ${MUTED}`}>{game.howTo}</p>
-      <p className={`mx-auto mt-1 text-base ${MUTED}`}>You are <span className="font-semibold">{NAMES[me]}</span></p>
-      <div className="mt-4 flex-1 overflow-auto">
+
+      {opponentLeft && (
+        <div role="status" className={`mt-4 flex flex-wrap items-center justify-between gap-3 rounded-3xl border ${BORDER} ${SURFACE} p-4`}>
+          <p className={`text-lg font-bold ${INK}`}>{opponentName} left the game.</p>
+          <button type="button" onClick={onExit} className={PRIMARY_BTN}>Back to games</button>
+        </div>
+      )}
+
+      <div className="mt-4">
         {!connected && <p className={`text-center text-lg ${INK}`}>Waiting for someone to join the call…</p>}
         {connected && !s && <p className={`text-center text-lg ${INK}`}>Getting the game ready…</p>}
         {connected && s && (
           <div className="space-y-4">
-            <Status outcome={s.outcome} turn={s.turn} me={me} />
-            {gameId === 'connect-four' && <ConnectFourBoard s={s} me={me} play={play} />}
-            {gameId === 'dots-and-boxes' && <DotsBoard s={s} me={me} play={play} />}
-            {gameId === 'memory-match' && <MemoryBoard s={s} me={me} play={play} />}
-            {gameId === 'checkers' && <CheckersBoard s={s} me={me} play={play} />}
-            {s.outcome !== null && (
+            <Status outcome={s.outcome} turn={s.turn} me={role} names={names} />
+            {gameId === 'tic-tac-toe' && <TicTacToeBoard s={s} me={role} play={play} />}
+            {gameId === 'connect-four' && <ConnectFourBoard s={s} me={role} play={play} />}
+            {gameId === 'dots-and-boxes' && <DotsBoard s={s} me={role} play={play} names={names} />}
+            {gameId === 'memory-match' && <MemoryBoard s={s} me={role} play={play} names={names} />}
+            {gameId === 'checkers' && <CheckersBoard key={seq} s={s} me={role} play={play} />}
+            {s.outcome !== null && role !== null && (
               <div className="text-center">
-                <button type="button" onClick={reset}
-                        className="min-h-16 rounded-3xl bg-[var(--portal-primary)] px-8 py-3 text-lg font-bold text-white hover:bg-[var(--portal-primary-hover)] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[var(--portal-secondary)]">
+                <button type="button" onClick={reset} className={`${PRIMARY_BTN} min-h-16 px-8`}>
                   Play again
                 </button>
               </div>
@@ -283,7 +453,8 @@ export function SharedGame({ gameId, call, onExit }: { gameId: string; call: Dai
   );
 }
 
-export const SHARED_GAMES: { id: string; title: string; icon: LucideIcon }[] = [
+export const SHARED_GAMES: { id: SharedGameId; title: string; icon: LucideIcon }[] = [
+  { id: 'tic-tac-toe', title: 'Tic Tac Toe', icon: Grid3x3 },
   { id: 'connect-four', title: 'Four in a Row', icon: CircleDot },
   { id: 'checkers', title: 'Checkers', icon: Crown },
   { id: 'dots-and-boxes', title: 'Dots and Boxes', icon: PenLine },

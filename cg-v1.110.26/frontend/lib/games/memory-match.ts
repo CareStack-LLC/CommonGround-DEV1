@@ -23,6 +23,7 @@ export const memoryMatch: GameDef<MMState, MMMove> = {
   init: (seed) => ({ cards: shuffled(seed), matched: Array(PAIRS.length * 2).fill(null), open: [], turn: 0, outcome: null, score: [0, 0] }),
   turn: (s) => s.turn,
   outcome: (s) => s.outcome,
+  autoMove: (s) => (s.outcome === null && s.open.length === 2 ? { move: { kind: 'hide' }, player: s.turn } : null),
   applyMove(s, move, player) {
     if (s.outcome !== null || player !== s.turn) return null;
     if (move.kind === 'hide') {

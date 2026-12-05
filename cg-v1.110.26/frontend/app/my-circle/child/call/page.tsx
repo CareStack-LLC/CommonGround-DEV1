@@ -28,8 +28,10 @@ import {
   Phone,
 } from 'lucide-react';
 import { RemoteAudio } from '@/components/kidcoms/remote-audio';
+import { useGameInvites } from '@/components/kidcoms/games/use-game-invites';
 import type { SelectedContent } from '@/components/kidcoms/content-library';
 import { isLibraryTitleId } from '@/components/kidcoms/theater-protocol';
+import { readDrawMessage } from '@/components/kidcoms/draw-protocol';
 
 // Dynamically import TheaterMode to avoid SSR issues with Daily.co
 const TheaterMode = dynamic(
@@ -41,9 +43,9 @@ const ArcadeMode = dynamic(
   () => import('@/components/kidcoms/arcade-mode').then((mod) => mod.ArcadeMode),
   { ssr: false }
 );
-// Dynamically import WhiteboardMode (Excalidraw is browser-only)
-const WhiteboardMode = dynamic(
-  () => import('@/components/kidcoms/whiteboard-mode').then((mod) => mod.WhiteboardMode),
+// Draw Together pad (canvas, browser-only)
+const DrawTogether = dynamic(
+  () => import('@/components/kidcoms/draw-together').then((mod) => mod.DrawTogether),
   { ssr: false }
 );
 
@@ -54,7 +56,7 @@ interface CallSession {
   participantName: string;
   contactName: string;
   callType: 'video' | 'voice';
-  /** Set by KidSpace movies "Watch together": the title to open on join. */
+  /** Set by KidSpace "Watch together" (video) or "Read with a grown-up" (book): the title to open on join. */
   autoPlayMedia?: { type?: string; id?: string; title?: string } | null;
 }
 
@@ -107,16 +109,16 @@ function ChildCallContent() {
   const [isTheaterMode, setIsTheaterMode] = useState(false);
   // Arcade mode
   const [isArcadeMode, setIsArcadeMode] = useState(false);
-  // Whiteboard mode
-  const [isWhiteboardMode, setIsWhiteboardMode] = useState(false);
+  // Draw Together pad
+  const [isDrawTogether, setIsDrawTogether] = useState(false);
 
   // Goodnight call: opens into the story or calm game; the server ends it.
   // (The timer asks the server and stays hidden for ordinary calls.)
   const [goodnightOpen, setGoodnightOpen] = useState<GoodnightOpening | null>(null);
-  // Watch together from KidSpace movies: the movie the child picked opens in
-  // Theater as soon as the call is joined (it still goes through the
-  // playback grant on each device).
-  const [pickedMovie, setPickedMovie] = useState<SelectedContent | null>(null);
+  // Watch/read together from KidSpace movies or the library: the movie or
+  // storybook the child picked opens in Theater as soon as the call is joined
+  // (it still goes through the playback grant on each device).
+  const [pickedTitle, setPickedTitle] = useState<SelectedContent | null>(null);
   const pickedOpenedRef = useRef(false);
 
   const handleGoodnightContent = useCallback((st: GoodnightStatus) => {
@@ -131,17 +133,21 @@ function ChildCallContent() {
   const [childUserName, setChildUserName] = useState<string>('');
 
   useEffect(() => {
-    if (!isCallJoined || !pickedMovie || pickedOpenedRef.current || goodnightOpen) return;
+    if (!isCallJoined || !pickedTitle || pickedOpenedRef.current || goodnightOpen) return;
     if (!featureAllowed('theater')) return;
     pickedOpenedRef.current = true;
     // eslint-disable-next-line react-hooks/set-state-in-effect -- open once when the call is ready
     setIsTheaterMode(true);
     // featureAllowed reads callSession, which is set before the call joins.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isCallJoined, pickedMovie, goodnightOpen]);
+  }, [isCallJoined, pickedTitle, goodnightOpen]);
 
   // Mirror of callRef in state so hooks can react to it.
   const [joinedCall, setJoinedCall] = useState<DailyCall | null>(null);
+  // The other person opened a game: open the games on that game here too.
+  const gameInvite = useGameInvites(isCallJoined ? joinedCall : null, () => {
+    if (featureAllowed('arcade')) setIsArcadeMode(true);
+  });
 
   // Safety status comes from the server. This screen only says the call is
   // checked while the server confirmed a recent check of the adult's audio.
@@ -202,6 +208,20 @@ function ChildCallContent() {
     };
   }, [isCallJoined, isTheaterMode, childUserId]);
 
+  // The other person opened Draw together: open it here too.
+  const drawAllowed = featureAllowed('whiteboard');
+  useEffect(() => {
+    if (!joinedCall || !isCallJoined || !drawAllowed) return;
+    const onDrawMessage = (event: { data?: unknown } | undefined) => {
+      const msg = readDrawMessage(event?.data);
+      if (msg?.data.kind === 'open' && msg.data.senderId !== childUserId) setIsDrawTogether(true);
+    };
+    joinedCall.on('app-message', onDrawMessage as Parameters<typeof joinedCall.on>[1]);
+    return () => {
+      joinedCall.off('app-message', onDrawMessage as Parameters<typeof joinedCall.on>[1]);
+    };
+  }, [joinedCall, isCallJoined, drawAllowed, childUserId]);
+
   // Supervised visit: pause / resume / end messages from the server.
   useEffect(() => {
     const call = callRef.current;
@@ -250,8 +270,15 @@ function ChildCallContent() {
       }
 
       const media = session.autoPlayMedia;
-      if (media && media.type === 'video' && isLibraryTitleId(media.id)) {
-        setPickedMovie({ kind: 'movie', id: media.id, title: media.title || 'Watch together' });
+      // Movies "Watch together" (video) or a storybook "Read with a grown-up"
+      // (book). Only a library id is kept; each device's grant still decides.
+      if (media && (media.type === 'video' || media.type === 'book') && isLibraryTitleId(media.id)) {
+        const kind = media.type === 'book' ? 'book' : 'movie';
+        setPickedTitle({
+          kind,
+          id: media.id,
+          title: media.title || (kind === 'book' ? 'Read together' : 'Watch together'),
+        });
       }
 
       setCallSession(session);
@@ -699,12 +726,12 @@ function ChildCallContent() {
             </button>
             )}
 
-            {/* Whiteboard - Draw Together */}
-            {featureAllowed('whiteboard') && (
+            {/* Draw Together */}
+            {drawAllowed && (
             <button aria-label="Draw together"
-              onClick={() => setIsWhiteboardMode(true)}
+              onClick={() => setIsDrawTogether(true)}
               disabled={!isCallJoined}
-              className={`hidden md:flex items-center justify-center rounded-full transition-colors ${!isCallJoined
+              className={`kid-target flex items-center justify-center rounded-full transition-colors ${!isCallJoined
                 ? 'bg-kid-wash text-kid-muted border border-kid-line opacity-50 cursor-not-allowed'
                 : 'bg-kid-wash text-kid-ink hover:bg-kid-go-wash border border-kid-line'
                 }`}
@@ -823,12 +850,12 @@ function ChildCallContent() {
         key={
           goodnightOpen?.mode === 'theater'
             ? 'goodnight-theater'
-            : pickedMovie
-              ? `picked-${pickedMovie.id}`
+            : pickedTitle
+              ? `picked-${pickedTitle.kind}-${pickedTitle.id}`
               : 'theater'
         }
         openOnStart={
-          goodnightOpen?.mode === 'theater' ? goodnightOpen.open : pickedMovie
+          goodnightOpen?.mode === 'theater' ? goodnightOpen.open : pickedTitle
         }
         isActive={isTheaterMode}
         userId={childUserId}
@@ -847,20 +874,23 @@ function ChildCallContent() {
         key={goodnightOpen?.mode === 'arcade' ? 'goodnight-arcade' : 'arcade'}
         initialGame={goodnightOpen?.mode === 'arcade' ? goodnightOpen.game : null}
         isActive={isArcadeMode}
-        userId={childUserId}
-        callRef={callRef}
+        call={isCallJoined ? joinedCall : null}
         participants={participants}
+        invite={featureAllowed('arcade') ? gameInvite : null}
         onExit={() => setIsArcadeMode(false)}
       />
 
       {/* Whiteboard Mode Overlay */}
-      <WhiteboardMode
-        isActive={isWhiteboardMode}
-        userId={childUserId}
-        userName={childUserName}
-        callRef={callRef}
-        onExit={() => setIsWhiteboardMode(false)}
-      />
+      {drawAllowed && (
+        <DrawTogether
+          isActive={isDrawTogether}
+          userId={childUserId}
+          call={isCallJoined ? joinedCall : null}
+          callRef={callRef}
+          participants={participants}
+          onExit={() => setIsDrawTogether(false)}
+        />
+      )}
     </div>
   );
 }

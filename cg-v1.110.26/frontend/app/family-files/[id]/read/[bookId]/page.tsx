@@ -1,24 +1,18 @@
 'use client';
 
 /**
- * Parent-side "read together" book reader.
+ * Parent-side solo book reader (a preview of a KidSpace book).
  *
- * Entered from the family-files page with `?childId={id}`. Subscribes
- * to the same broadcast channel as the kid's reader
- * (`book-read:{bookId}:{childId}`) so page turns on either side sync
- * instantly. The kid sees the parent's turns; the parent sees the
- * kid's.
- *
- * Skill-sharing: the reader render code (react-pdf) mirrors the kid
- * library reader at `/my-circle/child/library/[id]/page.tsx`. Kept
- * as-is (copy) rather than extracted so the kid page's kidspace theme
- * tokens don't bleed into the parent portal.
+ * Reading together happens on a video call: the library's "Read together"
+ * button starts a KidComs call that opens the book in Theater on both
+ * screens. This page shares nothing. With `?childId={id}` the server applies
+ * that child's age band and hidden titles to the grant.
  */
 
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useParams, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
-import { Document, Page, pdfjs } from 'react-pdf';
+import { Document, Page } from 'react-pdf';
 import 'react-pdf/dist/Page/AnnotationLayer.css';
 import 'react-pdf/dist/Page/TextLayer.css';
 import {
@@ -26,20 +20,22 @@ import {
   ChevronLeft,
   ChevronRight,
   Loader2,
-  Users,
   ZoomIn,
   ZoomOut,
 } from 'lucide-react';
 
 import { ProtectedRoute } from '@/components/protected-route';
 import { Navigation } from '@/components/navigation';
-import { useAuth } from '@/lib/auth-context';
-import { useRealtimeBookRead } from '@/hooks/use-realtime-book-read';
 import { usePlaybackGrant } from '@/hooks/use-screen-time';
 import { mediaFetch } from '@/components/kidcoms/theater-playback';
+import { useFitBox, useSwipePages } from '@/components/kidcoms/pdf-reader-kit';
+import { clampPage } from '@/components/kidcoms/theater-protocol';
 import { cn } from '@/lib/utils';
 
-pdfjs.GlobalWorkerOptions.workerSrc = `https://unpkg.com/pdfjs-dist@${pdfjs.version}/build/pdf.worker.min.mjs`;
+/** Widest a page gets at 100% on big screens (it fits the width on phones). */
+const MAX_PAGE_WIDTH = 900;
+const MIN_SCALE = 1;
+const MAX_SCALE = 2.5;
 
 interface BookPayload {
   id: string;
@@ -56,7 +52,6 @@ function booksPath(childId: string | null): string {
 function ReaderContent() {
   const params = useParams();
   const searchParams = useSearchParams();
-  const { user } = useAuth();
 
   const familyFileId = params?.id as string;
   const bookId = params?.bookId as string;
@@ -66,14 +61,11 @@ function ReaderContent() {
   const [error, setError] = useState<string | null>(null);
   const [numPages, setNumPages] = useState(0);
   const [pageNumber, setPageNumber] = useState(1);
-  const [scale, setScale] = useState(1.0);
-  const [togetherStatus, setTogetherStatus] = useState<
-    'subscribing' | 'connected' | 'error'
-  >('subscribing');
-  const remoteDrivenRef = useRef(false);
+  const [scale, setScale] = useState(MIN_SCALE);
+  const [fitRef, box] = useFitBox<HTMLDivElement>();
 
-  // The server grants the book before any page is fetched. When reading with
-  // a child, that child's age band and hidden titles apply here too.
+  // The server grants the book before any page is fetched. With a child in
+  // the address, that child's age band and hidden titles apply here too.
   const playback = usePlaybackGrant('book', bookId || null, {
     active: false,
     autoStart: true,
@@ -102,67 +94,31 @@ function ReaderContent() {
     };
   }, [bookId, childId]);
 
-  // Sync channel — requires a childId in the URL. Without it we silently
-  // skip the sync (still useful as a solo parent-side preview).
-  const { sendPageChange } = useRealtimeBookRead({
-    bookId: childId ? bookId : null,
-    childId,
-    senderId: user?.id ?? 'parent',
-    onPageReceived: (page) => {
-      remoteDrivenRef.current = true;
-      setPageNumber(page);
-    },
-    onStatusChange: setTogetherStatus,
-  });
+  const prevPage = useCallback(() => setPageNumber((p) => clampPage(p - 1, numPages)), [numPages]);
+  const nextPage = useCallback(() => setPageNumber((p) => clampPage(p + 1, numPages)), [numPages]);
+  const swipe = useSwipePages(prevPage, nextPage, scale <= MIN_SCALE);
 
-  useEffect(() => {
-    if (!childId) return;
-    if (remoteDrivenRef.current) {
-      remoteDrivenRef.current = false;
-      return;
-    }
-    sendPageChange(pageNumber);
-  }, [childId, pageNumber, sendPageChange]);
+  // Less the page's 1px border on each side, so 100% never scrolls sideways.
+  const pageWidth = box.width > 2 ? Math.floor(Math.min(box.width - 2, MAX_PAGE_WIDTH) * scale) : undefined;
+
+  const libraryHref = `/family-files/${familyFileId}/library${childId ? `?childId=${encodeURIComponent(childId)}` : ''}`;
 
   return (
-    <div className="min-h-screen bg-background flex flex-col">
+    <div className="min-h-screen bg-background flex flex-col overflow-x-hidden">
       <Navigation />
 
-      {childId && (
-        <div
-          role="status"
-          className={cn(
-            'w-full text-center py-2 text-sm font-medium border-b',
-            togetherStatus === 'connected'
-              ? 'bg-cg-amber text-white border-transparent'
-              : togetherStatus === 'error'
-                ? 'bg-cg-error-subtle text-cg-error-dark border-cg-error-subtle'
-                : 'bg-cg-amber-subtle text-cg-amber-dark border-cg-amber-subtle',
-          )}
-        >
-          <span className="inline-flex items-center gap-2">
-            <Users className="w-4 h-4" />
-            {togetherStatus === 'connected'
-              ? 'Reading together — your page turns are shared'
-              : togetherStatus === 'error'
-                ? "Page turns aren't syncing right now. You can keep reading on your own."
-                : 'Connecting to your child\u2019s screen\u2026'}
-          </span>
-        </div>
-      )}
-
       <header className="bg-card border-b-2 border-border">
-        <div className="max-w-5xl mx-auto px-4 py-3 flex items-center gap-3">
+        <div className="max-w-5xl mx-auto px-3 sm:px-4 py-3 flex items-center gap-2 sm:gap-3">
           <Link
-            href={`/family-files/${familyFileId}`}
-            className="h-11 w-11 flex items-center justify-center rounded-xl hover:bg-muted transition-colors"
-            aria-label="Back to Family File"
+            href={libraryHref}
+            className="h-11 w-11 shrink-0 flex items-center justify-center rounded-xl hover:bg-muted transition-colors"
+            aria-label="Back to the library"
           >
             <ArrowLeft className="h-5 w-5 text-muted-foreground" />
           </Link>
           <div className="flex-1 min-w-0">
             <h1 className="text-lg font-bold text-foreground truncate">
-              {book?.title || 'Loading the book\u2026'}
+              {book?.title || 'Loading the book…'}
             </h1>
             {book?.author_name && (
               <p className="text-sm text-muted-foreground truncate">
@@ -170,22 +126,24 @@ function ReaderContent() {
               </p>
             )}
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1 sm:gap-2 shrink-0">
             <button
               type="button"
-              onClick={() => setScale((s) => Math.max(0.6, s - 0.2))}
-              className="h-11 w-11 flex items-center justify-center rounded-xl hover:bg-muted"
+              onClick={() => setScale((s) => Math.max(MIN_SCALE, s - 0.25))}
+              disabled={scale <= MIN_SCALE}
+              className="h-11 w-11 flex items-center justify-center rounded-xl hover:bg-muted disabled:opacity-40 disabled:cursor-not-allowed"
               aria-label="Zoom out"
             >
               <ZoomOut className="w-4 h-4" />
             </button>
-            <span className="text-sm font-mono tabular-nums min-w-[3rem] text-center" aria-live="polite">
+            <span className="hidden sm:inline text-sm font-mono tabular-nums min-w-[3rem] text-center" aria-live="polite">
               {Math.round(scale * 100)}%
             </span>
             <button
               type="button"
-              onClick={() => setScale((s) => Math.min(2.0, s + 0.2))}
-              className="h-11 w-11 flex items-center justify-center rounded-xl hover:bg-muted"
+              onClick={() => setScale((s) => Math.min(MAX_SCALE, s + 0.25))}
+              disabled={scale >= MAX_SCALE}
+              className="h-11 w-11 flex items-center justify-center rounded-xl hover:bg-muted disabled:opacity-40 disabled:cursor-not-allowed"
               aria-label="Zoom in"
             >
               <ZoomIn className="w-4 h-4" />
@@ -194,10 +152,10 @@ function ReaderContent() {
         </div>
       </header>
 
-      <main className="flex-1 max-w-5xl w-full mx-auto px-4 py-6">
-        <div className="rounded-2xl bg-card border-2 border-border p-4 min-h-[600px]">
+      <main className="flex-1 max-w-5xl w-full mx-auto px-2 sm:px-4 py-4 sm:py-6">
+        <div className="rounded-2xl bg-card border-2 border-border p-2 sm:p-4">
           {error || refused ? (
-            <div className="flex items-center justify-center h-[600px]">
+            <div className="flex items-center justify-center min-h-[50vh]">
               <p role="alert" className="text-cg-error font-semibold text-center">
                 {error ||
                   (playback.status === 'unavailable'
@@ -206,48 +164,57 @@ function ReaderContent() {
               </p>
             </div>
           ) : !book || !playback.url ? (
-            <div className="flex items-center justify-center h-[600px]" role="status">
+            <div className="flex items-center justify-center min-h-[50vh]" role="status">
               <Loader2 className="w-8 h-8 text-muted-foreground animate-spin" />
               <span className="sr-only">Loading the book…</span>
             </div>
           ) : (
             <>
-              <div className="flex justify-center">
+              <div
+                ref={fitRef}
+                className="overflow-x-auto"
+                onTouchStart={swipe.onTouchStart}
+                onTouchEnd={swipe.onTouchEnd}
+              >
                 <Document
                   file={playback.url}
                   onLoadSuccess={({ numPages }) => {
                     setNumPages(numPages);
+                    setPageNumber((p) => clampPage(p, numPages));
                     setError(null);
                   }}
                   onLoadError={(e) => {
                     console.error('PDF load error:', e);
                     setError("We couldn't open this book. Refresh the page to try again.");
                   }}
+                  className="flex w-max min-w-full justify-center"
                   loading={
-                    <div className="flex items-center justify-center h-[600px]" role="status">
+                    <div className="flex items-center justify-center min-h-[50vh]" role="status">
                       <Loader2 className="w-8 h-8 text-muted-foreground animate-spin" />
                       <span className="sr-only">Loading the book…</span>
                     </div>
                   }
                 >
-                  <Page
-                    pageNumber={pageNumber}
-                    scale={scale}
-                    renderTextLayer
-                    renderAnnotationLayer
-                    className="border border-border"
-                  />
+                  {pageWidth !== undefined && (
+                    <Page
+                      pageNumber={pageNumber}
+                      width={pageWidth}
+                      renderTextLayer
+                      renderAnnotationLayer
+                      className="border border-border"
+                    />
+                  )}
                 </Document>
               </div>
 
               {numPages > 0 && (
-                <div className="mt-6 flex items-center justify-center gap-4">
+                <div className="mt-4 sm:mt-6 flex items-center justify-center gap-4">
                   <button
                     type="button"
-                    onClick={() => setPageNumber((p) => Math.max(1, p - 1))}
+                    onClick={prevPage}
                     disabled={pageNumber <= 1}
                     className={cn(
-                      'p-3 rounded-full transition-colors',
+                      'h-12 w-12 flex items-center justify-center rounded-full transition-colors',
                       pageNumber <= 1
                         ? 'bg-muted text-muted-foreground cursor-not-allowed'
                         : 'bg-cg-sage text-white hover:bg-cg-sage-dark',
@@ -263,12 +230,10 @@ function ReaderContent() {
                   </div>
                   <button
                     type="button"
-                    onClick={() =>
-                      setPageNumber((p) => Math.min(numPages, p + 1))
-                    }
+                    onClick={nextPage}
                     disabled={pageNumber >= numPages}
                     className={cn(
-                      'p-3 rounded-full transition-colors',
+                      'h-12 w-12 flex items-center justify-center rounded-full transition-colors',
                       pageNumber >= numPages
                         ? 'bg-muted text-muted-foreground cursor-not-allowed'
                         : 'bg-cg-sage text-white hover:bg-cg-sage-dark',
@@ -287,7 +252,7 @@ function ReaderContent() {
   );
 }
 
-export default function ParentReadTogetherPage() {
+export default function ParentBookReaderPage() {
   return (
     <ProtectedRoute>
       <ReaderContent />

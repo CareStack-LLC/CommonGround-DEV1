@@ -16,4 +16,11 @@ export interface GameDef<S, M> {
   applyMove(state: S, move: M, player: Player): S | null;
   turn(state: S): Player;
   outcome(state: S): Outcome;
+  /**
+   * A move the game makes on its own after a short pause (for example,
+   * Memory Match turning two unmatched cards back over). Only the host
+   * applies it, so it happens even if the player whose turn it is has
+   * closed the game.
+   */
+  autoMove?(state: S): { move: M; player: Player } | null;
 }

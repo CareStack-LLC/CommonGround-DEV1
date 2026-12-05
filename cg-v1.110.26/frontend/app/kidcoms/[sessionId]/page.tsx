@@ -25,7 +25,9 @@ import { useRealtimeKidcoms } from '@/hooks/use-realtime-kidcoms';
 import { TheaterMode } from '@/components/kidcoms/theater-mode';
 import { RemoteAudio } from '@/components/kidcoms/remote-audio';
 import { ArcadeMode } from '@/components/kidcoms/arcade-mode';
-import { WhiteboardMode } from '@/components/kidcoms/whiteboard-mode';
+import { DrawTogether } from '@/components/kidcoms/draw-together';
+import { readDrawMessage } from '@/components/kidcoms/draw-protocol';
+import { useGameInvites } from '@/components/kidcoms/games/use-game-invites';
 import { useSupervisedVisit } from '@/hooks/use-supervised-visit';
 import { SupervisionBanner } from '@/components/kidcoms/supervision-banner';
 import { useCallMonitor } from '@/hooks/use-call-monitor';
@@ -138,6 +140,10 @@ function SessionContent() {
   const [isTheaterMode, setIsTheaterMode] = useState(false);
   // Arcade mode
   const [isArcadeMode, setIsArcadeMode] = useState(false);
+  // Draw Together pad
+  const [isDrawTogether, setIsDrawTogether] = useState(false);
+  // The other person opened a game: open the games on that game here too.
+  const gameInvite = useGameInvites(isCallJoined ? joinedCall : null, () => setIsArcadeMode(true));
   // Whiteboard mode
   const [isWhiteboardMode, setIsWhiteboardMode] = useState(false);
 
@@ -269,6 +275,19 @@ function SessionContent() {
       joinedCall.off('app-message', handleTheaterMessage);
     };
   }, [joinedCall, isCallJoined, isTheaterMode, user?.id]);
+
+  // The other person opened Draw together: open it here too.
+  useEffect(() => {
+    if (!joinedCall || !isCallJoined) return;
+    const onDrawMessage = (event: { data?: unknown } | undefined) => {
+      const msg = readDrawMessage(event?.data);
+      if (msg?.data.kind === 'open' && msg.data.senderId !== user?.id) setIsDrawTogether(true);
+    };
+    joinedCall.on('app-message', onDrawMessage as Parameters<typeof joinedCall.on>[1]);
+    return () => {
+      joinedCall.off('app-message', onDrawMessage as Parameters<typeof joinedCall.on>[1]);
+    };
+  }, [joinedCall, isCallJoined, user?.id]);
 
   async function handleEndCall() {
     try {
@@ -568,24 +587,24 @@ function SessionContent() {
               aria-label="Open arcade"
               onClick={() => setIsArcadeMode(true)}
               disabled={!isCallJoined}
-              className={`hidden md:flex p-3 rounded-full transition-colors ${!isCallJoined
+              className={`flex p-4 md:p-3 rounded-full transition-colors ${!isCallJoined
                   ? 'bg-gray-700 text-gray-500 opacity-50 cursor-not-allowed'
                   : 'bg-gray-700 hover:bg-cg-sage text-gray-300 hover:text-white'
                 }`}
-              title="Arcade (Mini & Mega)"
+              title="Play games together"
             >
-              <Gamepad2 className="h-5 w-5" aria-hidden="true" />
+              <Gamepad2 className="h-6 w-6 md:h-5 md:w-5" aria-hidden="true" />
             </button>
             <button
               type="button"
-              aria-label="Open whiteboard"
-              onClick={() => setIsWhiteboardMode(true)}
+              aria-label="Draw together"
+              onClick={() => setIsDrawTogether(true)}
               disabled={!isCallJoined}
-              className={`hidden md:flex p-3 rounded-full transition-colors ${!isCallJoined
+              className={`flex p-4 md:p-3 rounded-full transition-colors ${!isCallJoined
                   ? 'bg-gray-700 text-gray-500 opacity-50 cursor-not-allowed'
                   : 'bg-gray-700 hover:bg-cg-sage text-gray-300 hover:text-white'
                 }`}
-              title="Whiteboard"
+              title="Draw together"
             >
               <PenTool className="h-5 w-5" aria-hidden="true" />
             </button>
@@ -704,20 +723,19 @@ function SessionContent() {
 
       <ArcadeMode
         isActive={isArcadeMode}
-        userId={user?.id || ''}
-        userName={user?.first_name || 'Guest'}
-        callRef={callRef}
+        call={isCallJoined ? joinedCall : null}
         participants={participants}
+        invite={gameInvite}
         onExit={() => setIsArcadeMode(false)}
       />
 
-      <WhiteboardMode
-        isActive={isWhiteboardMode}
+      <DrawTogether
+        isActive={isDrawTogether}
         userId={user?.id || ''}
-        userName={user?.first_name || 'Guest'}
+        call={isCallJoined ? joinedCall : null}
         callRef={callRef}
-        sessionId={sessionId}
-        onExit={() => setIsWhiteboardMode(false)}
+        participants={participants}
+        onExit={() => setIsDrawTogether(false)}
       />
     </div>
   );
