@@ -30,6 +30,7 @@ import {
 import { RemoteAudio } from '@/components/kidcoms/remote-audio';
 import type { SelectedContent } from '@/components/kidcoms/content-library';
 import { isLibraryTitleId } from '@/components/kidcoms/theater-protocol';
+import { readDrawMessage } from '@/components/kidcoms/draw-protocol';
 
 // Dynamically import TheaterMode to avoid SSR issues with Daily.co
 const TheaterMode = dynamic(
@@ -41,9 +42,9 @@ const ArcadeMode = dynamic(
   () => import('@/components/kidcoms/arcade-mode').then((mod) => mod.ArcadeMode),
   { ssr: false }
 );
-// Dynamically import WhiteboardMode (Excalidraw is browser-only)
-const WhiteboardMode = dynamic(
-  () => import('@/components/kidcoms/whiteboard-mode').then((mod) => mod.WhiteboardMode),
+// Draw Together pad (canvas, browser-only)
+const DrawTogether = dynamic(
+  () => import('@/components/kidcoms/draw-together').then((mod) => mod.DrawTogether),
   { ssr: false }
 );
 
@@ -107,8 +108,8 @@ function ChildCallContent() {
   const [isTheaterMode, setIsTheaterMode] = useState(false);
   // Arcade mode
   const [isArcadeMode, setIsArcadeMode] = useState(false);
-  // Whiteboard mode
-  const [isWhiteboardMode, setIsWhiteboardMode] = useState(false);
+  // Draw Together pad
+  const [isDrawTogether, setIsDrawTogether] = useState(false);
 
   // Goodnight call: opens into the story or calm game; the server ends it.
   // (The timer asks the server and stays hidden for ordinary calls.)
@@ -201,6 +202,20 @@ function ChildCallContent() {
       call.off('app-message', handleTheaterMessage);
     };
   }, [isCallJoined, isTheaterMode, childUserId]);
+
+  // The other person opened Draw together: open it here too.
+  const drawAllowed = featureAllowed('whiteboard');
+  useEffect(() => {
+    if (!joinedCall || !isCallJoined || !drawAllowed) return;
+    const onDrawMessage = (event: { data?: unknown } | undefined) => {
+      const msg = readDrawMessage(event?.data);
+      if (msg?.data.kind === 'open' && msg.data.senderId !== childUserId) setIsDrawTogether(true);
+    };
+    joinedCall.on('app-message', onDrawMessage as Parameters<typeof joinedCall.on>[1]);
+    return () => {
+      joinedCall.off('app-message', onDrawMessage as Parameters<typeof joinedCall.on>[1]);
+    };
+  }, [joinedCall, isCallJoined, drawAllowed, childUserId]);
 
   // Supervised visit: pause / resume / end messages from the server.
   useEffect(() => {
@@ -699,12 +714,12 @@ function ChildCallContent() {
             </button>
             )}
 
-            {/* Whiteboard - Draw Together */}
-            {featureAllowed('whiteboard') && (
+            {/* Draw Together */}
+            {drawAllowed && (
             <button aria-label="Draw together"
-              onClick={() => setIsWhiteboardMode(true)}
+              onClick={() => setIsDrawTogether(true)}
               disabled={!isCallJoined}
-              className={`hidden md:flex items-center justify-center rounded-full transition-colors ${!isCallJoined
+              className={`kid-target flex items-center justify-center rounded-full transition-colors ${!isCallJoined
                 ? 'bg-kid-wash text-kid-muted border border-kid-line opacity-50 cursor-not-allowed'
                 : 'bg-kid-wash text-kid-ink hover:bg-kid-go-wash border border-kid-line'
                 }`}
@@ -854,13 +869,16 @@ function ChildCallContent() {
       />
 
       {/* Whiteboard Mode Overlay */}
-      <WhiteboardMode
-        isActive={isWhiteboardMode}
-        userId={childUserId}
-        userName={childUserName}
-        callRef={callRef}
-        onExit={() => setIsWhiteboardMode(false)}
-      />
+      {drawAllowed && (
+        <DrawTogether
+          isActive={isDrawTogether}
+          userId={childUserId}
+          call={isCallJoined ? joinedCall : null}
+          callRef={callRef}
+          participants={participants}
+          onExit={() => setIsDrawTogether(false)}
+        />
+      )}
     </div>
   );
 }

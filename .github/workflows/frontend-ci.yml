@@ -57,13 +57,14 @@ jobs:
       - name: Run TypeScript type checking
         run: pnpm exec tsc --noEmit
 
-      # Pure-logic unit tests (node:test): games, telemetry scrubbing and
-      # Watch Together sync rules.
+      # Pure-logic unit tests (node:test): games, telemetry scrubbing,
+      # Watch Together sync rules and the Draw Together protocol.
       - name: Run unit tests
         run: |
           pnpm run test:games
           pnpm run test:telemetry
           pnpm run test:theater
+          pnpm run test:draw
 
       - name: Build application
         env:

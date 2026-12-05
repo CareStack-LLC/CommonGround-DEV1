@@ -43,6 +43,7 @@ next-env.d.ts
 .games-test/
 .telemetry-test/
 .theater-test/
+.draw-test/
 
 # Generated Watch Together test video (dev harness only)
 public/dev/

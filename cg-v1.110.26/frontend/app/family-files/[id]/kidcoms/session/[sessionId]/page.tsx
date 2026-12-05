@@ -25,7 +25,8 @@ import { useAuth } from '@/lib/auth-context';
 import { TheaterMode } from '@/components/kidcoms/theater-mode';
 import { RemoteAudio } from '@/components/kidcoms/remote-audio';
 import { ArcadeMode } from '@/components/kidcoms/arcade-mode';
-import { WhiteboardMode } from '@/components/kidcoms/whiteboard-mode';
+import { DrawTogether } from '@/components/kidcoms/draw-together';
+import { readDrawMessage } from '@/components/kidcoms/draw-protocol';
 import { useSupervisedVisit } from '@/hooks/use-supervised-visit';
 import { SupervisionBanner } from '@/components/kidcoms/supervision-banner';
 import { useCallMonitor } from '@/hooks/use-call-monitor';
@@ -99,7 +100,8 @@ export default function SessionPage() {
   const [isTheaterMode, setIsTheaterMode] = useState(false);
   // Arcade mode
   const [isArcadeMode, setIsArcadeMode] = useState(false);
-  const [isWhiteboardMode, setIsWhiteboardMode] = useState(false);
+  // Draw Together pad
+  const [isDrawTogether, setIsDrawTogether] = useState(false);
 
   // Goodnight call: opens straight into a story or a calm game; the server
   // owns the timer and ends the call.
@@ -167,6 +169,19 @@ export default function SessionPage() {
       call.off('app-message', handleTheaterMessage);
     };
   }, [isCallJoined, isTheaterMode, user?.id]);
+
+  // The other person opened Draw together: open it here too.
+  useEffect(() => {
+    if (!joinedCall || !isCallJoined) return;
+    const onDrawMessage = (event: { data?: unknown } | undefined) => {
+      const msg = readDrawMessage(event?.data);
+      if (msg?.data.kind === 'open' && msg.data.senderId !== user?.id) setIsDrawTogether(true);
+    };
+    joinedCall.on('app-message', onDrawMessage as Parameters<typeof joinedCall.on>[1]);
+    return () => {
+      joinedCall.off('app-message', onDrawMessage as Parameters<typeof joinedCall.on>[1]);
+    };
+  }, [joinedCall, isCallJoined, user?.id]);
 
   function updateParticipants(dailyParticipants: Record<string, DailyParticipant>) {
     const newParticipants = new Map<string, VideoParticipant>();
@@ -628,14 +643,14 @@ export default function SessionPage() {
             </button>
             <button
               type="button"
-              aria-label="Open whiteboard"
-              onClick={() => setIsWhiteboardMode(true)}
+              aria-label="Draw together"
+              onClick={() => setIsDrawTogether(true)}
               disabled={!isCallJoined}
-              className={`hidden md:flex p-3 rounded-full transition-colors ${!isCallJoined
+              className={`flex p-4 md:p-3 rounded-full transition-colors ${!isCallJoined
                   ? 'bg-gray-700 text-gray-300 opacity-50 cursor-not-allowed'
                   : 'bg-gray-700 hover:bg-cg-sage text-gray-300 hover:text-white'
                 }`}
-              title="Whiteboard"
+              title="Draw together"
             >
               <PenTool className="h-5 w-5" aria-hidden="true" />
             </button>
@@ -771,13 +786,13 @@ export default function SessionPage() {
         onExit={() => setIsArcadeMode(false)}
       />
 
-      <WhiteboardMode
-        isActive={isWhiteboardMode}
+      <DrawTogether
+        isActive={isDrawTogether}
         userId={user?.id || ''}
-        userName={user?.first_name || 'Guest'}
+        call={isCallJoined ? joinedCall : null}
         callRef={callRef}
-        sessionId={sessionId}
-        onExit={() => setIsWhiteboardMode(false)}
+        participants={participants}
+        onExit={() => setIsDrawTogether(false)}
       />
     </div>
   );
