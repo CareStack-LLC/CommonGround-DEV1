@@ -40,6 +40,7 @@ const FRESH: Record<string, () => Record<string, unknown>> = {
   'word-hunt': () => ({ level: 'easy', theme: 'animals', seed: 4, found: [], finders: [], turn: 0, outcome: null }),
   jigsaw: () => ({ level: 'p6', picture: 'big-fish', seed: 4, placed: fill(6, null), held: [null, null], turn: 0, outcome: null }),
   'bridge-builder': () => ({ level: 'little', seed: 4, rot: [1, 2, 0, 3], at: [-1, -1, -1, -1], turn: 0, outcome: null }),
+  'spot-it': () => ({ scene: 'kitchen', level: 'easy', seed: 4, found: [], finders: [], turn: 0, outcome: null }),
   'colour-mixers': () => ({ level: 'match', painting: 0, seed: 4, filled: fill(6, null), sel: null, pot: [0, 0, 0, 0], turn: 0, outcome: null }),
 };
 const GAMES = Object.fromEntries(Object.entries(FRESH).map(([k, f]) => [k, { init: () => f() }]));
