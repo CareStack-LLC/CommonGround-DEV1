@@ -380,8 +380,15 @@ async def create_checkout_session(
             detail="Stripe price not configured for this plan"
         )
 
-    # Ensure customer exists in Stripe
-    if not profile.stripe_customer_id:
+    # Ensure customer exists in Stripe (a saved id may belong to another
+    # Stripe account or a deleted customer; replace it rather than 500).
+    if not await stripe_service.customer_exists(profile.stripe_customer_id):
+        if profile.stripe_customer_id:
+            logger.warning(
+                "Stripe customer %s not found for user %s; creating a new one",
+                profile.stripe_customer_id, current_user.id,
+            )
+            profile.stripe_subscription_id = None
         customer = await stripe_service.create_customer(
             email=current_user.email,
             name=profile.full_name,

@@ -3950,8 +3950,9 @@ async def create_professional_checkout(
 
     stripe_service = StripeService()
 
-    # Create or get Stripe customer
-    if not profile.stripe_customer_id:
+    # Create or get Stripe customer (replace an id that no longer exists in
+    # the current Stripe account).
+    if not await stripe_service.customer_exists(profile.stripe_customer_id):
         customer = await stripe_service.create_customer(
             email=profile.user.email if profile.user else "",
             name=f"{profile.user.first_name} {profile.user.last_name}" if profile.user else "",
