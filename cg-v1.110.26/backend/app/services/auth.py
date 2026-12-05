@@ -3,6 +3,7 @@ Authentication service for user registration, login, and token management.
 """
 
 import httpx
+from supabase_auth.errors import AuthApiError, AuthRetryableError
 import logging
 from datetime import date, datetime
 from typing import Tuple, Optional
@@ -60,6 +61,41 @@ def require_adult(age_attested: bool, date_of_birth: Optional[date]) -> None:
             detail="You must be 18 or older to create a CommonGround account.",
         )
 
+
+
+def _login_http_error(err: AuthApiError) -> HTTPException:
+    """Map a Supabase Auth rejection to the right client-facing status.
+
+    A wrong password is a normal 401, not a server error: before this mapping
+    it surfaced as a 500 "Something went wrong" toast with a support reference.
+    """
+    code = str(getattr(err, "code", "") or "")
+    message = str(getattr(err, "message", "") or err)
+    http_status = getattr(err, "status", 0) or 0
+    if code == "email_not_confirmed" or "not confirmed" in message.lower():
+        metric_increment("auth.login.failure", tags={"reason": "email_not_confirmed"})
+        return HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Please confirm your email address before signing in.",
+        )
+    if http_status == 429 or code in ("over_request_rate_limit", "over_email_send_rate_limit"):
+        metric_increment("auth.login.failure", tags={"reason": "rate_limited"})
+        return HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail="Too many sign-in attempts. Please wait a few minutes and try again.",
+        )
+    if 400 <= http_status < 500:
+        metric_increment("auth.login.failure", tags={"reason": "invalid_credentials"})
+        return HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid email or password.",
+        )
+    metric_increment("auth.login.failure", tags={"reason": "auth_provider_error"})
+    return HTTPException(
+        status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+        detail="Sign-in is taking longer than usual. Please try again in a moment.",
+        headers={"Retry-After": "15"},
+    )
 
 class AuthService:
     """Service for handling authentication operations."""
@@ -316,6 +352,11 @@ class AuthService:
                     {"email": request.email, "password": request.password},
                 )
                 logger.debug("Supabase auth successful")
+            except AuthApiError as auth_error:
+                raise _login_http_error(auth_error) from auth_error
+            except AuthRetryableError as auth_error:
+                # Network-level failure talking to Supabase Auth.
+                raise httpx.ConnectError(str(auth_error)) from auth_error
             except Exception as supabase_error:
                 logger.error(f"Supabase auth failed: {supabase_error}")
                 raise supabase_error
