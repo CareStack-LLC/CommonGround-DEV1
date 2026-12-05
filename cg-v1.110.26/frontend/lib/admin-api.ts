@@ -615,7 +615,8 @@ export interface LeadList {
   name: string;
   lead_type: string;
   description: string | null;
-  sendgrid_list_id: string | null;
+  /** Resend segment id once the list has been synced. */
+  provider_list_id: string | null;
   lead_count: number;
   created_at: string;
 }
@@ -960,8 +961,8 @@ export const adminAPI = {
     adminFetch<Lead>(`/admin/leads/lists/${listId}/leads`, { method: 'POST', body: JSON.stringify(data) }),
   getLeads: (listId: string, limit = 50, offset = 0) =>
     adminFetch<{ leads: Lead[]; total: number }>(`/admin/leads/lists/${listId}/leads?limit=${limit}&offset=${offset}`),
-  syncLeadsToSendGrid: (listId: string) =>
-    adminFetch<any>(`/admin/leads/lists/${listId}/sync-sendgrid`, { method: 'POST' }),
+  syncLeadsToResend: (listId: string) =>
+    adminFetch<any>(`/admin/leads/lists/${listId}/sync`, { method: 'POST' }),
 
   /**
    * Move a lead through the sales funnel. Stage is one of:

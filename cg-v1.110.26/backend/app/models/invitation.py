@@ -61,7 +61,7 @@ class CaseInvitation(Base, UUIDMixin, TimestampMixin):
     Tracks individual invitations sent to parents.
 
     Each invitation has a unique secure token for magic link auth,
-    SendGrid message ID for delivery tracking, and status progression.
+    Resend email id for delivery tracking, and status progression.
     """
 
     __tablename__ = "case_invitations"
@@ -98,8 +98,8 @@ class CaseInvitation(Base, UUIDMixin, TimestampMixin):
         String(20), default=InvitationStatus.PENDING.value, index=True
     )
 
-    # SendGrid tracking (Fix #5)
-    sendgrid_message_id: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
+    # Email delivery tracking (Resend email id, Fix #5)
+    provider_message_id: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
     delivered_at: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
     opened_at: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
     clicked_at: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)

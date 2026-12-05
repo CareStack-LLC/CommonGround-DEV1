@@ -71,7 +71,7 @@
             <td class="email-content" style="padding: 48px 32px 24px; background-color: #FFFFFF; text-align: center;">
               <p style="margin: 0 0 8px; font-family: Arial, Helvetica, sans-serif; font-size: 12px; color: #F5A623; text-transform: uppercase; letter-spacing: 2px; font-weight: 700;">You're On The List</p>
               <h1 class="hero-heading" style="margin: 0 0 12px; font-family: Georgia, 'Times New Roman', serif; font-size: 32px; font-weight: 700; color: #1E3A4A; line-height: 1.2;">
-                Welcome to the First 50, {{first_name | default("there")}}!
+                Welcome to the First 50, {{{contact.first_name|there}}}!
               </h1>
               <p class="hero-sub" style="margin: 0 0 32px; font-family: Arial, Helvetica, sans-serif; font-size: 16px; color: #6B8A9A; line-height: 1.6; max-width: 460px; display: inline-block;">
                 You've officially joined our early adopter list. We're building something special for co-parents, and we want you to be part of it from the very beginning.
@@ -270,7 +270,7 @@
                 CommonGround &mdash; Co-parenting, reimagined.
               </p>
               <p style="margin: 0; font-size: 12px; color: #8CA0A8; font-family: Arial, Helvetica, sans-serif; line-height: 1.6;">
-                <a href="[unsubscribe]" style="color: #3DAA8A; text-decoration: underline;">Unsubscribe</a> &middot;
+                <a href="{{{RESEND_UNSUBSCRIBE_URL}}}" style="color: #3DAA8A; text-decoration: underline;">Unsubscribe</a> &middot;
                 <a href="https://www.find-commonground.com/help" style="color: #3DAA8A; text-decoration: underline;">Help Center</a>
               </p>
             </td>

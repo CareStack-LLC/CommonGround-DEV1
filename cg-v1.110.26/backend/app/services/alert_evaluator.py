@@ -12,7 +12,7 @@ registration). A single invocation:
   5. If it transitions firing → OK: stamps resolved_at on the open history
      row, fires a "recovered" notification (best-effort).
 
-Notifications are non-blocking: a single SendGrid or push failure does not
+Notifications are non-blocking: a single email or push failure does not
 stop the evaluator from processing subsequent rules.
 """
 
@@ -99,7 +99,7 @@ async def _send_notifications(
         except Exception as e:
             result["errors"].append(f"push lookup: {e}")
 
-    # ── Email notifications via SendGrid (reuses the generic notification
+    # ── Email notifications via Resend (reuses the generic notification
     # template from app.services.email.email_service)
     if rule.notify_emails:
         try:

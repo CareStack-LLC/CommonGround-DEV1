@@ -73,7 +73,7 @@ export const SUBPROCESSORS: Subprocessor[] = [
   { name: 'Sentry', role: 'Error monitoring. No IP addresses and no screen recording on child screens.', childData: 'Error reports only' },
   { name: 'Google Analytics', role: 'Analytics on our website and parent pages', childData: 'No. Never on child screens.' },
   { name: 'Upstash', role: 'Rate limiting and short-lived security counters', childData: 'Short-lived counters only' },
-  { name: 'Resend and SendGrid', role: 'Email to adults (sign-in, invitations, notices; marketing only if you opt in)', childData: 'No' },
+  { name: 'Resend', role: 'Email to adults (sign-in, invitations, notices; marketing only if you opt in)', childData: 'No' },
   { name: 'Mapbox', role: 'Maps for parents’ custody-exchange check-ins', childData: 'No. Parent location only, when turned on.' },
   { name: 'Browser push services', role: 'Deliver notifications you turn on (Google, Apple or Mozilla, depending on your browser)', childData: 'Delivery only' },
 ];

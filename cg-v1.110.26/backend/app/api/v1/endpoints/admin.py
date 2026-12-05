@@ -4219,18 +4219,13 @@ async def get_system_status(
                 return f"{count} rooms available"
             raise ValueError(f"Daily.co returned {resp.status_code}")
 
-    async def check_sendgrid():
-        if not cfg.SENDGRID_API_KEY:
-            raise ValueError("SENDGRID_API_KEY not set")
+    async def check_email():
+        if not cfg.RESEND_API_KEY:
+            raise ValueError("RESEND_API_KEY not set (emails are logged, not sent)")
         if not cfg.EMAIL_ENABLED:
-            return "API key set but EMAIL_ENABLED=False"
-        async with httpx.AsyncClient(timeout=4.0) as client:
-            resp = await client.get("https://api.sendgrid.com/v3/user/profile", headers={
-                "Authorization": f"Bearer {cfg.SENDGRID_API_KEY}",
-            })
-            if resp.status_code == 200:
-                return "SendGrid connected"
-            raise ValueError(f"SendGrid returned {resp.status_code}")
+            return "Resend key set but EMAIL_ENABLED=False"
+        from app.services import resend_client
+        return await resend_client.check_key()
 
     async def check_mapbox():
         if not cfg.MAPBOX_API_KEY:
@@ -4303,7 +4298,7 @@ async def get_system_status(
         _check_service("Call transcription (Deepgram)", "deepgram", "ai", check_deepgram),
         _check_service("Payment Processing (Stripe)", "stripe", "infrastructure", check_stripe),
         _check_service("KidComs Video (Daily.co)", "daily", "communication", check_daily),
-        _check_service("Email Notifications (SendGrid)", "sendgrid", "communication", check_sendgrid),
+        _check_service("Email (Resend)", "resend", "communication", check_email),
         _check_service("Geolocation (Mapbox)", "mapbox", "infrastructure", check_mapbox),
         _check_service("Bug Tracking (Sentry)", "sentry", "ai", check_sentry),
         _check_service("Gmail Monitor", "gmail", "communication", check_gmail),

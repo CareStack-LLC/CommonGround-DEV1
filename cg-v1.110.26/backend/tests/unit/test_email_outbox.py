@@ -11,12 +11,8 @@ from app.models.email_outbox import EmailOutbox
 from app.services.email import email_service
 
 
-class _BoomSendGrid:
-    def __init__(self, api_key):
-        pass
-
-    def send(self, message):
-        raise ConnectionError("sendgrid unreachable")
+async def _boom_send(*args, **kwargs):
+    raise ConnectionError("resend unreachable")
 
 
 class _FakeSession:
@@ -39,13 +35,13 @@ class _FakeSession:
 
 @pytest.fixture
 def outbox_store(monkeypatch):
-    """Force production-mode send, failing SendGrid, instant retries,
+    """Force production-mode send, failing Resend, instant retries,
     and capture outbox inserts."""
     store: list = []
 
     monkeypatch.setattr(email_service, "enabled", True)
-    monkeypatch.setattr(email_service, "api_key", "test-key")
-    monkeypatch.setattr("sendgrid.SendGridAPIClient", _BoomSendGrid)
+    monkeypatch.setattr(email_service, "resend_api_key", "re_test")
+    monkeypatch.setattr("app.services.resend_client.send_email", _boom_send)
 
     async def _no_sleep(_seconds):
         return None
@@ -74,7 +70,7 @@ async def test_tagged_email_spills_to_outbox(outbox_store):
     assert row.status == "pending"
     assert row.html_body == "<p>hello</p>"
     assert row.next_attempt_at is not None
-    assert "sendgrid unreachable" in (row.last_error or "")
+    assert "resend unreachable" in (row.last_error or "")
 
 
 @pytest.mark.asyncio

@@ -512,7 +512,7 @@ async def _send_report_request_notification(
     </html>
     """
 
-    # Log the email (in dev mode) or send via SendGrid (in prod)
+    # Log the email (in dev mode) or send via Resend (in prod)
     try:
         await email_service._send_email(
             to_email="reports@commonground.app",

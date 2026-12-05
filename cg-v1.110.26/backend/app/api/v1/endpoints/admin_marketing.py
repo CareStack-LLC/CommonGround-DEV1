@@ -4,7 +4,7 @@ Marketing Analytics admin endpoints for the SuperAdmin portal.
 Every endpoint reads real data:
   - `/content-performance` → GA4 blog pages (requires GA4 OAuth connected)
   - `/seo-insights` → Google Search Console (reuses GA4 OAuth; `webmasters.readonly` scope)
-  - `/campaign-analytics` → EmailCampaign.stats_json aggregation (SendGrid)
+  - `/campaign-analytics` → EmailCampaign.stats_json aggregation (Resend broadcasts)
   - `/social-tracking` → Reddit subreddit posts + GA4 traffic sources + Lead utm_source
   - `/attribution` → Lead UTM fields joined with UserProfile subscription tier
   - `/ai-suggestions` → Claude with real metrics context
@@ -110,24 +110,42 @@ async def get_seo_insights(
 
 
 # ═══════════════════════════════════════════════════════════════════════════
-# Campaign Analytics (SendGrid via EmailCampaign.stats_json)
+# Campaign Analytics (Resend broadcasts via EmailCampaign.stats_json)
 # ═══════════════════════════════════════════════════════════════════════════
 
 _STALE_THRESHOLD = timedelta(hours=24)
 
 
 def _campaign_stats_summary(stats: Optional[dict]) -> dict:
-    """Normalize a SendGrid singlesend stats blob to scalar counters.
+    """Normalize a campaign stats blob to scalar counters for the UI.
 
-    SendGrid returns a list of `results` (usually one entry for singlesends)
-    each with a `stats` dict containing opens/clicks/unsubscribes/etc.
-    We flatten to a single counter dict for our UI.
+    Resend blobs (``provider == "resend"``) hold recipient counts per event
+    from resend_client.broadcast_stats: one recipient counts once, so opens
+    and unique opens are the same number. Older rows may still hold a
+    SendGrid singlesend blob (``results[0].stats``); that shape still parses.
     """
     if not stats or not isinstance(stats, dict):
         return {
             "delivered": 0, "opens": 0, "unique_opens": 0,
             "clicks": 0, "unique_clicks": 0,
             "bounces": 0, "spam_reports": 0, "unsubscribes": 0,
+        }
+
+    if stats.get("provider") == "resend":
+        def _r(key: str) -> int:
+            try:
+                return int(stats.get(key, 0) or 0)
+            except (ValueError, TypeError):
+                return 0
+        return {
+            "delivered": _r("delivered"),
+            "opens": _r("opened"),
+            "unique_opens": _r("opened"),
+            "clicks": _r("clicked"),
+            "unique_clicks": _r("clicked"),
+            "bounces": _r("bounced"),
+            "spam_reports": _r("complained"),
+            "unsubscribes": _r("unsubscribed"),
         }
 
     results = stats.get("results") or []
@@ -160,7 +178,7 @@ async def get_campaign_analytics(
 ):
     """Aggregate email campaign performance from EmailCampaign.stats_json.
 
-    Stale records (>24h old) are NOT auto-refreshed from SendGrid here — that
+    Stale records (>24h old) are NOT auto-refreshed from Resend here — that
     would make the endpoint slow and rate-limit-bound. Campaigns refresh on
     their detail page via `/admin/leads/campaigns/{id}/stats`.
     """
@@ -447,7 +465,7 @@ def _channel_from_utm(source: Optional[str], medium: Optional[str]) -> str:
         "reddit", "twitter", "linkedin", "facebook", "instagram", "tiktok", "x"
     ):
         return "Social"
-    if med in ("email",) or src == "sendgrid":
+    if med in ("email",) or src in ("resend", "sendgrid"):
         return "Email"
     if med in ("referral",):
         return "Referral"

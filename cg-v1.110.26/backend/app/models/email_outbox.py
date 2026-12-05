@@ -39,7 +39,7 @@ class EmailOutbox(Base, UUIDMixin, TimestampMixin):
     attempts: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     next_attempt_at: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
     last_error: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
-    sendgrid_message_id: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
+    provider_message_id: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
     sent_at: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
 
     __table_args__ = (

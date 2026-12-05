@@ -95,14 +95,6 @@ class CaseEventResponse(BaseModel):
         from_attributes = True
 
 
-class SendGridWebhookEvent(BaseModel):
-    """SendGrid webhook event payload."""
-    event: str  # delivered, open, click, bounce, dropped
-    email: str
-    reason: Optional[str] = None
-    sg_message_id: Optional[str] = None
-
-
 # ==================== Endpoints ====================
 
 @router.post("/send", response_model=InvitationResponse, status_code=status.HTTP_201_CREATED)

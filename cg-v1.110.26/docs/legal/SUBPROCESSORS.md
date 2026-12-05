@@ -22,8 +22,7 @@ These are the service providers that process personal information for CommonGrou
 | **Sentry** | Error monitoring | Error reports only. No IP addresses; no session replay on child screens | `SENTRY_DSN`, frontend Sentry config |
 | **Google Analytics** | Website and parent-page analytics | **No.** Never loaded on child screens | Frontend root layout (`frontend/app/layout.tsx`) |
 | **Upstash (Redis)** | Rate limiting, short-lived security state (token revocation, PIN lockout counters) | Short-lived identifiers only (for example a PIN-attempt counter) | `REDIS_URL`, `backend/app/core/rate_limit.py`, `backend/app/core/redis_client.py` |
-| **Resend** | Transactional email (sign-in, invitations, notices) to adults | No. Emails go to adults; may mention a child's first name | `RESEND_API_KEY`, `backend/app/services/email.py` |
-| **SendGrid** | Fallback transactional email; marketing contact lists for adults who opt in | No | `SENDGRID_*` |
+| **Resend** | All email to adults: transactional (sign-in, invitations, notices) and marketing contacts for adults who opt in | No. Emails go to adults; may mention a child's first name | `RESEND_API_KEY`, `backend/app/services/email.py` |
 | **Mapbox** | Maps and geocoding for parents' custody-exchange check-ins | No. Parent location only, when the parent turns check-ins on | `MAPBOX_API_KEY`, `frontend/components/schedule/silent-handoff-checkin.tsx` |
 | **Browser push services** (Google, Apple, Mozilla, depending on the browser) | Deliver web push notifications a user has turned on | Notification delivery only | `VAPID_*`, `backend/app/models/push_subscription.py` |
 
@@ -50,3 +49,4 @@ Before a vendor receives child data it must have:
 |---|---|
 | 2026-12-04 | First full list (COPPA compliance wave). Added Daily.co, OpenAI, Mux, Sentry, Google Analytics, Upstash, Resend, SendGrid, Mapbox, Render and push services, which the previous Privacy Policy did not name. |
 | 2026-12-04 | Removed OpenAI. Added Deepgram (call transcription). Anthropic now handles all AI checks. |
+| 2026-12-05 | Removed SendGrid. Resend now handles all email, including marketing contacts for adults who opt in. |

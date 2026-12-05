@@ -74,8 +74,7 @@ mypy>=1.8.0
 # Templating
 jinja2>=3.1.2
 
-# Email
-sendgrid>=6.11.0
+# Email: Resend over HTTPS via httpx (no SDK needed)
 
 # Scheduler (background jobs — Daily.co room cleanup, etc.)
 apscheduler>=3.10.0

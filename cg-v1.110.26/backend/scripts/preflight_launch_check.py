@@ -17,7 +17,7 @@ Usage:
 
 Environment variables required:
     SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY,
-    DATABASE_URL, STRIPE_SECRET_KEY, SENDGRID_API_KEY, ANTHROPIC_API_KEY
+    DATABASE_URL, STRIPE_SECRET_KEY, RESEND_API_KEY, ANTHROPIC_API_KEY
 
 Optional (warning only):
     DAILY_API_KEY, MAPBOX_API_KEY, DEEPGRAM_API_KEY, ARIA_ANTHROPIC_API_KEY, REDIS_URL
@@ -54,7 +54,7 @@ REQUIRED_ENV_VARS = [
     "SUPABASE_ANON_KEY",
     "DATABASE_URL",
     "STRIPE_SECRET_KEY",
-    "SENDGRID_API_KEY",
+    "RESEND_API_KEY",
     "ANTHROPIC_API_KEY",
 ]
 
@@ -447,19 +447,21 @@ async def ping_externals(report: Report) -> None:
         else:
             report.add("stripe", False, "STRIPE_SECRET_KEY missing")
 
-        # SendGrid
-        sg_key = os.getenv("SENDGRID_API_KEY", "")
-        if sg_key:
+        # Resend (email). A sending-only key answers 401 restricted_api_key on
+        # /domains, which still means the key is valid for sending.
+        rs_key = os.getenv("RESEND_API_KEY", "")
+        if rs_key:
             try:
                 r = await client.get(
-                    "https://api.sendgrid.com/v3/user/profile",
-                    headers={"Authorization": f"Bearer {sg_key}"},
+                    "https://api.resend.com/domains",
+                    headers={"Authorization": f"Bearer {rs_key}", "User-Agent": "commonground-preflight/1.0"},
                 )
-                report.add("sendgrid", r.status_code == 200, f"HTTP {r.status_code}")
+                ok = r.status_code == 200 or (r.status_code == 401 and "restricted" in r.text.lower())
+                report.add("resend", ok, f"HTTP {r.status_code}")
             except Exception as e:
-                report.add("sendgrid", False, str(e)[:120])
+                report.add("resend", False, str(e)[:120])
         else:
-            report.add("sendgrid", False, "SENDGRID_API_KEY missing")
+            report.add("resend", False, "RESEND_API_KEY missing")
 
         # Daily.co — optional. Skip quietly if no key.
         daily_key = os.getenv("DAILY_API_KEY", "")

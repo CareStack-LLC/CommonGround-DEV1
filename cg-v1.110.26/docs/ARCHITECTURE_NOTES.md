@@ -116,7 +116,7 @@ take a `family_file_id` MUST verify membership (`current_user.id in
   every family's raw flagged-message content.)
 - Debug/test routes must be gated: `@router.get(..., dependencies=[Depends(block_in_production)])`
   (`security.block_in_production`) — returns 404 in prod.
-- Webhooks fail CLOSED on missing/invalid signature in prod (Stripe, SendGrid,
+- Webhooks fail CLOSED on missing/invalid signature in prod (Stripe, Resend,
   Daily, Mux).
 
 ---

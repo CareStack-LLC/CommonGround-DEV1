@@ -65,7 +65,7 @@
 | **Stripe** | `STRIPE_SECRET_KEY`, `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY`, `STRIPE_WEBHOOK_SECRET` | Payments / subscriptions / ClearFund funding |
 | **Daily.co** | `DAILY_API_KEY`, `DAILY_WEBHOOK_SECRET` | KidComs video calls |
 | **Mapbox** | `MAPBOX_API_KEY` + `NEXT_PUBLIC_MAPBOX_TOKEN` (public `pk.*`) | Silent Handoff geofencing |
-| **SendGrid** | `SENDGRID_API_KEY` (+ `EMAIL_ENABLED=true`, list IDs) | Transactional + marketing email |
+| **Resend** | `RESEND_API_KEY` (+ `EMAIL_ENABLED=true`), `RESEND_WEBHOOK_SECRET`, optional `RESEND_SEGMENT_*` | All email: transactional, marketing contacts, lead broadcasts, delivery webhooks (SendGrid removed 2026-12-05) |
 | **Sentry** | `SENTRY_DSN` + `NEXT_PUBLIC_SENTRY_DSN`, `SENTRY_AUTH_TOKEN` | Error tracking + bug triage/auto-resolve |
 | **Web Push** | `VAPID_PRIVATE_KEY` + `NEXT_PUBLIC_VAPID_PUBLIC_KEY` | Push notifications |
 | **Mux** | `MUX_TOKEN_ID/SECRET/WEBHOOK_SECRET` | KidSpace theater (currently NotImplemented) |

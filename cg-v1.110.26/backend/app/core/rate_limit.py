@@ -53,7 +53,7 @@ CLEANUP_INTERVAL = 300
 
 def _get_rate_limit(path: str) -> Tuple[int, int, str]:
     """Determine which rate limit applies to a given path."""
-    # Signed provider webhooks (Stripe, Daily, Mux, SendGrid) arrive in bursts
+    # Signed provider webhooks (Stripe, Daily, Mux, Resend) arrive in bursts
     # from a few provider IPs; the payment bucket (10/min/IP) made Stripe
     # retries 429. Signature verification is their protection.
     if "/webhooks/" in path:

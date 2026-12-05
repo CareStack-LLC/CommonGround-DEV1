@@ -1,4 +1,4 @@
-"""Lead generation, email campaign management, and SendGrid integration service."""
+"""Lead generation, email campaign management, and Resend (segments + broadcasts) integration."""
 
 import csv
 import io
@@ -8,7 +8,6 @@ import re
 from datetime import datetime
 from typing import Optional
 
-import httpx
 from sqlalchemy import select, func
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -20,7 +19,6 @@ from app.models.user import User
 logger = logging.getLogger(__name__)
 settings = Settings()
 
-SENDGRID_API_BASE = "https://api.sendgrid.com/v3"
 EMAIL_REGEX = re.compile(r"^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$")
 
 
@@ -144,73 +142,31 @@ async def add_lead_manually(
 
 
 # ---------------------------------------------------------------------------
-# SendGrid integration
+# Resend integration (segments + broadcasts)
 # ---------------------------------------------------------------------------
 
-def _sendgrid_headers() -> dict:
-    """Return authorization headers for SendGrid API."""
-    if not settings.SENDGRID_API_KEY:
-        raise ValueError("SENDGRID_API_KEY not configured")
-    return {
-        "Authorization": f"Bearer {settings.SENDGRID_API_KEY}",
-        "Content-Type": "application/json",
-    }
+async def create_provider_list(name: str) -> str:
+    """Create a Resend segment for a lead list. Returns the segment id."""
+    from app.services import resend_client
+    segment_id = await resend_client.create_segment(name)
+    logger.info("Created Resend segment '%s' (id=%s)", name, segment_id)
+    return segment_id
 
 
-async def create_sendgrid_list(name: str) -> dict:
-    """Create a contact list in SendGrid Marketing API.
-
-    Returns the created list payload including its ``id``.
-    """
-    async with httpx.AsyncClient(timeout=30.0) as client:
-        resp = await client.post(
-            f"{SENDGRID_API_BASE}/marketing/lists",
-            headers=_sendgrid_headers(),
-            json={"name": name},
-        )
-        resp.raise_for_status()
-        data = resp.json()
-
-    logger.info("Created SendGrid list '%s' (id=%s)", name, data.get("id"))
-    return data
-
-
-async def sync_leads_to_sendgrid(leads: list[Lead], list_id: str) -> dict:
-    """Bulk-add leads as contacts to a SendGrid list.
-
-    Uses PUT /marketing/contacts which upserts contacts and assigns them to
-    the given list(s).
-    """
-    contacts = []
+async def sync_leads_to_provider(leads: list[Lead], segment_id: str) -> dict:
+    """Add leads as Resend contacts in the given segment."""
+    from app.services import resend_client
+    synced, failed = 0, 0
     for lead in leads:
-        contact: dict = {"email": lead.email}
-        if lead.first_name:
-            contact["first_name"] = lead.first_name
-        if lead.last_name:
-            contact["last_name"] = lead.last_name
-        if lead.company:
-            contact["company"] = lead.company
-        if lead.title:
-            contact["title"] = lead.title
-        contacts.append(contact)
-
-    if not contacts:
-        return {"synced": 0}
-
-    async with httpx.AsyncClient(timeout=60.0) as client:
-        resp = await client.put(
-            f"{SENDGRID_API_BASE}/marketing/contacts",
-            headers=_sendgrid_headers(),
-            json={
-                "list_ids": [list_id],
-                "contacts": contacts,
-            },
+        fields = {"company": lead.company, "title": lead.title}
+        ok = await resend_client.upsert_contact(
+            lead.email, lead.first_name or "", lead.last_name or "",
+            [segment_id], {k: v for k, v in fields.items() if v},
         )
-        resp.raise_for_status()
-        data = resp.json()
-
-    logger.info("Synced %d contacts to SendGrid list %s", len(contacts), list_id)
-    return {"synced": len(contacts), "job_id": data.get("job_id")}
+        synced += 1 if ok else 0
+        failed += 0 if ok else 1
+    logger.info("Synced %d leads to Resend segment %s (%d failed)", synced, segment_id, failed)
+    return {"synced": synced, "failed": failed}
 
 
 # ---------------------------------------------------------------------------
@@ -290,94 +246,52 @@ async def create_campaign(
 
 
 async def send_campaign(db: AsyncSession, campaign_id: str) -> dict:
-    """Send an email campaign via SendGrid Single Sends.
+    """Send an email campaign as a Resend broadcast to the list's segment."""
+    from app.services import resend_client
 
-    Steps:
-    1. Load campaign and its lead list from the database.
-    2. Create a Single Send in SendGrid.
-    3. Schedule it for immediate sending.
-    4. Update the campaign record with the SendGrid ID and status.
-    """
     campaign = await db.get(EmailCampaign, campaign_id)
     if not campaign:
         raise ValueError(f"Campaign {campaign_id} not found")
 
     lead_list = await db.get(LeadList, campaign.lead_list_id) if campaign.lead_list_id else None
-    if not lead_list or not lead_list.sendgrid_list_id:
-        raise ValueError("Campaign lead list has no SendGrid list ID — sync leads first")
+    if not lead_list or not lead_list.provider_list_id:
+        raise ValueError("Campaign lead list is not synced to Resend yet. Sync the list first.")
 
-    headers = _sendgrid_headers()
+    from_addr = f"{settings.FROM_NAME} <{settings.FROM_EMAIL}>"
+    broadcast_id = await resend_client.send_broadcast(
+        lead_list.provider_list_id, from_addr, campaign.subject,
+        campaign.html_content or "", campaign.name,
+    )
 
-    # Step 1: Create Single Send
-    single_send_payload = {
-        "name": campaign.name,
-        "send_to": {"list_ids": [lead_list.sendgrid_list_id]},
-        "email_config": {
-            "subject": campaign.subject,
-            "html_content": campaign.html_content,
-            "plain_content": campaign.plain_content or "",
-            "sender_id": None,  # uses default verified sender
-            "generate_plain_content": not campaign.plain_content,
-        },
-    }
-
-    async with httpx.AsyncClient(timeout=30.0) as client:
-        # Create
-        resp = await client.post(
-            f"{SENDGRID_API_BASE}/marketing/singlesends",
-            headers=headers,
-            json=single_send_payload,
-        )
-        resp.raise_for_status()
-        ss_data = resp.json()
-        singlesend_id = ss_data["id"]
-
-        # Schedule for immediate send
-        resp = await client.put(
-            f"{SENDGRID_API_BASE}/marketing/singlesends/{singlesend_id}/schedule",
-            headers=headers,
-            json={"send_at": "now"},
-        )
-        resp.raise_for_status()
-
-    campaign.sendgrid_singlesend_id = singlesend_id
+    campaign.provider_broadcast_id = broadcast_id
     campaign.status = "sending"
     campaign.sent_at = datetime.utcnow()
     await db.flush()
 
-    logger.info("Sent campaign %s via SendGrid singlesend %s", campaign_id, singlesend_id)
-    return {"singlesend_id": singlesend_id, "status": "sending"}
+    logger.info("Sent campaign %s via Resend broadcast %s", campaign_id, broadcast_id)
+    return {"broadcast_id": broadcast_id, "status": "sending"}
 
 
 async def get_campaign_stats(db: AsyncSession, campaign_id: str) -> dict:
-    """Fetch campaign stats from SendGrid and update the local record."""
+    """Fetch broadcast status and recipient counts from Resend; store them."""
+    from app.services import resend_client
+
     campaign = await db.get(EmailCampaign, campaign_id)
     if not campaign:
         raise ValueError(f"Campaign {campaign_id} not found")
-    if not campaign.sendgrid_singlesend_id:
-        return {"error": "Campaign has not been sent via SendGrid"}
+    if not campaign.provider_broadcast_id:
+        return {"error": "Campaign has not been sent yet"}
 
-    headers = _sendgrid_headers()
-
-    async with httpx.AsyncClient(timeout=30.0) as client:
-        resp = await client.get(
-            f"{SENDGRID_API_BASE}/marketing/stats/singlesends/{campaign.sendgrid_singlesend_id}",
-            headers=headers,
-        )
-        resp.raise_for_status()
-        stats = resp.json()
-
-    # Persist stats locally
+    stats = await resend_client.broadcast_stats(campaign.provider_broadcast_id)
+    stats["provider"] = "resend"
     campaign.stats_json = stats
+    if stats.get("status") == "sent":
+        campaign.status = "sent"
     await db.flush()
 
     logger.info("Fetched stats for campaign %s", campaign_id)
     return stats
 
-
-# ---------------------------------------------------------------------------
-# Endpoint-facing adapters (thin wrappers used by admin_leads.py)
-# ---------------------------------------------------------------------------
 
 def _lead_to_dict(lead: Lead) -> dict:
     return {
@@ -407,7 +321,7 @@ def _list_to_dict(ll: LeadList) -> dict:
         "name": ll.name,
         "lead_type": ll.lead_type,
         "description": ll.description,
-        "sendgrid_list_id": ll.sendgrid_list_id,
+        "provider_list_id": ll.provider_list_id,
         "lead_count": ll.lead_count,
         "created_at": ll.created_at.isoformat() if ll.created_at else None,
     }
@@ -421,7 +335,7 @@ def _campaign_to_dict(c: EmailCampaign) -> dict:
         "subject": c.subject,
         "html_content": c.html_content,
         "status": c.status,
-        "sendgrid_singlesend_id": c.sendgrid_singlesend_id,
+        "provider_broadcast_id": c.provider_broadcast_id,
         "scheduled_at": c.scheduled_at.isoformat() if c.scheduled_at else None,
         "sent_at": c.sent_at.isoformat() if c.sent_at else None,
         "stats_json": c.stats_json,
@@ -487,19 +401,17 @@ async def get_leads_paginated(db: AsyncSession, list_id: str, page: int = 1, pag
     return {"leads": leads, "total": total, "page": page, "page_size": page_size}
 
 
-async def sync_list_to_sendgrid(db: AsyncSession, list_id: str) -> dict:
+async def sync_list_to_provider(db: AsyncSession, list_id: str) -> dict:
     ll = await db.get(LeadList, list_id)
     if not ll:
         raise ValueError("Lead list not found")
-    # Create SendGrid list if not already linked
-    if not ll.sendgrid_list_id:
-        sg_list = await create_sendgrid_list(ll.name)
-        ll.sendgrid_list_id = sg_list["id"]
+    # Create the Resend segment if not already linked
+    if not ll.provider_list_id:
+        ll.provider_list_id = await create_provider_list(ll.name)
         await db.flush()
-    # Fetch all leads and sync
     result = await db.execute(select(Lead).where(Lead.lead_list_id == list_id))
     leads = result.scalars().all()
-    return await sync_leads_to_sendgrid(leads, ll.sendgrid_list_id)
+    return await sync_leads_to_provider(leads, ll.provider_list_id)
 
 
 async def get_all_campaigns(db: AsyncSession) -> list[dict]:

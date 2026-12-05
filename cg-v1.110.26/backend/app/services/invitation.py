@@ -180,7 +180,7 @@ class InvitationService:
 
         if not is_delayed:
             try:
-                sendgrid_msg_id = await self.email_service.send_attorney_case_invitation(
+                provider_msg_id = await self.email_service.send_attorney_case_invitation(
                     to_email=invitee_email,
                     to_name=invitee_name or invitee_email.split("@")[0],
                     inviter_name=inviter_display,
@@ -193,8 +193,8 @@ class InvitationService:
                 )
 
                 invitation.status = InvitationStatus.SENT.value
-                if sendgrid_msg_id:
-                    invitation.sendgrid_message_id = sendgrid_msg_id
+                if provider_msg_id:
+                    invitation.provider_message_id = provider_msg_id
 
             except Exception as e:
                 logger.error(f"Failed to send invitation email: {e}")
@@ -474,9 +474,9 @@ class InvitationService:
         logger.info(f"Invitation activated for {user.email}")
         return invitation, user, access_token, refresh_token
 
-    async def handle_sendgrid_webhook(self, event_type: str, email: str, **kwargs) -> None:
+    async def handle_email_event(self, event_type: str, email: str, **kwargs) -> None:
         """
-        Handle SendGrid webhook events for delivery tracking (Fix #5).
+        Handle email delivery events (Resend webhooks) for tracking (Fix #5).
 
         Events: delivered, open, click, bounce, dropped
         """
@@ -489,7 +489,7 @@ class InvitationService:
         invitation = result.scalars().first()
 
         if not invitation:
-            logger.warning(f"No invitation found for SendGrid event: {email}")
+            logger.warning(f"No invitation found for email event: {email}")
             return
 
         now = datetime.utcnow()
@@ -527,7 +527,7 @@ class InvitationService:
                 invitation_id=invitation.id,
                 event_data={
                     "invitee_email": email,
-                    "sendgrid_event": event_type,
+                    "email_event": event_type,
                 },
             )
 
@@ -670,7 +670,7 @@ class InvitationService:
         family_file = result.scalar_one_or_none()
 
         try:
-            sendgrid_msg_id = await self.email_service.send_attorney_case_invitation(
+            provider_msg_id = await self.email_service.send_attorney_case_invitation(
                 to_email=invitation.invitee_email,
                 to_name=invitation.invitee_name or invitation.invitee_email.split("@")[0],
                 inviter_name=inviter_display,
@@ -684,8 +684,8 @@ class InvitationService:
 
             invitation.status = InvitationStatus.SENT.value
             invitation.send_delayed = False
-            if sendgrid_msg_id:
-                invitation.sendgrid_message_id = sendgrid_msg_id
+            if provider_msg_id:
+                invitation.provider_message_id = provider_msg_id
 
             await self.db.commit()
             await self.db.refresh(invitation)

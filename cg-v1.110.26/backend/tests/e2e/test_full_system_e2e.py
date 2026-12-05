@@ -1,7 +1,7 @@
 """Orchestrated end-to-end system test — all four user roles, real integrations.
 
 Runs against a LIVE backend (no TestClient) so every external dependency —
-Supabase Auth, Stripe test mode, SendGrid, Daily.co, Anthropic, Supabase
+Supabase Auth, Stripe test mode, Resend, Daily.co, Anthropic, Supabase
 Storage — is exercised the same way real users will hit them. Previous test
 data must already be wiped by `backend/scripts/preflight_launch_check.py`.
 

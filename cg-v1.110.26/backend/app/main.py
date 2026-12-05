@@ -276,8 +276,8 @@ async def lifespan(app: FastAPI):
     logger.info(f"Starting {settings.APP_NAME} ({settings.ENVIRONMENT})")
     logger.info(f"CORS Allowed Origins: {settings.allowed_origins_list}")
     logger.debug(f"CORS Origin Regex: {settings.CORS_ORIGIN_REGEX}")
-    if settings.SENDGRID_API_KEY and not settings.EMAIL_ENABLED:
-        logger.warning("SENDGRID_API_KEY is set but EMAIL_ENABLED is False — all emails will be silently suppressed")
+    if settings.RESEND_API_KEY and not settings.EMAIL_ENABLED:
+        logger.warning("RESEND_API_KEY is set but EMAIL_ENABLED is False — all emails will be silently suppressed")
 
     # Loudly surface any production-critical secret that is unset, so a feature
     # doesn't silently no-op (payments, recording+safety monitoring, signatures,
@@ -294,7 +294,7 @@ async def lifespan(app: FastAPI):
              "payments are a no-op (no money moves)"),
             (bool(getattr(settings, "STRIPE_WEBHOOK_SECRET", None)), "STRIPE_WEBHOOK_SECRET",
              "Stripe webhooks can't be verified (subscription state goes stale)"),
-            (settings.EMAIL_ENABLED and bool(settings.SENDGRID_API_KEY), "EMAIL (EMAIL_ENABLED + SENDGRID_API_KEY)",
+            (settings.EMAIL_ENABLED and bool(settings.RESEND_API_KEY), "EMAIL (EMAIL_ENABLED + RESEND_API_KEY)",
              "transactional emails (resets, invites, reminders) are NOT delivered"),
             (bool(getattr(settings, "VAPID_PRIVATE_KEY", None)) and bool(getattr(settings, "VAPID_PUBLIC_KEY", None)),
              "VAPID_PUBLIC_KEY/VAPID_PRIVATE_KEY", "web push notifications silently no-op"),
@@ -957,12 +957,12 @@ if settings.is_development:
             "email_enabled": settings.EMAIL_ENABLED,
             "from_email": settings.FROM_EMAIL,
             "from_name": settings.FROM_NAME,
-            "sendgrid_key_set": bool(settings.SENDGRID_API_KEY),
+            "resend_key_set": bool(settings.RESEND_API_KEY),
         }
 
     @app.post("/debug/test-email")
     async def test_email(to_email: str):
-        """Send a test email to verify SendGrid configuration (dev only)."""
+        """Send a test email to verify the Resend configuration (dev only)."""
         from app.services.email import email_service
         if not email_service.enabled:
             return {"success": False, "error": "Email is disabled"}
@@ -970,7 +970,7 @@ if settings.is_development:
             result = await email_service._send_email(
                 to_email=to_email,
                 subject="CommonGround Test Email",
-                html_body="<p>SendGrid test from CommonGround dev environment.</p>"
+                html_body="<p>Resend test from CommonGround dev environment.</p>"
             )
             return {"success": result}
         except Exception as e:

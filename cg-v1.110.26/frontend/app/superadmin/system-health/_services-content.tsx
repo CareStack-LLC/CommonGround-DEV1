@@ -38,7 +38,7 @@ const SLUG_ICONS: Record<string, React.ElementType> = {
   deepgram: Mic,
   stripe: CreditCard,
   daily: Video,
-  sendgrid: Mail,
+  resend: Mail,
   mapbox: MapPin,
   sentry: Bug,
   gmail: Mail,

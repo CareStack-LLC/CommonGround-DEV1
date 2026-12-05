@@ -3470,7 +3470,7 @@ async def resend_intake_link(
     # Re-send the invitation email with the freshly rotated access token.
     # Mirrors the pattern used on initial create_session above — best-effort,
     # never fails the API call (the link is still returned in `result` so the
-    # professional can copy it manually if SendGrid is down).
+    # professional can copy it manually if email delivery is down).
     try:
         from app.services.email import EmailService
         from app.models.intake import IntakeSession
