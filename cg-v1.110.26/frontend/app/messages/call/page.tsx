@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, useRef, useCallback, Suspense } from 'react';
+import { useEffect, useState, useRef, useCallback, useMemo, Suspense } from 'react';
 import { getAccessToken } from '@/lib/api';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '@/lib/auth-context';
@@ -12,6 +12,8 @@ import { PageContainer } from '@/components/layout';
 import { Card, CardContent } from '@/components/ui/card';
 import { useWhisperARIAShield, type SensitivityLevel, type ARIAIntervention } from '@/hooks/use-whisper-aria-shield';
 import { useCallRecording } from '@/hooks/use-call-recording';
+import { useDailyCall } from '@/hooks/use-daily-call';
+import { CallProblemNotice } from '@/components/kidcoms/call-problem-notice';
 import type { ARIAInterventionEvent } from '@/lib/websocket';
 import {
   Phone,
@@ -28,14 +30,7 @@ import {
   ArrowLeft,
 } from 'lucide-react';
 import Image from 'next/image';
-import type { DailyCall, DailyCallFactory, DailyParticipant } from '@daily-co/daily-js';
-
-// Daily.co is loaded from a script tag, so it lives on window.
-declare global {
-  interface Window {
-    Daily?: DailyCallFactory;
-  }
-}
+import type { DailyCall, DailyParticipant } from '@daily-co/daily-js';
 
 function errorText(err: unknown, fallback: string): string {
   return err instanceof Error && err.message ? err.message : fallback;
@@ -71,6 +66,22 @@ interface Participant {
   tracks: DailyParticipant['tracks'];
 }
 
+function toParticipantMap(dailyParticipants: Record<string, DailyParticipant>): Map<string, Participant> {
+  const out = new Map<string, Participant>();
+  Object.entries(dailyParticipants).forEach(([id, p]) => {
+    out.set(id, {
+      session_id: p.session_id,
+      user_id: p.user_id,
+      user_name: p.user_name,
+      local: p.local,
+      video: p.tracks?.video?.state === 'playable',
+      audio: p.tracks?.audio?.state === 'playable',
+      tracks: p.tracks,
+    });
+  });
+  return out;
+}
+
 function ParentCallContent() {
   const { user, profile } = useAuth();
   const router = useRouter();
@@ -82,16 +93,12 @@ function ParentCallContent() {
   const ariaSensitivityParam = searchParams.get('aria_sensitivity');
   const ariaSensitivity = (ariaSensitivityParam === 'strict' || ariaSensitivityParam === 'relaxed') ? ariaSensitivityParam : 'moderate';
 
-  const [callObject, setCallObject] = useState<DailyCall | null>(null);
   const [session, setSession] = useState<CallSession | null>(null);
-  const [participants, setParticipants] = useState<Map<string, Participant>>(new Map());
   const [isAudioOn, setIsAudioOn] = useState(true);
   const [isVideoOn, setIsVideoOn] = useState(callType === 'video');
   const [ariaWarning, setAriaWarning] = useState<ARIAWarning | null>(null);
   const [callDuration, setCallDuration] = useState(0);
   const [error, setError] = useState<string | null>(null);
-  const [isInitiating, setIsInitiating] = useState(true);
-  const [isJoined, setIsJoined] = useState(false);
   const [isMutedByARIA, setIsMutedByARIA] = useState(false);
   const [isARIAReady, setIsARIAReady] = useState(false);
     const [callDeclined, setCallDeclined] = useState(false);
@@ -104,8 +111,33 @@ function ParentCallContent() {
   const remoteVideoRef = useRef<HTMLVideoElement>(null);
   const remoteAudioRef = useRef<HTMLAudioElement>(null);
   const mutedByARIATimeoutRef = useRef<NodeJS.Timeout | null>(null);
-  const callRef = useRef<DailyCall | null>(null);
   const ringingTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+
+  const displayName = profile?.preferred_name || `${profile?.first_name || ''} ${profile?.last_name || ''}`.trim() || user?.email || 'Parent';
+
+  // Daily call: join, device/network problems, reconnect and leave (shared hook,
+  // pinned npm daily-js).
+  const daily = useDailyCall({
+    roomUrl: session?.room_url,
+    token: session?.token,
+    userName: displayName,
+    video: callType === 'video',
+    // The call ended without this screen asking (room closed, ejected).
+    onEnded: () => {
+      void endCallRef.current?.();
+    },
+  });
+  const callObject = daily.call;
+  const isJoined = daily.joined;
+  const isInitiating = !isJoined && daily.status !== 'error' && daily.status !== 'left';
+  const participants = useMemo(() => toParticipantMap(daily.participants), [daily.participants]);
+  // Mirror of the call object for hooks that take a ref (ARIA shield, recording).
+  const callRef = useRef<DailyCall | null>(null);
+  useEffect(() => {
+    callRef.current = daily.call;
+  }, [daily.call]);
+  // Latest end-call handler, for callbacks registered once (Daily, WebSocket).
+  const endCallRef = useRef<(() => Promise<void>) | null>(null);
 
   // Handle ARIA interventions from the Sentiment Shield
   const handleARIAIntervention = useCallback((intervention: ARIAIntervention) => {
@@ -171,18 +203,12 @@ function ParentCallContent() {
   };
 
   // Update video/audio elements when participants change
-  const updateVideoElements = useCallback((daily: DailyCall | null) => {
-    if (!daily) return;
-
-    const participantsList = daily.participants();
-    console.log('Updating participants:', Object.keys(participantsList));
-
+  const updateVideoElements = useCallback((participantsList: Record<string, DailyParticipant>) => {
     // Update local video
     const local = participantsList.local;
     if (local && localVideoRef.current) {
       const videoTrack = local.tracks?.video;
       const trackToUse = videoTrack?.persistentTrack || videoTrack?.track;
-      console.log('Local video track state:', videoTrack?.state, 'hasTrack:', !!trackToUse);
 
       if (trackToUse && videoTrack?.state === 'playable') {
         localVideoRef.current.srcObject = new MediaStream([trackToUse]);
@@ -196,13 +222,11 @@ function ParentCallContent() {
     const remoteParticipants = Object.values(participantsList).filter((p) => !p.local);
     if (remoteParticipants.length > 0) {
       const remote = remoteParticipants[0];
-      console.log('Remote participant:', remote.user_name);
 
       // Remote video
       if (remoteVideoRef.current) {
         const videoTrack = remote.tracks?.video;
         const trackToUse = videoTrack?.persistentTrack || videoTrack?.track;
-        console.log('Remote video track state:', videoTrack?.state, 'hasTrack:', !!trackToUse);
 
         if (trackToUse && videoTrack?.state === 'playable') {
           remoteVideoRef.current.srcObject = new MediaStream([trackToUse]);
@@ -216,7 +240,6 @@ function ParentCallContent() {
       if (remoteAudioRef.current) {
         const audioTrack = remote.tracks?.audio;
         const trackToUse = audioTrack?.persistentTrack || audioTrack?.track;
-        console.log('Remote audio track state:', audioTrack?.state, 'hasTrack:', !!trackToUse);
 
         if (trackToUse && (audioTrack?.state === 'playable' || audioTrack?.state === 'loading')) {
           remoteAudioRef.current.srcObject = new MediaStream([trackToUse]);
@@ -224,22 +247,23 @@ function ParentCallContent() {
         }
       }
     }
-
-    // Update participants state
-    const newParticipants = new Map<string, Participant>();
-    Object.entries(participantsList).forEach(([id, p]) => {
-      newParticipants.set(id, {
-        session_id: p.session_id,
-        user_id: p.user_id,
-        user_name: p.user_name,
-        local: p.local,
-        video: p.tracks?.video?.state === 'playable',
-        audio: p.tracks?.audio?.state === 'playable',
-        tracks: p.tracks,
-      });
-    });
-    setParticipants(newParticipants);
   }, []);
+
+  // Attach tracks whenever Daily's participants change, or the call screen
+  // (with its media elements) first appears after the ARIA splash.
+  useEffect(() => {
+    if (!isJoined) return;
+    updateVideoElements(daily.participants);
+  }, [daily.participants, isJoined, isARIAReady, updateVideoElements]);
+
+  // Call timer: starts the first time the call is joined.
+  useEffect(() => {
+    if (!isJoined || durationInterval.current) return;
+    callStartTime.current = Date.now();
+    durationInterval.current = setInterval(() => {
+      setCallDuration(Math.floor((Date.now() - callStartTime.current) / 1000));
+    }, 1000);
+  }, [isJoined]);
 
   // Handle ARIA warning - memoized to avoid stale closures
   // (Defined before WebSocket effect that uses it)
@@ -288,80 +312,11 @@ function ParentCallContent() {
     }
   }, [user?.id, callObject]);
 
-  // Join Daily.co call using call object (custom UI)
-  const joinDailyCall = async (sessionData: CallSession) => {
-    if (!window.Daily) return;
-
-    try {
-      // Create call object (not iframe) for custom UI
-      const daily = window.Daily.createCallObject({
-        audioSource: true,
-        videoSource: callType === 'video',
-      });
-
-      setCallObject(daily);
-      callRef.current = daily; // Store ref for ARIA Sentiment Shield
-
-      // Event listeners
-      daily.on('joined-meeting', () => {
-        console.log('Joined meeting');
-        setIsJoined(true);
-        setIsInitiating(false);
-        callStartTime.current = Date.now();
-        durationInterval.current = setInterval(() => {
-          setCallDuration(Math.floor((Date.now() - callStartTime.current) / 1000));
-        }, 1000);
-        updateVideoElements(daily);
-      });
-
-      daily.on('participant-joined', (event) => {
-        console.log('Participant joined:', event?.participant.user_name);
-        updateVideoElements(daily);
-      });
-
-      daily.on('participant-updated', () => {
-        updateVideoElements(daily);
-      });
-
-      daily.on('participant-left', (event) => {
-        console.log('Participant left:', event?.participant.user_name);
-        updateVideoElements(daily);
-      });
-
-      daily.on('track-started', () => {
-        updateVideoElements(daily);
-      });
-
-      daily.on('track-stopped', () => {
-        updateVideoElements(daily);
-      });
-
-      daily.on('left-meeting', () => {
-        handleEndCall();
-      });
-
-      daily.on('error', (error) => {
-        console.error('Daily error:', error);
-        setError(error?.errorMsg || 'The call ran into a problem. Go back and try calling again.');
-      });
-
-      // Join the call
-      await daily.join({
-        url: sessionData.room_url,
-        token: sessionData.token,
-        userName: profile?.preferred_name || `${profile?.first_name || ''} ${profile?.last_name || ''}`.trim() || user?.email || 'Parent',
-        startVideoOff: callType === 'audio',
-        startAudioOff: false,
-      });
-
-      // Setup WebSocket for ARIA warnings
-      setupWebSocket(sessionData.session_id);
-    } catch (err: unknown) {
-      console.error('Failed to join call:', err);
-      setError(errorText(err, "We couldn't join the call. Go back and try again."));
-      setIsInitiating(false);
-    }
-  };
+  // Latest ARIA warning handler, for the WebSocket opened once per call.
+  const handleARIAWarningRef = useRef(handleARIAWarning);
+  useEffect(() => {
+    handleARIAWarningRef.current = handleARIAWarning;
+  }, [handleARIAWarning]);
 
   // Setup WebSocket for ARIA warnings and call notifications
   const setupWebSocket = (sessionId: string) => {
@@ -399,11 +354,11 @@ function ParentCallContent() {
         try {
           const data = JSON.parse(event.data);
           if (data.type === 'aria_intervention' && data.session_id === sessionId) {
-            handleARIAWarning(data);
+            handleARIAWarningRef.current?.(data);
           }
           if (data.type === 'call_terminated' && data.session_id === sessionId) {
             alert('This call has been terminated by ARIA due to severe communication violations.');
-            handleEndCall();
+            void endCallRef.current?.();
           }
         } catch (err) {
           console.error('Failed to parse WebSocket message:', err);
@@ -449,6 +404,9 @@ function ParentCallContent() {
       await stopCallRecording();
     }
 
+    // Leave Daily first, then end the session on the server.
+    await daily.leave();
+
     if (session) {
       try {
         const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
@@ -466,17 +424,15 @@ function ParentCallContent() {
     // Stop ARIA monitoring
     stopMonitoring();
 
-    if (callObject) {
-      await callObject.destroy();
-    }
-    callRef.current = null;
-
     if (ws.current) {
       ws.current.close();
     }
 
     router.push('/messages');
   };
+  useEffect(() => {
+    endCallRef.current = handleEndCall;
+  });
 
   // Initialize call
   useEffect(() => {
@@ -484,7 +440,6 @@ function ParentCallContent() {
 
     const initiateCall = async () => {
       try {
-        setIsInitiating(true);
         const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
         let sessionData: CallSession;
 
@@ -534,37 +489,17 @@ function ParentCallContent() {
           sessionData = await response.json();
         }
 
+        // useDailyCall joins once the session (room + token) is set.
         setSession(sessionData);
-
-        // Load Daily.co script
-        if (!window.Daily) {
-          const script = document.createElement('script');
-          script.src = 'https://unpkg.com/@daily-co/daily-js';
-          script.async = true;
-          script.onload = () => {
-            joinDailyCall(sessionData);
-          };
-          script.onerror = () => {
-            setError("We couldn't load the calling tools. Check your connection and try again.");
-            setIsInitiating(false);
-          };
-          document.body.appendChild(script);
-        } else {
-          joinDailyCall(sessionData);
-        }
       } catch (err: unknown) {
         console.error('Failed to initiate call:', err);
         setError(errorText(err, "We couldn't start the call. Check your connection and try again."));
-        setIsInitiating(false);
       }
     };
 
     initiateCall();
 
     return () => {
-      if (callObject) {
-        callObject.destroy();
-      }
       if (ws.current) {
         ws.current.close();
       }
@@ -574,10 +509,17 @@ function ParentCallContent() {
       if (mutedByARIATimeoutRef.current) {
         clearTimeout(mutedByARIATimeoutRef.current);
       }
-      // ARIA Sentiment Shield cleanup is handled by the hook
-      callRef.current = null;
+      // ARIA Sentiment Shield and Daily cleanup are handled by their hooks
     };
   }, [familyFileId, callType, user, existingSessionId, profile]);
+
+  // Open the ARIA WebSocket once the call is joined.
+  const sessionIdForWs = session?.session_id;
+  useEffect(() => {
+    if (!isJoined || !sessionIdForWs || ws.current) return;
+    setupWebSocket(sessionIdForWs);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isJoined, sessionIdForWs]);
 
   // Start ARIA Sentiment Shield monitoring when call joins
   useEffect(() => {
@@ -878,6 +820,14 @@ function ParentCallContent() {
   if (isInitiating) {
     return (
       <div className="min-h-screen bg-background">
+        <CallProblemNotice
+          problem={daily.problem}
+          status={daily.status}
+          networkWeak={daily.networkWeak}
+          onRetryDevices={() => void daily.retryDevices()}
+          onRejoin={daily.rejoin}
+          onDismiss={daily.dismissProblem}
+        />
         <Navigation />
         <PageContainer className="pb-32">
           <div className="max-w-lg mx-auto pt-8">
@@ -926,6 +876,14 @@ function ParentCallContent() {
   if (isJoined && !isARIAReady) {
     return (
       <div className="min-h-screen bg-background">
+        <CallProblemNotice
+          problem={daily.problem}
+          status={daily.status}
+          networkWeak={daily.networkWeak}
+          onRetryDevices={() => void daily.retryDevices()}
+          onRejoin={daily.rejoin}
+          onDismiss={daily.dismissProblem}
+        />
         <Navigation />
         <PageContainer className="pb-32">
           <div className="max-w-lg mx-auto pt-8">
@@ -1004,6 +962,14 @@ function ParentCallContent() {
     <div className="min-h-screen bg-cg-ink flex flex-col surface-dark">
       {/* Hidden audio element for remote participant audio - CRITICAL for sound! */}
       <audio ref={remoteAudioRef} autoPlay playsInline />
+      <CallProblemNotice
+        problem={daily.problem}
+        status={daily.status}
+        networkWeak={daily.networkWeak}
+        onRetryDevices={() => void daily.retryDevices()}
+        onRejoin={daily.rejoin}
+        onDismiss={daily.dismissProblem}
+      />
 
       {/* Main Video Area */}
       <div className="flex-1 relative">

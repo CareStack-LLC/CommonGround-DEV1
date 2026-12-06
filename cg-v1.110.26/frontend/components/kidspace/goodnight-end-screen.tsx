@@ -31,7 +31,7 @@ export function GoodnightEndScreen({ goodbyeEndsAtMs, role, onLeave }: Goodnight
       role="dialog"
       aria-modal="false"
       aria-labelledby="goodnight-end-title"
-      className="fixed inset-x-0 bottom-0 z-50 flex justify-center p-4 pointer-events-none"
+      className="fixed inset-x-0 bottom-0 z-[110] flex justify-center p-4 pointer-events-none"
     >
       <div className="pointer-events-auto w-full max-w-md rounded-3xl bg-slate-900/90 text-white shadow-xl px-6 py-5 text-center backdrop-blur">
         <Moon className="mx-auto h-10 w-10 text-amber-200" aria-hidden="true" />

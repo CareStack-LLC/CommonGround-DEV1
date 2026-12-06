@@ -1,12 +1,14 @@
 'use client';
 
-import { useState, useEffect, useCallback, useRef, Suspense } from 'react';
+import { useState, useEffect, useMemo, useRef, Suspense } from 'react';
 import { useRouter, useParams } from 'next/navigation';
 import dynamic from 'next/dynamic';
-import type { DailyCall, DailyParticipant } from '@daily-co/daily-js';
+import type { DailyParticipant } from '@daily-co/daily-js';
 import { circleCallsAPI } from '@/lib/api';
 import { wsClient, WebSocketMessage, CircleCallAriaAlertEvent } from '@/lib/websocket';
 import { useCallMonitor } from '@/hooks/use-call-monitor';
+import { useDailyCall } from '@/hooks/use-daily-call';
+import { CallProblemNotice } from '@/components/kidcoms/call-problem-notice';
 import { useChildWellbeingFlag } from '@/hooks/use-child-wellbeing-flag';
 import { CallSafetyBadge, ChildBreakScreen } from '@/components/kidcoms/call-safety-status';
 import {
@@ -43,6 +45,23 @@ interface VideoParticipant {
   audioOn: boolean;
 }
 
+function toVideoParticipants(dailyParticipants: Record<string, DailyParticipant>): Map<string, VideoParticipant> {
+  const out = new Map<string, VideoParticipant>();
+  Object.values(dailyParticipants).forEach((p) => {
+    const tracks = p.tracks;
+    out.set(p.session_id, {
+      sessionId: p.session_id,
+      name: p.user_name || 'Guest',
+      isLocal: p.local,
+      videoTrack: tracks?.video?.persistentTrack || null,
+      audioTrack: tracks?.audio?.persistentTrack || null,
+      videoOn: tracks?.video?.state === 'playable',
+      audioOn: tracks?.audio?.state === 'playable',
+    });
+  });
+  return out;
+}
+
 function CircleCallContent() {
   const router = useRouter();
   const params = useParams();
@@ -53,13 +72,21 @@ function CircleCallContent() {
   const [error, setError] = useState<string | null>(null);
   const [callEnded, setCallEnded] = useState(false);
 
-  // Daily.co call object
-  const callRef = useRef<DailyCall | null>(null);
-  const callCreatedRef = useRef(false);
-  const [isCallJoined, setIsCallJoined] = useState(false);
-  const [isJoiningCall, setIsJoiningCall] = useState(false);
-  // Mirror of callRef in state so hooks can react to it.
-  const [joinedCall, setJoinedCall] = useState<DailyCall | null>(null);
+  // Child user data
+  const [childUserName, setChildUserName] = useState<string>('');
+
+  // Daily call: join, device/network problems, reconnect and leave (shared hook).
+  const daily = useDailyCall({
+    roomUrl: callSession?.roomUrl,
+    token: callSession?.token,
+    userName: childUserName || callSession?.childName,
+    video: callSession?.callType === 'video',
+    enabled: !!callSession && !callEnded,
+    onEnded: () => handleEndCall(),
+  });
+  const isCallJoined = daily.joined;
+  const isJoiningCall = daily.status === 'joining';
+  const joinedCall = isCallJoined ? daily.call : null;
 
   // Safety status comes from the server: this screen only says the call is
   // checked while the server confirmed a recent check. The child's device
@@ -77,7 +104,7 @@ function CircleCallContent() {
   // Video/audio state
   const [isVideoOn, setIsVideoOn] = useState(true);
   const [isAudioOn, setIsAudioOn] = useState(true);
-  const [participants, setParticipants] = useState<Map<string, VideoParticipant>>(new Map());
+  const participants = useMemo(() => toVideoParticipants(daily.participants), [daily.participants]);
 
   // ARIA Safety Alert state
   const [ariaAlert, setAriaAlert] = useState<{
@@ -85,60 +112,6 @@ function CircleCallContent() {
     message: string;
     callTerminated: boolean;
   } | null>(null);
-
-  // Child user data
-  const [childUserName, setChildUserName] = useState<string>('');
-
-  useEffect(() => {
-    loadCallSession();
-  }, [sessionId]);
-
-  // Initialize Daily.co call when session is loaded
-  useEffect(() => {
-    if (callSession && !callCreatedRef.current && !isJoiningCall) {
-      initializeCall();
-    }
-
-    return () => {
-      if (callRef.current) {
-        callRef.current.destroy();
-        callRef.current = null;
-        callCreatedRef.current = false;
-      }
-    };
-  }, [callSession]);
-
-  // Listen for ARIA alerts via WebSocket
-  useEffect(() => {
-    if (!sessionId) return;
-
-    const handleAriaAlert = (data: WebSocketMessage) => {
-      const alertData = data as unknown as CircleCallAriaAlertEvent;
-      if (alertData.session_id !== sessionId) return;
-
-      setAriaAlert({
-        severity: alertData.severity,
-        message: alertData.message,
-        callTerminated: alertData.call_terminated,
-      });
-
-      // If call terminated, end the call
-      if (alertData.call_terminated) {
-        setTimeout(() => {
-          handleLeaveCall();
-        }, 3000);
-      } else {
-        // Auto-clear alert after 10 seconds
-        setTimeout(() => setAriaAlert(null), 10000);
-      }
-    };
-
-    wsClient.on('circle_call_aria_alert', handleAriaAlert);
-
-    return () => {
-      wsClient.off('circle_call_aria_alert', handleAriaAlert);
-    };
-  }, [sessionId]);
 
   function loadCallSession() {
     try {
@@ -173,104 +146,6 @@ function CircleCallContent() {
     }
   }
 
-  function updateParticipants(dailyParticipants: Record<string, DailyParticipant>) {
-    const newParticipants = new Map<string, VideoParticipant>();
-
-    Object.values(dailyParticipants).forEach((p) => {
-      const tracks = p.tracks;
-      newParticipants.set(p.session_id, {
-        sessionId: p.session_id,
-        name: p.user_name || 'Guest',
-        isLocal: p.local,
-        videoTrack: tracks?.video?.persistentTrack || null,
-        audioTrack: tracks?.audio?.persistentTrack || null,
-        videoOn: tracks?.video?.state === 'playable',
-        audioOn: tracks?.audio?.state === 'playable',
-      });
-    });
-
-    setParticipants(newParticipants);
-  }
-
-  async function initializeCall() {
-    if (!callSession || callCreatedRef.current) return;
-
-    try {
-      callCreatedRef.current = true;
-      setIsJoiningCall(true);
-      console.log('[Circle Call] Creating Daily.co call object...');
-
-      // Dynamically import Daily.co SDK
-      const DailyIframe = (await import('@daily-co/daily-js')).default;
-
-      const call = DailyIframe.createCallObject({
-        audioSource: true,
-        videoSource: callSession.callType === 'video',
-      });
-
-      callRef.current = call;
-
-      // Event handlers
-      call.on('joined-meeting', () => {
-        console.log('[Circle Call] Joined meeting');
-        setIsCallJoined(true);
-        setJoinedCall(call);
-        setIsJoiningCall(false);
-        updateParticipants(call.participants());
-      });
-
-      call.on('participant-joined', () => {
-        console.log('[Circle Call] Participant joined');
-        updateParticipants(call.participants());
-      });
-
-      call.on('participant-left', () => {
-        console.log('[Circle Call] Participant left');
-        updateParticipants(call.participants());
-      });
-
-      call.on('participant-updated', () => {
-        updateParticipants(call.participants());
-      });
-
-      call.on('track-started', () => {
-        updateParticipants(call.participants());
-      });
-
-      call.on('track-stopped', () => {
-        updateParticipants(call.participants());
-      });
-
-      call.on('left-meeting', () => {
-        console.log('[Circle Call] Left meeting');
-        setIsCallJoined(false);
-        setJoinedCall(null);
-        handleEndCall();
-      });
-
-      call.on('error', (event) => {
-        console.error('[Circle Call] Daily.co error:', event);
-        setError('Something stopped the call. You can go back and call again.');
-        setIsJoiningCall(false);
-      });
-
-      // Join the call
-      console.log('[Circle Call] Joining room...', { roomUrl: callSession.roomUrl });
-      await call.join({
-        url: callSession.roomUrl,
-        token: callSession.token,
-        userName: childUserName,
-      });
-
-      console.log('[Circle Call] Join completed');
-    } catch (err) {
-      console.error('[Circle Call] Error initializing call:', err);
-      setError("We couldn't connect right now. Try again in a little while.");
-      setIsJoiningCall(false);
-      callCreatedRef.current = false;
-    }
-  }
-
   function handleEndCall() {
     localStorage.removeItem('circle_call_session');
     setCallEnded(true);
@@ -280,53 +155,74 @@ function CircleCallContent() {
     }, 2000);
   }
 
+  /** The child hung up: leave Daily, then end the call on the server. */
   async function handleLeaveCall() {
-    try {
-      if (callRef.current) {
-        await callRef.current.leave();
-        callRef.current.destroy();
-        callRef.current = null;
-        callCreatedRef.current = false;
-      }
-
-      // Notify backend that call ended
-      if (sessionId) {
-        await circleCallsAPI.endCall(sessionId, 'child').catch(console.error);
-      }
-
-      handleEndCall();
-    } catch (err) {
-      console.error('[Circle Call] Error leaving call:', err);
-      handleEndCall();
+    await daily.leave();
+    // Notify backend that call ended
+    if (sessionId) {
+      await circleCallsAPI.endCall(sessionId, 'child').catch(console.error);
     }
+    handleEndCall();
   }
 
   function handleGoBack() {
-    if (callRef.current) {
-      callRef.current.leave();
-      callRef.current.destroy();
-      callRef.current = null;
-      callCreatedRef.current = false;
-    }
+    void daily.leave();
     localStorage.removeItem('circle_call_session');
     router.push('/my-circle/child/circle-contacts');
   }
 
-  const toggleVideo = useCallback(async () => {
-    if (callRef.current) {
+  function toggleVideo() {
+    if (daily.call) {
       const newState = !isVideoOn;
-      await callRef.current.setLocalVideo(newState);
+      daily.call.setLocalVideo(newState);
       setIsVideoOn(newState);
     }
-  }, [isVideoOn]);
+  }
 
-  const toggleAudio = useCallback(async () => {
-    if (callRef.current) {
+  function toggleAudio() {
+    if (daily.call) {
       const newState = !isAudioOn;
-      await callRef.current.setLocalAudio(newState);
+      daily.call.setLocalAudio(newState);
       setIsAudioOn(newState);
     }
-  }, [isAudioOn]);
+  }
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- the session lives in localStorage, only readable after hydration
+    loadCallSession();
+  }, [sessionId]);
+
+  // Listen for ARIA alerts via WebSocket
+  useEffect(() => {
+    if (!sessionId) return;
+
+    const handleAriaAlert = (data: WebSocketMessage) => {
+      const alertData = data as unknown as CircleCallAriaAlertEvent;
+      if (alertData.session_id !== sessionId) return;
+
+      setAriaAlert({
+        severity: alertData.severity,
+        message: alertData.message,
+        callTerminated: alertData.call_terminated,
+      });
+
+      // If call terminated, end the call
+      if (alertData.call_terminated) {
+        setTimeout(() => {
+          handleLeaveCall();
+        }, 3000);
+      } else {
+        // Auto-clear alert after 10 seconds
+        setTimeout(() => setAriaAlert(null), 10000);
+      }
+    };
+
+    wsClient.on('circle_call_aria_alert', handleAriaAlert);
+
+    return () => {
+      wsClient.off('circle_call_aria_alert', handleAriaAlert);
+    };
+  }, [sessionId]);
 
   if (isLoading) {
     return (
@@ -426,6 +322,15 @@ function CircleCallContent() {
           </div>
         </div>
       )}
+
+      <CallProblemNotice
+        problem={daily.problem}
+        status={daily.status}
+        networkWeak={daily.networkWeak}
+        onRetryDevices={() => void daily.retryDevices()}
+        onRejoin={daily.rejoin}
+        onDismiss={daily.dismissProblem}
+      />
 
       {/* Calm break screen while the other person is paused by safety checks */}
       {!ariaAlert && <ChildBreakScreen state={safety.state} childText={safety.childText} />}
@@ -585,7 +490,9 @@ function VideoTile({ participant, isFullScreen, isCompact }: VideoTileProps) {
     } else {
       video.srcObject = null;
     }
-  }, [participant.videoTrack]);
+  // The <video> mounts only once the track is playable (videoOn), often after
+  // the track itself arrived: re-attach then too, or the tile stays black.
+  }, [participant.videoTrack, participant.videoOn, isCompact, isFullScreen]);
 
   useEffect(() => {
     if (participant.isLocal) return;
@@ -602,7 +509,7 @@ function VideoTile({ participant, isFullScreen, isCompact }: VideoTileProps) {
         audioRef.current.srcObject = null;
       }
     };
-  }, [participant.audioTrack, participant.isLocal]);
+  }, [participant.audioTrack, participant.isLocal, isCompact, isFullScreen]);
 
   const initial = participant.name[0]?.toUpperCase() || '?';
 

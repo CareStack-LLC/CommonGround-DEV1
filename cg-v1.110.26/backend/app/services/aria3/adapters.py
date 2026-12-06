@@ -84,6 +84,16 @@ def to_call_verdict(res: Result, policy):
         return Verdict(analysis_ok=False)          # monitor's fail-closed / fail-soft rules apply
     if res.decision == ALLOW:
         return Verdict(analysis_ok=True)
+    severe = res.decision == BLOCK
     table = TO_CALL_RULE.get(policy.name, {})
-    category = next((table[c] for c in res.categories if c in table), None) or next(iter(policy.rules))
-    return Verdict(True, True, res.decision == BLOCK, category)
+    # `policy.rules` is the family's effective rule set (topics a parent turned
+    # off are already removed), so a rule missing from it is not watched.
+    rules = [table.get(c) for c in res.categories]
+    category = next((r for r in rules if r and r in policy.rules), None)
+    if category is None and severe:
+        # A block-level finding is never dropped: it counts as the policy's
+        # threat rule, which is always watched.
+        category = policy.threat_category
+    if category is None:
+        return Verdict(analysis_ok=True)
+    return Verdict(True, True, severe, category)

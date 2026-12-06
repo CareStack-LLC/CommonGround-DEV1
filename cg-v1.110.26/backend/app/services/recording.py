@@ -8,6 +8,8 @@ Handles:
 - Signed URL generation for playback
 """
 
+import base64
+import binascii
 import hashlib
 import hmac
 import logging
@@ -586,24 +588,39 @@ class RecordingService:
     def verify_daily_webhook_signature(
         self,
         payload: bytes,
-        signature: str
+        signature: str,
+        timestamp: str,
     ) -> bool:
-        """
-        Verify Daily.co webhook signature.
+        """Verify a Daily.co webhook.
 
-        Daily.co signs webhooks with HMAC-SHA256 using your webhook secret.
+        Daily sends `X-Webhook-Signature` and `X-Webhook-Timestamp`. The
+        signature is base64(HMAC-SHA256(key, f"{timestamp}.{body}")), where
+        key is the webhook's `hmac` secret base64-decoded to bytes.
+        Fails closed: no secret, no headers or a bad secret means rejected.
         """
-        if not settings.DAILY_WEBHOOK_SECRET:
+        secret = settings.DAILY_WEBHOOK_SECRET
+        if not secret:
             logger.error("DAILY_WEBHOOK_SECRET not configured - rejecting webhook (fail closed)")
             return False
+        if not signature or not timestamp:
+            return False
+        try:
+            key = base64.b64decode(secret, validate=True)
+        except (binascii.Error, ValueError):
+            logger.error("DAILY_WEBHOOK_SECRET is not valid base64 - rejecting webhook")
+            return False
 
-        expected_signature = hmac.new(
-            settings.DAILY_WEBHOOK_SECRET.encode(),
-            payload,
-            hashlib.sha256
-        ).hexdigest()
+        signed = timestamp.encode() + b"." + payload
+        expected = base64.b64encode(hmac.new(key, signed, hashlib.sha256).digest()).decode()
+        return hmac.compare_digest(signature.strip(), expected)
 
-        return hmac.compare_digest(signature, expected_signature)
+    def verify_daily_webhook_request(self, headers: Any, body: bytes) -> bool:
+        """`verify_daily_webhook_signature` from a request's headers."""
+        return self.verify_daily_webhook_signature(
+            body,
+            headers.get("x-webhook-signature", ""),
+            headers.get("x-webhook-timestamp", ""),
+        )
 
 
 # Global service instance
@@ -712,7 +729,7 @@ async def _start_circle(db: AsyncSession, session_id: str, reason: str) -> Dict[
 
     started, error = False, None
     try:
-        result = await _daily().start_recording(room_name=call.daily_room_name, webhook_url=None)
+        result = await _daily().start_recording(room_name=call.daily_room_name)
         if isinstance(result, dict) and result.get("recording_disabled"):
             error = str(result.get("reason") or "recording is not configured")
         else:
@@ -747,7 +764,7 @@ async def _start_kidcoms(db: AsyncSession, session_id: str, reason: str) -> Dict
 
     started, error, rec_id = False, None, None
     try:
-        result = await _daily().start_recording(room_name=ks.daily_room_name, webhook_url=None)
+        result = await _daily().start_recording(room_name=ks.daily_room_name)
         if isinstance(result, dict) and result.get("recording_disabled"):
             error = str(result.get("reason") or "recording is not configured")
         else:

@@ -77,6 +77,11 @@ from app.schemas.kidcoms import (
 )
 from app.services.aria_call_monitor import aria_call_monitor
 from app.services import call_monitor
+from pydantic import BaseModel as _HeardModel, ConfigDict as _HeardConfig
+
+
+class _HeardBase(_HeardModel):
+    model_config = _HeardConfig(extra="forbid")
 
 router = APIRouter()
 
@@ -400,8 +405,6 @@ async def create_session(
 
     # Create room via Daily.co API
     try:
-        # Handle case where allowed_features might be None for older records
-        enable_chat = settings.allowed_features.get("chat", True) if settings.allowed_features else True
         room_data = await daily_service.create_room(
             room_name=room_name,
             privacy="private",
@@ -411,7 +414,9 @@ async def create_session(
                 else settings.max_session_duration_minutes + 30  # Add buffer
             ),
             max_participants=settings.max_participants_per_session,
-            enable_chat=enable_chat,
+            # Daily's in-room chat stays off on calls with a child; KidSpace
+            # chat is our own ARIA-checked channel (allowed_features["chat"]).
+            enable_chat=False,
             enable_recording=False if is_goodnight else settings.record_sessions,
         )
         room_url = room_data.get("url", f"https://{daily_service.domain}/{room_name}")
@@ -823,16 +828,24 @@ async def join_session(
     "/sessions/{session_id}/end",
     response_model=KidComsSessionResponse,
     summary="End session",
-    description="End an active KidComs session."
+    description=(
+        "End a KidComs session. Anyone on the call can hang up: a parent of "
+        "the family, the child on the call, or the circle contact on it."
+    ),
 )
 async def end_session(
     session_id: str,
     background_tasks: BackgroundTasks,
     end_data: Optional[KidComsEndSessionRequest] = None,
-    current_user: User = Depends(get_current_user),
+    participant: dict = Depends(get_current_participant_user),
     db: AsyncSession = Depends(get_db)
 ):
-    """End a KidComs session."""
+    """End a KidComs session.
+
+    The session is marked COMPLETED and committed before Daily is touched,
+    so a Daily outage can never leave it ACTIVE. Ending an already-ended
+    session is not an error: both sides often hang up at once.
+    """
     result = await db.execute(
         select(KidComsSession).where(KidComsSession.id == session_id)
     )
@@ -844,26 +857,30 @@ async def end_session(
             detail="Session not found"
         )
 
-    await get_family_file_with_access(db, session.family_file_id, current_user.id)
+    await _require_on_call(db, session, participant)
 
     if session.status == SessionStatus.COMPLETED.value:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Session is already ended"
-        )
+        return _session_to_response(session)
 
     session.end()
-    if end_data and end_data.notes:
+    if end_data and end_data.notes and participant.get("type") == "parent":
         session.notes = end_data.notes
-
-    # Delete Daily.co room
-    await daily_service.delete_room(session.daily_room_name)
 
     # Close the speech monitors (sends the summary if anything was flagged).
     await call_monitor.finish_for_call(db, kidcoms_session_id=session.id)
 
     await db.commit()
     await db.refresh(session)
+
+    # Close the Daily room last: a failure here is logged, never undoes the end
+    # (the room's own exp and the cleanup sweeper remove it later).
+    try:
+        if not await daily_service.delete_room(session.daily_room_name):
+            logger.warning("Daily room %s was not deleted after session %s ended",
+                           session.daily_room_name, session.id)
+    except Exception as e:  # noqa: BLE001
+        logger.error("Deleting Daily room %s failed: %s", session.daily_room_name, e)
+        capture_error(e)
 
     # Post-call ARIA analysis of the full transcript (child safety).
     # Runs after the response with its own DB session; severe findings
@@ -872,6 +889,28 @@ async def end_session(
     background_tasks.add_task(analyze_and_report_kidcoms_session, session.id)
 
     return _session_to_response(session)
+
+
+async def _require_on_call(db: AsyncSession, session: KidComsSession, participant: dict) -> None:
+    """403 unless this parent, child or circle contact belongs on the call."""
+    kind, who = participant.get("type"), participant.get("user")
+    if kind == "parent":
+        await get_family_file_with_access(db, session.family_file_id, who.id)
+        return
+    if kind == "child" and str(who.child_id) == str(session.child_id):
+        return
+    if kind == "circle_contact":
+        contact_id = str(who.circle_contact_id)
+        if str(session.circle_contact_id or "") == contact_id or any(
+            str(p.get("id")) == contact_id
+            and p.get("type") == ParticipantType.CIRCLE_CONTACT.value
+            for p in (session.participants or [])
+        ):
+            return
+    raise HTTPException(
+        status_code=status.HTTP_403_FORBIDDEN,
+        detail="Not a participant in this session",
+    )
 
 
 @router.get(
@@ -1118,8 +1157,6 @@ async def create_child_session(
 
     # Create room via Daily.co API
     try:
-        # Handle case where allowed_features might be None for older records
-        enable_chat = settings.allowed_features.get("chat", True) if settings.allowed_features else True
         room_data = await daily_service.create_room(
             room_name=room_name,
             privacy="private",
@@ -1128,7 +1165,9 @@ async def create_child_session(
                 else settings.max_session_duration_minutes + 30
             ),
             max_participants=settings.max_participants_per_session,
-            enable_chat=enable_chat,
+            # Daily's in-room chat stays off on calls with a child; KidSpace
+            # chat is our own ARIA-checked channel (allowed_features["chat"]).
+            enable_chat=False,
             enable_recording=False if is_goodnight else settings.record_sessions,
         )
         room_url = room_data.get("url", f"https://{daily_service.domain}/{room_name}")
@@ -2064,7 +2103,10 @@ async def get_monitor_status(
     else:
         out = dict(call_monitor.combined_status(monitors))
     if role == "child":
-        return {k: out[k] for k in ("state", "protected", "child_text") if k in out}
+        child_out = {k: out[k] for k in ("state", "protected", "child_text") if k in out}
+        if supervised is None:
+            child_out["listen_for"] = call_monitor.listen_for(monitors)
+        return child_out
     mine = next(
         (m for m in reversed(monitors) if m.monitored_party_id == party_id and m.status != "ended"), None
     )
@@ -2073,6 +2115,35 @@ async def get_monitor_status(
         out = dict(call_monitor.status_payload(mine))
         out["relay"] = call_monitor.relay_info(mine)
     return out
+
+
+class _HeardIn(_HeardBase):
+    user_id: str
+
+
+@router.post(
+    "/sessions/{session_id}/monitor/heard",
+    summary="Child's device heard an adult speaking",
+)
+async def child_heard_adult(
+    session_id: str,
+    body: _HeardIn,
+    db: AsyncSession = Depends(get_db),
+    participant: dict = Depends(get_current_participant_user),
+) -> dict:
+    """The child's device heard speech-level audio from a monitored adult.
+
+    A yes only: no audio, words or levels are sent. If that adult's device is
+    saying its microphone is off or quiet at the same time, the server treats
+    the safety checks as failing (see call_monitor.ingest).
+    """
+    session, role, _party = await _monitor_context(db, session_id, participant)
+    if role != "child":
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Only the child's device sends this")
+    monitors = await call_monitor.monitors_for_call(db, kidcoms_session_id=session.id)
+    known = await call_monitor.child_heard(db, monitors, body.user_id)
+    await db.commit()
+    return {"ok": known}
 
 
 @router.get(

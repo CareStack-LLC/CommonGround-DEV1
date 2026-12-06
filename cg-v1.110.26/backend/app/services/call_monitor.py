@@ -55,6 +55,15 @@ HEARTBEAT_END_AFTER = timedelta(seconds=120)
 FRESH_FOR = timedelta(seconds=30)
 MAX_FAILURES = 3
 FAILURE_WINDOW = timedelta(seconds=30)
+# The child's device heard speech-level audio from this adult this recently:
+# a "muted" or "silent" heartbeat from the adult's device can't be true.
+HEARD_WINDOW = timedelta(seconds=12)
+# Adults swearing on a call with a child (not at the child; that is abuse):
+# a private, kind reminder to that adult, at most this often...
+LANGUAGE_NUDGE_EVERY = timedelta(minutes=3)
+# ...and only this many in one grandparent call goes into the parents' summary.
+LANGUAGE_SUMMARY_AT = 5
+LANGUAGE_LABEL = "language not suited to a call with a child"
 # A soft-mode monitor whose call never reported an end is closed after this.
 STALE_AFTER = timedelta(hours=4)
 FLAG_NAME = "call_monitoring"
@@ -116,6 +125,7 @@ CIRCLE_POLICY = Policy(
         "threats": "threatening or frightening language",
         "disparaging_parent": "speaking badly about a parent",
         "adult_topics": "court or adult topics",
+        "language": LANGUAGE_LABEL,
     },
     severe_note="severe = sexual content, clear grooming, threats, or trying to get the child's "
                 "location or arrange a meeting without the parents",
@@ -140,6 +150,7 @@ PARENT_CHILD_POLICY = Policy(
         "disparaging_other_parent": "speaking badly about the other parent",
         "court_pressure": "pressing the child about court or adult matters",
         "adult_topics": "adult topics not suited to the child",
+        "language": LANGUAGE_LABEL,
     },
     severe_note="severe = real threats or abuse directed at the child",
     threat_category="threat_or_abuse",
@@ -210,11 +221,12 @@ async def evaluate(text: str, policy: Policy) -> Verdict:
         from app.core import llm
 
         out = await llm.complete_json(prompt, tier="fast", max_tokens=200, timeout=8)
-        violation = bool(out.get("violation"))
+        severe = bool(out.get("violation")) and bool(out.get("severe"))
         category = out.get("category") if out.get("category") in policy.rules else None
-        if violation and category is None:
-            category = next(iter(policy.rules))
-        return Verdict(True, violation, violation and bool(out.get("severe")), category if violation else None)
+        if category is None and severe:
+            category = policy.threat_category  # never relabel as the first rule
+        violation = bool(out.get("violation")) and category is not None
+        return Verdict(True, violation, violation and severe, category if violation else None)
     except Exception as exc:
         logger.warning("call monitor policy check failed: %s", exc)
         return Verdict(analysis_ok=False)
@@ -262,6 +274,64 @@ def _bump(mon: CallMonitorSession, key: str, by: int = 1) -> None:
     mon.stats = stats  # reassign so the JSON column is marked dirty
 
 
+def _set_stat(mon: CallMonitorSession, key: str, value: object) -> None:
+    stats = dict(mon.stats or {})
+    stats[key] = value
+    mon.stats = stats
+
+
+def awaiting_join(mon: CallMonitorSession) -> bool:
+    """The adult has a token but isn't on the call (yet, or any more).
+
+    The 45s upload clock only runs while they are on the call: it starts when
+    Daily shows them in the room or their first upload lands, whichever is
+    first. A monitor is never closed just because the adult is away, so a
+    late or returning joiner is always checked.
+    """
+    return bool((mon.stats or {}).get("awaiting_join"))
+
+
+def heard_recently(mon: CallMonitorSession, now: Optional[datetime] = None) -> bool:
+    """The child's device reported hearing this adult speak within HEARD_WINDOW."""
+    at = (mon.stats or {}).get("child_heard_at")
+    if not at:
+        return False
+    try:
+        return (now or datetime.utcnow()) - datetime.fromisoformat(at) <= HEARD_WINDOW
+    except (TypeError, ValueError):
+        return False
+
+
+async def child_heard(db: AsyncSession, mons: List[CallMonitorSession], daily_user_id: str) -> bool:
+    """The child's device heard speech-level audio from this adult.
+
+    Only a yes is sent: no audio, words or levels leave the child's device.
+    Returns whether a live monitor for that adult exists.
+    """
+    hit = False
+    for mon in mons:
+        if mon.status == "ended" or mon.daily_user_id != str(daily_user_id):
+            continue
+        _set_stat(mon, "child_heard_at", datetime.utcnow().isoformat())
+        _bump(mon, "child_heard")
+        if awaiting_join(mon):
+            await _joined(db, mon, "child_heard")
+        hit = True
+    return hit
+
+
+def listen_for(mons: List[CallMonitorSession]) -> List[str]:
+    """Daily user ids of the adults whose speech the child's device should listen for."""
+    return sorted({m.daily_user_id for m in mons if m.status != "ended" and m.daily_user_id})
+
+
+async def _joined(db: AsyncSession, mon: CallMonitorSession, how: str) -> None:
+    now = datetime.utcnow()
+    _set_stat(mon, "awaiting_join", False)
+    mon.last_heartbeat_at = now
+    await append_event(db, mon, "joined", "Joined the call; checks are expected now.", {"seen_by": how})
+
+
 # ---------------------------------------------------------------------------
 # Starting and finding monitors
 # ---------------------------------------------------------------------------
@@ -295,9 +365,11 @@ async def start(
     )
     existing = (await db.execute(q)).scalars().first()
     if existing:
-        # Re-join: give the device a fresh 45s to start sending again.
+        # A new token: the clock waits for the (re-)join again.
         existing.last_heartbeat_at = datetime.utcnow()
         existing.daily_user_id = str(daily_user_id)
+        if POLICIES[existing.policy].fail_closed:
+            _set_stat(existing, "awaiting_join", True)
         return existing
 
     now = datetime.utcnow()
@@ -308,7 +380,9 @@ async def start(
         monitored_party_type=party_type, monitored_party_id=str(party_id),
         daily_user_id=str(daily_user_id),
         status="active", coverage="pending", strikes=0, failures=0,
-        started_at=now, last_heartbeat_at=now, last_hash="0" * 64, stats={},
+        started_at=now, last_heartbeat_at=now, last_hash="0" * 64,
+        # Fail-closed (circle) monitors wait for the join before the clock runs.
+        stats={"awaiting_join": True} if POLICIES[policy].fail_closed else {},
         notified_strikes=0, assurance="client_relay", report_sent=False,
     )
     db.add(mon)
@@ -512,6 +586,8 @@ async def _mark_checked(db: AsyncSession, mon: CallMonitorSession, clip: bool = 
     """
     if not clip and (mon.failures or mon.pause_kind == "unchecked"):
         return
+    if awaiting_join(mon):
+        await _joined(db, mon, "check")
     now = datetime.utcnow()
     was_gap = mon.coverage == "gap"
     mon.failures, mon.failing_since = 0, None
@@ -571,9 +647,15 @@ async def process_text(
     _bump(mon, "clips_checked")
     await _mark_checked(db, mon, clip=True)
     if not verdict.violation:
-        return {"action": "none"}
+        if not swore(text):
+            return {"action": "none"}
+        if not (policy.fail_closed and strict):
+            return await _language_nudge(db, mon)
+        # Strict family, grandparent call: swearing counts as a strike.
+        _bump(mon, "swearing")
+        verdict = Verdict(True, True, False, "language")
 
-    category = verdict.category or next(iter(policy.rules))
+    category = verdict.category or policy.threat_category
     label = policy.labels.get(category, "the call guidelines")
     if policy.fail_closed:
         # Strict families: the first flag already mutes the contact.
@@ -622,6 +704,41 @@ async def process_text(
     return {"action": "warn", **detail}
 
 
+def swore(text: str) -> bool:
+    """Plain swearing in the adult's speech (ARIA's local patterns; no AI call)."""
+    try:
+        from app.services.aria3 import Direction as Aria3Direction
+        from app.services.aria3.rules import check as aria3_check
+
+        return "profanity" in aria3_check(text, Aria3Direction.CALL_PARENT_TO_CHILD).categories
+    except Exception:  # noqa: BLE001 - a missed nudge is better than a failed check
+        return False
+
+
+async def _language_nudge(db: AsyncSession, mon: CallMonitorSession) -> Dict[str, object]:
+    """Swearing near the child: count it and, at most every few minutes, remind
+    the adult privately. Not a strike, nothing to the child or the other parent,
+    and the words are not stored."""
+    _bump(mon, "swearing")
+    count = int((mon.stats or {}).get("swearing", 0))
+    await append_event(db, mon, "language", None, {"count": count})
+    now = datetime.utcnow()
+    last = (mon.stats or {}).get("language_nudged_at")
+    try:
+        recent = bool(last) and now - datetime.fromisoformat(last) < LANGUAGE_NUDGE_EVERY
+    except (TypeError, ValueError):
+        recent = False
+    if recent:
+        return {"action": "none"}
+    _set_stat(mon, "language_nudged_at", now.isoformat())
+    _bump(mon, "language_nudges")
+    sid = await _daily_session_id(mon)
+    if sid:
+        await _send(mon, {"action": "nudge", "label": LANGUAGE_LABEL, "for_user_id": mon.daily_user_id},
+                    recipient=sid)
+    return {"action": "nudge", "label": LANGUAGE_LABEL}
+
+
 async def _warn(db: AsyncSession, mon: CallMonitorSession, label: str) -> None:
     await append_event(db, mon, "warning", label)
     # Private: only to the adult's own Daily session. If we can't address it,
@@ -646,6 +763,8 @@ async def ingest(
 
     if mon.status == "ended":
         return {"action": "ended"}
+    if awaiting_join(mon):
+        await _joined(db, mon, "upload")
     mon.last_heartbeat_at = datetime.utcnow()
 
     if state == "audio":
@@ -654,6 +773,12 @@ async def ingest(
         if not result.ok:
             return await _record_failure(db, mon, "transcription")
         return await process_text(db, mon, result.text, source="relay")
+
+    if state in ("muted", "silent") and heard_recently(mon):
+        # The child's device is hearing this adult speak while the adult's
+        # device says the mic is off or quiet: that heartbeat can't be true.
+        _bump(mon, f"heard_while_{state}")
+        return await _record_failure(db, mon, f"heard_while_{state}")
 
     if state == "muted":
         verified: Optional[bool] = None
@@ -692,6 +817,9 @@ def adult_message(mon: CallMonitorSession, result: Dict[str, object]) -> Optiona
     """Plain wording for the adult whose speech was checked (never shown to the child)."""
     action, label = result.get("action"), result.get("label")
     circle = mon.policy == "circle"
+    if action == "nudge":
+        return ("A gentle reminder: a child is on this call, so please keep your language "
+                "child-friendly. This reminder is only for you.")
     if action == "warn":
         if circle:
             return (f"A reminder to keep this call child-friendly. Flagged: {label}. "
@@ -773,17 +901,24 @@ async def _call_is_over(db: AsyncSession, mon: CallMonitorSession) -> bool:
     return status not in (SessionStatus.WAITING.value, SessionStatus.RINGING.value, SessionStatus.ACTIVE.value)
 
 
-async def _adult_verified_absent(mon: CallMonitorSession) -> bool:
-    """True only when Daily positively says the adult is no longer in the room."""
+async def _adult_present(mon: CallMonitorSession) -> Optional[bool]:
+    """Whether Daily says the adult is in the room; None when Daily can't say."""
     from app.services.daily_video import daily_service
 
     if not mon.room_name:
-        return False
+        return None
     try:
         present = await daily_service.presence_user_ids(mon.room_name)
     except Exception:  # noqa: BLE001
-        return False
-    return present is not None and mon.daily_user_id not in present
+        return None
+    if present is None:
+        return None
+    return mon.daily_user_id in present
+
+
+async def _adult_verified_absent(mon: CallMonitorSession) -> bool:
+    """True only when Daily positively says the adult is not in the room."""
+    return await _adult_present(mon) is False
 
 
 async def watchdog(db: AsyncSession, now: Optional[datetime] = None) -> int:
@@ -804,6 +939,19 @@ async def watchdog(db: AsyncSession, now: Optional[datetime] = None) -> int:
                 await finish(db, mon, "completed", "The call ended.")
                 changed += 1
                 continue
+            if policy.fail_closed and awaiting_join(mon):
+                present = await _adult_present(mon)
+                if present is True:
+                    # Start the clock on join, not when the token was issued.
+                    await _joined(db, mon, "presence")
+                    continue
+                if present is False:
+                    # Not on the call, so there is nothing to check yet.
+                    if now - mon.started_at > STALE_AFTER:
+                        await finish(db, mon, "contact_left", "The contact never joined.")
+                        changed += 1
+                    continue
+                # Daily can't say: fall through to the fail-closed clock.
             silent = now - mon.last_heartbeat_at
             if silent <= HEARTBEAT_PAUSE_AFTER:
                 continue
@@ -821,8 +969,12 @@ async def watchdog(db: AsyncSession, now: Optional[datetime] = None) -> int:
                 continue
 
             if await _adult_verified_absent(mon):
-                await finish(db, mon, "contact_left", "The contact left the call.")
-                changed += 1
+                # Left the call. Keep the monitor open (and any mute in place)
+                # so that coming back starts the checks again.
+                if not awaiting_join(mon):
+                    _set_stat(mon, "awaiting_join", True)
+                    await append_event(db, mon, "left", "The contact left the call.")
+                    changed += 1
             elif silent > HEARTBEAT_END_AFTER:
                 await end_call(db, mon, "ended_no_monitoring",
                                "Safety checks stopped, so the call ended.")
@@ -861,6 +1013,8 @@ def status_payload(mon: Optional[CallMonitorSession], now: Optional[datetime] = 
         return {"state": "waiting", "protected": False}
     if mon.status == "ended":
         state = "ended"
+    elif mon.status == "active" and awaiting_join(mon):
+        state = "waiting"
     elif mon.status == "paused":
         state = "paused"
     elif mon.coverage == "gap":
@@ -956,6 +1110,11 @@ async def build_report(db: AsyncSession, mon: CallMonitorSession) -> dict:
             "silent_heartbeats": stats.get("silent_heartbeats", 0),
             "muted_verified": stats.get("muted_verified", 0),
             "muted_self_reported": stats.get("muted_self_reported", 0),
+            "child_heard": stats.get("child_heard", 0),
+            "swearing": stats.get("swearing", 0),
+            "language_nudges": stats.get("language_nudges", 0),
+            "heard_while_muted": stats.get("heard_while_muted", 0),
+            "heard_while_silent": stats.get("heard_while_silent", 0),
         },
         "recording": mon.recording_status,
         "integrity": {"chain_valid": verify_chain(events), "final_hash": mon.last_hash,
@@ -1051,7 +1210,9 @@ async def _notify_outcome(db: AsyncSession, mon: CallMonitorSession) -> None:
                                   "ended_by_parent")
         unrecorded = mon.recording_status == "failed"
         unchecked = bool(stats.get("gaps"))
-        if not (flagged or stopped or unrecorded or unchecked):
+        swearing = int(stats.get("swearing", 0))
+        language = swearing >= LANGUAGE_SUMMARY_AT
+        if not (flagged or stopped or unrecorded or unchecked or language):
             return
         fam = (await db.execute(select(FamilyFile).where(FamilyFile.id == mon.family_file_id))).scalar_one()
         names = await _names(db, mon)
@@ -1062,6 +1223,8 @@ async def _notify_outcome(db: AsyncSession, mon: CallMonitorSession) -> None:
                     CallMonitorEvent.session_id == mon.id, CallMonitorEvent.kind == "flag")
             )).all())
             parts.append(f"{n} moment{'s were' if n != 1 else ' was'} flagged.")
+        if language:
+            parts.append(f"Strong language came up {swearing} times.")
         parts.append(_OUTCOME_TEXT.get(mon.outcome or "", "The call ended."))
         if unchecked and not stopped:
             parts.append("Part of the call could not be checked.")

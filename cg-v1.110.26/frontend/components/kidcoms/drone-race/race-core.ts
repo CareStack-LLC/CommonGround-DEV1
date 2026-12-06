@@ -8,7 +8,11 @@
  *   points). A racer's position is (d, x, y): distance along the loop, and
  *   an offset sideways (x) and up (y) inside a "flight tube" around it.
  * - The drone flies forward by itself; you steer inside the tube. Rings
- *   give a short boost. Obstacles only slow you down (a bump and a wobble):
+ *   give a short boost.
+ * - Two ways to fly (ControlMode), each player picks their own and can
+ *   switch mid-race: 'assist' helps steer towards the rings (your own
+ *   steering always counts, the help only fills in), and 'manual' is all
+ *   you: no help, sharper handling, and a throttle to speed up or slow down. Obstacles only slow you down (a bump and a wobble):
  *   nobody is ever knocked out.
  * - Each device flies its own drone and sends its (d, x, y) a dozen times a
  *   second; the other drone is drawn from those.
@@ -289,7 +293,24 @@ export interface Flight {
   /** Distance to fly in all (laps × length, less any head start). */
   goal: number;
 }
-export interface Controls { steerX: number; steerY: number; easy: boolean }
+/** 'assist': the game helps steer. 'manual': the player flies it all. */
+export type ControlMode = 'assist' | 'manual';
+export const CONTROL_MODES: ControlMode[] = ['assist', 'manual'];
+export interface Controls {
+  /** Stick or keys, each -1..1 (right and up are positive). */
+  steerX: number;
+  steerY: number;
+  mode: ControlMode;
+  /** Manual only: -1 slow down .. 1 speed up (0 = cruise). Ignored when assisted. */
+  throttle?: number;
+}
+/** How much the throttle changes cruise speed (manual), as a fraction. */
+export const THROTTLE_RANGE = { slow: 0.35, fast: 0.2 } as const;
+/** Sideways / up speeds (m/s) and how quickly the drone answers the stick. */
+const HANDLING: Record<ControlMode, { sx: number; sy: number; resp: number }> = {
+  assist: { sx: 11, sy: 8, resp: 7 },
+  manual: { sx: 13, sy: 10, resp: 11 },
+};
 export type FlightEvent = 'ring' | 'bump' | 'lap' | 'finish';
 
 /** `lane`: starting offset sideways, so two drones don't start on top of each other. */
@@ -331,25 +352,38 @@ function aimPoint(track: Track, f: Flight): [number, number] {
   return ring ? [ring.x, ring.y] : [0, 1];
 }
 
+const clamp1 = (v: number) => (Number.isFinite(v) ? Math.max(-1, Math.min(1, v)) : 0);
+
+/** Assisted steering: the player's input plus help in whatever room is left. */
+export function assistBlend(player: number, help: number): number {
+  const p = clamp1(player);
+  return clamp1(p + (1 - Math.abs(p)) * clamp1(help));
+}
+
 /** Advance one frame. Returns what happened, for sounds and flashes. */
 export function stepFlight(track: Track, f: Flight, c: Controls, dt: number): FlightEvent[] {
   const ev: FlightEvent[] = [];
   if (f.finished) return ev;
   dt = Math.min(dt, 0.05);
   f.time += dt;
-  let sx = Math.max(-1, Math.min(1, c.steerX)), sy = Math.max(-1, Math.min(1, c.steerY));
-  if (c.easy) {
-    // Gentle help towards the next ring (or round the next obstacle), unless the player steers.
+  let sx = clamp1(c.steerX), sy = clamp1(c.steerY);
+  const manual = c.mode === 'manual';
+  if (!manual) {
+    // Help towards the next ring (or round the next obstacle). The player's
+    // own steering always counts: the help only fills in what they leave.
     const [ax, ay] = aimPoint(track, f);
-    if (Math.abs(sx) < 0.15) sx = Math.max(-1, Math.min(1, (ax - f.x) * 0.8));
-    if (Math.abs(sy) < 0.15) sy = Math.max(-1, Math.min(1, (ay - f.y) * 0.8));
+    sx = assistBlend(sx, clamp1((ax - f.x) * 0.8));
+    sy = assistBlend(sy, clamp1((ay - f.y) * 0.8));
   }
-  const target = (CRUISE + (f.boost > 0 ? BOOST : 0)) * (f.wobble > 0 ? 0.7 : 1);
+  const th = manual ? clamp1(c.throttle ?? 0) : 0;
+  const cruise = CRUISE * (1 + (th >= 0 ? th * THROTTLE_RANGE.fast : th * THROTTLE_RANGE.slow));
+  const target = (cruise + (f.boost > 0 ? BOOST : 0)) * (f.wobble > 0 ? 0.7 : 1);
   f.speed += Math.sign(target - f.speed) * Math.min(Math.abs(target - f.speed), (f.speed < target ? 14 : 24) * dt);
   f.topSpeed = Math.max(f.topSpeed, f.speed);
-  const k = Math.min(1, dt * 7);
-  f.vx += (sx * 11 - f.vx) * k;
-  f.vy += (sy * 8 - f.vy) * k;
+  const h = HANDLING[c.mode] ?? HANDLING.assist;
+  const k = Math.min(1, dt * h.resp);
+  f.vx += (sx * h.sx - f.vx) * k;
+  f.vy += (sy * h.sy - f.vy) * k;
   f.x = Math.max(-TUBE.x, Math.min(TUBE.x, f.x + f.vx * dt));
   f.y = Math.max(TUBE.yMin, Math.min(TUBE.yMax, f.y + f.vy * dt));
   f.boost = Math.max(0, f.boost - dt);
@@ -420,7 +454,7 @@ export function awards(a: RaceResult, b: RaceResult): [Award[], Award[]] {
 
 export const RACE_MSG = 'cg-race';
 export type RaceMsg =
-  | { kind: 'lobby'; drone: string; ready: boolean; gift: boolean }
+  | { kind: 'lobby'; drone: string; ready: boolean; gift: boolean; mode?: ControlMode }
   | { kind: 'setup'; biome: string; laps: number; at: number }
   | { kind: 'go'; race: string; biome: string; seed: number; laps: number; gifts: [boolean, boolean] }
   | { kind: 'pose'; race: string; d: number; x: number; y: number; s: number }
@@ -438,7 +472,11 @@ export function readRaceMsg(raw: unknown): RaceMsg | null {
   switch (raw.kind) {
     case 'lobby':
       if (typeof raw.drone !== 'string' || !DRONE_IDS.includes(raw.drone) || typeof raw.ready !== 'boolean' || typeof raw.gift !== 'boolean') return null;
-      return { kind: 'lobby', drone: raw.drone, ready: raw.ready, gift: raw.gift };
+      // `mode` is newer: older devices leave it out, which is fine.
+      if (raw.mode !== undefined && !CONTROL_MODES.includes(raw.mode as ControlMode)) return null;
+      return raw.mode === undefined
+        ? { kind: 'lobby', drone: raw.drone, ready: raw.ready, gift: raw.gift }
+        : { kind: 'lobby', drone: raw.drone, ready: raw.ready, gift: raw.gift, mode: raw.mode as ControlMode };
     case 'setup':
       if (typeof raw.biome !== 'string' || !BIOME_IDS.includes(raw.biome) || !Number.isInteger(raw.laps) || !num(raw.laps, 1, MAX_LAPS) || !Number.isSafeInteger(raw.at) || (raw.at as number) < 0) return null;
       return { kind: 'setup', biome: raw.biome, laps: raw.laps as number, at: raw.at as number };

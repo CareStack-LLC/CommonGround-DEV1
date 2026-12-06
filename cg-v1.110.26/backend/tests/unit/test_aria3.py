@@ -200,6 +200,43 @@ def test_call_verdict_maps_to_policy_rules():
     assert not to_call_verdict(engine.Result(ALLOW, 0, [], ai_reviewed=False), CIRCLE_POLICY).analysis_ok
 
 
+def test_call_verdict_never_mislabels_with_the_first_rule():
+    """A swear word on a grandparent call used to be reported as "grooming"."""
+    from app.services.call_monitor import CIRCLE_POLICY, PARENT_CHILD_POLICY
+    for policy in (CIRCLE_POLICY, PARENT_CHILD_POLICY):
+        v = to_call_verdict(engine.Result(REWRITE, 2, ["profanity"], ai_reviewed=True), policy)
+        assert v.analysis_ok and not v.violation and v.category is None
+    v = to_call_verdict(engine.Result(REWRITE, 2, ["bullying"], ai_reviewed=True), CIRCLE_POLICY)
+    assert v.violation and v.category == "threats"
+    v = to_call_verdict(engine.Result(REWRITE, 3, ["custody_weaponization"], ai_reviewed=True), PARENT_CHILD_POLICY)
+    assert v.violation and v.category == "court_pressure"
+    # A child's own distress on the adult's mic is not the adult's violation.
+    v = to_call_verdict(engine.Result(REWRITE, 3, ["child_distress"], ai_reviewed=True), CIRCLE_POLICY)
+    assert not v.violation
+
+
+def test_every_aria3_category_has_an_explicit_call_mapping():
+    from app.services.aria3.taxonomy import CATEGORIES, TO_CALL_RULE
+    from app.services.call_monitor import POLICIES
+    for name, table in TO_CALL_RULE.items():
+        assert set(CATEGORIES) <= set(table), f"{name} misses {set(CATEGORIES) - set(table)}"
+        assert {r for r in table.values() if r} <= set(POLICIES[name].rules)
+
+
+def test_call_verdict_honours_the_family_topic_switches():
+    from dataclasses import replace as dc_replace
+
+    from app.services.call_monitor import PARENT_CHILD_POLICY
+    # The family turned off court talk: only threats/abuse, disparaging and adult topics remain.
+    off = dc_replace(PARENT_CHILD_POLICY, rules={k: v for k, v in PARENT_CHILD_POLICY.rules.items()
+                                                 if k != "court_pressure"})
+    v = to_call_verdict(engine.Result(REWRITE, 2, ["loyalty_pressure"], ai_reviewed=True), off)
+    assert v.analysis_ok and not v.violation
+    # A block-level finding is never dropped: it counts as threats/abuse.
+    v = to_call_verdict(engine.Result(BLOCK, 4, ["secrecy"], ai_reviewed=True), off)
+    assert v.violation and v.severe and v.category == "threat_or_abuse"
+
+
 # --- kids chat guard integration ----------------------------------------------------
 @pytest.mark.asyncio
 async def test_chat_guard_holds_when_ai_down(stub, monkeypatch):
