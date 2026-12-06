@@ -636,7 +636,14 @@ async def test_kidspace_call_flag_creates_a_flagged_recording_row(ctx, monkeypat
 async def test_status_is_only_protected_after_a_recent_check_and_child_gets_no_detail(ctx, monkeypatch):
     child = {"type": "child", "user": ctx.child_user}
     contact = {"type": "circle_contact", "user": ctx.circle_user}
-    ep = circle_ep.get_circle_call_monitor_status
+
+    async def ep(*a, **kw):
+        # The child also gets `listen_for` (which adult to listen for); the
+        # point here is that the child gets no detail about what was said.
+        out = await circle_ep.get_circle_call_monitor_status(*a, **kw)
+        if kw.get("participant") is child:
+            assert set(out.pop("listen_for")) <= {ctx.circle_user.id}
+        return out
 
     out = await ep(ctx.call.id, db=ctx.db, participant=child)
     assert out == {"state": "waiting", "protected": False}
@@ -706,6 +713,7 @@ async def test_parent_child_soft_fail_records_the_gap_and_never_claims_monitorin
     assert ctx.daily.kinds("can_send") == [] and ctx.daily.kinds("end") == []
 
     status = await kidcoms_ep.get_monitor_status(ctx.ks.id, db=ctx.db, participant=child)
+    status.pop("listen_for", None)
     assert status == {"state": "unavailable", "protected": False}
 
     report = await kidcoms_ep.get_monitor_report(ctx.ks.id, db=ctx.db, current_user=ctx.b)
@@ -913,3 +921,82 @@ async def test_only_people_on_the_call_can_end_it(ctx):
         assert exc.value.status_code in (403, 404)
     await ctx.db.refresh(ctx.ks)
     assert ctx.ks.status == "active"
+
+
+# --- the child's device verifies "muted" / "silent" ----------------------------
+
+@pytest.mark.asyncio
+async def test_contact_saying_muted_while_the_child_hears_them_is_a_failure_and_pauses(ctx):
+    mon = await _contact_joins(ctx)
+    ctx.call.status = "active"
+    await cm.watchdog(ctx.db)  # joined
+    child = {"type": "child", "user": ctx.child_user}
+
+    status = await circle_ep.get_circle_call_monitor_status(ctx.call.id, db=ctx.db, participant=child)
+    assert status["listen_for"] == [ctx.circle_user.id]
+
+    # An honest mute with nothing heard is fine.
+    assert (await cm.ingest(ctx.db, mon, state="muted"))["action"] == "none"
+
+    # The child hears the contact speaking while the contact's device says muted.
+    for _ in range(3):
+        out = await circle_ep.circle_child_heard_contact(
+            ctx.call.id, circle_ep._CircleHeardIn(user_id=ctx.circle_user.id), db=ctx.db, participant=child)
+        assert out == {"ok": True}
+        await cm.ingest(ctx.db, mon, state="muted")
+    assert mon.stats["heard_while_muted"] == 3
+    assert mon.status == "paused" and mon.pause_kind == "unchecked"
+    assert ("can_send", "sid-contact", False) in ctx.daily.calls
+    report = await cm.build_report(ctx.db, mon)
+    assert report["coverage"]["heard_while_muted"] == 3 and report["coverage"]["child_heard"] == 3
+
+
+@pytest.mark.asyncio
+async def test_heard_signal_expires_and_only_a_child_may_send_it(ctx):
+    mon = await _contact_joins(ctx)
+    ctx.call.status = "active"
+    await cm.watchdog(ctx.db)
+    await cm.child_heard(ctx.db, [mon], ctx.circle_user.id)
+    assert cm.heard_recently(mon)
+    assert not cm.heard_recently(mon, now=datetime.utcnow() + cm.HEARD_WINDOW + timedelta(seconds=1))
+
+    with pytest.raises(HTTPException) as exc:
+        await circle_ep.circle_child_heard_contact(
+            ctx.call.id, circle_ep._CircleHeardIn(user_id=ctx.circle_user.id), db=ctx.db,
+            participant={"type": "circle_contact", "user": ctx.circle_user})
+    assert exc.value.status_code == 403
+
+
+@pytest.mark.asyncio
+async def test_kidcoms_child_heard_parent_while_parent_device_said_silent(ctx):
+    mon = await _parent_joins(ctx)
+    child = {"type": "child", "user": ctx.child_user}
+    status = await kidcoms_ep.get_monitor_status(ctx.ks.id, db=ctx.db, participant=child)
+    assert status["listen_for"] == [ctx.a.id]
+    out = await kidcoms_ep.child_heard_adult(ctx.ks.id, kidcoms_ep._HeardIn(user_id=ctx.a.id), db=ctx.db,
+                                             participant=child)
+    assert out == {"ok": True}
+    await cm.ingest(ctx.db, mon, state="silent")
+    assert mon.stats["heard_while_silent"] == 1 and mon.failures == 1
+    with pytest.raises(HTTPException):
+        await kidcoms_ep.child_heard_adult(ctx.ks.id, kidcoms_ep._HeardIn(user_id=ctx.a.id), db=ctx.db,
+                                           participant={"type": "parent", "user": ctx.a})
+
+
+# --- the post-call report carries the live checks, without the words -----------
+
+@pytest.mark.asyncio
+async def test_post_call_report_includes_live_speech_checks_without_words(ctx, monkeypatch):
+    from app.services.aria_call_monitor import aria_call_monitor
+
+    mon = await _parent_joins(ctx)
+    _verdicts(monkeypatch, [bad("adult_topics")])
+    await cm.process_text(ctx.db, mon, "we cannot pay the mortgage because of your mother")
+    await ctx.db.commit()
+
+    report = await aria_call_monitor.analyze_full_kidcoms_session(ctx.db, ctx.ks.id, force=True)
+    checks = report["speech_checks"]
+    assert len(checks) == 1 and checks[0]["monitored_party_type"] == "parent"
+    assert checks[0]["flags"][0]["category"] == "adult_topics"
+    assert checks[0]["coverage"]["clips_checked"] == 1
+    assert "mortgage" not in str(report)  # never the words
