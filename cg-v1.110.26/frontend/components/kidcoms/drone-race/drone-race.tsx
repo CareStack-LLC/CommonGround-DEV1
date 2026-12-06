@@ -9,15 +9,20 @@
  * are shared every couple of seconds; the host (smallest session id) starts
  * the race with a seed, so both devices build the same track; during the
  * race each device sends its own position a dozen times a second.
+ *
+ * Controls: each player picks "Help me steer" (assisted) or "I fly it
+ * myself" (manual), in the hangar or mid-race with the button bottom-left
+ * (or the H key). Each device flies its own drone, so the choice stays on
+ * that device; it is shared in the lobby only so the other player can see it.
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { DailyCall } from '@daily-co/daily-js';
-import { ChevronLeft, ChevronRight, Flag, Gauge, Sparkles, Timer, Trophy, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Flag, Gamepad2, Gauge, HandHelping, Rocket, Sparkles, Timer, Trophy, Turtle, X } from 'lucide-react';
 import { choosePlayers, makeEpoch } from '../games/game-sync';
 import {
   BIOMES, DRONES, HEAD_START, MAX_LAPS, awards, buildTrack, raceMsg, readRaceMsg, startFlight, stepFlight,
-  type Award, type Flight, type RaceMsg, type RaceResult,
+  type Award, type ControlMode, type Flight, type RaceMsg, type RaceResult,
 } from './race-core';
 import type { DronePreview, RaceWorld, RacerView } from './race-world';
 
@@ -30,7 +35,7 @@ interface Props {
 
 type Phase = 'lobby' | 'countdown' | 'racing' | 'results';
 interface Setup { biome: string; laps: number; at: number; by: string }
-interface Partner { drone: string; ready: boolean; gift: boolean; seen: number }
+interface Partner { drone: string; ready: boolean; gift: boolean; mode?: ControlMode; seen: number }
 interface GoInfo { race: string; biome: string; seed: number; laps: number; gifts: [boolean, boolean] }
 interface Pose { d: number; x: number; y: number; s: number; at: number }
 
@@ -39,7 +44,42 @@ const POSE_EVERY_MS = 80;
 const COUNTDOWN_MS = 3000;
 const PARTNER_WAIT_MS = 40000;
 const DRONE_KEY = 'cg-solar-sprint-drone';
+/** Older setting (steering help on/off); read once so a saved choice carries over. */
 const EASY_KEY = 'cg-solar-sprint-easy';
+const CONTROL_KEY = 'cg-solar-sprint-control';
+
+function readControlMode(): ControlMode {
+  const v = readPref(CONTROL_KEY, '');
+  if (v === 'assist' || v === 'manual') return v;
+  return readPref(EASY_KEY, '1') === '0' ? 'manual' : 'assist';
+}
+
+const MODE_COPY: Record<ControlMode, { title: string; detail: string; short: string }> = {
+  assist: { title: 'Help me steer', detail: 'The drone helps you fly through the rings.', short: 'Helper on' },
+  manual: { title: 'I fly it myself', detail: 'You steer and pick your speed. No help!', short: 'You fly!' },
+};
+
+/** Two big cards: how this player wants to fly. */
+function ControlPicker({ mode, setMode }: { mode: ControlMode; setMode: (m: ControlMode) => void }) {
+  return (
+    <div role="radiogroup" aria-label="How do you want to fly?" className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+      {(['assist', 'manual'] as const).map((m) => {
+        const Icon = m === 'assist' ? HandHelping : Gamepad2;
+        const on = mode === m;
+        return (
+          <button key={m} type="button" role="radio" aria-checked={on} onClick={() => setMode(m)}
+                  className={`flex min-h-16 items-center gap-3 rounded-2xl border-4 p-3 text-left focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-white ${on ? 'border-white bg-[#FFB547] text-[#14213D]' : 'border-transparent bg-white/10 text-white'}`}>
+            <Icon className="h-8 w-8 shrink-0" aria-hidden="true" />
+            <span>
+              <span className="block text-lg font-bold">{MODE_COPY[m].title}</span>
+              <span className={`block text-sm ${on ? 'text-[#14213D]/80' : 'text-white/80'}`}>{MODE_COPY[m].detail}</span>
+            </span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
 
 const BTN = 'min-h-12 rounded-2xl px-5 text-base font-bold focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-white';
 /** Square icon buttons (no side padding, so the icon keeps its size). */
@@ -122,7 +162,7 @@ export function DroneRace({ call, participants, onExit }: Props) {
 
   const [phase, setPhase] = useState<Phase>('lobby');
   const [drone, setDroneState] = useState(() => readPref(DRONE_KEY, 'sunbird'));
-  const [easy, setEasyState] = useState(() => readPref(EASY_KEY, '1') === '1');
+  const [mode, setModeState] = useState<ControlMode>(readControlMode);
   const [ready, setReady] = useState(false);
   const [gift, setGift] = useState(false);
   const [setup, setSetup] = useState<Setup>({ biome: BIOMES[0].id, laps: 2, at: 0, by: '' });
@@ -136,14 +176,14 @@ export function DroneRace({ call, participants, onExit }: Props) {
   const [waitedOut, setWaitedOut] = useState(false);
 
   const setDrone = (id: string) => { setDroneState(id); writePref(DRONE_KEY, id); };
-  const setEasy = (v: boolean) => { setEasyState(v); writePref(EASY_KEY, v ? '1' : '0'); };
+  const setMode = useCallback((m: ControlMode) => { setModeState(m); writePref(CONTROL_KEY, m); }, []);
 
   const send = useCallback((m: RaceMsg) => {
     try { call?.sendAppMessage(raceMsg(m), '*'); } catch { /* not joined */ }
   }, [call]);
 
   // Refs for the game loop and message handler.
-  const st = useRef({ phase: phase as Phase, drone, ready, gift, setup, go, mate, easy });
+  const st = useRef({ phase: phase as Phase, drone, ready, gift, setup, go, mate, mode });
   const poses = useRef<Pose[]>([]);
   const worldRef = useRef<RaceWorld | null>(null);
   const flightRef = useRef<Flight | null>(null);
@@ -168,7 +208,7 @@ export function DroneRace({ call, participants, onExit }: Props) {
       switch (m.kind) {
         case 'lobby':
           setMateLeft(false);
-          setMate({ drone: m.drone, ready: m.ready, gift: m.gift, seen: clock() });
+          setMate({ drone: m.drone, ready: m.ready, gift: m.gift, mode: m.mode, seen: clock() });
           break;
         case 'setup':
           if (m.at > cur.setup.at || (m.at === cur.setup.at && ev.fromId > cur.setup.by)) setSetup({ biome: m.biome, laps: m.laps, at: m.at, by: ev.fromId });
@@ -202,13 +242,13 @@ export function DroneRace({ call, participants, onExit }: Props) {
   useEffect(() => {
     if (phase !== 'lobby') return;
     const share = () => {
-      send({ kind: 'lobby', drone: st.current.drone, ready: st.current.ready, gift: st.current.gift });
+      send({ kind: 'lobby', drone: st.current.drone, ready: st.current.ready, gift: st.current.gift, mode: st.current.mode });
       if (st.current.setup.at > 0) send({ kind: 'setup', biome: st.current.setup.biome, laps: st.current.setup.laps, at: st.current.setup.at });
     };
     share();
     const id = window.setInterval(share, LOBBY_EVERY_MS);
     return () => window.clearInterval(id);
-  }, [phase, drone, ready, gift, setup, send]);
+  }, [phase, drone, ready, gift, setup, mode, send]);
 
   /** Change the world or laps; reads the latest choice so quick taps don't undo each other. */
   const setupRef = useRef(setup);
@@ -250,7 +290,13 @@ export function DroneRace({ call, participants, onExit }: Props) {
 
   // ── The race ───────────────────────────────────────────────────────────
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const keys = useRef({ x: 0, y: 0 });
+  const keys = useRef({ x: 0, y: 0, t: 0 });
+  /** Faster / Slower buttons (manual): held = 1 or -1, else 0. */
+  const throttleBtn = useRef(0);
+  const [throttleUi, setThrottleUi] = useState(0);
+  const holdThrottle = (v: number) => { throttleBtn.current = v; setThrottleUi(v); };
+  // The buttons go away with the helper on (or between races): let go of them.
+  useEffect(() => { if (mode === 'assist' || phase === 'lobby') { throttleBtn.current = 0; setThrottleUi(0); } }, [mode, phase]);
   const stick = useRef<{ id: number; ox: number; oy: number; x: number; y: number } | null>(null);
   const [stickUi, setStickUi] = useState<{ ox: number; oy: number; x: number; y: number } | null>(null);
 
@@ -289,7 +335,8 @@ export function DroneRace({ call, participants, onExit }: Props) {
           const steerX = s ? Math.max(-1, Math.min(1, (s.x - s.ox) / 70)) : keys.current.x;
           const steerY = s ? Math.max(-1, Math.min(1, -(s.y - s.oy) / 70)) : keys.current.y;
           const ringBefore = flight.nextRing;
-          const events = stepFlight(track, flight, { steerX, steerY, easy: st.current.easy }, dt);
+          const throttle = throttleBtn.current || keys.current.t;
+          const events = stepFlight(track, flight, { steerX, steerY, mode: st.current.mode, throttle }, dt);
           if (events.includes('ring')) world.popRing((ringBefore + track.rings.length) % track.rings.length);
           if (events.includes('bump')) bumpFlash = now;
           if (events.includes('finish')) {
@@ -341,23 +388,33 @@ export function DroneRace({ call, participants, onExit }: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [go]);
 
-  // Steering: arrow keys / WASD.
+  // Keys: arrows / WASD steer; Space faster and Shift slower (when you fly
+  // it yourself); H turns the helper on or off.
   useEffect(() => {
     if (phase !== 'racing' && phase !== 'countdown') return;
     const down = new Set<string>();
     const apply = () => {
       keys.current.x = (down.has('ArrowRight') || down.has('d') ? 1 : 0) - (down.has('ArrowLeft') || down.has('a') ? 1 : 0);
       keys.current.y = (down.has('ArrowUp') || down.has('w') ? 1 : 0) - (down.has('ArrowDown') || down.has('s') ? 1 : 0);
+      keys.current.t = (down.has(' ') ? 1 : 0) - (down.has('Shift') ? 1 : 0);
     };
+    const key = (e: KeyboardEvent) => (e.key.length === 1 ? e.key.toLowerCase() : e.key);
     const kd = (e: KeyboardEvent) => {
-      const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
-      if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'a', 'd', 'w', 's'].includes(k)) { e.preventDefault(); down.add(k); apply(); }
+      const k = key(e);
+      if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'a', 'd', 'w', 's', ' ', 'Shift'].includes(k)) { e.preventDefault(); down.add(k); apply(); }
+      else if (k === 'h' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); setMode(st.current.mode === 'assist' ? 'manual' : 'assist'); }
     };
-    const ku = (e: KeyboardEvent) => { down.delete(e.key.length === 1 ? e.key.toLowerCase() : e.key); apply(); };
+    // Space would also press a focused button on key-up; it is the throttle here.
+    const ku = (e: KeyboardEvent) => { const k = key(e); if (k === ' ') e.preventDefault(); down.delete(k); apply(); };
+    const blur = () => { down.clear(); apply(); };
     window.addEventListener('keydown', kd);
     window.addEventListener('keyup', ku);
-    return () => { window.removeEventListener('keydown', kd); window.removeEventListener('keyup', ku); keys.current = { x: 0, y: 0 }; };
-  }, [phase]);
+    window.addEventListener('blur', blur);
+    return () => {
+      window.removeEventListener('keydown', kd); window.removeEventListener('keyup', ku); window.removeEventListener('blur', blur);
+      keys.current = { x: 0, y: 0, t: 0 };
+    };
+  }, [phase, setMode]);
 
   // Results once both have finished (or the other person left, or took too long).
   const resultsReady = !!mine && (!!theirs || mateLeft || waitedOut || !partner);
@@ -367,7 +424,7 @@ export function DroneRace({ call, participants, onExit }: Props) {
     return () => window.clearTimeout(t);
   }, [mine, resultsReady]);
   const view: Phase = phase === 'racing' && resultsReady ? 'results' : phase;
-  useEffect(() => { st.current = { phase: view, drone, ready, gift, setup, go, mate, easy }; });
+  useEffect(() => { st.current = { phase: view, drone, ready, gift, setup, go, mate, mode }; });
 
   const myAwards: Award[] = useMemo(() => {
     if (!mine) return [];
@@ -424,11 +481,13 @@ export function DroneRace({ call, participants, onExit }: Props) {
           </div>
         </section>
 
+        <section aria-label="How to fly" className="space-y-2">
+          <p className="font-bold">How do you want to fly?</p>
+          <ControlPicker mode={mode} setMode={setMode} />
+          <p className="text-sm text-white/80">You can change this during the race too.</p>
+        </section>
+
         <section aria-label="Options" className="space-y-2">
-          <label className="flex min-h-12 items-center gap-3 rounded-2xl bg-white/10 px-4">
-            <input type="checkbox" checked={easy} onChange={(e) => setEasy(e.target.checked)} className="h-6 w-6" />
-            <span><span className="font-bold">Steering help</span> <span className="text-white/80">(flies towards the rings for you)</span></span>
-          </label>
           {partner && (
             <label className="flex min-h-12 items-center gap-3 rounded-2xl bg-white/10 px-4">
               <input type="checkbox" checked={gift} onChange={(e) => setGift(e.target.checked)} className="h-6 w-6" />
@@ -441,6 +500,7 @@ export function DroneRace({ call, participants, onExit }: Props) {
           {partner ? (
             <p className="text-base">
               {mateFresh && mateSpec ? <>{partnerName} picked <span className="font-bold">{mateSpec.name}</span>{mate?.ready ? ' and is ready!' : '.'}</> : `Waiting for ${partnerName} to open Solar Sprint…`}
+              {mateFresh && mate?.mode ? ` ${mate.mode === 'manual' ? 'They are flying it themselves.' : 'They have the steering helper on.'}` : ''}
               {mate?.gift ? ` ${partnerName} is giving you a head start.` : ''}
             </p>
           ) : <p>Nobody else is on the call, so you can fly on your own.</p>}
@@ -467,7 +527,7 @@ export function DroneRace({ call, participants, onExit }: Props) {
         ref={canvasRef}
         className="block h-full w-full touch-none select-none"
         role="img"
-        aria-label={`Solar Sprint race in ${BIOMES.find((b) => b.id === go?.biome)?.name ?? 'Garden City'}. Steer with the arrow keys, or drag on the screen.`}
+        aria-label={`Solar Sprint race in ${BIOMES.find((b) => b.id === go?.biome)?.name ?? 'Garden City'}. Steer with the arrow keys, or drag on the screen.${mode === 'manual' ? ' Hold Space to go faster, Shift to slow down.' : ''} Press H to turn the steering helper ${mode === 'manual' ? 'on' : 'off'}.`}
         onPointerDown={(e) => {
           if (view !== 'racing' && phase !== 'countdown') return;
           try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* synthetic */ }
@@ -512,11 +572,13 @@ export function DroneRace({ call, participants, onExit }: Props) {
       </div>
 
       {view === 'countdown' && (
-        <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+        <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-4 px-3">
           <p role="status" aria-live="assertive" className="text-8xl font-black drop-shadow-[0_4px_12px_rgba(0,0,0,0.5)]" style={{ fontFamily: 'var(--font-kid-heading)' }}>
             {count > 0 ? count : 'Go!'}
           </p>
-          <p className="absolute bottom-16 rounded-xl bg-black/45 px-4 py-2 text-base font-bold">Drag on the screen (or use the arrow keys) to steer</p>
+          <p className="max-w-md rounded-xl bg-black/45 px-4 py-2 text-center text-base font-bold">
+            {mode === 'manual' ? 'You fly! Drag or use the arrow keys to steer. Hold Faster (or Space) to zoom.' : 'Drag on the screen (or use the arrow keys) to steer. The helper steers too.'}
+          </p>
         </div>
       )}
 
@@ -562,9 +624,39 @@ export function DroneRace({ call, participants, onExit }: Props) {
       )}
 
       {(view === 'racing' || view === 'countdown') && (
-        <button type="button" onClick={leave} aria-label="Leave the race" className={`${ICON_BTN} absolute bottom-10 right-3 bg-black/45 text-white`}>
-          <X className="h-6 w-6" aria-hidden="true" />
-        </button>
+        <>
+          {/* Helper on / off, any time during the race */}
+          <button type="button" role="switch" aria-checked={mode === 'assist'} aria-label="Steering helper"
+                  onClick={(e) => { setMode(mode === 'assist' ? 'manual' : 'assist'); e.currentTarget.blur(); }}
+                  className={`${BTN} absolute bottom-10 left-3 flex min-h-14 items-center gap-2 px-4 ${mode === 'assist' ? 'bg-[#FFB547] text-[#14213D]' : 'bg-[#38E1FF] text-[#14213D]'}`}>
+            {mode === 'assist' ? <HandHelping className="h-6 w-6" aria-hidden="true" /> : <Gamepad2 className="h-6 w-6" aria-hidden="true" />}
+            <span className="flex flex-col items-start leading-tight">
+              <span>{MODE_COPY[mode].short}</span>
+              <span className="text-xs font-semibold opacity-80">Tap to {mode === 'assist' ? 'fly it yourself' : 'get help'}</span>
+            </span>
+          </button>
+
+          {/* Speed, when you fly it yourself: hold to go faster or slower */}
+          {mode === 'manual' && (
+            <div className="absolute bottom-24 right-3 flex gap-2">
+              {([[-1, 'Slower', Turtle], [1, 'Faster', Rocket]] as const).map(([v, label, Icon]) => (
+                <button key={label} type="button" aria-label={`${label} (hold)`} aria-pressed={throttleUi === v}
+                        onPointerDown={(e) => { e.preventDefault(); try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* synthetic */ } holdThrottle(v); }}
+                        onPointerUp={() => holdThrottle(0)} onPointerCancel={() => holdThrottle(0)} onLostPointerCapture={() => holdThrottle(0)}
+                        onKeyDown={(e) => { if (e.key === 'Enter') holdThrottle(v); }} onKeyUp={(e) => { if (e.key === 'Enter') holdThrottle(0); }}
+                        onBlur={() => holdThrottle(0)} onContextMenu={(e) => e.preventDefault()}
+                        className={`flex h-16 w-16 touch-none select-none flex-col items-center justify-center rounded-2xl text-xs font-bold focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-white ${throttleUi === v ? 'bg-white text-[#14213D]' : 'bg-black/45 text-white'}`}>
+                  <Icon className="h-7 w-7" aria-hidden="true" />
+                  {label}
+                </button>
+              ))}
+            </div>
+          )}
+
+          <button type="button" onClick={leave} aria-label="Leave the race" className={`${ICON_BTN} absolute bottom-10 right-3 bg-black/45 text-white`}>
+            <X className="h-6 w-6" aria-hidden="true" />
+          </button>
+        </>
       )}
     </div>
   );
