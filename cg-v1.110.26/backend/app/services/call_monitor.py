@@ -55,6 +55,9 @@ HEARTBEAT_END_AFTER = timedelta(seconds=120)
 FRESH_FOR = timedelta(seconds=30)
 MAX_FAILURES = 3
 FAILURE_WINDOW = timedelta(seconds=30)
+# The child's device heard speech-level audio from this adult this recently:
+# a "muted" or "silent" heartbeat from the adult's device can't be true.
+HEARD_WINDOW = timedelta(seconds=12)
 # A soft-mode monitor whose call never reported an end is closed after this.
 STALE_AFTER = timedelta(hours=4)
 FLAG_NAME = "call_monitoring"
@@ -210,11 +213,12 @@ async def evaluate(text: str, policy: Policy) -> Verdict:
         from app.core import llm
 
         out = await llm.complete_json(prompt, tier="fast", max_tokens=200, timeout=8)
-        violation = bool(out.get("violation"))
+        severe = bool(out.get("violation")) and bool(out.get("severe"))
         category = out.get("category") if out.get("category") in policy.rules else None
-        if violation and category is None:
-            category = next(iter(policy.rules))
-        return Verdict(True, violation, violation and bool(out.get("severe")), category if violation else None)
+        if category is None and severe:
+            category = policy.threat_category  # never relabel as the first rule
+        violation = bool(out.get("violation")) and category is not None
+        return Verdict(True, violation, violation and severe, category if violation else None)
     except Exception as exc:
         logger.warning("call monitor policy check failed: %s", exc)
         return Verdict(analysis_ok=False)
@@ -277,6 +281,40 @@ def awaiting_join(mon: CallMonitorSession) -> bool:
     late or returning joiner is always checked.
     """
     return bool((mon.stats or {}).get("awaiting_join"))
+
+
+def heard_recently(mon: CallMonitorSession, now: Optional[datetime] = None) -> bool:
+    """The child's device reported hearing this adult speak within HEARD_WINDOW."""
+    at = (mon.stats or {}).get("child_heard_at")
+    if not at:
+        return False
+    try:
+        return (now or datetime.utcnow()) - datetime.fromisoformat(at) <= HEARD_WINDOW
+    except (TypeError, ValueError):
+        return False
+
+
+async def child_heard(db: AsyncSession, mons: List[CallMonitorSession], daily_user_id: str) -> bool:
+    """The child's device heard speech-level audio from this adult.
+
+    Only a yes is sent: no audio, words or levels leave the child's device.
+    Returns whether a live monitor for that adult exists.
+    """
+    hit = False
+    for mon in mons:
+        if mon.status == "ended" or mon.daily_user_id != str(daily_user_id):
+            continue
+        _set_stat(mon, "child_heard_at", datetime.utcnow().isoformat())
+        _bump(mon, "child_heard")
+        if awaiting_join(mon):
+            await _joined(db, mon, "child_heard")
+        hit = True
+    return hit
+
+
+def listen_for(mons: List[CallMonitorSession]) -> List[str]:
+    """Daily user ids of the adults whose speech the child's device should listen for."""
+    return sorted({m.daily_user_id for m in mons if m.status != "ended" and m.daily_user_id})
 
 
 async def _joined(db: AsyncSession, mon: CallMonitorSession, how: str) -> None:
@@ -603,7 +641,7 @@ async def process_text(
     if not verdict.violation:
         return {"action": "none"}
 
-    category = verdict.category or next(iter(policy.rules))
+    category = verdict.category or policy.threat_category
     label = policy.labels.get(category, "the call guidelines")
     if policy.fail_closed:
         # Strict families: the first flag already mutes the contact.
@@ -686,6 +724,12 @@ async def ingest(
         if not result.ok:
             return await _record_failure(db, mon, "transcription")
         return await process_text(db, mon, result.text, source="relay")
+
+    if state in ("muted", "silent") and heard_recently(mon):
+        # The child's device is hearing this adult speak while the adult's
+        # device says the mic is off or quiet: that heartbeat can't be true.
+        _bump(mon, f"heard_while_{state}")
+        return await _record_failure(db, mon, f"heard_while_{state}")
 
     if state == "muted":
         verified: Optional[bool] = None
@@ -1014,6 +1058,9 @@ async def build_report(db: AsyncSession, mon: CallMonitorSession) -> dict:
             "silent_heartbeats": stats.get("silent_heartbeats", 0),
             "muted_verified": stats.get("muted_verified", 0),
             "muted_self_reported": stats.get("muted_self_reported", 0),
+            "child_heard": stats.get("child_heard", 0),
+            "heard_while_muted": stats.get("heard_while_muted", 0),
+            "heard_while_silent": stats.get("heard_while_silent", 0),
         },
         "recording": mon.recording_status,
         "integrity": {"chain_valid": verify_chain(events), "final_hash": mon.last_hash,

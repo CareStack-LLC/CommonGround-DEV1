@@ -1041,6 +1041,8 @@ Score:"""
             intervention_summary, video_violations=None,
         )
 
+        speech_checks = await _speech_checks_summary(db, session_id)
+
         report = {
             "session_id": session_id,
             "session_type": session.session_type,
@@ -1055,6 +1057,11 @@ Score:"""
             "timeline": timeline,
             "intervention_summary": intervention_summary,
             "recommendations": recommendations,
+            # What was said on the call was checked live, as it happened (the
+            # adult's own microphone; the child's speech is never sent). The
+            # rows above are only the call's text chat.
+            "text_chat_messages": len(messages),
+            "speech_checks": speech_checks,
             "generated_at": datetime.utcnow().isoformat(),
         }
 
@@ -1069,6 +1076,39 @@ Score:"""
             len(severe_violations), overall_score,
         )
         return report
+
+
+async def _speech_checks_summary(db, session_id: str) -> list:
+    """The live call monitor's record for each adult on the call, without words.
+
+    Parents and approved professionals read this report, so it carries the
+    category, severity and time of each flag and how much of the call was
+    checked, never what was said (that stays in the monitor's own report).
+    """
+    from app.services import call_monitor as cm
+
+    out = []
+    try:
+        monitors = await cm.monitors_for_call(db, kidcoms_session_id=session_id, include_ended=True)
+        for mon in monitors:
+            rep = await cm.build_report(db, mon)
+            out.append({
+                "monitored_party_type": rep["monitored_party_type"],
+                "policy": rep["policy"],
+                "fail_mode": rep["fail_mode"],
+                "outcome": rep["outcome"],
+                "outcome_text": rep["outcome_text"],
+                "strikes": rep["strikes"],
+                "flags": [
+                    {"at": f.get("at"), "category": f.get("category"), "label": f.get("label"),
+                     "severe": bool(f.get("severe"))}
+                    for f in rep["flags"]
+                ],
+                "coverage": rep["coverage"],
+            })
+    except Exception as exc:  # the report still says what it can
+        logger.warning("post-call speech-check summary failed for %s: %s", session_id, exc)
+    return out
 
 
 async def analyze_and_report_kidcoms_session(session_id: str) -> None:

@@ -77,6 +77,11 @@ from app.schemas.kidcoms import (
 )
 from app.services.aria_call_monitor import aria_call_monitor
 from app.services import call_monitor
+from pydantic import BaseModel as _HeardModel, ConfigDict as _HeardConfig
+
+
+class _HeardBase(_HeardModel):
+    model_config = _HeardConfig(extra="forbid")
 
 router = APIRouter()
 
@@ -2098,7 +2103,10 @@ async def get_monitor_status(
     else:
         out = dict(call_monitor.combined_status(monitors))
     if role == "child":
-        return {k: out[k] for k in ("state", "protected", "child_text") if k in out}
+        child_out = {k: out[k] for k in ("state", "protected", "child_text") if k in out}
+        if supervised is None:
+            child_out["listen_for"] = call_monitor.listen_for(monitors)
+        return child_out
     mine = next(
         (m for m in reversed(monitors) if m.monitored_party_id == party_id and m.status != "ended"), None
     )
@@ -2107,6 +2115,35 @@ async def get_monitor_status(
         out = dict(call_monitor.status_payload(mine))
         out["relay"] = call_monitor.relay_info(mine)
     return out
+
+
+class _HeardIn(_HeardBase):
+    user_id: str
+
+
+@router.post(
+    "/sessions/{session_id}/monitor/heard",
+    summary="Child's device heard an adult speaking",
+)
+async def child_heard_adult(
+    session_id: str,
+    body: _HeardIn,
+    db: AsyncSession = Depends(get_db),
+    participant: dict = Depends(get_current_participant_user),
+) -> dict:
+    """The child's device heard speech-level audio from a monitored adult.
+
+    A yes only: no audio, words or levels are sent. If that adult's device is
+    saying its microphone is off or quiet at the same time, the server treats
+    the safety checks as failing (see call_monitor.ingest).
+    """
+    session, role, _party = await _monitor_context(db, session_id, participant)
+    if role != "child":
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Only the child's device sends this")
+    monitors = await call_monitor.monitors_for_call(db, kidcoms_session_id=session.id)
+    known = await call_monitor.child_heard(db, monitors, body.user_id)
+    await db.commit()
+    return {"ok": known}
 
 
 @router.get(

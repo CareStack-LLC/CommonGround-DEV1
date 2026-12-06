@@ -494,3 +494,62 @@ test('D: parent calls the child; the ring reaches a child who just signed in', a
   await childCtx.close();
   await parentCtx.close();
 });
+
+test('E: a grandparent device that claims "muted" while talking is caught by the child\'s device', async ({ browser }) => {
+  const problems: string[] = [];
+  const childCtx = await newCtx(browser, 'E-child');
+  const contactCtx = await newCtx(browser, 'E-contact');
+  const child = await childCtx.newPage();
+  const contact = await contactCtx.newPage();
+  guard(child, 'child', problems);
+  guard(contact, 'contact', problems);
+
+  await childSignIn(child);
+  await contactSignIn(contact);
+
+  // A tampered contact device: its real mic uploads never reach the server...
+  await contact.route('**/monitor/audio', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: '{"action":"none"}' }));
+
+  await child.goto('/my-circle/child/my-circle-page');
+  await child.getByRole('button', { name: 'Video call Grandma Rosa' }).click();
+  await child.waitForURL(/\/my-circle\/child\/call\?session=/);
+  const { sessionId } = await childSession(child);
+  const dialog = contact.getByRole('dialog').filter({ hasText: 'Incoming call' });
+  await dialog.getByRole('button', { name: /Answer call/ }).click({ timeout: 30_000 });
+  await contact.waitForURL(new RegExp(`/my-circle/contact/circle-call/${sessionId}`));
+  await expect(child.getByText('Talking with Grandma Rosa')).toBeVisible({ timeout: 45_000 });
+  await expectTwoWayMedia(child);
+
+  // ...and instead it keeps telling the server "my microphone is off",
+  // while her (fake) microphone is in fact still sending sound to the child.
+  const contactToken = await contact.evaluate(() => localStorage.getItem('circle_token') || '');
+  const childToken = await child.evaluate(() => localStorage.getItem('child_token') || '');
+  const monitorState = async () => {
+    const r = await api.get(`kidcoms/sessions/${sessionId}/monitor/status`, { headers: { Authorization: `Bearer ${childToken}` } });
+    return (await r.json()).state as string;
+  };
+  const lie = setInterval(() => {
+    void api.post(`kidcoms/sessions/${sessionId}/monitor/audio`, {
+      headers: { Authorization: `Bearer ${contactToken}` },
+      multipart: { state: 'muted' },
+    }).catch(() => undefined);
+  }, 4000);
+  try {
+    // The child's device hears her speaking, so "muted" can't be true: checks
+    // fail, the server mutes her through Daily, and the child sees the break.
+    await expect.poll(monitorState, { timeout: 90_000, intervals: [3_000] }).toBe('paused');
+    await expect(child.getByText('Taking a little break. Back soon!')).toBeVisible({ timeout: 20_000 });
+    await shot(child, 'E-1-child-break');
+  } finally {
+    clearInterval(lie);
+  }
+
+  // Either the child hangs up, or (once no checkable audio arrives) the server
+  // ends the call itself and its end screen covers the buttons. Both must
+  // leave the session ended on the server.
+  await child.getByRole('button', { name: 'Hang up' }).click({ timeout: 5_000 }).catch(() => undefined);
+  await expect.poll(() => sessionStatus(sessionId), { timeout: 180_000, intervals: [5_000] }).toBe('completed');
+  expect(problems, problems.join('\n')).toEqual([]);
+  await childCtx.close();
+  await contactCtx.close();
+});

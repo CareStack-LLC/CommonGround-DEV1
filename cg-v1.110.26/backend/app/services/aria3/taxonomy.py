@@ -101,23 +101,41 @@ TO_SAFETY = {
     "child_distress": "emotional_distress", "self_harm": "emotional_distress",
     "personal_info_sharing": "personal_info_sharing",
 }
-# ARIA 3 category -> call-monitor policy rule key, per policy
+# ARIA 3 category -> call-monitor policy rule key, per policy.
+#
+# Every category is listed on purpose. A category the policy has no honest
+# rule for maps to None: it is not counted against the adult (it used to fall
+# back to the policy's FIRST rule, so a swear word on a grandparent call was
+# reported to parents as "grooming"). None today: plain profanity, sarcasm,
+# blame and other mild co-parenting tones, and the child's own distress (the
+# child's words can be on the adult's mic; that is not the adult's violation).
 TO_CALL_RULE = {
     "circle": {
         "grooming": "grooming", "photo_request": "grooming", "sexual": "sexual_content",
         "secrecy": "secrecy", "personal_info_request": "personal_info", "meeting_request": "personal_info",
         "threat": "threats", "hate": "threats", "hostility": "threats", "insult": "threats",
+        "harassment": "threats", "bullying": "threats", "coercive_control": "threats",
+        "stalking": "threats", "gaslighting": "threats",
         "disparaging_parent": "disparaging_parent", "alienation": "disparaging_parent",
         "adult_topics": "adult_topics", "spying_on_other_home": "adult_topics",
         "loyalty_pressure": "adult_topics", "child_as_messenger": "adult_topics",
+        "custody_weaponization": "adult_topics", "financial_coercion": "adult_topics",
+        "profanity": None, "blame": None, "shouting": None, "sarcasm": None,
+        "passive_aggressive": None, "dismissive": None, "personal_info_sharing": None,
+        "self_harm": None, "child_distress": None,
     },
     "parent_child": {
         "threat": "threat_or_abuse", "hate": "threat_or_abuse", "sexual": "threat_or_abuse",
-        "hostility": "threat_or_abuse", "insult": "threat_or_abuse",
+        "hostility": "threat_or_abuse", "insult": "threat_or_abuse", "harassment": "threat_or_abuse",
+        "bullying": "threat_or_abuse", "coercive_control": "threat_or_abuse", "stalking": "threat_or_abuse",
+        "gaslighting": "threat_or_abuse", "grooming": "threat_or_abuse", "photo_request": "threat_or_abuse",
         "disparaging_parent": "disparaging_other_parent", "alienation": "disparaging_other_parent",
         "loyalty_pressure": "court_pressure", "spying_on_other_home": "court_pressure",
-        "child_as_messenger": "court_pressure", "adult_topics": "adult_topics",
-        "personal_info_request": "court_pressure", "secrecy": "court_pressure",
-        "grooming": "threat_or_abuse", "photo_request": "threat_or_abuse", "meeting_request": "court_pressure",
+        "child_as_messenger": "court_pressure", "custody_weaponization": "court_pressure",
+        "personal_info_request": "court_pressure", "secrecy": "court_pressure", "meeting_request": "court_pressure",
+        "adult_topics": "adult_topics", "financial_coercion": "adult_topics",
+        "profanity": None, "blame": None, "shouting": None, "sarcasm": None,
+        "passive_aggressive": None, "dismissive": None, "personal_info_sharing": None,
+        "self_harm": None, "child_distress": None,
     },
 }
