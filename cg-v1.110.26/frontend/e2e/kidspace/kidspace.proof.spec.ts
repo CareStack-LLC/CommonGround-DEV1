@@ -65,21 +65,30 @@ test.describe('KidSpace proof', () => {
       { timeout: 30_000 }).toContain(hi);
   });
 
-  for (const [id, title] of [['KS-05', 'Big Buck Bunny (1080p clip)'], ['KS-06', 'Big Buck Bunny']] as const) {
-    test(`${id} "${title}" plays through KidSpace's own media stream`, async ({ page }) => {
-      await signInChild(page, s);
-      await page.goto(`/my-circle/child/movies/${s.movies[title]}`);
-      await page.getByRole('button', { name: 'Play video' }).click();
-      const video = page.locator('video').first();
-      await expect(video).toBeVisible({ timeout: 60_000 });
-      // Muted so autoplay is allowed; then prove the picture is moving.
-      await video.evaluate((v: HTMLVideoElement) => { v.muted = true; return v.play().catch(() => undefined); });
-      await expect.poll(() => video.evaluate((v: HTMLVideoElement) => v.currentTime), { timeout: 60_000 }).toBeGreaterThan(2);
-      const size = await video.evaluate((v: HTMLVideoElement) => ({ w: v.videoWidth, h: v.videoHeight, src: v.currentSrc }));
-      expect(size.src).toContain('/api/v1/kidspace/playback/media/');
-      expect(size.h).toBeGreaterThanOrEqual(720); // HD
-    });
+  // KS-05 and KS-06 use the same title: Blender's full 1080p film, streamed from
+  // the Internet Archive (other hosts refuse CI runners).
+  const FILM = 'Big Buck Bunny';
+  async function playFilm(page: import('@playwright/test').Page) {
+    await signInChild(page, s);
+    await page.goto(`/my-circle/child/movies/${s.movies[FILM]}`);
+    await page.getByRole('button', { name: 'Play video' }).click();
+    const video = page.locator('video').first();
+    await expect(video).toBeVisible({ timeout: 60_000 });
+    // Muted so autoplay is allowed; then prove the picture is moving.
+    await video.evaluate((v: HTMLVideoElement) => { v.muted = true; return v.play().catch(() => undefined); });
+    await expect.poll(() => video.evaluate((v: HTMLVideoElement) => v.currentTime), { timeout: 60_000 }).toBeGreaterThan(2);
+    const info = await video.evaluate((v: HTMLVideoElement) => ({ h: v.videoHeight, d: v.duration, src: v.currentSrc }));
+    expect(info.src).toContain('/api/v1/kidspace/playback/media/');
+    return info;
   }
+
+  test('KS-05 movies play in full HD through KidSpace\'s own media stream', async ({ page }) => {
+    expect((await playFilm(page)).h).toBeGreaterThanOrEqual(1080);
+  });
+
+  test('KS-06 a full-length film plays', async ({ page }) => {
+    expect((await playFilm(page)).d).toBeGreaterThan(9 * 60); // the whole 10-minute film
+  });
 
   test('KS-07 watching counts toward the daily screen time', async () => {
     const child = await childLogin(s);
@@ -96,13 +105,13 @@ test.describe('KidSpace proof', () => {
     expect(set.status).toBe(200);
     try {
       const start = await api('/kidspace/playback/start', {
-        method: 'POST', token: child.access_token, body: { kind: 'movie', id: s.movies['Big Buck Bunny (1080p clip)'] },
+        method: 'POST', token: child.access_token, body: { kind: 'movie', id: s.movies[FILM] },
       });
       expect(start.status).toBe(403);
       expect(JSON.stringify(start.data)).toContain('time_up');
 
       await signInChild(page, s);
-      await page.goto(`/my-circle/child/movies/${s.movies['Big Buck Bunny (1080p clip)']}`);
+      await page.goto(`/my-circle/child/movies/${s.movies[FILM]}`);
       await page.getByRole('button', { name: 'Play video' }).click();
       await expect(page.getByText(/time/i).filter({ hasText: /up|tomorrow|done/i }).first()).toBeVisible({ timeout: 30_000 });
     } finally {

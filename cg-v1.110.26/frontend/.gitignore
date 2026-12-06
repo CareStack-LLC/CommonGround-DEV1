@@ -53,3 +53,6 @@ e2e/kidspace/results/
 
 # Generated Watch Together test video (dev harness only)
 public/dev/
+
+# KidSpace proof suite test book (4 KB, six numbered pages)
+!e2e/kidspace/fixtures/*.pdf

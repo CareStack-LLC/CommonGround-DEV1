@@ -9,9 +9,10 @@ parents on the Complete plan, children Maya and Leo) and adds:
   - an approved, verified Circle contact (Grandma Rosa) with chat and call
     permission for Maya;
   - three chores and three rewards;
-  - library titles: Big Buck Bunny (full film, 1080p) and a 10-second 1080p
-    clip of it, both CC BY 3.0 Blender Foundation, streamed through the API's
-    own playback endpoint; and a short test book.
+  - library titles: Big Buck Bunny (full film, 1080p, CC BY 3.0 Blender
+    Foundation), streamed through the API's own playback endpoint; and a short
+    test book (frontend/e2e/kidspace/fixtures/test-book.pdf, served by the
+    frontend from public/dev/read-together-test.pdf).
 
 Writes ids and test sign-ins to frontend/e2e/kidspace/.seed.json (gitignored)
 for the Playwright proof suite.
@@ -69,14 +70,6 @@ MOVIES = [
         "video_url": "https://archive.org/download/bbb_sunflower_1080p_30fps_normal/bbb_sunflower_1080p_30fps_normal.mp4",
         "genre": "Animals",
         "is_featured": True,
-    },
-    {
-        "title": "Big Buck Bunny (1080p clip)",
-        "description": "The first ten seconds, in full HD. " + BBB_CREDIT,
-        "duration_minutes": 1,
-        "video_url": "https://test-videos.co.uk/vids/bigbuckbunny/mp4/h264/1080/Big_Buck_Bunny_1080_10s_30MB.mp4",
-        "genre": "Short Films",
-        "is_featured": False,
     },
 ]
 BOOK = {
@@ -194,7 +187,7 @@ async def main() -> None:
 
         out = {
             "family_file_id": fam.id,
-            "child": {"id": maya.id, "child_user_id": cu.id, "name": "Maya", "username": "maya", "pin": TEST_PIN},
+            "child": {"id": maya.id, "child_user_id": cu.id, "name": "Maya", "username": cu.username, "pin": TEST_PIN},
             "contact": {"id": rosa.id, "name": "Grandma Rosa"},
             "parents": [
                 {"id": alex.id, "name": "Alex", "refresh_token": create_refresh_token({"sub": str(alex.id)})},

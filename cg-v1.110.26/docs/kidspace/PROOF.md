@@ -11,7 +11,7 @@ Every test keeps a video and a screenshot in `frontend/e2e/kidspace/results/` (C
 
 **Status:** ✅ proven (test passes) · ❌ not yet (known gap; the test is marked `test.fail` and turns red when fixed) · ⏳ no test yet.
 
-Test content: Big Buck Bunny, (c) 2008 Blender Foundation, www.bigbuckbunny.org, CC BY 3.0. The full film (720p) and a 10-second 1080p clip are streamed through KidSpace's own media endpoint.
+Test content: Big Buck Bunny, (c) 2008 Blender Foundation, www.bigbuckbunny.org, CC BY 3.0. The full film (1080p, from the Internet Archive) is streamed through KidSpace's own media endpoint.
 
 ## Child journey
 
@@ -21,8 +21,8 @@ Test content: Big Buck Bunny, (c) 2008 Blender Foundation, www.bigbuckbunny.org,
 | KS-02 | A wrong PIN is refused. | KS-02 (API) | ✅ |
 | KS-03 | Parents and children message each other, and the child can reply. | KS-03 (parent sends via API, child reads and replies in the UI, parent sees the reply) | ✅ |
 | KS-04 | A child can message a contact their parents approved. | KS-04 | ✅ |
-| KS-05 | Movies play in full HD inside KidSpace. | KS-05 (1080p clip; picture moves, height ≥ 720, streamed through `/kidspace/playback/media`) | ✅ |
-| KS-06 | Full-length films play. | KS-06 (Big Buck Bunny, 720p) | ✅ |
+| KS-05 | Movies play in full HD inside KidSpace. | KS-05 (picture moves, height ≥ 1080, streamed through `/kidspace/playback/media`) | ✅ |
+| KS-06 | Full-length films play. | KS-06 (Big Buck Bunny plays; the file is the whole 10-minute film) | ✅ |
 | KS-07 | Watching counts toward the child's daily screen time. | KS-07 | ✅ |
 | KS-08 | When the daily limit is used up, movies won't start, and KidSpace says so kindly. | KS-08 (parent sets the limit; API refuses with `time_up`; the child sees the message) | ✅ |
 | KS-09 | Children can read books page by page. | KS-09 | ✅ |
