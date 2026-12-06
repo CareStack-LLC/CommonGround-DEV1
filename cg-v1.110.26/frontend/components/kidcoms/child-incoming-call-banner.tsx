@@ -43,11 +43,11 @@ export function ChildIncomingCallBanner({
   }, [dismissedSessionIds]);
 
   useEffect(() => {
-    // Check if user is authenticated
-    const token = localStorage.getItem('child_token');
-    if (!token) return;
-
-    // Initial check
+    // Always poll: this banner is mounted by the KidSpace layout, which is
+    // already on screen at sign-in, before there is a child_token. Returning
+    // early here meant a child who signed in never heard a call ring until
+    // the page was reloaded. checkForIncomingCalls skips while signed out.
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- the first poll, then every pollInterval
     checkForIncomingCalls();
 
     // Set up polling

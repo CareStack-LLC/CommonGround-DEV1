@@ -265,10 +265,15 @@ async function closeGames(page: Page) {
   await expect(games).toBeHidden();
 }
 
-async function parentAnswers(parent: Page) {
+/** The parent is already on the Family File page when the child calls. */
+async function parentWaits(parent: Page) {
   await parent.goto(`/family-files/${seed.family_file_id}`);
-  // The banner polls every 30 s.
-  await parent.getByRole('button', { name: /Join Call/ }).click({ timeout: 60_000 });
+  await expect(parent.getByRole('heading').first()).toBeVisible();
+}
+
+async function parentAnswers(parent: Page) {
+  // The ring must show up while the page is open (the banner polls every 5 s).
+  await parent.getByRole('button', { name: /Join Call/ }).click({ timeout: 12_000 });
   await parent.waitForURL(/\/kidcoms\/session\//);
   await expect(parent.getByText('Connected')).toBeVisible({ timeout: 45_000 });
 }
@@ -294,6 +299,7 @@ test('A: child calls a parent, both see and hear each other, play a game, hang-u
 
   await childSignIn(child);
   await parentSignIn(parent);
+  await parentWaits(parent);
 
   await child.goto('/my-circle/child/my-circle-page');
   await child.getByRole('button', { name: 'Video call Alex' }).click();
@@ -403,6 +409,7 @@ test('C: Goodnight call runs on the timer and the server ends it', async ({ brow
 
   await childSignIn(child);
   await parentSignIn(parent);
+  await parentWaits(parent);
 
   await child.goto('/my-circle/child/my-circle-page');
   await child.getByRole('button', { name: /Goodnight call with Alex/ }).click();
@@ -435,6 +442,53 @@ test('C: Goodnight call runs on the timer and the server ends it', async ({ brow
   await shot(child, 'C-2-child-time-for-bed');
   await expect.poll(() => sessionStatus(sessionId), { timeout: 120_000, intervals: [5_000] }).toBe('completed');
   await expect.poll(async () => (await daily.get(`rooms/${room}`)).status(), { timeout: 30_000 }).toBe(404);
+
+  expect(problems, problems.join('\n')).toEqual([]);
+  await childCtx.close();
+  await parentCtx.close();
+});
+
+test('D: parent calls the child; the ring reaches a child who just signed in', async ({ browser }) => {
+  const problems: string[] = [];
+  const childCtx = await newCtx(browser, 'D-child');
+  const parentCtx = await newCtx(browser, 'D-parent');
+  const child = await childCtx.newPage();
+  const parent = await parentCtx.newPage();
+  guard(child, 'child', problems);
+  guard(parent, 'parent', problems);
+
+  // Signed in through the form, no reload afterwards (how a phone is used).
+  await childSignIn(child);
+  await parentSignIn(parent);
+
+  // The parent in the browser (Alex) starts a call to Maya and opens the call screen.
+  const ra = await api.post('auth/refresh', { data: { refresh_token: seed.parent_a_refresh } });
+  const alexToken = (await ra.json()).access_token as string;
+  const r = await api.post('kidcoms/sessions', {
+    headers: { Authorization: `Bearer ${alexToken}` },
+    data: { family_file_id: seed.family_file_id, child_id: seed.child_id, session_type: 'video_call', title: 'Alex' },
+  });
+  expect(r.status(), `start call: ${r.status()}`).toBe(201);
+  const sessionId = (await r.json()).id as string;
+  await parent.goto(`/family-files/${seed.family_file_id}/kidcoms/session/${sessionId}`);
+
+  // The ring reaches the child's screen (polls every 3 s) and the child answers.
+  const ring = child.getByRole('dialog').filter({ hasText: 'wants to talk to you' });
+  await expect(ring).toBeVisible({ timeout: 15_000 });
+  await shot(child, 'D-1-child-ring');
+  await ring.getByRole('button', { name: /Answer/ }).click();
+  await child.waitForURL(new RegExp(`/my-circle/child/call\\?session=${sessionId}`));
+
+  await expect(parent.getByText('Connected')).toBeVisible({ timeout: 45_000 });
+  await expectTwoWayMedia(child);
+  await expectTwoWayMedia(parent);
+  expect(await sessionStatus(sessionId)).toBe('active');
+  await shot(child, 'D-2-child-in-call');
+
+  // The parent hangs up: ended on the server, and the child's call closes.
+  await parent.getByRole('button', { name: 'End call' }).click();
+  await expect.poll(() => sessionStatus(sessionId), { timeout: 20_000 }).toBe('completed');
+  await expect(child.getByText('Call finished')).toBeVisible({ timeout: 30_000 });
 
   expect(problems, problems.join('\n')).toEqual([]);
   await childCtx.close();
