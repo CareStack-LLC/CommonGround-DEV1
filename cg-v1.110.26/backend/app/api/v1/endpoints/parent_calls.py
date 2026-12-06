@@ -294,23 +294,16 @@ async def join_call(
     # If call just started (second parent joined), start recording and transcription
     if session.status == CallStatus.ACTIVE.value and session.recording_enabled:
         try:
-            # Build webhook URL for transcript chunks
-            api_url = getattr(settings, 'API_URL', 'http://localhost:8000')
-            webhook_url = f"{api_url}/api/v1/parent-calls/{session_id}/transcript-chunk"
+            # Both are paid Daily features and no-ops until the plan has them
+            # (DAILY_CLOUD_RECORDING_ENABLED / DAILY_TRANSCRIPTION_ENABLED).
+            # Daily posts transcripts to the account webhook, not a per-call URL.
+            rec = await daily_service.start_recording(room_name=session.daily_room_name)
+            logger.info("Recording for session %s: %s", session_id,
+                        "off" if rec.get("recording_disabled") else "started")
 
-            # Start recording
-            await daily_service.start_recording(
-                room_name=session.daily_room_name,
-                webhook_url=None  # Recording webhook handled separately
-            )
-            logger.info(f"Started recording for session {session_id}")
-
-            # Start transcription
-            await daily_service.start_transcription(
-                room_name=session.daily_room_name,
-                webhook_url=webhook_url
-            )
-            logger.info(f"Started transcription for session {session_id} (webhook: {webhook_url})")
+            tr = await daily_service.start_transcription(room_name=session.daily_room_name)
+            logger.info("Transcription for session %s: %s", session_id,
+                        "off" if tr.get("transcription_disabled") else "started")
 
         except Exception as e:
             logger.error(f"Failed to start recording/transcription for session {session_id}: {e}")

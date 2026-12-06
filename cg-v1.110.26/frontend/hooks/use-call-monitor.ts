@@ -52,8 +52,10 @@ interface StatusResponse {
   child_text?: string;
   pause_kind?: 'violation' | 'monitoring' | 'unchecked' | null;
   relay?: { monitor_id: string; clip_seconds: number; notice: string; strikes: number };
+  /** Child's device only: the adults (Daily user ids) whose speech to listen for. */
+  listen_for?: string[];
   // Upload replies only:
-  action?: 'none' | 'warn' | 'pause' | 'paused' | 'end' | 'ended' | 'unavailable';
+  action?: 'none' | 'nudge' | 'warn' | 'pause' | 'paused' | 'end' | 'ended' | 'unavailable';
   message?: string | null;
 }
 
@@ -61,6 +63,10 @@ const API = process.env.NEXT_PUBLIC_API_URL || '';
 const STATUS_EVERY_MS = 5000;
 /** Peak level (0..1) under which a clip counts as quiet and is not uploaded. */
 const QUIET_PEAK = 0.02;
+/** Child's device: how often it says whether it heard a monitored adult speak. */
+const HEAR_EVERY_MS = 4000;
+/** Child's device: received level that counts as hearing speech. */
+const HEARD_PEAK = 0.05;
 
 function tokenFor(auth: CallMonitorAuth): string | null {
   if (auth === 'parent') return getAccessToken();
@@ -72,6 +78,50 @@ function basePath(kind: CallMonitorKind, sessionId: string): string {
   return kind === 'circle'
     ? `${API}/api/v1/circle-calls/${sessionId}/monitor`
     : `${API}/api/v1/kidcoms/sessions/${sessionId}/monitor`;
+}
+
+/**
+ * Child's device: the loudest moment of a REMOTE track since the last take().
+ * Only a number stays on the device; nothing is recorded.
+ */
+function liveMeter(track: MediaStreamTrack): { take: () => number | null; stop: () => void } {
+  try {
+    const Ctx: typeof AudioContext | undefined =
+      window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (!Ctx) return { take: () => null, stop: () => undefined };
+    const ctx = new Ctx();
+    const source = ctx.createMediaStreamSource(new MediaStream([track]));
+    const analyser = ctx.createAnalyser();
+    analyser.fftSize = 1024;
+    source.connect(analyser);
+    const buf = new Float32Array(analyser.fftSize);
+    let peak = 0;
+    const timer = setInterval(() => {
+      analyser.getFloatTimeDomainData(buf);
+      for (let i = 0; i < buf.length; i += 1) {
+        const v = Math.abs(buf[i]);
+        if (v > peak) peak = v;
+      }
+    }, 150);
+    return {
+      take: () => {
+        if (ctx.state !== 'running') {
+          void ctx.resume().catch(() => undefined);
+          return null;
+        }
+        const p = peak;
+        peak = 0;
+        return p;
+      },
+      stop: () => {
+        clearInterval(timer);
+        source.disconnect();
+        void ctx.close().catch(() => undefined);
+      },
+    };
+  } catch {
+    return { take: () => null, stop: () => undefined };
+  }
 }
 
 /** Tracks the loudest moment of a clip so quiet clips can be skipped. */
@@ -115,6 +165,7 @@ export function useCallMonitor({ kind, sessionId, auth, call, joined, enabled = 
   const [relay, setRelay] = useState<StatusResponse['relay'] | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [warning, setWarning] = useState<string | null>(null);
+  const [listenFor, setListenFor] = useState<string[]>([]);
   const pauseKindRef = useRef<StatusResponse['pause_kind']>(null);
 
   const active = enabled && !!sessionId && joined;
@@ -125,8 +176,15 @@ export function useCallMonitor({ kind, sessionId, auth, call, joined, enabled = 
     setPauseKind(out.pause_kind ?? null);
     pauseKindRef.current = out.state === 'paused' ? out.pause_kind ?? null : null;
     if (out.relay) setRelay(out.relay);
-    if (out.action === 'warn' && out.message) setWarning(out.message);
-    if (out.action && out.action !== 'none' && out.action !== 'warn') setMessage(out.message ?? null);
+    if (out.listen_for) {
+      const next = out.listen_for;
+      setListenFor((prev) => (prev.join('|') === next.join('|') ? prev : next));
+    }
+    // A swearing nudge and a first warning are private reminders to this adult.
+    if ((out.action === 'warn' || out.action === 'nudge') && out.message) setWarning(out.message);
+    if (out.action && out.action !== 'none' && out.action !== 'warn' && out.action !== 'nudge') {
+      setMessage(out.message ?? null);
+    }
     if (out.state === 'active') setMessage(null);
   }, []);
 
@@ -255,6 +313,55 @@ export function useCallMonitor({ kind, sessionId, auth, call, joined, enabled = 
       if (timer) clearTimeout(timer);
     };
   }, [relayOn, call, sessionId, kind, auth, clipSeconds, apply]);
+
+  // Child's device: say when it hears a monitored adult speak, so an adult
+  // device that claims "muted" or "silent" while talking is caught. A yes is
+  // the only thing sent: no audio, words or levels leave the child's device.
+  const listenKey = listenFor.join('|');
+  useEffect(() => {
+    if (!active || auth !== 'child' || !call || !sessionId || !listenKey) return;
+    const ids = new Set(listenKey.split('|'));
+    const meters = new Map<string, { track: MediaStreamTrack; meter: ReturnType<typeof liveMeter> }>();
+    const url = `${basePath(kind, sessionId)}/heard`;
+    const tick = () => {
+      let ps: ReturnType<DailyCall['participants']>;
+      try {
+        ps = call.participants();
+      } catch {
+        return;
+      }
+      for (const p of Object.values(ps)) {
+        if (p.local || !ids.has(String(p.user_id))) continue;
+        const track = p.tracks?.audio?.persistentTrack as MediaStreamTrack | undefined;
+        const live = track && track.readyState === 'live' && p.tracks.audio.state === 'playable';
+        const have = meters.get(p.session_id);
+        if (!live) {
+          have?.meter.stop();
+          meters.delete(p.session_id);
+          continue;
+        }
+        if (!have || have.track !== track) {
+          have?.meter.stop();
+          meters.set(p.session_id, { track, meter: liveMeter(track) });
+          continue; // measure for a full interval first
+        }
+        const peak = have.meter.take();
+        if (peak !== null && peak >= HEARD_PEAK) {
+          void fetch(url, {
+            method: 'POST',
+            headers: { Authorization: `Bearer ${tokenFor(auth)}`, 'Content-Type': 'application/json' },
+            body: JSON.stringify({ user_id: String(p.user_id) }),
+          }).catch(() => undefined);
+        }
+      }
+    };
+    const timer = setInterval(tick, HEAR_EVERY_MS);
+    tick();
+    return () => {
+      clearInterval(timer);
+      meters.forEach(({ meter }) => meter.stop());
+    };
+  }, [active, auth, call, sessionId, kind, listenKey]);
 
   const acknowledge = useCallback(async () => {
     if (!sessionId) return;

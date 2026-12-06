@@ -1,8 +1,8 @@
 'use client';
 
-import { useState, useEffect, useCallback, useRef, Suspense } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef, Suspense } from 'react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
-import DailyIframe, { DailyCall, DailyParticipant } from '@daily-co/daily-js';
+import type { DailyCall, DailyParticipant } from '@daily-co/daily-js';
 import {
   PhoneOff,
   Video,
@@ -31,6 +31,8 @@ import { useGameInvites } from '@/components/kidcoms/games/use-game-invites';
 import { useSupervisedVisit } from '@/hooks/use-supervised-visit';
 import { SupervisionBanner } from '@/components/kidcoms/supervision-banner';
 import { useCallMonitor } from '@/hooks/use-call-monitor';
+import { useDailyCall } from '@/hooks/use-daily-call';
+import { CallProblemNotice } from '@/components/kidcoms/call-problem-notice';
 import { CallSafetyBadge, CallSafetyNotices } from '@/components/kidcoms/call-safety-status';
 import { AriaCallAlertBanner } from '@/components/aria/call-alert-banner';
 import type { SupervisionInfo } from '@/lib/api';
@@ -78,7 +80,6 @@ async function fetchSessionData(sessionId: string) {
   return { sessionData, join, messages: messagesData.items };
 }
 
-type CallPhase = 'idle' | 'joined' | 'left' | 'failed';
 
 function SessionContent() {
   const params = useParams();
@@ -97,13 +98,21 @@ function SessionContent() {
   const [token, setToken] = useState<string | null>(null);
   const [roomUrl, setRoomUrl] = useState<string | null>(null);
 
-  // Daily.co call object. The ref is for imperative calls; `joinedCall` is the
-  // same object exposed to render once the meeting is joined.
+  // Daily call: join, device/network problems, reconnect and leave (shared hook).
+  const daily = useDailyCall({
+    roomUrl,
+    token,
+    // The call ended without this screen asking (room closed, ejected): back to KidSpace.
+    onEnded: () => router.push(kidSpaceHome),
+  });
+  const isCallJoined = daily.joined;
+  const isJoiningCall = daily.status === 'joining';
+  const joinedCall = isCallJoined ? daily.call : null;
+  // Mirror of the call object for components that take a ref.
   const callRef = useRef<DailyCall | null>(null);
-  const [joinedCall, setJoinedCall] = useState<DailyCall | null>(null);
-  const [callPhase, setCallPhase] = useState<CallPhase>('idle');
-  const isCallJoined = callPhase === 'joined';
-  const isJoiningCall = !!token && !!roomUrl && callPhase === 'idle';
+  useEffect(() => {
+    callRef.current = daily.call;
+  }, [daily.call]);
   // Supervised visits: present only when this parent's visits are supervised.
   const [supervision, setSupervision] = useState<SupervisionInfo | null>(null);
   const sv = useSupervisedVisit({
@@ -127,7 +136,7 @@ function SessionContent() {
   // Video/audio state
   const [isVideoOn, setIsVideoOn] = useState(true);
   const [isAudioOn, setIsAudioOn] = useState(true);
-  const [participants, setParticipants] = useState<Map<string, VideoParticipant>>(new Map());
+  const participants = useMemo(() => toParticipantMap(daily.participants), [daily.participants]);
 
   // Side panel
   const [activePanel, setActivePanel] = useState<'chat' | 'participants' | null>(null);
@@ -193,62 +202,6 @@ function SessionContent() {
     };
   }, [sessionId]);
 
-  // Initialize Daily.co call when token and roomUrl are available
-  useEffect(() => {
-    if (!token || !roomUrl || callRef.current) return;
-
-    console.log('Creating Daily.co call object...');
-    const call = DailyIframe.createCallObject({
-      audioSource: true,
-      videoSource: true,
-    });
-    callRef.current = call;
-
-    // Event handlers
-    call.on('joined-meeting', () => {
-      console.log('Daily.co: joined-meeting');
-      setJoinedCall(call);
-      setCallPhase('joined');
-      setParticipants(toParticipantMap(call.participants()));
-    });
-
-    const refreshParticipants = () => setParticipants(toParticipantMap(call.participants()));
-    call.on('participant-joined', refreshParticipants);
-    call.on('participant-left', refreshParticipants);
-    call.on('participant-updated', refreshParticipants);
-    call.on('track-started', refreshParticipants);
-    call.on('track-stopped', refreshParticipants);
-
-    call.on('left-meeting', () => {
-      console.log('Daily.co: left-meeting');
-      setCallPhase('left');
-    });
-
-    call.on('error', (event) => {
-      console.error('Daily.co error:', event);
-      setError('The video call ran into a problem. Go back to KidSpace and start the call again.');
-      setCallPhase('failed');
-    });
-
-    // Join the call
-    console.log('Joining Daily.co room...', { roomUrl });
-    call
-      .join({ url: roomUrl, token })
-      .then(() => console.log('Daily.co join completed'))
-      .catch((err: unknown) => {
-        console.error('Error initializing Daily.co call:', err);
-        setError("We couldn't start the video. Check that your camera and microphone are allowed, then try again.");
-        setCallPhase('failed');
-      });
-
-    return () => {
-      if (callRef.current) {
-        callRef.current.destroy();
-        callRef.current = null;
-      }
-    };
-  }, [token, roomUrl]);
-
   // Listen for theater mode messages at session level (to auto-enter theater mode)
   useEffect(() => {
     if (!joinedCall || !isCallJoined) return;
@@ -291,12 +244,7 @@ function SessionContent() {
 
   async function handleEndCall() {
     try {
-      if (callRef.current) {
-        await callRef.current.leave();
-        callRef.current.destroy();
-        callRef.current = null;
-      }
-
+      await daily.leave();
       await kidcomsAPI.endSession(sessionId);
       router.push(kidSpaceHome);
     } catch (err) {
@@ -304,27 +252,28 @@ function SessionContent() {
     }
   }
 
+  const leaveDaily = daily.leave;
   useEffect(() => {
-    if (sv.state === 'ended' && callRef.current) {
-      void callRef.current.leave();
+    if (sv.state === 'ended') {
+      void leaveDaily();
     }
-  }, [sv.state]);
+  }, [sv.state, leaveDaily]);
 
   const toggleVideo = useCallback(async () => {
-    if (callRef.current) {
+    if (daily.call) {
       const newState = !isVideoOn;
-      await callRef.current.setLocalVideo(newState);
+      daily.call.setLocalVideo(newState);
       setIsVideoOn(newState);
     }
-  }, [isVideoOn]);
+  }, [isVideoOn, daily.call]);
 
   const toggleAudio = useCallback(async () => {
-    if (callRef.current) {
+    if (daily.call) {
       const newState = !isAudioOn;
-      await callRef.current.setLocalAudio(newState);
+      daily.call.setLocalAudio(newState);
       setIsAudioOn(newState);
     }
-  }, [isAudioOn]);
+  }, [isAudioOn, daily.call]);
 
   async function handleSendMessage() {
     if (!newMessage.trim()) return;
@@ -378,6 +327,15 @@ function SessionContent() {
 
   return (
     <div className="flex h-screen bg-gray-900 surface-dark">
+      <CallProblemNotice
+        problem={daily.problem}
+        status={daily.status}
+        networkWeak={daily.networkWeak}
+        onRetryDevices={() => void daily.retryDevices()}
+        onRejoin={daily.rejoin}
+        onDismiss={daily.dismissProblem}
+      />
+
       {/* Main Video Area */}
       <div className="flex-1 flex flex-col">
         {/* A Circle call with this parent's child needs attention (End call now). */}
@@ -762,7 +720,9 @@ function VideoTile({ participant, isFullScreen, isCompact }: VideoTileProps) {
     } else {
       video.srcObject = null;
     }
-  }, [participant.videoTrack]);
+  // The <video> mounts only once the track is playable (videoOn), often after
+  // the track itself arrived: re-attach then too, or the tile stays black.
+  }, [participant.videoTrack, participant.videoOn, isCompact, isFullScreen]);
 
   // Audio is played once per page by <RemoteAudio>, not per tile.
 

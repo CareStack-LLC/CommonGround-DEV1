@@ -1,6 +1,20 @@
 import type { NextConfig } from "next";
 import { withSentryConfig } from "@sentry/nextjs";
 
+// The API this build talks to (NEXT_PUBLIC_API_URL). Production's is already
+// listed below; this keeps a local or test API on another port reachable.
+const configuredApiOrigin = (() => {
+  try {
+    return new URL(process.env.NEXT_PUBLIC_API_URL || '').origin;
+  } catch {
+    return '';
+  }
+})();
+const extraConnectSrc =
+  configuredApiOrigin && configuredApiOrigin !== 'https://api.find-commonground.com'
+    ? ` ${configuredApiOrigin} ${configuredApiOrigin.replace(/^http/, 'ws')}`
+    : '';
+
 const securityHeaders = [
   {
     key: 'Content-Security-Policy',
@@ -10,7 +24,7 @@ const securityHeaders = [
       "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",  // Tailwind + Google Fonts
       "img-src 'self' data: https: blob:",
       "font-src 'self' https://fonts.gstatic.com",  // Google Fonts
-      "connect-src 'self' http://localhost:8000 ws://localhost:8000 https://api.find-commonground.com wss://api.find-commonground.com https://*.onrender.com wss://*.onrender.com wss://*.daily.co https://*.daily.co https://unpkg.com https://cdnjs.cloudflare.com https://*.stripe.com https://*.supabase.co wss://*.supabase.co https://*.mapbox.com https://api.mapbox.com https://events.mapbox.com https://*.ingest.us.sentry.io https://*.google-analytics.com https://*.analytics.google.com https://analytics.google.com https://www.googletagmanager.com https://stream.mux.com https://*.mux.com",  // Backend API (api.find-commonground.com + *.onrender.com) + Daily.co + CDNs + Stripe + Supabase + WebSocket + Mapbox + Sentry + GA4 collection (Google signals off, so no doubleclick/google.com) + Mux HLS playback (not litix.io: Mux Data is disabled)
+      "connect-src 'self'" + extraConnectSrc + " http://localhost:8000 ws://localhost:8000 https://api.find-commonground.com wss://api.find-commonground.com https://*.onrender.com wss://*.onrender.com wss://*.daily.co https://*.daily.co https://unpkg.com https://cdnjs.cloudflare.com https://*.stripe.com https://*.supabase.co wss://*.supabase.co https://*.mapbox.com https://api.mapbox.com https://events.mapbox.com https://*.ingest.us.sentry.io https://*.google-analytics.com https://*.analytics.google.com https://analytics.google.com https://www.googletagmanager.com https://stream.mux.com https://*.mux.com",  // Backend API (api.find-commonground.com + *.onrender.com) + Daily.co + CDNs + Stripe + Supabase + WebSocket + Mapbox + Sentry + GA4 collection (Google signals off, so no doubleclick/google.com) + Mux HLS playback (not litix.io: Mux Data is disabled)
       "frame-src 'self' https://*.daily.co https://www.youtube.com https://www.youtube-nocookie.com https://js.stripe.com https://*.stripe.com",  // Allow Daily.co video iframe + YouTube + Stripe 3D Secure
       // Daily.co + Mux playback (native HLS on Safari) + the API's own
       // /kidspace/playback/media stream for non-Mux titles (same API hosts as connect-src).

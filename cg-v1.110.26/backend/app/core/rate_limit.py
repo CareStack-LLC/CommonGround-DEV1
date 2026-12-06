@@ -45,7 +45,17 @@ AUTH_RATE_LIMIT: Tuple[int, int] = (10, 60)          # 10 requests per 60 second
 PAYMENT_RATE_LIMIT: Tuple[int, int] = (10, 60)       # 10 requests per 60 seconds
 EXPORT_RATE_LIMIT: Tuple[int, int] = (5, 60)         # 5 requests per 60 seconds
 UPLOAD_RATE_LIMIT: Tuple[int, int] = (10, 60)        # 10 requests per 60 seconds
-GENERAL_RATE_LIMIT: Tuple[int, int] = (100, 60)      # 100 requests per 60 seconds
+GENERAL_RATE_LIMIT: Tuple[int, int] = (100, 60)      # default; see _general_limit()
+
+
+def _general_limit() -> Tuple[int, int]:
+    """RATE_LIMIT_REQUESTS per RATE_LIMIT_PERIOD seconds (default 100 per 60)."""
+    from app.core.config import settings
+
+    return (
+        int(getattr(settings, "RATE_LIMIT_REQUESTS", 0) or GENERAL_RATE_LIMIT[0]),
+        int(getattr(settings, "RATE_LIMIT_PERIOD", 0) or GENERAL_RATE_LIMIT[1]),
+    )
 
 # Cleanup interval in seconds (remove stale entries every 5 minutes)
 CLEANUP_INTERVAL = 300
@@ -57,7 +67,7 @@ def _get_rate_limit(path: str) -> Tuple[int, int, str]:
     # from a few provider IPs; the payment bucket (10/min/IP) made Stripe
     # retries 429. Signature verification is their protection.
     if "/webhooks/" in path:
-        return GENERAL_RATE_LIMIT[0], GENERAL_RATE_LIMIT[1], "general"
+        return (*_general_limit(), "general")
     if any(auth_path in path for auth_path in AUTH_PATHS):
         return AUTH_RATE_LIMIT[0], AUTH_RATE_LIMIT[1], "auth"
     if any(p in path for p in PAYMENT_PATHS):
@@ -66,7 +76,7 @@ def _get_rate_limit(path: str) -> Tuple[int, int, str]:
         return EXPORT_RATE_LIMIT[0], EXPORT_RATE_LIMIT[1], "export"
     if any(p in path for p in UPLOAD_PATHS):
         return UPLOAD_RATE_LIMIT[0], UPLOAD_RATE_LIMIT[1], "upload"
-    return GENERAL_RATE_LIMIT[0], GENERAL_RATE_LIMIT[1], "general"
+    return (*_general_limit(), "general")
 
 
 class RedisRateLimiter:

@@ -69,11 +69,15 @@ export function GoodnightTimer({ sessionId, role, onEnded, onContent }: Goodnigh
         .then((st) => {
           if (cancelled) return;
           const at = Date.now();
-          setSnap({
+          const timerEndsAtMs = at + st.seconds_left * 1000;
+          const goodbyeEndsAtMs = at + (st.seconds_left + st.goodbye_seconds_left) * 1000;
+          // Once running, the countdown only moves earlier: a poll that rounds
+          // up a second must not flip "Time for bed" back to the 0:01 pill.
+          setSnap((prev) => ({
             status: st,
-            timerEndsAtMs: at + st.seconds_left * 1000,
-            goodbyeEndsAtMs: at + (st.seconds_left + st.goodbye_seconds_left) * 1000,
-          });
+            timerEndsAtMs: prev?.status.started ? Math.min(prev.timerEndsAtMs, timerEndsAtMs) : timerEndsAtMs,
+            goodbyeEndsAtMs: prev?.status.started ? Math.min(prev.goodbyeEndsAtMs, goodbyeEndsAtMs) : goodbyeEndsAtMs,
+          }));
           if (!announced.current) {
             announced.current = true;
             callbacks.current.onContent?.(st);
@@ -103,7 +107,7 @@ export function GoodnightTimer({ sessionId, role, onEnded, onContent }: Goodnigh
     // Still ringing: the timer starts when the call connects.
     return (
       <div
-        className="fixed top-3 left-1/2 z-40 -translate-x-1/2 flex items-center gap-2 rounded-full bg-slate-900/80 px-4 py-2 text-white shadow-lg backdrop-blur"
+        className="fixed top-3 left-1/2 z-[110] -translate-x-1/2 flex items-center gap-2 rounded-full bg-slate-900/80 px-4 py-2 text-white shadow-lg backdrop-blur"
         role="status"
       >
         <Moon className="h-4 w-4 text-amber-200" aria-hidden="true" />
@@ -137,7 +141,7 @@ export function GoodnightTimer({ sessionId, role, onEnded, onContent }: Goodnigh
   const Icon = status.content_kind === 'game' ? Gamepad2 : BookOpen;
   return (
     <div
-      className="fixed top-3 left-1/2 z-40 -translate-x-1/2 flex items-center gap-2 rounded-full bg-slate-900/80 px-4 py-2 text-white shadow-lg backdrop-blur"
+      className="fixed top-3 left-1/2 z-[110] -translate-x-1/2 flex items-center gap-2 rounded-full bg-slate-900/80 px-4 py-2 text-white shadow-lg backdrop-blur"
       role="timer"
       aria-label={`Goodnight call, ${Math.ceil(secondsLeft / 60)} minutes left`}
     >

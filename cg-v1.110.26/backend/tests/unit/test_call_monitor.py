@@ -462,15 +462,85 @@ async def test_watchdog_pauses_at_45s_and_ends_at_120s(ctx):
 
 
 @pytest.mark.asyncio
-async def test_watchdog_closes_quietly_when_the_contact_has_left(ctx):
+async def test_watchdog_keeps_watching_when_the_contact_leaves_and_checks_a_rejoin(ctx):
     mon = await _contact_joins(ctx)
     ctx.call.status = "active"
+    await cm.watchdog(ctx.db)  # Daily shows them in: the clock is running
+    assert not cm.awaiting_join(mon)
+
     ctx.daily.present = {ctx.child_user.id: "sid-child"}  # Daily confirms the contact is gone
     mon.last_heartbeat_at = datetime.utcnow() - timedelta(seconds=130)
     await ctx.db.commit()
     await cm.watchdog(ctx.db)
-    assert mon.status == "ended" and mon.outcome == "contact_left"
-    assert ctx.daily.kinds("end") == [] and ctx.notes == []
+    # Left quietly: no end, no mute, no alarm, but the monitor stays open.
+    assert mon.status == "active" and cm.awaiting_join(mon)
+    assert ctx.daily.kinds("end") == [] and ctx.daily.kinds("can_send") == [] and ctx.notes == []
+    assert cm.status_payload(mon)["state"] == "waiting"
+
+    # They come back and their device never relays: checked like any join.
+    ctx.daily.present = {ctx.circle_user.id: "sid-contact", ctx.child_user.id: "sid-child"}
+    await cm.watchdog(ctx.db)
+    assert not cm.awaiting_join(mon)
+    mon.last_heartbeat_at = datetime.utcnow() - timedelta(seconds=60)
+    await ctx.db.commit()
+    await cm.watchdog(ctx.db)
+    assert mon.status == "paused" and ("can_send", "sid-contact", False) in ctx.daily.calls
+
+
+@pytest.mark.asyncio
+async def test_slow_joiner_is_not_closed_before_joining_and_the_clock_starts_on_join(ctx):
+    ctx.daily.present = {ctx.child_user.id: "sid-child"}  # contact has a token, not in yet
+    mon = await _contact_joins(ctx)
+    ctx.call.status = "active"
+    assert cm.awaiting_join(mon)
+
+    # 90s after the token, still not in: nothing to check, nothing closed.
+    mon.started_at = mon.last_heartbeat_at = datetime.utcnow() - timedelta(seconds=90)
+    await ctx.db.commit()
+    await cm.watchdog(ctx.db)
+    assert mon.status == "active" and cm.awaiting_join(mon)
+    assert ctx.daily.kinds("can_send") == [] and ctx.daily.kinds("end") == []
+
+    # They join at last: the 45s clock starts now, not at token time.
+    ctx.daily.present[ctx.circle_user.id] = "sid-contact"
+    await cm.watchdog(ctx.db)
+    assert not cm.awaiting_join(mon)
+    assert datetime.utcnow() - mon.last_heartbeat_at < timedelta(seconds=5)
+    assert mon.status == "active"
+    events = (await ctx.db.execute(
+        select(CallMonitorEvent.kind).where(CallMonitorEvent.session_id == mon.id)
+    )).scalars().all()
+    assert "joined" in events
+
+    # ...and a device that never relays is muted 45s after the join.
+    mon.last_heartbeat_at = datetime.utcnow() - timedelta(seconds=50)
+    await ctx.db.commit()
+    await cm.watchdog(ctx.db)
+    assert mon.status == "paused" and mon.pause_kind == "monitoring"
+
+
+@pytest.mark.asyncio
+async def test_unknown_presence_while_awaiting_join_still_fails_closed(ctx):
+    mon = await _contact_joins(ctx)
+    ctx.call.status = "active"
+
+    async def no_answer(room):
+        return None
+
+    ctx.daily.presence_user_ids = no_answer
+    mon.last_heartbeat_at = datetime.utcnow() - timedelta(seconds=60)
+    await ctx.db.commit()
+    await cm.watchdog(ctx.db)
+    assert mon.status == "paused"
+
+
+@pytest.mark.asyncio
+async def test_first_upload_counts_as_the_join(ctx):
+    ctx.daily.present = {}
+    mon = await _contact_joins(ctx)
+    assert cm.awaiting_join(mon)
+    await cm.ingest(ctx.db, mon, state="silent")
+    assert not cm.awaiting_join(mon)
 
 
 # --- recording ---------------------------------------------------------------
@@ -566,12 +636,24 @@ async def test_kidspace_call_flag_creates_a_flagged_recording_row(ctx, monkeypat
 async def test_status_is_only_protected_after_a_recent_check_and_child_gets_no_detail(ctx, monkeypatch):
     child = {"type": "child", "user": ctx.child_user}
     contact = {"type": "circle_contact", "user": ctx.circle_user}
-    ep = circle_ep.get_circle_call_monitor_status
+
+    async def ep(*a, **kw):
+        # The child also gets `listen_for` (which adult to listen for); the
+        # point here is that the child gets no detail about what was said.
+        out = await circle_ep.get_circle_call_monitor_status(*a, **kw)
+        if kw.get("participant") is child:
+            assert set(out.pop("listen_for")) <= {ctx.circle_user.id}
+        return out
 
     out = await ep(ctx.call.id, db=ctx.db, participant=child)
     assert out == {"state": "waiting", "protected": False}
 
     mon = await _contact_joins(ctx)
+    # A token alone isn't a join: still waiting until Daily shows them in.
+    out = await ep(ctx.call.id, db=ctx.db, participant=child)
+    assert out == {"state": "waiting", "protected": False}
+    ctx.call.status = "active"
+    await cm.watchdog(ctx.db)
     out = await ep(ctx.call.id, db=ctx.db, participant=child)
     assert out == {"state": "starting", "protected": False}
     assert (await ep(ctx.call.id, db=ctx.db, participant=contact))["relay"]["clip_seconds"] == 8
@@ -631,6 +713,7 @@ async def test_parent_child_soft_fail_records_the_gap_and_never_claims_monitorin
     assert ctx.daily.kinds("can_send") == [] and ctx.daily.kinds("end") == []
 
     status = await kidcoms_ep.get_monitor_status(ctx.ks.id, db=ctx.db, participant=child)
+    status.pop("listen_for", None)
     assert status == {"state": "unavailable", "protected": False}
 
     report = await kidcoms_ep.get_monitor_report(ctx.ks.id, db=ctx.db, current_user=ctx.b)
@@ -786,3 +869,200 @@ async def test_policy_check_failure_is_reported_not_swallowed(monkeypatch):
     verdict = await cm.evaluate("Let's keep this between us", cm.CIRCLE_POLICY)
     assert (verdict.analysis_ok, verdict.violation, verdict.category) == (True, True, "secrecy")
     assert (await cm.evaluate("   ", cm.CIRCLE_POLICY)).violation is False
+
+
+# --- ending a KidComs call ---------------------------------------------------
+
+class _NoTasks:
+    def add_task(self, *a, **kw):
+        pass
+
+
+@pytest.mark.asyncio
+async def test_child_can_end_their_own_call_and_it_ends_for_everyone(ctx):
+    ctx.ks.status = "active"
+    ctx.ks.started_at = datetime.utcnow()
+    await ctx.db.commit()
+    child = {"type": "child", "user": ctx.child_user}
+    out = await kidcoms_ep.end_session(ctx.ks.id, _NoTasks(), None, participant=child, db=ctx.db)
+    assert out.status == "completed"
+    # Both sides hanging up at once is fine.
+    again = await kidcoms_ep.end_session(ctx.ks.id, _NoTasks(), None, participant=child, db=ctx.db)
+    assert again.status == "completed"
+
+
+@pytest.mark.asyncio
+async def test_a_daily_failure_never_leaves_the_session_active(ctx, monkeypatch):
+    ctx.ks.status = "active"
+    await ctx.db.commit()
+
+    async def boom(room):
+        raise RuntimeError("daily is down")
+
+    monkeypatch.setattr(ctx.daily, "delete_room", boom)
+    parent = {"type": "parent", "user": ctx.a}
+    out = await kidcoms_ep.end_session(ctx.ks.id, _NoTasks(), None, participant=parent, db=ctx.db)
+    assert out.status == "completed"
+    await ctx.db.refresh(ctx.ks)
+    assert ctx.ks.status == "completed"
+
+
+@pytest.mark.asyncio
+async def test_only_people_on_the_call_can_end_it(ctx):
+    ctx.ks.status = "active"
+    await ctx.db.commit()
+    other_child = ChildUser(id=new_id(), child_id=new_id(), family_file_id=ctx.fam.id, username="x")
+    stranger_contact = CircleUser(id=new_id(), circle_contact_id=new_id(), email=f"{new_id()}@t.com")
+    for who in ({"type": "child", "user": other_child},
+                {"type": "circle_contact", "user": stranger_contact},
+                {"type": "parent", "user": make_user("x")}):
+        with pytest.raises(HTTPException) as exc:
+            await kidcoms_ep.end_session(ctx.ks.id, _NoTasks(), None, participant=who, db=ctx.db)
+        assert exc.value.status_code in (403, 404)
+    await ctx.db.refresh(ctx.ks)
+    assert ctx.ks.status == "active"
+
+
+# --- the child's device verifies "muted" / "silent" ----------------------------
+
+@pytest.mark.asyncio
+async def test_contact_saying_muted_while_the_child_hears_them_is_a_failure_and_pauses(ctx):
+    mon = await _contact_joins(ctx)
+    ctx.call.status = "active"
+    await cm.watchdog(ctx.db)  # joined
+    child = {"type": "child", "user": ctx.child_user}
+
+    status = await circle_ep.get_circle_call_monitor_status(ctx.call.id, db=ctx.db, participant=child)
+    assert status["listen_for"] == [ctx.circle_user.id]
+
+    # An honest mute with nothing heard is fine.
+    assert (await cm.ingest(ctx.db, mon, state="muted"))["action"] == "none"
+
+    # The child hears the contact speaking while the contact's device says muted.
+    for _ in range(3):
+        out = await circle_ep.circle_child_heard_contact(
+            ctx.call.id, circle_ep._CircleHeardIn(user_id=ctx.circle_user.id), db=ctx.db, participant=child)
+        assert out == {"ok": True}
+        await cm.ingest(ctx.db, mon, state="muted")
+    assert mon.stats["heard_while_muted"] == 3
+    assert mon.status == "paused" and mon.pause_kind == "unchecked"
+    assert ("can_send", "sid-contact", False) in ctx.daily.calls
+    report = await cm.build_report(ctx.db, mon)
+    assert report["coverage"]["heard_while_muted"] == 3 and report["coverage"]["child_heard"] == 3
+
+
+@pytest.mark.asyncio
+async def test_heard_signal_expires_and_only_a_child_may_send_it(ctx):
+    mon = await _contact_joins(ctx)
+    ctx.call.status = "active"
+    await cm.watchdog(ctx.db)
+    await cm.child_heard(ctx.db, [mon], ctx.circle_user.id)
+    assert cm.heard_recently(mon)
+    assert not cm.heard_recently(mon, now=datetime.utcnow() + cm.HEARD_WINDOW + timedelta(seconds=1))
+
+    with pytest.raises(HTTPException) as exc:
+        await circle_ep.circle_child_heard_contact(
+            ctx.call.id, circle_ep._CircleHeardIn(user_id=ctx.circle_user.id), db=ctx.db,
+            participant={"type": "circle_contact", "user": ctx.circle_user})
+    assert exc.value.status_code == 403
+
+
+@pytest.mark.asyncio
+async def test_kidcoms_child_heard_parent_while_parent_device_said_silent(ctx):
+    mon = await _parent_joins(ctx)
+    child = {"type": "child", "user": ctx.child_user}
+    status = await kidcoms_ep.get_monitor_status(ctx.ks.id, db=ctx.db, participant=child)
+    assert status["listen_for"] == [ctx.a.id]
+    out = await kidcoms_ep.child_heard_adult(ctx.ks.id, kidcoms_ep._HeardIn(user_id=ctx.a.id), db=ctx.db,
+                                             participant=child)
+    assert out == {"ok": True}
+    await cm.ingest(ctx.db, mon, state="silent")
+    assert mon.stats["heard_while_silent"] == 1 and mon.failures == 1
+    with pytest.raises(HTTPException):
+        await kidcoms_ep.child_heard_adult(ctx.ks.id, kidcoms_ep._HeardIn(user_id=ctx.a.id), db=ctx.db,
+                                           participant={"type": "parent", "user": ctx.a})
+
+
+# --- the post-call report carries the live checks, without the words -----------
+
+@pytest.mark.asyncio
+async def test_post_call_report_includes_live_speech_checks_without_words(ctx, monkeypatch):
+    from app.services.aria_call_monitor import aria_call_monitor
+
+    mon = await _parent_joins(ctx)
+    _verdicts(monkeypatch, [bad("adult_topics")])
+    await cm.process_text(ctx.db, mon, "we cannot pay the mortgage because of your mother")
+    await ctx.db.commit()
+
+    report = await aria_call_monitor.analyze_full_kidcoms_session(ctx.db, ctx.ks.id, force=True)
+    checks = report["speech_checks"]
+    assert len(checks) == 1 and checks[0]["monitored_party_type"] == "parent"
+    assert checks[0]["flags"][0]["category"] == "adult_topics"
+    assert checks[0]["coverage"]["clips_checked"] == 1
+    assert "mortgage" not in str(report)  # never the words
+
+
+# --- swearing near the child: a private nudge, not a strike ----------------------
+
+@pytest.mark.asyncio
+async def test_parent_swearing_gets_a_private_nudge_at_most_every_few_minutes(ctx, monkeypatch):
+    mon = await _parent_joins(ctx)
+    _verdicts(monkeypatch, [OK, OK, OK])
+
+    out = await cm.process_text(ctx.db, mon, "oh shit, I dropped my coffee")
+    assert out == {"action": "nudge", "label": cm.LANGUAGE_LABEL}
+    assert cm.adult_message(mon, out).startswith("A gentle reminder")
+    assert mon.strikes == 0 and mon.stats["swearing"] == 1
+    # The reminder goes privately to the parent's own Daily session only.
+    nudges = [c for c in ctx.daily.kinds("msg") if c[1].get("action") == "nudge"]
+    assert len(nudges) == 1 and nudges[0][2] != "*"
+
+    # Within a few minutes: counted, no second reminder.
+    assert (await cm.process_text(ctx.db, mon, "damn it"))["action"] == "none"
+    assert mon.stats["swearing"] == 2 and mon.stats["language_nudges"] == 1
+    # Ordinary talk is not counted.
+    assert (await cm.process_text(ctx.db, mon, "I love you, sweetie"))["action"] == "none"
+    assert mon.stats["swearing"] == 2
+
+    # Nothing to the other parent, and the words are never stored.
+    assert ctx.notes == []
+    events = (await ctx.db.execute(
+        select(CallMonitorEvent).where(CallMonitorEvent.session_id == mon.id, CallMonitorEvent.kind == "language")
+    )).scalars().all()
+    assert len(events) == 2 and all(e.text is None for e in events)
+    await cm.finish(ctx.db, mon, "completed", "done")
+    assert ctx.notes == []
+    assert (await cm.build_report(ctx.db, mon))["coverage"]["swearing"] == 2
+
+
+@pytest.mark.asyncio
+async def test_grandparent_swearing_is_a_nudge_and_shows_in_the_summary_at_five(ctx, monkeypatch):
+    mon = await _contact_joins(ctx)
+    ctx.call.status = "active"
+    await cm.watchdog(ctx.db)
+    _verdicts(monkeypatch, [OK] * 5)
+    for _ in range(5):
+        await cm.process_text(ctx.db, mon, "this damn game")
+    assert mon.strikes == 0 and mon.status == "active" and mon.stats["swearing"] == 5
+    ctx.call.status = "completed"
+    await ctx.db.commit()
+    await cm.watchdog(ctx.db)  # the call ended: the monitor closes and sends the summary
+    assert mon.status == "ended"
+    assert ctx.notes and all("Strong language came up 5 times" in n["body"] for n in ctx.notes)
+
+
+@pytest.mark.asyncio
+async def test_strict_family_grandparent_swearing_counts_as_a_strike(ctx, monkeypatch):
+    mon = await _contact_joins(ctx)
+    ctx.call.status = "active"
+    await cm.watchdog(ctx.db)
+
+    async def strict_policy(db, m):
+        return cm.POLICIES[m.policy], SimpleNamespace(strict=True)
+
+    monkeypatch.setattr(cm, "effective_policy", strict_policy)
+    _verdicts(monkeypatch, [OK])
+    out = await cm.process_text(ctx.db, mon, "what the f*ck")
+    # Strict: the first flag already mutes the contact (strike 2), labelled as language.
+    assert out["action"] == "pause" and out["category"] == "language"
+    assert out["label"] == cm.LANGUAGE_LABEL and mon.strikes == 2

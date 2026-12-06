@@ -8,12 +8,14 @@ import { useWebSocket } from '@/contexts/websocket-context';
 
 interface IncomingCallBannerProps {
   familyFileId: string;
-  pollInterval?: number; // ms, default 30000 (fallback polling)
+  /** ms. The websocket push never reaches parents (nothing subscribes to the
+   * family), so this poll is how a ring arrives: keep it short. */
+  pollInterval?: number;
 }
 
 export function IncomingCallBanner({
   familyFileId,
-  pollInterval = 30000,
+  pollInterval = 5000,
 }: IncomingCallBannerProps) {
   const router = useRouter();
   const { onKidComsCallIncoming, isConnected } = useWebSocket();

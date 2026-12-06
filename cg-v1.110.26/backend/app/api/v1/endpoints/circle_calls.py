@@ -31,7 +31,7 @@ from app.core.security import (
 )
 from app.models.user import User
 from app.models.family_file import FamilyFile
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 from app.models.circle import CircleContact
 from app.models.child import Child
 from app.models.kidcoms import ChildUser, CircleUser
@@ -1030,8 +1030,7 @@ async def process_circle_call_transcript_chunk(
     # Verify the webhook signature so only Daily.co can submit transcript chunks
     # (same protection the recording webhooks already use).
     body = await request.body()
-    signature = request.headers.get("x-daily-signature", "")
-    if not recording_service.verify_daily_webhook_signature(body, signature):
+    if not recording_service.verify_daily_webhook_request(request.headers, body):
         logger.warning(f"Invalid Daily.co signature on transcript-chunk for session {session_id}")
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid signature")
 
@@ -1619,12 +1618,37 @@ async def get_circle_call_monitor_status(
     out = call_monitor.status_payload(monitor)
     kind = participant.get("type")
     if kind == "child":
-        return {k: out[k] for k in ("state", "protected", "child_text") if k in out}
+        child_out = {k: out[k] for k in ("state", "protected", "child_text") if k in out}
+        child_out["listen_for"] = call_monitor.listen_for([monitor] if monitor else [])
+        return child_out
     if kind == "circle_contact" and monitor is not None and monitor.status != "ended":
         out["relay"] = call_monitor.relay_info(monitor)
     if monitor is not None:
         out["recording"] = monitor.recording_status
     return out
+
+
+class _CircleHeardIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    user_id: str
+
+
+@router.post("/{session_id}/monitor/heard")
+async def circle_child_heard_contact(
+    session_id: str,
+    body: _CircleHeardIn,
+    db: AsyncSession = Depends(get_db),
+    participant: dict = Depends(get_current_participant_user),
+) -> dict:
+    """The child's device heard speech-level audio from the contact (a yes only, no audio)."""
+    session = await _circle_session_or_404(db, session_id)
+    await _require_circle_participant(db, session, participant)
+    if participant.get("type") != "child":
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Only the child's device sends this")
+    monitors = await call_monitor.monitors_for_call(db, circle_call_session_id=session.id)
+    known = await call_monitor.child_heard(db, monitors, body.user_id)
+    await db.commit()
+    return {"ok": known}
 
 
 @router.get("/{session_id}/monitor/report")

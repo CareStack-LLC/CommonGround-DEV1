@@ -418,6 +418,7 @@ export default function CircleContactDashboardPage() {
         childAvatar: child.avatar_id,
         callType: response.call_type,
         status: response.status,
+        source: 'circle',
         contactName: userData.contactName,
       }));
 
@@ -471,6 +472,10 @@ export default function CircleContactDashboardPage() {
       childName: incomingCall?.child_name || 'Child',
       childAvatar: undefined,
       sessionType: incomingCall?.session_type || 'video_call',
+      callType: incomingCall?.session_type === 'voice_call' ? 'audio' : 'video',
+      // A ring from /kidcoms/sessions/incoming/circle is a KidComs session
+      // unless the item says it is a /circle-calls call.
+      source: incomingCall?.is_circle_call ? 'circle' : 'kidcoms',
       contactName: userData?.contactName,
       isIncoming: true,
     }));
