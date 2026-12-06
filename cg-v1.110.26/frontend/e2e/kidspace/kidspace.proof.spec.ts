@@ -29,7 +29,7 @@ test.describe('KidSpace proof', () => {
     });
     expect([401, 403]).toContain(r.status);
     // Clear the failed attempt so later sign-ins aren't affected.
-    await childLogin(s);
+    await childLogin(s, { fresh: true });
   });
 
   test('KS-03 a parent message reaches the child, and the child can reply', async ({ page }) => {

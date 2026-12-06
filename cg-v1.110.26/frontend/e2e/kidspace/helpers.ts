@@ -41,12 +41,22 @@ export async function parentToken(s: Seed, which = 0): Promise<string> {
   return r.data.access_token;
 }
 
-export async function childLogin(s: Seed) {
+// PIN sign-in is rate-limited (auth bucket), so the suite signs Maya in once
+// and reuses the session; `fresh` forces a real sign-in (KS-02 uses it).
+export interface ChildSession {
+  access_token: string; expires_in: number; user_id: string; child_id: string; child_name: string;
+  avatar_id: string; family_file_id: string; contacts?: unknown[];
+}
+let childSession: { data: ChildSession; until: number } | undefined;
+
+export async function childLogin(s: Seed, opts: { fresh?: boolean } = {}): Promise<ChildSession> {
+  if (!opts.fresh && childSession && Date.now() < childSession.until) return childSession.data;
   const r = await api('/my-circle/child-users/login', {
     method: 'POST',
     body: { family_file_id: s.family_file_id, username: s.child.username, pin: s.child.pin },
   });
   expect(r.status, 'child sign-in').toBe(200);
+  childSession = { data: r.data, until: Date.now() + (r.data.expires_in - 60) * 1000 };
   return r.data;
 }
 
