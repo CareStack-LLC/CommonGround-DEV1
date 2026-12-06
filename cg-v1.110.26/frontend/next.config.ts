@@ -26,7 +26,9 @@ const securityHeaders = [
       "font-src 'self' https://fonts.gstatic.com",  // Google Fonts
       "connect-src 'self'" + extraConnectSrc + " http://localhost:8000 ws://localhost:8000 https://api.find-commonground.com wss://api.find-commonground.com https://*.onrender.com wss://*.onrender.com wss://*.daily.co https://*.daily.co https://unpkg.com https://cdnjs.cloudflare.com https://*.stripe.com https://*.supabase.co wss://*.supabase.co https://*.mapbox.com https://api.mapbox.com https://events.mapbox.com https://*.ingest.us.sentry.io https://*.google-analytics.com https://*.analytics.google.com https://analytics.google.com https://www.googletagmanager.com https://stream.mux.com https://*.mux.com",  // Backend API (api.find-commonground.com + *.onrender.com) + Daily.co + CDNs + Stripe + Supabase + WebSocket + Mapbox + Sentry + GA4 collection (Google signals off, so no doubleclick/google.com) + Mux HLS playback (not litix.io: Mux Data is disabled)
       "frame-src 'self' https://*.daily.co https://www.youtube.com https://www.youtube-nocookie.com https://js.stripe.com https://*.stripe.com",  // Allow Daily.co video iframe + YouTube + Stripe 3D Secure
-      "media-src 'self' https://*.daily.co https://stream.mux.com https://*.mux.com blob:",  // Daily.co + Mux playback (native HLS on Safari)
+      // Daily.co + Mux playback (native HLS on Safari) + the API's own
+      // /kidspace/playback/media stream for non-Mux titles (same API hosts as connect-src).
+      "media-src 'self' http://localhost:8000 https://api.find-commonground.com https://*.onrender.com https://*.daily.co https://stream.mux.com https://*.mux.com blob:",
       "worker-src 'self' blob:",  // PDF.js worker
       "frame-ancestors 'none'",
       "base-uri 'self'",

@@ -44,6 +44,8 @@ next-env.d.ts
 .race-test/
 .pond-test/
 .river-test/
+e2e/kidspace/.seed.json
+e2e/kidspace/results/
 .telemetry-test/
 .theater-test/
 .draw-test/
@@ -51,3 +53,6 @@ next-env.d.ts
 
 # Generated Watch Together test video (dev harness only)
 public/dev/
+
+# KidSpace proof suite test book (4 KB, six numbered pages)
+!e2e/kidspace/fixtures/*.pdf
