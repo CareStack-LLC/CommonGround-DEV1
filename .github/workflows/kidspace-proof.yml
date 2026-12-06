@@ -96,7 +96,7 @@ jobs:
         working-directory: cg-v1.110.26/backend
         run: |
           nohup python -m uvicorn app.main:app --port 8000 > backend.log 2>&1 &
-          npx --yes wait-on@8.0.1 --timeout 120000 http://localhost:8000/health
+          npx --yes wait-on@8.0.1 --timeout 120000 http-get://localhost:8000/health
 
       - name: Set up pnpm
         uses: pnpm/action-setup@v4
@@ -121,7 +121,7 @@ jobs:
         run: |
           pnpm run build
           nohup pnpm start > next-start.log 2>&1 &
-          npx --yes wait-on@8.0.1 --timeout 120000 http://localhost:3000
+          npx --yes wait-on@8.0.1 --timeout 120000 http-get://localhost:3000
 
       - name: Run the proof suite
         working-directory: cg-v1.110.26/frontend
