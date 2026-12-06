@@ -55,7 +55,7 @@ interface StatusResponse {
   /** Child's device only: the adults (Daily user ids) whose speech to listen for. */
   listen_for?: string[];
   // Upload replies only:
-  action?: 'none' | 'warn' | 'pause' | 'paused' | 'end' | 'ended' | 'unavailable';
+  action?: 'none' | 'nudge' | 'warn' | 'pause' | 'paused' | 'end' | 'ended' | 'unavailable';
   message?: string | null;
 }
 
@@ -180,8 +180,11 @@ export function useCallMonitor({ kind, sessionId, auth, call, joined, enabled = 
       const next = out.listen_for;
       setListenFor((prev) => (prev.join('|') === next.join('|') ? prev : next));
     }
-    if (out.action === 'warn' && out.message) setWarning(out.message);
-    if (out.action && out.action !== 'none' && out.action !== 'warn') setMessage(out.message ?? null);
+    // A swearing nudge and a first warning are private reminders to this adult.
+    if ((out.action === 'warn' || out.action === 'nudge') && out.message) setWarning(out.message);
+    if (out.action && out.action !== 'none' && out.action !== 'warn' && out.action !== 'nudge') {
+      setMessage(out.message ?? null);
+    }
     if (out.state === 'active') setMessage(null);
   }, []);
 

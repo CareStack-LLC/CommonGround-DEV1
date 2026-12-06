@@ -1000,3 +1000,69 @@ async def test_post_call_report_includes_live_speech_checks_without_words(ctx, m
     assert checks[0]["flags"][0]["category"] == "adult_topics"
     assert checks[0]["coverage"]["clips_checked"] == 1
     assert "mortgage" not in str(report)  # never the words
+
+
+# --- swearing near the child: a private nudge, not a strike ----------------------
+
+@pytest.mark.asyncio
+async def test_parent_swearing_gets_a_private_nudge_at_most_every_few_minutes(ctx, monkeypatch):
+    mon = await _parent_joins(ctx)
+    _verdicts(monkeypatch, [OK, OK, OK])
+
+    out = await cm.process_text(ctx.db, mon, "oh shit, I dropped my coffee")
+    assert out == {"action": "nudge", "label": cm.LANGUAGE_LABEL}
+    assert cm.adult_message(mon, out).startswith("A gentle reminder")
+    assert mon.strikes == 0 and mon.stats["swearing"] == 1
+    # The reminder goes privately to the parent's own Daily session only.
+    nudges = [c for c in ctx.daily.kinds("msg") if c[1].get("action") == "nudge"]
+    assert len(nudges) == 1 and nudges[0][2] != "*"
+
+    # Within a few minutes: counted, no second reminder.
+    assert (await cm.process_text(ctx.db, mon, "damn it"))["action"] == "none"
+    assert mon.stats["swearing"] == 2 and mon.stats["language_nudges"] == 1
+    # Ordinary talk is not counted.
+    assert (await cm.process_text(ctx.db, mon, "I love you, sweetie"))["action"] == "none"
+    assert mon.stats["swearing"] == 2
+
+    # Nothing to the other parent, and the words are never stored.
+    assert ctx.notes == []
+    events = (await ctx.db.execute(
+        select(CallMonitorEvent).where(CallMonitorEvent.session_id == mon.id, CallMonitorEvent.kind == "language")
+    )).scalars().all()
+    assert len(events) == 2 and all(e.text is None for e in events)
+    await cm.finish(ctx.db, mon, "completed", "done")
+    assert ctx.notes == []
+    assert (await cm.build_report(ctx.db, mon))["coverage"]["swearing"] == 2
+
+
+@pytest.mark.asyncio
+async def test_grandparent_swearing_is_a_nudge_and_shows_in_the_summary_at_five(ctx, monkeypatch):
+    mon = await _contact_joins(ctx)
+    ctx.call.status = "active"
+    await cm.watchdog(ctx.db)
+    _verdicts(monkeypatch, [OK] * 5)
+    for _ in range(5):
+        await cm.process_text(ctx.db, mon, "this damn game")
+    assert mon.strikes == 0 and mon.status == "active" and mon.stats["swearing"] == 5
+    ctx.call.status = "completed"
+    await ctx.db.commit()
+    await cm.watchdog(ctx.db)  # the call ended: the monitor closes and sends the summary
+    assert mon.status == "ended"
+    assert ctx.notes and all("Strong language came up 5 times" in n["body"] for n in ctx.notes)
+
+
+@pytest.mark.asyncio
+async def test_strict_family_grandparent_swearing_counts_as_a_strike(ctx, monkeypatch):
+    mon = await _contact_joins(ctx)
+    ctx.call.status = "active"
+    await cm.watchdog(ctx.db)
+
+    async def strict_policy(db, m):
+        return cm.POLICIES[m.policy], SimpleNamespace(strict=True)
+
+    monkeypatch.setattr(cm, "effective_policy", strict_policy)
+    _verdicts(monkeypatch, [OK])
+    out = await cm.process_text(ctx.db, mon, "what the f*ck")
+    # Strict: the first flag already mutes the contact (strike 2), labelled as language.
+    assert out["action"] == "pause" and out["category"] == "language"
+    assert out["label"] == cm.LANGUAGE_LABEL and mon.strikes == 2

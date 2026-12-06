@@ -58,6 +58,12 @@ FAILURE_WINDOW = timedelta(seconds=30)
 # The child's device heard speech-level audio from this adult this recently:
 # a "muted" or "silent" heartbeat from the adult's device can't be true.
 HEARD_WINDOW = timedelta(seconds=12)
+# Adults swearing on a call with a child (not at the child; that is abuse):
+# a private, kind reminder to that adult, at most this often...
+LANGUAGE_NUDGE_EVERY = timedelta(minutes=3)
+# ...and only this many in one grandparent call goes into the parents' summary.
+LANGUAGE_SUMMARY_AT = 5
+LANGUAGE_LABEL = "language not suited to a call with a child"
 # A soft-mode monitor whose call never reported an end is closed after this.
 STALE_AFTER = timedelta(hours=4)
 FLAG_NAME = "call_monitoring"
@@ -119,6 +125,7 @@ CIRCLE_POLICY = Policy(
         "threats": "threatening or frightening language",
         "disparaging_parent": "speaking badly about a parent",
         "adult_topics": "court or adult topics",
+        "language": LANGUAGE_LABEL,
     },
     severe_note="severe = sexual content, clear grooming, threats, or trying to get the child's "
                 "location or arrange a meeting without the parents",
@@ -143,6 +150,7 @@ PARENT_CHILD_POLICY = Policy(
         "disparaging_other_parent": "speaking badly about the other parent",
         "court_pressure": "pressing the child about court or adult matters",
         "adult_topics": "adult topics not suited to the child",
+        "language": LANGUAGE_LABEL,
     },
     severe_note="severe = real threats or abuse directed at the child",
     threat_category="threat_or_abuse",
@@ -639,7 +647,13 @@ async def process_text(
     _bump(mon, "clips_checked")
     await _mark_checked(db, mon, clip=True)
     if not verdict.violation:
-        return {"action": "none"}
+        if not swore(text):
+            return {"action": "none"}
+        if not (policy.fail_closed and strict):
+            return await _language_nudge(db, mon)
+        # Strict family, grandparent call: swearing counts as a strike.
+        _bump(mon, "swearing")
+        verdict = Verdict(True, True, False, "language")
 
     category = verdict.category or policy.threat_category
     label = policy.labels.get(category, "the call guidelines")
@@ -688,6 +702,41 @@ async def process_text(
         # Told once during the call; anything later goes in the closing summary.
         await _notify_other_parent(db, mon)
     return {"action": "warn", **detail}
+
+
+def swore(text: str) -> bool:
+    """Plain swearing in the adult's speech (ARIA's local patterns; no AI call)."""
+    try:
+        from app.services.aria3 import Direction as Aria3Direction
+        from app.services.aria3.rules import check as aria3_check
+
+        return "profanity" in aria3_check(text, Aria3Direction.CALL_PARENT_TO_CHILD).categories
+    except Exception:  # noqa: BLE001 - a missed nudge is better than a failed check
+        return False
+
+
+async def _language_nudge(db: AsyncSession, mon: CallMonitorSession) -> Dict[str, object]:
+    """Swearing near the child: count it and, at most every few minutes, remind
+    the adult privately. Not a strike, nothing to the child or the other parent,
+    and the words are not stored."""
+    _bump(mon, "swearing")
+    count = int((mon.stats or {}).get("swearing", 0))
+    await append_event(db, mon, "language", None, {"count": count})
+    now = datetime.utcnow()
+    last = (mon.stats or {}).get("language_nudged_at")
+    try:
+        recent = bool(last) and now - datetime.fromisoformat(last) < LANGUAGE_NUDGE_EVERY
+    except (TypeError, ValueError):
+        recent = False
+    if recent:
+        return {"action": "none"}
+    _set_stat(mon, "language_nudged_at", now.isoformat())
+    _bump(mon, "language_nudges")
+    sid = await _daily_session_id(mon)
+    if sid:
+        await _send(mon, {"action": "nudge", "label": LANGUAGE_LABEL, "for_user_id": mon.daily_user_id},
+                    recipient=sid)
+    return {"action": "nudge", "label": LANGUAGE_LABEL}
 
 
 async def _warn(db: AsyncSession, mon: CallMonitorSession, label: str) -> None:
@@ -768,6 +817,9 @@ def adult_message(mon: CallMonitorSession, result: Dict[str, object]) -> Optiona
     """Plain wording for the adult whose speech was checked (never shown to the child)."""
     action, label = result.get("action"), result.get("label")
     circle = mon.policy == "circle"
+    if action == "nudge":
+        return ("A gentle reminder: a child is on this call, so please keep your language "
+                "child-friendly. This reminder is only for you.")
     if action == "warn":
         if circle:
             return (f"A reminder to keep this call child-friendly. Flagged: {label}. "
@@ -1059,6 +1111,8 @@ async def build_report(db: AsyncSession, mon: CallMonitorSession) -> dict:
             "muted_verified": stats.get("muted_verified", 0),
             "muted_self_reported": stats.get("muted_self_reported", 0),
             "child_heard": stats.get("child_heard", 0),
+            "swearing": stats.get("swearing", 0),
+            "language_nudges": stats.get("language_nudges", 0),
             "heard_while_muted": stats.get("heard_while_muted", 0),
             "heard_while_silent": stats.get("heard_while_silent", 0),
         },
@@ -1156,7 +1210,9 @@ async def _notify_outcome(db: AsyncSession, mon: CallMonitorSession) -> None:
                                   "ended_by_parent")
         unrecorded = mon.recording_status == "failed"
         unchecked = bool(stats.get("gaps"))
-        if not (flagged or stopped or unrecorded or unchecked):
+        swearing = int(stats.get("swearing", 0))
+        language = swearing >= LANGUAGE_SUMMARY_AT
+        if not (flagged or stopped or unrecorded or unchecked or language):
             return
         fam = (await db.execute(select(FamilyFile).where(FamilyFile.id == mon.family_file_id))).scalar_one()
         names = await _names(db, mon)
@@ -1167,6 +1223,8 @@ async def _notify_outcome(db: AsyncSession, mon: CallMonitorSession) -> None:
                     CallMonitorEvent.session_id == mon.id, CallMonitorEvent.kind == "flag")
             )).all())
             parts.append(f"{n} moment{'s were' if n != 1 else ' was'} flagged.")
+        if language:
+            parts.append(f"Strong language came up {swearing} times.")
         parts.append(_OUTCOME_TEXT.get(mon.outcome or "", "The call ended."))
         if unchecked and not stopped:
             parts.append("Part of the call could not be checked.")

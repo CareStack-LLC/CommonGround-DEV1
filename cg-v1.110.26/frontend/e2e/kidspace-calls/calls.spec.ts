@@ -553,3 +553,44 @@ test('E: a grandparent device that claims "muted" while talking is caught by the
   await childCtx.close();
   await contactCtx.close();
 });
+
+test('F: a swearing nudge is shown privately to the adult, never to the child', async ({ browser }) => {
+  const problems: string[] = [];
+  const childCtx = await newCtx(browser, 'F-child');
+  const parentCtx = await newCtx(browser, 'F-parent');
+  const child = await childCtx.newPage();
+  const parent = await parentCtx.newPage();
+  guard(child, 'child', problems);
+  guard(parent, 'parent', problems);
+
+  await childSignIn(child);
+  await parentSignIn(parent);
+  await parentWaits(parent);
+
+  // The server's reply to the parent's next mic clip is a swearing nudge
+  // (the server side of this is covered by the backend unit tests; there is
+  // no speech-to-text in this local run).
+  const nudge = 'A gentle reminder: a child is on this call, so please keep your language child-friendly. This reminder is only for you.';
+  await parent.route('**/monitor/audio', (route) => route.fulfill({
+    status: 200, contentType: 'application/json',
+    body: JSON.stringify({ state: 'active', protected: true, action: 'nudge', label: 'language not suited to a call with a child', message: nudge }),
+  }));
+
+  await child.goto('/my-circle/child/my-circle-page');
+  await child.getByRole('button', { name: 'Video call Alex' }).click();
+  await child.waitForURL(/\/my-circle\/child\/call\?session=/);
+  const { sessionId } = await childSession(child);
+  await parentAnswers(parent);
+  await expect(child.getByText('Talking with Alex')).toBeVisible({ timeout: 45_000 });
+
+  await expect(parent.getByText(nudge)).toBeVisible({ timeout: 45_000 });
+  await shot(parent, 'F-1-parent-nudge');
+  await expect(child.getByText(/gentle reminder|language/i)).toHaveCount(0);
+  await shot(child, 'F-2-child-sees-nothing');
+
+  await child.getByRole('button', { name: 'Hang up' }).click();
+  await expect.poll(() => sessionStatus(sessionId), { timeout: 20_000 }).toBe('completed');
+  expect(problems, problems.join('\n')).toEqual([]);
+  await childCtx.close();
+  await parentCtx.close();
+});
