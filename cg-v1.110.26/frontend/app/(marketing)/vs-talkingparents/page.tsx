@@ -93,7 +93,7 @@ const COMPARISON_ROWS: ComparisonTableRow[] = [
   },
   {
     feature: 'Calls',
-    ours: 'KidSpace video calls for your kids (Complete)',
+    ours: 'KidSpace video calls for your kids (Plus and Complete)',
     theirs: 'Accountable Calling (minutes vary by plan)',
   },
   {

@@ -45,7 +45,7 @@ const painPoints = [
   },
   {
     old: 'A phone call with a six-year-old runs out of words after two minutes',
-    cg: 'Play connect four, checkers or memory match together while you talk',
+    cg: 'Play Four in a Row, Checkers or Memory Match together while you talk',
   },
   {
     old: 'You worry about stepping on toes or getting pulled into the parents’ disagreements',
@@ -76,7 +76,7 @@ const features: {
     name: 'Video calls',
     tagline: 'Face time that fits their day',
     description:
-      'Call the kids in KidSpace during the hours the parents set. A quick hello or a long catch-up, up to 2 hours.',
+      'Call the kids in KidSpace during the hours the parents set. A quick hello or a long catch-up, as long as the parents allow.',
     accent: 'var(--cg-sage)',
   },
   {
@@ -108,7 +108,7 @@ const faqs = [
   },
   {
     q: 'Can either parent add me?',
-    a: 'Either parent can invite you. Parents can see who is in the Circle and remove anyone at any time.',
+    a: 'Either parent can invite you. Who has to approve follows the family’s setting: both parents, unless the family changes it. Parents can see who is in the Circle and remove anyone at any time.',
   },
   {
     q: 'What ages is KidSpace for?',

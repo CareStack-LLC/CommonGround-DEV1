@@ -68,6 +68,7 @@ const plans = [
       'PDF exports',
       'Holiday rotation',
       'Reminders',
+      'KidSpace for your kids: calls, games, videos and books',
     ],
     highlighted: true,
   },
@@ -77,7 +78,8 @@ const plans = [
     period: '/mo or $349.99/year',
     features: [
       'Everything in Plus',
-      'KidSpace for kids (up to 5 My Circle contacts, 2-hr calls)',
+      'Circle: up to 5 approved contacts, like grandparents',
+      'Watch Together and supervised visits',
       'Silent Handoff GPS',
       'Custody analytics',
       'Court-ready exports with SHA-256',

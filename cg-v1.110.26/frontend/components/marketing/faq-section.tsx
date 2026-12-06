@@ -27,7 +27,7 @@ const DEFAULT_FAQ_ITEMS: { question: string; answer: string }[] = [
   {
     question: 'How is CommonGround different from other co-parenting apps?',
     answer:
-      'ARIA message coaching is included in the free plan. CommonGround also gives children their own KidSpace for calls, games and stories with each parent, and one-tap GPS check-ins for handoffs.',
+      'ARIA message coaching and one-tap GPS check-ins for handoffs are included in the free plan. On Plus, CommonGround also gives children their own KidSpace for calls, games and stories with each parent.',
   },
   {
     question: 'Can my attorney access my records?',

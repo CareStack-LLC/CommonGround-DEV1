@@ -197,27 +197,27 @@ export const faqCategories: FaqCategory[] = [
       {
         question: 'What is KidSpace?',
         answer:
-          'KidSpace is a safe, monitored space for children ages 3-12 to connect with their other parent. It includes video calls, shared reading, watching movies together, and cooperative games — all with ARIA safety monitoring.',
+          'KidSpace is a space for children ages 3–12 to stay close to each parent. It includes video calls, games you play together on a call, and a small, age-filtered library of videos and books. ARIA checks your child\'s messages before they are delivered.',
       },
       {
         question: 'Is KidSpace safe for my child?',
         answer:
-          'Yes. ARIA monitors all KidSpace activity for inappropriate content. Parents approve every contact in the child\'s circle. You can set calling hours and end calls instantly. All activity is logged.',
+          'Your child can only message and call people you approve. ARIA checks your child\'s messages before they are delivered and checks calls with Circle contacts live. Calls between you and your child are supervised only when a court or both parents turn supervision on. You set calling hours and screen time, and the activity log shows who called and when.',
       },
       {
         question: 'What activities are available?',
         answer:
-          'Read Together (shared bedtime stories with visual books), Watch Together (age-appropriate movies and shows), Play Together (cooperative games like puzzles and tic-tac-toe), and video/voice calls.',
+          'Video calls; games you play together on a call, such as Tic Tac Toe, Four in a Row, Checkers, Memory Match and Jigsaw Together; and a small, age-filtered library of videos and books. On the Complete plan, Watch Together lets you watch a video or read a book together at the same moment.',
       },
       {
         question: 'What is My Circle?',
         answer:
-          'My Circle lets parents add trusted contacts — like grandparents, aunts, or uncles — who can connect with the child through KidSpace. The Complete plan includes up to 5 approved contacts, and parents stay in full control of who is in the circle at all times.',
+          'My Circle lets parents add trusted contacts — like grandparents, aunts, or uncles — who can connect with the child through KidSpace. Circle is part of the Complete plan, with up to 5 approved contacts. New contacts need both parents\' approval unless your family changes that setting, and parents can remove anyone at any time.',
       },
       {
         question: 'Which plans include KidSpace?',
         answer:
-          'KidSpace is part of the Complete plan ($34.99/mo). It includes video and voice calls, messaging, all activities, up to 5 My Circle contacts, and a 2-hour maximum call duration. The free and Plus plans do not include KidSpace.',
+          'KidSpace comes with Plus ($17.99/mo): your child\'s own login, chat and video calls with you, games together, a small, age-filtered library of videos and books, and screen time controls. Complete ($34.99/mo) adds Circle (up to 5 approved contacts, like grandparents), Watch Together and supervised visits. The free plan does not include KidSpace.',
       },
     ],
   },
@@ -261,7 +261,7 @@ export const faqCategories: FaqCategory[] = [
       {
         question: 'How much does CommonGround cost?',
         answer:
-          'CommonGround offers three plans: Web Starter (free forever — includes ARIA messaging, shared calendar, and expense tracking), Plus ($17.99/month or $199.99/year — adds automated schedules, Quick Accords, holiday rotation, and PDF exports), and Complete ($34.99/month or $349.99/year — adds KidSpace for kids, Silent Handoff GPS, custody analytics, court-ready exports, and priority support).',
+          'CommonGround offers three plans: Web Starter (free forever — includes ARIA messaging, shared calendar, GPS handoff check-in, and expense tracking), Plus ($17.99/month or $199.99/year — adds automated schedules, Quick Accords, holiday rotation, PDF exports, and KidSpace for your kids), and Complete ($34.99/month or $349.99/year — adds Circle for grandparents and trusted adults, Watch Together, supervised visits, custody analytics, court-ready exports, and priority support).',
       },
       {
         question: 'Do both parents need to pay?',
