@@ -5,7 +5,7 @@
  * and this file change in the same PR.
  */
 import { expect, test } from '@playwright/test';
-import { api, childLogin, parentToken, seed, signInChild, stamp, type Seed } from './helpers';
+import { api, childLogin, parentToken, seed, signInChild, signInParent, stamp, type Seed } from './helpers';
 
 let s: Seed;
 test.beforeAll(() => { s = seed(); });
@@ -164,37 +164,125 @@ test.describe('KidSpace proof', () => {
     await expect(page.getByText('Your parents know')).toBeVisible();
   });
 
-  // ── Known gaps (Phase 1). These pass while the gap exists. ────────────
-
-  test('KS-G1 not yet: a child adds a plan from Home', async () => {
-    test.fail(true, 'POST /events/child/create returns 500 (timezone-aware time into a naive column)');
-    const child = await childLogin(s);
-    const start = new Date(Date.now() + 86_400_000);
-    const r = await api('/events/child/create', {
-      method: 'POST', token: child.access_token,
-      body: { title: 'Reading Time', event_type: 'reading_time', start_time: start.toISOString(), end_time: new Date(start.getTime() + 3_600_000).toISOString(), invite_parents: 'both' },
+  test('KS-G1 a child adds a plan from Home, at the time they picked', async ({ page }) => {
+    await signInChild(page, s);
+    await page.goto('/my-circle/child/dashboard');
+    await page.getByRole('button', { name: /Add something/ }).first().click();
+    await page.getByRole('button', { name: 'Reading Time' }).click();
+    const title = stamp('Reading Time');
+    await page.getByLabel('What is it called?').fill(title);
+    // Tomorrow, 5:30 pm on the child's own clock.
+    const day = await page.evaluate(() => {
+      const d = new Date(Date.now() + 86_400_000);
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
     });
-    expect(r.status).toBe(201);
+    await page.getByLabel('Day').fill(day);
+    await page.getByLabel('Time').fill('17:30');
+    await page.getByRole('button', { name: 'Add it' }).click();
+    await expect(page.getByText("It's on your calendar")).toBeVisible();
+
+    // Stored once, and read back at the same local time (no timezone drift).
+    const child = await childLogin(s);
+    const up = await api('/events/child/upcoming?limit=50', { token: child.access_token });
+    expect(up.status).toBe(200);
+    const ev = (up.data as Array<{ title: string; start_time: string }>).find((e) => e.title === title);
+    expect(ev, 'the plan is on the calendar').toBeTruthy();
+    const local = await page.evaluate((iso) => {
+      const d = new Date(iso);
+      return [d.getHours(), d.getMinutes()];
+    }, ev!.start_time);
+    expect(local).toEqual([17, 30]);
   });
 
-  test('KS-G2 not yet: a child messages a parent from the People page', async ({ page }) => {
-    test.fail(true, 'The chat page sends parents as circle contacts, which the API refuses');
+  test('KS-G2 a child messages a parent from the People page', async ({ page }) => {
     const parent = await parentToken(s);
     await signInChild(page, s);
     await page.goto('/my-circle/child/my-circle-page');
-    await page.getByRole('button', { name: 'Message Alex' }).click();
-    const hi = stamp('Hi Alex');
+    await page.getByRole('button', { name: `Message ${s.parents[0].name}` }).click();
+    await expect(page).toHaveURL(/\/my-circle\/child\/messages/, { timeout: 60_000 });
+    const hi = stamp(`Hi ${s.parents[0].name}`);
     await page.getByLabel('Type a message').fill(hi);
     await page.getByLabel('Type a message').press('Enter');
-    // Proven only when it arrives in Alex's inbox with Maya.
+    // Proven only when it arrives in the parent's thread with the child.
     await expect.poll(async () => JSON.stringify((await api(`/family-messaging/threads/${s.child.id}/messages`, { token: parent })).data),
       { timeout: 30_000 }).toContain(hi);
   });
 
-  test('KS-G3 not yet: with no wallet, the child sees "ask a parent"', async ({ page }) => {
-    test.fail(true, 'The wallet page shows a generic error instead of the API\'s friendly message');
+  test('KS-G3 with no wallet, the child is told to ask a parent', async ({ page }) => {
     await signInChild(page, s);
     await page.goto('/my-circle/child/wallet');
     await expect(page.getByText(/ask a parent/i)).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByText(/couldn.t open your wallet/i)).toHaveCount(0);
+  });
+
+  test('KS-13 "I need help" never covers Send', async ({ page }) => {
+    await signInChild(page, s);
+    await page.goto('/my-circle/child/messages');
+    const send = page.getByRole('button', { name: 'Send message' });
+    await expect(send).toBeVisible({ timeout: 60_000 });
+    await expect(page.getByRole('button', { name: 'I need help' })).toBeVisible();
+    const box = (await send.boundingBox())!;
+    const hit = await page.evaluate(([x, y]) =>
+      document.elementFromPoint(x, y)?.closest('button')?.getAttribute('aria-label'),
+      [box.x + box.width / 2, box.y + box.height / 2]);
+    expect(hit).toBe('Send message');
+  });
+
+  // ── Safety ────────────────────────────────────────────────────────────
+
+  test('SAFE-01 "I need help" reaches both parents with push off', async ({ page, browser }) => {
+    // The seeded parents have no push subscriptions: push delivers nothing.
+    const tokens = [await parentToken(s, 0), await parentToken(s, 1)];
+    for (const t of tokens) {
+      const old = await api('/notifications?unread_only=true&limit=200', { token: t });
+      const ids = (old.data.items as Array<{ id: string; notification_type: string }>)
+        .filter((n) => n.notification_type === 'child_sos').map((n) => n.id);
+      if (ids.length) await api('/notifications/mark-read', { method: 'POST', token: t, body: { notification_ids: ids } });
+    }
+
+    await signInChild(page, s);
+    await page.goto('/my-circle/child/messages');
+    await page.getByRole('button', { name: 'I need help' }).click();
+    const sent = page.waitForResponse((r) => r.url().includes('/circle-messages/child/sos'));
+    await page.getByRole('button', { name: /Tell my parents now/ }).click();
+    const res = await sent;
+    expect(res.status()).toBe(202);
+    const body = await res.json();
+    expect(body.parents_notified).toBe(2);
+    expect(body.push_sent).toBe(0);
+    await expect(page.getByText('Your parents know')).toBeVisible();
+
+    // Both parents have it in their inbox, saying where the child was.
+    for (const t of tokens) {
+      const inbox = await api('/notifications?unread_only=true&limit=20', { token: t });
+      const sos = (inbox.data.items as Array<{ notification_type: string; title: string; body: string }>)
+        .filter((n) => n.notification_type === 'child_sos');
+      expect(sos.length).toBe(1);
+      expect(sos[0].title).toBe(`${s.child.name} needs help`);
+      expect(sos[0].body).toContain('from messages');
+    }
+
+    // And a parent sees it on screen in the app, without push.
+    const ctx = await browser.newContext();
+    const parentPage = await ctx.newPage();
+    await signInParent(parentPage, s, 0);
+    await parentPage.goto('/dashboard');
+    const banner = parentPage.getByRole('alert').filter({ hasText: `${s.child.name} needs help` });
+    await expect(banner).toBeVisible({ timeout: 60_000 });
+    await parentPage.getByRole('button', { name: "I'm checking on them" }).click();
+    await expect(banner).toHaveCount(0);
+    await ctx.close();
+  });
+
+  test('SAFE-01b the help button shows after PIN sign-in without a reload', async ({ page }) => {
+    await page.goto(`/my-circle/child?family=${s.family_file_id}`);
+    await page.evaluate(() => localStorage.clear());
+    await page.goto(`/my-circle/child?family=${s.family_file_id}`);
+    await page.getByLabel('Username').fill(s.child.username);
+    await page.getByRole('button', { name: 'Next', exact: true }).click();
+    for (const d of s.child.pin) await page.getByRole('button', { name: d, exact: true }).click();
+    await page.getByRole('button', { name: 'Go', exact: true }).click();
+    await expect(page).toHaveURL(/\/my-circle\/child\/dashboard/, { timeout: 60_000 });
+    await expect(page.getByRole('button', { name: 'I need help' })).toBeVisible();
   });
 });

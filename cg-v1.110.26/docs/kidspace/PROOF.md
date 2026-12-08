@@ -28,10 +28,11 @@ Test content: Big Buck Bunny, (c) 2008 Blender Foundation, www.bigbuckbunny.org,
 | KS-09 | Children can read books page by page. | KS-09 | ✅ |
 | KS-10 | A child marks a chore done; a parent approves it. | KS-10 | ✅ |
 | KS-11 | Children see the rewards their parents set up. | KS-11 | ✅ |
-| KS-12 | "I need help" is on every screen and tells the child their parents know. | KS-12 (the request is accepted and the confirmation shows). Delivery to parents is **not** proven yet: see SAFE-01. | ✅ |
-| KS-G1 | A child adds a plan (movie night, reading time) to the calendar. | KS-G1 | ❌ Phase 1 (server error) |
-| KS-G2 | A child messages a parent from the People page. | KS-G2 | ❌ Phase 1 |
-| KS-G3 | With no wallet yet, the child is told to ask a parent. | KS-G3 | ❌ Phase 1 |
+| KS-12 | "I need help" is on every screen and tells the child their parents know. | KS-12 (the request is accepted and the confirmation shows). Delivery to parents: SAFE-01. | ✅ |
+| KS-13 | "I need help" never covers the Send button. | KS-13 (the centre of Send is Send, not the help button) | ✅ |
+| KS-G1 | A child adds a plan (movie night, reading time) to the calendar, at the time they picked. | KS-G1 (added from Home in the UI; read back at the same local time) | ✅ |
+| KS-G2 | A child messages a parent from the People page. | KS-G2 (sent from People, arrives in the parent's thread) | ✅ |
+| KS-G3 | With no wallet yet, the child is told to ask a parent. | KS-G3 | ✅ |
 
 ## Calls (Daily)
 
@@ -47,7 +48,7 @@ Test content: Big Buck Bunny, (c) 2008 Blender Foundation, www.bigbuckbunny.org,
 
 | Id | What we can say | Proof | Status |
 |---|---|---|---|
-| SAFE-01 | An "I need help" alert reaches a parent even if push notifications are off. | Alert with push off arrives in-app and by email | ⏳ Phase 2 |
+| SAFE-01 | An "I need help" alert reaches both parents even if push notifications are off: in their in-app inbox, as a banner on every parent page until they say they're checking, and by email (retried if sending fails). The child is only told "your parents know" when a parent was reached. | SAFE-01 (push off; both inboxes; parent banner shown and cleared), SAFE-01b (button shows straight after PIN sign-in), backend `tests/security/test_child_sos_delivery.py` (email per parent, no email flood on repeat taps, 503 when nobody was reached) | ✅ |
 | SAFE-02 | Messages to children are checked before they are delivered, and held if the check can't run. | Message test with the AI check switched off | ⏳ Phase 2 |
 | SAFE-03 | Children can only call contacts their parents allowed. | Refused-call tests on both call paths | ⏳ Phase 2 |
 | SAFE-04 | Children's messages never appear in error reports. | Forced error, captured event checked | ⏳ Phase 2 |
@@ -64,4 +65,6 @@ Test content: Big Buck Bunny, (c) 2008 Blender Foundation, www.bigbuckbunny.org,
 
 ## Last run
 
-5 December 2026, local (tablet viewport, Chromium): 12 proven, 3 known gaps confirmed (15/15 as expected). CI runs the suite on every pull request (`.github/workflows/kidspace-proof.yml`) and keeps the videos and screenshots as the `kidspace-proof` artifact.
+7 December 2026, local, production build (tablet viewport, Chromium): 18/18 proven. CI runs the suite on every pull request (`.github/workflows/kidspace-proof.yml`) and keeps the videos and screenshots as the `kidspace-proof` artifact.
+
+Email delivery itself depends on the email provider being configured in production (`RESEND_API_KEY`); without it the in-app inbox and banner still reach parents.

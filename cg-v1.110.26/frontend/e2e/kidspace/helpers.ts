@@ -75,5 +75,21 @@ export async function signInChild(page: Page, s: Seed) {
   return r.access_token as string;
 }
 
+/** Signs a seeded parent in (refresh cookie + cached user), like the app does. */
+export async function signInParent(page: Page, s: Seed, which = 0) {
+  await page.goto('/');
+  const user = await page.evaluate(async ({ apiUrl, token }) => {
+    const res = await fetch(`${apiUrl}/auth/refresh`, {
+      method: 'POST', credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ refresh_token: token }),
+    });
+    const d = await res.json();
+    localStorage.setItem('user', JSON.stringify(d.user));
+    return d.user;
+  }, { apiUrl: API, token: s.parents[which].refresh_token });
+  expect(user, 'parent signed in').toBeTruthy();
+}
+
 /** A unique, readable marker for messages a test sends. */
 export const stamp = (label: string) => `${label} ${Date.now().toString(36)}`;
