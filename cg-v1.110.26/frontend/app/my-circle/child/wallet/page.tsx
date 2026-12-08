@@ -19,7 +19,7 @@ import {
   RefreshCw,
   Heart,
 } from 'lucide-react';
-import { walletAPI, ChildWallet } from '@/lib/api';
+import { APIError, walletAPI, ChildWallet } from '@/lib/api';
 import { safeCurrency } from '@/lib/format-utils';
 
 export default function ChildWalletPage() {
@@ -28,15 +28,23 @@ export default function ChildWalletPage() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // No wallet yet is not an error: a parent hasn't set one up.
+  const [noWallet, setNoWallet] = useState(false);
 
   const load = useCallback(async () => {
     setError(null);
     try {
       const data = await walletAPI.getMyChildWalletAsChild();
       setWallet(data);
+      setNoWallet(false);
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Could not load your wallet';
-      setError(message);
+      if (err instanceof APIError && err.status === 404) {
+        setNoWallet(true);
+        setWallet(null);
+      } else {
+        const message = err instanceof Error ? err.message : 'Could not load your wallet';
+        setError(message);
+      }
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -101,6 +109,21 @@ export default function ChildWalletPage() {
           <div role="alert" className="rounded-kid bg-kid-help-wash border border-kid-line text-kid-ink px-4 py-3 text-base">
             We couldn&apos;t open your wallet just now. Try again in a little while.
           </div>
+        )}
+
+        {noWallet && !error && (
+          <section className="rounded-kid p-6 bg-kid-card border border-kid-line text-center">
+            <Gift className="h-10 w-10 mx-auto text-kid-go" aria-hidden="true" />
+            <h2
+              className="mt-3 !text-2xl font-bold text-kid-ink"
+              style={{ fontFamily: 'var(--font-kid-heading)' }}
+            >
+              No wallet yet
+            </h2>
+            <p className="mt-2 text-lg text-kid-muted" style={{ fontFamily: 'var(--font-kid-body)' }}>
+              Your wallet isn&apos;t set up yet. Ask a parent to set it up for you.
+            </p>
+          </section>
         )}
 
         {wallet && (

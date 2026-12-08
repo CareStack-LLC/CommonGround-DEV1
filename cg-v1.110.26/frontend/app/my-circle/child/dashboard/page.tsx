@@ -207,6 +207,7 @@ export default function ChildDashboardPage() {
   const [newEventParents, setNewEventParents] = useState<'both' | 'parent_a' | 'parent_b' | 'none'>('both');
   const [isCreatingEvent, setIsCreatingEvent] = useState(false);
   const [eventCreated, setEventCreated] = useState(false);
+  const [eventError, setEventError] = useState<string | null>(null);
 
   useEffect(() => {
     validateAndLoadUser();
@@ -344,12 +345,14 @@ export default function ChildDashboardPage() {
     setNewEventParents('both');
     setEventStep('details');
     setEventCreated(false);
+    setEventError(null);
   }
 
   async function handleCreateEvent() {
     if (!newEventTitle || !newEventDate || !newEventTime) return;
 
     setIsCreatingEvent(true);
+    setEventError(null);
     try {
       const startTime = new Date(`${newEventDate}T${newEventTime}`);
       const endTime = new Date(startTime.getTime() + 60 * 60 * 1000); // 1 hour default
@@ -374,6 +377,7 @@ export default function ChildDashboardPage() {
       }, 1500);
     } catch (err) {
       console.error('Failed to create event:', err);
+      setEventError("We couldn't add that plan. Try again, or ask a grown-up for help.");
     } finally {
       setIsCreatingEvent(false);
     }
@@ -1058,6 +1062,11 @@ export default function ChildDashboardPage() {
                       'Add it'
                     )}
                   </button>
+                  {eventError && (
+                    <p role="alert" className="text-center text-lg font-semibold text-kid-ink">
+                      {eventError}
+                    </p>
+                  )}
                 </div>
               </>
             )}

@@ -323,7 +323,13 @@ async function fetchAPIWithChildAuth<T>(
 
     if (!response.ok) {
       const errorData = isJSON ? await response.json() : { detail: response.statusText };
-      throw new Error(errorData.detail || errorData.message || `API error: ${response.status}`);
+      // APIError keeps the status so a page can tell "not set up yet" (404)
+      // from a real failure. It is still an Error, so `.message` is unchanged.
+      throw new APIError(
+        errorData.detail || errorData.message || `API error: ${response.status}`,
+        response.status,
+        errorData,
+      );
     }
 
     if (isJSON) {
@@ -644,6 +650,35 @@ export interface NotificationPreferences {
   push_court: boolean;
   push_aria: boolean;
 }
+
+// ============================================================================
+// In-app notifications (parent inbox)
+// ============================================================================
+
+export interface InAppNotification {
+  id: string;
+  family_file_id: string | null;
+  notification_type: string;
+  title: string;
+  body: string;
+  action_url: string | null;
+  metadata_json: Record<string, unknown> | null;
+  is_read: boolean;
+  created_at: string;
+}
+
+export const inAppNotificationsAPI = {
+  async listUnread(limit = 20): Promise<{ items: InAppNotification[]; unread_count: number }> {
+    return fetchAPI(`/notifications?unread_only=true&limit=${limit}`, { silent: true });
+  },
+
+  async markRead(ids: string[]): Promise<{ updated: number }> {
+    return fetchAPI('/notifications/mark-read', {
+      method: 'POST',
+      body: JSON.stringify({ notification_ids: ids }),
+    });
+  },
+};
 
 export const usersAPI = {
   /**

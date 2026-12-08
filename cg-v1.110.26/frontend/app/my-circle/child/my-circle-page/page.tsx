@@ -372,7 +372,15 @@ export default function MyCirclePage() {
                 <div className="flex gap-2 flex-shrink-0">
                   {contact.can_chat && (
                     <button
-                      onClick={() => router.push(`/my-circle/child/chat/${contact.contact_id}`)}
+                      onClick={() =>
+                        router.push(
+                          // Parents and the child share the family thread; the
+                          // contact chat is only for approved Circle contacts.
+                          contact.contact_type === 'circle'
+                            ? `/my-circle/child/chat/${contact.contact_id}`
+                            : '/my-circle/child/messages',
+                        )
+                      }
                       className="kid-target rounded-full !p-0 flex items-center justify-center bg-kid-warm hover:bg-kid-warm-hover transition-colors"
                       aria-label={`Message ${displayName}`}
                     >
