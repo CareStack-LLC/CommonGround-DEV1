@@ -1,43 +1,59 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useSyncExternalStore } from 'react';
+import { usePathname } from 'next/navigation';
 import { Shield, X, CheckCircle2, Loader2 } from 'lucide-react';
+import { useSosLift } from '@/lib/kid-sos-clearance';
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
 
+function subscribeToStorage(onChange: () => void) {
+  window.addEventListener('storage', onChange);
+  return () => window.removeEventListener('storage', onChange);
+}
+
+function readHasChildToken(): boolean {
+  return !!localStorage.getItem('child_token');
+}
+
 /**
  * Persistent "I need help" button visible on every KidSpace screen.
- * One tap fires a high-priority push notification to both parents.
+ * One tap tells both parents: in their in-app inbox, by email and by push
+ * where they have it on. The child only sees "Your parents know" when the
+ * server confirms at least one parent was told.
  * Kids should always have this escape hatch — never hide it behind a menu.
  */
 export function ChildSosButton() {
   const [open, setOpen] = useState(false);
   const [status, setStatus] = useState<'idle' | 'sending' | 'sent' | 'error'>('idle');
-  const [context, setContext] = useState<string>('');
   const [note, setNote] = useState('');
-  const [hasToken, setHasToken] = useState(false);
+  const [errorText, setErrorText] = useState<string | null>(null);
+  const pathname = usePathname() || '';
+  const lift = useSosLift();
 
-  useEffect(() => {
-    // Only mount when a child token is present — don't show to parents in shared devices
-    if (typeof window !== 'undefined') {
-      setHasToken(!!localStorage.getItem('child_token'));
-    }
-    // Derive screen context from pathname for the parent notification
-    if (typeof window !== 'undefined') {
-      const path = window.location.pathname;
-      if (path.includes('/chat')) setContext('chat');
-      else if (path.includes('/call')) setContext('call');
-      else if (path.includes('/movies') || path.includes('/theater')) setContext('theater');
-      else if (path.includes('/library') || path.includes('/stories')) setContext('library');
-      else if (path.includes('/arcade')) setContext('arcade');
-      else if (path.includes('/chores')) setContext('chores');
-      else if (path.includes('/rewards')) setContext('rewards');
-      else setContext('');
-    }
-  }, []);
+  // Read on every render, not once: the layout stays mounted across KidSpace
+  // pages, and after a PIN sign-in the child lands on Home without a reload.
+  const hasToken = useSyncExternalStore(subscribeToStorage, readHasChildToken, () => false);
+
+  // Where the child was, for the parents' alert.
+  const path = pathname;
+  const context = path.includes('/chat') || path.includes('/messages')
+    ? (path.includes('/messages') ? 'messages' : 'chat')
+    : path.includes('/call') ? 'call'
+    : path.includes('/movies') || path.includes('/theater') ? 'theater'
+    : path.includes('/library') || path.includes('/stories') ? 'library'
+    : path.includes('/arcade') ? 'arcade'
+    : path.includes('/chores') ? 'chores'
+    : path.includes('/rewards') ? 'rewards'
+    : path.includes('/my-circle-page') || path.includes('/circle-contacts') ? 'people'
+    : path.includes('/calendar') ? 'calendar'
+    : path.includes('/wallet') ? 'wallet'
+    : path.includes('/dashboard') ? 'home'
+    : '';
 
   async function send() {
     setStatus('sending');
+    setErrorText(null);
     const token = localStorage.getItem('child_token');
     if (!token) {
       setStatus('error');
@@ -60,6 +76,8 @@ export function ChildSosButton() {
           setNote('');
         }, 2200);
       } else {
+        const data = await res.json().catch(() => null);
+        setErrorText(typeof data?.detail === 'string' ? data.detail : null);
         setStatus('error');
       }
     } catch {
@@ -75,8 +93,9 @@ export function ChildSosButton() {
       <button
         onClick={() => setOpen(true)}
         aria-label="I need help"
-        className="kid-target fixed bottom-5 right-5 z-[60] flex items-center gap-2 rounded-full border-4 border-kid-card bg-kid-help px-5 py-3 text-lg font-bold text-white shadow-md transition-colors hover:bg-[#8F1C13]"
-        style={{ fontFamily: 'var(--portal-font-heading)' }}
+        className="kid-target fixed right-5 z-[60] flex items-center gap-2 rounded-full border-4 border-kid-card bg-kid-help px-5 py-3 text-lg font-bold text-white shadow-md transition-colors hover:bg-[#8F1C13]"
+        // Floats above the tab bar or message box so it never covers "Send".
+        style={{ fontFamily: 'var(--portal-font-heading)', bottom: Math.max(20, lift + 12) }}
       >
         <Shield className="h-6 w-6" strokeWidth={2.5} aria-hidden="true" />
         <span>I need help</span>
@@ -168,7 +187,8 @@ export function ChildSosButton() {
 
                   {status === 'error' && (
                     <p className="text-center text-base font-medium text-kid-help" role="alert">
-                      That didn&apos;t send. Try once more, or go and find a grown-up you trust.
+                      {errorText ||
+                        'That didn\u2019t send. Try once more, or go and find a grown-up you trust.'}
                     </p>
                   )}
 

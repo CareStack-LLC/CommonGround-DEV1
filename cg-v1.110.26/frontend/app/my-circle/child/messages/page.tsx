@@ -13,6 +13,7 @@ import {
   familyMessagingAPI,
   type ParentChildMessage,
 } from '@/lib/api';
+import { bottomBarRef } from '@/lib/kid-sos-clearance';
 import { useRealtimeParentChildMessages } from '@/hooks/use-realtime-parent-child-messages';
 import { ARIARewriteModal } from '@/components/messages/aria-rewrite-modal';
 import {
@@ -319,7 +320,7 @@ export default function KidSpaceMessagesPage() {
         />
       )}
 
-      <div className="border-t border-kid-line p-3 bg-kid-card flex-shrink-0">
+      <div ref={bottomBarRef} className="border-t border-kid-line p-3 bg-kid-card flex-shrink-0">
         <div className="flex items-end gap-2">
           <textarea
             value={draft}

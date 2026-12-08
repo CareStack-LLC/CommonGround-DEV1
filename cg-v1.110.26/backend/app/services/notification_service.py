@@ -272,6 +272,15 @@ class NotificationService:
                 )
                 return True
 
+            if n_type == NotificationType.CHILD_SOS.value:
+                return await email_service.send_child_help_alert(
+                    to_email=email,
+                    to_name=to_name,
+                    child_name=meta.get("child_name", "Your child"),
+                    message=notification.body,
+                    cta_url=notification.action_url,
+                )
+
             if n_type == NotificationType.ARIA_INTERVENTION.value:
                 # send_aria_intervention(
                 #   to_email, to_name, category, suggestion, conversation_url
