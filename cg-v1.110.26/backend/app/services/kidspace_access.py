@@ -107,10 +107,16 @@ def refuse(status_code: int, code: str, message: str) -> HTTPException:
 # ---------------------------------------------------------------------------
 
 def _bearer(request: Request) -> Optional[str]:
+    """The caller's token: a Bearer header (parents), else the child's or the
+    Circle contact's HttpOnly session cookie."""
+    from app.core.auth_cookies import CHILD_COOKIE_NAME, CIRCLE_COOKIE_NAME
+
     auth = request.headers.get("authorization") or ""
-    if not auth.lower().startswith("bearer "):
-        return None
-    return auth.split(" ", 1)[1].strip() or None
+    if auth.lower().startswith("bearer "):
+        token = auth.split(" ", 1)[1].strip()
+        if token:
+            return token
+    return request.cookies.get(CHILD_COOKIE_NAME) or request.cookies.get(CIRCLE_COOKIE_NAME) or None
 
 
 async def authenticate_viewer(request: Request, db: AsyncSession) -> Viewer:

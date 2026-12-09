@@ -8,7 +8,7 @@ from typing import Optional
 
 logger = logging.getLogger(__name__)
 
-from fastapi import Depends, HTTPException, status
+from fastapi import Depends, HTTPException, Request, status
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 import jwt  # PyJWT (replaced python-jose to drop the no-fix ecdsa Minerva advisory)
 from passlib.context import CryptContext
@@ -26,6 +26,38 @@ pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
 # HTTP Bearer token scheme
 security = HTTPBearer()
+# Child / Circle-contact getters: the token normally arrives in an HttpOnly
+# cookie (app/core/auth_cookies.py), so a missing header must not 403.
+optional_security = HTTPBearer(auto_error=False)
+
+
+def participant_token(
+    request: Optional[Request],
+    credentials: Optional[HTTPAuthorizationCredentials],
+    *cookie_names: str,
+) -> Optional[str]:
+    """The token of a child / Circle-contact request.
+
+    An explicit ``Authorization: Bearer`` header wins (tests, scripts, and any
+    parent token on the shared participant routes); otherwise the first of
+    ``cookie_names`` the browser sent.
+    """
+    if credentials is not None and credentials.credentials:
+        return credentials.credentials
+    if request is not None:
+        for name in cookie_names:
+            value = request.cookies.get(name)
+            if value:
+                return value
+    return None
+
+
+def _not_signed_in() -> HTTPException:
+    return HTTPException(
+        status_code=status.HTTP_401_UNAUTHORIZED,
+        detail="Not authenticated",
+        headers={"WWW-Authenticate": "Bearer"},
+    )
 
 
 def hash_password(password: str) -> str:
@@ -353,8 +385,9 @@ async def _token_revoked(token: str, subject_id: str) -> bool:
 
 
 async def get_current_child_user(
-    credentials: HTTPAuthorizationCredentials = Depends(security),
+    credentials: Optional[HTTPAuthorizationCredentials] = Depends(optional_security),
     db: AsyncSession = Depends(get_db),
+    request: Request = None,  # type: ignore[assignment]  # injected by FastAPI
 ) -> ChildUser:
     """
     Get the current authenticated child user from the JWT token.
@@ -371,7 +404,11 @@ async def get_current_child_user(
     Raises:
         HTTPException: If authentication fails
     """
-    token = credentials.credentials
+    from app.core.auth_cookies import CHILD_COOKIE_NAME
+
+    token = participant_token(request, credentials, CHILD_COOKIE_NAME)
+    if not token:
+        raise _not_signed_in()
 
     # Decode token
     payload = decode_token(token)
@@ -452,8 +489,9 @@ async def _circle_family_id(db: AsyncSession, circle_user) -> Optional[str]:
 
 
 async def get_current_circle_user(
-    credentials: HTTPAuthorizationCredentials = Depends(security),
+    credentials: Optional[HTTPAuthorizationCredentials] = Depends(optional_security),
     db: AsyncSession = Depends(get_db),
+    request: Request = None,  # type: ignore[assignment]  # injected by FastAPI
 ) -> CircleUser:
     """
     Get the current authenticated circle user from the JWT token.
@@ -470,7 +508,11 @@ async def get_current_circle_user(
     Raises:
         HTTPException: If authentication fails
     """
-    token = credentials.credentials
+    from app.core.auth_cookies import CIRCLE_COOKIE_NAME
+
+    token = participant_token(request, credentials, CIRCLE_COOKIE_NAME)
+    if not token:
+        raise _not_signed_in()
 
     # Decode token
     payload = decode_token(token)
@@ -538,8 +580,9 @@ async def get_current_circle_user(
 
 
 async def get_current_participant_user(
-    credentials: HTTPAuthorizationCredentials = Depends(security),
+    credentials: Optional[HTTPAuthorizationCredentials] = Depends(optional_security),
     db: AsyncSession = Depends(get_db),
+    request: Request = None,  # type: ignore[assignment]  # injected by FastAPI
 ) -> dict:
     """
     Get the current authenticated user (Parent, Child, or Circle Contact).
@@ -555,7 +598,12 @@ async def get_current_participant_user(
     Raises:
         HTTPException: If authentication fails
     """
-    token = credentials.credentials
+    from app.core.auth_cookies import CHILD_COOKIE_NAME, CIRCLE_COOKIE_NAME
+
+    # Parents send a Bearer header; children and Circle contacts a cookie.
+    token = participant_token(request, credentials, CHILD_COOKIE_NAME, CIRCLE_COOKIE_NAME)
+    if not token:
+        raise _not_signed_in()
     payload = decode_token(token)
     token_type = payload.get("type", "access")
 
@@ -564,6 +612,13 @@ async def get_current_participant_user(
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Could not validate credentials",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+
+    if token_type in ("child_user", "circle_user") and await _token_revoked(token, user_id):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Token has been revoked",
             headers={"WWW-Authenticate": "Bearer"},
         )
 

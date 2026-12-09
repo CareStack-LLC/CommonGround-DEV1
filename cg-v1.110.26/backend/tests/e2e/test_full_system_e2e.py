@@ -743,7 +743,8 @@ async def test_09_child_provisioning_pin_login(
     assert r.status_code in (200, 201), (
         f"child login: HTTP {r.status_code} {r.text[:300]}"
     )
-    state.child_token = r.json().get("access_token") or r.json().get("token") or ""
+    # The session token is only in the HttpOnly cg_child cookie now.
+    state.child_token = r.cookies.get("cg_child") or ""
     assert state.child_token, "child login returned no token"
 
 

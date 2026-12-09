@@ -14,14 +14,29 @@ from datetime import datetime, timedelta
 from typing import Optional, List
 from uuid import uuid4
 
-from fastapi import APIRouter, Depends, HTTPException, Request, status, Query
+from fastapi import APIRouter, Depends, HTTPException, Request, Response, status, Query
 from pydantic import BaseModel, Field
 from sqlalchemy import select, and_
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.core.database import get_db
-from app.core.security import get_current_child_user, get_current_user, get_current_circle_user, create_access_token
+from app.core.security import (
+    create_access_token,
+    get_current_child_user,
+    get_current_circle_user,
+    get_current_user,
+    optional_security,
+    participant_token,
+)
+from app.core.auth_cookies import (
+    CHILD_COOKIE_NAME,
+    CIRCLE_COOKIE_NAME,
+    clear_child_cookie,
+    clear_circle_cookie,
+    set_child_cookie,
+    set_circle_cookie,
+)
 from app.models.user import User
 from app.models.family_file import FamilyFile
 from app.models.child import Child
@@ -90,6 +105,9 @@ logger = logging.getLogger(__name__)
 router = APIRouter()
 
 CHILD_TOKEN_TTL = timedelta(hours=1)
+# Circle contacts were told expires_in=3600 while the token used the 30-minute
+# default; issue what we advertise (and what the session cookie lasts).
+CIRCLE_TOKEN_TTL = timedelta(hours=1)
 
 # Relationship types most likely to be another child in the family.
 MINOR_PRONE_RELATIONSHIPS = {"sibling", "cousin"}
@@ -921,7 +939,8 @@ async def resend_circle_invite(
 )
 async def accept_circle_invite(
     accept_data: CircleUserAcceptInviteRequest,
-    db: AsyncSession = Depends(get_db)
+    db: AsyncSession = Depends(get_db),
+    response: Response = None,  # type: ignore[assignment]  # injected by FastAPI
 ):
     """
     Accept a circle invitation and set password.
@@ -995,7 +1014,7 @@ async def accept_circle_invite(
             "contact_id": circle_user.circle_contact_id,
             "family_file_id": contact.family_file_id if contact else None,
         }
-        token = create_access_token(token_data)
+        token = create_access_token(token_data, expires_delta=CIRCLE_TOKEN_TTL)
 
         # Notify the inviting parent(s) that the invite was accepted
         contact_name = contact.contact_name if contact else "A contact"
@@ -1068,10 +1087,12 @@ async def accept_circle_invite(
 
             await db.commit()
 
+        # The session token goes only into the HttpOnly cookie, never to JS.
+        if response is not None:
+            set_circle_cookie(response, token, int(CIRCLE_TOKEN_TTL.total_seconds()))
         return CircleUserLoginResponse(
-            access_token=token,
-            token_type="bearer",
-            expires_in=3600,  # 1 hour
+            token_type="cookie",
+            expires_in=int(CIRCLE_TOKEN_TTL.total_seconds()),
             user_id=circle_user.id,
             circle_contact_id=circle_user.circle_contact_id,
             contact_name=contact.contact_name if contact else "",
@@ -1095,7 +1116,8 @@ async def accept_circle_invite(
 )
 async def circle_user_login(
     login_data: CircleUserLoginRequest,
-    db: AsyncSession = Depends(get_db)
+    db: AsyncSession = Depends(get_db),
+    response: Response = None,  # type: ignore[assignment]  # injected by FastAPI
 ):
     """
     Authenticate a circle user and return access token.
@@ -1139,12 +1161,14 @@ async def circle_user_login(
         "contact_id": circle_user.circle_contact_id,
         "family_file_id": contact.family_file_id if contact else None,
     }
-    token = create_access_token(token_data)
+    token = create_access_token(token_data, expires_delta=CIRCLE_TOKEN_TTL)
 
+    # The session token goes only into the HttpOnly cookie, never to JS.
+    if response is not None:
+        set_circle_cookie(response, token, int(CIRCLE_TOKEN_TTL.total_seconds()))
     return CircleUserLoginResponse(
-        access_token=token,
-        token_type="bearer",
-        expires_in=3600,
+        token_type="cookie",
+        expires_in=int(CIRCLE_TOKEN_TTL.total_seconds()),
         user_id=circle_user.id,
         circle_contact_id=circle_user.circle_contact_id,
         contact_name=contact.contact_name if contact else "",
@@ -1763,7 +1787,8 @@ async def list_child_users(
 async def child_user_login(
     request: Request,
     login_data: ChildUserLoginRequest,
-    db: AsyncSession = Depends(get_db)
+    db: AsyncSession = Depends(get_db),
+    response: Response = None,  # type: ignore[assignment]  # injected by FastAPI
 ):
     """
     Authenticate a child with username and PIN.
@@ -1825,9 +1850,12 @@ async def child_user_login(
 
     child = child_user.child
 
+    # The session token goes only into the HttpOnly cookie: no script on the
+    # page (including an injected one) can read it.
+    if response is not None:
+        set_child_cookie(response, token, int(CHILD_TOKEN_TTL.total_seconds()))
     return ChildUserLoginResponse(
-        access_token=token,
-        token_type="bearer",
+        token_type="cookie",
         expires_in=int(CHILD_TOKEN_TTL.total_seconds()),
         user_id=child_user.id,
         child_id=child_user.child_id,
@@ -2128,6 +2156,7 @@ async def redeem_device_setup_code(
 async def refresh_child_session(
     db: AsyncSession = Depends(get_db),
     current_child=Depends(get_current_child_user),
+    response: Response = None,  # type: ignore[assignment]  # injected by FastAPI
 ):
     """Keeps a child signed in during a long activity without re-entering
     the PIN. Only works while the current token is valid (max 1h), so a
@@ -2148,9 +2177,10 @@ async def refresh_child_session(
         db, child_id=child_user.child_id, family_file_id=child_user.family_file_id
     )
     child = child_user.child
+    if response is not None:
+        set_child_cookie(response, token, int(CHILD_TOKEN_TTL.total_seconds()))
     return ChildUserLoginResponse(
-        access_token=token,
-        token_type="bearer",
+        token_type="cookie",
         expires_in=int(CHILD_TOKEN_TTL.total_seconds()),
         user_id=child_user.id,
         child_id=child_user.child_id,
@@ -2159,6 +2189,61 @@ async def refresh_child_session(
         family_file_id=child_user.family_file_id,
         contacts=contacts,
     )
+
+
+async def _revoke_session_token(token: Optional[str], ttl: timedelta) -> None:
+    """Blacklist a child/contact session token (best effort: Redis may be down,
+    and the cookie is cleared either way)."""
+    if not token:
+        return
+    try:
+        from app.core.redis_client import get_redis
+
+        r = await get_redis()
+        if r is not None:
+            await r.setex(
+                f"blacklist:{hashlib.sha256(token.encode()).hexdigest()}",
+                int(ttl.total_seconds()),
+                "1",
+            )
+    except Exception as e:  # noqa: BLE001 — sign-out must still clear the cookie
+        logger.warning(f"could not blacklist session token on sign-out: {e}")
+
+
+@router.post(
+    "/child-users/logout",
+    summary="Child sign-out",
+    description="Ends this device's child session and clears its cookie.",
+)
+async def child_user_logout(
+    request: Request,
+    response: Response,
+    credentials=Depends(optional_security),
+):
+    """Always succeeds: an expired or missing session still gets the cookie
+    cleared, so a shared device is never left signed in."""
+    await _revoke_session_token(
+        participant_token(request, credentials, CHILD_COOKIE_NAME), CHILD_TOKEN_TTL
+    )
+    clear_child_cookie(response)
+    return {"signed_out": True}
+
+
+@router.post(
+    "/circle-users/logout",
+    summary="Circle contact sign-out",
+    description="Ends this device's Circle-contact session and clears its cookie.",
+)
+async def circle_user_logout(
+    request: Request,
+    response: Response,
+    credentials=Depends(optional_security),
+):
+    await _revoke_session_token(
+        participant_token(request, credentials, CIRCLE_COOKIE_NAME), CIRCLE_TOKEN_TTL
+    )
+    clear_circle_cookie(response)
+    return {"signed_out": True}
 
 
 # ============================================================

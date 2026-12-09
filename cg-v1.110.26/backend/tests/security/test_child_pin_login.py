@@ -45,6 +45,13 @@ async def ctx():
     await engine.dispose()
 
 
+def _cookie_value(response, name: str) -> str:
+    for header in response.headers.getlist("set-cookie"):
+        if header.startswith(f"{name}="):
+            return header.split(";", 1)[0].split("=", 1)[1]
+    raise AssertionError(f"no {name} cookie set")
+
+
 async def _login(ctx, pin):
     return await svc.authenticate_child_user(
         ctx["db"], family_file_id=ctx["fam"].id, username="SuperKid", pin=pin)
@@ -83,14 +90,20 @@ async def test_token_lifetime_matches_expires_in(ctx):
     from starlette.requests import Request
     from app.schemas.kidcoms import ChildUserLoginRequest
 
+    from fastapi import Response
+
     request = Request({"type": "http", "method": "POST", "path": "/", "headers": []})
+    response = Response()
     resp = await my_circle_ep.child_user_login(
         request=request,
         login_data=ChildUserLoginRequest(
             family_file_id=ctx["fam"].id, username="SuperKid", pin="123456"),
         db=ctx["db"],
+        response=response,
     )
-    claims = decode_token(resp.access_token)
+    # The token is only in the HttpOnly cookie, never in the body.
+    assert resp.access_token is None
+    claims = decode_token(_cookie_value(response, "cg_child"))
     lifetime = claims["exp"] - time.time()
     assert resp.expires_in == 3600
     assert 3500 < lifetime <= 3600
@@ -118,6 +131,11 @@ async def test_device_pairing_returns_avatar_and_refresh_extends_session(ctx):
     )
     assert info.avatar_id == "fox" and info.username == "SuperKid"
 
-    resp = await my_circle_ep.refresh_child_session(db=ctx["db"], current_child=SimpleNamespace(id=cu.id))
-    assert resp.expires_in == 3600 and resp.access_token
+    from fastapi import Response
+
+    response = Response()
+    resp = await my_circle_ep.refresh_child_session(
+        db=ctx["db"], current_child=SimpleNamespace(id=cu.id), response=response)
+    assert resp.expires_in == 3600 and resp.access_token is None
+    assert decode_token(_cookie_value(response, "cg_child"))["sub"] == cu.id
     assert _get_rate_limit("/api/v1/my-circle/device-setup/ABCD2345")[2] == "auth"

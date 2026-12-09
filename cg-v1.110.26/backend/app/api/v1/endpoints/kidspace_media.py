@@ -168,11 +168,17 @@ async def _child_claims(request: Request, db: AsyncSession) -> Optional[dict]:
     COPPA: a child token without verified parental consent is refused with
     403 ``parental_consent_required`` (same gate as get_current_child_user).
     """
+    from app.core.auth_cookies import CHILD_COOKIE_NAME
+
     auth = request.headers.get("authorization") or ""
-    if not auth.lower().startswith("bearer "):
+    if auth.lower().startswith("bearer "):
+        token = auth.split(" ", 1)[1].strip()
+    else:
+        token = request.cookies.get(CHILD_COOKIE_NAME) or ""
+    if not token:
         return None
     try:
-        payload = decode_token(auth.split(" ", 1)[1].strip())
+        payload = decode_token(token)
     except Exception:
         return None
     if payload.get("type") != "child_user" or not payload.get("child_id"):

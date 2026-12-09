@@ -11,7 +11,7 @@ All messages are analyzed by ARIA (see FamilyMessagingService).
 import logging
 from typing import Optional
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from fastapi.responses import JSONResponse
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy import select
@@ -42,7 +42,8 @@ from app.services.family_messaging import (
 logger = logging.getLogger(__name__)
 
 router = APIRouter()
-bearer_scheme = HTTPBearer()
+# auto_error=False: a child's token arrives in the HttpOnly cg_child cookie.
+bearer_scheme = HTTPBearer(auto_error=False)
 
 
 def _message_view(message, requester_type: str) -> ParentChildMessageResponse:
@@ -149,15 +150,25 @@ async def _require_child_owns_thread(child_user: ChildUser, child_id: str) -> No
 
 
 async def _get_requester(
-    credentials: HTTPAuthorizationCredentials = Depends(bearer_scheme),
+    credentials: Optional[HTTPAuthorizationCredentials] = Depends(bearer_scheme),
     db: AsyncSession = Depends(get_db),
+    request: Request = None,  # type: ignore[assignment]  # injected by FastAPI
 ) -> tuple[str, str, object]:
     """
     Accept either a parent (User) JWT or a child (ChildUser) JWT. Returns a
     tuple of (requester_type, requester_id, user_object) so endpoints that
     both parents AND children can hit share code.
     """
-    token = credentials.credentials
+    from app.core.auth_cookies import CHILD_COOKIE_NAME
+    from app.core.security import participant_token
+
+    token = participant_token(request, credentials, CHILD_COOKIE_NAME)
+    if not token:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Not authenticated",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
     try:
         payload = decode_token(token)
     except HTTPException:
@@ -184,6 +195,12 @@ async def _get_requester(
         if cu is None:
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED, detail="Child not found"
+            )
+        from app.core.security import _token_revoked
+
+        if await _token_revoked(token, child_user_id):
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED, detail="Token has been revoked"
             )
         # COPPA: same gate as get_current_child_user.
         from app.services.parental_consent import require_child_consent
