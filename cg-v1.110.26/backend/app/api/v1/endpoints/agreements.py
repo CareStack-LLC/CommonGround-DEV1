@@ -220,7 +220,20 @@ async def get_agreement_versions(
         List of agreement versions
     """
     agreement_service = AgreementService(db)
-    return await agreement_service.get_versions(agreement_id, current_user)
+    versions = await agreement_service.get_versions(agreement_id, current_user)
+    # Build explicitly: the model stores the note as version_notes, which
+    # from_attributes can't map to change_summary (that 500'd every call).
+    return [
+        AgreementVersionResponse(
+            id=v.id,
+            agreement_id=v.agreement_id,
+            version_number=v.version_number,
+            created_at=v.created_at,
+            created_by=v.created_by,
+            change_summary=v.version_notes,
+        )
+        for v in versions
+    ]
 
 
 @router.get("/{agreement_id}", response_model=AgreementWithSections)
@@ -378,6 +391,37 @@ async def submit_for_approval(
     """
     agreement_service = AgreementService(db)
     agreement = await agreement_service.submit_for_approval(agreement_id, current_user)
+
+    # Tell the co-parent it's ready to review. The service only emails legacy
+    # case participants, so family-file co-parents heard nothing until the
+    # submitter also approved. Best-effort.
+    try:
+        from sqlalchemy import select as _select
+
+        from app.models.family_file import FamilyFile
+        from app.models.notification import NotificationType
+        from app.services.notification_service import notification_service
+
+        if agreement.family_file_id:
+            ff = (
+                await db.execute(_select(FamilyFile).where(FamilyFile.id == agreement.family_file_id))
+            ).scalar_one_or_none()
+            other_id = None
+            if ff:
+                other_id = ff.parent_b_id if str(ff.parent_a_id) == str(current_user.id) else ff.parent_a_id
+            if other_id:
+                who = (current_user.first_name or "").strip() or "Your co-parent"
+                await notification_service.create(
+                    db=db,
+                    user_id=str(other_id),
+                    notification_type=NotificationType.AGREEMENT_CHANGE.value,
+                    title="Agreement ready for your review",
+                    body=f'{who} submitted "{agreement.title or "your agreement"}" for approval.',
+                    action_url=f"/agreements/{agreement.id}",
+                    family_file_id=str(ff.id),
+                )
+    except Exception as e:
+        logger.warning("submit_for_approval: notification failed: %s", e)
 
     return {
         "id": agreement.id,
@@ -645,6 +689,10 @@ async def accept_default_agreement(
     """
     from datetime import datetime
 
+    from sqlalchemy import select
+
+    from app.models.agreement import Agreement
+
     result = await db.execute(
         select(Agreement).where(Agreement.id == agreement_id)
     )
@@ -652,6 +700,19 @@ async def accept_default_agreement(
 
     if not agreement:
         raise HTTPException(status_code=404, detail="Agreement not found")
+
+    # Only the co-parent of the agreement's family (not its creator) may
+    # accept it. 404 rather than 403 so ids of other families don't leak.
+    from app.models.family_file import FamilyFile
+    ff = None
+    if agreement.family_file_id:
+        ff = (
+            await db.execute(select(FamilyFile).where(FamilyFile.id == agreement.family_file_id))
+        ).scalar_one_or_none()
+    if not ff or str(current_user.id) not in (str(ff.parent_a_id), str(ff.parent_b_id or "")):
+        raise HTTPException(status_code=404, detail="Agreement not found")
+    if str(current_user.id) == str(ff.created_by or ff.parent_a_id):
+        raise HTTPException(status_code=403, detail="The other parent must accept this agreement")
 
     if not agreement.is_default:
         raise HTTPException(status_code=400, detail="This endpoint is only for default agreements")
@@ -969,6 +1030,13 @@ async def download_agreement_pdf(
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND,
                 detail=f"Agreement {agreement_id} not found"
+            )
+
+        # Plan: PDF exports are Plus (the agreement page gates the button).
+        if agreement.family_file_id:
+            from app.services.feature_gate import feature_gate
+            await feature_gate.ensure_family_feature(
+                db, current_user, agreement.family_file_id, "exports_pdf"
             )
 
         # Generate PDF

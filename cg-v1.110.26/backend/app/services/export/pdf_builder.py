@@ -28,9 +28,14 @@ from reportlab.platypus import (
     PageBreak, ListFlowable, ListItem, Image, KeepTogether
 )
 from reportlab.pdfgen import canvas
-import matplotlib
-matplotlib.use('Agg')  # Non-interactive backend
-import matplotlib.pyplot as plt
+# matplotlib is optional (not in requirements): without it the custody chart
+# is skipped instead of every export failing with ModuleNotFoundError.
+try:
+    import matplotlib
+    matplotlib.use('Agg')  # Non-interactive backend
+    import matplotlib.pyplot as plt
+except ImportError:  # pragma: no cover - depends on the environment
+    plt = None
 
 from app.services.export.generators.base import SectionContent
 
@@ -1304,6 +1309,8 @@ class ExportPDFBuilder:
         expected_split: str
     ) -> BytesIO:
         """Create a donut chart showing custody time distribution."""
+        if plt is None:
+            return None
         try:
             fig, ax = plt.subplots(figsize=(5, 3.5))
             

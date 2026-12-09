@@ -340,6 +340,14 @@ async def create_checkout_session(
             detail="User profile not found"
         )
 
+    # No Stripe configured (e.g. a misconfigured deploy): say so, don't 500.
+    from app.core.config import settings as _settings
+    if not _settings.STRIPE_SECRET_KEY and request.plan_code != "web_starter":
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Upgrades aren't available right now. Please try again later.",
+        )
+
     # Validate plan code
     if request.plan_code not in ("web_starter", "plus", "complete"):
         raise HTTPException(
@@ -588,6 +596,14 @@ async def upgrade_subscription(
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="User profile not found"
+        )
+
+    # No Stripe configured (e.g. a misconfigured deploy): say so, don't 500.
+    from app.core.config import settings as _settings
+    if not _settings.STRIPE_SECRET_KEY and request.plan_code != "web_starter":
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Upgrades aren't available right now. Please try again later.",
         )
 
     # Validate plan code

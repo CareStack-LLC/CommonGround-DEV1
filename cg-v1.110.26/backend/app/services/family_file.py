@@ -13,7 +13,7 @@ import uuid
 logger = logging.getLogger(__name__)
 
 from fastapi import HTTPException, status
-from sqlalchemy import select, or_, and_
+from sqlalchemy import select, or_, and_, func
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -378,18 +378,25 @@ class FamilyFileService:
                 detail="Family File not found"
             )
 
-        # Check if this user was invited
-        if family_file.parent_b_email and family_file.parent_b_email.lower() != user.email.lower():
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail="You were not invited to this Family File"
-            )
-
         # Check if already joined
         if family_file.parent_b_id == user.id:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="You have already joined this Family File"
+            )
+
+        # Only the invited email may join, and only into an open seat. With
+        # no invitation on file (or the seat already taken) nobody may join —
+        # otherwise anyone holding the id could take parent B's place.
+        if (
+            not family_file.parent_b_email
+            or family_file.parent_b_email.lower() != (user.email or "").lower()
+            or family_file.parent_b_id is not None
+            or family_file.parent_a_id == user.id
+        ):
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="You were not invited to this Family File"
             )
 
         # Join the Family File
@@ -415,7 +422,7 @@ class FamilyFileService:
             select(FamilyFile)
             .where(
                 and_(
-                    FamilyFile.parent_b_email == user.email,
+                    func.lower(FamilyFile.parent_b_email) == (user.email or "").lower(),
                     FamilyFile.parent_b_id.is_(None),
                 )
             )

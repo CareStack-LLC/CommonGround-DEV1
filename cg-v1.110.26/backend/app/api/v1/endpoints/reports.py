@@ -63,7 +63,7 @@ class ProfessionalReportResponse(BaseModel):
 REPORT_TYPES = {
     "court_investigation_package": {
         "name": "Court Investigation Package",
-        "description": "Comprehensive court-ready documentation package",
+        "description": "Comprehensive, organized documentation package",
         "base_price_cents": 14900,
         "stripe_price_id": "price_1T7WgqB3EXvvERPfdLfdqwwC",  # $149.00
         "stripe_product_id": "prod_U5i6ZMoAoSQBEH",
@@ -91,7 +91,7 @@ REPORT_TYPES = {
     },
     "kidspace_court_communication": {
         "name": "KidSpace Court Communication Report",
-        "description": "Court-ready KidSpace communication analysis with full session logs and ARIA flags",
+        "description": "KidSpace communication analysis with full session logs and ARIA flags",
         "base_price_cents": 7900,
         "stripe_price_id": "price_1TBOCNB3EXvvERPfgsjL8kHo",  # $79.00
         "stripe_product_id": "prod_U9hbZEZJE9Cf8z",

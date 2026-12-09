@@ -89,6 +89,11 @@ async def generate_parent_report(
     # Verify access
     await verify_family_file_access(db, str(current_user.id), family_file_id)
 
+    # Plan: PDF exports are Plus (the Reports page gates this in the UI; the
+    # server must enforce it too).
+    from app.services.feature_gate import feature_gate
+    await feature_gate.ensure_family_feature(db, current_user, family_file_id, "exports_pdf")
+
     # Enforce 30-day strict limit for self-service reports
     # (Overrides any frontend-provided dates to prevent manipulation)
     date_end = datetime.utcnow().date()
