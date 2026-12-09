@@ -773,11 +773,7 @@ function CaseDetailsContent() {
                   {/* Info about court portal */}
                   <div className="pt-4 border-t border-border">
                     <p className="text-sm text-muted-foreground">
-                      Court professionals can access the case through the{' '}
-                      <Link href="/court-portal" className="text-cg-slate hover:underline">
-                        court portal
-                      </Link>
-                      . All access is time-limited, logged, and audited.
+                      Court professional sign-in isn&apos;t open yet. To share this case with the court, export it and send the file.
                     </p>
                   </div>
                 </CardContent>
