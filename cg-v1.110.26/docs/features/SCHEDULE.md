@@ -38,7 +38,6 @@ TimeBridge is CommonGround's comprehensive parenting time management system. It 
 | **Schedule Events** | General calendar events with privacy controls |
 | **Custody Exchanges** | First-class exchange entities with recurrence |
 | **Silent Handoff** | GPS-verified, contactless custody transfers |
-| **QR Confirmation** | Mutual verification without direct interaction |
 | **Custody Time Tracking** | Track actual parenting time with daily records |
 | **Parenting Time Stats** | Visual reports showing custody distribution |
 | **Compliance Tracking** | On-time metrics and trend analysis |
@@ -95,7 +94,7 @@ TimeBridge is CommonGround's comprehensive parenting time management system. It 
 │  │                    │  Standard  │            │  Silent   ││     │
 │  │                    │  Check-In  │            │  Handoff  ││     │
 │  │                    └────────────┘            │  + GPS    ││     │
-│  │                                              │  + QR     ││     │
+│  │                                              │           ││     │
 │  │                                              └───────────┘│     │
 │  └───────────────────────────────────────────────────────────┘     │
 │                                                                     │
@@ -179,7 +178,7 @@ GPS-verified, contactless custody transfers for high-conflict situations.
 **Features:**
 - Geofence-based location verification
 - Time window enforcement
-- QR mutual confirmation
+- Completes when both parents check in (GPS or manual tap)
 - Zero face-to-face interaction required
 
 ---
@@ -353,7 +352,7 @@ class CustodyExchange(Base):
     check_in_window_after_minutes: int   # Default: 30
 
     silent_handoff_enabled: bool     # Enable Silent Handoff?
-    qr_confirmation_required: bool   # Require QR scan?
+    qr_confirmation_required: bool   # Legacy column; ignored (QR retired 2026-04)
 ```
 
 ### CustodyExchangeInstance Model
@@ -402,7 +401,7 @@ class CustodyExchangeInstance(Base):
     to_parent_distance_meters: Optional[float]
     to_parent_in_geofence: Optional[bool]
 
-    # QR Confirmation
+    # Legacy QR columns (QR confirmation retired 2026-04; no longer written)
     qr_confirmation_token: Optional[str]
     qr_confirmed_at: Optional[datetime]
     qr_confirmed_by: Optional[str]
@@ -630,7 +629,7 @@ Category-specific forms with structured data:
 
 ### Overview
 
-Silent Handoff enables custody exchanges without direct parent-to-parent contact, ideal for high-conflict situations. It uses GPS verification and optional QR confirmation.
+Silent Handoff enables custody exchanges without direct parent-to-parent contact, ideal for high-conflict situations. It uses GPS verification; the exchange completes when both parents check in (GPS or a manual tap). QR confirmation was retired in 2026-04 and its endpoints return 410 Gone.
 
 ### How It Works
 
@@ -661,11 +660,7 @@ Silent Handoff enables custody exchanges without direct parent-to-parent contact
 │     │                                                           │
 │     ▼ (Both parents checked in)                                 │
 │  ┌──────────────────────────────────────────────────────────┐  │
-│  │  QR Confirmation (if required)                            │  │
-│  │  └─▶ System generates QR token                            │  │
-│  │  └─▶ From Parent displays QR code on screen               │  │
-│  │  └─▶ To Parent scans QR code                              │  │
-│  │  └─▶ System verifies token match                          │  │
+│  │  Both parents checked in                                  │  │
 │  │  └─▶ Exchange COMPLETED                                   │  │
 │  └──────────────────────────────────────────────────────────┘  │
 │     │                                                           │
@@ -687,8 +682,7 @@ Silent Handoff enables custody exchanges without direct parent-to-parent contact
     "geofence_radius_meters": 100,  # 100 meter radius
     "check_in_window_before_minutes": 30,
     "check_in_window_after_minutes": 30,
-    "silent_handoff_enabled": True,
-    "qr_confirmation_required": True
+    "silent_handoff_enabled": True
 }
 ```
 
@@ -711,42 +705,18 @@ Content-Type: application/json
 
 | Outcome | Description |
 |---------|-------------|
-| `completed` | Both parents checked in within geofence, QR confirmed (if required) |
+| `completed` | Both parents checked in within geofence |
 | `one_party_present` | Only one parent checked in before window closed |
 | `missed` | Neither parent checked in |
-| `disputed` | Both checked in but outside geofence or QR failed |
+| `disputed` | Both checked in but outside geofence |
 | `pending` | Exchange in progress |
 
-### QR Confirmation Flow
+### QR Confirmation (retired)
 
-```
-┌─────────────────┐                    ┌─────────────────┐
-│  From Parent    │                    │   To Parent     │
-│                 │                    │                 │
-│  1. Check in    │                    │  2. Check in    │
-│     with GPS    │                    │     with GPS    │
-│                 │                    │                 │
-│  3. Get QR      │                    │                 │
-│     token       │                    │                 │
-│        │        │                    │                 │
-│        ▼        │                    │                 │
-│  ┌──────────┐   │                    │                 │
-│  │ Display  │   │   4. Show QR to    │  5. Scan QR    │
-│  │    QR    │──────▶   To Parent  ──────▶   Code      │
-│  │   Code   │   │                    │        │       │
-│  └──────────┘   │                    │        │       │
-│                 │                    │        ▼       │
-│                 │                    │  ┌──────────┐  │
-│                 │     6. Verified!   │  │  Submit  │  │
-│  ┌──────────┐   │◀──────────────────────│   Token  │  │
-│  │ Exchange │   │                    │  └──────────┘  │
-│  │ Complete │   │                    │                │
-│  └──────────┘   │                    │  ┌──────────┐  │
-│                 │                    │  │ Exchange │  │
-│                 │                    │  │ Complete │  │
-│                 │                    │  └──────────┘  │
-└─────────────────┘                    └─────────────────┘
-```
+QR confirmation was retired in 2026-04: both-parent check-in (GPS or manual
+tap) is the authoritative record. `GET /exchanges/instances/{id}/qr-token`
+and `POST /exchanges/instances/{id}/confirm-qr` return **410 Gone** so old
+clients get a clear answer.
 
 ---
 
@@ -915,8 +885,7 @@ Content-Type: application/json
     "silent_handoff_enabled": true,
     "location_lat": 34.0522,
     "location_lng": -118.2437,
-    "geofence_radius_meters": 100,
-    "qr_confirmation_required": true
+    "geofence_radius_meters": 100
 }
 ```
 
@@ -1001,33 +970,11 @@ Authorization: Bearer <token>
 }
 ```
 
-#### Get QR Token
+#### QR token / confirm QR (retired)
 
-```http
-GET /api/v1/exchanges/instances/{instance_id}/qr-token
-Authorization: Bearer <token>
-```
-
-**Response:**
-
-```json
-{
-    "token": "abc123xyz789...",
-    "instance_id": "instance-uuid"
-}
-```
-
-#### Confirm QR
-
-```http
-POST /api/v1/exchanges/instances/{instance_id}/confirm-qr
-Authorization: Bearer <token>
-Content-Type: application/json
-
-{
-    "confirmation_token": "abc123xyz789..."
-}
-```
+`GET /api/v1/exchanges/instances/{instance_id}/qr-token` and
+`POST /api/v1/exchanges/instances/{instance_id}/confirm-qr` return
+**410 Gone** (retired 2026-04).
 
 #### Geocode Address
 
@@ -1298,8 +1245,6 @@ class ComplianceReport(BaseModel):
     gps_verified_count: int
     gps_in_geofence_rate: float
 
-    # QR Confirmation
-    qr_confirmed_count: int
 
     # Detailed Records
     exchange_records: list[ExchangeRecord]
@@ -1360,7 +1305,6 @@ components/
 │   ├── ExchangeCard.tsx          // Exchange display
 │   ├── ExchangeForm.tsx          // Create/edit exchange
 │   ├── SilentHandoffCheckin.tsx  // GPS check-in flow
-│   ├── QRConfirmation.tsx        // QR display/scan
 │   ├── ComplianceChart.tsx       // Compliance visualization
 │   ├── CustodyStatus.tsx         // "Kids with You" card
 │   └── CollectionsManager.tsx    // My Time Collections
@@ -1409,15 +1353,6 @@ export const exchangesAPI = {
   checkInWithGPS: (instanceId: string, gpsData: GPSCheckIn) =>
     api.post(`/exchanges/instances/${instanceId}/check-in/gps`, gpsData),
 
-  // QR Confirmation
-  getQRToken: (instanceId: string) =>
-    api.get(`/exchanges/instances/${instanceId}/qr-token`),
-
-  confirmQR: (instanceId: string, token: string) =>
-    api.post(`/exchanges/instances/${instanceId}/confirm-qr`, {
-      confirmation_token: token
-    }),
-
   // Status
   getCustodyStatus: (familyFileId: string) =>
     api.get(`/exchanges/family-file/${familyFileId}/custody-status`)
@@ -1440,7 +1375,7 @@ export const exchangesAPI = {
 1. **Set realistic windows** - Allow enough buffer for traffic/delays
 2. **Enable Silent Handoff for high-conflict** - Reduces direct interaction
 3. **Configure geofence appropriately** - 100m is typical, adjust for location type
-4. **Use QR confirmation** - Provides mutual verification
+4. **Ask both parents to check in** - Both check-ins complete the exchange and are the record
 
 ### Compliance Tracking
 

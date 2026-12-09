@@ -209,7 +209,7 @@ ARIA 3 (see `docs/ARIA3.md`) reviews every message and call line:
 - Automated schedule from agreements
 - Custody exchange management with GPS verification
 - Silent handoff mode for contactless exchanges
-- QR code check-in confirmation
+- Both-parent check-in (GPS or manual tap) completes an exchange (QR confirmation was retired in 2026-04; its endpoints return 410)
 - Recurring exchange instance generation
 - Custody time statistics and reports
 - Parenting time compliance metrics
