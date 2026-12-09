@@ -30,6 +30,7 @@ import {
 } from 'lucide-react';
 
 import { childEventsAPI, type ChildEvent } from '@/lib/api';
+import { hasSession } from '@/lib/participant-session';
 
 interface ChildUserData {
   userId: string;
@@ -104,9 +105,9 @@ export default function KidSpaceCalendarPage() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    const token = localStorage.getItem('child_token');
+    const signedIn = hasSession('child');
     const userStr = localStorage.getItem('child_user');
-    if (!token || !userStr) {
+    if (!signedIn || !userStr) {
       router.push('/my-circle/child');
       return;
     }

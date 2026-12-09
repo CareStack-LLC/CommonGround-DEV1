@@ -45,6 +45,7 @@ import type { WatchProgress } from '@/lib/watch-progress';
 import type { ReadingProgress } from '@/lib/reading-progress';
 import { kidspaceFetch } from '@/lib/kidspace-fetch';
 import { callWindowsAPI, type ParentCallState } from '@/lib/call-windows';
+import { hasSession, signOutParticipant } from '@/lib/participant-session';
 
 interface ChildUserData {
   userId: string;
@@ -110,8 +111,10 @@ function formatEventTime(isoStr: string): { date: string; time: string } {
 // Child devices are often shared family tablets: sign the child out without
 // wiping a parent's or circle contact's saved session on the same browser.
 function clearChildSession() {
+  // Server clears the HttpOnly session cookie; the marker goes locally.
+  void signOutParticipant('child');
   try {
-    ['child_token', 'child_user', 'child_contacts', 'child_call_session'].forEach((k) => localStorage.removeItem(k));
+    ['child_user', 'child_contacts', 'child_call_session'].forEach((k) => localStorage.removeItem(k));
   } catch {
     // storage unavailable (private mode) — nothing to clear
   }
@@ -231,10 +234,10 @@ export default function ChildDashboardPage() {
 
   async function validateAndLoadUser() {
     try {
-      const token = localStorage.getItem('child_token');
+      const signedIn = hasSession('child');
       const userStr = localStorage.getItem('child_user');
 
-      if (!token || !userStr) {
+      if (!signedIn || !userStr) {
         router.push('/my-circle/child');
         return;
       }

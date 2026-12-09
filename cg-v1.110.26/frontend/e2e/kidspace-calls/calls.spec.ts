@@ -164,6 +164,11 @@ async function parentSignIn(page: Page) {
   );
 }
 
+/** The child's / contact's session token, from the HttpOnly cookie the server set at sign-in. */
+async function sessionCookie(page: Page, name: 'cg_child' | 'cg_circle'): Promise<string> {
+  return (await page.context().cookies()).find((c) => c.name === name)?.value || '';
+}
+
 async function contactSignIn(page: Page) {
   await page.goto('/my-circle/contact');
   await page.locator('#circle-email').fill(seed.contact_email);
@@ -352,7 +357,7 @@ test('B: child calls a circle contact with the speech monitor running', async ({
   await child.waitForURL(/\/my-circle\/child\/call\?session=/);
   const { sessionId, roomUrl } = await childSession(child);
   const room = roomName(roomUrl);
-  const childToken = await child.evaluate(() => localStorage.getItem('child_token') || '');
+  const childToken = await sessionCookie(child, 'cg_child');
   const monitorState = async () => {
     const r = await api.get(`kidcoms/sessions/${sessionId}/monitor/status`, {
       headers: { Authorization: `Bearer ${childToken}` },
@@ -522,8 +527,8 @@ test('E: a grandparent device that claims "muted" while talking is caught by the
 
   // ...and instead it keeps telling the server "my microphone is off",
   // while her (fake) microphone is in fact still sending sound to the child.
-  const contactToken = await contact.evaluate(() => localStorage.getItem('circle_token') || '');
-  const childToken = await child.evaluate(() => localStorage.getItem('child_token') || '');
+  const contactToken = await sessionCookie(contact, 'cg_circle');
+  const childToken = await sessionCookie(child, 'cg_child');
   const monitorState = async () => {
     const r = await api.get(`kidcoms/sessions/${sessionId}/monitor/status`, { headers: { Authorization: `Bearer ${childToken}` } });
     return (await r.json()).state as string;

@@ -9,6 +9,7 @@ import { OriginalsBadge } from '@/components/kidcoms/originals-badge';
 import { kidspaceFetch } from '@/lib/kidspace-fetch';
 import { usePlaybackGrant } from '@/hooks/use-screen-time';
 import { TimesUp } from '@/components/kidcoms/times-up';
+import { hasSession } from '@/lib/participant-session';
 
 // MuxPlayer ships its own media element (Web Components) — dynamic import
 // so it never runs at SSR time, and bundle stays off the critical path
@@ -102,10 +103,10 @@ export default function MoviePlayerPage() {
 
   function validateAndLoadUser() {
     try {
-      const token = localStorage.getItem('child_token');
+      const signedIn = hasSession('child');
       const userStr = localStorage.getItem('child_user');
 
-      if (!token || !userStr) {
+      if (!signedIn || !userStr) {
         router.push('/my-circle/child');
         return;
       }

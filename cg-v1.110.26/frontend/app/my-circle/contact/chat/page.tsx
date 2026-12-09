@@ -23,6 +23,7 @@ import {
   ContactSideThreadInfo,
 } from '@/lib/api';
 import { cn } from '@/lib/utils';
+import { hasSession } from '@/lib/participant-session';
 
 export default function ContactParentChatPage() {
   const router = useRouter();
@@ -44,11 +45,7 @@ export default function ContactParentChatPage() {
   }, []);
 
   useEffect(() => {
-    const token =
-      typeof window !== 'undefined'
-        ? localStorage.getItem('circle_token')
-        : null;
-    if (!token) {
+    if (!hasSession('circle')) {
       router.push('/my-circle/contact');
       return;
     }

@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { myCircleAPI, APIError } from '@/lib/api';
 import { Button } from '@/components/ui/button';
+import { markSignedIn } from '@/lib/participant-session';
 
 /* =============================================================================
    CommonGround SVG Logo Component
@@ -169,8 +170,8 @@ function AcceptInviteContent() {
         isAdult
       );
 
-      // Store the token and redirect
-      localStorage.setItem('circle_token', response.access_token);
+      // Signed in: the session is an HttpOnly cookie the server just set.
+      markSignedIn('circle', response.expires_in);
       localStorage.setItem('circle_user', JSON.stringify({
         userId: response.user_id,
         contactId: response.circle_contact_id,

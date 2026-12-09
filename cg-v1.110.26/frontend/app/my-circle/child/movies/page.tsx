@@ -15,6 +15,7 @@ import { theaterContent, VideoCategory, videoCategories } from '@/lib/theater-co
 import type { VideoContent } from '@/lib/theater-content';
 import type { WatchProgress, VideoStats } from '@/lib/watch-progress';
 import { kidspaceFetch } from '@/lib/kidspace-fetch';
+import { hasSession } from '@/lib/participant-session';
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
 
@@ -100,10 +101,10 @@ export default function MoviesPage() {
 
   function validateAndLoadUser() {
     try {
-      const token = localStorage.getItem('child_token');
+      const signedIn = hasSession('child');
       const userStr = localStorage.getItem('child_user');
 
-      if (!token || !userStr) {
+      if (!signedIn || !userStr) {
         router.push('/my-circle/child');
         return;
       }
