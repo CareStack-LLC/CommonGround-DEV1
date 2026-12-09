@@ -663,16 +663,23 @@ export const authAPI = {
 export interface NotificationPreferences {
   email_messages: boolean;
   email_schedule: boolean;
-  email_agreements: boolean;
+  email_exchanges: boolean;
   email_payments: boolean;
-  email_court: boolean;
+  email_agreements: boolean;
+  email_kidspace: boolean;
   email_aria: boolean;
+  email_marketing: boolean;
   push_messages: boolean;
   push_schedule: boolean;
-  push_agreements: boolean;
+  push_exchanges: boolean;
   push_payments: boolean;
-  push_court: boolean;
+  push_agreements: boolean;
+  push_kidspace: boolean;
   push_aria: boolean;
+  push_marketing: boolean;
+  /** Accepted for older clients; ignored by the server. */
+  email_court?: boolean;
+  push_court?: boolean;
 }
 
 // ============================================================================
