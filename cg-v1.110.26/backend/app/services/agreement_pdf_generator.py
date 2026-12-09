@@ -109,7 +109,8 @@ class AgreementPDFGenerator:
         html_content = template.render(**context)
 
         # Convert to PDF via WeasyPrint
-        html = HTML(string=html_content, base_url=str(TEMPLATE_DIR))
+        # Trailing slash: relative URLs (bundled fonts) resolve inside TEMPLATE_DIR.
+        html = HTML(string=html_content, base_url=str(TEMPLATE_DIR) + "/")
         pdf_buffer = io.BytesIO()
         # Tagged PDF/UA so screen readers get structure and reading order
         # (court and parent documents must be accessible).
