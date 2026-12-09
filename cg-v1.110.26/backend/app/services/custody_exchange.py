@@ -563,7 +563,7 @@ class CustodyExchangeService:
             members = {fam.parent_a_id, fam.parent_b_id} - {None} if fam else set()
             for pid in (from_parent_id, to_parent_id):
                 if pid and pid not in members:
-                    raise ValueError("from/to parent must be a parent in this family file")
+                    raise ExchangeValidationError("from/to parent must be a parent in this family file")
 
         # Generate title if not provided
         if not title:
