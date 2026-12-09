@@ -674,6 +674,25 @@ class AgreementActivationService:
     # Private Methods - Creation
     # =========================================================================
 
+    async def _next_local_utc(
+        self, family_file: FamilyFile, py_weekday: int, hour: int, minute: int
+    ) -> datetime:
+        """Next `py_weekday` (0=Mon) at hour:minute in the FAMILY's local time,
+        as naive UTC (strictly after today). Agreement times like "6:00 PM" are
+        local wall-clock times; storing them as UTC put handoffs at 10 AM PT."""
+        from datetime import timezone as _tz
+        from zoneinfo import ZoneInfo
+
+        from app.services.schedule_engine import sync as schedule_sync
+
+        tz = ZoneInfo(await schedule_sync.resolve_family_timezone(self.db, family_file))
+        today = datetime.now(_tz.utc).astimezone(tz).date()
+        days_until = (py_weekday - today.weekday()) % 7 or 7
+        local = datetime.combine(today + timedelta(days=days_until), datetime.min.time()).replace(
+            hour=hour, minute=minute
+        )
+        return local.replace(tzinfo=tz).astimezone(_tz.utc).replace(tzinfo=None)
+
     async def _create_custody_exchanges(
         self,
         family_file: FamilyFile,
@@ -703,15 +722,10 @@ class AgreementActivationService:
 
         # Calculate first exchange date (next occurrence of transition_day)
         transition_day_num = get_day_number(parenting_data.transition_day)
-        now = datetime.utcnow()
-        days_until = (transition_day_num - now.weekday()) % 7
-        if days_until == 0:
-            days_until = 7  # Next week
-        first_date = now + timedelta(days=days_until)
 
-        # Parse transition time
+        # Parse transition time (family-local wall clock)
         hour, minute = parse_transition_time(parenting_data.transition_time)
-        scheduled_time = first_date.replace(hour=hour, minute=minute, second=0, microsecond=0)
+        scheduled_time = await self._next_local_utc(family_file, transition_day_num, hour, minute)
 
         # Get location from logistics
         location = None
@@ -748,11 +762,7 @@ class AgreementActivationService:
             exchange_days = ["Monday", "Wednesday", "Friday"]
             for i, day_name in enumerate(exchange_days):
                 day_num = get_day_number(day_name)
-                days_offset = (day_num - now.weekday()) % 7
-                if days_offset == 0 and i > 0:
-                    days_offset = 7
-                day_date = now + timedelta(days=days_offset)
-                day_time = day_date.replace(hour=hour, minute=minute, second=0, microsecond=0)
+                day_time = await self._next_local_utc(family_file, day_num, hour, minute)
 
                 exchange = await self._create_single_exchange(
                     family_file=family_file,
@@ -775,11 +785,7 @@ class AgreementActivationService:
             sunday_num = 6  # Sunday
 
             # Friday pickup
-            friday_offset = (friday_num - now.weekday()) % 7
-            if friday_offset == 0:
-                friday_offset = 7
-            friday_date = now + timedelta(days=friday_offset)
-            friday_time = friday_date.replace(hour=18, minute=0, second=0, microsecond=0)
+            friday_time = await self._next_local_utc(family_file, friday_num, hour, minute)
 
             exchange = await self._create_single_exchange(
                 family_file=family_file,
@@ -788,7 +794,7 @@ class AgreementActivationService:
                 scheduled_time=friday_time,
                 is_recurring=True,
                 recurrence_pattern="biweekly",
-                recurrence_days=[6],  # Friday in recurrence_days format
+                recurrence_days=[5],  # Friday (0=Sun..6=Sat); 6 was Saturday
                 location=location,
                 child_ids=child_ids,
                 created_by=created_by,
@@ -797,8 +803,9 @@ class AgreementActivationService:
             exchanges.append(exchange)
 
             # Sunday dropoff
-            sunday_date = friday_date + timedelta(days=2)
-            sunday_time = sunday_date.replace(hour=18, minute=0, second=0, microsecond=0)
+            sunday_time = await self._next_local_utc(family_file, sunday_num, hour, minute)
+            if sunday_time < friday_time:
+                sunday_time += timedelta(days=7)
 
             exchange = await self._create_single_exchange(
                 family_file=family_file,
@@ -898,45 +905,24 @@ class AgreementActivationService:
             self.db.add(instance)
             return
 
-        # Generate recurring instances
-        end_date = start_date + timedelta(weeks=weeks_ahead)
-        current_date = start_date
+        # Generate recurring instances in the family's local time
+        from app.services.custody_exchange import exchange_timezone, recurrence_occurrences
 
-        while current_date <= end_date:
-            # Check if this day matches recurrence pattern
-            if self._matches_recurrence(exchange, current_date):
-                instance = CustodyExchangeInstance(
+        tz_name = await exchange_timezone(self.db, exchange)
+        for at in recurrence_occurrences(
+            exchange.scheduled_time, exchange.recurrence_pattern, exchange.recurrence_days,
+            exchange.recurrence_exceptions, tz_name, start_date, start_date + timedelta(weeks=weeks_ahead),
+        ):
+            self.db.add(
+                CustodyExchangeInstance(
                     id=str(uuid.uuid4()),
                     exchange_id=exchange.id,
-                    scheduled_time=current_date.replace(
-                        hour=exchange.scheduled_time.hour,
-                        minute=exchange.scheduled_time.minute
-                    ),
-                    status="scheduled"
+                    scheduled_time=at,
+                    status="scheduled",
+                    window_start=at - timedelta(minutes=30),
+                    window_end=at + timedelta(minutes=30),
                 )
-                self.db.add(instance)
-
-            current_date += timedelta(days=1)
-
-    def _matches_recurrence(self, exchange: CustodyExchange, date: datetime) -> bool:
-        """Check if a date matches the exchange recurrence pattern."""
-        if not exchange.recurrence_days:
-            return False
-
-        # Convert Python weekday (0=Mon) to recurrence_days format (0=Sun)
-        recurrence_day = (date.weekday() + 1) % 7
-
-        if recurrence_day not in exchange.recurrence_days:
-            return False
-
-        # Check biweekly pattern
-        if exchange.recurrence_pattern == "biweekly":
-            days_since_start = (date - exchange.scheduled_time).days
-            week_number = days_since_start // 7
-            if week_number % 2 != 0:  # Odd weeks are skipped
-                return False
-
-        return True
+            )
 
     async def _set_expense_split(
         self,
@@ -991,7 +977,6 @@ class AgreementActivationService:
 
         # Parse times
         hour, minute = parse_transition_time(parenting_data.transition_time)
-        now = datetime.utcnow()
 
         # Get exchange location
         location = None
@@ -1008,11 +993,7 @@ class AgreementActivationService:
 
         for day_name in exchange_days:
             day_num = get_day_number(day_name)
-            days_until = (day_num - now.weekday()) % 7
-            if days_until == 0:
-                days_until = 7
-            first_date = now + timedelta(days=days_until)
-            start_time = first_date.replace(hour=hour, minute=minute, second=0, microsecond=0)
+            start_time = await self._next_local_utc(family_file, day_num, hour, minute)
             end_time = start_time + timedelta(minutes=30)
 
             # Determine recurrence
@@ -1309,7 +1290,6 @@ class AgreementActivationService:
             return 0
 
         events_created = 0
-        now = datetime.utcnow()
 
         # Get split ratio for cost obligations
         petitioner_percentage = 50
@@ -1319,18 +1299,16 @@ class AgreementActivationService:
         for activity in activities:
             # Calculate first occurrence
             day_num = get_day_number(activity.day_of_week)
-            days_until = (day_num - now.weekday()) % 7
-            if days_until == 0:
-                days_until = 7
-            first_date = now + timedelta(days=days_until)
 
-            # Parse times
+            # Parse times (family-local wall clock -> naive UTC)
             hour, minute = parse_transition_time(activity.time)
-            start_time = first_date.replace(hour=hour, minute=minute, second=0, microsecond=0)
+            start_time = await self._next_local_utc(family_file, day_num, hour, minute)
 
             if activity.end_time:
                 end_hour, end_minute = parse_transition_time(activity.end_time)
-                end_time = first_date.replace(hour=end_hour, minute=end_minute, second=0, microsecond=0)
+                end_time = await self._next_local_utc(family_file, day_num, end_hour, end_minute)
+                if end_time <= start_time:
+                    end_time = start_time + timedelta(hours=1)
             else:
                 end_time = start_time + timedelta(hours=1)
 

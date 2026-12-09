@@ -27,6 +27,89 @@ from app.utils.timezone import strip_tz
 from app.services.access_control import check_case_or_family_file_access
 
 
+DEFAULT_EXCHANGE_TZ = "America/Los_Angeles"
+
+
+def recurrence_occurrences(
+    anchor_utc: datetime,
+    pattern: Optional[str],
+    recurrence_days: Optional[List[int]],
+    exceptions: Optional[List[str]],
+    tz_name: str,
+    start_utc: datetime,
+    end_utc: datetime,
+) -> List[datetime]:
+    """Naive-UTC times of a recurring exchange within [start_utc, end_utc].
+
+    Recurrence is evaluated in the family's LOCAL time: `recurrence_days`
+    (0=Sun..6=Sat) are the weekdays the parent picked on their calendar, the
+    time of day is the anchor's local wall-clock time (so a 6 PM handoff stays
+    6 PM across DST), and `exceptions` are local ISO dates. Evaluating this in
+    UTC put evening handoffs on the wrong weekday for US families and shifted
+    them an hour at every DST change.
+
+    Patterns: weekly / custom (the listed weekdays, or the anchor's weekday),
+    biweekly (those weekdays in every other week counted from the anchor),
+    monthly (the anchor's day of the month).
+    """
+    from datetime import timezone as _tz
+    from zoneinfo import ZoneInfo
+
+    try:
+        zone = ZoneInfo(tz_name or DEFAULT_EXCHANGE_TZ)
+    except Exception:
+        zone = ZoneInfo(DEFAULT_EXCHANGE_TZ)
+
+    def to_local(dt: datetime) -> datetime:
+        return dt.replace(tzinfo=_tz.utc).astimezone(zone).replace(tzinfo=None)
+
+    anchor_local = to_local(anchor_utc)
+    anchor_day, wall = anchor_local.date(), anchor_local.time().replace(second=0, microsecond=0)
+    pattern = (pattern or "weekly").lower()
+    if recurrence_days:
+        allowed = {(d - 1) % 7 for d in recurrence_days}  # Sun=0 -> Python Mon=0
+    elif pattern == "custom":
+        return []
+    else:
+        allowed = {anchor_day.weekday()}
+    skip = {str(e)[:10] for e in (exceptions or [])}
+
+    out: List[datetime] = []
+    day = max(anchor_day, to_local(start_utc).date())
+    last = to_local(end_utc).date()
+    while day <= last:
+        if pattern == "monthly":
+            match = day.day == anchor_day.day
+        elif pattern == "biweekly":
+            match = day.weekday() in allowed and ((day - anchor_day).days // 7) % 2 == 0
+        else:
+            match = day.weekday() in allowed
+        if match and day.isoformat() not in skip:
+            at = datetime.combine(day, wall).replace(tzinfo=zone).astimezone(_tz.utc).replace(tzinfo=None)
+            if start_utc <= at <= end_utc and at >= anchor_utc:
+                out.append(at)
+        day += timedelta(days=1)
+    return out
+
+
+async def exchange_timezone(db: AsyncSession, exchange: CustodyExchange) -> str:
+    """The family's timezone for an exchange (family file, else creator's profile)."""
+    if exchange.family_file_id:
+        fam = (
+            await db.execute(select(FamilyFile).where(FamilyFile.id == exchange.family_file_id))
+        ).scalar_one_or_none()
+        if fam is not None:
+            from app.services.schedule_engine.sync import resolve_family_timezone
+
+            return await resolve_family_timezone(db, fam)
+    from app.models.user import UserProfile
+
+    tz = (
+        await db.execute(select(UserProfile.timezone).where(UserProfile.user_id == exchange.created_by))
+    ).scalar_one_or_none()
+    return tz or DEFAULT_EXCHANGE_TZ
+
+
 class CheckInNotAllowed(Exception):
     """Raised when a check-in is outside its window (checkin_enforcement flag)."""
 
@@ -372,71 +455,22 @@ class CustodyExchangeService:
             db.add(instance)
             instances.append(instance)
         else:
-            # Recurring exchange - generate based on pattern
-            current_date = start_date
-
-            while current_date <= end_date:
-                # Check if this day matches the recurrence pattern
-                should_create = False
-
-                if exchange.recurrence_pattern == "weekly":
-                    # Check if day of week matches
-                    if exchange.recurrence_days:
-                        if current_date.weekday() in [
-                            (d - 1) % 7 for d in exchange.recurrence_days
-                        ]:  # Convert Sun=0 to Python's Mon=0
-                            should_create = True
-                    else:
-                        # Same day each week
-                        if current_date.weekday() == exchange.scheduled_time.weekday():
-                            should_create = True
-
-                elif exchange.recurrence_pattern == "biweekly":
-                    # Every two weeks on the same day
-                    days_diff = (current_date - exchange.scheduled_time).days
-                    if days_diff >= 0 and days_diff % 14 == 0:
-                        should_create = True
-
-                elif exchange.recurrence_pattern == "monthly":
-                    # Same day of month
-                    if current_date.day == exchange.scheduled_time.day:
-                        should_create = True
-
-                elif exchange.recurrence_pattern == "custom":
-                    # Use recurrence_days as specific days
-                    if exchange.recurrence_days and current_date.weekday() in [
-                        (d - 1) % 7 for d in exchange.recurrence_days
-                    ]:
-                        should_create = True
-
-                if should_create:
-                    # Create instance at the scheduled time on this day
-                    instance_time = current_date.replace(
-                        hour=exchange.scheduled_time.hour,
-                        minute=exchange.scheduled_time.minute,
-                        second=0,
-                        microsecond=0
-                    )
-
-                    # Check for exceptions
-                    if exchange.recurrence_exceptions:
-                        date_str = current_date.strftime("%Y-%m-%d")
-                        if date_str in exchange.recurrence_exceptions:
-                            current_date += timedelta(days=1)
-                            continue
-
-                    instance = CustodyExchangeInstance(
-                        id=str(uuid.uuid4()),
-                        exchange_id=exchange.id,
-                        scheduled_time=instance_time,
-                        status="scheduled",
-                        window_start=instance_time - timedelta(minutes=w_before),
-                        window_end=instance_time + timedelta(minutes=w_after),
-                    )
-                    db.add(instance)
-                    instances.append(instance)
-
-                current_date += timedelta(days=1)
+            # Recurring exchange - generate in the family's local time
+            tz_name = await exchange_timezone(db, exchange)
+            for instance_time in recurrence_occurrences(
+                exchange.scheduled_time, exchange.recurrence_pattern, exchange.recurrence_days,
+                exchange.recurrence_exceptions, tz_name, start_date, end_date,
+            ):
+                instance = CustodyExchangeInstance(
+                    id=str(uuid.uuid4()),
+                    exchange_id=exchange.id,
+                    scheduled_time=instance_time,
+                    status="scheduled",
+                    window_start=instance_time - timedelta(minutes=w_before),
+                    window_end=instance_time + timedelta(minutes=w_after),
+                )
+                db.add(instance)
+                instances.append(instance)
 
         await db.flush()
         return instances
@@ -498,71 +532,31 @@ class CustodyExchangeService:
         results = []
 
         for exchange in exchanges:
-            # Get existing scheduled instance times
-            existing_times = set()
-            for inst in exchange.instances:
-                if inst.scheduled_time:
-                    existing_times.add(inst.scheduled_time.date())
-
-            # Generate new instances for dates that don't exist
+            # Existing instance times (exact) so re-running never duplicates
+            existing_times = {
+                inst.scheduled_time.replace(second=0, microsecond=0)
+                for inst in exchange.instances if inst.scheduled_time
+            }
             new_instances = []
-            current_date = now.replace(hour=0, minute=0, second=0, microsecond=0)
-
-            while current_date <= end_date:
-                should_create = False
-
-                if exchange.recurrence_pattern == "weekly":
-                    if exchange.recurrence_days:
-                        if current_date.weekday() in [
-                            (d - 1) % 7 for d in exchange.recurrence_days
-                        ]:
-                            should_create = True
-                    else:
-                        if current_date.weekday() == exchange.scheduled_time.weekday():
-                            should_create = True
-                elif exchange.recurrence_pattern == "biweekly":
-                    days_diff = (current_date - exchange.scheduled_time.replace(
-                        hour=0, minute=0, second=0, microsecond=0
-                    )).days
-                    if days_diff >= 0 and days_diff % 14 == 0:
-                        should_create = True
-                elif exchange.recurrence_pattern == "monthly":
-                    if current_date.day == exchange.scheduled_time.day:
-                        should_create = True
-                elif exchange.recurrence_pattern == "custom":
-                    if exchange.recurrence_days and current_date.weekday() in [
-                        (d - 1) % 7 for d in exchange.recurrence_days
-                    ]:
-                        should_create = True
-
-                if should_create and current_date.date() not in existing_times:
-                    # Check for exceptions
-                    if exchange.recurrence_exceptions:
-                        date_str = current_date.strftime("%Y-%m-%d")
-                        if date_str in exchange.recurrence_exceptions:
-                            current_date += timedelta(days=1)
-                            continue
-
-                    instance_time = current_date.replace(
-                        hour=exchange.scheduled_time.hour,
-                        minute=exchange.scheduled_time.minute,
-                        second=0,
-                        microsecond=0
-                    )
-
-                    w_before, w_after = CustodyExchangeService._window_minutes(exchange)
-                    instance = CustodyExchangeInstance(
-                        id=str(uuid.uuid4()),
-                        exchange_id=exchange.id,
-                        scheduled_time=instance_time,
-                        status="scheduled",
-                        window_start=instance_time - timedelta(minutes=w_before),
-                        window_end=instance_time + timedelta(minutes=w_after),
-                    )
-                    db.add(instance)
-                    new_instances.append(instance)
-
-                current_date += timedelta(days=1)
+            tz_name = await exchange_timezone(db, exchange)
+            stop = min(end_date, exchange.recurrence_end_date) if exchange.recurrence_end_date else end_date
+            w_before, w_after = CustodyExchangeService._window_minutes(exchange)
+            for instance_time in recurrence_occurrences(
+                exchange.scheduled_time, exchange.recurrence_pattern, exchange.recurrence_days,
+                exchange.recurrence_exceptions, tz_name, now, stop,
+            ):
+                if instance_time in existing_times:
+                    continue
+                instance = CustodyExchangeInstance(
+                    id=str(uuid.uuid4()),
+                    exchange_id=exchange.id,
+                    scheduled_time=instance_time,
+                    status="scheduled",
+                    window_start=instance_time - timedelta(minutes=w_before),
+                    window_end=instance_time + timedelta(minutes=w_after),
+                )
+                db.add(instance)
+                new_instances.append(instance)
 
             results.append({
                 "exchange_id": str(exchange.id),

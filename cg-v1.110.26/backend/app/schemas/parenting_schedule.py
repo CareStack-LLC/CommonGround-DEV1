@@ -410,7 +410,9 @@ def get_day_number(day: str) -> int:
         "Saturday": 5,
         "Sunday": 6,
     }
-    return mapping.get(day, 6)  # Default to Sunday
+    if not day:
+        return 6
+    return mapping.get(day.strip().capitalize(), 6)  # Default to Sunday
 
 
 def get_recurrence_days_for_pattern(
