@@ -62,8 +62,8 @@ export function ChildIncomingCallBanner({
       try {
         const storedStr = localStorage.getItem('child_contacts');
         if (storedStr) {
-          const contacts = JSON.parse(storedStr);
-          const contact = contacts.find((c: any) => c.contact_id === incomingCall.circle_contact_id || c.id === incomingCall.circle_contact_id);
+          const contacts = JSON.parse(storedStr) as Array<{ contact_id?: string; id?: string; profile_picture?: string }>;
+          const contact = contacts.find((c) => c.contact_id === incomingCall.circle_contact_id || c.id === incomingCall.circle_contact_id);
 
           if (contact) {
             setCallerImage(contact.profile_picture || null);

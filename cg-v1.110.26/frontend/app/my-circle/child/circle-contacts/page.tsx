@@ -46,50 +46,51 @@ export default function CircleContactsPage() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    async function validateAndLoadUser() {
+      try {
+        const signedIn = hasSession('child');
+        const userStr = localStorage.getItem('child_user');
+
+        if (!signedIn || !userStr) {
+          router.push('/my-circle/child');
+          return;
+        }
+
+        const user = JSON.parse(userStr) as ChildUserData;
+
+        if (!user.familyFileId) {
+          console.error('Missing family file ID');
+          localStorage.clear();
+          router.push('/my-circle/child');
+          return;
+        }
+
+        setUserData(user);
+
+        // Load circle contacts for this child
+        await loadCircleContacts(user.familyFileId, user.childId);
+      } catch (error) {
+        console.error('Failed to load user:', error);
+        setError("We couldn't open your people just now.");
+        setIsLoading(false);
+      }
+    }
+
+    async function loadCircleContacts(familyFileId: string, childId: string) {
+      try {
+        const response = await circleAPI.list(familyFileId, { childId });
+        // The list API's contact shape is wider than this page's view of it.
+        setContacts(response.items as unknown as CircleContact[]);
+        setIsLoading(false);
+      } catch (err) {
+        console.error('Failed to load circle contacts:', err);
+        setError("We couldn't open your people just now.");
+        setIsLoading(false);
+      }
+    }
+
     validateAndLoadUser();
-  }, []);
-
-  async function validateAndLoadUser() {
-    try {
-      const signedIn = hasSession('child');
-      const userStr = localStorage.getItem('child_user');
-
-      if (!signedIn || !userStr) {
-        router.push('/my-circle/child');
-        return;
-      }
-
-      const user = JSON.parse(userStr) as ChildUserData;
-
-      if (!user.familyFileId) {
-        console.error('Missing family file ID');
-        localStorage.clear();
-        router.push('/my-circle/child');
-        return;
-      }
-
-      setUserData(user);
-
-      // Load circle contacts for this child
-      await loadCircleContacts(user.familyFileId, user.childId);
-    } catch (error) {
-      console.error('Failed to load user:', error);
-      setError("We couldn't open your people just now.");
-      setIsLoading(false);
-    }
-  }
-
-  async function loadCircleContacts(familyFileId: string, childId: string) {
-    try {
-      const response = await circleAPI.list(familyFileId, { childId });
-      setContacts(response.items as any);
-      setIsLoading(false);
-    } catch (err) {
-      console.error('Failed to load circle contacts:', err);
-      setError("We couldn't open your people just now.");
-      setIsLoading(false);
-    }
-  }
+  }, [router]);
 
   async function handleCallContact(contact: CircleContact, callType: 'video' | 'audio') {
     if (isStartingCall || !userData) return;

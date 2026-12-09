@@ -156,8 +156,4 @@ export function useRealtimeCircleMessages({
       }
     };
   }, [childId, participantId, onNewMessage, onMessageUpdated, rowToMessage]);
-
-  return {
-    channel: channelRef.current,
-  };
 }
