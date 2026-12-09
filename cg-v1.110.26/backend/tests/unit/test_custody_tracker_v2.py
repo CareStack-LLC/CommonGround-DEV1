@@ -34,8 +34,10 @@ async def ctx():
     today = date.today()
     anchor = today - timedelta(days=28 + today.weekday())  # a Monday 4+ weeks back
     rules = ScheduleRules(pattern="week_on_week_off", anchor_date=anchor, timezone=TZ)
+    # History: these handoffs were created back when they were in the future.
     await schedule_sync.materialize(db, fam, ag, rules, [child.id], a.id,
-                                    start=anchor, end=today + timedelta(days=28))
+                                    start=anchor, end=today + timedelta(days=28),
+                                    handoffs_from=datetime(2000, 1, 1))
     await db.commit()
     yield {"db": db, "a": a, "b": b, "fam": fam, "child": child, "anchor": anchor, "today": today}
     await db.close()
