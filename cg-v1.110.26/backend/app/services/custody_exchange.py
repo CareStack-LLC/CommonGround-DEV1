@@ -312,6 +312,17 @@ class CustodyExchangeService:
         actual_case_id = None if is_family_file else effective_id
         actual_family_file_id = case_id if is_family_file else None
 
+        # The handoff's parents must be this family's parents: custody days
+        # are credited to to_parent_id, so any other id corrupts the record.
+        if is_family_file:
+            fam = (
+                await db.execute(select(FamilyFile).where(FamilyFile.id == case_id))
+            ).scalar_one_or_none()
+            members = {fam.parent_a_id, fam.parent_b_id} - {None} if fam else set()
+            for pid in (from_parent_id, to_parent_id):
+                if pid and pid not in members:
+                    raise ValueError("from/to parent must be a parent in this family file")
+
         # Generate title if not provided
         if not title:
             type_label = {
