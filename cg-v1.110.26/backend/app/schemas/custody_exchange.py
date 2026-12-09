@@ -55,7 +55,7 @@ class CustodyExchangeCreate(BaseModel):
     location_lng: Optional[float] = None
     geofence_radius_meters: int = Field(default=100, ge=25, le=500)
     check_in_window_before_minutes: int = Field(default=30, ge=5, le=120)
-    check_in_window_after_minutes: int = Field(default=30, ge=5, le=120)
+    check_in_window_after_minutes: int = Field(default=30, ge=5, le=180)  # web form: grace + 10
     silent_handoff_enabled: bool = False
     qr_confirmation_required: bool = False
 
@@ -100,7 +100,7 @@ class CustodyExchangeUpdate(BaseModel):
     location_lng: Optional[float] = None
     geofence_radius_meters: Optional[int] = Field(default=None, ge=25, le=500)
     check_in_window_before_minutes: Optional[int] = Field(default=None, ge=5, le=120)
-    check_in_window_after_minutes: Optional[int] = Field(default=None, ge=5, le=120)
+    check_in_window_after_minutes: Optional[int] = Field(default=None, ge=5, le=180)
     silent_handoff_enabled: Optional[bool] = None
     qr_confirmation_required: Optional[bool] = None
 

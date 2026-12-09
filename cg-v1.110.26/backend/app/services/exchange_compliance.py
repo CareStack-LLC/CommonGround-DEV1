@@ -185,7 +185,7 @@ class ExchangeComplianceService:
 
             # Outcome counts
             outcome = instance.handoff_outcome or instance.status
-            if outcome == "completed":
+            if outcome in ("completed", "completed_unverified"):
                 completed += 1
             elif outcome == "missed":
                 missed += 1

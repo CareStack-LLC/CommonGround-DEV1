@@ -32,6 +32,17 @@ def _local(dt: datetime, tz: str) -> str:
     return local.strftime("%a %b %-d at %-I:%M %p")
 
 
+def _day_heading(now: datetime, when: datetime, tz: str) -> str:
+    zone = ZoneInfo(tz)
+    today = now.replace(tzinfo=ZoneInfo("UTC")).astimezone(zone).date()
+    day = when.replace(tzinfo=ZoneInfo("UTC")).astimezone(zone).date()
+    if day == today:
+        return "Handoff today"
+    if (day - today).days == 1:
+        return "Handoff tomorrow"
+    return "Upcoming handoff"
+
+
 async def send_due_reminders(db: AsyncSession, now: Optional[datetime] = None) -> int:
     from app.models.notification import NotificationType
     from app.services.notification_service import notification_service
@@ -81,9 +92,18 @@ async def send_due_reminders(db: AsyncSession, now: Optional[datetime] = None) -
                     await schedule_sync.resolve_family_timezone(db, fam) if fam else tz
                 )
             tz = tz_cache[series.family_file_id]
+        if field == "reminder_24h_sent_at":
+            # The day-ahead reminder can fire up to 24h out: say "today" when
+            # the handoff is later the same local day.
+            heading = _day_heading(now, inst.scheduled_time, tz)
         where = f" at {series.location}" if series.location else ""
         body = f"Handoff {_local(inst.scheduled_time, tz)}{where}."
 
+        # Exchanges made in the web form had no from/to parent (nobody was
+        # reminded); fill them from the family file first.
+        from app.services.custody_exchange import _ensure_exchange_parents
+
+        await _ensure_exchange_parents(db, series)
         for pid in {series.from_parent_id, series.to_parent_id}:
             if not pid:
                 continue
