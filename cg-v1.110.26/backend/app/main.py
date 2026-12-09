@@ -562,34 +562,21 @@ async def lifespan(app: FastAPI):
                 # Default exchange location (from Agreement activation).
                 "ALTER TABLE family_files ADD COLUMN IF NOT EXISTS default_exchange_location VARCHAR(500)",
                 "ALTER TABLE family_files ADD COLUMN IF NOT EXISTS default_exchange_location_type VARCHAR(50)",
-                # Ensure admin accounts are properly flagged (idempotent).
-                # thomas.wilform@gmail.com is the real primary admin —
-                # was missing from the hardcoded set until now, so it
-                # was slipping through "exclude admin from metrics"
-                # filters that relied on the is_admin flag being set.
-                """UPDATE users SET is_admin = true, admin_role = 'super_admin'
-                   WHERE email IN (
-                       'thomas.wilform@gmail.com',
-                       'thomas@carestack.us',
-                       'founders@commonground.family',
-                       'commonground.notify@gmail.com'
-                   )
-                   AND is_admin = false""",
             ]
             # Schema is now owned by Alembic (the startup_ddl_consolidate
             # migration). This idempotent self-heal used to run ~66 no-op
             # ALTERs on EVERY prod startup under brief ACCESS EXCLUSIVE locks
             # (terms_accepted_at alone ran 565x / 479s cumulative). Gate the
-            # DDL to dev — where developers may not run migrations — while the
-            # trailing admin-flag data fix stays idempotent across all envs.
-            ddl_stmts = [s for s in migrations if not s.strip().upper().startswith("UPDATE")]
-            data_stmts = [s for s in migrations if s.strip().upper().startswith("UPDATE")]
+            # DDL to dev — where developers may not run migrations.
+            #
+            # SECURITY: startup no longer grants admin to hardcoded emails
+            # (anyone registering one of those addresses became super_admin).
+            # Existing admins keep their flags; grant new ones with
+            # `python scripts/grant_admin.py <email>`.
             if settings.is_development:
-                for sql in ddl_stmts:
+                for sql in migrations:
                     await conn.execute(text(sql))
-                logger.info("Startup column self-heal applied (dev): %d statements", len(ddl_stmts))
-            for sql in data_stmts:
-                await conn.execute(text(sql))
+                logger.info("Startup column self-heal applied (dev): %d statements", len(migrations))
     except Exception as e:
         logger.warning(f"Startup migration warning (may already exist): {e}")
 
@@ -616,12 +603,19 @@ async def lifespan(app: FastAPI):
     await close_db()
 
 
+# API docs are a full map of the attack surface (~950 paths): never serve
+# them in production.
+_docs_enabled = not settings.is_production
+
 app = FastAPI(
     title=settings.APP_NAME,
     description="Co-Parenting Operating System API",
     version=settings.API_VERSION,
     debug=settings.DEBUG,
     lifespan=lifespan,
+    docs_url="/docs" if _docs_enabled else None,
+    redoc_url="/redoc" if _docs_enabled else None,
+    openapi_url="/openapi.json" if _docs_enabled else None,
 )
 
 # Middleware

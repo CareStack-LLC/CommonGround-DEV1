@@ -3699,6 +3699,7 @@ async def send_weekly_report(
 async def get_current_bugs(
     project: Optional[str] = Query(None, description="Sentry project slug"),
     days: int = Query(7, description="Look-back window in days"),
+    admin_user: User = Depends(get_current_admin_user),
 ) -> dict:
     """Fetch and categorize current Sentry issues."""
     from app.services.sentry_triage_service import fetch_sentry_issues, categorize_issues
