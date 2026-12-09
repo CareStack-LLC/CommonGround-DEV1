@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { RotateCcw, Trophy, Star } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -30,24 +30,25 @@ function saveScore(moves: number) {
   localStorage.setItem('kid_game_scores', JSON.stringify(scores));
 }
 
+function shuffledDeck(): MemoryCard[] {
+  const cardPairs = CARD_EMOJIS.flatMap((emoji, index) => [
+    { id: index * 2, emoji, isFlipped: false, isMatched: false },
+    { id: index * 2 + 1, emoji, isFlipped: false, isMatched: false },
+  ]);
+  return cardPairs.sort(() => Math.random() - 0.5);
+}
+
 export function MemoryGame() {
-  const [cards, setCards] = useState<MemoryCard[]>([]);
+  // A fresh shuffled deck on mount. This game only renders on the client
+  // (the arcade page waits for the child's session), so no hydration clash.
+  const [cards, setCards] = useState<MemoryCard[]>(shuffledDeck);
   const [flippedCards, setFlippedCards] = useState<number[]>([]);
   const [moves, setMoves] = useState(0);
   const [matchedPairs, setMatchedPairs] = useState(0);
   const [isGameWon, setIsGameWon] = useState(false);
 
-  useEffect(() => {
-    initializeGame();
-  }, []);
-
   function initializeGame() {
-    const cardPairs = CARD_EMOJIS.flatMap((emoji, index) => [
-      { id: index * 2, emoji, isFlipped: false, isMatched: false },
-      { id: index * 2 + 1, emoji, isFlipped: false, isMatched: false },
-    ]);
-    const shuffled = cardPairs.sort(() => Math.random() - 0.5);
-    setCards(shuffled);
+    setCards(shuffledDeck());
     setFlippedCards([]);
     setMoves(0);
     setMatchedPairs(0);
@@ -63,7 +64,7 @@ export function MemoryGame() {
     ) return;
 
     const newCards = [...cards];
-    newCards[cardId].isFlipped = true;
+    newCards[cardId] = { ...newCards[cardId], isFlipped: true };
     setCards(newCards);
 
     const newFlippedCards = [...flippedCards, cardId];
@@ -75,9 +76,9 @@ export function MemoryGame() {
 
       const [firstId, secondId] = newFlippedCards;
       if (newCards[firstId].emoji === newCards[secondId].emoji) {
-        newCards[firstId].isMatched = true;
-        newCards[secondId].isMatched = true;
-        setCards(newCards);
+        setCards(newCards.map((card, index) =>
+          index === firstId || index === secondId ? { ...card, isMatched: true } : card,
+        ));
         setFlippedCards([]);
 
         const newMatchedPairs = matchedPairs + 1;
@@ -90,8 +91,8 @@ export function MemoryGame() {
       } else {
         setTimeout(() => {
           const resetCards = [...newCards];
-          resetCards[firstId].isFlipped = false;
-          resetCards[secondId].isFlipped = false;
+          resetCards[firstId] = { ...resetCards[firstId], isFlipped: false };
+          resetCards[secondId] = { ...resetCards[secondId], isFlipped: false };
           setCards(resetCards);
           setFlippedCards([]);
         }, 1000);

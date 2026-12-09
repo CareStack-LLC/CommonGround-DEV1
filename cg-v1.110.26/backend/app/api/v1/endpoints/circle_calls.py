@@ -306,6 +306,19 @@ async def initiate_circle_call(
                 detail="A parent must be present to start this call.",
             )
 
+    # The parents' rules for this contact and child (approval, calls on,
+    # allowed hours, daily cap). Checked here so a refusal is a clear 403, not
+    # the generic "failed to create" below; create_call_session checks again.
+    try:
+        allowed, reason, _ = await circle_call_service.validate_call_permission(
+            db, call_create.circle_contact_id, call_create.child_id, call_create.call_type
+        )
+    except Exception as e:  # fail closed
+        capture_error(e)
+        allowed, reason = False, "This call isn't allowed right now"
+    if not allowed:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=reason)
+
     # Create call session (permission validation happens inside)
     try:
         session = await circle_call_service.create_call_session(

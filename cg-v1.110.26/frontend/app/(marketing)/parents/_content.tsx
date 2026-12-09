@@ -49,7 +49,7 @@ const PARENT_FEATURES = [
     icon: FileCheck,
     title: 'A record you can hand over',
     description:
-      'Export messages, schedules and expenses as a court-ready file with a SHA-256 integrity check.',
+      'Export messages, schedules and expenses as an organized file with a SHA-256 integrity check.',
   },
   {
     icon: Calendar,
@@ -83,7 +83,7 @@ const BEFORE_AFTER_ROWS = [
     theirs: 'Screenshots, payment-app notes, disputes',
   },
   {
-    feature: 'Getting ready for court',
+    feature: 'Preparing for a court date',
     ours: 'One export with a SHA-256 integrity check',
     theirs: 'Weeks rebuilding what happened',
   },
@@ -109,7 +109,7 @@ const PARENTS_FAQ_ITEMS = [
   {
     question: 'Can I use it in court?',
     answer:
-      'You can export messages, schedules, handoffs and expenses as a court-ready file with a SHA-256 integrity check. What a court accepts is up to the court, so ask your attorney.',
+      'You can export messages, schedules, handoffs and expenses as an organized file with a SHA-256 integrity check. What a court accepts is up to the court, so ask your attorney.',
   },
   {
     question: 'How does ARIA help?',

@@ -23,6 +23,7 @@ import {
 } from 'lucide-react';
 import { choresAPI, Chore } from '@/lib/api';
 import { safeCurrency } from '@/lib/format-utils';
+import { hasSession } from '@/lib/participant-session';
 
 // Client-side photo constraints. Kept in sync with the backend's
 // CHORE_PROOF_* constants so we reject before wasting an upload.
@@ -131,8 +132,7 @@ export default function ChildChoresPage() {
   }, []);
 
   useEffect(() => {
-    const token = typeof window !== 'undefined' ? localStorage.getItem('child_token') : null;
-    if (!token) {
+    if (!hasSession('child')) {
       router.replace('/my-circle/child');
       return;
     }

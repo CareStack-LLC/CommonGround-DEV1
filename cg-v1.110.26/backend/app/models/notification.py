@@ -30,6 +30,7 @@ class NotificationType(str, Enum):
     REWARD_REDEEMED = "reward_redeemed"
     AGREEMENT_CHANGE = "agreement_change"
     EXCHANGE_REMINDER = "exchange_reminder"
+    CHILD_SOS = "child_sos"
     OTHER = "other"
 
 

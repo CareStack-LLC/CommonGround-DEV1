@@ -10,6 +10,29 @@ interface AgreementTermsCardProps {
   agreementId?: string;
 }
 
+// Financial fields the v1/v2 agreement builders store in a section's structured_data.
+interface FinancialSectionData {
+  monthly_amount?: string;
+  child_support_amount?: string;
+  amount?: string;
+  frequency?: string;
+  payment_frequency?: string;
+  payer?: string;
+  paying_parent?: string;
+  payee?: string;
+  receiving_parent?: string;
+  split_percentage?: Record<string, number>;
+  expense_split?: Record<string, number>;
+  split_ratio?: string | Record<string, number>;
+  custom_split_details?: string;
+  petitioner_percentage?: number;
+  respondent_percentage?: number;
+  expense_categories?: string[];
+  reimbursement_window?: string;
+  special_provisions?: string[];
+  notes?: string;
+}
+
 /**
  * Extract financial summary data from agreement sections.
  * Looks at section_type "financial" sections (Child Support #14, Expense Sharing #15)
@@ -30,28 +53,28 @@ function extractFinancialFromSections(
   const specialProvisions: string[] = [];
 
   for (const section of financialSections) {
-    const sd = section.structured_data;
+    const sd = section.structured_data as FinancialSectionData | undefined;
     const content = typeof section.content === "string" ? section.content : "";
 
     // Check structured_data first (most reliable)
     if (sd) {
       // Child support fields
       if (sd.monthly_amount || sd.child_support_amount || sd.amount) {
-        childSupportAmount = parseFloat(sd.monthly_amount || sd.child_support_amount || sd.amount) || null;
+        childSupportAmount = parseFloat(sd.monthly_amount || sd.child_support_amount || sd.amount || '') || null;
       }
       if (sd.frequency || sd.payment_frequency) {
-        childSupportFrequency = sd.frequency || sd.payment_frequency;
+        childSupportFrequency = sd.frequency || sd.payment_frequency || null;
       }
       if (sd.payer || sd.paying_parent) {
-        childSupportPayer = sd.payer || sd.paying_parent;
+        childSupportPayer = sd.payer || sd.paying_parent || null;
       }
       if (sd.payee || sd.receiving_parent) {
-        childSupportPayee = sd.payee || sd.receiving_parent;
+        childSupportPayee = sd.payee || sd.receiving_parent || null;
       }
 
       // Expense split fields
       if (sd.split_percentage || sd.expense_split) {
-        expenseSplit = sd.split_percentage || sd.expense_split;
+        expenseSplit = sd.split_percentage || sd.expense_split || null;
       }
       // V2: split_ratio is a string like "50/50", "60/40", "income_based"
       if (sd.split_ratio && typeof sd.split_ratio === "string") {

@@ -65,7 +65,7 @@ function NewExportPageContent() {
             <span aria-hidden="true">/</span>
             <Link href={`/cases/${caseId}`} className="hover:text-cg-slate">{caseData.case_name}</Link>
             <span aria-hidden="true">/</span>
-            <Link href={`/cases/${caseId}/exports`} className="hover:text-cg-slate">Court-ready exports</Link>
+            <Link href={`/cases/${caseId}/exports`} className="hover:text-cg-slate">Record exports</Link>
             <span aria-hidden="true">/</span>
             <span className="text-foreground" aria-current="page">New</span>
           </nav>

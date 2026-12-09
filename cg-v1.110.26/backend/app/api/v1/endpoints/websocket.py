@@ -10,7 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
 from app.core.websocket import manager
-from app.core.security import decode_token
+from app.core.security import _token_revoked, decode_token, token_issued_before_revocation
 from app.models.user import User
 from app.models.case import CaseParticipant
 from app.models.family_file import FamilyFile
@@ -37,13 +37,22 @@ async def get_user_from_token(token: str, db: AsyncSession) -> Optional[User]:
         payload = decode_token(token)
         user_id = payload.get("sub")
 
-        if not user_id:
+        # Only a parent's access token; refresh, child and circle tokens don't open
+        # a parent socket.
+        if not user_id or payload.get("type", "access") != "access":
             return None
 
         result = await db.execute(
             select(User).where(User.id == user_id)
         )
         user = result.scalar_one_or_none()
+        if user is None or not getattr(user, "is_active", True):
+            return None
+        # Signed out everywhere (DB check: works even if Redis is down).
+        if token_issued_before_revocation(payload, user):
+            return None
+        if await _token_revoked(token, str(user.id)):
+            return None
 
         return user
     except Exception as e:

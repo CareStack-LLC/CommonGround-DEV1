@@ -19,6 +19,7 @@ import {
   type CircleMessageData,
   type ParentChildMessage,
 } from '@/lib/api';
+import { hasSession } from '@/lib/participant-session';
 
 let apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api/v1';
 if (apiUrl.endsWith('/')) apiUrl = apiUrl.slice(0, -1);
@@ -77,16 +78,19 @@ export const CHILD_BLOCKED_COPY =
 export const CHILD_HELD_COPY = "Let's try different words for that one.";
 export const HIDDEN_MESSAGE_COPY = 'This message is not shown.';
 
-function tokenFor(role: ChatRole): string | null {
-  if (role === 'parent') return getAccessToken();
-  if (typeof window === 'undefined') return null;
-  return localStorage.getItem(role === 'child' ? 'child_token' : 'circle_token');
-}
-
-function requireToken(role: ChatRole): string {
-  const token = tokenFor(role);
-  if (!token) throw new Error('Please sign in again.');
-  return token;
+/**
+ * Auth for a send as `role`. A parent sends its in-memory Bearer token; a
+ * child or Circle contact has no token in JS — its HttpOnly session cookie
+ * goes with `credentials: 'include'` — so we only check the session marker.
+ */
+function authHeader(role: ChatRole): Record<string, string> {
+  if (role === 'parent') {
+    const token = getAccessToken();
+    if (!token) throw new Error('Please sign in again.');
+    return { Authorization: `Bearer ${token}` };
+  }
+  if (!hasSession(role === 'child' ? 'child' : 'circle')) throw new Error('Please sign in again.');
+  return {};
 }
 
 function detailText(json: unknown, fallback: string): string {
@@ -101,9 +105,10 @@ async function postForVerdict<T>(
 ): Promise<SafeSendResult<T>> {
   const response = await fetch(`${API_URL}${path}`, {
     method: 'POST',
+    credentials: 'include',
     headers: {
       'Content-Type': 'application/json',
-      Authorization: `Bearer ${requireToken(role)}`,
+      ...authHeader(role),
     },
     body: JSON.stringify(body),
   });
@@ -203,7 +208,8 @@ export async function uploadCirclePicture(
     role !== 'child' && childId ? `?child_id=${encodeURIComponent(childId)}` : '';
   const response = await fetch(`${API_URL}${UPLOAD_PATH[role]}${qs}`, {
     method: 'POST',
-    headers: { Authorization: `Bearer ${requireToken(role)}` },
+    credentials: 'include',
+    headers: authHeader(role),
     body: formData,
   });
   const json = await response.json().catch(() => null);

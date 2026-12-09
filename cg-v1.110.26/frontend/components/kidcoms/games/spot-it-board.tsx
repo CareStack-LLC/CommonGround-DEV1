@@ -7,7 +7,7 @@
  * (not always a difference, so it doesn't give the game away).
  */
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Lightbulb, MessageCircleQuestion, RefreshCw } from 'lucide-react';
 import type { Player } from '@/lib/games';
 import {
@@ -45,30 +45,26 @@ export function SpotItBoard({ s, me, play, names }: { s: SIState; me: Player | n
   const askSpot = askable.length ? askable[(ask * 7 + s.seed) % askable.length] : null;
 
   // A hint (a soft glow near one difference), offered after a quiet spell.
-  const [quietSince, setQuietSince] = useState(() => Date.now());
-  const [canHint, setCanHint] = useState(false);
-  const [hint, setHint] = useState<number | null>(null);
+  // Both belong to the finds so far (`foundKey`): a find (or a new picture)
+  // resets the hint clock and clears any hint on screen.
   const foundKey = `${s.seed}:${s.found.length}`;
-  const lastKey = useRef(foundKey);
-  useEffect(() => {
-    if (lastKey.current === foundKey) return;
-    lastKey.current = foundKey;
-    // A find (or a new picture) resets the hint clock.
-    setQuietSince(Date.now()); setCanHint(false); setHint(null);
-  }, [foundKey]);
+  const [hintOfferedFor, setHintOfferedFor] = useState<string | null>(null);
+  const [shownHint, setShownHint] = useState<{ key: string; spot: number } | null>(null);
+  const canHint = hintOfferedFor === foundKey;
+  const hint = shownHint?.key === foundKey ? shownHint.spot : null;
   useEffect(() => {
     if (done || canHint) return;
-    const t = window.setTimeout(() => setCanHint(true), Math.max(0, HINT_AFTER_MS - (Date.now() - quietSince)));
+    const t = window.setTimeout(() => setHintOfferedFor(foundKey), HINT_AFTER_MS);
     return () => window.clearTimeout(t);
-  }, [quietSince, canHint, done]);
+  }, [foundKey, canHint, done]);
   useEffect(() => {
     if (hint === null) return;
-    const t = window.setTimeout(() => setHint(null), 4000);
+    const t = window.setTimeout(() => setShownHint(null), 4000);
     return () => window.clearTimeout(t);
   }, [hint]);
   const showHint = () => {
     const left = round.diffs.filter((d) => !s.found.includes(d));
-    if (left.length) setHint(left[Math.floor(Math.random() * left.length)]);
+    if (left.length) setShownHint({ key: foundKey, spot: left[Math.floor(Math.random() * left.length)] });
   };
 
   const tryTap = (i: number | null, x: number, y: number) => {

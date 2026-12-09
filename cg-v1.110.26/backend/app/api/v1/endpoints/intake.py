@@ -517,37 +517,9 @@ async def access_intake(
     }
 
 
-@router.post("/sessions/{session_id}/start")
-async def start_intake(
-    session_id: str,
-    request: Request,
-    db: AsyncSession = Depends(get_db)
-):
-    """
-    Begin intake conversation.
-
-    Returns ARIA's opening message.
-    """
-    session = await get_session_by_id(db, session_id)
-
-    if not session.is_accessible:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Intake is not accessible"
-        )
-
-    # Mark as accessed if first time
-    if not session.access_link_used_at:
-        session.access_link_used_at = datetime.utcnow()
-        session.ip_address = request.client.host if request.client else None
-        session.user_agent = request.headers.get("user-agent", "")[:500]
-
-    service = AriaParalegalService(db)
-    result = await service.start_session(session)
-
-    return result
-
-
+# The parent-facing intake flow is keyed ONLY by the secret access token.
+# Session-UUID twins of these routes (/sessions/{id}/start|message|confirm|
+# parent-summary) were unauthenticated and have been removed.
 @router.post("/access/{token}/start")
 async def start_intake_by_token(
     token: str,
@@ -579,29 +551,6 @@ async def start_intake_by_token(
     return result
 
 
-@router.post("/sessions/{session_id}/message")
-async def send_message(
-    session_id: str,
-    data: IntakeMessageRequest,
-    db: AsyncSession = Depends(get_db)
-):
-    """
-    Send a message to ARIA and get response.
-    """
-    session = await get_session_by_id(db, session_id)
-
-    if session.status not in [IntakeStatus.PENDING.value, IntakeStatus.IN_PROGRESS.value]:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Intake is not in progress"
-        )
-
-    service = AriaParalegalService(db)
-    result = await service.send_message(session, data.message)
-
-    return result
-
-
 @router.post("/access/{token}/message")
 async def send_message_by_token(
     token: str,
@@ -627,29 +576,6 @@ async def send_message_by_token(
     return result
 
 
-@router.get("/sessions/{session_id}/parent-summary")
-async def get_parent_summary(
-    session_id: str,
-    db: AsyncSession = Depends(get_db)
-):
-    """
-    Parent views their summary before confirming.
-    """
-    session = await get_session_by_id(db, session_id)
-
-    # Generate summary if needed
-    if not session.aria_summary and session.message_count > 2:
-        service = AriaParalegalService(db)
-        await service.generate_summary(session)
-
-    return {
-        "session_number": session.session_number,
-        "aria_summary": session.aria_summary,
-        "message_count": session.message_count,
-        "target_forms": session.target_forms,
-    }
-
-
 @router.get("/access/{token}/summary")
 async def get_parent_summary_by_token(
     token: str,
@@ -672,35 +598,6 @@ async def get_parent_summary_by_token(
         "aria_summary": session.aria_summary,
         "message_count": session.message_count,
         "target_forms": session.target_forms,
-    }
-
-
-@router.post("/sessions/{session_id}/confirm")
-async def confirm_intake(
-    session_id: str,
-    data: IntakeConfirmRequest,
-    db: AsyncSession = Depends(get_db)
-):
-    """
-    Parent confirms intake is complete and accurate.
-    """
-    session = await get_session_by_id(db, session_id)
-
-    if session.status not in [IntakeStatus.PENDING.value, IntakeStatus.IN_PROGRESS.value]:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Intake cannot be confirmed in current state"
-        )
-
-    service = AriaParalegalService(db)
-    session = await service.complete_intake(session, data.edits)
-
-    return {
-        "session_number": session.session_number,
-        "status": session.status,
-        "parent_confirmed": True,
-        "parent_confirmed_at": session.parent_confirmed_at,
-        "message": "Thank you! Your intake has been submitted to your attorney for review."
     }
 
 

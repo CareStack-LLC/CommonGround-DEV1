@@ -11,7 +11,6 @@ import {
   FileBarChart,
   FileCheck2,
   Building2,
-  Play,
   Lightbulb,
   ChevronRight,
   ArrowRight,
@@ -62,7 +61,7 @@ const caseViews = [
   { name: 'Agreements', description: 'All custody agreement sections, versions, and approval status' },
   { name: 'ClearFund', description: 'Financial tracking including expenses, obligations, and payment history' },
   { name: 'ARIA Controls', description: 'Adjust AI sensitivity thresholds and review good-faith communication scores' },
-  { name: 'Exports', description: 'Generate and download court-ready reports and evidence packages' },
+  { name: 'Exports', description: 'Generate and download detailed case reports and evidence packages' },
 ];
 
 const reportTypes = [
@@ -269,18 +268,6 @@ export default function ProfessionalAccessGuidePage() {
           </ul>
         </section>
 
-        {/* Video placeholder */}
-        <div className="bg-gradient-to-br from-foreground to-cg-slate rounded-2xl p-8 text-center text-white mb-14 surface-dark">
-          <Play className="w-12 h-12 mx-auto mb-4 opacity-80" />
-          <h3
-            className="text-xl mb-2"
-            style={{ fontFamily: 'var(--font-serif)' }}
-          >
-            Professional Portal Walkthrough
-          </h3>
-          <p className="text-white/70 text-sm">Video walkthrough coming soon</p>
-        </div>
-
         {/* Case views */}
         <section id="case-views" className="mb-14 scroll-mt-8">
           <div className="flex items-center gap-3 mb-4">
@@ -408,11 +395,11 @@ export default function ProfessionalAccessGuidePage() {
             <div className="flex items-start gap-3">
               <Lightbulb className="w-5 h-5 text-cg-amber mt-0.5 flex-shrink-0" />
               <div>
-                <p className="font-semibold text-foreground text-sm mb-1">Accepted in court</p>
+                <p className="font-semibold text-foreground text-sm mb-1">Checkable by anyone</p>
                 <p className="text-sm text-gray-600 leading-relaxed">
                   SHA-256 verified exports include a unique hash per page that can be
-                  independently validated, making them suitable as court exhibits. Each
-                  export also includes a certificate of authenticity page.
+                  independently validated. Each export also includes a certificate of
+                  authenticity page. Whether a court accepts an export is up to the court.
                 </p>
               </div>
             </div>

@@ -344,7 +344,9 @@ async def test_digest_is_sent_sunday_6pm_family_time_once_per_parent(ctx):
     ctx.fam.timezone = "America/New_York"
     ctx.db.add(CircleMessage(family_file_id=ctx.fam.id, child_id=ctx.child.id, sender_id=ctx.child.id,
                              sender_type="child", sender_name="Maya", recipient_id=ctx.contact.id,
-                             recipient_type="circle_contact", content="hi"))
+                             recipient_type="circle_contact", content="hi",
+                             # Inside the digest week, whatever day the test runs.
+                             sent_at=datetime(2026, 12, 5, 15, 0)))
     await ctx.db.commit()
     await _set(ctx.db, ctx.fam, ctx.b, weekly_digest=False)
 

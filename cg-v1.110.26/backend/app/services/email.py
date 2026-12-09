@@ -1122,6 +1122,53 @@ class EmailService:
         })
         return await self._send_email(to_email, subject, html_body)
 
+    async def send_respondent_access_code(
+        self,
+        to_email: str,
+        to_name: Optional[str],
+        access_code: str,
+        expires_at: datetime,
+        case_name: Optional[str] = None,
+    ) -> Optional[str]:
+        """Send a respondent their one-time court case access code (FL-300).
+
+        Critical: tagged with an outbox category so a delivery failure is
+        retried by the outbox dispatcher instead of being dropped. The code is
+        never put in the subject line.
+        """
+        subject = "Your CommonGround case access code"
+        html_body = self._render_template('notifications/court_access_code.html', {
+            'to_name': to_name,
+            'access_code': access_code,
+            'case_name': case_name,
+            'expires_on': expires_at.strftime('%B %d, %Y').replace(' 0', ' '),
+            'access_url': f"{self.frontend_url}/login",
+        })
+        return await self._send_email(
+            to_email, subject, html_body, outbox_category="court_access_code"
+        )
+
+    async def send_child_help_alert(
+        self,
+        to_email: str,
+        to_name: str,
+        child_name: str,
+        message: str,
+        cta_url: Optional[str] = None,
+    ) -> bool:
+        """A child tapped "I need help". Critical: retried from the outbox on failure."""
+        subject = f"{child_name} needs help"
+        if cta_url and cta_url.startswith("/"):
+            cta_url = settings.FRONTEND_URL.rstrip("/") + cta_url
+        html_body = self._render_template('notifications/generic_notification.html', {
+            'to_name': to_name,
+            'title': subject,
+            'message': message,
+            'cta_url': cta_url,
+            'cta_text': 'Check on them',
+        })
+        return bool(await self._send_email(to_email, subject, html_body, outbox_category="child_sos"))
+
     async def send_subscription_activated(
         self,
         to_email: str,

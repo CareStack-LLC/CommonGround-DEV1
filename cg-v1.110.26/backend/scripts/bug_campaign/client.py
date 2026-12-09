@@ -60,9 +60,14 @@ class ParentAgentClient:
             json={"email": self.email, "password": self.password}, auth=False,
         )
         self.access_token = data["access_token"]
-        self.refresh_token = data.get("refresh_token")
+        self.refresh_token = self._refresh_from(data)
         self.user_id = (data.get("user") or {}).get("id")
         return self.access_token
+
+    def _refresh_from(self, data: dict) -> Optional[str]:
+        # The API now sends the refresh token only as the HttpOnly cg_refresh
+        # cookie; httpx keeps it in this client's cookie jar.
+        return data.get("refresh_token") or self._http.cookies.get("cg_refresh")
 
     async def _refresh(self) -> bool:
         if not self.refresh_token:
@@ -73,7 +78,7 @@ class ParentAgentClient:
                 json={"refresh_token": self.refresh_token}, auth=False,
             )
             self.access_token = data["access_token"]
-            self.refresh_token = data.get("refresh_token", self.refresh_token)
+            self.refresh_token = self._refresh_from(data) or self.refresh_token
             return True
         except ApiError:
             return False
@@ -342,7 +347,7 @@ class ParentAgentClient:
                   "first_name": first_name, "last_name": last_name},
         )
         self.access_token = data["access_token"]
-        self.refresh_token = data.get("refresh_token")
+        self.refresh_token = self._refresh_from(data)
         self.user_id = (data.get("user") or {}).get("id")
         return self.access_token
 

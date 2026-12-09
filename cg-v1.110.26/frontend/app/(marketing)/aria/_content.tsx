@@ -1010,7 +1010,7 @@ export function ARIAContent() {
                 {[
                   { title: 'You’re always in control', desc: 'ARIA suggests and you decide. Nothing sends without you.' },
                   { title: 'Your drafts stay private', desc: 'ARIA’s suggestions to you are never shown to the other parent.' },
-                  { title: 'Court-ready records', desc: 'Timestamped, can’t be deleted, and exported with a SHA-256 integrity check.' },
+                  { title: 'Organized, exportable records', desc: 'Timestamped, can’t be deleted, and exported with a SHA-256 integrity check.' },
                   { title: 'Never sold', desc: 'Encrypted in transit and at rest. Your family’s data is never sold or used for ads.' },
                 ].map((item) => (
                   <div key={item.title} className="flex gap-3">
@@ -1071,7 +1071,7 @@ export function ARIAContent() {
                 Every calm message is a better day for your kids
               </h2>
               <p className="text-lg text-white/70 mb-8 leading-relaxed">
-                ARIA is included on the free plan, along with your shared schedule, expenses and court-ready records. Join early access free.
+                ARIA is included on the free plan, along with your shared schedule, expenses and organized records you can export. Join early access free.
               </p>
 
               <div className="grid grid-cols-2 gap-3">
@@ -1079,7 +1079,7 @@ export function ARIAContent() {
                   'Message coaching with ARIA',
                   'Schedule from your court order',
                   'Shared expenses, approved first',
-                  'Court-ready exports',
+                  'Record exports',
                   'KidSpace for your kids, on Plus',
                   'No card to join',
                 ].map((feature) => (

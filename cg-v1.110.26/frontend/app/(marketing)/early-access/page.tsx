@@ -16,7 +16,7 @@ const RELIEF = [
   'Reminders 24 hours and 2 hours before every handoff',
   'Shared costs split by your agreement, with receipts kept',
   'Video calls, games and books for your kids with both parents',
-  'A timestamped record with court-ready exports',
+  'A timestamped record with record exports',
 ];
 
 const OBJECTIONS = [

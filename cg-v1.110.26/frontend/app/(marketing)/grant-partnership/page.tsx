@@ -282,7 +282,7 @@ export default function GrantPartnershipPage() {
               },
               {
                 icon: Shield,
-                title: 'Court-ready records',
+                title: 'Organized, exportable records',
                 desc: 'Exports with a SHA-256 integrity check, if the family ever needs them',
               },
               {

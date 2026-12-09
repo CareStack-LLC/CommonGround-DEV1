@@ -891,7 +891,7 @@ export default function ARIADemoPage() {
               </h2>
               <p className="text-gray-600 mb-8 leading-relaxed">
                 ARIA comes with a schedule built from your court order, shared expenses and
-                court-ready records. Join early access free.
+                organized records you can export. Join early access free.
               </p>
 
               <div className="space-y-4">
@@ -899,7 +899,7 @@ export default function ARIADemoPage() {
                   'Message coaching with ARIA',
                   'Schedule from your court order',
                   'Shared expenses, approved first',
-                  'Court-ready exports',
+                  'Record exports',
                   'KidSpace for your kids, on Plus',
                   'No card to join',
                 ].map((feature, i) => (

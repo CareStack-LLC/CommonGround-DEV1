@@ -28,7 +28,7 @@ import { FeaturedHeroBanner } from '@/components/kidcoms/featured-hero-banner';
 import { ARIAHelper } from '@/components/kidcoms/aria-helper';
 import { MovieDetailModal } from '@/components/kidcoms/movie-detail-modal';
 import { theaterContent, BOOK_COVER_PLACEHOLDER, VIDEO_POSTER_PLACEHOLDER } from '@/lib/theater-content';
-import type { VideoContent, StorybookContent } from '@/lib/theater-content';
+import type { VideoContent, StorybookContent, VideoCategory } from '@/lib/theater-content';
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
 import {
@@ -41,10 +41,24 @@ import {
   type ChildEvent,
   type ChildEventCreateRequest,
 } from '@/lib/api';
-import type { WatchProgress } from '@/lib/watch-progress';
+import { getRecentlyWatched, getWatchProgress, type WatchProgress } from '@/lib/watch-progress';
 import type { ReadingProgress } from '@/lib/reading-progress';
 import { kidspaceFetch } from '@/lib/kidspace-fetch';
 import { callWindowsAPI, type ParentCallState } from '@/lib/call-windows';
+import { hasSession, signOutParticipant } from '@/lib/participant-session';
+
+/** A movie as the KidSpace API returns it. */
+interface ApiMovie {
+  id: string;
+  title: string;
+  video_url?: string | null;
+  poster_url?: string | null;
+  duration_minutes?: number | null;
+  description?: string | null;
+  genre_name?: string | null;
+  age_min?: number | null;
+  age_max?: number | null;
+}
 
 interface ChildUserData {
   userId: string;
@@ -110,8 +124,10 @@ function formatEventTime(isoStr: string): { date: string; time: string } {
 // Child devices are often shared family tablets: sign the child out without
 // wiping a parent's or circle contact's saved session on the same browser.
 function clearChildSession() {
+  // Server clears the HttpOnly session cookie; the marker goes locally.
+  void signOutParticipant('child');
   try {
-    ['child_token', 'child_user', 'child_contacts', 'child_call_session'].forEach((k) => localStorage.removeItem(k));
+    ['child_user', 'child_contacts', 'child_call_session'].forEach((k) => localStorage.removeItem(k));
   } catch {
     // storage unavailable (private mode) — nothing to clear
   }
@@ -153,7 +169,7 @@ export default function ChildDashboardPage() {
   // API-only content (no hardcoded fallback)
   const [apiVideos, setApiVideos] = useState<VideoContent[]>([]);
   const [apiComingSoon, setApiComingSoon] = useState<{id: string; poster: string}[]>([]);
-  const [featuredAuthor, setFeaturedAuthor] = useState<{name: string; bio: string; photo_url: string; books?: any[]} | null>(null);
+  const [featuredAuthor, setFeaturedAuthor] = useState<{name: string; bio: string; photo_url: string; books?: unknown[]} | null>(null);
 
   // Fetch from KidSpace API
   useEffect(() => {
@@ -163,14 +179,14 @@ export default function ChildDashboardPage() {
         if (res.ok) {
           const data = await res.json();
           const items = data.movies || data || [];
-          const mapped: VideoContent[] = items.map((m: any) => ({
+          const mapped: VideoContent[] = items.map((m: ApiMovie) => ({
             id: m.id,
             title: m.title,
             url: m.video_url || '',
             thumbnail: m.poster_url || '',
             duration: m.duration_minutes ? `${m.duration_minutes} min` : undefined,
             description: m.description || '',
-            category: (m.genre_name || 'comedy').toLowerCase() as any,
+            category: (m.genre_name || 'comedy').toLowerCase() as VideoCategory,
             ageRange: m.age_min && m.age_max ? `${m.age_min}-${m.age_max}` : '3-12',
           }));
           setApiVideos(mapped);
@@ -207,6 +223,7 @@ export default function ChildDashboardPage() {
   const [newEventParents, setNewEventParents] = useState<'both' | 'parent_a' | 'parent_b' | 'none'>('both');
   const [isCreatingEvent, setIsCreatingEvent] = useState(false);
   const [eventCreated, setEventCreated] = useState(false);
+  const [eventError, setEventError] = useState<string | null>(null);
 
   useEffect(() => {
     validateAndLoadUser();
@@ -230,10 +247,10 @@ export default function ChildDashboardPage() {
 
   async function validateAndLoadUser() {
     try {
-      const token = localStorage.getItem('child_token');
+      const signedIn = hasSession('child');
       const userStr = localStorage.getItem('child_user');
 
-      if (!token || !userStr) {
+      if (!signedIn || !userStr) {
         router.push('/my-circle/child');
         return;
       }
@@ -246,9 +263,6 @@ export default function ChildDashboardPage() {
       }
 
       setUserData(user);
-
-      const { getRecentlyWatched, getWatchProgress } = require('@/lib/watch-progress');
-      const { getReadingProgress } = require('@/lib/reading-progress');
 
       setRecentVideos(getRecentlyWatched());
 
@@ -344,12 +358,14 @@ export default function ChildDashboardPage() {
     setNewEventParents('both');
     setEventStep('details');
     setEventCreated(false);
+    setEventError(null);
   }
 
   async function handleCreateEvent() {
     if (!newEventTitle || !newEventDate || !newEventTime) return;
 
     setIsCreatingEvent(true);
+    setEventError(null);
     try {
       const startTime = new Date(`${newEventDate}T${newEventTime}`);
       const endTime = new Date(startTime.getTime() + 60 * 60 * 1000); // 1 hour default
@@ -374,6 +390,7 @@ export default function ChildDashboardPage() {
       }, 1500);
     } catch (err) {
       console.error('Failed to create event:', err);
+      setEventError("We couldn't add that plan. Try again, or ask a grown-up for help.");
     } finally {
       setIsCreatingEvent(false);
     }
@@ -570,7 +587,7 @@ export default function ChildDashboardPage() {
                     >
                       <div className="relative w-full" style={{ paddingBottom: '56.25%' }}>
                         <img
-                          src={(isVideo ? (item as any).thumbnail : (item as any).cover) || (isVideo ? VIDEO_POSTER_PLACEHOLDER : BOOK_COVER_PLACEHOLDER)}
+                          src={(isVideo ? item.thumbnail : (item as { cover?: string }).cover) || (isVideo ? VIDEO_POSTER_PLACEHOLDER : BOOK_COVER_PLACEHOLDER)}
                           alt=""
                           className="absolute inset-0 w-full h-full object-cover"
                         />
@@ -1058,6 +1075,11 @@ export default function ChildDashboardPage() {
                       'Add it'
                     )}
                   </button>
+                  {eventError && (
+                    <p role="alert" className="text-center text-lg font-semibold text-kid-ink">
+                      {eventError}
+                    </p>
+                  )}
                 </div>
               </>
             )}

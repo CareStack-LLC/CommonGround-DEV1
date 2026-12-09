@@ -107,7 +107,7 @@ export function ProfessionalInterestForm({
           Request a Demo
         </h3>
         <p className="text-gray-600 text-sm sm:text-base">
-          Free for professionals. See how CommonGround gives you verified, court-ready data.
+          Free for professionals. See how CommonGround gives you verified, organized data.
         </p>
       </div>
 

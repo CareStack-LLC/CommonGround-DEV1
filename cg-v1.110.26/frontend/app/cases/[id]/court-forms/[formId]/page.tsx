@@ -387,9 +387,28 @@ function PDFDocumentCard({ pdfUrl, formType, formId }: { pdfUrl: string; formTyp
   );
 }
 
+// Fields this view reads from a court-entered order's form_data.
+interface CourtOrderFormData {
+  case_number?: string;
+  hearing_date?: string;
+  judge_name?: string;
+  order_date?: string;
+  effective_date?: string;
+  petitioner_present?: boolean;
+  respondent_present?: boolean;
+  findings?: string[];
+  orders?: {
+    legal_custody?: string;
+    physical_custody?: string;
+    parenting_schedule?: string;
+    child_support?: string;
+    other_orders?: string[];
+  };
+}
+
 // Component for displaying court-entered orders (FL-340, FL-341, FL-342)
 function CourtOrderDisplay({ form }: { form: CourtFormSubmission }) {
-  const data = form.form_data || {};
+  const data = (form.form_data || {}) as CourtOrderFormData;
 
   // Generate AI-style summary from form data
   const generateSummary = () => {
@@ -1260,9 +1279,9 @@ function CourtFormDetailContent() {
               }}
               onSave={async (data) => {
                 try {
-                  setFormData(data as FormDataRecord);
+                  setFormData({ ...data });
                   setError(null);
-                  await courtFormsAPI.updateForm(formId, data as FormDataRecord);
+                  await courtFormsAPI.updateForm(formId, data);
                   setSaveSuccess(true);
                   setTimeout(() => setSaveSuccess(false), 3000);
                 } catch (err: unknown) {
@@ -1276,7 +1295,7 @@ function CourtFormDetailContent() {
                 }
                 try {
                   setError(null);
-                  await courtFormsAPI.updateForm(formId, data as FormDataRecord);
+                  await courtFormsAPI.updateForm(formId, data);
                   const updated = await courtFormsAPI.submitForm(formId);
                   setForm(updated);
                 } catch (err: unknown) {
@@ -1364,9 +1383,9 @@ function CourtFormDetailContent() {
               }}
               onSave={async (data) => {
                 try {
-                  setFormData(data as FormDataRecord);
+                  setFormData({ ...data });
                   setError(null);
-                  await courtFormsAPI.updateForm(formId, data as FormDataRecord);
+                  await courtFormsAPI.updateForm(formId, data);
                   setSaveSuccess(true);
                   setTimeout(() => setSaveSuccess(false), 3000);
                 } catch (err: unknown) {
@@ -1380,7 +1399,7 @@ function CourtFormDetailContent() {
                 }
                 try {
                   setError(null);
-                  await courtFormsAPI.updateForm(formId, data as FormDataRecord);
+                  await courtFormsAPI.updateForm(formId, data);
                   const updated = await courtFormsAPI.submitForm(formId);
                   setForm(updated);
                 } catch (err: unknown) {
@@ -1464,9 +1483,9 @@ function CourtFormDetailContent() {
               fl300Data={(form as FormWithResponse).responds_to_form_data || {}}
               onSave={async (data) => {
                 try {
-                  setFormData(data as FormDataRecord);
+                  setFormData({ ...data });
                   setError(null);
-                  await courtFormsAPI.updateForm(formId, data as FormDataRecord);
+                  await courtFormsAPI.updateForm(formId, data);
                   setSaveSuccess(true);
                   setTimeout(() => setSaveSuccess(false), 3000);
                 } catch (err: unknown) {
@@ -1480,7 +1499,7 @@ function CourtFormDetailContent() {
                 }
                 try {
                   setError(null);
-                  await courtFormsAPI.updateForm(formId, data as FormDataRecord);
+                  await courtFormsAPI.updateForm(formId, data);
                   const updated = await courtFormsAPI.submitForm(formId);
                   setForm(updated);
                 } catch (err: unknown) {
@@ -1564,8 +1583,8 @@ function CourtFormDetailContent() {
                 case_number: caseData.case_number || '',
               }}
               onSave={async (data) => {
-                setFormData(data as FormDataRecord);
-                await courtFormsAPI.updateForm(formId, data as FormDataRecord);
+                setFormData({ ...data });
+                await courtFormsAPI.updateForm(formId, data);
                 setSaveSuccess(true);
                 setTimeout(() => setSaveSuccess(false), 3000);
               }}
@@ -1573,7 +1592,7 @@ function CourtFormDetailContent() {
                 if (!confirm('Enter this FL-340 order? It becomes an official court order.')) {
                   return;
                 }
-                await courtFormsAPI.updateForm(formId, data as FormDataRecord);
+                await courtFormsAPI.updateForm(formId, data);
                 const updated = await courtFormsAPI.submitForm(formId);
                 setForm(updated);
               }}
@@ -1656,8 +1675,8 @@ function CourtFormDetailContent() {
                 })),
               }}
               onSave={async (data) => {
-                setFormData(data as FormDataRecord);
-                await courtFormsAPI.updateForm(formId, data as FormDataRecord);
+                setFormData({ ...data });
+                await courtFormsAPI.updateForm(formId, data);
                 setSaveSuccess(true);
                 setTimeout(() => setSaveSuccess(false), 3000);
               }}
@@ -1665,7 +1684,7 @@ function CourtFormDetailContent() {
                 if (!confirm('Enter this FL-341 custody order? It will be attached to the parent order.')) {
                   return;
                 }
-                await courtFormsAPI.updateForm(formId, data as FormDataRecord);
+                await courtFormsAPI.updateForm(formId, data);
                 const updated = await courtFormsAPI.submitForm(formId);
                 setForm(updated);
               }}
@@ -1748,8 +1767,8 @@ function CourtFormDetailContent() {
                 })),
               }}
               onSave={async (data) => {
-                setFormData(data as FormDataRecord);
-                await courtFormsAPI.updateForm(formId, data as FormDataRecord);
+                setFormData({ ...data });
+                await courtFormsAPI.updateForm(formId, data);
                 setSaveSuccess(true);
                 setTimeout(() => setSaveSuccess(false), 3000);
               }}
@@ -1757,7 +1776,7 @@ function CourtFormDetailContent() {
                 if (!confirm('Enter this FL-342 child support order? It will be attached to the parent order.')) {
                   return;
                 }
-                await courtFormsAPI.updateForm(formId, data as FormDataRecord);
+                await courtFormsAPI.updateForm(formId, data);
                 const updated = await courtFormsAPI.submitForm(formId);
                 setForm(updated);
               }}
@@ -1840,7 +1859,7 @@ function CourtFormDetailContent() {
                   {field.type === 'textarea' ? (
                     <Textarea
                       id={field.key}
-                      value={formData[field.key] || ''}
+                      value={(formData[field.key] as string | undefined) || ''}
                       onChange={(e) => handleFieldChange(field.key, e.target.value)}
                       rows={field.rows || 4}
                       className="mt-1"
@@ -1849,7 +1868,7 @@ function CourtFormDetailContent() {
                   ) : field.type === 'select' ? (
                     <select
                       id={field.key}
-                      value={formData[field.key] || ''}
+                      value={(formData[field.key] as string | undefined) || ''}
                       onChange={(e) => handleFieldChange(field.key, e.target.value)}
                       className="mt-1 w-full h-11 rounded-md border border-input bg-background px-3 py-2 text-base disabled:opacity-50"
                       disabled={!canEdit}
@@ -1865,7 +1884,7 @@ function CourtFormDetailContent() {
                     <Input
                       id={field.key}
                       type={field.type || 'text'}
-                      value={formData[field.key] || ''}
+                      value={(formData[field.key] as string | undefined) || ''}
                       onChange={(e) => handleFieldChange(field.key, e.target.value)}
                       className="mt-1"
                       disabled={!canEdit}

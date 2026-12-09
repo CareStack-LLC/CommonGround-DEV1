@@ -22,6 +22,9 @@ _MASKED = [
     (re.compile(r"\bb[\*#@%!1i]+tch", re.I), "bitch"),
     (re.compile(r"\ba[\*#@%s]{2,}hole", re.I), "asshole"),
     (re.compile(r"\bd[\*#@%a]+mn", re.I), "damn"),
+    (re.compile(r"\bd[\*#@%a]+m+(?=\s*it\b)", re.I), "damm"),     # "d*mmit", "d@m it"
+    (re.compile(r"\bg[\*#@%]+d(?=[\s\-_]*d[\*#@%a4]+m)", re.I), "god"),  # "g*d d*mn", "g0dd@mn"
+    (re.compile(r"(?<=god)([\s\-_]*)d[\*#@%4]+m", re.I), r"\1dam"),  # "godd*mn", "god d4mn"
 ]
 
 # Emoji that carry meaning a filter should see.

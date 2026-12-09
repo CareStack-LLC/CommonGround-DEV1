@@ -431,7 +431,7 @@ function CaseDetailsContent() {
                   <CardDescription>
                     {agreement.status === 'draft' && 'Continue building your custody agreement'}
                     {agreement.status === 'pending_approval' && 'Waiting for both parents to approve'}
-                    {agreement.status === 'approved' && 'Agreement is approved and court-ready'}
+                    {agreement.status === 'approved' && 'Agreement is approved and ready to export'}
                   </CardDescription>
                 </CardHeader>
                 <CardContent>
@@ -594,7 +594,7 @@ function CaseDetailsContent() {
                     >
                       <Download className="h-8 w-8 text-cg-sage" aria-hidden="true" />
                       <span className="font-medium">Export case</span>
-                      <span className="text-sm text-muted-foreground">Court-ready exports</span>
+                      <span className="text-sm text-muted-foreground">Record exports</span>
                     </Link>
                   </div>
                 </CardContent>
@@ -773,11 +773,7 @@ function CaseDetailsContent() {
                   {/* Info about court portal */}
                   <div className="pt-4 border-t border-border">
                     <p className="text-sm text-muted-foreground">
-                      Court professionals can access the case through the{' '}
-                      <Link href="/court-portal" className="text-cg-slate hover:underline">
-                        court portal
-                      </Link>
-                      . All access is time-limited, logged, and audited.
+                      Court professional sign-in isn&apos;t open yet. To share this case with the court, export it and send the file.
                     </p>
                   </div>
                 </CardContent>

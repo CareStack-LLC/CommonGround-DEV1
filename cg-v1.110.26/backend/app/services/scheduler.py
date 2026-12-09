@@ -85,7 +85,8 @@ async def _run_aria_memory_cleanup() -> None:
 
 
 async def _run_retention() -> None:
-    """Nightly data retention (children's data, recordings, deleted accounts).
+    """Nightly data retention (children's data, recordings, supervised visits,
+    audit and event logs, deleted accounts).
 
     Each policy is logged with its counts; see services/retention.py.
     """
@@ -436,7 +437,7 @@ def start_scheduler(app) -> Optional[AsyncIOScheduler]:  # noqa: ARG001 — Fast
         _run_retention,
         trigger=CronTrigger(hour=4, minute=30),
         id="data_retention",
-        name="Nightly data retention (child data, recordings, deleted accounts)",
+        name="Nightly data retention (child data, recordings, supervised visits, audit/event logs, deleted accounts)",
         replace_existing=True,
         coalesce=True,
         max_instances=1,

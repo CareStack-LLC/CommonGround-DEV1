@@ -54,3 +54,70 @@ def clear_refresh_cookie(response: Response) -> None:
         secure=cross_site or settings.is_production,
         httponly=True,
     )
+
+
+# ---------------------------------------------------------------------------
+# Child (KidSpace) and Circle-contact session cookies
+# ---------------------------------------------------------------------------
+#
+# Kids and Circle contacts have a single short-lived session token (no
+# refresh token). It used to be handed to JS and kept in localStorage, where
+# any XSS could read it. It now lives only in an HttpOnly cookie:
+#
+# - Path=/api/v1 — child/contact routes are spread over /my-circle, /kidcoms,
+#   /kidspace, /circle-calls, /circle-messages, /chores, ... so the cookie is
+#   scoped to the whole API (not the site root, so it never rides along on
+#   non-API requests).
+# - Host-only (no Domain) and SameSite=Lax: www and api are the same site, so
+#   the frontend's credentialed fetches carry it, while cross-site requests
+#   (CSRF) do not. Secure in production.
+# - Max-Age matches the token lifetime, so the cookie disappears with it.
+#
+# Authorization: Bearer still works (tests, scripts); see the getters in
+# app/core/security.py.
+
+PARTICIPANT_COOKIE_PATH = f"/api/{settings.API_VERSION}"
+CHILD_COOKIE_NAME = "cg_child"
+CIRCLE_COOKIE_NAME = "cg_circle"
+
+
+def _set_participant_cookie(response: Response, name: str, token: str, max_age: int) -> None:
+    response.set_cookie(
+        key=name,
+        value=token,
+        max_age=max_age,
+        httponly=True,
+        secure=settings.is_production,
+        samesite="lax",
+        path=PARTICIPANT_COOKIE_PATH,
+    )
+
+
+def _clear_participant_cookie(response: Response, name: str) -> None:
+    response.delete_cookie(
+        key=name,
+        path=PARTICIPANT_COOKIE_PATH,
+        samesite="lax",
+        secure=settings.is_production,
+        httponly=True,
+    )
+
+
+def set_child_cookie(response: Response, token: str, max_age: int) -> None:
+    """Attach the HttpOnly child (KidSpace) session cookie."""
+    _set_participant_cookie(response, CHILD_COOKIE_NAME, token, max_age)
+
+
+def clear_child_cookie(response: Response) -> None:
+    """Expire the child session cookie (child sign-out)."""
+    _clear_participant_cookie(response, CHILD_COOKIE_NAME)
+
+
+def set_circle_cookie(response: Response, token: str, max_age: int) -> None:
+    """Attach the HttpOnly Circle-contact session cookie."""
+    _set_participant_cookie(response, CIRCLE_COOKIE_NAME, token, max_age)
+
+
+def clear_circle_cookie(response: Response) -> None:
+    """Expire the Circle-contact session cookie (contact sign-out)."""
+    _clear_participant_cookie(response, CIRCLE_COOKIE_NAME)

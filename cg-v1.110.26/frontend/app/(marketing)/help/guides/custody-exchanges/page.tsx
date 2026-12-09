@@ -6,7 +6,6 @@ import {
   Clock,
   BarChart3,
   ArrowRight,
-  Play,
   Lightbulb,
   CheckCircle2,
   BookOpen,
@@ -236,15 +235,6 @@ export default function CustodyExchangesGuidePage() {
             of transfer is important.
           </p>
         </section>
-
-        {/* Video Placeholder */}
-        <div className="bg-gradient-to-br from-foreground to-cg-slate rounded-2xl p-8 text-center text-white surface-dark">
-          <Play className="w-12 h-12 mx-auto mb-4 opacity-80" />
-          <h3 className="text-xl font-semibold mb-2" style={{ fontFamily: 'var(--font-serif)' }}>
-            Silent Handoff Walkthrough
-          </h3>
-          <p className="text-white/70 text-sm">Video walkthrough coming soon</p>
-        </div>
 
         {/* Section 5: Grace Periods */}
         <section id="grace-periods">

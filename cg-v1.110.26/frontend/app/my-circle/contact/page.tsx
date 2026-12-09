@@ -7,6 +7,7 @@ import { Loader2, Eye, EyeOff, Shield, AlertCircle } from 'lucide-react';
 import { myCircleAPI, APIError } from '@/lib/api';
 import { Button } from '@/components/ui/button';
 import { BrandMark } from '@/components/brand/brand-mark';
+import { markSignedIn } from '@/lib/participant-session';
 
 /* =============================================================================
    CommonGround SVG Logo Component
@@ -59,8 +60,9 @@ function CircleContactLoginContent() {
       setIsLoading(true);
       const response = await myCircleAPI.circleUserLogin(email, password);
 
-      // Store the token and user info
-      localStorage.setItem('circle_token', response.access_token);
+      // The session token is an HttpOnly cookie the server just set; keep
+      // only when it expires, plus the (non-secret) profile.
+      markSignedIn('circle', response.expires_in);
       localStorage.setItem('circle_user', JSON.stringify({
         userId: response.user_id,
         contactId: response.circle_contact_id,

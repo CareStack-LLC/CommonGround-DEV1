@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { bottomBarRef } from '@/lib/kid-sos-clearance';
 import { Home, Film, BookOpen, Gamepad2, Users } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -51,6 +52,7 @@ export function KidBottomNav() {
 
   return (
     <nav
+      ref={bottomBarRef}
       aria-label="KidSpace"
       className="fixed bottom-0 left-0 right-0 z-50 bg-kid-card border-t border-kid-line"
       style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}

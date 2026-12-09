@@ -9,7 +9,7 @@ Parents are always notified of all child messages.
 import hashlib
 import json
 import logging
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Optional
 from uuid import uuid4
 
@@ -58,6 +58,8 @@ from app.services.aria_child_chat import ARIAChildChatMonitor, SeverityLevel as 
 from app.services import child_chat_guard as chat_guard
 from app.services.parental_consent import require_child_consent
 from app.services.push import push_service
+from app.services.notification_service import NotificationService
+from app.models.notification import Notification, NotificationType
 from app.services.realtime import RealtimeService
 from app.services.activity import ActivityService
 from app.models.activity import ActivityType
@@ -438,6 +440,15 @@ async def _store_checked_upload(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=f"Content type '{content_type}' not allowed.",
         )
+    # Real type from the bytes (a script renamed .jpg is refused), and ClamAV
+    # when configured. The detected type is what gets stored.
+    from app.services.upload_safety import PHOTO_TYPES, ensure_safe_upload
+
+    safety = await ensure_safe_upload(
+        file_content, declared_type=content_type, filename=file.filename,
+        allowed=PHOTO_TYPES, max_bytes=MAX_CIRCLE_ATTACHMENT_SIZE,
+    )
+    content_type = safety.mime
 
     # Remove EXIF / GPS / device metadata before the picture is stored or
     # checked. A picture that can't be cleaned is not stored (fail closed).
@@ -2329,6 +2340,15 @@ async def child_report_contact(
     }
 
 
+SOS_EMAIL_COOLDOWN = timedelta(minutes=2)
+SOS_CONTEXT_LABELS = {
+    "chat": "a chat", "call": "a call", "theater": "movies", "library": "the library",
+    "arcade": "games", "chores": "chores", "rewards": "rewards", "messages": "messages",
+    "people": "their people", "calendar": "the calendar", "wallet": "the wallet",
+    "home": "KidSpace home",
+}
+
+
 @router.post(
     "/child/sos",
     status_code=status.HTTP_202_ACCEPTED,
@@ -2378,18 +2398,60 @@ async def child_sos(
         if family_file.parent_b_id:
             parent_ids.append(str(family_file.parent_b_id))
 
+    # Push alone isn't enough: most parents never turn it on. Every alert goes
+    # to each parent's in-app inbox and by email (critical: retried from the
+    # outbox), plus push where they have it. Email is skipped for repeat taps
+    # within a couple of minutes so a frightened child can't flood an inbox.
+    recent_cutoff = datetime.utcnow() - SOS_EMAIL_COOLDOWN
+    recent = await db.execute(
+        select(func.count(Notification.id)).where(
+            Notification.family_file_id == str(current_child.family_file_id),
+            Notification.notification_type == NotificationType.CHILD_SOS.value,
+            Notification.created_at >= recent_cutoff,
+        )
+    )
+    send_email = int(recent.scalar() or 0) == 0
+
+    where = f" from {SOS_CONTEXT_LABELS.get(context, context)}" if context else ""
+    title = f"{child_name} needs help"
+    body_text = f"{child_name} tapped the help button{where}. Please check on them now."
+    if note:
+        body_text += f' They wrote: "{note}"'
+    action_url = f"/family-files/{current_child.family_file_id}"
+
+    in_app = 0
+    pushed = 0
+    notifier = NotificationService()
     for pid in parent_ids:
         try:
-            await push_service.send_notification(
+            await notifier.create(
+                db,
+                user_id=pid,
+                notification_type=NotificationType.CHILD_SOS.value,
+                title=title,
+                body=body_text[:1000],
+                action_url=action_url,
+                family_file_id=str(current_child.family_file_id),
+                metadata={
+                    "child_name": child_name,
+                    "child_id": str(current_child.child_id),
+                    "context": context,
+                    "priority": "high",
+                },
+                send_email=send_email,
+            )
+            in_app += 1
+        except Exception as e:
+            logger.error(f"Failed to record SOS for parent {pid}: {e}")
+            capture_error(e)
+            await db.rollback()
+        try:
+            pushed += await push_service.send_notification(
                 db=db,
                 user_id=pid,
-                title=f"{child_name} needs help",
-                body=(
-                    f"{child_name} tapped the help button"
-                    + (f" from {context}" if context else "")
-                    + ". Please check on them."
-                ),
-                url=f"/family-files/{current_child.family_file_id}",
+                title=title,
+                body=body_text[:200],
+                url=action_url,
                 tag=f"child-sos-{current_child.id}",
                 data={
                     "type": "child_sos",
@@ -2397,14 +2459,23 @@ async def child_sos(
                     "context": context,
                     "priority": "high",
                 },
-            )
+            ) or 0
         except Exception as e:
-            logger.error(f"Failed to send SOS to parent {pid}: {e}")
+            logger.error(f"Failed to push SOS to parent {pid}: {e}")
             capture_error(e)
 
     await db.commit()
+    if not in_app:
+        # Nobody was told: say so, so the child is sent to a grown-up instead
+        # of being told their parents know.
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="We couldn't reach your parents. Please find a grown-up you trust.",
+        )
     return {
         "sent": True,
-        "parents_notified": len(parent_ids),
+        "parents_notified": in_app,
+        "push_sent": pushed,
+        "email_sent": send_email,
         "message": "Your parents have been notified. They'll check on you soon.",
     }

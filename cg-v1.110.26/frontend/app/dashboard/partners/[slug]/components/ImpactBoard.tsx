@@ -84,20 +84,12 @@ export default function ImpactBoard({ partner, metrics, isStaff = false }: Impac
                     </div>
                     <div className="flex flex-col sm:flex-row items-center gap-3 shrink-0">
                         {isStaff && (
-                            <>
-                                <Button
-                                    className="w-full sm:w-auto bg-gray-800 text-white font-bold hover:bg-gray-700 transition-colors border border-gray-700"
-                                    onClick={() => alert("CSV Export coming soon!")}
-                                >
-                                    Export to CSV
+                            <Link href={`/dashboard/partners/${partner.partner_slug}/codes`} className="w-full sm:w-auto">
+                                <Button className="w-full bg-white text-gray-900 font-bold hover:bg-cg-amber-bright transition-colors">
+                                    <Settings className="mr-2 h-4 w-4" />
+                                    Manage Codes
                                 </Button>
-                                <Link href={`/dashboard/partners/${partner.partner_slug}/codes`} className="w-full sm:w-auto">
-                                    <Button className="w-full bg-white text-gray-900 font-bold hover:bg-cg-amber-bright transition-colors">
-                                        <Settings className="mr-2 h-4 w-4" />
-                                        Manage Codes
-                                    </Button>
-                                </Link>
-                            </>
+                            </Link>
                         )}
                         <Button
                             variant="outline"

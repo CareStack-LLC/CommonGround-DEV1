@@ -25,7 +25,7 @@ interface PartnerInfo {
         accent_color: string;
         hero_image_url: string;
         logo_url: string;
-        [key: string]: any;
+        [key: string]: unknown;
     };
     landing_config: {
         hero_title?: string;
@@ -34,9 +34,9 @@ interface PartnerInfo {
         benefits_description?: string;
         call_to_action_url?: string;
         custom_welcome_message?: string;
-        [key: string]: any;
+        [key: string]: unknown;
     };
-    [key: string]: any;
+    [key: string]: unknown;
 }
 
 interface GenericPartnerLandingProps {
@@ -231,7 +231,7 @@ export default function GenericPartnerLanding({ partner }: GenericPartnerLanding
                             },
                             {
                                 icon: CheckCircle,
-                                title: "Court-Ready Records",
+                                title: "Organized, Exportable Records",
                                 desc: "Download reports that stand up in court.",
                                 color: "text-white",
                                 bg: "bg-white/10"

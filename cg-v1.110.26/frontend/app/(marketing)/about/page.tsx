@@ -138,8 +138,8 @@ export default function AboutPage() {
               <CheckCircle className="h-10 w-10 text-cg-amber mb-4" />
               <h3 className="text-xl font-semibold mb-2">A record you can trust</h3>
               <p className="text-white/70 text-sm">
-                Messages can&apos;t be deleted. Messages, handoffs and payments export as a court-ready
-                PDF.
+                Messages can&apos;t be deleted. Messages, handoffs and payments export as a clear, printable
+                PDF you can share with your attorney.
               </p>
             </div>
           </div>

@@ -67,7 +67,7 @@ logger = logging.getLogger(__name__)
 SHARED_PAIN_POINTS = [
     {
         "old": "Screenshots, texts, and he-said-she-said in court.",
-        "cg": "Every message, exchange, and expense timestamped and court-ready.",
+        "cg": "Every message, exchange, and expense timestamped and ready to export for your attorney.",
     },
     {
         "old": "Last-minute schedule swaps end in shouting matches.",
@@ -96,7 +96,7 @@ SHARED_FEATURES = [
     },
     {
         "icon": "file-text",
-        "name": "Court-ready exports",
+        "name": "Record exports",
         "tagline": "Evidence in one click.",
         "description": "SHA-256 verified export bundles for GALs, attorneys, and mediators.",
         "accent": "teal",
@@ -124,7 +124,7 @@ STATES_TO_SEED: list[dict] = [
         "subheadline": (
             "California calls it a Dissolution of Marriage with Child Custody "
             "Orders. CommonGround keeps your parenting plan, messages, and "
-            "shared expenses court-ready under the California Family Code."
+            "shared expenses organized in one record you can share with your attorney."
         ),
         "legal_faq": {
             "q": "How does this fit California custody law?",
@@ -154,8 +154,8 @@ STATES_TO_SEED: list[dict] = [
                 "Yes. Import your Standard or Expanded Standard Possession "
                 "Order and CommonGround generates the recurring schedule, "
                 "holiday overrides, and exchange check-ins for you \u2014 "
-                "plus court-ready logs that match Texas Family Code "
-                "evidentiary expectations."
+                "plus organized logs you can export and share with your "
+                "attorney."
             ),
         },
     },

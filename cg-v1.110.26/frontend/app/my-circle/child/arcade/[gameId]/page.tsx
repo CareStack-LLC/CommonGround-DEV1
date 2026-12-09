@@ -1,12 +1,13 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useSyncExternalStore } from 'react';
 import { useRouter, useParams } from 'next/navigation';
 import { ArrowLeft, Gamepad2 } from 'lucide-react';
 import { KidBottomNav } from '@/components/kidcoms/kid-bottom-nav';
 import { TicTacToe } from '@/components/kidcoms/arcade/tic-tac-toe';
 import { MemoryGame } from '@/components/kidcoms/arcade/memory-game';
 import { DrawingPad } from '@/components/kidcoms/arcade/drawing-pad';
+import { hasSession, subscribeSession } from '@/lib/participant-session';
 
 const GAME_META: Record<string, { title: string; component: React.ComponentType }> = {
   tictactoe: { title: 'Tic-Tac-Toe', component: TicTacToe },
@@ -14,20 +15,22 @@ const GAME_META: Record<string, { title: string; component: React.ComponentType 
   drawing: { title: 'Drawing Pad', component: DrawingPad },
 };
 
+function readChildSignedIn() {
+  return hasSession('child');
+}
+
 export default function GamePlayPage() {
   const router = useRouter();
   const params = useParams();
   const gameId = params.gameId as string;
-  const [isAuthed, setIsAuthed] = useState(false);
+  // Read from storage (not set in an effect); the server render has no session.
+  const isAuthed = useSyncExternalStore(subscribeSession, readChildSignedIn, () => false);
 
   useEffect(() => {
-    const token = localStorage.getItem('child_token');
-    if (!token) {
+    if (!hasSession('child')) {
       router.push('/my-circle/child');
-      return;
     }
-    setIsAuthed(true);
-  }, [router]);
+  }, [router, isAuthed]);
 
   const gameMeta = GAME_META[gameId];
 

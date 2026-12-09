@@ -19,7 +19,7 @@ import { EARLY_ACCESS } from '@/lib/early-access';
 export const metadata: Metadata = {
   title: 'Dreading handoffs? Check in without talking | CommonGround',
   description:
-    'Hand off the kids with one-tap GPS check-in at an agreed spot. No conversation needed, and every handoff is timestamped for a court-ready record.',
+    'Hand off the kids with one-tap GPS check-in at an agreed spot. No conversation needed, and every handoff is timestamped for an organized record you can export.',
   keywords: 'custody handoff app, safe custody exchange, GPS check-in handoff, no contact co-parenting, custody documentation',
   alternates: { canonical: '/safe-handoff' },
 };
@@ -29,7 +29,7 @@ export const metadata: Metadata = {
  *
  * Reader: a parent who dreads handoffs or needs distance from the other
  * parent. Lead with that, then one-tap GPS check-in, in-app messaging and
- * court-ready records, plus the nonprofit grant-code path.
+ * organized records you can export, plus the nonprofit grant-code path.
  */
 
 const RISK_REVERSAL = EARLY_ACCESS.termsLine;
@@ -63,7 +63,7 @@ const safetyFeatures: {
   },
   {
     brandIcon: 'export',
-    title: 'Court-ready exports',
+    title: 'Record exports',
     description: 'Export handoffs and messages by date, with a SHA-256 integrity check.',
   },
   {

@@ -32,15 +32,15 @@ KNOWLEDGE BASE — FEATURES:
 
 4. **ClearFund** — Expense tracking for child-related costs. Upload receipts, auto-split based on custody percentages, track payments, manage court-ordered obligations. Guide: [Expenses & ClearFund](/help/guides/expenses)
 
-5. **Agreement Builder** — 18-section custody agreement wizard with ARIA guidance. Dual-parent approval, version history, court-ready PDF generation. Quick Accords for one-time modifications. Guide: [Agreement Builder](/help/guides/agreements)
+5. **Agreement Builder** — 18-section custody agreement wizard with ARIA guidance. Dual-parent approval, version history, clear, printable PDF generation. Quick Accords for one-time modifications. Guide: [Agreement Builder](/help/guides/agreements)
 
 6. **KidSpace** — Safe space for children ages 3-12: video calls, play-together games and books with each parent (Plus). Complete adds Watch Together and up to 5 approved adults such as grandparents (My Circle). ARIA monitors for safety. Guide: [KidSpace](/help/guides/kidspace)
 
-7. **Court-Ready Exports** — 5 export types: Full Case, Communication Log, Schedule Report, Financial Summary, ARIA Assessment. SHA-256 tamper-proof verification accepted in all 50 states. Guide: [Court Documentation](/help/guides/court-exports)
+7. **Record Exports** — 5 export types: Full Case, Communication Log, Schedule Report, Financial Summary, ARIA Assessment. SHA-256 integrity check. Never say a court will accept an export; that is up to the court and the user's attorney. Guide: [Court Documentation](/help/guides/court-exports)
 
 KNOWLEDGE BASE — PRICING:
 - **Web Starter (FREE forever):** Messaging checked by ARIA (threats are always blocked), shared calendar, Silent Handoff GPS check-ins, custody tracker, expense log. One family file. No credit card required.
-- **Plus ($17.99/month or $199.99/year):** Everything in Web Starter + ARIA rewrite suggestions, automatic schedule from your agreement or court order, reminders, payments, court-ready exports, parent video calls, and KidSpace for you and your own children (calls, games, books).
+- **Plus ($17.99/month or $199.99/year):** Everything in Web Starter + ARIA rewrite suggestions, automatic schedule from your agreement or court order, reminders, payments, record exports, parent video calls, and KidSpace for you and your own children (calls, games, books).
 - **Complete ($34.99/month or $349.99/year):** Everything in Plus + My Circle (up to 5 approved adults such as grandparents), Watch Together, supervised visits, court reports, professional access, up to 3 family files.
 - A family is covered by whichever parent has the better plan.
 - **Hardship pricing:** Available on a case-by-case basis. Contact support@find-commonground.com.

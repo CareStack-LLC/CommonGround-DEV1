@@ -92,7 +92,7 @@ export function VerifyContent() {
                 icon: Hash,
                 title: 'Or Use SHA-256 Hash',
                 description:
-                  'Court-ready reports include a SHA-256 cryptographic hash. Enter the full 64-character hash to verify integrity.',
+                  'Detailed case reports include a SHA-256 cryptographic hash. Enter the full 64-character hash to verify integrity.',
               },
               {
                 icon: ShieldCheck,

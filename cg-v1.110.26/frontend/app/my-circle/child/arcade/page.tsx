@@ -1,10 +1,11 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { KidBottomNav } from '@/components/kidcoms/kid-bottom-nav';
 import { KidSpaceHeader } from '@/components/kidcoms/kidspace-header';
 import { Gamepad2, Trophy, Play, Users, Star, Grid3x3, Brain, Palette, type LucideIcon } from 'lucide-react';
+import { useChildUser } from '@/hooks/use-child-user';
 
 interface ChildUserData {
   userId: string;
@@ -65,49 +66,20 @@ const games = [
 
 const AVATAR_COLORS = ['bg-kid-go', 'bg-kid-info', 'bg-kid-warm', 'bg-kid-go'];
 
+function readScores(): GameScores {
+  try {
+    const raw = localStorage.getItem('kid_game_scores');
+    if (raw) return JSON.parse(raw) as GameScores;
+  } catch {}
+  return {};
+}
+
 export default function ArcadePage() {
   const router = useRouter();
-  const [userData, setUserData] = useState<ChildUserData | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
-  const [scores, setScores] = useState<GameScores>({});
-
-  useEffect(() => {
-    validateAndLoadUser();
-    loadScores();
-  }, []);
-
-  function validateAndLoadUser() {
-    try {
-      const token = localStorage.getItem('child_token');
-      const userStr = localStorage.getItem('child_user');
-
-      if (!token || !userStr) {
-        router.push('/my-circle/child');
-        return;
-      }
-
-      const user = JSON.parse(userStr) as ChildUserData;
-      if (!user.familyFileId) {
-        localStorage.clear();
-        router.push('/my-circle/child');
-        return;
-      }
-
-      setUserData(user);
-      setIsLoading(false);
-    } catch (error) {
-      console.error('Failed to load user:', error);
-      localStorage.clear();
-      router.push('/my-circle/child');
-    }
-  }
-
-  function loadScores() {
-    try {
-      const raw = localStorage.getItem('kid_game_scores');
-      if (raw) setScores(JSON.parse(raw));
-    } catch {}
-  }
+  // Read from storage during render; no session or a bad profile → back to sign in.
+  const userData = useChildUser<ChildUserData>();
+  const isLoading = !userData;
+  const scores = useMemo<GameScores>(() => (userData ? readScores() : {}), [userData]);
 
   function handleGameSelect(game: typeof games[0]) {
     router.push(`/my-circle/child/arcade/${game.id}`);

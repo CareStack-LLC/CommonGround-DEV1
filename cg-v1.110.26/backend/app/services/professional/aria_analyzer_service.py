@@ -279,7 +279,7 @@ class ARIAAnalyzerService:
             v2_context += f"\nTime Signals: {json.dumps(v2_stats['v2_time_signal_distribution'])}\n"
 
         prompt = f"""You are ARIA, a professional communication analyst for family law cases.
-Analyze the following transcript between two parents and provide a professional, court-ready report.
+Analyze the following transcript between two parents and provide a professional, factual report.
 
 The transcript includes ARIA V2 Sentinel Shield annotations where available:
 - heat: escalation score (0-5 scale, >3.0 = high concern)

@@ -50,7 +50,7 @@ const STATIC_ARTICLES: HelpArticle[] = [
     {
         id: "s1", category: "getting-started", title: "Welcome to the Professional portal",
         excerpt: "The main parts of the Professional portal, in 3 minutes.",
-        content: "# Welcome to the Professional portal\n\nThe Professional portal gives attorneys, mediators and parenting coordinators one view of all their family law cases.\n\n## Main features\n\n- **Dashboard** — Case alerts and upcoming events\n- **Case management** — Filter, tag and bulk-manage assigned cases\n- **ARIA intake** — Send intake sessions to clients, conducted by ARIA\n- **Compliance reports** — Generate court-ready PDF or Excel reports with a SHA-256 hash",
+        content: "# Welcome to the Professional portal\n\nThe Professional portal gives attorneys, mediators and parenting coordinators one view of all their family law cases.\n\n## Main features\n\n- **Dashboard** — Case alerts and upcoming events\n- **Case management** — Filter, tag and bulk-manage assigned cases\n- **ARIA intake** — Send intake sessions to clients, conducted by ARIA\n- **Compliance reports** — Generate clear, printable PDF or Excel reports with a SHA-256 hash",
         read_time_minutes: 3, sort_order: 1,
     },
     {
@@ -67,7 +67,7 @@ const STATIC_ARTICLES: HelpArticle[] = [
     },
     {
         id: "s4", category: "features", title: "Generating compliance reports",
-        excerpt: "Create court-ready PDF and Excel compliance reports with a SHA-256 hash.",
+        excerpt: "Create clear, printable PDF and Excel compliance reports with a SHA-256 hash.",
         content: "# Generating compliance reports\n\n## Steps\n\n1. Open a case and go to the **Compliance** tab\n2. Select **Generate report**\n3. Choose the report type, date range and export format (PDF or Excel)\n4. Add a signature line if you need one\n5. Select **Generate**\n\n## Checking a report\n\nEach report shows the **SHA-256 hash** of its contents. If a copy has been changed, its hash will not match.",
         read_time_minutes: 4, sort_order: 5,
     },
@@ -95,7 +95,7 @@ const TOURS: Tour[] = [
     { id: "dashboard", label: "Dashboard tour", description: "Read alerts, counts and tasks on the dashboard.", steps: 7, page: "/professional/dashboard" },
     { id: "intake", label: "Intake center tour", description: "Send your first ARIA intake session to a client.", steps: 6, page: "/professional/intake" },
     { id: "cases", label: "Cases tour", description: "Filter, tag and bulk-manage your cases.", steps: 5, page: "/professional/cases" },
-    { id: "reports", label: "Reports tour", description: "Generate a court-ready compliance report.", steps: 5, page: "/professional/reports" },
+    { id: "reports", label: "Reports tour", description: "Generate a clear, printable compliance report.", steps: 5, page: "/professional/reports" },
 ];
 
 // ─────────────────────────────────────────────

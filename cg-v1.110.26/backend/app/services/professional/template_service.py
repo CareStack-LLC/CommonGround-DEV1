@@ -84,13 +84,19 @@ class FirmTemplateService:
         self,
         template_id: str,
         family_file_id: str,
+        firm_id: Optional[str] = None,
     ) -> Dict[str, str]:
         """
         Fetch a template and inject variables from the specified family file.
         Returns the processed content (e.g., subject and body).
+
+        Callers MUST have already checked the caller's access to the family
+        file; pass ``firm_id`` to also require the template to belong to it.
         """
         template = await self.get_template(template_id)
         if not template:
+            raise ValueError("Template not found")
+        if firm_id is not None and template.firm_id != firm_id:
             raise ValueError("Template not found")
 
         # Fetch family file with relationships for variable sourcing

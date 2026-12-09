@@ -722,14 +722,14 @@ export default function BugHuntDetailPage() {
                     <div className="text-xs uppercase text-muted-foreground mb-1">Email</div>
                     <div className="flex items-center gap-1">
                       <span className="text-cg-slate-tint font-mono text-xs">{pro.email}</span>
-                      <CopyButton text={pro.email} />
+                      <CopyButton text={pro.email ?? ''} />
                     </div>
                   </div>
                   <div>
                     <div className="text-xs uppercase text-muted-foreground mb-1">Password</div>
                     <div className="flex items-center gap-1">
                       <span className="text-cg-slate-tint font-mono text-xs">{pro.password}</span>
-                      <CopyButton text={pro.password} />
+                      <CopyButton text={pro.password ?? ''} />
                     </div>
                   </div>
                 </div>

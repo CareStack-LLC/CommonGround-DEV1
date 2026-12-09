@@ -37,6 +37,7 @@ import {
   ChildWallet,
 } from '@/lib/api';
 import { safeCurrency } from '@/lib/format-utils';
+import { hasSession } from '@/lib/participant-session';
 
 type Tab = 'shop' | 'mine';
 
@@ -93,8 +94,7 @@ export default function ChildRewardsPage() {
   }, []);
 
   useEffect(() => {
-    const token = typeof window !== 'undefined' ? localStorage.getItem('child_token') : null;
-    if (!token) {
+    if (!hasSession('child')) {
       router.replace('/my-circle/child');
       return;
     }

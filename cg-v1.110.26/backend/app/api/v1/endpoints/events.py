@@ -550,17 +550,24 @@ async def check_in_with_gps(
 
 # ========== CHILD EVENT ENDPOINTS ==========
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 from sqlalchemy import select, or_, cast, String
 from app.models.schedule import ScheduleEvent
+from app.schemas._types import NaiveUTCDatetime
+
+
+def _utc_iso(value: datetime) -> str:
+    """Stored times are naive UTC; say so, or browsers read them as local time."""
+    return value.isoformat() + "Z" if value.tzinfo is None else value.isoformat()
 
 
 class ChildEventCreate(BaseModel):
     """Schema for child-created events."""
     title: str = Field(..., min_length=1, max_length=200)
-    description: Optional[str] = None
-    start_time: datetime
-    end_time: datetime
+    description: Optional[str] = Field(None, max_length=1000)
+    # Browsers send ISO times with "Z"; stored as naive UTC like every event.
+    start_time: NaiveUTCDatetime
+    end_time: NaiveUTCDatetime
     event_type: str = Field(
         default="custom",
         pattern=r"^(movie_night|reading_time|game_session|family_call|custom)$"
@@ -569,7 +576,13 @@ class ChildEventCreate(BaseModel):
         default="both",
         pattern=r"^(both|parent_a|parent_b|none)$"
     )
-    invite_contact_ids: List[str] = []
+    invite_contact_ids: List[str] = Field(default_factory=list, max_length=20)
+
+    @model_validator(mode="after")
+    def _ends_after_start(self) -> "ChildEventCreate":
+        if self.end_time <= self.start_time:
+            raise ValueError("end_time must be after start_time")
+        return self
 
 
 @router.post(
@@ -667,8 +680,8 @@ async def create_child_event(
         "id": str(event.id),
         "title": event.title,
         "description": event.description,
-        "start_time": event.start_time.isoformat(),
-        "end_time": event.end_time.isoformat(),
+        "start_time": _utc_iso(event.start_time),
+        "end_time": _utc_iso(event.end_time),
         "event_type": event_data.event_type,
         "invite_parents": event_data.invite_parents,
         "created_by_child_name": child.display_name,
@@ -704,9 +717,15 @@ async def get_child_upcoming_events(
             ScheduleEvent.family_file_id == family_file_id,
             ScheduleEvent.end_time >= now,
             ScheduleEvent.status == "scheduled",
+            # Narrow in SQL so a sibling's events can't use up the limit;
+            # the exact match is checked below.
+            or_(
+                cast(ScheduleEvent.child_ids, String).contains(child_id_str),
+                cast(ScheduleEvent.category_data, String).contains(child_id_str),
+            ),
         )
         .order_by(ScheduleEvent.start_time.asc())
-        .limit(limit)
+        .limit(max(1, min(limit, 100)) * 3)
     )
     all_events = result.scalars().all()
 
@@ -723,8 +742,8 @@ async def get_child_upcoming_events(
                 "id": str(event.id),
                 "title": event.title,
                 "description": event.description,
-                "start_time": event.start_time.isoformat(),
-                "end_time": event.end_time.isoformat(),
+                "start_time": _utc_iso(event.start_time),
+                "end_time": _utc_iso(event.end_time),
                 "event_type": (
                     event.category_data.get("event_type", "custom")
                     if isinstance(event.category_data, dict)
@@ -734,4 +753,4 @@ async def get_child_upcoming_events(
                 "status": event.status,
             })
 
-    return child_events
+    return child_events[: max(1, min(limit, 100))]

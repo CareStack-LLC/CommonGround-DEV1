@@ -1090,6 +1090,17 @@ async def upload_aria_document(
             detail="File too large. Maximum size is 20MB.",
         )
 
+    # Real type from the bytes, macro-free .docx only, ClamAV when configured.
+    from app.services.upload_safety import AGREEMENT_DOCUMENT_TYPES, ensure_safe_upload
+    safety = await ensure_safe_upload(
+        file_content,
+        declared_type=file.content_type,
+        filename=filename,
+        allowed=AGREEMENT_DOCUMENT_TYPES,
+        max_bytes=max_size,
+        type_error_status=status.HTTP_422_UNPROCESSABLE_ENTITY,
+    )
+
     # Get agreement to find family_file_id
     agreement_result = await db.execute(
         select(Agreement).where(Agreement.id == agreement_id)
@@ -1111,7 +1122,7 @@ async def upload_aria_document(
             bucket=StorageBucket.DOCUMENTS,
             path=storage_path,
             file_content=file_content,
-            content_type=file.content_type or "application/pdf",
+            content_type=safety.mime,
         )
     except Exception as e:
         logger.error(f"Failed to upload file: {e}")

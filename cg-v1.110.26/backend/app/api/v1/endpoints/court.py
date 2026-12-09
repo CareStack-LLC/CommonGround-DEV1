@@ -117,98 +117,26 @@ router = APIRouter(dependencies=[Depends(require_court_access)])
 
 
 # =============================================================================
-# MVP Court Login (Simulated for Demo)
+# Court Login
 # =============================================================================
 
 @router.post(
     "/login",
     response_model=CourtLoginResponse,
-    summary="Login as court professional (MVP - simulated)",
+    summary="Login as court professional (not yet available)",
 )
-async def court_login(
-    data: CourtLoginRequest,
-    db: AsyncSession = Depends(get_db),
-):
+async def court_login():
     """
-    Court login with verification code.
+    Court professional login.
 
-    In non-production environments, code "123456" is accepted for testing.
-    In production, this endpoint is disabled until court authentication is configured.
+    SECURITY: the former MVP path (shared demo access code, auto-creating and
+    auto-verifying a court professional for any email) has been removed in
+    every environment. Until real court authentication (verified identity +
+    MFA) ships, this endpoint always returns 501.
     """
-    from app.core.security import create_access_token
-    from app.core.config import settings
-    from datetime import timedelta
-
-    # Production: court portal authentication not yet configured
-    if settings.is_production:
-        raise HTTPException(
-            status_code=status.HTTP_501_NOT_IMPLEMENTED,
-            detail="Court portal authentication is not yet available.",
-        )
-
-    # Non-production: accept demo code for testing
-    if data.access_code != "123456":
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid verification code.",
-        )
-
-    service = CourtProfessionalService(db)
-    professional = await service.get_professional_by_email(data.email)
-
-    if not professional:
-        # Auto-create for MVP demo
-        from app.schemas.court import CourtProfessionalCreate
-        create_data = CourtProfessionalCreate(
-            email=data.email,
-            full_name=data.email.split("@")[0].replace(".", " ").title(),
-            organization="San Diego Family Court",
-            role=CourtRole.GAL,
-        )
-        professional = await service.create_professional(create_data)
-        # Auto-verify for MVP
-        professional = await service.verify_professional(
-            str(professional.id),
-            verification_method="email",
-            credentials={"email_verified": True},
-        )
-
-    # Create token
-    expires_delta = timedelta(hours=8)
-    token_data = {
-        "sub": str(professional.id),
-        "type": "court",
-        "role": professional.role,
-    }
-    access_token = create_access_token(
-        data=token_data,
-        expires_delta=expires_delta,
-    )
-
-    # Extract bar_number and court_id from credentials JSON
-    credentials = professional.credentials or {}
-
-    # For MVP, return empty grants list (would be populated from DB in production)
-    return CourtLoginResponse(
-        access_token=access_token,
-        token_type="bearer",
-        expires_at=datetime.utcnow() + expires_delta,
-        professional=CourtProfessionalResponse(
-            id=professional.id,
-            email=professional.email,
-            full_name=professional.full_name,
-            title=professional.title,
-            organization=professional.organization,
-            role=CourtRole(professional.role),
-            bar_number=credentials.get("bar_number"),
-            court_id=credentials.get("court_id"),
-            is_verified=professional.is_verified,
-            is_active=professional.is_active,
-            mfa_enabled=professional.mfa_enabled,
-            created_at=professional.created_at,
-            updated_at=professional.updated_at,
-        ),
-        active_grants=[],  # MVP: Empty for now
+    raise HTTPException(
+        status_code=status.HTTP_501_NOT_IMPLEMENTED,
+        detail="Court portal authentication is not yet available.",
     )
 
 
@@ -3015,6 +2943,13 @@ async def upload_custody_agreement(
 
     # Read file content
     content = await file.read()
+    # Real type from the bytes (and ClamAV when configured), not the header.
+    from app.services.upload_safety import PDF_TYPE, ensure_safe_upload
+
+    await ensure_safe_upload(
+        content, declared_type=file.content_type, filename=file.filename,
+        allowed={PDF_TYPE},
+    )
     file_hash = compute_file_hash(content)
     file_size = len(content)
 
@@ -3545,6 +3480,19 @@ async def extract_case_from_forms(
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="FL-311 must be a PDF file"
+        )
+
+    # Real type from the bytes (and ClamAV when configured), not just the name.
+    from app.services.upload_safety import PDF_TYPE, ensure_safe_upload
+
+    await ensure_safe_upload(
+        fl300_content, declared_type=fl300.content_type, filename=fl300.filename,
+        allowed={PDF_TYPE},
+    )
+    if fl311 and fl311_content is not None:
+        await ensure_safe_upload(
+            fl311_content, declared_type=fl311.content_type, filename=fl311.filename,
+            allowed={PDF_TYPE},
         )
 
     # Build extraction prompt

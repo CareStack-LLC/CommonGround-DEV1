@@ -4,6 +4,7 @@ FastAPI application entry point.
 
 import logging
 import os
+import re
 from contextlib import asynccontextmanager
 from pathlib import Path
 
@@ -73,6 +74,54 @@ def _is_child_facing_path(url) -> bool:
     )
 
 
+# SQLAlchemy errors print the bound values ("[parameters: ('Hi Maya', ...)]"),
+# which are message text, names and ids. The statement itself is kept.
+_SQL_PARAMS_RE = re.compile(r"\[parameters: .*?\]\n?(?=\(Background on this error|\Z)", re.S)
+_REDACTED = "[removed: child-facing]"
+
+
+def _strip_sql_params(value):
+    if not isinstance(value, str) or "[parameters:" not in value:
+        return value
+    return _SQL_PARAMS_RE.sub("[parameters: removed]\n", value)
+
+
+def _stacktraces(event):
+    """Every stack trace in an event (exceptions and threads)."""
+    for key in ("exception", "threads"):
+        block = event.get(key)
+        values = block.get("values") if isinstance(block, dict) else block
+        for item in values or []:
+            if isinstance(item, dict) and isinstance(item.get("stacktrace"), dict):
+                yield item, item["stacktrace"]
+
+
+def _scrub_error_text(event, child_facing: bool) -> None:
+    """Exception text, frame locals and log arguments can carry what a child
+    wrote. On child-facing paths they go entirely (the exception type, the
+    stack and the log template stay); elsewhere SQL parameters are removed."""
+    for item, stack in _stacktraces(event):
+        if child_facing:
+            for frame in stack.get("frames") or []:
+                if isinstance(frame, dict):
+                    frame.pop("vars", None)
+        if "value" in item:
+            item["value"] = _REDACTED if child_facing else _strip_sql_params(item["value"])
+    exc = event.get("exception")
+    for item in (exc.get("values") if isinstance(exc, dict) else exc) or []:
+        if isinstance(item, dict) and "value" in item and "stacktrace" not in item:
+            item["value"] = _REDACTED if child_facing else _strip_sql_params(item["value"])
+
+    logentry = event.get("logentry")
+    if isinstance(logentry, dict):
+        if child_facing:
+            logentry.pop("params", None)
+            logentry.pop("formatted", None)
+        elif "formatted" in logentry:
+            logentry["formatted"] = _strip_sql_params(logentry["formatted"])
+    # capture_message text is written by us (e.g. the ARIA outage alert): kept.
+
+
 def _scrub_sentry_event(event):
     """Strip user, IP, credentials, bodies and query strings (events + transactions)."""
     # No user data at all; a null IP tells Sentry not to infer one.
@@ -135,6 +184,8 @@ def _scrub_sentry_event(event):
         if "path" in req_ctx:
             req_ctx["path"] = _strip_query(req_ctx["path"])
 
+    _scrub_error_text(event, from_child_path)
+
     if from_child_path:
         event.setdefault("tags", {})["child_facing"] = "true"
     return event
@@ -172,11 +223,18 @@ def _sentry_before_send_log(log, hint):
         return None
     if str(log.get("severity_text") or "").lower() in ("trace", "debug", "info"):
         return None
+    if isinstance(log.get("body"), str):
+        log["body"] = _strip_sql_params(log["body"])
+    attrs = log.get("attributes")
+    if isinstance(attrs, dict):
+        for key, value in list(attrs.items()):
+            if key.startswith("sentry.message.parameter"):
+                attrs[key] = _strip_sql_params(value)
     return log
 
 
-if settings.SENTRY_DSN:
-    import sentry_sdk
+def _sentry_init_options() -> dict:
+    """sentry_sdk.init() arguments (tests reuse them to check what leaves)."""
     from sentry_sdk.integrations.fastapi import FastApiIntegration
     from sentry_sdk.integrations.starlette import StarletteIntegration
     from sentry_sdk.integrations.sqlalchemy import SqlalchemyIntegration
@@ -205,7 +263,7 @@ if settings.SENTRY_DSN:
         f"commonground@{_release_sha}" if _release_sha
         else f"commonground@{settings.API_VERSION}"
     )
-    sentry_sdk.init(
+    return dict(
         dsn=settings.SENTRY_DSN,
         environment=settings.ENVIRONMENT,
         release=_release,
@@ -254,6 +312,14 @@ if settings.SENTRY_DSN:
         before_send=_sentry_before_send,
         before_send_transaction=_sentry_before_send_transaction,
     )
+
+
+if settings.SENTRY_DSN:
+    import sentry_sdk
+
+    _sentry_options = _sentry_init_options()
+    sentry_sdk.init(**_sentry_options)
+    _ai_integrations = [i for i in _sentry_options["integrations"] if type(i).__name__ == "AnthropicIntegration"]
     logger.info(f"Sentry initialized for {settings.ENVIRONMENT} (AI monitoring: {len(_ai_integrations)} providers)")
 
 
@@ -562,34 +628,21 @@ async def lifespan(app: FastAPI):
                 # Default exchange location (from Agreement activation).
                 "ALTER TABLE family_files ADD COLUMN IF NOT EXISTS default_exchange_location VARCHAR(500)",
                 "ALTER TABLE family_files ADD COLUMN IF NOT EXISTS default_exchange_location_type VARCHAR(50)",
-                # Ensure admin accounts are properly flagged (idempotent).
-                # thomas.wilform@gmail.com is the real primary admin —
-                # was missing from the hardcoded set until now, so it
-                # was slipping through "exclude admin from metrics"
-                # filters that relied on the is_admin flag being set.
-                """UPDATE users SET is_admin = true, admin_role = 'super_admin'
-                   WHERE email IN (
-                       'thomas.wilform@gmail.com',
-                       'thomas@carestack.us',
-                       'founders@commonground.family',
-                       'commonground.notify@gmail.com'
-                   )
-                   AND is_admin = false""",
             ]
             # Schema is now owned by Alembic (the startup_ddl_consolidate
             # migration). This idempotent self-heal used to run ~66 no-op
             # ALTERs on EVERY prod startup under brief ACCESS EXCLUSIVE locks
             # (terms_accepted_at alone ran 565x / 479s cumulative). Gate the
-            # DDL to dev — where developers may not run migrations — while the
-            # trailing admin-flag data fix stays idempotent across all envs.
-            ddl_stmts = [s for s in migrations if not s.strip().upper().startswith("UPDATE")]
-            data_stmts = [s for s in migrations if s.strip().upper().startswith("UPDATE")]
+            # DDL to dev — where developers may not run migrations.
+            #
+            # SECURITY: startup no longer grants admin to hardcoded emails
+            # (anyone registering one of those addresses became super_admin).
+            # Existing admins keep their flags; grant new ones with
+            # `python scripts/grant_admin.py <email>`.
             if settings.is_development:
-                for sql in ddl_stmts:
+                for sql in migrations:
                     await conn.execute(text(sql))
-                logger.info("Startup column self-heal applied (dev): %d statements", len(ddl_stmts))
-            for sql in data_stmts:
-                await conn.execute(text(sql))
+                logger.info("Startup column self-heal applied (dev): %d statements", len(migrations))
     except Exception as e:
         logger.warning(f"Startup migration warning (may already exist): {e}")
 
@@ -616,12 +669,19 @@ async def lifespan(app: FastAPI):
     await close_db()
 
 
+# API docs are a full map of the attack surface (~950 paths): never serve
+# them in production.
+_docs_enabled = not settings.is_production
+
 app = FastAPI(
     title=settings.APP_NAME,
     description="Co-Parenting Operating System API",
     version=settings.API_VERSION,
     debug=settings.DEBUG,
     lifespan=lifespan,
+    docs_url="/docs" if _docs_enabled else None,
+    redoc_url="/redoc" if _docs_enabled else None,
+    openapi_url="/openapi.json" if _docs_enabled else None,
 )
 
 # Middleware
@@ -704,10 +764,19 @@ async def unhandled_exception_handler(request: Request, exc: Exception):
     """
     reference = get_request_reference(request)
     tb_str = traceback.format_exc()
-    logger.error(
-        "Unhandled exception [ref=%s] %s: %s\n%s",
-        reference, type(exc).__name__, exc, tb_str,
-    )
+    if _is_child_facing_path(request.url.path):
+        # The exception text can hold what a child wrote (e.g. SQL parameters),
+        # and ERROR logs also go to Sentry Logs: log where it failed, not what.
+        logger.error(
+            "Unhandled exception [ref=%s] %s (child-facing path; text withheld)\n%s",
+            reference, type(exc).__name__,
+            "".join(traceback.format_tb(exc.__traceback__)),
+        )
+    else:
+        logger.error(
+            "Unhandled exception [ref=%s] %s: %s\n%s",
+            reference, type(exc).__name__, exc, tb_str,
+        )
     _capture_to_sentry(request, exc, reference=reference)
 
     if settings.is_production:

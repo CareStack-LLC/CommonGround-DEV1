@@ -76,7 +76,7 @@ async def exp_01_integrity(ctx: FamilyContext) -> ScenarioOutcome:
                                actual_hash, verify.get("content_hash"),
                                "the verify endpoint's hash should match the downloaded PDF", "high"))
 
-    summary = ("Generated a court-ready evidence PDF, downloaded it, and confirmed the tamper-proof "
+    summary = ("Generated a organized records PDF, downloaded it, and confirmed the tamper-proof "
                "SHA-256 the app reports matches the actual file and the public verification page.")
     return ScenarioOutcome(a, raw, summary)
 

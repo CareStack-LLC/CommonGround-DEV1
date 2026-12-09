@@ -87,7 +87,7 @@ const COMPARISON_ROWS: ComparisonTableRow[] = [
     theirs: 'Expense tracking and OFWpay',
   },
   {
-    feature: 'Court-ready records',
+    feature: 'Organized, exportable records',
     ours: 'PDF exports on Plus; SHA-256 evidence packages on Complete',
     theirs: 'PDF records; certified records on Premium',
   },
@@ -102,9 +102,9 @@ const COMPARISON_ROWS: ComparisonTableRow[] = [
     theirs: true,
   },
   {
-    feature: 'Mobile apps',
-    ours: 'Coming soon (works in your phone’s browser)',
-    theirs: true,
+    feature: 'On your phone',
+    ours: 'Web app in your phone’s browser',
+    theirs: 'iOS and Android apps',
   },
 ];
 

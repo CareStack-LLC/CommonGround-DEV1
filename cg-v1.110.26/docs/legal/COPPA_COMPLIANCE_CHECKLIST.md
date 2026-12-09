@@ -12,7 +12,7 @@ Status key: **Done** = in product. Done (PR #68) = done in this wave, confirm me
 
 | Requirement | Where | Status |
 |---|---|---|
-| Online notice: operator name, address, phone or email (312.4(d)(1)) | Privacy Policy, "Who we are" and "Children's Privacy (COPPA)" (`frontend/app/(marketing)/legal/privacy/_content.tsx`); constants in `privacy/_data.ts` | **Owner**: replace `[Company legal name]` and `[Postal address]` in `_data.ts` |
+| Online notice: operator name, address, phone or email (312.4(d)(1)) | Privacy Policy, "Who we are" and "Children's Privacy (COPPA)" (`frontend/app/(marketing)/legal/privacy/_content.tsx`); constants in `privacy/_data.ts` | Done: operator is SimpleTech Systems, 6111 S Gramercy Pl, Los Angeles, CA 90047 (`_data.ts`) |
 | What information is collected from children, how used, disclosure practices (312.4(d)(2)) | Privacy Policy COPPA section; `/legal/children` | Done |
 | Identities or categories of third parties that receive children's data, and their purposes (312.4(d)(3), amended) | Privacy Policy subprocessor table; `docs/legal/SUBPROCESSORS.md` | Done |
 | Parent can consent to collection without consenting to third-party disclosure (312.4(d)(3)) | Privacy Policy states no disclosure beyond service providers; separate consent would be required if that changes | Done (no third-party disclosure) |
@@ -72,7 +72,7 @@ Status key: **Done** = in product. Done (PR #68) = done in this wave, confirm me
 
 ## 7. Owner and counsel actions before launch
 
-1. **Fill in operator details:** `OPERATOR_NAME` and `OPERATOR_ADDRESS` in `frontend/app/(marketing)/legal/privacy/_data.ts`; the same placeholders in `docs/legal/*.md`. The Terms used to say "CommonGround, Inc., Los Angeles, CA"; confirm the correct legal entity.
+1. **Operator details (done 2026-12-09):** SimpleTech Systems, 6111 S Gramercy Pl, Los Angeles, CA 90047, set in `frontend/app/(marketing)/legal/privacy/_data.ts` and `docs/legal/*.md`. Counsel to confirm this is the correct legal entity (the Terms used to say "CommonGround, Inc., Los Angeles, CA").
 2. **Sign DPAs with no-training terms** with every vendor in `SUBPROCESSORS.md`. Priority: Anthropic, Deepgram, Daily.co, Supabase, Mux, Sentry, Stripe. For Anthropic, request zero data retention if available. For Deepgram, confirm the audio storage and retention period in the DPA (we already send `mip_opt_out=true` on every request).
 3. **Choose a COPPA Safe Harbor program** (for example kidSAFE Seal, PRIVO, iKeepSafe, CARU) and apply. kidSAFE also checks the items above.
 4. **Counsel review** of: Privacy Policy, `/legal/children`, Terms "Children and KidSpace", the Circle call notice (version `2026-12-04-1`), `SUPERVISED_CALLS_CONSENT_DRAFT.md`, the 7-year co-parent retention period, and the Stripe consent method.

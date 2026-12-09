@@ -79,7 +79,7 @@ _PLAN_COPY = {
     ),
     "complete": dict(
         id="plan_complete_001",
-        description="Everything, including Circle, supervised visits and court-ready reports.",
+        description="Everything, including Circle, supervised visits and printable reports.",
         badge="Best Value",
         stripe_price_id_monthly="price_1T7WgoB3EXvvERPfDm7qKpBN",
         stripe_price_id_annual="price_1T7WgoB3EXvvERPfmDy9KtDh",

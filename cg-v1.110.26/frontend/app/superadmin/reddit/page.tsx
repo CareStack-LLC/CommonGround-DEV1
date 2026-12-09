@@ -131,7 +131,7 @@ const ATTORNEY_TEMPLATE = `Subject: Free tool for your co-parenting clients (no 
 
 Hi [Name],
 
-I'm Thomas, a co-parent who built CommonGround — an AI-powered platform that helps separated parents communicate calmly, automate scheduling, and generate court-ready documentation with SHA-256 tamper verification.
+I'm Thomas, a co-parent who built CommonGround — an AI-powered platform that helps separated parents communicate calmly, automate scheduling, and generate organized documentation with SHA-256 tamper verification.
 
 It's free for your clients (and your practice). The professional portal gives you compliance dashboards and evidence exports at no cost.
 

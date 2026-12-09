@@ -59,6 +59,8 @@ Each review logs its decision, categories, latency and token usage (`[ARIA3]` lo
 2. Run the live audit locally: `cd backend && PYTHONPATH=. python ../../docs/aria-audit/run_aria3.py`.
 3. Set **`ARIA3_ENABLED=true`** in Render (that redeploys).
 
-To turn it off again, set `ARIA3_ENABLED=false`. The previous pipelines (V2 for parents, the hybrid child-chat monitor, the call-monitor check) are still in the code and take over.
+To turn it off again, set `ARIA3_ENABLED=false`. The previous pipelines (V2 for parents, the hybrid child-chat monitor, the call-monitor check) are still in the code and take over. The child-chat monitor holds an adult's message to a child that its AI could not check, just as ARIA 3 does, so switching ARIA 3 off never lets such a message through unchecked.
+
+Tests and the KidSpace proof suite run without an AI key: `ARIA3_TEST_STUB=true` makes ARIA 3 answer "allow" without calling Claude, and act as if Claude is down for a message containing `[aria-test:offline]`. The backend refuses to start with it unless `ENVIRONMENT` is `development` or `test`.
 
 Settings: `ARIA3_FAST_MODEL`, `ARIA3_CHECK_MODEL`, `ARIA3_FAST_TIMEOUT_S` (8), `ARIA3_CHECK_TIMEOUT_S` (15), `ARIA3_ESCALATE_BELOW_CONFIDENCE` (0.7).

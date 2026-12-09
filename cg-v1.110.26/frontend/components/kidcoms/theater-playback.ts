@@ -69,11 +69,10 @@ export function mediaRole(): MediaRole {
   return 'parent';
 }
 
+/** The parent's Bearer token. Children and Circle contacts have none in JS:
+ * their HttpOnly session cookie goes with `credentials: 'include'`. */
 function mediaToken(): string | null {
-  const role = mediaRole();
-  if (role === 'child') return stored('child_token');
-  if (role === 'contact') return stored('circle_token');
-  return getAccessToken() || stored('child_token') || stored('circle_token');
+  return mediaRole() === 'parent' ? getAccessToken() : null;
 }
 
 /** The call this page is in, if any (so a contact gets the child's filter). */
@@ -95,7 +94,7 @@ export function mediaFetch(path: string, init: RequestInit = {}): Promise<Respon
   const headers = new Headers(init.headers);
   const token = mediaToken();
   if (token && !headers.has('Authorization')) headers.set('Authorization', `Bearer ${token}`);
-  return fetch(`${API}${path}`, { ...init, headers });
+  return fetch(`${API}${path}`, { ...init, headers, credentials: 'include' });
 }
 
 /** Full address of a granted stream (the API serves it; never a file URL). */

@@ -18,6 +18,7 @@ import { myCircleAPI } from '@/lib/api';
 import { ConsentRequiredScreen } from '@/components/consent/consent-required-screen';
 import { CONSENT_REQUIRED_CODE, isConsentRequiredError } from '@/components/consent/consent-api';
 import { bodyHasCode } from '@/lib/error-code';
+import { markSignedIn } from '@/lib/participant-session';
 
 const API = process.env.NEXT_PUBLIC_API_URL || '';
 const DEVICE_KEY = 'kidspace_device_profiles';
@@ -169,8 +170,9 @@ function ChildSignIn() {
     setError(null);
     try {
       const response = await myCircleAPI.childUserLogin(who.family_file_id, who.username, pin);
-      localStorage.setItem('child_token', response.access_token);
-      localStorage.setItem('child_token_expires_at', String(Date.now() + response.expires_in * 1000));
+      // The session token is an HttpOnly cookie the server just set; keep
+      // only when it expires.
+      markSignedIn('child', response.expires_in);
       localStorage.setItem('child_user', JSON.stringify({
         userId: response.user_id,
         childId: response.child_id,

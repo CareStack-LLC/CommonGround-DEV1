@@ -41,6 +41,7 @@ from app.services.storage import (
     StorageBucket,
     build_attachment_path,
     validate_attachment,
+    MAX_ATTACHMENT_SIZE,
 )
 from app.core.websocket import manager
 from datetime import datetime, timedelta
@@ -845,7 +846,11 @@ async def send_message(
     # The client flag alone is not trusted for strict mode: the content must be
     # the exact rewrite ARIA issued to this sender (signed token from the 202).
     from app.services.aria_send_guard import (
+        make_intervention_token,
+        outcome_action,
+        read_intervention_token,
         recheck_content,
+        severity_for_score,
         token_for_issued_rewrite,
         verify_rewrite_token,
     )
@@ -854,6 +859,12 @@ async def send_message(
         str(current_user.id),
         message_data.family_file_id,
         message_data.content,
+    )
+    # The earlier intercept this send answers (signed in the 202), if any.
+    prior_intervention = read_intervention_token(
+        getattr(message_data, 'aria_intervention_token', None),
+        str(current_user.id),
+        message_data.family_file_id,
     )
 
     if (
@@ -921,6 +932,17 @@ async def send_message(
                 else None
             ),
             "rewrite_available": bool(rewrite),
+            # Sent back with the resend + intervention_action so the outcome
+            # (accepted / modified / rejected / sent_anyway) is recorded.
+            "intervention_token": make_intervention_token(
+                str(current_user.id),
+                message_data.family_file_id,
+                message_data.content,
+                aria_analysis.toxicity_score,
+                [cat.value for cat in aria_analysis.categories],
+                aria_analysis.explanation,
+                rewrite,
+            ),
         }
         if not rewrites_allowed:
             from app.services.feature_gate import PLAN_UPGRADE_REQUIRED, required_tier
@@ -1064,21 +1086,21 @@ async def send_message(
     #     new_message.is_hidden_by_recipient = True
     #     context_id = None
 
+    # The parent's answer to an earlier intercept (from the signed 202 token).
+    reported_action = None
+    if prior_intervention and message_data.intervention_action:
+        reported_action = outcome_action(
+            message_data.intervention_action.action, rewrite_verified
+        )
+
     if aria_analysis.is_flagged:
-        # Calculate severity/level (reuse logic)
-        score = aria_analysis.toxicity_score
-        if score < 0.2:
-            severity = "low"
-            intervention_level = 1
-        elif score < 0.5:
-            severity = "medium"
-            intervention_level = 2
-        elif score < 0.8:
-            severity = "high"
-            intervention_level = 3
-        else:
-            severity = "severe"
-            intervention_level = 4
+        severity, intervention_level = severity_for_score(aria_analysis.toxicity_score)
+
+        original_hash = hashlib.sha256(message_data.content.encode()).hexdigest()
+        if reported_action:
+            # Record against what ARIA originally intercepted.
+            original_hash = prior_intervention["oh"]
+            user_action = reported_action
 
         message_flag = MessageFlag(
             id=str(uuid.uuid4()),
@@ -1088,13 +1110,37 @@ async def send_message(
             categories=[cat.value for cat in aria_analysis.categories],
             suggested_content=aria_analysis.suggestion,
             user_action=user_action,
-            original_content_hash=hashlib.sha256(message_data.content.encode()).hexdigest(),
+            original_content_hash=original_hash,
             final_content_hash=content_hash,
             intervention_level=intervention_level,
             intervention_message=aria_analysis.explanation or "Content flagged by ARIA",
             created_at=datetime.utcnow()
         )
         db.add(message_flag)
+    elif reported_action:
+        # The resent text is clean (typically ARIA's own rewrite), so nothing
+        # above flags it. Record the outcome on the original intervention.
+        severity, intervention_level = severity_for_score(prior_intervention["s"])
+        suggested = prior_intervention.get("r")
+        db.add(MessageFlag(
+            id=str(uuid.uuid4()),
+            message_id=new_message.id,
+            severity=severity,
+            toxicity_score=prior_intervention["s"],
+            categories=prior_intervention.get("c") or [],
+            suggested_content=suggested,
+            suggested_content_hash=(
+                hashlib.sha256(suggested.encode()).hexdigest() if suggested else None
+            ),
+            user_action=reported_action,
+            user_action_at=datetime.utcnow(),
+            original_content_hash=prior_intervention["oh"],
+            final_content_hash=content_hash,
+            intervention_level=intervention_level,
+            intervention_message=prior_intervention.get("x") or "Content flagged by ARIA",
+            notes=(message_data.intervention_action.notes or None),
+            created_at=datetime.utcnow(),
+        ))
 
     db.add(new_message)
     await db.commit()
@@ -2061,6 +2107,17 @@ async def upload_message_attachment(
                 detail=unreviewed_error,
             )
 
+    # Real type from the bytes, executables/scripts/archives/macros refused,
+    # and ClamAV when configured (fails closed if it can't be reached).
+    from app.services.upload_safety import MESSAGE_ATTACHMENT_TYPES, ensure_safe_upload
+    safety = await ensure_safe_upload(
+        file_content,
+        declared_type=file.content_type,
+        filename=file.filename,
+        allowed=MESSAGE_ATTACHMENT_TYPES,
+        max_bytes=MAX_ATTACHMENT_SIZE,
+    )
+
     # Generate SHA-256 hash for integrity
     sha256_hash = hashlib.sha256(file_content).hexdigest()
 
@@ -2111,10 +2168,6 @@ async def upload_message_attachment(
             detail="Failed to upload file to storage"
         )
 
-    # Virus scan (placeholder — logs upload without scan)
-    from app.services.storage import scan_file_for_viruses
-    scan_result = scan_file_for_viruses(file_content, file.filename or "unnamed")
-
     # Create attachment record
     attachment = MessageAttachment(
         message_id=message_id,
@@ -2126,8 +2179,8 @@ async def upload_message_attachment(
         storage_path=storage_path,
         storage_url=storage_url,
         sha256_hash=sha256_hash,
-        virus_scanned=scan_result.get("scanned", False),
-        scan_result=scan_result.get("status", "not_scanned"),
+        virus_scanned=safety.scanned,
+        scan_result=safety.scan_status,
         uploaded_by=current_user.id,
         uploaded_at=datetime.utcnow(),
     )

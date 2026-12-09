@@ -4,6 +4,7 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import { useRouter, useParams } from 'next/navigation';
 import { ArrowLeft, Send, Shield, Loader2, Paperclip, X, Image as ImageIcon, FileText, ShieldAlert, CheckCircle2, Hand, MessageCircle } from 'lucide-react';
 import { circleMessagesAPI, CircleMessageData } from '@/lib/api';
+import { bottomBarRef } from '@/lib/kid-sos-clearance';
 import {
   sendCircleMessage,
   uploadCirclePicture,
@@ -19,6 +20,7 @@ import { useRealtimeCircleMessages } from '@/hooks/use-realtime-circle-messages'
 import { KidBottomNav } from '@/components/kidcoms/kid-bottom-nav';
 import { KidComsLogo } from '@/components/kidcoms/kidcoms-logo';
 import { cn } from '@/lib/utils';
+import { hasSession, participantFetch } from '@/lib/participant-session';
 
 const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10 MB
 const ALLOWED_EXTENSIONS = ['.jpg', '.jpeg', '.png', '.gif', '.webp'];
@@ -41,19 +43,15 @@ export default function ChildChatPage() {
 
   async function handleBlockReport() {
     setBlockStatus('sending');
-    const token = typeof window !== 'undefined' ? localStorage.getItem('child_token') : null;
-    if (!token) {
+    if (!hasSession('child')) {
       setBlockStatus('error');
       return;
     }
     try {
       const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
-      const res = await fetch(`${API_BASE}/api/v1/circle-messages/child/report-contact/${contactId}`, {
+      const res = await participantFetch(`${API_BASE}/api/v1/circle-messages/child/report-contact/${contactId}`, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
-        },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ reason: blockReason, category: 'safety' }),
       });
       if (res.ok) {
@@ -81,6 +79,21 @@ export default function ChildChatPage() {
   const [attachmentPreview, setAttachmentPreview] = useState<string | null>(null);
   const [isUploading, setIsUploading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  // A parent opened here (old link or bookmark): parents and the child talk
+  // in the family thread, which this contact chat can't send to.
+  useEffect(() => {
+    try {
+      const contacts = JSON.parse(localStorage.getItem('child_contacts') || '[]') as Array<{
+        contact_id: string;
+        contact_type: string;
+      }>;
+      const match = contacts.find((c) => c.contact_id === contactId);
+      if (match && match.contact_type !== 'circle') router.replace('/my-circle/child/messages');
+    } catch {
+      // No stored contacts: the API decides.
+    }
+  }, [contactId, router]);
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -579,7 +592,7 @@ export default function ChildChatPage() {
       )}
 
       {/* Compose area */}
-      <div className="px-4 py-3 mb-16 bg-kid-card border-t border-kid-line">
+      <div ref={bottomBarRef} className="px-4 py-3 mb-16 bg-kid-card border-t border-kid-line">
         <div className="flex items-center gap-2 max-w-3xl mx-auto">
           {/* Hidden file input */}
           <input

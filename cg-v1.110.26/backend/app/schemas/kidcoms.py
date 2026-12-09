@@ -686,8 +686,10 @@ class CircleUserLoginRequest(BaseModel):
 
 class CircleUserLoginResponse(BaseModel):
     """Response after successful circle user login."""
-    access_token: str
-    token_type: str = "bearer"
+    # The session token is set as an HttpOnly cookie (cg_child / cg_circle),
+    # never returned to JS. Kept optional for older clients' typings.
+    access_token: Optional[str] = None
+    token_type: str = "cookie"
     expires_in: int  # seconds
     user_id: str
     circle_contact_id: str
@@ -796,8 +798,10 @@ class ChildUserLoginRequest(BaseModel):
 
 class ChildUserLoginResponse(BaseModel):
     """Response after successful child login."""
-    access_token: str
-    token_type: str = "bearer"
+    # The session token is set as an HttpOnly cookie (cg_child / cg_circle),
+    # never returned to JS. Kept optional for older clients' typings.
+    access_token: Optional[str] = None
+    token_type: str = "cookie"
     expires_in: int  # seconds
     user_id: str  # child_user_id
     child_id: str

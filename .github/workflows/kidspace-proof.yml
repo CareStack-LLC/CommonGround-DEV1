@@ -38,6 +38,15 @@ env:
   REDIS_URL: redis://localhost:6379/0
   FRONTEND_URL: http://localhost:3000
   EMAIL_ENABLED: 'false'
+  # Every proof request comes from one IP (the runner); the default 100/min
+  # general limit is for the real world, not a suite firing requests back to back.
+  RATE_LIMIT_REQUESTS: '1000'
+  # ARIA 3 on, as in production. There is no AI key here, so the test stub
+  # stands in for Claude: it allows ordinary messages and acts as if Claude is
+  # down for a message marked "[aria-test:offline]" (SAFE-02 proves the hold).
+  # The backend refuses to start with the stub outside development/test.
+  ARIA3_ENABLED: 'true'
+  ARIA3_TEST_STUB: 'true'
   # Frontend.
   NEXT_PUBLIC_API_URL: http://localhost:8000
   NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321

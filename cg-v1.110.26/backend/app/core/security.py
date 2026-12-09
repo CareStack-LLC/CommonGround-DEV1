@@ -2,13 +2,15 @@
 Security utilities for authentication and authorization.
 """
 
+import calendar
 import logging
+import time
 from datetime import datetime, timedelta
 from typing import Optional
 
 logger = logging.getLogger(__name__)
 
-from fastapi import Depends, HTTPException, status
+from fastapi import Depends, HTTPException, Request, status
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 import jwt  # PyJWT (replaced python-jose to drop the no-fix ecdsa Minerva advisory)
 from passlib.context import CryptContext
@@ -26,6 +28,73 @@ pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
 # HTTP Bearer token scheme
 security = HTTPBearer()
+# Child / Circle-contact getters: the token normally arrives in an HttpOnly
+# cookie (app/core/auth_cookies.py), so a missing header must not 403.
+optional_security = HTTPBearer(auto_error=False)
+
+
+def participant_token(
+    request: Optional[Request],
+    credentials: Optional[HTTPAuthorizationCredentials],
+    *cookie_names: str,
+) -> Optional[str]:
+    """The token of a child / Circle-contact request.
+
+    An explicit ``Authorization: Bearer`` header wins (tests, scripts, and any
+    parent token on the shared participant routes); otherwise the first of
+    ``cookie_names`` the browser sent.
+    """
+    if credentials is not None and credentials.credentials:
+        return credentials.credentials
+    if request is not None:
+        for name in cookie_names:
+            value = request.cookies.get(name)
+            if value:
+                _check_cookie_origin(request)
+                return value
+    return None
+
+
+_SAFE_METHODS = {"GET", "HEAD", "OPTIONS"}
+
+
+def _check_cookie_origin(request: Request) -> None:
+    """CSRF guard for cookie-authenticated (child / Circle) requests.
+
+    SameSite=Lax still sends the cookie on a form POST from any *same-site*
+    subdomain. A browser always says where a write came from (Origin, or
+    failing that Referer), so a write is refused unless that is one of our
+    own front-ends. Requests with neither header aren't from a browser and
+    can't ride a victim's cookie.
+    """
+    if request.method.upper() in _SAFE_METHODS:
+        return
+    from urllib.parse import urlsplit
+
+    source = request.headers.get("origin")
+    if not source:
+        referer = request.headers.get("referer")
+        if referer:
+            parts = urlsplit(referer)
+            source = f"{parts.scheme}://{parts.netloc}"
+    if not source:
+        return
+    allowed = {o.rstrip("/") for o in settings.allowed_origins_list}
+    if settings.FRONTEND_URL:
+        allowed.add(settings.FRONTEND_URL.rstrip("/"))
+    if source.rstrip("/") not in allowed:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Request blocked: it didn't come from CommonGround.",
+        )
+
+
+def _not_signed_in() -> HTTPException:
+    return HTTPException(
+        status_code=status.HTTP_401_UNAUTHORIZED,
+        detail="Not authenticated",
+        headers={"WWW-Authenticate": "Bearer"},
+    )
 
 
 def hash_password(password: str) -> str:
@@ -77,6 +146,9 @@ def create_access_token(data: dict, expires_delta: Optional[timedelta] = None) -
 
     # Set expiration, and only set type to "access" if not already specified
     to_encode["exp"] = expire
+    # iat is what the DB-backed revocation check (users.sessions_revoked_at)
+    # compares against, so every token must carry it.
+    to_encode.setdefault("iat", int(time.time()))
     if "type" not in to_encode:
         to_encode["type"] = "access"
 
@@ -100,12 +172,47 @@ def create_refresh_token(data: dict) -> str:
     to_encode = data.copy()
     expire = datetime.utcnow() + timedelta(days=settings.REFRESH_TOKEN_EXPIRE_DAYS)
     to_encode.update({"exp": expire, "type": "refresh"})
+    to_encode.setdefault("iat", int(time.time()))
 
     # Use JWT_SECRET_KEY if set, otherwise fall back to SECRET_KEY
     secret_key = settings.JWT_SECRET_KEY or settings.SECRET_KEY
     encoded_jwt = jwt.encode(to_encode, secret_key, algorithm=settings.JWT_ALGORITHM)
 
     return encoded_jwt
+
+
+# ---------------------------------------------------------------------------
+# DB-backed session revocation (works with Redis down).
+#
+# users.sessions_revoked_at is a naive-UTC *boundary*: every token whose `iat`
+# is strictly before it is dead (access AND refresh). Tokens carry whole-second
+# `iat`, so the boundary is set to the START of the NEXT second — that kills
+# every token issued up to and including "now" (incl. ones minted earlier in
+# the same second). Tokens without `iat` (pre-dating this change) are treated
+# as revoked once a boundary exists.
+# ---------------------------------------------------------------------------
+
+def revocation_boundary() -> datetime:
+    """Naive-UTC boundary for "revoke everything issued until now"."""
+    return datetime(1970, 1, 1) + timedelta(seconds=int(time.time()) + 1)
+
+
+def _naive_utc_epoch(dt: datetime) -> float:
+    return calendar.timegm(dt.utctimetuple()) + dt.microsecond / 1_000_000
+
+
+def token_issued_before_revocation(payload: dict, user: "User") -> bool:
+    """True if the token was issued before the user's sessions_revoked_at."""
+    revoked_at = getattr(user, "sessions_revoked_at", None)
+    if revoked_at is None:
+        return False
+    iat = payload.get("iat")
+    if iat is None:
+        return True
+    try:
+        return float(iat) < _naive_utc_epoch(revoked_at)
+    except (TypeError, ValueError):
+        return True
 
 
 def decode_token(token: str) -> dict:
@@ -249,6 +356,15 @@ async def get_current_user(
             detail="Inactive user",
         )
 
+    # DB-backed revocation ("sign out everywhere", password reset). Unlike the
+    # Redis blacklist above this cannot fail open on a cache outage.
+    if token_issued_before_revocation(payload, user):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Token has been revoked",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+
     # No user identifier on the Sentry scope (COPPA data minimisation): error
     # reports carry the request id only. The tier tag is not personal data.
     import sentry_sdk as _sentry
@@ -288,6 +404,18 @@ async def get_current_admin_user(
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Admin access required",
+        )
+    return current_user
+
+
+async def get_current_super_admin_user(
+    current_user: User = Depends(get_current_admin_user),
+) -> User:
+    """Admin with ``admin_role == "super_admin"`` (most sensitive admin data)."""
+    if (current_user.admin_role or "") != "super_admin":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Super admin access required",
         )
     return current_user
 
@@ -353,8 +481,9 @@ async def _token_revoked(token: str, subject_id: str) -> bool:
 
 
 async def get_current_child_user(
-    credentials: HTTPAuthorizationCredentials = Depends(security),
+    credentials: Optional[HTTPAuthorizationCredentials] = Depends(optional_security),
     db: AsyncSession = Depends(get_db),
+    request: Request = None,  # type: ignore[assignment]  # injected by FastAPI
 ) -> ChildUser:
     """
     Get the current authenticated child user from the JWT token.
@@ -371,7 +500,11 @@ async def get_current_child_user(
     Raises:
         HTTPException: If authentication fails
     """
-    token = credentials.credentials
+    from app.core.auth_cookies import CHILD_COOKIE_NAME
+
+    token = participant_token(request, credentials, CHILD_COOKIE_NAME)
+    if not token:
+        raise _not_signed_in()
 
     # Decode token
     payload = decode_token(token)
@@ -452,8 +585,9 @@ async def _circle_family_id(db: AsyncSession, circle_user) -> Optional[str]:
 
 
 async def get_current_circle_user(
-    credentials: HTTPAuthorizationCredentials = Depends(security),
+    credentials: Optional[HTTPAuthorizationCredentials] = Depends(optional_security),
     db: AsyncSession = Depends(get_db),
+    request: Request = None,  # type: ignore[assignment]  # injected by FastAPI
 ) -> CircleUser:
     """
     Get the current authenticated circle user from the JWT token.
@@ -470,7 +604,11 @@ async def get_current_circle_user(
     Raises:
         HTTPException: If authentication fails
     """
-    token = credentials.credentials
+    from app.core.auth_cookies import CIRCLE_COOKIE_NAME
+
+    token = participant_token(request, credentials, CIRCLE_COOKIE_NAME)
+    if not token:
+        raise _not_signed_in()
 
     # Decode token
     payload = decode_token(token)
@@ -538,8 +676,9 @@ async def get_current_circle_user(
 
 
 async def get_current_participant_user(
-    credentials: HTTPAuthorizationCredentials = Depends(security),
+    credentials: Optional[HTTPAuthorizationCredentials] = Depends(optional_security),
     db: AsyncSession = Depends(get_db),
+    request: Request = None,  # type: ignore[assignment]  # injected by FastAPI
 ) -> dict:
     """
     Get the current authenticated user (Parent, Child, or Circle Contact).
@@ -555,7 +694,12 @@ async def get_current_participant_user(
     Raises:
         HTTPException: If authentication fails
     """
-    token = credentials.credentials
+    from app.core.auth_cookies import CHILD_COOKIE_NAME, CIRCLE_COOKIE_NAME
+
+    # Parents send a Bearer header; children and Circle contacts a cookie.
+    token = participant_token(request, credentials, CHILD_COOKIE_NAME, CIRCLE_COOKIE_NAME)
+    if not token:
+        raise _not_signed_in()
     payload = decode_token(token)
     token_type = payload.get("type", "access")
 
@@ -564,6 +708,13 @@ async def get_current_participant_user(
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Could not validate credentials",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+
+    if token_type in ("child_user", "circle_user") and await _token_revoked(token, user_id):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Token has been revoked",
             headers={"WWW-Authenticate": "Bearer"},
         )
 
@@ -578,6 +729,12 @@ async def get_current_participant_user(
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
                 detail="User not found or inactive",
+                headers={"WWW-Authenticate": "Bearer"},
+            )
+        if token_issued_before_revocation(payload, user):
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Token has been revoked",
                 headers={"WWW-Authenticate": "Bearer"},
             )
         return {"type": "parent", "user": user}

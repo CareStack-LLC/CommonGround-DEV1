@@ -56,20 +56,17 @@ export function BlogPostContent() {
   const slug = params.slug as string;
 
   const [apiPost, setApiPost] = useState<ApiPost | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
   const [copied, setCopied] = useState(false);
 
   // Hidden posts are treated as not-found, even via a direct link.
   const isHidden = HIDDEN_BLOG_SLUGS.has(slug);
+  const [isLoading, setIsLoading] = useState(!isHidden);
 
   // Try API first, fall back to legacy
   const legacyPost = isHidden ? undefined : getPostBySlug(slug);
 
   useEffect(() => {
-    if (isHidden) {
-      setIsLoading(false);
-      return;
-    }
+    if (isHidden) return;
     const fetchPost = async () => {
       try {
         const res = await fetch(`${API_BASE}/api/v1/blog/posts/${slug}`);

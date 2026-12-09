@@ -1,9 +1,9 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { Phone, PhoneIncoming, X, Video, User } from 'lucide-react';
-import { kidcomsAPI, KidComsSession } from '@/lib/api';
+import { kidcomsAPI, KidComsSession, type SessionParticipant } from '@/lib/api';
 import { useWebSocket } from '@/contexts/websocket-context';
 
 interface IncomingCallBannerProps {
@@ -22,26 +22,6 @@ export function IncomingCallBanner({
   const [incomingSession, setIncomingSession] = useState<KidComsSession | null>(null);
   const [dismissedSessionIds, setDismissedSessionIds] = useState<Set<string>>(new Set());
 
-  const checkForIncomingCalls = useCallback(async () => {
-    try {
-      const response = await kidcomsAPI.getActiveSessions(familyFileId);
-
-      // Find a session that hasn't been dismissed
-      const availableSession = response.items.find(
-        (session) => !dismissedSessionIds.has(session.id)
-      );
-
-      if (availableSession) {
-        setIncomingSession(availableSession);
-      } else {
-        setIncomingSession(null);
-      }
-    } catch (error) {
-      // Silently fail - user might not be authenticated or endpoint unavailable
-      console.debug('Error checking for incoming calls:', error);
-    }
-  }, [familyFileId, dismissedSessionIds]);
-
   // WebSocket: real-time incoming call notifications
   useEffect(() => {
     const unsubscribe = onKidComsCallIncoming((data) => {
@@ -54,7 +34,7 @@ export function IncomingCallBanner({
           initiated_by_id: data.caller_id,
           title: `${data.child_name} - Video Call`,
           participants: [
-            { id: data.caller_id, name: data.caller_name } as any,
+            { id: data.caller_id, name: data.caller_name } as SessionParticipant,
           ],
         } as KidComsSession);
       }
@@ -65,6 +45,26 @@ export function IncomingCallBanner({
 
   // Fallback HTTP polling (reduced frequency since WebSocket handles real-time)
   useEffect(() => {
+    async function checkForIncomingCalls() {
+      try {
+        const response = await kidcomsAPI.getActiveSessions(familyFileId);
+
+        // Find a session that hasn't been dismissed
+        const availableSession = response.items.find(
+          (session) => !dismissedSessionIds.has(session.id)
+        );
+
+        if (availableSession) {
+          setIncomingSession(availableSession);
+        } else {
+          setIncomingSession(null);
+        }
+      } catch (error) {
+        // Silently fail - user might not be authenticated or endpoint unavailable
+        console.debug('Error checking for incoming calls:', error);
+      }
+    }
+
     // Initial check
     checkForIncomingCalls();
 
@@ -72,7 +72,7 @@ export function IncomingCallBanner({
     const interval = setInterval(checkForIncomingCalls, pollInterval);
 
     return () => clearInterval(interval);
-  }, [checkForIncomingCalls, pollInterval]);
+  }, [familyFileId, dismissedSessionIds, pollInterval]);
 
   const handleJoin = () => {
     if (incomingSession) {

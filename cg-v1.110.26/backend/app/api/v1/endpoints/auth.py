@@ -5,6 +5,7 @@ Authentication endpoints.
 import logging
 
 from typing import Optional
+from pydantic import BaseModel
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status, Body
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from app.core.auth_cookies import set_refresh_cookie, clear_refresh_cookie
@@ -19,7 +20,6 @@ from app.core.security import get_current_user
 from app.models.user import User
 from app.schemas.auth import (
     LoginRequest,
-    LoginResponse,
     RegisterRequest,
     UserResponse,
     PasswordResetRequest,
@@ -31,7 +31,21 @@ from app.services.auth import AuthService
 router = APIRouter()
 
 
-@router.post("/register", response_model=LoginResponse, status_code=status.HTTP_201_CREATED)
+class AuthTokenResponse(BaseModel):
+    """Auth response body.
+
+    Carries ONLY the short-lived access token (→ frontend memory). The refresh
+    token is never in a response body: it is delivered solely as the HttpOnly
+    ``cg_refresh`` cookie so JS (and any XSS) can never read it.
+    """
+
+    access_token: str
+    token_type: str = "bearer"
+    user: UserResponse
+    checkout_url: Optional[str] = None
+
+
+@router.post("/register", response_model=AuthTokenResponse, status_code=status.HTTP_201_CREATED)
 async def register(
     http_request: Request,
     request: RegisterRequest,
@@ -45,16 +59,15 @@ async def register(
     Sends verification email automatically via Supabase.
 
     Returns:
-        LoginResponse with user data and JWT tokens
+        AuthTokenResponse with user data and the access token (refresh token is cookie-only)
     """
     auth_service = AuthService(db)
     user, access_token, refresh_token, checkout_url = await auth_service.register_user(request)
 
     set_refresh_cookie(response, refresh_token)
 
-    return LoginResponse(
+    return AuthTokenResponse(
         access_token=access_token,
-        refresh_token=refresh_token,
         token_type="bearer",
         user=UserResponse(
             id=user.id,
@@ -67,7 +80,7 @@ async def register(
     )
 
 
-@router.post("/login")
+@router.post("/login", response_model=AuthTokenResponse)
 async def login(
     http_request: Request,
     request: LoginRequest,
@@ -81,7 +94,7 @@ async def login(
     Updates last_login timestamp.
 
     Returns:
-        LoginResponse with user data and JWT tokens
+        AuthTokenResponse with user data and the access token (refresh token is cookie-only)
     """
     try:
         from app.utils.sentry_helpers import metric_increment
@@ -94,9 +107,8 @@ async def login(
         # Deliver the refresh token as an HttpOnly cookie (never JS-readable).
         set_refresh_cookie(response, refresh_token)
 
-        return LoginResponse(
+        return AuthTokenResponse(
             access_token=access_token,
-            refresh_token=refresh_token,
             token_type="bearer",
             user=UserResponse(
                 id=user.id,
@@ -168,7 +180,31 @@ async def logout(
     return {"message": "Logged out successfully"}
 
 
-@router.post("/refresh", response_model=LoginResponse)
+@router.post("/logout-all")
+async def logout_all(
+    response: Response,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """
+    Sign out of every device.
+
+    Sets ``users.sessions_revoked_at`` so every access AND refresh token issued
+    until now is rejected (DB-backed — holds even when Redis is down), and
+    clears this browser's refresh cookie.
+
+    Contract (frontend "Sign out all devices"): ``{"revoked": true}``.
+    """
+    from app.core.security import revocation_boundary
+
+    current_user.sessions_revoked_at = revocation_boundary()
+    await db.commit()
+
+    clear_refresh_cookie(response)
+    return {"revoked": True}
+
+
+@router.post("/refresh", response_model=AuthTokenResponse)
 async def refresh_token(
     request: Request,
     response: Response,
@@ -205,9 +241,8 @@ async def refresh_token(
     result = await db.execute(select(User).where(User.id == user_id))
     user = result.scalar_one()
 
-    return LoginResponse(
+    return AuthTokenResponse(
         access_token=new_access_token,
-        refresh_token=new_refresh_token,
         token_type="bearer",
         user=UserResponse(
             id=user.id,
@@ -293,7 +328,7 @@ async def test_email(
     elif template == "payment_reminder":
         result = await email_service.send_payment_reminder(to_email=email, to_name=name, amount_due=42.75, due_date="March 25, 2026", payment_url=f"{url}/clearfund/pay")
     elif template == "subscription_activated":
-        result = await email_service.send_subscription_activated(to_email=email, to_name=name, plan_name="CommonGround Pro", features=["Unlimited messaging", "Court-ready reports", "Priority ARIA analysis", "Professional access"])
+        result = await email_service.send_subscription_activated(to_email=email, to_name=name, plan_name="CommonGround Pro", features=["Unlimited messaging", "Printable reports to share with your attorney", "Priority ARIA analysis", "Professional access"])
     elif template == "subscription_cancelled":
         result = await email_service.send_subscription_cancelled(to_email=email, to_name=name, plan_name="CommonGround Pro", end_date="April 18, 2026")
     elif template == "payment_failed":
@@ -401,7 +436,7 @@ async def send_magic_link(
     return {"message": "If an account exists for this email, a sign-in link has been sent."}
 
 
-@router.post("/oauth/sync", response_model=LoginResponse)
+@router.post("/oauth/sync", response_model=AuthTokenResponse)
 async def oauth_sync(
     http_request: Request,
     request: OAuthSyncRequest,
@@ -418,16 +453,15 @@ async def oauth_sync(
         request: OAuth user data from Supabase
 
     Returns:
-        LoginResponse with user data and JWT tokens
+        AuthTokenResponse with user data and the access token (refresh token is cookie-only)
     """
     auth_service = AuthService(db)
     user, access_token, refresh_token = await auth_service.oauth_sync(request)
 
     set_refresh_cookie(response, refresh_token)
 
-    return LoginResponse(
+    return AuthTokenResponse(
         access_token=access_token,
-        refresh_token=refresh_token,
         token_type="bearer",
         user=UserResponse(
             id=user.id,

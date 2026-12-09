@@ -20,6 +20,8 @@ export interface ARIARewritePayload {
     suggested_rewrite: string | null;
     /** Signed by the server; send back with the unedited rewrite (required in strict mode). */
     rewrite_token?: string | null;
+    /** Signed by the server; send back with the resend so the outcome is recorded. */
+    intervention_token?: string | null;
     explanation: string;
     categories: string[];
     toxicity_score?: number;
@@ -541,7 +543,7 @@ export function ARIARewriteModal({
                 <div className="mx-5 mb-3 flex items-center gap-2 px-3 py-2 rounded-lg bg-muted border border-border">
                     <Scale className="h-3.5 w-3.5 text-muted-foreground flex-shrink-0" aria-hidden="true" />
                     <p className="text-sm text-muted-foreground leading-relaxed">
-                        This is part of your court-ready message record.
+                        This is part of your message record.
                     </p>
                 </div>
 

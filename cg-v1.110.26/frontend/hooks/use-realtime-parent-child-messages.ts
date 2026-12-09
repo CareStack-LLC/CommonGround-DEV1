@@ -67,7 +67,6 @@ interface UseRealtimeParentChildMessagesOptions {
 
 /**
  * Subscribe to a child's parent↔child thread via Supabase Realtime.
- * Returns the underlying channel for debugging.
  */
 export function useRealtimeParentChildMessages({
   childId,
@@ -166,6 +165,4 @@ export function useRealtimeParentChildMessages({
       }
     };
   }, [childId, onNewMessage, onMessageUpdated, onBroadcastPoke, rowToMessage]);
-
-  return { channel: channelRef.current };
 }

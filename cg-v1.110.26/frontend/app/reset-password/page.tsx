@@ -30,18 +30,36 @@ function ResetPasswordForm() {
   const [hashToken, setHashToken] = useState<string | null>(null);
   const [hashChecked, setHashChecked] = useState(false);
   useEffect(() => {
+    let cancelled = false;
     const hash = window.location.hash.replace(/^#/, '');
-    if (hash) {
-      const params = new URLSearchParams(hash);
-      const t = params.get('access_token');
-      if (t) {
-        setHashToken(t);
-        // Don't leave the token in the address bar or browser history.
-        window.history.replaceState(null, '', window.location.pathname + window.location.search);
-      }
+    const fromHash = hash ? new URLSearchParams(hash).get('access_token') : null;
+    if (fromHash) {
+      // Don't leave the token in the address bar or browser history.
+      window.history.replaceState(null, '', window.location.pathname + window.location.search);
     }
-    setHashChecked(true);
-  }, []);
+    // The email link's callback (token_hash flow) verifies the link on the
+    // server and lands here with no token in the URL: the recovery session is
+    // in Supabase's cookies, so take its access token from there.
+    const resolve = async () => {
+      let t = fromHash;
+      if (!t && !queryToken) {
+        try {
+          const { supabaseBrowser } = await import('@/lib/supabase-browser');
+          const { data } = await supabaseBrowser.auth.getSession();
+          t = data.session?.access_token ?? null;
+        } catch {
+          t = null;
+        }
+      }
+      if (cancelled) return;
+      if (t) setHashToken(t);
+      setHashChecked(true);
+    };
+    void resolve();
+    return () => {
+      cancelled = true;
+    };
+  }, [queryToken]);
   const token = queryToken || hashToken;
 
   const validatePassword = (pwd: string): string | null => {

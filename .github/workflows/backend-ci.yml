@@ -223,16 +223,20 @@ jobs:
 
       - name: Health check
         if: steps.check-render.outputs.configured == 'true'
+        env:
+          # Production API (Render, us-east). The old *.onrender.com hosts are retired.
+          HEALTH_URL: https://api.find-commonground.com/health
         run: |
           for i in {1..10}; do
-            if curl -sf https://commonground-api.onrender.com/health > /dev/null 2>&1; then
-              echo "✅ Backend deployed successfully!"
+            if curl -sf "$HEALTH_URL" > /dev/null 2>&1; then
+              echo "✅ Backend healthy at $HEALTH_URL"
               exit 0
             fi
             echo "Waiting for deployment... ($i/10)"
             sleep 10
           done
-          echo "::warning::Health check timeout - deployment may still be in progress"
+          echo "::error::Health check failed: $HEALTH_URL did not answer within ~100s"
+          exit 1
 
       - name: Deployment status
         if: always()

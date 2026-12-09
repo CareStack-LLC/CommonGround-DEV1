@@ -51,6 +51,7 @@ import {
 import { cn } from '@/lib/utils';
 import { DARK_MODE_ENABLED } from '@/lib/theme';
 import { BrandMark } from '@/components/brand/brand-mark';
+import { hasSession, signOutParticipant } from '@/lib/participant-session';
 
 /* =============================================================================
    CommonGround SVG Logo — same logo used across the entire platform
@@ -246,10 +247,10 @@ export default function CircleContactDashboardPage() {
   useEffect(() => {
     let user: CircleUserData;
     try {
-      const token = localStorage.getItem('circle_token');
+      const signedIn = hasSession('circle');
       const userStr = localStorage.getItem('circle_user');
 
-      if (!token || !userStr) {
+      if (!signedIn || !userStr) {
         router.push('/my-circle/contact');
         return;
       }
@@ -337,8 +338,9 @@ export default function CircleContactDashboardPage() {
     };
   }, [userData]);
 
-  function handleLogout() {
-    localStorage.removeItem('circle_token');
+  async function handleLogout() {
+    // The server clears the HttpOnly session cookie (and revokes the token).
+    await signOutParticipant('circle');
     localStorage.removeItem('circle_user');
     router.push('/my-circle/contact');
   }
@@ -1093,17 +1095,6 @@ export default function CircleContactDashboardPage() {
                     >
                       <MessageCircle className="h-8 w-8 text-cg-amber" aria-hidden="true" />
                       <span className="font-bold text-sm text-cg-amber">Open chat</span>
-                    </button>
-                  )}
-                  {selectedChild.permissions.can_theater && (
-                    <button
-                      type="button"
-                      disabled
-                      className="flex flex-col items-center gap-2 p-4 bg-muted rounded-2xl opacity-60 border border-border"
-                    >
-                      <Film className="h-8 w-8 text-muted-foreground" aria-hidden="true" />
-                      <span className="font-bold text-sm text-muted-foreground">Watch together</span>
-                      <span className="text-xs text-muted-foreground">Coming soon</span>
                     </button>
                   )}
                 </div>

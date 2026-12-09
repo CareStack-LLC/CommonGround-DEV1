@@ -13,6 +13,7 @@ import {
   familyMessagingAPI,
   type ParentChildMessage,
 } from '@/lib/api';
+import { bottomBarRef } from '@/lib/kid-sos-clearance';
 import { useRealtimeParentChildMessages } from '@/hooks/use-realtime-parent-child-messages';
 import { ARIARewriteModal } from '@/components/messages/aria-rewrite-modal';
 import {
@@ -23,6 +24,7 @@ import {
   HIDDEN_MESSAGE_COPY,
   type HeldPayload,
 } from '@/lib/circle-chat';
+import { hasSession } from '@/lib/participant-session';
 
 interface ChildUserData {
   userId: string;
@@ -102,9 +104,9 @@ export default function KidSpaceMessagesPage() {
     // Read the saved session after mount; state is set from the async callback.
     void Promise.resolve().then(() => {
       if (!alive) return;
-      const token = localStorage.getItem('child_token');
+      const signedIn = hasSession('child');
       const userStr = localStorage.getItem('child_user');
-      if (!token || !userStr) {
+      if (!signedIn || !userStr) {
         router.push('/my-circle/child');
         return;
       }
@@ -319,7 +321,7 @@ export default function KidSpaceMessagesPage() {
         />
       )}
 
-      <div className="border-t border-kid-line p-3 bg-kid-card flex-shrink-0">
+      <div ref={bottomBarRef} className="border-t border-kid-line p-3 bg-kid-card flex-shrink-0">
         <div className="flex items-end gap-2">
           <textarea
             value={draft}

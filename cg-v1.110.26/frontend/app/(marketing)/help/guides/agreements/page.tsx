@@ -3,7 +3,6 @@ import {
   FileText,
   ArrowRight,
   CheckCircle2,
-  Play,
   Lightbulb,
   Users,
   Brain,
@@ -18,7 +17,7 @@ import {
 export const metadata = {
   title: 'Agreement Builder Guide | CommonGround Help Center',
   description:
-    'Learn how to create custody agreements step by step, use ARIA guidance, manage Quick Accords, and export court-ready PDFs.',
+    'Learn how to create custody agreements step by step, use ARIA guidance, manage Quick Accords, and export clear, printable PDFs.',
 };
 
 const tocItems = [
@@ -69,7 +68,7 @@ export default function AgreementsGuidePage() {
             Agreement <span className="text-cg-sage">Builder</span>
           </h1>
           <p className="text-lg text-gray-600 max-w-xl mx-auto">
-            Create comprehensive SharedCare Agreements with guided wizards, ARIA assistance, and court-ready PDF exports.
+            Create comprehensive SharedCare Agreements with guided wizards, ARIA assistance, and clear, printable PDF exports.
           </p>
         </div>
       </section>
@@ -104,7 +103,7 @@ export default function AgreementsGuidePage() {
             The Agreement Builder is a guided wizard that walks you through creating a comprehensive custody agreement, called a SharedCare Agreement in CommonGround. Instead of starting from a blank document, you fill in 18 structured sections covering every aspect of your co-parenting arrangement.
           </p>
           <p className="text-gray-600 leading-relaxed">
-            ARIA, your AI assistant, can help with suggested language for each section, ensuring terms are fair, clear, and legally sound. Once both parents approve, the agreement can be exported as a court-ready PDF.
+            ARIA, your AI assistant, can help with suggested language for each section, helping you write terms that are fair and clear. Ask your attorney to review the final agreement. Once both parents approve, the agreement can be exported as a clear, printable PDF.
           </p>
         </section>
 
@@ -278,7 +277,7 @@ export default function AgreementsGuidePage() {
             </h2>
           </div>
           <p className="text-gray-600 leading-relaxed mb-4">
-            Once both parents approve the agreement, you can generate a professional, court-ready PDF that includes all 18 sections formatted for legal use. The PDF includes both parents&apos; approval timestamps and can be submitted to the court as part of your filing.
+            Once both parents approve the agreement, you can generate a professional, clear, printable PDF that includes all 18 sections. The PDF includes both parents&apos; approval timestamps, and you can share it with your attorney or mediator.
           </p>
           <div className="bg-cg-amber/5 border-l-4 border-cg-amber rounded-lg px-5 py-4">
             <div className="flex gap-2 items-start">
@@ -318,20 +317,6 @@ export default function AgreementsGuidePage() {
             ))}
           </ul>
         </section>
-
-        {/* Video Placeholder */}
-        <div className="bg-gradient-to-br from-foreground to-cg-slate rounded-2xl p-8 text-center text-white mb-12 surface-dark">
-          <div className="w-14 h-14 rounded-full bg-white/10 flex items-center justify-center mx-auto mb-4">
-            <Play className="w-7 h-7 text-white" />
-          </div>
-          <h3
-            className="text-xl mb-2"
-            style={{ fontFamily: 'var(--font-serif)' }}
-          >
-            Agreement Builder walkthrough
-          </h3>
-          <p className="text-white/70 text-sm">Video walkthrough coming soon</p>
-        </div>
 
         {/* Related Guides */}
         <section className="mb-12">

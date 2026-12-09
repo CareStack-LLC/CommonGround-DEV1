@@ -3,7 +3,6 @@ import {
   Shield,
   ArrowRight,
   CheckCircle2,
-  Play,
   Lightbulb,
   FileText,
   Lock,
@@ -18,11 +17,11 @@ import {
 export const metadata = {
   title: 'Court Documentation Guide | CommonGround Help Center',
   description:
-    'Learn about SHA-256 tamper-evident verification, the 5 export types, generating court-ready PDFs, and working with your attorney.',
+    'Learn about SHA-256 tamper-evident verification, the 5 export types, generating clear, printable PDFs, and working with your attorney.',
 };
 
 const tocItems = [
-  { id: 'court-ready', label: 'What makes CommonGround court-ready' },
+  { id: 'reliable-records', label: 'What makes CommonGround records reliable' },
   { id: 'sha-256', label: 'SHA-256 verification explained' },
   { id: 'export-types', label: '5 export types' },
   { id: 'generating-export', label: 'How to generate an export' },
@@ -70,7 +69,7 @@ export default function CourtExportsGuidePage() {
             Court <span className="text-cg-sage">Documentation</span>
           </h1>
           <p className="text-lg text-gray-600 max-w-xl mx-auto">
-            Tamper-evident, court-ready exports with SHA-256 verification, professional access, and acceptance across all 50 states.
+            Tamper-evident record exports with SHA-256 verification, and secure access for your attorney.
           </p>
         </div>
       </section>
@@ -90,19 +89,19 @@ export default function CourtExportsGuidePage() {
           </ul>
         </nav>
 
-        {/* What Makes CommonGround Court-Ready */}
-        <section id="court-ready" className="mb-12 scroll-mt-24">
+        {/* What makes CommonGround records reliable */}
+        <section id="reliable-records" className="mb-12 scroll-mt-24">
           <div className="flex items-center gap-3 mb-4">
             <Scale className="w-5 h-5 text-cg-sage" />
             <h2
               className="text-2xl text-foreground"
               style={{ fontFamily: 'var(--font-serif)' }}
             >
-              What makes CommonGround court-ready
+              What makes CommonGround records reliable
             </h2>
           </div>
           <p className="text-gray-600 leading-relaxed mb-4">
-            CommonGround was built from the ground up with court admissibility in mind. Every piece of data created on the platform is timestamped, attributed to a specific user, and protected by cryptographic verification that proves records have not been tampered with.
+            CommonGround was built to keep an organized, trustworthy record you can share with your attorney. Every piece of data created on the platform is timestamped, attributed to a specific user, and protected by cryptographic verification that proves records have not been tampered with.
           </p>
           <ul className="space-y-2 mb-4">
             {[
@@ -110,7 +109,7 @@ export default function CourtExportsGuidePage() {
               'Complete chain of custody showing who created, viewed, and modified each record.',
               'Precise timestamps on every action, down to the second.',
               'Immutable audit logs that cannot be edited or deleted by either parent.',
-              'Professional-grade PDF exports formatted for legal proceedings.',
+              'Clear, printable PDF exports you can share with your attorney.',
             ].map((item, i) => (
               <li key={i} className="flex gap-2 text-sm text-gray-600">
                 <CheckCircle2 className="w-4 h-4 text-cg-sage mt-0.5 flex-shrink-0" />
@@ -141,7 +140,7 @@ export default function CourtExportsGuidePage() {
             <div className="flex gap-2 items-start">
               <Lightbulb className="w-4 h-4 text-cg-amber mt-0.5 flex-shrink-0" />
               <p className="text-sm text-gray-700">
-                <strong>Tip:</strong> You do not need to understand the technical details of SHA-256. The key point is that your records are cryptographically proven to be authentic, which gives them significant weight in legal proceedings.
+                <strong>Tip:</strong> You do not need to understand the technical details of SHA-256. The key point is that your records are protected by a fingerprint, so anyone can check they have not been changed since they were exported.
               </p>
             </div>
           </div>
@@ -188,7 +187,7 @@ export default function CourtExportsGuidePage() {
             </h2>
           </div>
           <p className="text-gray-600 leading-relaxed mb-4">
-            Generating a court-ready export takes just a few steps. Each export is compiled as a professional PDF with verification codes and formatted for legal use.
+            Generating an export takes just a few steps. Each export is compiled as a clear, printable PDF with verification codes.
           </p>
           <ol className="space-y-3 mb-6">
             {[
@@ -259,7 +258,7 @@ export default function CourtExportsGuidePage() {
             </h2>
           </div>
           <p className="text-gray-600 leading-relaxed mb-4">
-            CommonGround exports have been accepted in family courts across all 50 states. The combination of SHA-256 verification, detailed timestamps, and chain-of-custody documentation meets the evidentiary standards that courts require for digital records.
+            Whether a court accepts any record is up to the court. CommonGround exports give your attorney organized records with SHA-256 verification, detailed timestamps, and chain-of-custody details, so they can decide how to use them.
           </p>
           <p className="text-gray-600 leading-relaxed mb-4">
             That said, court requirements can vary by jurisdiction and judge. Always discuss your specific situation with your attorney to ensure CommonGround exports meet the requirements in your case.
@@ -306,20 +305,6 @@ export default function CourtExportsGuidePage() {
           </ol>
         </section>
 
-        {/* Video Placeholder */}
-        <div className="bg-gradient-to-br from-foreground to-cg-slate rounded-2xl p-8 text-center text-white mb-12 surface-dark">
-          <div className="w-14 h-14 rounded-full bg-white/10 flex items-center justify-center mx-auto mb-4">
-            <Play className="w-7 h-7 text-white" />
-          </div>
-          <h3
-            className="text-xl mb-2"
-            style={{ fontFamily: 'var(--font-serif)' }}
-          >
-            Court exports walkthrough
-          </h3>
-          <p className="text-white/70 text-sm">Video walkthrough coming soon</p>
-        </div>
-
         {/* Related Guides */}
         <section className="mb-12">
           <h2
@@ -331,7 +316,7 @@ export default function CourtExportsGuidePage() {
           <div className="grid sm:grid-cols-2 gap-4">
             {[
               { title: 'Expenses & ClearFund', desc: 'Financial records that feed into court exports.', href: '/help/guides/expenses' },
-              { title: 'Agreement Builder', desc: 'Create agreements that export as court-ready PDFs.', href: '/help/guides/agreements' },
+              { title: 'Agreement Builder', desc: 'Create agreements that export as clear, printable PDFs.', href: '/help/guides/agreements' },
               { title: 'Messaging & ARIA', desc: 'Communication logs used in court documentation.', href: '/help/guides/messaging-aria' },
               { title: 'For Professionals', desc: 'How attorneys and mediators access your case records.', href: '/help/guides/professional-access' },
             ].map((guide) => (

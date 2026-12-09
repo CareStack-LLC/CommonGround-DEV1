@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { Phone, PhoneIncoming, X, Video, Loader2 } from 'lucide-react';
 import { myCircleAPI, circleCallsAPI, IncomingCall } from '@/lib/api';
+import { hasSession } from '@/lib/participant-session';
 
 interface ChildIncomingCallBannerProps {
   pollInterval?: number; // ms, default 3000
@@ -21,8 +22,7 @@ export function ChildIncomingCallBanner({
 
   const checkForIncomingCalls = useCallback(async () => {
     try {
-      const token = localStorage.getItem('child_token');
-      if (!token) return;
+      if (!hasSession('child')) return;
 
       const response = await myCircleAPI.getIncomingCallsForChild();
 
@@ -44,7 +44,7 @@ export function ChildIncomingCallBanner({
 
   useEffect(() => {
     // Always poll: this banner is mounted by the KidSpace layout, which is
-    // already on screen at sign-in, before there is a child_token. Returning
+    // already on screen at sign-in, before there is a child session. Returning
     // early here meant a child who signed in never heard a call ring until
     // the page was reloaded. checkForIncomingCalls skips while signed out.
     // eslint-disable-next-line react-hooks/set-state-in-effect -- the first poll, then every pollInterval
@@ -62,8 +62,8 @@ export function ChildIncomingCallBanner({
       try {
         const storedStr = localStorage.getItem('child_contacts');
         if (storedStr) {
-          const contacts = JSON.parse(storedStr);
-          const contact = contacts.find((c: any) => c.contact_id === incomingCall.circle_contact_id || c.id === incomingCall.circle_contact_id);
+          const contacts = JSON.parse(storedStr) as Array<{ contact_id?: string; id?: string; profile_picture?: string }>;
+          const contact = contacts.find((c) => c.contact_id === incomingCall.circle_contact_id || c.id === incomingCall.circle_contact_id);
 
           if (contact) {
             setCallerImage(contact.profile_picture || null);

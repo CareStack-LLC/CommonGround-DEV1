@@ -432,6 +432,16 @@ async def upload_receipt_file(
             detail="File too large. Maximum size is 10MB."
         )
 
+    # Real type from the bytes + optional ClamAV (fails closed).
+    from app.services.upload_safety import RECEIPT_TYPES, ensure_safe_upload
+    safety = await ensure_safe_upload(
+        content,
+        declared_type=file.content_type,
+        filename=file.filename,
+        allowed=RECEIPT_TYPES,
+        max_bytes=10 * 1024 * 1024,
+    )
+
     # Get the obligation to verify access and get family context
     service = ClearFundService(db)
     obligation = await service.get_obligation(obligation_id, current_user)
@@ -457,7 +467,7 @@ async def upload_receipt_file(
             bucket=StorageBucket.RECEIPTS,
             path=storage_path,
             file_content=content,
-            content_type=file.content_type or "image/jpeg"
+            content_type=safety.mime,
         )
     except Exception as e:
         logger.exception(f"Failed to upload receipt file: {e}")

@@ -719,7 +719,7 @@ async def ai_generate_landing_page(
         "- ClearFund: Expense tracking and child support management\n"
         "- TimeBridge: Custody schedule and exchange management\n"
         "- Agreement Builder: Custody agreement creation wizard\n"
-        "- Evidence Exports: Court-ready documentation\n"
+        "- Record Exports: organized records to share with an attorney\n"
         "- Silent Handoff: Contactless custody exchanges with GPS\n\n"
         f"Target audience: {target_audience}\n"
         f"Key message: {key_message}\n"
