@@ -51,6 +51,14 @@ from app.utils.sentry_helpers import capture_error
 logger = logging.getLogger(__name__)
 
 
+
+_PARENTING_KEYS = ("schedule_pattern", "schedule_type", "primary_residence", "primary_parent", "transition_day")
+
+
+def _has_any(data, keys) -> bool:
+    """True when structured_data is a dict holding at least one of ``keys``."""
+    return isinstance(data, dict) and any(data.get(k) not in (None, "") for k in keys)
+
 class _SkipStep(Exception):
     """Internal: skip an activation step without recording an error."""
 
@@ -556,7 +564,11 @@ class AgreementActivationService:
 
             # Check for v2 parenting_time section
             if "parenting" in section_title_lower or section_type == "parenting_time":
-                if section.structured_data:
+                # Only a real structured schedule counts. The comprehensive
+                # builder stores free text nested under wizard keys; reading
+                # that as "no fields" fabricated a default week-on/week-off
+                # Sunday 6 PM schedule the parents never chose.
+                if _has_any(section.structured_data, _PARENTING_KEYS):
                     data = section.structured_data
                     try:
                         return ParentingTimeData(
@@ -572,7 +584,7 @@ class AgreementActivationService:
 
             # Check for v1 schedule section
             elif section_type == "schedule" and "time schedule" in section_title_lower:
-                if section.structured_data:
+                if _has_any(section.structured_data, _PARENTING_KEYS):
                     data = section.structured_data
                     try:
                         return ParentingTimeData(
@@ -652,7 +664,10 @@ class AgreementActivationService:
 
             # Check for expenses section
             if "expense" in section_title_lower or section_type == "financial":
-                if section.structured_data:
+                # Needs an actual split ratio: a Child Support section (also
+                # "financial") or free-text answers must not lock a default
+                # 50/50 split.
+                if _has_any(section.structured_data, ("split_ratio",)):
                     data = section.structured_data
                     try:
                         return ExpenseData(
