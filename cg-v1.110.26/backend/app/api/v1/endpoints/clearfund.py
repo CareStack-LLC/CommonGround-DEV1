@@ -387,6 +387,13 @@ async def upload_receipt(
     """
     from decimal import Decimal
 
+    # The URL is rendered as a link for the co-parent and professionals.
+    if not receipt_url.lower().startswith(("https://", "http://")):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Receipt link must be an http(s) URL.",
+        )
+
     service = ClearFundService(db)
     artifact = await service.upload_receipt(
         obligation_id,
