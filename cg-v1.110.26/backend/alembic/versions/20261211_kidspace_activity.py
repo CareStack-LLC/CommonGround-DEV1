@@ -3,7 +3,7 @@
 Title id, kind, start and last-renewed time only; kept 90 days.
 
 Revision ID: kidspace_activity_1211
-Revises: aria_events_heal_1210
+Revises: circle_users_revoked_1211
 Create Date: 2026-12-11
 """
 import sqlalchemy as sa
@@ -11,7 +11,7 @@ from alembic import op
 
 
 revision = "kidspace_activity_1211"
-down_revision = "aria_events_heal_1210"
+down_revision = "circle_users_revoked_1211"
 branch_labels = None
 depends_on = None
 

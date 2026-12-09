@@ -140,3 +140,20 @@ async def test_whole_file_hold_reaches_audit_logs(env):
     await place_legal_hold(LegalHoldCreate(family_file_id=fam.id, reason="Litigation"), db=db, admin=admin)
     assert fam.id in await retention.held_family_file_ids(db)
     assert fam.id in await retention.held_case_keys(db, "event_logs")
+
+
+@pytest.mark.asyncio
+async def test_account_deletion_waits_while_the_family_is_held(env):
+    from app.api.v1.endpoints.admin_legal_holds import LegalHoldCreate, place_legal_hold
+
+    db, fam, other, admin, plain_admin, a = env
+    a.deleted_at = NOW - timedelta(days=1)  # grace period over
+    await db.commit()
+    await place_legal_hold(LegalHoldCreate(family_file_id=fam.id, record_type="chat_messages",
+                                           reason="Subpoena"), db=db, admin=admin)
+    res = await retention.account_deletions(db, NOW, dry_run=True)
+    assert res.held == 1 and res.rows == 0
+
+
+def test_goodnight_and_activity_can_be_held():
+    assert {"goodnight_calls", "kidspace_activity"} <= set(retention.HOLDABLE_RECORD_TYPES)

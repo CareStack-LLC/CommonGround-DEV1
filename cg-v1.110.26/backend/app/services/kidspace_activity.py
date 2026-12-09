@@ -215,15 +215,18 @@ async def child_history(
     return items
 
 
-async def purge_old(db: AsyncSession, *, now: datetime, dry_run: bool) -> int:
-    """Delete stretches older than HISTORY_DAYS (by when they were last seen)."""
-    rows = (
-        await db.execute(
-            select(KidSpaceActivity).where(
-                KidSpaceActivity.last_seen_at < now - timedelta(days=HISTORY_DAYS)
-            )
-        )
-    ).scalars().all()
+async def purge_old(
+    db: AsyncSession, *, now: datetime, dry_run: bool, held_child_ids: Optional[set] = None
+) -> int:
+    """Delete stretches older than HISTORY_DAYS (by when they were last seen).
+
+    Children in ``held_child_ids`` (legal-hold register) are kept."""
+    q = select(KidSpaceActivity).where(
+        KidSpaceActivity.last_seen_at < now - timedelta(days=HISTORY_DAYS)
+    )
+    if held_child_ids:
+        q = q.where(KidSpaceActivity.child_id.not_in(list(held_child_ids)))
+    rows = (await db.execute(q)).scalars().all()
     if not dry_run:
         for r in rows:
             await db.delete(r)

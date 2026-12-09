@@ -46,7 +46,7 @@ async def test_prefs_round_trip_per_category():
 
     engine, db, a = await _user()
     got = await get_notification_preferences(current_user=a, db=db)
-    assert got.email_payments and got.push_kidspace and got.email_marketing  # defaults on
+    assert got.email_payments and got.push_kidspace and not got.email_marketing  # defaults on; marketing opt-in
     saved = await update_notification_preferences(
         NotificationPreferences(email_payments=False, push_schedule=False, email_marketing=False),
         current_user=a, db=db,
@@ -138,3 +138,12 @@ async def test_push_category_toggle():
     assert await allows(db, a.id, "email", "exchange_reminder") is True
     assert await allows(db, a.id, "push", "other", "/messages") is True
     await engine.dispose()
+
+
+def test_marketing_is_opt_in_by_default():
+    from app.services.notification_prefs import resolve
+
+    assert resolve(None, "email", "marketing") is False
+    assert resolve({}, "push", "marketing") is False
+    assert resolve({"email": {"marketing": True}}, "email", "marketing") is True
+    assert resolve(None, "email", "messages") is True

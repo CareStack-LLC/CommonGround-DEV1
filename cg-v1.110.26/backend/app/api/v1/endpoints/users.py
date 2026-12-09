@@ -223,7 +223,7 @@ def _prefs_response(profile) -> NotificationPreferencesResponse:
     Users who only ever had the old single switch get it applied to every
     category of that channel.
     """
-    from app.services.notification_prefs import CATEGORIES, resolve
+    from app.services.notification_prefs import CATEGORIES, OPT_IN_CATEGORIES, resolve
 
     stored = profile.notification_categories
     values = {}
@@ -231,7 +231,9 @@ def _prefs_response(profile) -> NotificationPreferencesResponse:
         has_cats = isinstance(stored, dict) and isinstance(stored.get(channel), dict)
         for cat in CATEGORIES:
             values[f"{channel}_{cat}"] = (
-                resolve(stored, channel, cat) if has_cats else master is not False
+                resolve(stored, channel, cat)
+                if has_cats
+                else (master is not False and cat not in OPT_IN_CATEGORIES)
             )
         values[f"{channel}_court"] = master is not False
     return NotificationPreferencesResponse(**values)

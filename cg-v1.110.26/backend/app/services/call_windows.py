@@ -632,16 +632,23 @@ GOODNIGHT_RETENTION_DAYS = 90  # docs/legal/DATA_RETENTION_POLICY.md (usage leve
 
 
 async def purge_old_goodnight_calls(
-    db: AsyncSession, now: Optional[datetime] = None, dry_run: bool = False
+    db: AsyncSession, now: Optional[datetime] = None, dry_run: bool = False,
+    held_family_ids: Optional[set] = None,
 ) -> int:
-    """Delete Goodnight details older than the retention period."""
+    """Delete Goodnight details older than the retention period.
+
+    Skips calls on hold: the session's own legal_hold flag, or its family in
+    ``held_family_ids`` (the legal-hold register)."""
     from sqlalchemy import delete
 
     from app.models.call_window import GoodnightCall
     from app.models.kidcoms import KidComsSession
 
     cutoff = (now or datetime.utcnow()) - timedelta(days=GOODNIGHT_RETENTION_DAYS)
-    held = select(KidComsSession.id).where(KidComsSession.legal_hold.is_(True))
+    held_cond = KidComsSession.legal_hold.is_(True)
+    if held_family_ids:
+        held_cond = held_cond | KidComsSession.family_file_id.in_(list(held_family_ids))
+    held = select(KidComsSession.id).where(held_cond)
     ids = list((await db.execute(
         select(GoodnightCall.id).where(
             GoodnightCall.created_at < cutoff, GoodnightCall.session_id.not_in(held)

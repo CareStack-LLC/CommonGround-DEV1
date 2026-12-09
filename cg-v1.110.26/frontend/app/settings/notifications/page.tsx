@@ -121,7 +121,7 @@ const defaultPreferences: NotificationPreferences = {
   email_agreements: true,
   email_kidspace: true,
   email_aria: true,
-  email_marketing: true,
+  email_marketing: false,
   push_messages: true,
   push_schedule: true,
   push_exchanges: true,
@@ -129,7 +129,7 @@ const defaultPreferences: NotificationPreferences = {
   push_agreements: true,
   push_kidspace: true,
   push_aria: true,
-  push_marketing: true,
+  push_marketing: false,
 };
 
 // Toggle Switch Component

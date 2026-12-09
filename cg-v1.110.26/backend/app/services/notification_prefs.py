@@ -104,15 +104,21 @@ def category_for(
     return None
 
 
+# Marketing is opt-in: off until the parent turns it on. Everything else
+# about their family is on by default.
+OPT_IN_CATEGORIES = frozenset({"marketing"})
+
+
 def resolve(stored: Optional[dict], channel: str, category: str) -> bool:
-    """Read one toggle from the stored JSON (default on)."""
+    """Read one toggle from the stored JSON (default on, except opt-in ones)."""
+    default = category not in OPT_IN_CATEGORIES
     if not isinstance(stored, dict):
-        return True
+        return default
     chan = stored.get(channel)
     if not isinstance(chan, dict):
-        return True
+        return default
     val = chan.get(category)
-    return True if val is None else bool(val)
+    return default if val is None else bool(val)
 
 
 async def allows(
@@ -137,12 +143,12 @@ async def allows(
             ).where(UserProfile.user_id == user_id)
         )
     ).first()
+    category = category_for(notification_type, url, metadata)
     if row is None:
-        return True
+        return category not in OPT_IN_CATEGORIES
     master = row[0] if channel == "email" else row[1]
     if master is False:
         return False
-    category = category_for(notification_type, url, metadata)
     if category is None:
         return True
     return resolve(row[2], channel, category)

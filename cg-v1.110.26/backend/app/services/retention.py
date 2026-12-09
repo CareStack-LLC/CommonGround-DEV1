@@ -114,7 +114,8 @@ def years_before(now: datetime, years: int) -> datetime:
 # family's data). NULL record_type = every one of them.
 HOLDABLE_RECORD_TYPES = (
     "chat_messages", "call_recordings", "call_monitoring_records", "supervised_visits",
-    "chat_safety_events", "kidspace_usage", "chore_photos", "audit_logs", "event_logs",
+    "chat_safety_events", "kidspace_usage", "kidspace_activity", "goodnight_calls",
+    "chore_photos", "audit_logs", "event_logs",
 )
 
 
@@ -654,7 +655,8 @@ async def kidspace_activity(db: AsyncSession, now: datetime, dry_run: bool) -> P
     from app.services import kidspace_activity as activity
 
     res = PolicyResult("kidspace_activity", dry_run)
-    res.rows = await activity.purge_old(db, now=now, dry_run=dry_run)
+    held_kids = await _register_held_child_ids(db, "kidspace_activity")
+    res.rows = await activity.purge_old(db, now=now, dry_run=dry_run, held_child_ids=held_kids)
     return res
 
 
@@ -663,7 +665,10 @@ async def goodnight_calls(db: AsyncSession, now: datetime, dry_run: bool) -> Pol
     from app.services import call_windows
 
     res = PolicyResult("goodnight_calls", dry_run)
-    res.rows = await call_windows.purge_old_goodnight_calls(db, now=now, dry_run=dry_run)
+    reg = await register_held_family_ids(db, "goodnight_calls")
+    res.rows = await call_windows.purge_old_goodnight_calls(
+        db, now=now, dry_run=dry_run, held_family_ids=reg
+    )
     return res
 
 
@@ -811,10 +816,26 @@ async def account_deletions(db: AsyncSession, now: datetime, dry_run: bool) -> P
     """Accounts whose 30-day deletion grace period is over."""
     from app.models.user import User
 
+    from app.models.family_file import FamilyFile
+
     res = PolicyResult("account_deletions", dry_run)
     users = (await db.execute(select(User).where(
         User.is_deleted.is_(False), User.deleted_at.isnot(None), User.deleted_at <= now,
     ))).scalars().all()
+    # A parent in a family under any active legal hold (register) is
+    # not finalised: the hold preserves the family's records. Retried nightly.
+    from app.models.legal_hold import LegalHold
+
+    reg = set((await db.execute(
+        select(LegalHold.family_file_id).where(LegalHold.released_at.is_(None)).distinct()
+    )).scalars().all())
+    if reg and users:
+        held_parents = set((await db.execute(
+            select(FamilyFile.parent_a_id).where(FamilyFile.id.in_(list(reg)))
+            .union(select(FamilyFile.parent_b_id).where(FamilyFile.id.in_(list(reg))))
+        )).scalars().all())
+        res.held = sum(1 for u in users if u.id in held_parents)
+        users = [u for u in users if u.id not in held_parents]
     res.rows = len(users)
     if dry_run:
         return res

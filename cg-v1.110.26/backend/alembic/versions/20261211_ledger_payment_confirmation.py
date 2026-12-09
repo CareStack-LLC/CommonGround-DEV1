@@ -6,7 +6,7 @@ Stripe-checked; "pending_confirmation" / "disputed" / "withdrawn" never count;
 dispute note, and the payment method the parent named. Additive only.
 
 Revision ID: ledger_confirm_1211
-Revises: aria_events_heal_1210
+Revises: kidspace_activity_1211
 Create Date: 2026-12-11
 """
 import sqlalchemy as sa
@@ -14,7 +14,7 @@ from alembic import op
 
 
 revision = "ledger_confirm_1211"
-down_revision = "aria_events_heal_1210"
+down_revision = "kidspace_activity_1211"
 branch_labels = None
 depends_on = None
 
