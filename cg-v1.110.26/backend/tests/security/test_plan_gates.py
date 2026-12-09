@@ -254,8 +254,15 @@ async def test_supervised_visits_need_complete(world):
 
 
 @pytest.mark.asyncio
-async def test_exports_need_plus_and_court_packages_complete(world):
+async def test_exports_need_plus_and_court_packages_complete(world, monkeypatch):
     from app.api.v1.endpoints import exports
+
+    # Family files get a 410 pointing at /parent-reports before the plan gate
+    # (test_exports_family_file.py); bypass it to test the gate for legacy cases.
+    async def _not_a_family_file(db, case_id):
+        return None
+
+    monkeypatch.setattr(exports, "_reject_family_file", _not_a_family_file)
 
     with pytest.raises(HTTPException) as exc:
         await exports.create_export(SimpleNamespace(case_id=world.fam.id, package_type="investigation"), world.db, world.a)
