@@ -121,9 +121,9 @@ Source of truth: `backend/app/services/feature_gate.py` (`FEATURES`) and `lib/pl
 
 ## Known open items (not KidSpace copy)
 
-- `(m)legal/privacy/_data.ts`: `OPERATOR_NAME = '[Company legal name]'` and
-  `OPERATOR_ADDRESS = '[Postal address]'` are still placeholders. The COPPA
-  notice requires both (16 CFR 312.4(d)(1)). The owner must fill them in.
+- `(m)legal/privacy/_data.ts`: `OPERATOR_NAME` and `OPERATOR_ADDRESS` are now
+  set (SimpleTech Systems, 6111 S Gramercy Pl, Los Angeles, CA 90047), as the
+  COPPA notice requires (16 CFR 312.4(d)(1)).
 - `(m)pricing/page.tsx` "Is it private?" says messages are "encrypted in transit
   and at rest". Only field-level encryption of child health data is in backend
   config; at-rest encryption of messages depends on the database host. Not

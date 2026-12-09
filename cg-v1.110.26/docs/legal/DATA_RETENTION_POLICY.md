@@ -8,7 +8,7 @@
 > If you change a number here, change it there in the same pull request.
 
 **Owner:** `[Information Security Coordinator]` (see `INFORMATION_SECURITY_PROGRAM.md`)
-**Operator:** `[Company legal name]`, `[Postal address]`
+**Operator:** SimpleTech Systems, 6111 S Gramercy Pl, Los Angeles, CA 90047
 **Contact:** privacy@find-commonground.com
 **Review:** at least once a year, and whenever a new kind of data or a new vendor is added.
 

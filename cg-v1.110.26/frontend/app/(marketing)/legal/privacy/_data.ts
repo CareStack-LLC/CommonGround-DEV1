@@ -9,10 +9,10 @@
 
 export const POLICY_EFFECTIVE_DATE = 'December 4, 2026';
 
-// Owner to fill in before launch: the operator's legal name and postal address
+// The operator's legal name and postal address
 // (required in the COPPA notice, 16 CFR 312.4(d)(1)).
-export const OPERATOR_NAME = '[Company legal name]';
-export const OPERATOR_ADDRESS = '[Postal address]';
+export const OPERATOR_NAME = 'SimpleTech Systems';
+export const OPERATOR_ADDRESS = '6111 S Gramercy Pl, Los Angeles, CA 90047';
 
 export const PRIVACY_EMAIL = 'privacy@find-commonground.com';
 export const SUPPORT_EMAIL = 'support@find-commonground.com';
