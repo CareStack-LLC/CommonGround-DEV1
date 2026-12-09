@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { useAuth } from '@/lib/auth-context';
-import { usersAPI } from '@/lib/api';
+import { authAPI, usersAPI } from '@/lib/api';
 import {
   listMFAFactors,
   enrollMFA,
@@ -25,7 +25,6 @@ import {
   Lock,
   Shield,
   Smartphone,
-  Monitor,
   LogOut,
   CheckCircle,
   AlertTriangle,
@@ -42,32 +41,6 @@ import {
  * Design: Clear sections for password, 2FA, and session management.
  * Philosophy: "Security should be accessible, not intimidating."
  */
-
-interface ActiveSession {
-  id: string;
-  device: string;
-  location: string;
-  lastActive: string;
-  isCurrent: boolean;
-}
-
-// Mock active sessions
-const mockSessions: ActiveSession[] = [
-  {
-    id: '1',
-    device: 'Chrome on MacOS',
-    location: 'Los Angeles, CA',
-    lastActive: 'Now',
-    isCurrent: true,
-  },
-  {
-    id: '2',
-    device: 'Safari on iPhone',
-    location: 'Los Angeles, CA',
-    lastActive: '2 hours ago',
-    isCurrent: false,
-  },
-];
 
 // MFA enrollment state
 interface MFAEnrollment {
@@ -94,7 +67,7 @@ interface MFAFactor {
 }
 
 export default function SecuritySettingsPage() {
-  const { user, logout } = useAuth();
+  const { user } = useAuth();
   const [isSaving, setIsSaving] = useState(false);
   const [showSuccess, setShowSuccess] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -115,7 +88,8 @@ export default function SecuritySettingsPage() {
     confirmPassword: '',
   });
 
-  const [sessions] = useState<ActiveSession[]>(mockSessions);
+  const [signingOutAll, setSigningOutAll] = useState(false);
+  const [signOutAllError, setSignOutAllError] = useState<string | null>(null);
 
   // Check if MFA is enabled (has verified TOTP factor)
   const twoFactorEnabled = mfaFactors.some(
@@ -192,31 +166,26 @@ export default function SecuritySettingsPage() {
       return;
     }
 
+    setSignOutAllError(null);
+    setSigningOutAll(true);
     try {
-      // In production, this would call the logout all sessions API
-      await new Promise((resolve) => setTimeout(resolve, 500));
-
-      // TODO: Implement actual API call
-      // await usersAPI.logoutAllSessions();
-
-      logout();
-    } catch (err) {
-      setError("We couldn't sign you out everywhere. Try again.");
+      // Revokes every session on every device (and this one's refresh cookie).
+      await authAPI.logoutAll();
+    } catch (err: unknown) {
+      setSignOutAllError(
+        errorMessage(err, "We couldn't sign you out everywhere. You're still signed in. Try again.")
+      );
+      setSigningOutAll(false);
+      return;
     }
-  };
-
-  const handleRevokeSession = async (sessionId: string) => {
+    // Local auth state is already cleared. Wipe per-user offline caches, then
+    // load the sign-in page fresh so no signed-in state survives in memory.
     try {
-      // In production, this would call the revoke session API
-      await new Promise((resolve) => setTimeout(resolve, 500));
-
-      // TODO: Implement actual API call
-      // await usersAPI.revokeSession(sessionId);
-
-      // Refresh sessions list
-    } catch (err) {
-      setError("We couldn't sign out that device. Try again.");
+      navigator.serviceWorker?.controller?.postMessage({ type: 'CLEAR_OFFLINE_CACHE' });
+    } catch {
+      /* no service worker */
     }
+    window.location.replace('/login');
   };
 
   // Start MFA enrollment
@@ -555,64 +524,37 @@ export default function SecuritySettingsPage() {
         </CardContent>
       </Card>
 
-      {/* Active Sessions */}
+      {/* Sign out everywhere */}
       <Card className="border-2 border-border rounded-2xl">
         <CardHeader className="pb-4">
           <CardTitle className="flex items-center gap-3 text-lg font-bold" style={{ fontFamily: 'var(--font-serif)' }}>
-            <Monitor className="h-5 w-5 text-cg-slate" aria-hidden="true" />
-            Active sessions
+            <LogOut className="h-5 w-5 text-cg-slate" aria-hidden="true" />
+            Sign out everywhere
           </CardTitle>
           <CardDescription className="font-medium">
-            Devices where you're currently signed in
+            Lost a phone, or signed in on a shared computer? This signs you out on every
+            device, including this one.
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="space-y-4">
-            {sessions.map((session) => (
-              <div
-                key={session.id}
-                className="flex items-center justify-between py-3 border-b border-border last:border-0"
-              >
-                <div className="flex items-center gap-3">
-                  <Monitor className="h-5 w-5 text-muted-foreground flex-shrink-0" aria-hidden="true" />
-                  <div>
-                    <p className="font-bold text-foreground flex items-center gap-2">
-                      {session.device}
-                      {session.isCurrent && (
-                        <Badge variant="default" size="sm">
-                          Current
-                        </Badge>
-                      )}
-                    </p>
-                    <p className="text-sm text-muted-foreground font-medium">
-                      {session.location} • {session.lastActive}
-                    </p>
-                  </div>
-                </div>
-                {!session.isCurrent && (
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => handleRevokeSession(session.id)}
-                    aria-label={`Sign out ${session.device}`}
-                  >
-                    Sign out
-                  </Button>
-                )}
-              </div>
-            ))}
-          </div>
-
-          <div className="mt-4 pt-4 border-t border-border">
-            <Button
-              variant="destructive"
-              onClick={handleLogoutAllDevices}
-              className="w-full sm:w-auto"
-            >
+          {signOutAllError && (
+            <Alert variant="destructive" role="alert" className="mb-4">
+              <AlertDescription>{signOutAllError}</AlertDescription>
+            </Alert>
+          )}
+          <Button
+            variant="destructive"
+            onClick={handleLogoutAllDevices}
+            disabled={signingOutAll}
+            className="w-full sm:w-auto"
+          >
+            {signingOutAll ? (
+              <Loader2 className="h-4 w-4 mr-2 animate-spin" aria-hidden="true" />
+            ) : (
               <LogOut className="h-4 w-4 mr-2" aria-hidden="true" />
-              Sign out of all devices
-            </Button>
-          </div>
+            )}
+            Sign out of all devices
+          </Button>
         </CardContent>
       </Card>
 

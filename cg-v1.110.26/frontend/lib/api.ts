@@ -535,6 +535,20 @@ export const authAPI = {
   },
 
   /**
+   * Sign out everywhere: the server revokes every access/refresh token issued
+   * before now and clears the refresh cookie. Local auth state is cleared only
+   * once the server has confirmed, so a failure leaves this device signed in
+   * and the caller can show an error.
+   */
+  async logoutAll(): Promise<{ revoked: boolean }> {
+    const result = await fetchAPI<{ revoked: boolean }>('/auth/logout-all', {
+      method: 'POST',
+    });
+    clearAuthTokens();
+    return result;
+  },
+
+  /**
    * Get current user
    */
   async me(): Promise<User> {
