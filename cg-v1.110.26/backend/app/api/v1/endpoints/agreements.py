@@ -392,6 +392,37 @@ async def submit_for_approval(
     agreement_service = AgreementService(db)
     agreement = await agreement_service.submit_for_approval(agreement_id, current_user)
 
+    # Tell the co-parent it's ready to review. The service only emails legacy
+    # case participants, so family-file co-parents heard nothing until the
+    # submitter also approved. Best-effort.
+    try:
+        from sqlalchemy import select as _select
+
+        from app.models.family_file import FamilyFile
+        from app.models.notification import NotificationType
+        from app.services.notification_service import notification_service
+
+        if agreement.family_file_id:
+            ff = (
+                await db.execute(_select(FamilyFile).where(FamilyFile.id == agreement.family_file_id))
+            ).scalar_one_or_none()
+            other_id = None
+            if ff:
+                other_id = ff.parent_b_id if str(ff.parent_a_id) == str(current_user.id) else ff.parent_a_id
+            if other_id:
+                who = (current_user.first_name or "").strip() or "Your co-parent"
+                await notification_service.create(
+                    db=db,
+                    user_id=str(other_id),
+                    notification_type=NotificationType.AGREEMENT_CHANGE.value,
+                    title="Agreement ready for your review",
+                    body=f'{who} submitted "{agreement.title or "your agreement"}" for approval.',
+                    action_url=f"/agreements/{agreement.id}",
+                    family_file_id=str(ff.id),
+                )
+    except Exception as e:
+        logger.warning("submit_for_approval: notification failed: %s", e)
+
     return {
         "id": agreement.id,
         "status": agreement.status,

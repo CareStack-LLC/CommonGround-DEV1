@@ -82,3 +82,20 @@ async def test_create_default_agreement_works(env):
     db, a, b, x, fam, ag = env
     created = await AgreementService(db).create_default_agreement(family_file_id=fam.id, user=a)
     assert created.is_default and created.petitioner_approved
+
+
+@pytest.mark.asyncio
+async def test_submit_notifies_co_parent(env):
+    from unittest.mock import AsyncMock, patch
+
+    from app.api.v1.endpoints.agreements import submit_for_approval
+
+    db, a, b, x, fam, ag = env
+    ag.status = "draft"
+    await db.commit()
+    with patch("app.api.v1.endpoints.agreements.AgreementService") as svc, \
+            patch("app.services.notification_service.notification_service.create",
+                  new_callable=AsyncMock) as create:
+        svc.return_value.submit_for_approval = AsyncMock(return_value=ag)
+        await submit_for_approval(ag.id, current_user=a, db=db)
+    assert create.await_args.kwargs["user_id"] == b.id

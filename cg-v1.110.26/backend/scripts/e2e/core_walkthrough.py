@@ -219,6 +219,8 @@ async def section_agreements(ctx):
     check(r.status_code in (403, 404), "outsider cannot submit", str(r.status_code))
     r = a.post(f"/agreements/{aid}/submit")
     check(r.status_code == 200 and r.json()["status"] == "pending_approval", "A submits", r.text[:300])
+    r = b.get("/notifications")
+    check("Agreement ready for your review" in r.text, "B notified when A submits", r.text[:200])
     r = b.put(f"/agreements/sections/{sec0}", json={"content": "late edit"})
     check(r.status_code == 400, "no edits once submitted", str(r.status_code))
     r = a.post(f"/agreements/{aid}/approve", json={"disclaimer_accepted": False})
