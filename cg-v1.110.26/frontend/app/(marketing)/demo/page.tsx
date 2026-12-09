@@ -12,13 +12,13 @@ import {
 export const metadata: Metadata = {
   title: 'High-conflict cases, without the screenshots | Demo',
   description:
-    'Book a 15-minute walkthrough of the professional portal: client intake, one case timeline, ARIA controls and SHA-256 court-ready exports. No commitment.',
+    'Book a 15-minute walkthrough of the professional portal: client intake, one case timeline, ARIA controls and exports with a SHA-256 integrity check. No commitment.',
   alternates: { canonical: '/demo' },
   openGraph: {
     type: 'website',
     title: 'High-conflict cases, without the screenshots',
     description:
-      'Book a 15-minute walkthrough: client intake, one case timeline, ARIA controls and SHA-256 court-ready exports.',
+      'Book a 15-minute walkthrough: client intake, one case timeline, ARIA controls and exports with a SHA-256 integrity check.',
     url: 'https://www.find-commonground.com/demo',
     siteName: 'CommonGround',
   },
@@ -34,7 +34,7 @@ const FAQ_ITEMS = [
   {
     question: "What's included in the demo?",
     answer:
-      'A 15-minute walkthrough of the professional portal: firm setup, client intake, case timeline, ARIA sentiment controls, court-ready PDF exports, and billing. We tailor the flow to your practice area — family law, mediation, or GAL work.',
+      'A 15-minute walkthrough of the professional portal: firm setup, client intake, case timeline, ARIA sentiment controls, clear, printable PDF exports, and billing. We tailor the flow to your practice area — family law, mediation, or GAL work.',
   },
   {
     question: 'Is there a minimum contract or commitment?',
@@ -68,10 +68,10 @@ export default function DemoPage() {
         eyebrow="For family-law professionals"
         headline="High-conflict cases, without the screenshots"
         headlineAccent="without the screenshots"
-        subheadline="One timestamped record of messages, handoffs and payments for each client. See it in a 15-minute walkthrough: guided intake, one case timeline, ARIA controls and SHA-256 court-ready exports."
+        subheadline="One timestamped record of messages, handoffs and payments for each client. See it in a 15-minute walkthrough: guided intake, one case timeline, ARIA controls and exports with a SHA-256 integrity check."
         primaryCta={{ label: 'Book my 15-min demo', href: '#book' }}
         secondaryCta={{ label: 'Try the ARIA demo', href: '/walkthrough' }}
-        trustItems={['15-minute walkthrough', 'No commitment', 'SHA-256 court-ready exports']}
+        trustItems={['15-minute walkthrough', 'No commitment', 'exports with a SHA-256 integrity check']}
         media={
           <div className="relative mx-auto w-full max-w-xl lg:max-w-none">
             <Image
@@ -171,7 +171,7 @@ export default function DemoPage() {
                   className="mt-2 inline-block h-1.5 w-1.5 rounded-full bg-cg-sage flex-shrink-0"
                 />
                 <span>
-                  Court-ready exports: timestamped PDFs with SHA-256
+                  Record exports: timestamped PDFs with SHA-256
                   integrity hashing, so any change after export shows.
                 </span>
               </li>

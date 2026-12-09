@@ -119,7 +119,7 @@ export default function GuidesIndexPage() {
           </h1>
           <p className="text-lg text-gray-600 max-w-2xl mx-auto">
             Everything you need to know about using CommonGround, from your
-            first message to court-ready exports.
+            first message to record exports.
           </p>
         </div>
       </section>

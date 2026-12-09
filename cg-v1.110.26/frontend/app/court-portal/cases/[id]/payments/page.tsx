@@ -604,7 +604,7 @@ export default function PaymentsPage() {
             <div className="text-sm text-slate-600">
               <p className="font-medium text-slate-700">About ClearFund Financial Tracking</p>
               <p className="mt-1">
-                ClearFund provides purpose-locked financial obligations with court-ready records.
+                ClearFund provides purpose-locked financial obligations with organized records you can export.
                 All obligations are tracked from creation through completion, with verification
                 requirements and receipt tracking. The transaction ledger provides an immutable
                 record of all financial activity for court documentation.

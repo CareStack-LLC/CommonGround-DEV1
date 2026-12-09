@@ -146,7 +146,7 @@ export function ExportList({ caseId, onCreateNew }: ExportListProps) {
           <FileText className="h-10 w-10 mx-auto mb-4 text-muted-foreground" aria-hidden="true" />
           <h3 className="text-lg font-medium text-foreground mb-2">No exports yet</h3>
           <p className="text-muted-foreground mb-6">
-            Court-ready exports you create show up here, ready to download.
+            Record exports you create show up here, ready to download.
           </p>
           {onCreateNew && (
             <Button onClick={onCreateNew}>Create an export</Button>

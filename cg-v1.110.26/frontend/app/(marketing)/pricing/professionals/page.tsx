@@ -40,7 +40,7 @@ const professionalPlans = [
       'Compliance & exchange metrics',
       'Secure client messaging',
       'Directory listing',
-      'Court-ready reports, pay per report',
+      'Detailed case reports, pay per report',
     ],
     cta: 'Create free account',
     ctaLink: '/register?redirect=/professional/onboarding',
@@ -163,7 +163,7 @@ const faqs = [
     answer: 'Read-only access to cases where parents granted it, scoped to what they allow and fully audit-logged. That covers messages, agreement drafts, schedules, finances and compliance. You can view, message and export, but never change the record.',
   },
   {
-    question: 'How do court-ready reports work?',
+    question: 'How do detailed case reports work?',
     answer: 'Every report is timestamped, SHA-256 hashed and signed, with a public verification number anyone, including opposing counsel or the court, can check. On Starter you buy reports one at a time ($79–$149). Solo and above include compliance reports.',
   },
   {
@@ -334,12 +334,12 @@ export default function ProfessionalPricingPage() {
         </div>
       </section>
 
-      {/* Court-Ready Reports, à la carte */}
+      {/* Detailed Case Reports, à la carte */}
       <section className="py-20 bg-card">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-12">
             <h2 className="text-3xl font-semibold text-foreground mb-4">
-              Court-ready reports, on demand
+              Detailed case reports, on demand
             </h2>
             <p className="text-muted-foreground max-w-2xl mx-auto">
               Every report is timestamped, SHA-256 hashed and signed, with a public verification number
@@ -442,7 +442,7 @@ export default function ProfessionalPricingPage() {
                   4
                 </div>
                 <div>
-                  <h3 className="font-semibold text-foreground mb-1">Export court-ready records</h3>
+                  <h3 className="font-semibold text-foreground mb-1">Export organized records</h3>
                   <p className="text-muted-foreground">
                     Generate reports with a SHA-256 integrity check, per report on Starter or included with Solo and above.
                   </p>

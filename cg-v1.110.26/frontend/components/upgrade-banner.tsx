@@ -133,7 +133,7 @@ export function UpgradeBanner({
             <p className="text-sm text-slate-600">
               {offersPlus
                 ? 'Automatic schedules, suggested rewrites, and KidSpace for your kids'
-                : 'Circle for grandparents, supervised visits, and court-ready reports'}
+                : 'Circle for grandparents, supervised visits, and detailed case reports'}
             </p>
           </div>
         </div>
@@ -196,7 +196,7 @@ export function UpgradeBanner({
               ) : (
                 <>
                   <FeatureHighlight icon={Users} text="Circle: grandparents and trusted adults" />
-                  <FeatureHighlight icon={FileText} text="Court-ready reports" />
+                  <FeatureHighlight icon={FileText} text="Detailed case reports" />
                   <FeatureHighlight icon={Video} text="Watch together and supervised visits" />
                 </>
               )}

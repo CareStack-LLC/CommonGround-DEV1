@@ -77,7 +77,7 @@ function ExportsPageContent() {
           </div>
           <LockedFeatureCard
             feature="court_reports"
-            title="Court-ready exports"
+            title="Record exports"
             description="Generate comprehensive court documentation packages with SHA-256 integrity verification, chain of custody certificates, and professionally formatted evidence bundles. Ready to share with your attorney or the court."
             icon={FileText}
             requiredTier="complete"
@@ -97,12 +97,12 @@ function ExportsPageContent() {
             <span aria-hidden="true">/</span>
             <Link href={`/cases/${caseId}`} className="hover:text-cg-slate">{caseData.case_name}</Link>
             <span aria-hidden="true">/</span>
-            <span className="text-foreground" aria-current="page">Court-ready exports</span>
+            <span className="text-foreground" aria-current="page">Record exports</span>
           </nav>
           <div className="flex items-center justify-between">
             <div>
-              <h1 className="text-2xl font-bold text-foreground">Court-ready exports</h1>
-              <p className="text-muted-foreground">Court-ready documentation for {caseData.case_name}</p>
+              <h1 className="text-2xl font-bold text-foreground">Record exports</h1>
+              <p className="text-muted-foreground">Organized documentation for {caseData.case_name}</p>
             </div>
             <Button onClick={() => router.push(`/cases/${caseId}/exports/new`)}>
               Create export
@@ -116,9 +116,9 @@ function ExportsPageContent() {
         {/* Info Card */}
         <Card className="mb-8 bg-cg-slate-subtle border-cg-slate-subtle">
           <CardContent className="pt-6">
-            <h3 className="font-medium text-foreground mb-2">About court-ready exports</h3>
+            <h3 className="font-medium text-foreground mb-2">About record exports</h3>
             <p className="text-sm text-cg-slate-dark mb-3">
-              Court-ready exports are PDF packages that compile your case records into
+              Record exports are PDF packages that compile your case records into
               documents anyone can verify. Each export includes:
             </p>
             <ul className="text-sm text-cg-slate-dark space-y-1">

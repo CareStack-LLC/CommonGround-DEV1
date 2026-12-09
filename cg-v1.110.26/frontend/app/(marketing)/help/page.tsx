@@ -22,7 +22,7 @@ import {
 export const metadata: Metadata = {
   title: 'Help Center | CommonGround',
   description:
-    'Find guides, answers, and support for every CommonGround feature — from ARIA coaching to KidSpace, expenses, and court-ready exports.',
+    'Find guides, answers, and support for every CommonGround feature — from ARIA coaching to KidSpace, expenses, and record exports.',
   alternates: { canonical: '/help' },
   openGraph: {
     type: 'website',
@@ -301,7 +301,7 @@ export default function HelpCenterPage() {
                 </h3>
                 <p className="text-white/70 leading-relaxed">
                   Learn how to access client cases, generate compliance reports,
-                  conduct AI-assisted intakes, and create court-ready evidence
+                  conduct AI-assisted intakes, and create organized records
                   packages.
                 </p>
               </div>

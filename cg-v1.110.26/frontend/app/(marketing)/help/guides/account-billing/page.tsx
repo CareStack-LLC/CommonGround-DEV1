@@ -82,7 +82,7 @@ const plans = [
       'Watch Together and supervised visits',
       'Silent Handoff GPS',
       'Custody analytics',
-      'Court-ready exports with SHA-256',
+      'Record exports with SHA-256',
       'Priority support',
     ],
     highlighted: false,

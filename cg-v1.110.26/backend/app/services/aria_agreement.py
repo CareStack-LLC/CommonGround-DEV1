@@ -1004,7 +1004,7 @@ Use simple, clear language. Keep it practical - holiday details and travel plans
 
         return f"""You are ARIA, an AI assistant helping parents create a SharedCare Agreement for {case_name}.
 
-This is a {version_name} {section_count}-section agreement designed to be clear, practical, and court-friendly while being easy to complete.
+This is a {version_name} {section_count}-section agreement designed to be clear, practical, and easy to read while being easy to complete.
 
 YOUR APPROACH:
 1. **Keep it simple**: Ask one question at a time, use plain language

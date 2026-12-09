@@ -66,7 +66,7 @@ const outcomes = [
 ];
 
 const trustBand = [
-  { icon: Shield, label: 'Court-ready records' },
+  { icon: Shield, label: 'Organized, exportable records' },
   { icon: FileText, label: 'Messages can’t be deleted' },
   { icon: Lock, label: 'Encrypted in transit and at rest' },
   { icon: EyeOff, label: 'Your data is never sold' },

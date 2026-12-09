@@ -96,7 +96,7 @@ const professionalReports = [
   {
     id: 'court_investigation_package',
     title: 'Court investigation package',
-    description: 'Comprehensive documentation package with all records, compliance metrics, and chain of custody verification. Court-ready format with SHA-256 integrity hashes.',
+    description: 'Comprehensive documentation package with all records, compliance metrics, and chain of custody verification, in a clear, printable format with SHA-256 integrity hashes.',
     price: 149,
     icon: Gavel,
     features: [
@@ -153,7 +153,7 @@ const professionalReports = [
   {
     id: 'kidspace_court_communication',
     title: 'KidSpace court communication report',
-    description: 'Court-ready KidSpace communication analysis with full session logs, ARIA flags, and SHA-256 verification.',
+    description: 'Detailed KidSpace communication analysis with full session logs, ARIA flags, and SHA-256 verification.',
     price: 79,
     icon: Users,
     features: [
@@ -364,7 +364,7 @@ export default function ReportsSettingsPage() {
         <LockedFeatureCard
           feature="exports_pdf"
           title="PDF reports"
-          description="Download PDF reports of custody time, messages, expenses, and schedule history. PDF exports are part of Plus. Court-ready reports are part of Complete."
+          description="Download PDF reports of custody time, messages, expenses, and schedule history. PDF exports are part of Plus. Detailed case reports are part of Complete."
           icon={FileText}
           requiredTier="plus"
         />
@@ -511,7 +511,7 @@ export default function ReportsSettingsPage() {
           </h3>
         </div>
         <p className="text-sm text-muted-foreground font-medium mb-2">
-          Court-ready documentation prepared by our team. Includes expert analysis, chain of custody verification, and branded formatting.
+          Organized documentation prepared by our team. Includes expert analysis, chain of custody verification, and branded formatting.
         </p>
         <p className="text-sm text-muted-foreground font-medium mb-4">
           Reports are usually delivered within 3–5 business days. Rush delivery is available.

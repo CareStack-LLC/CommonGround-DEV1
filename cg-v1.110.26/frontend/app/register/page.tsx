@@ -807,7 +807,7 @@ function RegisterContent() {
                   />
                 </svg>
               </div>
-              <p className="text-sm font-medium text-foreground">Court-ready</p>
+              <p className="text-sm font-medium text-foreground">Exportable records</p>
             </div>
           </div>
         </div>

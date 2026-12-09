@@ -35,7 +35,7 @@ const whoItsFor: (IconCard & { role: string; description: string; benefit: strin
     role: 'Family law attorneys',
     brandIcon: 'court',
     description: 'Stop rebuilding the timeline from screenshots before every hearing.',
-    benefit: 'Court-ready PDF exports',
+    benefit: 'Clear, printable PDF exports',
   },
   {
     role: 'Mediators',
@@ -96,7 +96,7 @@ const dataAccess: (IconCard & { title: string; description: string })[] = [
   },
   {
     brandIcon: 'export',
-    title: 'Court-ready exports',
+    title: 'Record exports',
     description:
       'Neutral PDF reports with a SHA-256 integrity check, so anyone can confirm the file hasn\'t changed.',
   },
@@ -184,7 +184,7 @@ export default function ProfessionalsPage() {
           '@type': 'ProfessionalService',
           name: 'CommonGround Professional Portal',
           description:
-            'Timestamped co-parenting records for family law professionals: messages, handoffs, schedule compliance, expenses, and court-ready exports with a SHA-256 integrity check.',
+            'Timestamped co-parenting records for family law professionals: messages, handoffs, schedule compliance, expenses, and record exports with a SHA-256 integrity check.',
           serviceType: 'Family Law Technology',
         }}
       />
@@ -207,7 +207,7 @@ export default function ProfessionalsPage() {
               </h1>
               <p className="text-lg sm:text-xl text-gray-600 mb-6 leading-relaxed">
                 When your client&apos;s family uses CommonGround, you see every message, handoff and
-                payment as it was logged. Export it as a court-ready PDF with a SHA-256 integrity check.
+                payment as it was logged. Export it as a clear, printable PDF with a SHA-256 integrity check.
               </p>
               <p className="text-base text-[var(--portal-primary)] font-medium mb-8">
                 Free for professionals. Your clients pay for their own plans.

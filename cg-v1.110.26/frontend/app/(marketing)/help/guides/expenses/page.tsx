@@ -49,7 +49,7 @@ export default function ExpensesGuidePage() {
             Expenses & <span className="text-cg-sage">ClearFund</span>
           </h1>
           <p className="text-lg text-gray-600 max-w-xl mx-auto">
-            Transparent expense tracking, automatic cost splitting, and court-ready financial records for child-related costs.
+            Transparent expense tracking, automatic cost splitting, and organized financial records for child-related costs.
           </p>
         </div>
       </section>
@@ -303,7 +303,7 @@ export default function ExpensesGuidePage() {
           <ul className="space-y-2 mb-4">
             {[
               'All expenses include SHA-256 verification hashes for tamper detection.',
-              'Export financial summaries as court-ready PDFs.',
+              'Export financial summaries as clear, printable PDFs.',
               'Filter exports by date range, category, or payment status.',
               'Include or exclude receipt attachments in your export.',
               'Share exports directly with your attorney through the Professional Portal.',

@@ -62,7 +62,7 @@ const caseViews = [
   { name: 'Agreements', description: 'All custody agreement sections, versions, and approval status' },
   { name: 'ClearFund', description: 'Financial tracking including expenses, obligations, and payment history' },
   { name: 'ARIA Controls', description: 'Adjust AI sensitivity thresholds and review good-faith communication scores' },
-  { name: 'Exports', description: 'Generate and download court-ready reports and evidence packages' },
+  { name: 'Exports', description: 'Generate and download detailed case reports and evidence packages' },
 ];
 
 const reportTypes = [
@@ -408,11 +408,11 @@ export default function ProfessionalAccessGuidePage() {
             <div className="flex items-start gap-3">
               <Lightbulb className="w-5 h-5 text-cg-amber mt-0.5 flex-shrink-0" />
               <div>
-                <p className="font-semibold text-foreground text-sm mb-1">Accepted in court</p>
+                <p className="font-semibold text-foreground text-sm mb-1">Checkable by anyone</p>
                 <p className="text-sm text-gray-600 leading-relaxed">
                   SHA-256 verified exports include a unique hash per page that can be
-                  independently validated, making them suitable as court exhibits. Each
-                  export also includes a certificate of authenticity page.
+                  independently validated. Each export also includes a certificate of
+                  authenticity page. Whether a court accepts an export is up to the court.
                 </p>
               </div>
             </div>

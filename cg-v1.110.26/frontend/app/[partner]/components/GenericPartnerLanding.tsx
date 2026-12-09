@@ -231,7 +231,7 @@ export default function GenericPartnerLanding({ partner }: GenericPartnerLanding
                             },
                             {
                                 icon: CheckCircle,
-                                title: "Court-Ready Records",
+                                title: "Organized, Exportable Records",
                                 desc: "Download reports that stand up in court.",
                                 color: "text-white",
                                 bg: "bg-white/10"

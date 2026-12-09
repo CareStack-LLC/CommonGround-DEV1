@@ -229,7 +229,7 @@ export const faqCategories: FaqCategory[] = [
       {
         question: 'Can I use CommonGround records in court?',
         answer:
-          'CommonGround exports include SHA-256 integrity verification — a digital fingerprint that proves records haven\'t been altered. Our records are timestamped and include chain of custody documentation. Accepted in courts across all 50 states, though always discuss specifics with your attorney.',
+          'CommonGround exports include SHA-256 integrity verification — a digital fingerprint that proves records haven\'t been altered. Our records are timestamped and include chain of custody documentation. Whether a court accepts a record is up to the court, so ask your attorney.',
       },
       {
         question: 'What can I export for court?',
@@ -261,7 +261,7 @@ export const faqCategories: FaqCategory[] = [
       {
         question: 'How much does CommonGround cost?',
         answer:
-          'CommonGround offers three plans: Web Starter (free forever — includes ARIA messaging, shared calendar, GPS handoff check-in, and expense tracking), Plus ($17.99/month or $199.99/year — adds automated schedules, Quick Accords, holiday rotation, PDF exports, and KidSpace for your kids), and Complete ($34.99/month or $349.99/year — adds Circle for grandparents and trusted adults, Watch Together, supervised visits, custody analytics, court-ready exports, and priority support).',
+          'CommonGround offers three plans: Web Starter (free forever — includes ARIA messaging, shared calendar, GPS handoff check-in, and expense tracking), Plus ($17.99/month or $199.99/year — adds automated schedules, Quick Accords, holiday rotation, PDF exports, and KidSpace for your kids), and Complete ($34.99/month or $349.99/year — adds Circle for grandparents and trusted adults, Watch Together, supervised visits, custody analytics, record exports, and priority support).',
       },
       {
         question: 'Do both parents need to pay?',

@@ -9,7 +9,7 @@ export const metadata: Metadata = {
     'custody case management',
     'guardian ad litem tools',
     'co-parenting compliance data',
-    'court-ready evidence platform',
+    'organized co-parenting records platform',
     'family law attorney tools',
     'custody evaluator software',
     'parenting coordinator tools',
@@ -31,7 +31,7 @@ export const metadata: Metadata = {
     card: 'summary_large_image',
     title: 'Case records, not screenshots | CommonGround',
     description:
-      'Case records, not screenshots. Court-ready exports, free for family law professionals.',
+      'Case records, not screenshots. Record exports, free for family law professionals.',
   },
 };
 

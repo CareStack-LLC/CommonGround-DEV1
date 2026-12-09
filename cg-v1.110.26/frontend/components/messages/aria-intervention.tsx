@@ -288,7 +288,7 @@ export function ARIAIntervention({
           {canSendAnyway && analysis.toxicity_level !== 'green' && (
             <p className="mt-4 text-sm text-center text-muted-foreground font-medium">
               <Shield className="w-3.5 h-3.5 inline mr-1 mb-0.5" aria-hidden="true" />
-              Messages are kept in your court-ready record.
+              Messages are kept in your organized record.
             </p>
           )}
         </div>

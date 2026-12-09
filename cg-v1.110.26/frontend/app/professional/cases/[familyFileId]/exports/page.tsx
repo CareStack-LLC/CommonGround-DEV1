@@ -303,7 +303,7 @@ export default function ExportsPage() {
             Case exports
           </h1>
           <p className="text-muted-foreground mt-1">
-            Generate court-ready exports of this case record.
+            Generate record exports of this case record.
           </p>
         </div>
         <Button variant="outline" onClick={fetchHistory}>
