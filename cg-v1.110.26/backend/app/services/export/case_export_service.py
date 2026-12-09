@@ -9,6 +9,7 @@ This service:
 5. Stores export files
 """
 
+import logging
 import uuid
 import hashlib
 import time
@@ -30,6 +31,8 @@ from app.services.export.pdf_builder import ExportPDFBuilder, calculate_content_
 from app.services.export.generators.base import GeneratorContext, SectionContent
 from app.services.export.generators import get_registry
 from app.utils.sentry_helpers import capture_error
+
+logger = logging.getLogger(__name__)
 
 
 class CaseExportService:

@@ -166,7 +166,7 @@ class MonthlyReportService:
         try:
             from app.models.kidcoms import KidComsSession
             from app.models.circle_message import CircleMessage
-            from sqlalchemy import func, and_
+            from sqlalchemy import and_, func, select
 
             # Count circle call sessions
             session_count = await self.parent_service.db.execute(
