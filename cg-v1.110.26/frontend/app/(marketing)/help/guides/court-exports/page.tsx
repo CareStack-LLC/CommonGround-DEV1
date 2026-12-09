@@ -21,7 +21,7 @@ export const metadata = {
 };
 
 const tocItems = [
-  { id: 'court-ready', label: 'What makes CommonGround records reliable' },
+  { id: 'reliable-records', label: 'What makes CommonGround records reliable' },
   { id: 'sha-256', label: 'SHA-256 verification explained' },
   { id: 'export-types', label: '5 export types' },
   { id: 'generating-export', label: 'How to generate an export' },
@@ -90,7 +90,7 @@ export default function CourtExportsGuidePage() {
         </nav>
 
         {/* What makes CommonGround records reliable */}
-        <section id="court-ready" className="mb-12 scroll-mt-24">
+        <section id="reliable-records" className="mb-12 scroll-mt-24">
           <div className="flex items-center gap-3 mb-4">
             <Scale className="w-5 h-5 text-cg-sage" />
             <h2
