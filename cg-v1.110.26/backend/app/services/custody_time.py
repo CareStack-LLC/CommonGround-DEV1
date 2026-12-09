@@ -203,8 +203,10 @@ class CustodyTimeService:
                 db, family_file_id, child_id, record_date
             )
 
-            # The "to_parent" receives custody after exchange
-            record.custodial_parent_id = exchange.to_parent_id
+            # The receiving parent has custody after the exchange (per child
+            # for two-way "both" exchanges).
+            from app.services.custody_exchange import receiving_parent_for_child
+            record.custodial_parent_id = receiving_parent_for_child(exchange, child_id)
             record.determination_method = DeterminationMethod.EXCHANGE_COMPLETED.value
             record.source_exchange_instance_id = exchange_instance.id
             record.confidence_score = 100  # Confirmed via check-in
