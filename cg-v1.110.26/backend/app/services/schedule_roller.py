@@ -46,7 +46,7 @@ from __future__ import annotations
 import logging
 import uuid
 from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from typing import List, Optional
 
 from sqlalchemy import and_, select
@@ -81,53 +81,27 @@ _WEEKDAY_TO_PY = {0: 6, 1: 0, 2: 1, 3: 2, 4: 3, 5: 4, 6: 5}
 # App convention: 0=Sunday .. 6=Saturday. Python date.weekday() is 0=Monday..6=Sunday.
 
 
-def _next_occurrence_after(
-    anchor: datetime,
-    after: datetime,
-    pattern: str,
-    weekdays: List[int],
-) -> Optional[datetime]:
-    """Find the next datetime >= `after` that matches the pattern & weekdays.
+def _matches_recurrence(exchange: CustodyExchange, day: date) -> bool:
+    """Same day rule the creation path uses (CustodyExchangeService).
 
-    `anchor` provides the time-of-day. We don't try to honor every iCal edge
-    case — co-parenting exchanges are simple weekly/biweekly/monthly cadences.
+    The roller used to find "the next matching weekday after today" and step
+    from there, so a biweekly series was restarted in whatever week the
+    roller ran (handoffs every week instead of every other week) and a
+    monthly series drifted by 30-day steps off its day of the month.
     """
-    if not weekdays:
-        # Treat as single weekly occurrence on the anchor's weekday.
-        weekdays = [(_invert_py_weekday(anchor.weekday()))]
-
-    current = max(anchor, after).replace(
-        hour=anchor.hour, minute=anchor.minute, second=0, microsecond=0
-    )
-    allowed = {_WEEKDAY_TO_PY[d] for d in weekdays if d in _WEEKDAY_TO_PY}
-
-    # Walk forward until we find a matching weekday. Cap at 35 days to avoid
-    # infinite loops on empty `allowed`.
-    for _ in range(35):
-        if current.weekday() in allowed and current >= after:
-            return current
-        current = current + timedelta(days=1)
-    return None
-
-
-def _invert_py_weekday(py_wd: int) -> int:
-    """Python weekday() (0=Mon..6=Sun) -> app weekday (0=Sun..6=Sat)."""
-    # 0=Mon -> 1, 1=Tue -> 2, ..., 5=Sat -> 6, 6=Sun -> 0
-    return (py_wd + 1) % 7
-
-
-def _advance_one_cycle(dt: datetime, pattern: str) -> datetime:
+    pattern = (exchange.recurrence_pattern or "weekly").lower()
+    anchor = exchange.scheduled_time.date()
+    days = [d for d in (exchange.recurrence_days or []) if d in _WEEKDAY_TO_PY]
+    weekdays = {_WEEKDAY_TO_PY[d] for d in days}
     if pattern == "biweekly":
-        return dt + timedelta(days=14)
+        diff = (day - anchor).days
+        return diff >= 0 and diff % 14 == 0
     if pattern == "monthly":
-        # Approximate a month as 30 days. Good enough for rolling windows.
-        return dt + timedelta(days=30)
+        return day.day == anchor.day
     if pattern == "custom":
-        # Custom means "list the matching weekdays every week" — advance 1 day
-        # and let the weekday filter handle it.
-        return dt + timedelta(days=1)
+        return day.weekday() in weekdays
     # weekly and unknown
-    return dt + timedelta(days=7)
+    return day.weekday() in (weekdays or {anchor.weekday()})
 
 
 async def _generate_exchange_instances(
@@ -139,62 +113,50 @@ async def _generate_exchange_instances(
     if not exchange.is_recurring or exchange.status != "active":
         return 0
 
-    pattern = (exchange.recurrence_pattern or "weekly").lower()
-    weekdays = list(exchange.recurrence_days or [])
+    from app.services.custody_exchange import CustodyExchangeService
+
     end_cap = exchange.recurrence_end_date or horizon
     target = min(horizon, end_cap)
     exceptions = {s[:10] for s in (exchange.recurrence_exceptions or [])}
+    w_before, w_after = CustodyExchangeService._window_minutes(exchange)
 
-    # Load existing instance dates to dedupe.
+    # One handoff per series per day (as regenerate_future_instances does):
+    # an existing row on that day, in any status, means the day is covered.
     existing_rows = await db.execute(
         select(CustodyExchangeInstance.scheduled_time).where(
             CustodyExchangeInstance.exchange_id == exchange.id
         )
     )
-    existing_keys = {
-        row[0].replace(microsecond=0, second=0) for row in existing_rows.all()
-    }
+    existing_days = {row[0].date() for row in existing_rows.all()}
 
+    now = datetime.utcnow()
+    anchor = exchange.scheduled_time
+    day = max(anchor, now).date()
     created = 0
-    cursor = _next_occurrence_after(
-        anchor=exchange.scheduled_time,
-        after=max(exchange.scheduled_time, datetime.utcnow()),
-        pattern=pattern,
-        weekdays=weekdays,
-    )
-
-    while cursor and cursor <= target and created < MAX_INSTANCES_PER_ROLL:
-        iso_date = cursor.date().isoformat()
-        key = cursor.replace(microsecond=0, second=0)
-        if iso_date not in exceptions and key not in existing_keys:
-            instance = CustodyExchangeInstance(
-                id=str(uuid.uuid4()),
-                exchange_id=exchange.id,
-                scheduled_time=cursor,
-                status="scheduled",
+    while day <= target.date() and created < MAX_INSTANCES_PER_ROLL:
+        when = datetime.combine(day, anchor.time()).replace(second=0, microsecond=0)
+        if (
+            when > now
+            and when <= target
+            and day not in existing_days
+            and day.isoformat() not in exceptions
+            and _matches_recurrence(exchange, day)
+        ):
+            db.add(
+                CustodyExchangeInstance(
+                    id=str(uuid.uuid4()),
+                    exchange_id=exchange.id,
+                    scheduled_time=when,
+                    status="scheduled",
+                    # Without a window the check-in enforcement and the
+                    # auto-closer have to guess it; set it like creation does.
+                    window_start=when - timedelta(minutes=w_before),
+                    window_end=when + timedelta(minutes=w_after),
+                )
             )
-            db.add(instance)
-            existing_keys.add(key)
+            existing_days.add(day)
             created += 1
-
-        # Advance. For weekly/biweekly/monthly honor the cadence; for custom
-        # walk day-by-day through the week.
-        if pattern in ("biweekly", "monthly"):
-            cursor = _advance_one_cycle(cursor, pattern)
-            cursor = _next_occurrence_after(
-                anchor=exchange.scheduled_time,
-                after=cursor,
-                pattern=pattern,
-                weekdays=weekdays,
-            )
-        else:
-            cursor = cursor + timedelta(days=1)
-            cursor = _next_occurrence_after(
-                anchor=exchange.scheduled_time,
-                after=cursor,
-                pattern=pattern,
-                weekdays=weekdays,
-            )
+        day += timedelta(days=1)
 
     return created
 
