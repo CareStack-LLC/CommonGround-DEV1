@@ -45,13 +45,10 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      # TODO(ci): make ESLint blocking. Baseline 2026-11-28: 2213 problems
-      # (1095 errors, 1118 warnings) from `pnpm run lint`. Burn the errors
-      # down (or ratchet with --max-warnings), then drop the `|| echo` and
-      # continue-on-error below.
+      # Blocking: ESLint errors are at 0 as of 2026-12-09. Warnings don't fail
+      # the job (yet); new errors do.
       - name: Run ESLint
-        run: pnpm run lint || echo "::warning::ESLint found issues"
-        continue-on-error: true
+        run: pnpm run lint
 
       # Blocking: `tsc --noEmit` is clean (0 errors) as of 2026-11-28.
       - name: Run TypeScript type checking
