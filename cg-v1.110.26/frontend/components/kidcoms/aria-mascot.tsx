@@ -17,7 +17,6 @@ export function ARIAMascot({
   className
 }: ARIAMascotProps) {
   const [isVisible, setIsVisible] = useState(false);
-  const [showGreeting, setShowGreeting] = useState(false);
 
   useEffect(() => {
     // Entrance animation
@@ -25,11 +24,9 @@ export function ARIAMascot({
     return () => clearTimeout(timer);
   }, []);
 
-  useEffect(() => {
-    if (greeting) {
-      setShowGreeting(true);
-    }
-  }, [greeting]);
+  // The greeting bubble fades in with the entrance. A greeting that arrives
+  // later shows straight away, as it always did.
+  const showGreeting = isVisible;
 
   return (
     <div

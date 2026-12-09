@@ -14,7 +14,7 @@
  * the call object and game id), so closing and reopening the game resumes it.
  */
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import type { DailyCall } from '@daily-co/daily-js';
 import { X, Circle, CircleDot, Crown, PenLine, Brain, Grid3x3, MessageCircleQuestion, BookOpen, Puzzle, WholeWord, Waypoints, Palette, Drone, Snowflake, Waves, ScanSearch, type LucideIcon } from 'lucide-react';
 import { GAMES, type Player } from '@/lib/games';
@@ -71,6 +71,23 @@ function remember(call: DailyCall | null, gameId: string, v: Stored) {
   m.set(gameId, v);
 }
 
+/** One game's state, readable outside render and subscribable from it. */
+function createGameStore(initial: Stored) {
+  let value = initial;
+  const listeners = new Set<() => void>();
+  return {
+    get: () => value,
+    set: (next: Stored) => {
+      value = next;
+      listeners.forEach((l) => l());
+    },
+    subscribe: (listener: () => void) => {
+      listeners.add(listener);
+      return () => { listeners.delete(listener); };
+    },
+  };
+}
+
 const seed = () => Date.now() % 2147483647;
 /** A message without its envelope (distributes over the union). */
 type MsgBody = GameMsg extends infer T ? (T extends GameMsg ? Omit<T, 'type' | 'game'> : never) : never;
@@ -89,8 +106,10 @@ function useSharedGame(gameId: SharedGameId, call: DailyCall | null, participant
   const isHost = role === 0;
   const opponentId = opponentOf(localId, players);
 
-  const [view, setView] = useState<Stored>(() => recall(call, gameId) ?? EMPTY);
-  const ref = useRef<Stored>(view);
+  // The game as this device knows it. Network messages, timers and effects
+  // read and replace it directly; the board re-renders when it changes.
+  const [store] = useState(() => createGameStore(recall(call, gameId) ?? EMPTY));
+  const view = useSyncExternalStore(store.subscribe, store.get, store.get);
   /** Session id of the opponent who closed the game, if they did. */
   const [leftId, setLeftId] = useState<string | null>(null);
 
@@ -99,34 +118,33 @@ function useSharedGame(gameId: SharedGameId, call: DailyCall | null, participant
   }, [call, gameId]);
 
   const commit = useCallback((next: Stored) => {
-    ref.current = next;
-    setView(next);
+    store.set(next);
     remember(call, gameId, next);
-  }, [call, gameId]);
+  }, [store, call, gameId]);
 
   const sendState = useCallback(() => {
-    const cur = ref.current;
+    const cur = store.get();
     if (!cur.state || !cur.epoch || !localId || cur.owner !== localId) return;
     send({ kind: 'state', epoch: cur.epoch, seq: cur.seq, host: localId, state: cur.state as Record<string, unknown> });
-  }, [localId, send]);
+  }, [store, localId, send]);
 
   /** Host only: make `next` the game state and tell everyone. */
   const publish = useCallback((next: unknown, newEpoch: boolean) => {
-    const cur = ref.current;
+    const cur = store.get();
     const fresh = newEpoch || !cur.epoch || cur.owner !== localId;
     commit({ state: next, seq: fresh ? 1 : cur.seq + 1, epoch: fresh ? makeEpoch() : cur.epoch, owner: localId });
     sendState();
-  }, [commit, localId, sendState]);
+  }, [store, commit, localId, sendState]);
 
   // Host: start a game, resume ours, or take over the one we were shown
   // (under a new epoch so the old host, now a guest, accepts it).
   useEffect(() => {
     if (!isHost || !localId) return;
-    const cur = ref.current;
+    const cur = store.get();
     if (cur.state === null) publish(game.init(seed()), true);
     else if (cur.owner !== localId) publish(cur.state, true);
     else sendState();
-  }, [isHost, localId, game, publish, sendState]);
+  }, [store, isHost, localId, game, publish, sendState]);
 
   // Guest (or watcher): ask the host for the game until it answers. Asked
   // again whenever the host changes.
@@ -155,21 +173,21 @@ function useSharedGame(gameId: SharedGameId, call: DailyCall | null, participant
       }
       if (isHost) {
         if (m.kind === 'hello') sendState();
-        else if (m.kind === 'move' && acceptMove(from, players, m.epoch, ref.current.epoch)) {
+        else if (m.kind === 'move' && acceptMove(from, players, m.epoch, store.get().epoch)) {
           let next: unknown = null;
-          try { next = game.applyMove(ref.current.state, m.move, 1); } catch { next = null; }
+          try { next = game.applyMove(store.get().state, m.move, 1); } catch { next = null; }
           if (next) publish(next, false);
-        } else if (m.kind === 'reset' && acceptMove(from, players, m.epoch, ref.current.epoch)) {
+        } else if (m.kind === 'reset' && acceptMove(from, players, m.epoch, store.get().epoch)) {
           publish(game.init(seed()), true);
         }
-      } else if (m.kind === 'state' && acceptState(ref.current, m, from, players.host)) {
+      } else if (m.kind === 'state' && acceptState(store.get(), m, from, players.host)) {
         gotStateRef.current = true;
         commit({ state: m.state, seq: m.seq, epoch: m.epoch, owner: m.host });
       }
     };
     call.on('app-message', onMsg);
     return () => { call.off('app-message', onMsg); };
-  }, [call, gameId, game, isHost, opponentId, players, publish, sendState, commit]);
+  }, [store, call, gameId, game, isHost, opponentId, players, publish, sendState, commit]);
 
   // Host: moves the game makes by itself (Memory Match hiding two cards),
   // whoever's turn it is and whether or not their device is open.
@@ -179,16 +197,16 @@ function useSharedGame(gameId: SharedGameId, call: DailyCall | null, participant
     if (!auto) return;
     const { epoch, seq } = view;
     const t = window.setTimeout(() => {
-      const cur = ref.current;
+      const cur = store.get();
       if (cur.epoch !== epoch || cur.seq !== seq) return;
       const next = game.applyMove(cur.state, auto.move, auto.player);
       if (next) publish(next, false);
     }, HIDE_DELAY_MS);
     return () => window.clearTimeout(t);
-  }, [isHost, view, game, publish]);
+  }, [store, isHost, view, game, publish]);
 
   const play = useCallback((move: Record<string, unknown>) => {
-    const cur = ref.current;
+    const cur = store.get();
     if (role === null || !cur.state || !cur.epoch) return;
     if (isHost) {
       const next = game.applyMove(cur.state, move, 0);
@@ -196,13 +214,13 @@ function useSharedGame(gameId: SharedGameId, call: DailyCall | null, participant
     } else {
       send({ kind: 'move', epoch: cur.epoch, move });
     }
-  }, [role, isHost, game, publish, send]);
+  }, [store, role, isHost, game, publish, send]);
 
   const reset = useCallback(() => {
-    const cur = ref.current;
+    const cur = store.get();
     if (isHost) publish(game.init(seed()), true);
     else if (role === 1 && cur.epoch) send({ kind: 'reset', epoch: cur.epoch });
-  }, [isHost, role, game, publish, send]);
+  }, [store, isHost, role, game, publish, send]);
 
   return {
     game, state: view.state, seq: view.seq, role, players, opponentId,

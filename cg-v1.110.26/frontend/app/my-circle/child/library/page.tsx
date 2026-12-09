@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { StreamingBookCard } from '@/components/kidcoms/streaming-book-card';
 import { KidBottomNav } from '@/components/kidcoms/kid-bottom-nav';
@@ -16,9 +16,9 @@ import { BookDetailModal } from '@/components/kidcoms/book-detail-modal';
 import { TogetherCallPicker } from '@/components/kidcoms/together-call-picker';
 import type { StorybookContent } from '@/lib/theater-content';
 
-import type { ReadingProgress, ReadingStats } from '@/lib/reading-progress';
+import { getReadingStats, getCurrentlyReading, type ReadingProgress, type ReadingStats } from '@/lib/reading-progress';
 import { kidspaceFetch } from '@/lib/kidspace-fetch';
-import { hasSession } from '@/lib/participant-session';
+import { useChildUser } from '@/hooks/use-child-user';
 
 interface ChildUserData {
   userId: string;
@@ -57,100 +57,90 @@ function getAuthors(books: typeof theaterContent.storybooks) {
   ];
 }
 
+/** A book as the KidSpace API returns it. */
+interface ApiBook {
+  id: string;
+  title: string;
+  pdf_url?: string | null;
+  cover_url?: string | null;
+  page_count?: number | null;
+  author_name?: string | null;
+  author?: { name?: string | null } | null;
+  genre_name?: string | null;
+  age_min?: number | null;
+  age_max?: number | null;
+}
+
+const EMPTY_STATS: ReadingStats = { booksRead: 0, booksCompleted: 0, pagesRead: 0, streak: 0, lastReadDate: null };
+const NO_BOOKS_IN_PROGRESS: ReadingProgress[] = [];
+// Per-book progress for the cards. The page has always passed none: the map
+// was built at sign-in, before the book list arrived from the API.
+const progressMap: Record<string, ReadingProgress | null> = {};
+
 export default function LibraryPage() {
   const router = useRouter();
-  const [userData, setUserData] = useState<ChildUserData | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
+  // Read from storage during render; no session or a bad profile → back to sign in.
+  const userData = useChildUser<ChildUserData>();
+  const isLoading = !userData;
   const [selectedCategory, setSelectedCategory] = useState<BookCategory | 'all' | 'reading'>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedBook, setSelectedBook] = useState<StorybookContent | null>(null);
   const [readTogetherBook, setReadTogetherBook] = useState<StorybookContent | null>(null);
-  const [stats, setStats] = useState<ReadingStats>({ booksRead: 0, booksCompleted: 0, pagesRead: 0, streak: 0, lastReadDate: null });
-  const [currentlyReading, setCurrentlyReading] = useState<ReadingProgress[]>([]);
-  const [progressMap, setProgressMap] = useState<Record<string, ReadingProgress | null>>({});
+  // Reading history lives in this device's storage: read it once the child is known.
+  const { stats, currentlyReading } = useMemo(
+    () => (userData
+      ? { stats: getReadingStats(), currentlyReading: getCurrentlyReading() }
+      : { stats: EMPTY_STATS, currentlyReading: NO_BOOKS_IN_PROGRESS }),
+    [userData],
+  );
   const [allBooks, setAllBooks] = useState<StorybookContent[]>([]);
   const [apiAuthors, setApiAuthors] = useState<{name: string; avatar: string; bookCount: number}[]>([]);
 
+
+  // Books and the featured author come from the KidSpace API.
   useEffect(() => {
-    validateAndLoadUser();
+    async function fetchApiContent() {
+      try {
+        const [booksRes, authorsRes] = await Promise.all([
+          kidspaceFetch(`${API_BASE}/api/v1/kidspace/books?limit=200`).catch(() => null),
+          kidspaceFetch(`${API_BASE}/api/v1/kidspace/authors/featured`).catch(() => null),
+        ]);
+
+        if (booksRes?.ok) {
+          const data = await booksRes.json();
+          const items = data.books || data || [];
+          const catMap: Record<string, BookCategory> = {
+            stories: 'fiction', learn: 'educational', fiction: 'fiction', educational: 'educational', fantasy: 'fantasy', adventure: 'adventure',
+          };
+          const apiBooks: StorybookContent[] = items.map((b: ApiBook) => ({
+            id: b.id,
+            title: b.title,
+            url: b.pdf_url || '',
+            cover: b.cover_url || BOOK_COVER_PLACEHOLDER,
+            pages: b.page_count || 0,
+            author: b.author_name || b.author?.name || '',
+            category: catMap[(b.genre_name || 'fiction').toLowerCase()] || 'fiction',
+            ageRange: b.age_min && b.age_max ? `${b.age_min}-${b.age_max}` : '3-12',
+          }));
+          setAllBooks(apiBooks);
+        }
+
+        if (authorsRes?.ok) {
+          const author = await authorsRes.json();
+          if (author?.name) {
+            setApiAuthors([{
+              name: author.name,
+              avatar: author.photo_url || '',
+              bookCount: author.books?.length || 1,
+            }]);
+          }
+        }
+      } catch (err) {
+        console.error("[KidSpace Library] API fetch failed:", err);
+      }
+    }
     fetchApiContent();
   }, []);
-
-  async function fetchApiContent() {
-    try {
-      const [booksRes, authorsRes] = await Promise.all([
-        kidspaceFetch(`${API_BASE}/api/v1/kidspace/books?limit=200`).catch(() => null),
-        kidspaceFetch(`${API_BASE}/api/v1/kidspace/authors/featured`).catch(() => null),
-      ]);
-
-      if (booksRes?.ok) {
-        const data = await booksRes.json();
-        const items = data.books || data || [];
-        const catMap: Record<string, BookCategory> = {
-          stories: 'fiction', learn: 'educational', fiction: 'fiction', educational: 'educational', fantasy: 'fantasy', adventure: 'adventure',
-        };
-        const apiBooks: StorybookContent[] = items.map((b: any) => ({
-          id: b.id,
-          title: b.title,
-          url: b.pdf_url || '',
-          cover: b.cover_url || BOOK_COVER_PLACEHOLDER,
-          pages: b.page_count || 0,
-          author: b.author_name || b.author?.name || '',
-          category: catMap[(b.genre_name || 'fiction').toLowerCase()] || 'fiction',
-          ageRange: b.age_min && b.age_max ? `${b.age_min}-${b.age_max}` : '3-12',
-        }));
-        setAllBooks(apiBooks);
-      }
-
-      if (authorsRes?.ok) {
-        const author = await authorsRes.json();
-        if (author?.name) {
-          setApiAuthors([{
-            name: author.name,
-            avatar: author.photo_url || '',
-            bookCount: author.books?.length || 1,
-          }]);
-        }
-      }
-    } catch (err) {
-      console.error("[KidSpace Library] API fetch failed:", err);
-    }
-  }
-
-  function validateAndLoadUser() {
-    try {
-      const signedIn = hasSession('child');
-      const userStr = localStorage.getItem('child_user');
-
-      if (!signedIn || !userStr) {
-        router.push('/my-circle/child');
-        return;
-      }
-
-      const user = JSON.parse(userStr) as ChildUserData;
-      if (!user.familyFileId) {
-        localStorage.clear();
-        router.push('/my-circle/child');
-        return;
-      }
-
-      setUserData(user);
-
-      const { getReadingStats, getCurrentlyReading, getReadingProgress } = require('@/lib/reading-progress');
-      setStats(getReadingStats());
-      setCurrentlyReading(getCurrentlyReading());
-
-      const map: Record<string, ReadingProgress | null> = {};
-      allBooks.forEach(b => { map[b.id] = getReadingProgress(b.id); });
-      setProgressMap(map);
-
-      setIsLoading(false);
-    } catch (error) {
-      console.error('Failed to load user:', error);
-      if (typeof localStorage !== 'undefined') localStorage.clear();
-      router.push('/my-circle/child');
-    }
-  }
 
   const books = allBooks;
   const authors = apiAuthors;
@@ -219,7 +209,7 @@ export default function LibraryPage() {
             ].map(({ key, label, Icon }: { key: string; label: string; Icon?: typeof BookMarked }) => (
               <button
                 key={key}
-                onClick={() => setSelectedCategory(key as any)}
+                onClick={() => setSelectedCategory(key as typeof selectedCategory)}
                 aria-pressed={selectedCategory === key}
                 className={`flex-shrink-0 flex items-center gap-1.5 px-5 py-2 rounded-full text-base font-semibold transition-colors duration-200 border ${selectedCategory === key
                   ? 'bg-kid-warm border-kid-warm text-white'
