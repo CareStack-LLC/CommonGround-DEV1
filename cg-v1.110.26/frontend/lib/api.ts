@@ -385,7 +385,7 @@ async function fetchAPIWithCircleAuth<T>(
  * Store the access token in memory. The refresh token is ignored here — it is
  * delivered/rotated as an HttpOnly cookie by the backend, never touched by JS.
  */
-export function setAuthTokens(accessToken: string, _refreshToken?: string) {
+export function setAuthTokens(accessToken: string) {
   inMemoryAccessToken = accessToken;
 }
 
@@ -424,8 +424,8 @@ export interface LoginRequest {
 }
 
 export interface AuthResponse {
+  /** The refresh token is only ever the HttpOnly cg_refresh cookie. */
   access_token: string;
-  refresh_token: string;
   token_type: string;
   user: User;
   checkout_url?: string | null;
@@ -488,7 +488,7 @@ export const authAPI = {
       body: JSON.stringify(data),
     });
 
-    setAuthTokens(response.access_token, response.refresh_token);
+    setAuthTokens(response.access_token);
     if (typeof window !== 'undefined') {
       localStorage.setItem('user', JSON.stringify(response.user));
     }
@@ -505,7 +505,7 @@ export const authAPI = {
       body: JSON.stringify(data),
     });
 
-    setAuthTokens(response.access_token, response.refresh_token);
+    setAuthTokens(response.access_token);
     if (typeof window !== 'undefined') {
       localStorage.setItem('user', JSON.stringify(response.user));
     }
@@ -629,7 +629,7 @@ export const authAPI = {
       body: JSON.stringify(data),
     });
 
-    setAuthTokens(response.access_token, response.refresh_token);
+    setAuthTokens(response.access_token);
     if (typeof window !== 'undefined') {
       localStorage.setItem('user', JSON.stringify(response.user));
     }
@@ -2311,7 +2311,7 @@ export const courtSettingsAPI = {
 };
 
 // ============================================================================
-// Case Exports API - Court-ready documentation packages
+// Case Exports API - documentation packages to share with an attorney
 // ============================================================================
 
 export type PackageType = 'investigation' | 'court';
@@ -9140,7 +9140,7 @@ export const circleCallsAPI = {
   },
 
   /**
-   * Get court-ready call report with transcript and ARIA analysis
+   * Get the printable call report with transcript and ARIA analysis
    */
   async getCallReport(sessionId: string): Promise<CircleCallReport> {
     return fetchAPI<CircleCallReport>(`/circle-calls/${sessionId}/report`);

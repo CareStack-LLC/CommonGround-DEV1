@@ -1097,17 +1097,6 @@ export default function CircleContactDashboardPage() {
                       <span className="font-bold text-sm text-cg-amber">Open chat</span>
                     </button>
                   )}
-                  {selectedChild.permissions.can_theater && (
-                    <button
-                      type="button"
-                      disabled
-                      className="flex flex-col items-center gap-2 p-4 bg-muted rounded-2xl opacity-60 border border-border"
-                    >
-                      <Film className="h-8 w-8 text-muted-foreground" aria-hidden="true" />
-                      <span className="font-bold text-sm text-muted-foreground">Watch together</span>
-                      <span className="text-xs text-muted-foreground">Coming soon</span>
-                    </button>
-                  )}
                 </div>
               )}
 
