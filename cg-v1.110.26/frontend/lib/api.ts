@@ -38,11 +38,29 @@ export function getImageUrl(path: string | null | undefined): string | null {
   return `${BASE_URL}${path}`;
 }
 
+/**
+ * Body attached to an APIError: the backend error envelope
+ * (`{ detail, error: { reference, type, fields } }`) or, for non-JSON and
+ * aborted requests, a small synthetic object. Other keys are passed through.
+ */
+export interface APIErrorData {
+  detail?: unknown;
+  message?: string;
+  aborted?: boolean;
+  error?: {
+    reference?: string;
+    type?: string;
+    fields?: Array<{ field: string; message: string }>;
+    [key: string]: unknown;
+  };
+  [key: string]: unknown;
+}
+
 export class APIError extends Error {
   constructor(
     message: string,
     public status: number,
-    public data?: any
+    public data?: APIErrorData
   ) {
     super(message);
     this.name = 'APIError';
@@ -1211,7 +1229,7 @@ export interface AgreementSection {
   section_title: string;
   section_type: string;
   content: string;
-  structured_data?: any;
+  structured_data?: Record<string, unknown>;
   display_order: number;
   is_required: boolean;
   is_completed: boolean;
@@ -1224,10 +1242,56 @@ export interface CreateAgreementRequest {
 }
 
 export interface UpdateSectionRequest {
-  content?: any;
+  content?: unknown;
   section_number?: number | string;
   section_title?: string;
-  structured_data?: Record<string, any>;
+  structured_data?: Record<string, unknown>;
+}
+
+/** GET /agreements/{id}/activation-summary (agreements.get_activation_summary). */
+export interface AgreementActivationItem {
+  type: string;
+  title: string;
+  description?: string | null;
+  status: string;
+  start_time?: string | null;
+  category?: string | null;
+  amount?: number | null;
+}
+
+export interface AgreementActivationSummary {
+  agreement_id: string;
+  agreement_status: string;
+  activated_at: string | null;
+  summary: {
+    custody_exchanges: number;
+    schedule_events: number;
+    holiday_events: number;
+    activity_events: number;
+    obligation_templates: number;
+    obligation_instances: number;
+    communication_prefs_set: boolean;
+  };
+  items: AgreementActivationItem[];
+}
+
+/** GET /agreements/{id}/compliance (agreements.get_agreement_compliance). */
+export interface AgreementComplianceMetrics {
+  agreement_id: string;
+  overall_score: number;
+  status: 'excellent' | 'good' | 'needs_improvement' | 'concerning';
+  exchange_compliance: {
+    total_exchanges: number;
+    completed: number;
+    missed: number;
+    completion_rate: number;
+    on_time_rate: number;
+  };
+  financial_compliance: {
+    total_obligations: number;
+    funded: number;
+    completion_rate: number;
+  };
 }
 
 export const agreementsAPI = {
@@ -1274,9 +1338,9 @@ export const agreementsAPI = {
     try {
       // New endpoint returns all agreements as an array
       return await fetchAPI<Agreement[]>(`/cases/${caseId}/agreements`);
-    } catch (error: any) {
+    } catch (error: unknown) {
       // If 404 (no agreements yet), return empty array
-      if (error.status === 404) {
+      if (error instanceof APIError && error.status === 404) {
         return [];
       }
       throw error;
@@ -1321,7 +1385,7 @@ export const agreementsAPI = {
   async createSection(
     agreementId: string,
     sectionType: string,
-    content: any
+    content: unknown
   ): Promise<AgreementSection> {
     return fetchAPI<AgreementSection>(
       `/agreements/sections`,
@@ -1384,15 +1448,15 @@ export const agreementsAPI = {
   /**
    * Get activation summary (what was auto-created when agreement was activated)
    */
-  async getActivationSummary(agreementId: string): Promise<any> {
-    return fetchAPI<any>(`/agreements/${agreementId}/activation-summary`);
+  async getActivationSummary(agreementId: string): Promise<AgreementActivationSummary> {
+    return fetchAPI<AgreementActivationSummary>(`/agreements/${agreementId}/activation-summary`);
   },
 
   /**
    * Get compliance/adherence metrics for an active agreement
    */
-  async getCompliance(agreementId: string): Promise<any> {
-    return fetchAPI<any>(`/agreements/${agreementId}/compliance`);
+  async getCompliance(agreementId: string): Promise<AgreementComplianceMetrics> {
+    return fetchAPI<AgreementComplianceMetrics>(`/agreements/${agreementId}/compliance`);
   },
 
   /**
@@ -1494,7 +1558,7 @@ export const agreementsAPI = {
     conversation_id: string;
     messages: Array<{ role: string; content: string; timestamp: string }>;
     summary: string | null;
-    extracted_data: any;
+    extracted_data: Record<string, unknown>;
     is_finalized: boolean;
     message_count: number;
   }> {
@@ -1517,7 +1581,7 @@ export const agreementsAPI = {
    * Extract structured data from ARIA conversation
    */
   async extractAriaData(agreementId: string): Promise<{
-    extracted_data: any;
+    extracted_data: Record<string, unknown>;
     conversation_id: string;
   }> {
     return fetchAPI(`/agreements/${agreementId}/aria/extract`, {
@@ -4511,7 +4575,7 @@ export interface CourtFormSubmission {
   submission_source: string;
   submitted_at: string | null;
   approved_at: string | null;
-  form_data: Record<string, any> | null;
+  form_data: Record<string, unknown> | null;
   pdf_url: string | null;
   aria_assisted: boolean;
   aria_conversation_id: string | null;
@@ -4651,13 +4715,13 @@ export interface FL311FormData {
   physical_custody: string;
   legal_custody: string;
   visitation_type: string;
-  visitation_schedule?: Record<string, any>;
-  holiday_schedule?: Array<Record<string, any>>;
-  transportation_arrangements?: Record<string, any>;
-  supervised_visitation?: Record<string, any>;
+  visitation_schedule?: Record<string, unknown>;
+  holiday_schedule?: Array<Record<string, unknown>>;
+  transportation_arrangements?: Record<string, unknown>;
+  supervised_visitation?: Record<string, unknown>;
   abuse_allegations: boolean;
   substance_abuse_allegations: boolean;
-  travel_restrictions?: Record<string, any>;
+  travel_restrictions?: Record<string, unknown>;
   other_provisions?: string;
 }
 
@@ -4675,7 +4739,7 @@ export interface FL320FormData {
 }
 
 export interface CreateFormRequest {
-  form_data?: Record<string, any>;
+  form_data?: Record<string, unknown>;
   aria_assisted?: boolean;
 }
 
@@ -4748,7 +4812,7 @@ export const courtFormsAPI = {
   /**
    * Update form data (only in draft status)
    */
-  async updateForm(submissionId: string, formData: Record<string, any>): Promise<CourtFormSubmission> {
+  async updateForm(submissionId: string, formData: object): Promise<CourtFormSubmission> {
     return fetchAPI<CourtFormSubmission>(`/court/forms/${submissionId}`, {
       method: 'PUT',
       body: JSON.stringify({ form_data: formData }),
@@ -4934,7 +4998,7 @@ export const courtFormsAPI = {
   /**
    * Enter FL-340 order (court staff)
    */
-  async enterFL340(caseId: string, hearingId: string, formData: Record<string, any>): Promise<CourtFormSubmission> {
+  async enterFL340(caseId: string, hearingId: string, formData: object): Promise<CourtFormSubmission> {
     return fetchAPI<CourtFormSubmission>(`/court/forms/orders/fl340`, {
       method: 'POST',
       body: JSON.stringify({ case_id: caseId, hearing_id: hearingId, form_data: formData }),
@@ -4944,7 +5008,7 @@ export const courtFormsAPI = {
   /**
    * Attach FL-341 to FL-340 order
    */
-  async attachFL341(fl340Id: string, formData: Record<string, any>): Promise<CourtFormSubmission> {
+  async attachFL341(fl340Id: string, formData: object): Promise<CourtFormSubmission> {
     return fetchAPI<CourtFormSubmission>(`/court/forms/orders/fl340/${fl340Id}/attach-fl341`, {
       method: 'POST',
       body: JSON.stringify({ form_data: formData }),
@@ -4954,7 +5018,7 @@ export const courtFormsAPI = {
   /**
    * Attach FL-342 to FL-340 order
    */
-  async attachFL342(fl340Id: string, formData: Record<string, any>): Promise<CourtFormSubmission> {
+  async attachFL342(fl340Id: string, formData: object): Promise<CourtFormSubmission> {
     return fetchAPI<CourtFormSubmission>(`/court/forms/orders/fl340/${fl340Id}/attach-fl342`, {
       method: 'POST',
       body: JSON.stringify({ form_data: formData }),
@@ -5349,7 +5413,7 @@ export interface FirmDirectoryEntry {
   headline?: string;
   video_url?: string;
   social_links?: Record<string, string>;
-  pricing_structure?: Record<string, any>;
+  pricing_structure?: Record<string, unknown>;
   safety_vetted?: boolean;
   accepted_payment_methods?: string[];
   payment_plans_available?: boolean;
@@ -5373,8 +5437,8 @@ export interface FirmPublicProfile extends FirmDirectoryEntry {
     languages?: string[];
     hourly_rate?: string;
     years_experience?: number;
-    education?: any[];
-    awards?: any[];
+    education?: Array<Record<string, unknown>>;
+    awards?: Array<Record<string, unknown>>;
     consultation_fee?: string;
     accepted_payment_methods?: string[];
     practice_areas: string[];
@@ -5752,7 +5816,7 @@ export interface QuickAccordCreate {
 export interface ARIAConversationResponse {
   conversation_id: string;
   response: string;
-  extracted_data: Record<string, any> | null;
+  extracted_data: Record<string, unknown> | null;
   is_ready_to_create: boolean;
 }
 
@@ -7444,6 +7508,28 @@ export interface CircleConversationListData {
   total: number;
 }
 
+/** One ARIA intervention (backend circle_message.InterventionRecord). */
+export interface CircleInterventionRecord {
+  message_id: string;
+  sent_at: string;
+  sender_type: string;
+  sender_name: string;
+  severity: string;
+  categories: string[];
+  original_content: string | null;
+  final_content: string | null;
+  suggested_rewrite: string | null;
+  user_action: string | null;
+  aria_score: number | null;
+  response_time_ms: number | null;
+}
+
+/** GET /circle-messages/interventions/{family_file_id} (InterventionListResponse). */
+export interface CircleInterventionList {
+  items: CircleInterventionRecord[];
+  total: number;
+}
+
 export const circleMessagesAPI = {
   // ==========================================================================
   // Child Auth Endpoints
@@ -7789,7 +7875,7 @@ export const circleMessagesAPI = {
     sender_type?: string;
     skip?: number;
     limit?: number;
-  }): Promise<{ items: any[]; total: number }> {
+  }): Promise<CircleInterventionList> {
     const searchParams = new URLSearchParams();
     if (params?.start_date) searchParams.append('start_date', params.start_date);
     if (params?.end_date) searchParams.append('end_date', params.end_date);
@@ -8471,8 +8557,8 @@ export interface ProfessionalProfile {
   languages?: string[];
   hourly_rate?: string;
   years_experience?: number;
-  education?: any[];
-  awards?: any[];
+  education?: Array<Record<string, unknown>>;
+  awards?: Array<Record<string, unknown>>;
   consultation_fee?: string;
   accepted_payment_methods?: string[];
   service_location?: string;
@@ -8493,9 +8579,28 @@ export interface Firm {
   practice_areas?: string[];
   headline?: string;
   video_url?: string;
-  social_links?: any;
-  pricing_structure?: any;
+  social_links?: Record<string, string>;
+  pricing_structure?: Record<string, unknown>;
   safety_vetted?: boolean;
+}
+
+/** POST /professional/firms/{id}/members/invite (backend FirmMembershipResponse). */
+export interface FirmMemberInvite {
+  id: string;
+  professional_id: string | null;
+  firm_id: string;
+  role: string;
+  custom_permissions: Record<string, unknown> | null;
+  status: string;
+  invited_at: string | null;
+  joined_at: string | null;
+  invited_by: string | null;
+  invite_email: string | null;
+  professional_name: string | null;
+  professional_email: string | null;
+  professional_type: string | null;
+  firm_name: string | null;
+  firm_slug: string | null;
 }
 
 export interface FirmMembership {
@@ -8528,9 +8633,43 @@ export interface ProfessionalDashboard {
   pending_intakes: number;
   pending_approvals: number;
   unread_messages: number;
-  upcoming_events: any[];
-  alerts: any[];
-  recent_activity: any[];
+  upcoming_events: ProfessionalDashboardEvent[];
+  alerts: ProfessionalDashboardAlert[];
+  recent_activity: ProfessionalDashboardActivity[];
+}
+
+/** Alert dict built by backend ProfessionalDashboardService.get_alerts. */
+export interface ProfessionalDashboardAlert {
+  /** intake_pending | access_request | court_event */
+  type: string;
+  /** high | medium | low */
+  severity: string;
+  title: string;
+  message: string;
+  resource_type: string;
+  resource_id: string | null;
+  created_at: string;
+}
+
+/** Event dict built by backend ProfessionalDashboardService.get_upcoming_events. */
+export interface ProfessionalDashboardEvent {
+  id: string;
+  title: string;
+  event_type: string;
+  event_date: string;
+  start_time?: string;
+  is_mandatory: boolean;
+  family_file_id?: string | null;
+}
+
+/** Activity dict built by backend ProfessionalDashboardService.get_recent_activity. */
+export interface ProfessionalDashboardActivity {
+  activity_type: string;
+  title: string;
+  description: string;
+  timestamp: string;
+  resource_type: string;
+  resource_id: string;
 }
 
 export interface TimelineEvent {
@@ -8539,7 +8678,7 @@ export interface TimelineEvent {
   title: string;
   description?: string;
   timestamp: string;
-  metadata?: Record<string, any>;
+  metadata?: Record<string, unknown>;
   severity?: string;
   status?: string;
 }
@@ -8559,7 +8698,7 @@ export interface ARIASettings {
   auto_rewrite: boolean;
   notify_on_flag: boolean;
   blocked_topics: string[];
-  custom_rules: Record<string, any>;
+  custom_rules: Record<string, unknown>;
 }
 
 // Mirrors the dict returned by backend aria_control_service.get_aria_metrics.
@@ -8655,8 +8794,8 @@ export const professionalAPI = {
     return fetchAPI<ProfessionalDashboard>(`/professional/dashboard${params}`);
   },
 
-  async getAlerts(): Promise<any[]> {
-    return fetchAPI<any[]>('/professional/dashboard/alerts');
+  async getAlerts(): Promise<ProfessionalDashboardAlert[]> {
+    return fetchAPI<ProfessionalDashboardAlert[]>('/professional/dashboard/alerts');
   },
 
   // Cases
@@ -8768,8 +8907,8 @@ export const professionalAPI = {
     });
   },
 
-  async inviteFirmMember(firmId: string, data: { email: string; role: string }): Promise<any> {
-    return fetchAPI(`/professional/firms/${firmId}/members/invite`, {
+  async inviteFirmMember(firmId: string, data: { email: string; role: string }): Promise<FirmMemberInvite> {
+    return fetchAPI<FirmMemberInvite>(`/professional/firms/${firmId}/members/invite`, {
       method: 'POST',
       body: JSON.stringify(data),
     });
@@ -8812,18 +8951,18 @@ export const professionalAPI = {
   },
 
   // Access Requests
-  async getAccessRequests(): Promise<any[]> {
-    return fetchAPI('/professional/access-requests');
+  async getAccessRequests(): Promise<ProfessionalAccessRequest[]> {
+    return fetchAPI<ProfessionalAccessRequest[]>('/professional/access-requests');
   },
 
-  async acceptAccessRequest(requestId: string): Promise<any> {
-    return fetchAPI(`/professional/access-requests/${requestId}/accept`, {
+  async acceptAccessRequest(requestId: string): Promise<ProfessionalAccessRequest> {
+    return fetchAPI<ProfessionalAccessRequest>(`/professional/access-requests/${requestId}/accept`, {
       method: 'POST',
     });
   },
 
-  async declineAccessRequest(requestId: string): Promise<any> {
-    return fetchAPI(`/professional/access-requests/${requestId}/decline`, {
+  async declineAccessRequest(requestId: string): Promise<ProfessionalAccessRequest> {
+    return fetchAPI<ProfessionalAccessRequest>(`/professional/access-requests/${requestId}/decline`, {
       method: 'POST',
     });
   },
@@ -8882,11 +9021,11 @@ export interface IntakeSummary {
 }
 
 export interface IntakeExtractedData {
-  parties: any;
-  children: any[];
-  custody_preferences: any;
-  financial_info: any;
-  schedule_preferences: any;
+  parties: unknown;
+  children: unknown[];
+  custody_preferences: unknown;
+  financial_info: unknown;
+  schedule_preferences: unknown;
   special_considerations: string[];
 }
 
