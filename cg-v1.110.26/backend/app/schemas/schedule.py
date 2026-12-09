@@ -161,6 +161,9 @@ class ScheduleEventCreate(BaseModel):
         pattern=r"^(general|medical|school|sports|exchange)$"
     )
     category_data: Optional[Dict[str, Any]] = None  # Category-specific fields
+    # "Show on KidSpace calendar": tagged children see the event only when on.
+    # Stored as category_data["show_in_kidspace"].
+    sync_to_kidspace: Optional[bool] = None
 
     # Professional calendar fields (optional - set by professional calendar endpoints)
     professional_id: Optional[str] = None  # Set automatically from authenticated professional
@@ -195,6 +198,7 @@ class ScheduleEventUpdate(BaseModel):
         pattern=r"^(general|medical|school|sports|exchange)$"
     )
     category_data: Optional[Dict[str, Any]] = None
+    sync_to_kidspace: Optional[bool] = None  # see ScheduleEventCreate
 
 
 class ScheduleEventResponse(BaseModel):
