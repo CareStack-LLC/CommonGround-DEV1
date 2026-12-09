@@ -4,6 +4,7 @@ Pydantic schemas for CustodyExchange (Pickup/Dropoff).
 
 from datetime import datetime
 from typing import Optional, List
+from app.schemas._types import UTCDatetime
 from pydantic import BaseModel, Field
 
 
@@ -126,13 +127,13 @@ class CustodyExchangeResponse(BaseModel):
     location: Optional[str] = None
     location_notes: Optional[str] = None
 
-    scheduled_time: datetime
+    scheduled_time: UTCDatetime
     duration_minutes: int
 
     is_recurring: bool
     recurrence_pattern: Optional[str] = None
     recurrence_days: Optional[List[int]] = None
-    recurrence_end_date: Optional[datetime] = None
+    recurrence_end_date: Optional[UTCDatetime] = None
 
     items_to_bring: Optional[str] = None
     special_instructions: Optional[str] = None
@@ -155,7 +156,7 @@ class CustodyExchangeResponse(BaseModel):
 
     # Computed fields
     is_owner: bool = False
-    next_occurrence: Optional[datetime] = None
+    next_occurrence: Optional[UTCDatetime] = None
     family_file_id: Optional[str] = None
 
     # Viewer-perspective fields (adjusted based on who is viewing)
@@ -195,15 +196,15 @@ class CustodyExchangeInstanceResponse(BaseModel):
     """Schema for instance response."""
     id: str
     exchange_id: str
-    scheduled_time: datetime
+    scheduled_time: UTCDatetime
     status: str
 
     from_parent_checked_in: bool
-    from_parent_check_in_time: Optional[datetime] = None
+    from_parent_check_in_time: Optional[UTCDatetime] = None
     to_parent_checked_in: bool
-    to_parent_check_in_time: Optional[datetime] = None
+    to_parent_check_in_time: Optional[UTCDatetime] = None
 
-    completed_at: Optional[datetime] = None
+    completed_at: Optional[UTCDatetime] = None
     notes: Optional[str] = None
 
     override_location: Optional[str] = None
@@ -229,8 +230,8 @@ class CustodyExchangeInstanceResponse(BaseModel):
     handoff_outcome: Optional[str] = None
 
     # Exchange window
-    window_start: Optional[datetime] = None
-    window_end: Optional[datetime] = None
+    window_start: Optional[UTCDatetime] = None
+    window_end: Optional[UTCDatetime] = None
     auto_closed: bool = False
 
     # Include parent exchange details for context
@@ -293,9 +294,9 @@ class GeocodeAddressResponse(BaseModel):
 class WindowStatusResponse(BaseModel):
     """Response for exchange window status check."""
     instance_id: str
-    scheduled_time: datetime
-    window_start: datetime
-    window_end: datetime
+    scheduled_time: UTCDatetime
+    window_start: UTCDatetime
+    window_end: UTCDatetime
     is_within_window: bool
     is_before_window: bool
     is_after_window: bool
@@ -329,7 +330,7 @@ class ChildCustodyStatus(BaseModel):
 
     # Next exchange info
     next_exchange_id: Optional[str] = None
-    next_exchange_time: Optional[datetime] = None
+    next_exchange_time: Optional[UTCDatetime] = None
     next_exchange_location: Optional[str] = None
 
     # Time calculations
@@ -369,7 +370,7 @@ class CustodyStatusResponse(BaseModel):
     children: List[ChildCustodyStatus]
 
     # Next exchange summary (soonest)
-    next_exchange_time: Optional[datetime] = None
+    next_exchange_time: Optional[UTCDatetime] = None
     next_exchange_day: Optional[str] = None  # "Wednesday"
     next_exchange_formatted: Optional[str] = None  # "Wednesday 6:00 PM"
     hours_until_next_exchange: Optional[float] = None

@@ -236,6 +236,7 @@ def journey_events(fam: Fam, outsider: Parent) -> None:
     check("B does not see A's private event", private.get("id") not in ids)
     if shared.get("id") in ids:
         e = ids[shared["id"]]
+        check("event times are sent as UTC with Z", e["start_time"].endswith("Z"), e["start_time"])
         check("B sees title, location, child tag and local 4 PM start",
               e["title"] == "Maya dentist" and e["location"] == "123 Main St" and e["child_ids"] == [fam.kids[0]]
               and utc_naive_to_local(e["start_time"], fam.tz).hour == 16, str(e)[:300])

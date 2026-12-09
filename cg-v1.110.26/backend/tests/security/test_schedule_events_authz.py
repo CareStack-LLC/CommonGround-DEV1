@@ -107,3 +107,19 @@ async def test_conflict_check_is_scoped_to_the_family(ctx):
     res = await ep.check_event_conflicts(case_id=fam.id, start_time=start, end_time=start + timedelta(hours=1),
                                          current_user=b, db=db)
     assert res.has_conflicts is False
+
+
+@pytest.mark.asyncio
+async def test_event_and_swap_times_reach_the_browser_as_utc(ctx):
+    """Naive ISO strings are parsed by JS as local time; responses carry 'Z'."""
+    db, a, b, out, fam = ctx
+    fam.timezone = "America/Los_Angeles"
+    await db.commit()
+    ev = await ep.create_event(_body(fam.id), current_user=a, db=db)
+    js = ev.model_dump(mode="json")
+    assert js["start_time"].endswith("Z") and js["end_time"].endswith("Z")
+    swap = await ep.request_swap(
+        SwapRequestCreate(target_date=date(2027, 1, 15), child_ids=[], reason="x", family_file_id=fam.id),
+        current_user=b, db=db)
+    # the LA day 2027-01-15 starts 08:00 UTC
+    assert swap.model_dump(mode="json")["start_time"] == "2027-01-15T08:00:00Z"

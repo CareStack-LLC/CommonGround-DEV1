@@ -868,8 +868,18 @@ class EventService:
             raise PermissionError("Family file not found")
 
         # Create event
-        start_time = datetime.combine(target_date, datetime.min.time()) # All day placeholder
-        end_time = datetime.combine(target_date, datetime.max.time())
+        # All-day: the family's local day, stored as naive UTC like every
+        # other timestamp (UTC midnight showed as the previous day in the US).
+        from datetime import timedelta as _td, timezone as _tz
+        from zoneinfo import ZoneInfo
+
+        from app.services.schedule_engine.sync import resolve_family_timezone
+
+        zone = ZoneInfo(await resolve_family_timezone(db, family))
+        day = target_date.date() if isinstance(target_date, datetime) else target_date
+        local_start = datetime.combine(day, datetime.min.time()).replace(tzinfo=zone)
+        start_time = local_start.astimezone(_tz.utc).replace(tzinfo=None)
+        end_time = (local_start + _td(days=1)).astimezone(_tz.utc).replace(tzinfo=None) - _td(seconds=1)
         
         event = ScheduleEvent(
             id=str(uuid.uuid4()),
