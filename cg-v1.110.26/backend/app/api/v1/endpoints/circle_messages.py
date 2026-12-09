@@ -440,6 +440,15 @@ async def _store_checked_upload(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=f"Content type '{content_type}' not allowed.",
         )
+    # Real type from the bytes (a script renamed .jpg is refused), and ClamAV
+    # when configured. The detected type is what gets stored.
+    from app.services.upload_safety import PHOTO_TYPES, ensure_safe_upload
+
+    safety = await ensure_safe_upload(
+        file_content, declared_type=content_type, filename=file.filename,
+        allowed=PHOTO_TYPES, max_bytes=MAX_CIRCLE_ATTACHMENT_SIZE,
+    )
+    content_type = safety.mime
 
     # Remove EXIF / GPS / device metadata before the picture is stored or
     # checked. A picture that can't be cleaned is not stored (fail closed).

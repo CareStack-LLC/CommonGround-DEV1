@@ -138,34 +138,30 @@ class CircleCallService:
         if call_type == "audio" and not permission.can_voice_call:
             return False, "Voice calling not allowed for this contact", permission
 
-        # Check time window using family's local time (not UTC)
-        if permission.allowed_start_time and permission.allowed_end_time:
+        # Allowed hours and days, on the family's local clock. The permission
+        # stores "HH:MM" strings and Sunday=0 days; is_within_allowed_time is
+        # the one place that understands both.
+        if permission.allowed_days is not None or (
+            permission.allowed_start_time and permission.allowed_end_time
+        ):
+            from app.models.family_file import FamilyFile
             from app.utils.timezone import DEFAULT_TIMEZONE
-            try:
-                from zoneinfo import ZoneInfo
-            except ImportError:
-                from backports.zoneinfo import ZoneInfo
-            local_now = datetime.now(ZoneInfo(DEFAULT_TIMEZONE))
-            current_time = local_now.time()
-            allowed_start = permission.allowed_start_time
-            allowed_end = permission.allowed_end_time
 
-            if not (allowed_start <= current_time <= allowed_end):
-                return False, f"Calls only allowed between {allowed_start.strftime('%I:%M %p')} and {allowed_end.strftime('%I:%M %p')}", permission
-
-        # Check allowed days using family's local time
-        if permission.allowed_days:
-            from app.utils.timezone import DEFAULT_TIMEZONE
-            try:
-                from zoneinfo import ZoneInfo
-            except ImportError:
-                from backports.zoneinfo import ZoneInfo
-            local_now = datetime.now(ZoneInfo(DEFAULT_TIMEZONE))
-            current_day = local_now.weekday()  # 0=Monday, 6=Sunday
-            if current_day not in permission.allowed_days:
-                day_names = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
-                allowed_day_names = [day_names[d] for d in permission.allowed_days]
-                return False, f"Calls only allowed on: {', '.join(allowed_day_names)}", permission
+            tz_name = (
+                await db.execute(
+                    select(FamilyFile.timezone).where(FamilyFile.id == permission.family_file_id)
+                )
+            ).scalar_one_or_none() or DEFAULT_TIMEZONE
+            if not permission.is_within_allowed_time(tz_name=tz_name):
+                if permission.allowed_start_time and permission.allowed_end_time:
+                    return (
+                        False,
+                        f"Calls are only allowed between {permission.allowed_start_time} "
+                        f"and {permission.allowed_end_time}"
+                        + (" on the days your parents chose" if permission.allowed_days is not None else ""),
+                        permission,
+                    )
+                return False, "Calls aren't allowed today", permission
 
         # Check daily session limit (from KidComsSettings)
         # Get child's family_file_id

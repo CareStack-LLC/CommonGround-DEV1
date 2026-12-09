@@ -23,6 +23,7 @@ from app.api.v1.endpoints import circle_calls as cc
 from app.api.v1.endpoints import kidcoms as kc
 from app.models.child import Child
 from app.models.circle import CircleContact
+from sqlalchemy import select
 from app.models.kidcoms import CirclePermission
 from app.schemas.circle_calls import CircleCallCreate
 from app.schemas.kidcoms import ChildSessionCreate
@@ -164,3 +165,26 @@ async def test_contact_without_a_permission_for_this_child_is_refused(calls):
     nobody_set.child_id = None
     await calls["db"].commit()
     await _refused_on_both_paths(calls, nobody_set)
+
+
+@pytest.mark.asyncio
+async def test_allowed_hours_on_a_contact_are_honoured(calls):
+    """Regression: "HH:MM" strings were compared with a time object, so any
+    allowed hours on a contact refused every Circle call."""
+    db = calls["db"]
+    contact = await _contact(calls, "Uncle Hours")
+    perm = (await db.execute(
+        select(CirclePermission).where(CirclePermission.circle_contact_id == contact.id)
+    )).scalar_one()
+    perm.allowed_start_time, perm.allowed_end_time = "00:00", "23:59"
+    perm.allowed_days = [0, 1, 2, 3, 4, 5, 6]
+    await db.commit()
+    allowed, reason, _ = await cc.circle_call_service.validate_call_permission(
+        db, contact.id, calls["child"].id, "video")
+    assert allowed, reason
+
+    perm.allowed_days = []  # no day allowed
+    await db.commit()
+    allowed, reason, _ = await cc.circle_call_service.validate_call_permission(
+        db, contact.id, calls["child"].id, "video")
+    assert not allowed and "only allowed between" in reason
