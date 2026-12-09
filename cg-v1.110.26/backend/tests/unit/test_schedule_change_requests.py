@@ -28,6 +28,9 @@ TZ = "America/Chicago"
 @pytest_asyncio.fixture
 async def ctx():
     engine, db = await make_session()
+    # Production sessions don't autoflush (app.core.database); with it on, a
+    # status change that was never flushed still looked applied here.
+    db.sync_session.autoflush = False
     a, b, x = make_user("a"), make_user("b"), make_user("x")
     fam = make_family(a, b)
     fam.timezone = TZ
@@ -142,6 +145,9 @@ async def test_legacy_swap_endpoints_check_the_family():
     from app.services.event import EventService
 
     engine, db = await make_session()
+    # Production sessions don't autoflush (app.core.database); with it on, a
+    # status change that was never flushed still looked applied here.
+    db.sync_session.autoflush = False
     a, b, x = make_user("a"), make_user("b"), make_user("x")
     fam = make_family(a, b)
     db.add_all([a, b, x, fam])
