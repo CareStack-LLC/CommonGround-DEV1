@@ -289,3 +289,32 @@ async def test_child_contact_list_has_only_approved_contacts_not_a_siblings(circ
     names = [x["display_name"] for x in await svc.get_child_contacts(db, c["child"].id, c["fam"].id)
              if x["contact_type"] == "circle"]
     assert names == ["Grandma Jo"]
+
+
+@pytest.mark.asyncio
+async def test_rooms_held_by_blocked_contacts_are_reused(circle):
+    """All eight rooms held by blocked (inactive) contacts used to leave the
+    family unable to invite anyone ("No available rooms")."""
+    c, db = circle, circle["db"]
+    await svc.get_family_rooms(db, c["fam"].id)
+    rooms = (await db.execute(select(KidComsRoom).where(
+        KidComsRoom.family_file_id == c["fam"].id, KidComsRoom.room_number >= 3))).scalars().all()
+    for room in rooms:
+        blocked = CircleContact(id=new_id(), family_file_id=c["fam"].id, contact_name="Blocked",
+                                added_by=c["a"].id, is_active=False)
+        db.add(blocked)
+        await db.flush()
+        room.assigned_to_id = blocked.id
+    await db.commit()
+    out = await _invite(c, "fresh@example.test")
+    assert 3 <= out.room_number <= 10
+    # A room held by an active contact is never taken, even when asked for.
+    with pytest.raises(HTTPException) as exc:
+        await mc.create_and_invite_circle_user(
+            CircleUserCreateAndInviteRequest(
+                family_file_id=c["fam"].id, email="other@example.test", contact_name="Other",
+                room_number=out.room_number,
+            ),
+            current_user=c["a"], db=db,
+        )
+    assert exc.value.status_code == 409

@@ -785,12 +785,19 @@ async def create_and_invite_circle_user(
     # Determine room number
     room_number = invite_data.room_number
     if not room_number:
-        # Find first available room (3-10)
+        # Find first available room (3-10). A room held by a contact who was
+        # removed or blocked is free again (blocking keeps the row, and rooms
+        # of contacts deactivated before removals freed them stayed taken).
         rooms_result = await db.execute(
             select(KidComsRoom)
+            .outerjoin(CircleContact, CircleContact.id == KidComsRoom.assigned_to_id)
             .where(KidComsRoom.family_file_id == invite_data.family_file_id)
             .where(KidComsRoom.room_number >= 3)
-            .where(KidComsRoom.assigned_to_id.is_(None))
+            .where(
+                (KidComsRoom.assigned_to_id.is_(None))
+                | (CircleContact.id.is_(None))
+                | (CircleContact.is_active.is_(False))
+            )
             .order_by(KidComsRoom.room_number)
             .limit(1)
         )
@@ -830,8 +837,19 @@ async def create_and_invite_circle_user(
             .where(KidComsRoom.room_number == room_number)
         )
         room = room_result.scalar_one_or_none()
+        holder_active = False
         if room and room.assigned_to_id and room.assigned_to_id != contact.id:
-            # Never take a room from another contact.
+            holder_active = bool(
+                (
+                    await db.execute(
+                        select(CircleContact.is_active).where(
+                            CircleContact.id == room.assigned_to_id
+                        )
+                    )
+                ).scalar_one_or_none()
+            )
+        if holder_active:
+            # Never take a room from another (active) contact.
             raise HTTPException(
                 status_code=status.HTTP_409_CONFLICT,
                 detail=f"Room {room_number} is already in use. Choose another room.",
