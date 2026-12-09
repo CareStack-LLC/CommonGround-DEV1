@@ -106,11 +106,26 @@ def _user_content(text: str, direction: Direction, context: Optional[List[str]])
     return "\n\n".join(parts)
 
 
+def _test_stub_verdict(text: str, check_model: bool) -> AIVerdict:
+    """ARIA3_TEST_STUB (local tests and CI only): no Claude call."""
+    from app.core.config import ARIA3_TEST_OUTAGE_MARKER, ARIA3_TEST_STUB_ENVIRONMENTS
+
+    if settings.ENVIRONMENT not in ARIA3_TEST_STUB_ENVIRONMENTS:
+        raise AIUnavailable("ARIA3_TEST_STUB ignored outside tests")
+    if ARIA3_TEST_OUTAGE_MARKER in text:
+        raise AIUnavailable("test stub: simulated outage")
+    return AIVerdict(decision="allow", severity=0, categories=[], child_in_danger=False,
+                     sender_self_harm=False, confidence=1.0, explanation="test stub",
+                     rewrite=None, model="test-stub-check" if check_model else "test-stub")
+
+
 async def classify(text: str, direction: Direction, context: Optional[List[str]] = None,
                    *, check_model: bool = False) -> AIVerdict:
     """One Claude call. Raises AIUnavailable on any failure."""
     from app.core.ai_clients import aria_anthropic_key, get_aria_anthropic
 
+    if settings.ARIA3_TEST_STUB:
+        return _test_stub_verdict(text, check_model)
     if not aria_anthropic_key():
         raise AIUnavailable("no ARIA Anthropic key configured")
     model = settings.ARIA3_CHECK_MODEL if check_model else settings.ARIA3_FAST_MODEL

@@ -7,7 +7,7 @@ Regressions from the child-safety audit:
 4. Strict mode for children was a client boolean.
 5. Hidden / original text was sent to the child's device.
 6. Parent <-> child chat was regex-only and alerted nobody.
-7. An AI outage failed open.
+7. An AI outage failed open (an adult's message to a child is now held).
 8. Circle pictures were unchecked and attachment_url was any client string.
 """
 
@@ -652,14 +652,27 @@ async def test_pcm_child_can_tell_their_own_parent_their_school(ctx):
 
 
 @pytest.mark.asyncio
-async def test_ai_down_clean_adult_message_is_delivered_marked_unreviewed(ctx):
+async def test_ai_down_clean_adult_message_to_a_child_is_held(ctx):
+    # SAFE-02, with ARIA 3 switched off too: an adult's message the AI could
+    # not check is held (503), not delivered unreviewed.
     ctx["ai"].mode = "down"
-    await contact_sends(ctx, CLEAN)
-    await pcm_parent_sends(ctx, "Dinner is at six, love you")
+    with pytest.raises(HTTPException) as exc:
+        await contact_sends(ctx, CLEAN)
+    assert exc.value.status_code == 503
+    assert exc.value.detail["code"] == "message_held_for_check"
+    resp = await pcm_parent_sends(ctx, "Dinner is at six, love you")
+    assert resp.status_code == 503 and body(resp)["code"] == "message_held_for_check"
+    assert resp.headers["retry-after"] == "60"
+    assert await saved(ctx) == []
+    assert await saved(ctx, ParentChildMessage) == []
+
+
+@pytest.mark.asyncio
+async def test_ai_down_childs_message_is_delivered_marked_unreviewed(ctx):
+    ctx["ai"].mode = "down"
+    await child_sends(ctx, "Hi Grandma!")
     (row,) = await saved(ctx)
     assert row.unreviewed_by_ai is True
-    (prow,) = await saved(ctx, ParentChildMessage)
-    assert prow.unreviewed_by_ai is True
 
 
 @pytest.mark.asyncio

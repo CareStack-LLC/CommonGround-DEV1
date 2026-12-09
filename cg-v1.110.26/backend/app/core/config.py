@@ -3,8 +3,13 @@ Application configuration using Pydantic Settings.
 """
 
 from typing import List, Optional
-from pydantic import field_validator
+from pydantic import field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+# Where the ARIA 3 test stub may be switched on (see Settings.ARIA3_TEST_STUB).
+ARIA3_TEST_STUB_ENVIRONMENTS = ("development", "test")
+ARIA3_TEST_OUTAGE_MARKER = "[aria-test:offline]"
 
 
 class Settings(BaseSettings):
@@ -137,6 +142,21 @@ class Settings(BaseSettings):
     ARIA3_CHECK_TIMEOUT_S: float = 15.0
     # Escalate to the check model when the fast model's confidence is below this.
     ARIA3_ESCALATE_BELOW_CONFIDENCE: float = 0.7
+    # TEST ONLY (local proof suite and CI, which have no AI key). ARIA 3 answers
+    # "allow" without calling Claude, and acts as if Claude is down for any
+    # message containing ARIA3_TEST_OUTAGE_MARKER, so the hold can be proved
+    # end to end. Patterns still run. Refused outside development/test: the
+    # app will not start with it set anywhere else.
+    ARIA3_TEST_STUB: bool = False
+
+    @model_validator(mode="after")
+    def _aria3_test_stub_is_test_only(self):
+        if self.ARIA3_TEST_STUB and self.ENVIRONMENT not in ARIA3_TEST_STUB_ENVIRONMENTS:
+            raise ValueError(
+                "ARIA3_TEST_STUB is for local tests only; it cannot be set when "
+                f"ENVIRONMENT={self.ENVIRONMENT!r}."
+            )
+        return self
 
     # AI usage tracking (reliability batch 1) — alert-only daily token
     # budget across all providers; 0 disables the budget alert.
