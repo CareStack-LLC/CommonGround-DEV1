@@ -191,7 +191,7 @@ export default function ForeverForwardLanding({ partnerSlug }: ForeverForwardLan
                             },
                             {
                                 icon: CheckCircle,
-                                title: "Court-ready documentation",
+                                title: "Organized documentation",
                                 desc: "When you need clean records and less he-said/she-said.",
                                 color: "text-white",
                                 bg: "bg-gray-700/50"

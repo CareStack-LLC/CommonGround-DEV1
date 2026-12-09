@@ -8,7 +8,6 @@ import {
   CalendarPlus,
   CheckCircle2,
   ArrowRight,
-  Play,
   Lightbulb,
   MessageSquare,
   Brain,
@@ -273,15 +272,6 @@ export default function GettingStartedGuidePage() {
             months in advance.
           </p>
         </section>
-
-        {/* Video Placeholder */}
-        <div className="bg-gradient-to-br from-foreground to-cg-slate rounded-2xl p-8 text-center text-white surface-dark">
-          <Play className="w-12 h-12 mx-auto mb-4 opacity-80" />
-          <h3 className="text-xl font-semibold mb-2" style={{ fontFamily: 'var(--font-serif)' }}>
-            Getting Started Walkthrough
-          </h3>
-          <p className="text-white/70 text-sm">Video walkthrough coming soon</p>
-        </div>
 
         {/* Section 7: Quick Checklist */}
         <section id="quick-checklist">

@@ -9,7 +9,6 @@ import {
   Heart,
   Bell,
   UserCog,
-  Play,
   Lightbulb,
   ChevronRight,
   ArrowRight,
@@ -82,7 +81,7 @@ const plans = [
       'Watch Together and supervised visits',
       'Silent Handoff GPS',
       'Custody analytics',
-      'Court-ready exports with SHA-256',
+      'Record exports with SHA-256',
       'Priority support',
     ],
     highlighted: false,
@@ -295,18 +294,6 @@ export default function AccountBillingGuidePage() {
             reverts to the free Web Starter plan and all your data is preserved.
           </p>
         </section>
-
-        {/* Video placeholder */}
-        <div className="bg-gradient-to-br from-foreground to-cg-slate rounded-2xl p-8 text-center text-white mb-14 surface-dark">
-          <Play className="w-12 h-12 mx-auto mb-4 opacity-80" />
-          <h3
-            className="text-xl mb-2"
-            style={{ fontFamily: 'var(--font-serif)' }}
-          >
-            Managing Your Account
-          </h3>
-          <p className="text-white/70 text-sm">Video walkthrough coming soon</p>
-        </div>
 
         {/* Billing cycle */}
         <section id="billing-cycle" className="mb-14 scroll-mt-8">

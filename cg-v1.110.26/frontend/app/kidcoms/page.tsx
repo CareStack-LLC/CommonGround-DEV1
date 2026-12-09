@@ -194,7 +194,7 @@ function KidComsContent() {
     router.push(`/family-files/${id}/kidcoms`);
   }
 
-  async function startVideoCall(contactId?: string) {
+  async function startVideoCall(contactId?: string, open?: 'chat' | 'theater' | 'arcade') {
     if (!selectedChild || !familyFileId) return;
 
     try {
@@ -207,7 +207,7 @@ function KidComsContent() {
       });
 
       // Navigate to the session
-      router.push(`/kidcoms/${session.id}?case=${familyFileId}`);
+      router.push(`/kidcoms/${session.id}?case=${familyFileId}${open ? `&open=${open}` : ''}`);
     } catch (err) {
       console.error('Error starting session:', err);
       setError("We couldn't start the video call. Check your connection and try again.");
@@ -442,30 +442,33 @@ function KidComsContent() {
                 </button>
                 <button
                   type="button"
-                  disabled
-                  className="flex flex-col items-center p-4 bg-muted rounded-xl opacity-50 cursor-not-allowed"
+                  onClick={() => startVideoCall(undefined, 'chat')}
+                  disabled={!selectedChild || isStartingSession}
+                  className="flex flex-col items-center p-4 bg-muted hover:bg-muted/80 rounded-xl transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                 >
-                  <MessageCircle className="h-8 w-8 text-muted-foreground" aria-hidden="true" />
-                  <span className="mt-2 text-sm font-medium text-muted-foreground">Chat</span>
-                  <span className="text-sm text-muted-foreground mt-0.5">Coming soon</span>
+                  <MessageCircle className="h-8 w-8 text-[var(--portal-primary)]" aria-hidden="true" />
+                  <span className="mt-2 text-sm font-medium text-foreground">Chat</span>
+                  <span className="text-sm text-muted-foreground mt-0.5">In a video call</span>
                 </button>
                 <button
                   type="button"
-                  disabled
-                  className="flex flex-col items-center p-4 bg-muted rounded-xl opacity-50 cursor-not-allowed"
+                  onClick={() => startVideoCall(undefined, 'theater')}
+                  disabled={!selectedChild || isStartingSession}
+                  className="flex flex-col items-center p-4 bg-muted hover:bg-muted/80 rounded-xl transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                 >
-                  <Film className="h-8 w-8 text-muted-foreground" aria-hidden="true" />
-                  <span className="mt-2 text-sm font-medium text-muted-foreground">Theater</span>
-                  <span className="text-sm text-muted-foreground mt-0.5">Coming soon</span>
+                  <Film className="h-8 w-8 text-[var(--portal-primary)]" aria-hidden="true" />
+                  <span className="mt-2 text-sm font-medium text-foreground">Theater</span>
+                  <span className="text-sm text-muted-foreground mt-0.5">Watch together</span>
                 </button>
                 <button
                   type="button"
-                  disabled
-                  className="flex flex-col items-center p-4 bg-muted rounded-xl opacity-50 cursor-not-allowed"
+                  onClick={() => startVideoCall(undefined, 'arcade')}
+                  disabled={!selectedChild || isStartingSession}
+                  className="flex flex-col items-center p-4 bg-muted hover:bg-muted/80 rounded-xl transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                 >
-                  <Gamepad2 className="h-8 w-8 text-muted-foreground" aria-hidden="true" />
-                  <span className="mt-2 text-sm font-medium text-muted-foreground">Arcade</span>
-                  <span className="text-sm text-muted-foreground mt-0.5">Coming soon</span>
+                  <Gamepad2 className="h-8 w-8 text-[var(--portal-primary)]" aria-hidden="true" />
+                  <span className="mt-2 text-sm font-medium text-foreground">Arcade</span>
+                  <span className="text-sm text-muted-foreground mt-0.5">Play together</span>
                 </button>
               </div>
             </div>

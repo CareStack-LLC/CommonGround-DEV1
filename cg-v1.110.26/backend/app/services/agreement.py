@@ -1240,7 +1240,7 @@ class AgreementService:
                     {
                         "role": "system",
                         "content": """You are a legal document summarizer for co-parenting agreements.
-Your job is to transform the agreement text into a court-ready legal document summary formatted in Markdown.
+Your job is to transform the agreement text into a clear, formal document summary formatted in Markdown.
 
 You must return a JSON object with a single key "court_ready_markdown" containing Sections 1 through 6 exactly as specified below.
 

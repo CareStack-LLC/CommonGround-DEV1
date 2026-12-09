@@ -75,7 +75,7 @@ PARENT_REPORTS = {
     "P-6": {
         "code": "P-6",
         "name": "Court Evidence Package",
-        "description": "Comprehensive court-ready documentation package with SHA-256 verification. FRE 902(14) compliant.",
+        "description": "Comprehensive, organized documentation package with SHA-256 verification.",
         "internal_type": "court_investigation_package",
         "tier_required": "complete",
         "sha256_verified": True,
@@ -110,7 +110,7 @@ PARENT_REPORTS = {
     "P-9": {
         "code": "P-9",
         "name": "KidSpace Court Communication Report",
-        "description": "Detailed court-ready child communication report with full session logs, ARIA analysis, and SHA-256 verification.",
+        "description": "Detailed child communication report with full session logs, ARIA analysis, and SHA-256 verification.",
         "internal_type": "kidspace_communication_court",
         "tier_required": "complete",
         "sha256_verified": True,
@@ -185,7 +185,7 @@ ATTORNEY_REPORTS = {
     "A-6": {
         "code": "A-6",
         "name": "Court Submission Package",
-        "description": "Complete SHA-256 verified court filing package. FRE 902(14) compliant.",
+        "description": "Complete SHA-256 verified records package to share with your attorney.",
         "internal_type": "court_investigation_package",
         "tier_required": "solo",
         "sha256_verified": True,

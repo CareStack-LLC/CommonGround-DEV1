@@ -466,16 +466,19 @@ async def test_retention_purges_by_age_and_respects_legal_hold(env):
                       completion_photo_bucket="chore-proofs", completion_photo_key="old.jpg",
                       completed_at=NOW - timedelta(days=31))
     # Recordings: an unflagged 31-day-old one goes; a flagged one stays a year; a held one stays.
-    plain_rec = Recording(id=new_id(), family_file_id=s.fam.id, kidcoms_session_id=s.ks.id, recording_type="kidcoms",
-                          daily_room_name="kc-1", s3_bucket="call_recordings", s3_key="plain.mp4",
+    # (s.ks is a supervised visit, which has its own schedule, so these use a plain call.)
+    ks2 = KidComsSession(id=new_id(), family_file_id=s.fam.id, child_id=s.child.id,
+                         initiated_by_id=s.child.id, initiated_by_type="child", daily_room_name="kc-2")
+    plain_rec = Recording(id=new_id(), family_file_id=s.fam.id, kidcoms_session_id=ks2.id, recording_type="kidcoms",
+                          daily_room_name="kc-2", s3_bucket="call_recordings", s3_key="plain.mp4",
                           status="completed", created_at=NOW - timedelta(days=31))
-    held_rec = Recording(id=new_id(), family_file_id=s.fam.id, kidcoms_session_id=s.ks.id, recording_type="kidcoms",
-                         daily_room_name="kc-1", s3_bucket="call_recordings", s3_key="held.mp4",
+    held_rec = Recording(id=new_id(), family_file_id=s.fam.id, kidcoms_session_id=ks2.id, recording_type="kidcoms",
+                         daily_room_name="kc-2", s3_bucket="call_recordings", s3_key="held.mp4",
                          status="completed", created_at=NOW - timedelta(days=500), is_protected=True)
     s.rec.created_at = NOW - timedelta(days=31)  # flagged: kept
     s.call.ended_at = NOW - timedelta(days=400)   # flagged circle recording past 12 months
     s.child_user.device_setup_expires_at = NOW - timedelta(hours=1)
-    db.add_all([old_msg, held_msg, old_event, old_usage, old_chore, plain_rec, held_rec])
+    db.add_all([ks2, old_msg, held_msg, old_event, old_usage, old_chore, plain_rec, held_rec])
     await db.commit()
     old_msg_id, held_msg_id, old_event_id = old_msg.id, held_msg.id, old_event.id
     rec_key, call_path, child_id = s.rec.s3_key, s.call.recording_storage_path, s.child.id

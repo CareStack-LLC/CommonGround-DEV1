@@ -25,13 +25,13 @@ import { EARLY_ACCESS } from '@/lib/early-access';
 export const metadata: Metadata = {
   title: 'Fewer fights over texts, pickups and money | CommonGround',
   description:
-    'Calmer messages with ARIA, a schedule built from your court order, shared expenses the other parent approves, and court-ready records. Free to join.',
+    'Calmer messages with ARIA, a schedule built from your court order, shared expenses the other parent approves, and organized records you can export. Free to join.',
   alternates: { canonical: '/features' },
   openGraph: {
     type: 'website',
     title: 'Fewer fights over texts, pickups and money',
     description:
-      'Calmer messages, a schedule built from your court order, shared expenses the other parent approves, and court-ready records.',
+      'Calmer messages, a schedule built from your court order, shared expenses the other parent approves, and organized records you can export.',
     url: 'https://www.find-commonground.com/features',
     siteName: 'CommonGround',
   },
@@ -39,7 +39,7 @@ export const metadata: Metadata = {
     card: 'summary_large_image',
     title: 'Fewer fights over texts, pickups and money',
     description:
-      'Calmer messages, one shared schedule, fair expense splits and court-ready records.',
+      'Calmer messages, one shared schedule, fair expense splits and organized records you can export.',
   },
 };
 
@@ -119,7 +119,7 @@ const RECORD_FEATURES: FeatureItem[] = [
   },
   {
     brandIcon: 'export',
-    title: 'Court-ready exports',
+    title: 'Record exports',
     description:
       'Export messages, handoffs and payments as a PDF with a SHA-256 integrity check, so any later change shows.',
   },
@@ -220,7 +220,7 @@ const CATEGORIES: Category[] = [
 const trustPoints = [
   { icon: Shield, text: 'Encrypted in transit and at rest' },
   { icon: Lock, text: 'Messages can’t be deleted' },
-  { icon: CheckCircle, text: 'Court-ready exports' },
+  { icon: CheckCircle, text: 'Record exports' },
 ];
 
 const RISK_REVERSAL = EARLY_ACCESS.termsLine;
@@ -285,7 +285,7 @@ export default function FeaturesPage() {
             'Handoff reminders and private calendar feed',
             'ClearFund shared expenses',
             'One-tap GPS handoff check-in',
-            'Court-ready exports with SHA-256 integrity check',
+            'Record exports with SHA-256 integrity check',
             'KidSpace calls, games, books and videos for children',
           ],
         }}
@@ -312,7 +312,7 @@ export default function FeaturesPage() {
             <p className="text-lg sm:text-xl text-gray-600 mb-8 leading-relaxed max-w-xl mx-auto lg:mx-0">
               You handle your kids. CommonGround handles the coordination &mdash; calmer messages, one shared schedule and fair expense splits &mdash;{' '}
               <span className="font-medium text-foreground">
-                and keeps a court-ready record of all of it.
+                and keeps an organized record you can export of all of it.
               </span>
             </p>
 

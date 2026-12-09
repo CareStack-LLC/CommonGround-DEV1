@@ -91,7 +91,7 @@ const features = [
   },
   {
     icon: FileText,
-    name: 'Court-ready exports',
+    name: 'Record exports',
     tagline: 'Your time, on the record',
     description:
       'Messages, handoffs and planned vs actual overnights, exported in one file with a SHA-256 integrity check. Not a folder of screenshots.',

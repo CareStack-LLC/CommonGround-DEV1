@@ -10,7 +10,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: 'You Deserve to Feel Safe Raising Your Child — CommonGround',
     description:
-      'Handoffs with one-tap GPS check-in, messages kept inside the app, and court-ready records. Join early access free.',
+      'Handoffs with one-tap GPS check-in, messages kept inside the app, and organized records you can export. Join early access free.',
     type: 'website',
     url: 'https://www.find-commonground.com/safe-space',
   },

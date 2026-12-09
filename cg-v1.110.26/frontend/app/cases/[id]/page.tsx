@@ -431,7 +431,7 @@ function CaseDetailsContent() {
                   <CardDescription>
                     {agreement.status === 'draft' && 'Continue building your custody agreement'}
                     {agreement.status === 'pending_approval' && 'Waiting for both parents to approve'}
-                    {agreement.status === 'approved' && 'Agreement is approved and court-ready'}
+                    {agreement.status === 'approved' && 'Agreement is approved and ready to export'}
                   </CardDescription>
                 </CardHeader>
                 <CardContent>
@@ -594,7 +594,7 @@ function CaseDetailsContent() {
                     >
                       <Download className="h-8 w-8 text-cg-sage" aria-hidden="true" />
                       <span className="font-medium">Export case</span>
-                      <span className="text-sm text-muted-foreground">Court-ready exports</span>
+                      <span className="text-sm text-muted-foreground">Record exports</span>
                     </Link>
                   </div>
                 </CardContent>

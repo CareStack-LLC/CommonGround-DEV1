@@ -115,15 +115,15 @@ Source of truth: `backend/app/services/feature_gate.py` (`FEATURES`) and `lib/pl
 | PRIV-1 | Family data is encrypted in transit. | `(m)kidspace/_content.tsx` | Proof: none yet (HTTPS) |
 | PRIV-2 | Children's health and care details are encrypted in our database. (Replaces "encrypted at rest" for all data, which backend config doesn't show.) | `(m)kidspace/_content.tsx` | Code (`backend/app/core/field_crypto.py`, `EncryptedText` on `backend/app/models/child.py`) |
 | PRIV-3 | We never sell a child's (or family's) data. | `(m)kidspace/_content.tsx`, `(m)legal/children/page.tsx` | Policy |
-| PRIV-4 | Retention: child chat 12 months; call recordings 30 days (max 12 months on open flag or hold); transcripts and monitor events 12 months; safety events 24 months; screen-time usage 90 days; goodnight call details 90 days; chore photos 30 days; device setup codes 24 hours; backups roll off in 30 days. | `(m)legal/privacy/_data.ts` `RETENTION_SCHEDULE`, `(m)legal/children/page.tsx` | Policy |
+| PRIV-4 | Retention: child chat 12 months; call recordings 30 days (max 12 months on open flag or hold); transcripts and monitor events 12 months; supervised-visit transcripts and recordings 90 days (2 years if flagged or held); safety events 24 months; screen-time usage 90 days; goodnight call details 90 days; chore photos 30 days; device setup codes 24 hours; backups roll off in 30 days. | `(m)legal/privacy/_data.ts` `RETENTION_SCHEDULE`, `(m)legal/children/page.tsx` | Policy |
 | PRIV-5 | A deleted child profile is erased within 30 days; withdrawing consent closes KidSpace straight away, then deletes the data. | `(m)legal/children/page.tsx`, `(m)legal/privacy/_data.ts` | Policy |
 | PRIV-6 | Data requests: reply within 5 business days, finished within 30 days. | `(m)legal/children/page.tsx` | Policy |
 
 ## Known open items (not KidSpace copy)
 
-- `(m)legal/privacy/_data.ts`: `OPERATOR_NAME = '[Company legal name]'` and
-  `OPERATOR_ADDRESS = '[Postal address]'` are still placeholders. The COPPA
-  notice requires both (16 CFR 312.4(d)(1)). The owner must fill them in.
+- `(m)legal/privacy/_data.ts`: `OPERATOR_NAME` and `OPERATOR_ADDRESS` are now
+  set (SimpleTech Systems, 6111 S Gramercy Pl, Los Angeles, CA 90047), as the
+  COPPA notice requires (16 CFR 312.4(d)(1)).
 - `(m)pricing/page.tsx` "Is it private?" says messages are "encrypted in transit
   and at rest". Only field-level encryption of child health data is in backend
   config; at-rest encryption of messages depends on the database host. Not

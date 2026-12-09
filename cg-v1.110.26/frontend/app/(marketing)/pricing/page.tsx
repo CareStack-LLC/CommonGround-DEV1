@@ -113,7 +113,7 @@ const comparisonCategories: { name: string; features: Row[] }[] = [
     name: 'Records and court',
     features: [
       matrixRow('PDF exports', 'exports_pdf'),
-      matrixRow('Court-ready reports', 'court_reports'),
+      matrixRow('Detailed case reports', 'court_reports'),
       matrixRow('Share your case with your attorney or mediator', 'professional_access'),
     ],
   },
@@ -139,7 +139,7 @@ const OFW_ROWS = [
   { feature: 'Calmer-wording suggestions before you send', ours: 'Plus and Complete (free plan flags messages)', theirs: 'Essentials and up' },
   { feature: 'GPS check-in at handoffs', ours: 'Every plan, including free', theirs: 'Essentials and up' },
   { feature: 'Child space with calls, games, books', ours: 'KidSpace (Plus and Complete)', theirs: 'Limited-access child accounts' },
-  { feature: 'Mobile apps', ours: 'Coming soon', theirs: true },
+  { feature: 'On your phone', ours: 'Web app in your phone’s browser', theirs: 'iOS and Android apps' },
 ];
 
 const TP_ROWS = [
@@ -148,7 +148,7 @@ const TP_ROWS = [
   { feature: 'Calmer-wording suggestions before you send', ours: 'Plus and Complete (free plan flags messages)', theirs: 'Ultimate plan' },
   { feature: 'Schedule from your court order', ours: 'Import a PDF or photo (Plus)', theirs: 'Shared calendar' },
   { feature: 'Child space with calls, games, books', ours: 'KidSpace (Plus and Complete)', theirs: 'Not listed' },
-  { feature: 'Mobile apps', ours: 'Coming soon', theirs: true },
+  { feature: 'On your phone', ours: 'Web app in your phone’s browser', theirs: 'iOS and Android apps' },
 ];
 
 /* ── What a hard week costs — no figures, just the situation ─────── */
@@ -161,7 +161,7 @@ const COSTS = [
   {
     icon: Scale,
     title: 'Paid hours untangling who said what',
-    body: 'Your attorney or mediator sorting screenshots. A timestamped record and court-ready exports do that for you.',
+    body: 'Your attorney or mediator sorting screenshots. A timestamped record and record exports do that for you.',
   },
   {
     icon: Clock,
@@ -176,7 +176,7 @@ const PRICING_FAQ_ITEMS: { question: string; answer: string }[] = [
   { question: 'What if the other parent won’t join?', answer: 'You can start on your own and invite them later. The free plan means they never have to pay to join you.' },
   { question: 'Do both parents need to pay?', answer: 'No. One paid plan covers the shared parts of your family file, like KidSpace and Circle, for both parents and the kids. You can message each other whatever plan you’re on.' },
   { question: 'Which plan fits my situation?', answer: 'Start free if you mainly need to talk and keep track: messages checked by ARIA, a shared calendar, handoff check-ins and an expense log. Choose Plus if you want the schedule built for you, card payments, and KidSpace so your kids can reach you. Choose Complete if grandparents or other trusted adults should be in touch with your kids, or if your case is in court.' },
-  { question: 'Can I use CommonGround records in court?', answer: 'Messages can’t be deleted and every one is timestamped. Plus includes PDF exports; Complete adds court-ready reports with a SHA-256 integrity check. Whether a record is accepted is up to the court.' },
+  { question: 'Can I use CommonGround records in court?', answer: 'Messages can’t be deleted and every one is timestamped. Plus includes PDF exports; Complete adds detailed case reports with a SHA-256 integrity check. Whether a record is accepted is up to the court.' },
   { question: 'Is it private?', answer: 'Your messages and records are encrypted in transit and at rest. Your data is never sold.' },
   { question: 'Which plan includes KidSpace for my kids?', answer: 'KidSpace starts on Plus: your kids get their own login to chat, call and play games with you, plus a small, age-filtered library of videos and books and screen time controls. Complete adds Circle, so up to 5 adults you approve, like grandparents, can chat and call them too, and adds Watch Together and supervised visits.' },
   { question: 'Can I cancel anytime?', answer: 'Yes. There are no contracts. Cancel from your settings.' },

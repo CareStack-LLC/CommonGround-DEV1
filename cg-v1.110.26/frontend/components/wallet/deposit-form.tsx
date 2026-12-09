@@ -12,7 +12,6 @@ import { walletAPI } from '@/lib/api';
 import { Button } from '@/components/ui/button';
 import {
   CreditCard,
-  Building2,
   DollarSign,
   Loader2,
   AlertCircle,
@@ -257,18 +256,6 @@ function DepositFormInner({
             <span className="text-left">
               <span className="block font-medium text-foreground">Card</span>
               <span className="block text-sm text-muted-foreground">Instant</span>
-            </span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setPaymentMethod('ach')}
-            disabled
-            className="p-4 rounded-xl border-2 border-border opacity-60 cursor-not-allowed flex items-center gap-3"
-          >
-            <Building2 className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
-            <span className="text-left">
-              <span className="block font-medium text-foreground">Bank</span>
-              <span className="block text-sm text-muted-foreground">Coming soon</span>
             </span>
           </button>
         </div>

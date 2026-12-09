@@ -10,8 +10,11 @@ states the same ones); change them together.
     child chat messages ..................... 12 months after last activity
     call recordings (calls with a child) ...... 30 days; 12 months if safety-flagged;
                                                 longer only under legal hold
-    call transcripts, call monitor and
-      supervision records ..................... 12 months
+    call transcripts and call monitor records . 12 months
+    supervised visits (transcript, recording,
+      monitor records) ........................ 90 days after the visit; 2 years
+                                                if flagged or ever under legal hold;
+                                                kept while a hold is in place
     chat safety events ....................... 24 months
     KidSpace usage ........................... 90 days
     chore photo proofs ....................... 30 days
@@ -19,6 +22,14 @@ states the same ones); change them together.
     video-frame evidence ..................... deleted (feature removed)
     child data exports (download files) ...... 24 hours
     deleted-account finalisation ............. 30 days after the request
+    audit logs (audit_logs) .................. 7 years from creation
+    court-evidence event log (event_logs) .... 7 years from creation, deleted as a
+                                                whole oldest prefix of each case's
+                                                hash chain with an anchor row kept
+
+Legal holds extend every period. There is no case-wide hold record yet; a
+family file counts as held when any of its records carries a legal hold
+(``legal_hold`` columns, or ``recordings.is_protected``).
 """
 
 from __future__ import annotations
@@ -30,7 +41,7 @@ from dataclasses import asdict, dataclass, field
 from datetime import datetime, timedelta
 from typing import Any, Awaitable, Callable, Dict, List, Optional, Tuple
 
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = logging.getLogger(__name__)
@@ -46,6 +57,10 @@ CHORE_PHOTO_DAYS = 30
 SETUP_CODE_HOURS = 24
 EXPORT_FILE_HOURS = 24
 ACCOUNT_GRACE_DAYS = 30
+SUPERVISED_VISIT_DAYS = 90
+SUPERVISED_VISIT_FLAGGED_DAYS = 730  # 2 years
+AUDIT_LOG_YEARS = 7
+EVENT_LOG_PURGE_ACTION = "retention.event_log_prefix_purged"
 # Daily should hold a recording only until we copy it (minutes). After this,
 # anything left at Daily is removed.
 DAILY_LEFTOVER_HOURS = 48
@@ -73,7 +88,60 @@ def summary() -> Dict[str, str]:
         "device_setup_codes": f"{SETUP_CODE_HOURS} hours",
         "data_export_files": f"{EXPORT_FILE_HOURS} hours",
         "deleted_accounts": f"Finalised {ACCOUNT_GRACE_DAYS} days after the request",
+        "supervised_visits": (
+            f"Transcripts and recordings deleted {SUPERVISED_VISIT_DAYS} days after the visit; "
+            f"{SUPERVISED_VISIT_FLAGGED_DAYS // 365} years if a safety check flagged the visit "
+            "or it was under a legal hold (longer while a hold is in place)"
+        ),
+        "audit_logs": f"{AUDIT_LOG_YEARS} years from creation, longer under a legal hold",
     }
+
+
+def years_before(now: datetime, years: int) -> datetime:
+    """The same calendar moment ``years`` earlier (29 Feb -> 28 Feb)."""
+    try:
+        return now.replace(year=now.year - years)
+    except ValueError:
+        return now.replace(year=now.year - years, day=28)
+
+
+async def held_family_file_ids(db: AsyncSession) -> set:
+    """Family files with anything under legal hold.
+
+    There is no case-wide hold record; a hold placed on any of a family's
+    calls, visits, messages or recordings holds the family's logs too.
+    """
+    from app.models.call_monitor import CallMonitorSession
+    from app.models.circle_call import CircleCallSession
+    from app.models.circle_message import ChatSafetyEvent, CircleMessage
+    from app.models.kidcoms import KidComsSession
+    from app.models.parent_child_message import ParentChildMessage
+    from app.models.recording import Recording
+    from app.models.supervision import SupervisedSession
+
+    held: set = set()
+    for model in (CircleCallSession, KidComsSession, CallMonitorSession, SupervisedSession,
+                  CircleMessage, ChatSafetyEvent, ParentChildMessage):
+        held |= set((await db.execute(select(model.family_file_id).where(
+            model.legal_hold.is_(True)).distinct())).scalars().all())
+    held |= set((await db.execute(select(Recording.family_file_id).where(
+        Recording.is_protected.is_(True)).distinct())).scalars().all())
+    held.discard(None)
+    return held
+
+
+async def held_case_keys(db: AsyncSession) -> set:
+    """Values of ``case_id`` (audit/event logs) that are under hold.
+
+    Some writers store the case id, others the family file id, so both count.
+    """
+    from app.models.case import Case
+
+    fams = await held_family_file_ids(db)
+    if not fams:
+        return set()
+    cases = set((await db.execute(select(Case.id).where(Case.family_file_id.in_(fams)))).scalars().all())
+    return fams | cases
 
 
 @dataclass
@@ -224,7 +292,10 @@ async def call_recordings(db: AsyncSession, now: datetime, dry_run: bool) -> Pol
         Recording.recording_type == RecordingType.KIDCOMS.value,
         Recording.status != RecordingStatus.DELETED.value,
     ))).scalars().all()
+    visits = await _supervised_kidcoms_ids(db)
     for rec in recs:
+        if rec.kidcoms_session_id in visits:
+            continue  # supervised visit: its own schedule (supervised_visits)
         if not expired(rec.ended_at or rec.created_at, rec.safety_flagged):
             continue
         if rec.is_protected:
@@ -256,11 +327,20 @@ async def call_recordings(db: AsyncSession, now: datetime, dry_run: bool) -> Pol
     return res
 
 
+async def _supervised_kidcoms_ids(db: AsyncSession) -> set:
+    """KidComs sessions that are supervised visits."""
+    from app.models.supervision import SupervisedSession
+
+    return set((await db.execute(select(SupervisedSession.kidcoms_session_id).distinct())).scalars().all())
+
+
 async def call_monitoring_records(db: AsyncSession, now: datetime, dry_run: bool) -> PolicyResult:
-    """Transcript chunks, call flags, call-monitor and supervision records: 12 months."""
+    """Transcript chunks, call flags and call-monitor records: 12 months.
+
+    Supervised visits follow their own schedule (``supervised_visits``).
+    """
     from app.models.call_monitor import CallMonitorEvent, CallMonitorSession
     from app.models.circle_call import CircleCallFlag, CircleCallSession, CircleCallTranscriptChunk
-    from app.models.supervision import SupervisedSession, SupervisionEvent
 
     res = PolicyResult("call_monitoring_records", dry_run)
     cutoff = now - timedelta(days=MONITOR_DAYS)
@@ -279,9 +359,12 @@ async def call_monitoring_records(db: AsyncSession, now: datetime, dry_run: bool
     # Flags point at chunks: flags go first.
     doomed.sort(key=lambda r: 0 if isinstance(r, CircleCallFlag) else 1)
 
+    visits = await _supervised_kidcoms_ids(db)
     mons = (await db.execute(select(CallMonitorSession).where(
         func.coalesce(CallMonitorSession.ended_at, CallMonitorSession.started_at) < cutoff))).scalars().all()
     for mon in mons:
+        if mon.kidcoms_session_id and mon.kidcoms_session_id in visits:
+            continue  # supervised visit: its own schedule
         if mon.legal_hold or (mon.circle_call_session_id in held_calls):
             res.held += 1
             continue
@@ -289,19 +372,193 @@ async def call_monitoring_records(db: AsyncSession, now: datetime, dry_run: bool
             CallMonitorEvent.session_id == mon.id))).scalars().all())
         doomed.append(mon)
 
-    sups = (await db.execute(select(SupervisedSession).where(
-        func.coalesce(SupervisedSession.ended_at, SupervisedSession.started_at) < cutoff))).scalars().all()
-    for sup in sups:
-        if sup.legal_hold:
-            res.held += 1
-            continue
-        doomed += list((await db.execute(select(SupervisionEvent).where(
-            SupervisionEvent.session_id == sup.id))).scalars().all())
-        doomed.append(sup)
-
     res.rows = len(doomed)
     if not dry_run:
         await _delete_rows(db, doomed)
+    return res
+
+
+async def supervised_visits(db: AsyncSession, now: datetime, dry_run: bool) -> PolicyResult:
+    """Supervised-visit transcripts and recordings.
+
+    Deleted 90 days after the visit. Kept 2 years from the visit when a safety
+    check flagged it or it has been under a legal hold. Nothing is deleted
+    while a hold is in place; once released, the 2-year clock applies (and an
+    already-expired visit goes at the next run).
+
+    What goes: the visit's hash-chained transcript/event log (the whole chain
+    at once, never part of it), the visit row, its recording files (storage
+    and Daily) and transcriptions, and any call-monitor records of the same
+    call. The KidComs call row and its chat follow their own schedules.
+
+    Flagged: any strike, an ``ended_for_violation`` outcome, a ``flag`` event,
+    a flagged call monitor, or a safety-flagged recording.
+    Held: ``legal_hold`` on the visit, its call or its monitor, or a protected
+    recording. "Was held": a recording with ``legal_hold_set_at`` (the visit
+    and call hold flags keep no history; see DATA_RETENTION_POLICY.md).
+    """
+    from app.models.call_monitor import CallMonitorEvent, CallMonitorSession
+    from app.models.kidcoms import KidComsSession
+    from app.models.recording import Recording, RecordingStatus, Transcription
+    from app.models.supervision import SupervisedSession, SupervisionEvent
+    from app.services.daily_video import daily_service
+
+    res = PolicyResult("supervised_visits", dry_run)
+    plain = now - timedelta(days=SUPERVISED_VISIT_DAYS)
+    flagged_cutoff = now - timedelta(days=SUPERVISED_VISIT_FLAGGED_DAYS)
+
+    sups = (await db.execute(select(SupervisedSession).where(
+        func.coalesce(SupervisedSession.ended_at, SupervisedSession.started_at) < plain))).scalars().all()
+    doomed: List[Any] = []
+    files: List[Tuple[str, str]] = []
+    daily_ids: List[str] = []
+    recs_to_clear: List[Any] = []
+    for sup in sups:
+        visit_at = sup.ended_at or sup.started_at
+        ks = (await db.execute(select(KidComsSession).where(
+            KidComsSession.id == sup.kidcoms_session_id))).scalar_one_or_none()
+        recs = (await db.execute(select(Recording).where(
+            Recording.kidcoms_session_id == sup.kidcoms_session_id))).scalars().all()
+        mons = (await db.execute(select(CallMonitorSession).where(
+            CallMonitorSession.kidcoms_session_id == sup.kidcoms_session_id))).scalars().all()
+        events = (await db.execute(select(SupervisionEvent).where(
+            SupervisionEvent.session_id == sup.id))).scalars().all()
+
+        on_hold = (sup.legal_hold or bool(ks and ks.legal_hold)
+                   or any(r.is_protected for r in recs) or any(m.legal_hold for m in mons))
+        if on_hold:
+            res.held += 1
+            continue
+        flagged = (
+            (sup.strikes or 0) > 0 or sup.outcome == "ended_for_violation"
+            or any(e.kind == "flag" for e in events)
+            or any((m.strikes or 0) > 0 or m.outcome == "ended_for_violation" for m in mons)
+            or any(r.safety_flagged for r in recs)
+            or any(r.legal_hold_set_at for r in recs)
+        )
+        if flagged and visit_at >= flagged_cutoff:
+            continue
+
+        res.rows += 1
+        for rec in recs:
+            if rec.status != RecordingStatus.DELETED.value:
+                if rec.s3_bucket and rec.s3_key:
+                    files.append((rec.s3_bucket, rec.s3_key))
+                if rec.daily_recording_id:
+                    daily_ids.append(rec.daily_recording_id)
+                recs_to_clear.append(rec)
+            trans = (await db.execute(select(Transcription).where(
+                Transcription.recording_id == rec.id))).scalars().all()
+            for t in trans:
+                if t.s3_bucket and t.s3_key:
+                    files.append((t.s3_bucket, t.s3_key))
+            doomed += list(trans)  # chunks go with it (ORM cascade)
+        for mon in mons:
+            doomed += list((await db.execute(select(CallMonitorEvent).where(
+                CallMonitorEvent.session_id == mon.id))).scalars().all())
+            doomed.append(mon)
+        doomed += list(events)
+        doomed.append(sup)
+
+    if dry_run:
+        res.files, res.daily = len(files), len(daily_ids)
+        return res
+    await _delete_storage(files, res)
+    for rid in daily_ids:
+        res.daily += int(bool(await daily_service.delete_recording(rid)))
+    for rec in recs_to_clear:
+        rec.status = RecordingStatus.DELETED.value
+        rec.s3_key = None
+        rec.download_url = None
+    await _delete_rows(db, doomed)
+    return res
+
+
+async def audit_logs(db: AsyncSession, now: datetime, dry_run: bool) -> PolicyResult:
+    """``audit_logs``: 7 years from creation; held cases are kept.
+
+    Anchor rows written by ``event_logs`` are kept while their case still has
+    event-log entries (they prove where the remaining chain starts).
+    """
+    from app.models.audit import AuditLog, EventLog
+
+    res = PolicyResult("audit_logs", dry_run)
+    cutoff = years_before(now, AUDIT_LOG_YEARS)
+    held = await held_case_keys(db)
+    live_chains = select(EventLog.case_id).distinct()
+    old = AuditLog.created_at < cutoff
+    keep_anchor = (AuditLog.action == EVENT_LOG_PURGE_ACTION) & AuditLog.case_id.in_(live_chains)
+    if held:
+        res.held = (await db.execute(select(func.count()).select_from(AuditLog).where(
+            old, AuditLog.case_id.in_(held)))).scalar() or 0
+    cond = [old, ~keep_anchor]
+    if held:
+        cond.append((AuditLog.case_id.is_(None)) | (AuditLog.case_id.notin_(held)))
+    res.rows = (await db.execute(select(func.count()).select_from(AuditLog).where(*cond))).scalar() or 0
+    if not dry_run and res.rows:
+        await db.execute(delete(AuditLog).where(*cond).execution_options(synchronize_session=False))
+        await db.flush()
+    return res
+
+
+async def event_logs(db: AsyncSession, now: datetime, dry_run: bool) -> PolicyResult:
+    """Court-evidence ``event_logs``: 7 years from creation; held cases are kept.
+
+    Each case's log is a hash chain (``previous_hash`` -> the prior row's
+    ``content_hash``). Deleting rows from the middle would break it, so only
+    the oldest unbroken run of expired rows (by ``sequence_number``) is
+    deleted, and an anchor row is written to ``audit_logs`` recording how many
+    went, the last deleted sequence number and its hash. The first remaining
+    row's ``previous_hash`` equals that anchor hash, so the remaining chain
+    still verifies end to end and its start is accounted for. The chain
+    verifiers check each pair of adjacent rows, so a trimmed chain passes.
+    """
+    from app.models.audit import AuditLog, EventLog
+
+    res = PolicyResult("event_logs", dry_run)
+    cutoff = years_before(now, AUDIT_LOG_YEARS)
+    held = await held_case_keys(db)
+    case_ids = (await db.execute(select(EventLog.case_id).where(
+        EventLog.created_at < cutoff).distinct())).scalars().all()
+    for case_id in case_ids:
+        if case_id in held:
+            res.held += (await db.execute(select(func.count()).select_from(EventLog).where(
+                EventLog.case_id == case_id, EventLog.created_at < cutoff))).scalar() or 0
+            continue
+        chain = (await db.execute(select(EventLog).where(EventLog.case_id == case_id).order_by(
+            EventLog.sequence_number, EventLog.created_at))).scalars().all()
+        prefix: List[Any] = []
+        for ev in chain:
+            if ev.created_at >= cutoff:
+                break
+            prefix.append(ev)
+        # Expired rows after a newer one stay until everything before them expires.
+        res.held += sum(1 for ev in chain[len(prefix):] if ev.created_at < cutoff)
+        if not prefix:
+            continue
+        res.rows += len(prefix)
+        if dry_run:
+            continue
+        last = prefix[-1]
+        nxt = chain[len(prefix)] if len(prefix) < len(chain) else None
+        db.add(AuditLog(
+            user_id=None, action=EVENT_LOG_PURGE_ACTION, resource_type="event_log_chain",
+            resource_id=case_id, case_id=case_id, method="SYSTEM", endpoint=None,
+            status="success", created_at=now, updated_at=now,
+            description=(f"Retention: deleted the {len(prefix)} oldest event-log entries "
+                         f"(over {AUDIT_LOG_YEARS} years old) for this case"),
+            extra_metadata={
+                "deleted_count": len(prefix),
+                "first_deleted_sequence": prefix[0].sequence_number,
+                "last_deleted_sequence": last.sequence_number,
+                "anchor_hash": last.content_hash,
+                "first_deleted_previous_hash": prefix[0].previous_hash,
+                "first_retained_sequence": nxt.sequence_number if nxt else None,
+                "first_retained_previous_hash": nxt.previous_hash if nxt else None,
+                "cutoff": cutoff.isoformat(),
+            },
+        ))
+        await _delete_rows(db, prefix)
     return res
 
 
@@ -497,7 +754,8 @@ async def account_deletions(db: AsyncSession, now: datetime, dry_run: bool) -> P
 POLICIES: List[Policy] = [
     chat_messages, call_recordings, call_monitoring_records, chat_safety_events,
     kidspace_usage, goodnight_calls, chore_photos, device_setup_codes, video_frame_evidence,
-    daily_leftovers, export_files, account_deletions,
+    daily_leftovers, export_files, account_deletions, supervised_visits,
+    event_logs, audit_logs,
 ]
 
 

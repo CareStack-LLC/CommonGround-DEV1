@@ -9,7 +9,6 @@ import {
   CheckCircle2,
   Scale,
   FileText,
-  Play,
   Lightbulb,
   DollarSign,
   BarChart3,
@@ -49,7 +48,7 @@ export default function ExpensesGuidePage() {
             Expenses & <span className="text-cg-sage">ClearFund</span>
           </h1>
           <p className="text-lg text-gray-600 max-w-xl mx-auto">
-            Transparent expense tracking, automatic cost splitting, and court-ready financial records for child-related costs.
+            Transparent expense tracking, automatic cost splitting, and organized financial records for child-related costs.
           </p>
         </div>
       </section>
@@ -303,7 +302,7 @@ export default function ExpensesGuidePage() {
           <ul className="space-y-2 mb-4">
             {[
               'All expenses include SHA-256 verification hashes for tamper detection.',
-              'Export financial summaries as court-ready PDFs.',
+              'Export financial summaries as clear, printable PDFs.',
               'Filter exports by date range, category, or payment status.',
               'Include or exclude receipt attachments in your export.',
               'Share exports directly with your attorney through the Professional Portal.',
@@ -315,20 +314,6 @@ export default function ExpensesGuidePage() {
             ))}
           </ul>
         </section>
-
-        {/* Video Placeholder */}
-        <div className="bg-gradient-to-br from-foreground to-cg-slate rounded-2xl p-8 text-center text-white mb-12 surface-dark">
-          <div className="w-14 h-14 rounded-full bg-white/10 flex items-center justify-center mx-auto mb-4">
-            <Play className="w-7 h-7 text-white" />
-          </div>
-          <h3
-            className="text-xl mb-2"
-            style={{ fontFamily: 'var(--font-serif)' }}
-          >
-            ClearFund walkthrough
-          </h3>
-          <p className="text-white/70 text-sm">Video walkthrough coming soon</p>
-        </div>
 
         {/* Related Guides */}
         <section className="mb-12">

@@ -49,7 +49,7 @@ export const CASE_STUDIES: CaseStudy[] = [
     challenge:
       'The firm juggled a court-messaging app, a separate expense ledger, and email chains for exchange logs. Paralegals spent hours reconciling records before each hearing, and high-conflict clients kept escalating to motion practice.',
     approach:
-      'The firm rolled out CommonGround to every post-decree client at intake. ARIA coaching ran on all client messages by default, Silent Handoff replaced in-person exchanges for their highest-conflict cases, and court-ready PDF exports fed directly into their DMS.',
+      'The firm rolled out CommonGround to every post-decree client at intake. ARIA coaching ran on all client messages by default, Silent Handoff replaced in-person exchanges for their highest-conflict cases, and clear, printable PDF exports fed directly into their DMS.',
     results: [
       { value: '-52%', label: 'Fewer court motions filed' },
       { value: '4.8', label: 'Average client rating (5-pt scale)' },

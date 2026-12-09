@@ -269,7 +269,7 @@ export default function PartnerLandingPage() {
                         {[
                             { icon: Shield, title: "ARIA™ AI Shield", desc: "AI flags hostility before it escalates. Suggests professional responses." },
                             { icon: Calendar, title: "Smart Scheduling", desc: "Custody calendar, exchange tracking, GPS-verified handoffs." },
-                            { icon: MessageSquare, title: "Secure Messaging", desc: "All communication logged. Court-admissible records." },
+                            { icon: MessageSquare, title: "Secure Messaging", desc: "All communication logged. Records you can export." },
                             { icon: FileText, title: "Court Documents", desc: "Generate custody agreements, expense reports, custody logs." },
                             { icon: Users, title: "Kid Communication", desc: "Safe video calls with children. Family Circle contacts." },
                             { icon: Heart, title: "Conflict-Free", desc: "Reduce arguments by 70%. Focus on your kids, not drama." }

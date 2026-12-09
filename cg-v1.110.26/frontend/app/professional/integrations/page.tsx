@@ -121,7 +121,7 @@ export default function IntegrationsPage() {
         </div>
       </div>
 
-      {/* Coming Soon Banner */}
+      {/* Not-available-yet banner */}
       <Card className="bg-cg-sage-subtle border border-cg-sage/30 overflow-hidden">
         <div className="p-6">
           <h2 className="text-lg font-bold text-foreground mb-2">Integrations are not available yet</h2>

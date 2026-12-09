@@ -156,6 +156,18 @@ function SessionContent() {
   // Whiteboard mode
   const [isWhiteboardMode, setIsWhiteboardMode] = useState(false);
 
+  // Opened from a KidComs quick action (?open=chat|theater|arcade): open that
+  // part of the call once, as soon as the call is joined.
+  const openOnJoin = searchParams.get('open');
+  const openedOnJoin = useRef(false);
+  useEffect(() => {
+    if (!isCallJoined || openedOnJoin.current || !openOnJoin) return;
+    openedOnJoin.current = true;
+    if (openOnJoin === 'chat') setActivePanel('chat');
+    else if (openOnJoin === 'theater') setIsTheaterMode(true);
+    else if (openOnJoin === 'arcade') setIsArcadeMode(true);
+  }, [isCallJoined, openOnJoin]);
+
   // Handle new message from Supabase Realtime
   const handleNewMessage = useCallback((message: KidComsMessage) => {
     setMessages((prev) => {

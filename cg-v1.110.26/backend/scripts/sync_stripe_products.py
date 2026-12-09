@@ -56,7 +56,7 @@ SUBSCRIPTION_PRODUCTS = {
     },
     "complete": {
         "name": "Complete",
-        "description": "High-conflict/court-ready with full feature set including Silent Handoff and KidsCom",
+        "description": "Full feature set for high-conflict families, including Silent Handoff and KidsCom",
         "metadata": {"tier": "complete", "platform": "commonground"},
         "product_id": "prod_U5i6lsgC2mOHxn",
         "prices": {
@@ -137,7 +137,7 @@ SUBSCRIPTION_PRODUCTS = {
     },
     "report_kidspace": {
         "name": "KidSpace Court Communication Report",
-        "description": "Court-ready KidSpace communication analysis with full session logs and ARIA flags",
+        "description": "Detailed KidSpace communication analysis with full session logs and ARIA flags",
         "metadata": {"type": "report", "report_type": "kidspace_court_communication"},
         "product_id": "prod_U9hbZEZJE9Cf8z",
         "prices": {

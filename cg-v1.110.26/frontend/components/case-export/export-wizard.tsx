@@ -488,7 +488,7 @@ export function ExportWizard({ caseId, caseName, onSuccess, onCancel }: ExportWi
         <CardHeader>
           <CardTitle>Create a case export</CardTitle>
           <CardDescription>
-            Build a court-ready record of your case to download and share
+            Build an organized record you can export of your case to download and share
           </CardDescription>
         </CardHeader>
         <CardContent>

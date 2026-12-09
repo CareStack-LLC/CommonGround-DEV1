@@ -70,7 +70,7 @@ export function ReviewSection({ onPrevious }: ReviewSectionProps) {
             </div>
             <div className="flex items-start gap-3">
               <span className="flex items-center justify-center w-6 h-6 rounded-full bg-primary/10 text-primary font-bold text-sm flex-shrink-0" aria-hidden="true">3</span>
-              <p><strong className="text-foreground">Court-ready PDF:</strong> Once approved, you can generate a formal PDF document.</p>
+              <p><strong className="text-foreground">Printable PDF:</strong> Once approved, you can generate a formal PDF document.</p>
             </div>
             <div className="flex items-start gap-3">
               <span className="flex items-center justify-center w-6 h-6 rounded-full bg-primary/10 text-primary font-bold text-sm flex-shrink-0" aria-hidden="true">4</span>

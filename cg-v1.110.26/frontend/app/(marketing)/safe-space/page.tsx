@@ -15,13 +15,13 @@ import { EARLY_ACCESS } from '@/lib/early-access';
 export const metadata: Metadata = {
   title: 'Need distance from the other parent? | CommonGround',
   description:
-    'Hand off the kids with one-tap GPS check-in, keep every message in the app, and build a court-ready record. No need to share your phone number.',
+    'Hand off the kids with one-tap GPS check-in, keep every message in the app, and build an organized record you can export. No need to share your phone number.',
   alternates: { canonical: '/safe-space' },
   openGraph: {
     type: 'website',
     title: 'Need distance from the other parent? | CommonGround',
     description:
-      'One-tap GPS check-in at handoffs, messages that stay in the app, and a court-ready record.',
+      'One-tap GPS check-in at handoffs, messages that stay in the app, and an organized record you can export.',
     url: 'https://www.find-commonground.com/safe-space',
     siteName: 'CommonGround',
   },
@@ -50,7 +50,7 @@ const painPoints = [
   },
   {
     old: 'Paying a lawyer to sort through months of screenshots',
-    cg: 'Export messages and handoffs by date as a court-ready record',
+    cg: 'Export messages and handoffs by date as an organized record you can export',
   },
 ];
 
@@ -85,7 +85,7 @@ const features: {
   },
   {
     brandIcon: 'export',
-    name: 'Court-ready records',
+    name: 'Organized, exportable records',
     tagline: 'A record you can hand to your attorney',
     description:
       'Messages, handoffs and schedule changes are timestamped. Exports include a SHA-256 integrity check.',
@@ -108,7 +108,7 @@ const faqs = [
   },
   {
     q: 'Can I use it in court?',
-    a: 'You can export messages and handoffs as a court-ready record with a SHA-256 integrity check. What it shows is up to the court.',
+    a: 'You can export messages and handoffs as an organized record with a SHA-256 integrity check. What it shows is up to the court.',
   },
   {
     q: 'What if the other parent won’t join?',
@@ -132,7 +132,7 @@ export default function SafeSpacePage() {
           '@context': 'https://schema.org',
           '@type': 'WebPage',
           name: 'CommonGround Safe Space — co-parenting when you need distance',
-          description: 'One-tap GPS check-in at handoffs, in-app messaging reviewed by ARIA, and court-ready records for parents who need distance from the other parent.',
+          description: 'One-tap GPS check-in at handoffs, in-app messaging reviewed by ARIA, and organized records you can export for parents who need distance from the other parent.',
           url: 'https://www.find-commonground.com/safe-space',
           provider: {
             '@type': 'Organization',
@@ -180,7 +180,7 @@ export default function SafeSpacePage() {
               </a>
               <p className="mt-4 text-sm text-gray-600">{RISK_REVERSAL}</p>
               <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-gray-600">
-                {['One-tap GPS check-in', 'No phone number needed', 'Encrypted in transit and at rest', 'Court-ready exports'].map((t) => (
+                {['One-tap GPS check-in', 'No phone number needed', 'Encrypted in transit and at rest', 'Record exports'].map((t) => (
                   <span key={t} className="flex items-center gap-1.5">
                     <CheckCircle className="w-4 h-4 text-cg-sage" />
                     {t}

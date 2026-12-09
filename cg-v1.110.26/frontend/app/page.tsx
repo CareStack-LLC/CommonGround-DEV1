@@ -61,7 +61,7 @@ const HOME_FAQ_ITEMS = [
   {
     question: 'Does ARIA read or change my messages without asking?',
     answer:
-      'ARIA checks a message before it sends and suggests calmer wording. You decide whether to use the suggestion. It only stops a message outright if it contains a threat.',
+      'ARIA checks a message before it sends and suggests calmer wording. You can send it, edit it, or send your own words, and your choice is recorded. Threats, hate speech and sexual harassment are blocked outright.',
   },
   {
     question: 'What about my kids?',
@@ -119,7 +119,7 @@ const TEASER_HIGHLIGHTS: Record<PlanCode, string[]> = {
   complete: [
     'Circle: grandparents and trusted adults',
     'Supervised visits and watch together',
-    'Court-ready reports',
+    'Detailed case reports',
   ],
 };
 
@@ -140,7 +140,7 @@ const PRICING_TEASER_TIERS = planStories().map((story) => {
 const OFFER_DESCRIPTIONS: Record<PlanCode, string> = {
   web_starter: 'Talk and keep track, free',
   plus: 'Automatic schedules, and KidSpace for your kids',
-  complete: 'Circle, supervised visits and court-ready reports',
+  complete: 'Circle, supervised visits and detailed case reports',
 };
 
 const PROBLEMS: { icon: BrandIconName; problem: string; relief: string; how: string }[] = [
@@ -184,7 +184,7 @@ const PROBLEMS: { icon: BrandIconName; problem: string; relief: string; how: str
     problem: 'It’s your word against theirs.',
     relief:
       'Messages can’t be deleted, and every handoff and payment is timestamped. Export a report your attorney can verify.',
-    how: 'Court-ready records',
+    how: 'Organized, exportable records',
   },
 ];
 
@@ -206,7 +206,7 @@ export default function HomePage() {
             description: `${plan.name} — ${OFFER_DESCRIPTIONS[plan.code]}`,
           })),
           description:
-            'Co-parenting app that keeps messages calm, runs the custody schedule from your court order, splits shared expenses, and keeps court-ready records.',
+            'Co-parenting app that keeps messages calm, runs the custody schedule from your court order, splits shared expenses, and keeps organized records you can export.',
         }}
       />
 

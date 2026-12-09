@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 600" role="img" aria-label="Book cover coming soon">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 600" role="img" aria-label="Book cover">
   <!-- Neutral placeholder. Colours: amber-subtle #FEF7ED, amber #A04A0A (frontend/DESIGN.md tokens). -->
   <rect width="400" height="600" rx="24" fill="#FEF7ED"/>
   <g fill="none" stroke="#A04A0A" stroke-width="12" stroke-linejoin="round" stroke-linecap="round">

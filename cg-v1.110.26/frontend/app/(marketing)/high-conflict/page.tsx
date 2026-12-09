@@ -84,8 +84,8 @@ const protectionFeatures = [
   },
   {
     icon: Scale,
-    title: 'Court-ready exports',
-    description: 'Export your record as a court-ready file with a SHA-256 integrity check, ready to share with your attorney.',
+    title: 'Record exports',
+    description: 'Export your record as an organized file with a SHA-256 integrity check, ready to share with your attorney.',
   },
 ];
 
@@ -179,7 +179,7 @@ const faqs = [
   },
   {
     question: 'Can I use it in court?',
-    answer: 'You can export a court-ready file with a SHA-256 integrity check. What a court accepts is up to the court, so ask your attorney.',
+    answer: 'You can export an organized file with a SHA-256 integrity check. What a court accepts is up to the court, so ask your attorney.',
   },
   {
     question: 'Does AI supervision replace a supervised-visit provider?',
@@ -450,7 +450,7 @@ export default function HighConflictPage() {
           <div className="text-center mb-16">
             <div className="inline-flex items-center gap-2 px-4 py-2 bg-cg-amber/10 rounded-full mb-6">
               <Gavel className="w-4 h-4 text-cg-amber" />
-              <span className="text-sm font-medium text-cg-amber">Court-ready</span>
+              <span className="text-sm font-medium text-cg-amber">Exportable records</span>
             </div>
             <h2 className="text-3xl sm:text-4xl font-serif text-foreground mb-4">
               When you need to show what happened
@@ -474,7 +474,7 @@ export default function HighConflictPage() {
               href="/pricing"
               className="inline-flex items-center gap-2 text-cg-sage font-medium hover:underline"
             >
-              See which plans include court-ready exports
+              See which plans include record exports
               <ArrowRight className="w-4 h-4" />
             </Link>
           </div>

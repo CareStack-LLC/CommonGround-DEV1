@@ -48,7 +48,7 @@ const securityFeatures = [
   },
   {
     icon: Shield,
-    title: 'Court-ready exports',
+    title: 'Record exports',
     description:
       'PDF exports carry a SHA-256 integrity check, so anyone can confirm the file hasn’t changed.',
   },

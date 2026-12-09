@@ -15,7 +15,7 @@ const serviceDescription = [
   'Custody agreement building tools with dual-approval workflow',
   'Shared calendar and custody schedule management',
   'Expense tracking, documentation, and reimbursement requests',
-  'Court-ready documentation exports with integrity verification',
+  'Organized documentation exports with integrity verification',
   'Professional access portal for attorneys, GALs, and mediators',
   'KidSpace: a parent-controlled space where children message and call adults their parents approve',
 ];
@@ -75,7 +75,7 @@ const disclaimers = [
   },
   {
     title: 'Court Acceptance',
-    content: 'While we provide court-ready documentation with integrity verification, we cannot guarantee any court will accept our exports as evidence. Check with your attorney.',
+    content: 'While we provide organized documentation with integrity verification, we cannot guarantee any court will accept our exports as evidence. Check with your attorney.',
   },
   {
     title: 'Service Availability',

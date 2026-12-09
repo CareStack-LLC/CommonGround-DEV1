@@ -92,9 +92,9 @@ const faqs: FAQItem[] = [
   },
   {
     category: "Reports & Exports",
-    question: "Are exported documents court-admissible?",
+    question: "Will a court accept exported documents?",
     answer:
-      "Yes, all exports include SHA-256 verification hashes to ensure document integrity. Exports are watermarked with your professional identity and timestamp. The platform is designed to produce court-ready documentation.",
+      "That is up to the court. All exports include SHA-256 verification hashes so anyone can check a document has not changed, and exports are watermarked with your professional identity and timestamp. CommonGround produces organized, printable records; it cannot guarantee any court will accept them.",
   },
   {
     category: "Reports & Exports",

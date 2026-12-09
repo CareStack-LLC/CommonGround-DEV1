@@ -317,7 +317,7 @@ export default function ReportsPage() {
           </div>
           <h1 className="text-2xl font-bold text-slate-900 mt-2">Investigation Reports</h1>
           <p className="text-slate-600">
-            Generate court-ready evidence packages
+            Generate organized evidence packages
           </p>
         </div>
         <div className="flex gap-2">
@@ -581,7 +581,7 @@ export default function ReportsPage() {
             <div className="text-center py-8 text-muted-foreground">
               <span className="text-4xl">📄</span>
               <p className="mt-4">No reports generated yet</p>
-              <p className="text-sm mt-2">Generate your first report to create court-ready evidence packages</p>
+              <p className="text-sm mt-2">Generate your first report to create organized evidence packages</p>
             </div>
           ) : (
             <div className="space-y-3">
@@ -700,7 +700,7 @@ export default function ReportsPage() {
             <div className="flex items-start space-x-2">
               <span>✅</span>
               <div>
-                <p className="font-medium text-slate-700">Court-Ready</p>
+                <p className="font-medium text-slate-700">Printable</p>
                 <p className="text-muted-foreground text-xs">Formatted for legal proceedings</p>
               </div>
             </div>

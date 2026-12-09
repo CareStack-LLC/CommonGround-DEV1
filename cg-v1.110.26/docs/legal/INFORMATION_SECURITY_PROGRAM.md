@@ -5,7 +5,7 @@
 > **Draft for counsel review.** Prepared 4 December 2026.
 > The amended COPPA Rule (16 CFR 312.8(b), in force from 2025) requires an operator to keep a **written** information security program for children's personal information, with a named coordinator, yearly risk assessments, safeguards that match the risks, regular testing, vendor oversight, and a yearly review. This document is that program. Every safeguard listed here points to the code that provides it. If a safeguard is not yet in place, it says so.
 
-**Operator:** `[Company legal name]`, `[Postal address]`
+**Operator:** SimpleTech Systems, 6111 S Gramercy Pl, Los Angeles, CA 90047
 **Security contact:** security@find-commonground.com (privacy questions: privacy@find-commonground.com)
 
 ## 1. Scope
@@ -25,7 +25,7 @@ The same safeguards protect adult data; this program is written around the child
 | Information Security Coordinator | `[Name, title]` (owner to designate) | Owns this program; runs risk assessments; approves vendors; leads incident response; signs off the yearly review |
 | Backup | `[Name, title]` | Acts when the coordinator is unavailable |
 
-The coordinator reports to `[Company legal name]` leadership at least twice a year.
+The coordinator reports to SimpleTech Systems leadership at least twice a year.
 
 ## 3. Risk assessment
 
