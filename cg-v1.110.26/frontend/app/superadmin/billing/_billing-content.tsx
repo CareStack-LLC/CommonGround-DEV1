@@ -106,7 +106,7 @@ export default function BillingContent() {
       } else {
         result = await adminAPI.syncStripeSubscriptions();
       }
-      setSyncResult(result);
+      setSyncResult(result as SyncResult);
       await (() => { setLoading(true); setError(null); return fetchData(); })();
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Sync failed');

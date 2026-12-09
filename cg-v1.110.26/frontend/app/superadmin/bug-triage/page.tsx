@@ -147,7 +147,7 @@ export default function BugTriagePage() {
       setLoading(true);
       setError(null);
       const data = await adminAPI.listSprints(10);
-      setSprints(data);
+      setSprints(data as SavedSprint[]);
       setActiveTab('history');
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'We couldn’t load sprint history. Try again.');
@@ -216,7 +216,7 @@ export default function BugTriagePage() {
       // Refresh history if loaded
       if (sprints) {
         const data = await adminAPI.listSprints(10);
-        setSprints(data);
+        setSprints(data as SavedSprint[]);
       }
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'We couldn’t close sprint. Try again.');

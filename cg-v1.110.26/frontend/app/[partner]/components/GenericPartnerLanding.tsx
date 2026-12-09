@@ -25,7 +25,7 @@ interface PartnerInfo {
         accent_color: string;
         hero_image_url: string;
         logo_url: string;
-        [key: string]: any;
+        [key: string]: unknown;
     };
     landing_config: {
         hero_title?: string;
@@ -34,9 +34,9 @@ interface PartnerInfo {
         benefits_description?: string;
         call_to_action_url?: string;
         custom_welcome_message?: string;
-        [key: string]: any;
+        [key: string]: unknown;
     };
-    [key: string]: any;
+    [key: string]: unknown;
 }
 
 interface GenericPartnerLandingProps {

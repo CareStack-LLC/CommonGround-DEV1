@@ -1,49 +1,58 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import { Sun, Moon, Monitor } from "lucide-react";
 import { DARK_MODE_ENABLED } from '@/lib/theme';
 
 type ThemePreference = "light" | "dark" | "system";
 
-export function ThemeToggle() {
-  const [preference, setPreference] = useState<ThemePreference>("system");
-
-  useEffect(() => {
-    const stored = localStorage.getItem("cg_theme_preference") as ThemePreference | null;
-    if (stored) {
-      setPreference(stored);
-      applyTheme(stored);
-    } else {
-      applyTheme("system");
-    }
-  }, []);
-
-  function applyTheme(pref: ThemePreference) {
-    const root = document.documentElement;
-    if (!DARK_MODE_ENABLED) {
-      root.classList.remove("dark");
-      return;
-    }
-    if (pref === "dark") {
+function applyTheme(pref: ThemePreference) {
+  const root = document.documentElement;
+  if (!DARK_MODE_ENABLED) {
+    root.classList.remove("dark");
+    return;
+  }
+  if (pref === "dark") {
+    root.classList.add("dark");
+  } else if (pref === "light") {
+    root.classList.remove("dark");
+  } else {
+    // System preference
+    const systemDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+    if (systemDark) {
       root.classList.add("dark");
-    } else if (pref === "light") {
-      root.classList.remove("dark");
     } else {
-      // System preference
-      const systemDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
-      if (systemDark) {
-        root.classList.add("dark");
-      } else {
-        root.classList.remove("dark");
-      }
+      root.classList.remove("dark");
     }
   }
+}
+
+const THEME_KEY = "cg_theme_preference";
+const THEME_EVENT = "cg-theme-change";
+
+function subscribeTheme(onChange: () => void) {
+  window.addEventListener("storage", onChange);
+  window.addEventListener(THEME_EVENT, onChange);
+  return () => {
+    window.removeEventListener("storage", onChange);
+    window.removeEventListener(THEME_EVENT, onChange);
+  };
+}
+
+function readTheme(): ThemePreference {
+  return (localStorage.getItem(THEME_KEY) as ThemePreference | null) ?? "system";
+}
+
+export function ThemeToggle() {
+  const preference = useSyncExternalStore(subscribeTheme, readTheme, () => "system" as ThemePreference);
+
+  useEffect(() => {
+    applyTheme(preference);
+  }, [preference]);
 
   function setTheme(pref: ThemePreference) {
-    setPreference(pref);
-    localStorage.setItem("cg_theme_preference", pref);
-    applyTheme(pref);
+    localStorage.setItem(THEME_KEY, pref);
+    window.dispatchEvent(new Event(THEME_EVENT));
   }
 
   const options: { value: ThemePreference; icon: typeof Sun; label: string }[] = [

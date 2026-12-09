@@ -114,7 +114,7 @@ export default function LandingPagesPage() {
       setGenAudience(''); setGenMessage('');
       await fetchPages();
       // Open detail view of new page
-      if (result?.id) {
+      if ((result as { id?: string } | null)?.id) {
         setSelected(result);
         setTab('detail');
       }

@@ -12,7 +12,7 @@
  * asked for it at the OS level.
  */
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { LucideIcon } from 'lucide-react';
 
 export interface StatCounterProps {
@@ -52,6 +52,18 @@ function formatNumber(n: number, originalStr: string): string {
   return decPart !== undefined ? `${withCommas}.${decPart}` : withCommas;
 }
 
+const REDUCED_MOTION = '(prefers-reduced-motion: reduce)';
+
+function subscribeReducedMotion(onChange: () => void) {
+  const mq = window.matchMedia?.(REDUCED_MOTION);
+  mq?.addEventListener('change', onChange);
+  return () => mq?.removeEventListener('change', onChange);
+}
+
+function prefersReducedMotion(): boolean {
+  return !!window.matchMedia?.(REDUCED_MOTION).matches;
+}
+
 export function StatCounter({
   value,
   label,
@@ -68,17 +80,16 @@ export function StatCounter({
   );
   const ref = useRef<HTMLDivElement | null>(null);
   const hasAnimated = useRef(false);
+  const reduceMotion = useSyncExternalStore(subscribeReducedMotion, prefersReducedMotion, () => false);
+  const shown = reduceMotion ? value : display;
 
   useEffect(() => {
     if (!isAnimatable || !ref.current || hasAnimated.current) return;
     const node = ref.current;
 
-    const reduceMotion =
-      typeof window !== 'undefined' &&
-      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
     if (reduceMotion) {
-      setDisplay(value);
+      // Shown as-is (see `shown` below); nothing to animate.
       hasAnimated.current = true;
       return;
     }
@@ -113,7 +124,7 @@ export function StatCounter({
 
     observer.observe(node);
     return () => observer.disconnect();
-  }, [isAnimatable, parsed, value, durationMs]);
+  }, [isAnimatable, parsed, value, durationMs, reduceMotion]);
 
   const color = ACCENT_COLOR[accent];
 
@@ -133,7 +144,7 @@ export function StatCounter({
         className="font-serif leading-none text-3xl sm:text-4xl md:text-5xl"
         style={{ color }}
       >
-        {display}
+        {shown}
       </div>
       <div className="mt-2 text-xs sm:text-sm font-medium uppercase tracking-wider text-gray-500">
         {label}

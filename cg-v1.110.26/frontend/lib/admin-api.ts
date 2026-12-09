@@ -7,6 +7,47 @@
 
 import * as Sentry from '@sentry/nextjs';
 import { getAccessToken } from '@/lib/api';
+import type { CSAgentResult } from '@/components/superadmin/CSAgentChat';
+
+// ---------------------------------------------------------------------------
+// Loosely structured JSON the admin tools read a few known fields from.
+// ---------------------------------------------------------------------------
+
+export interface BugHuntSeedConfig {
+  professional?: {
+    firm_name?: string;
+    name?: string;
+    assigned_family?: string;
+    kidspace_incidents_seeded?: number;
+    login_works?: boolean;
+    email?: string;
+    password?: string;
+    portal_url?: string;
+  };
+  [key: string]: unknown;
+}
+
+export interface BugHuntSummary {
+  families_completed?: number;
+  families_tested?: number;
+  checklist_completed?: number | string;
+  bugs_found?: number;
+  duration_hours?: number;
+  ai_generated_at?: string;
+  [key: string]: unknown;
+}
+
+export interface CampaignStats {
+  open_rate?: number;
+  click_rate?: number;
+  bounce_rate?: number;
+  sent?: number;
+  delivered?: number;
+  opened?: number;
+  clicked?: number;
+  [key: string]: unknown;
+}
+
 
 let apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api/v1';
 if (apiUrl.endsWith('/')) apiUrl = apiUrl.slice(0, -1);
@@ -463,15 +504,15 @@ export interface BugCategory {
   user_reported: number;
   frontend: number;
   backend: number;
-  issues: Record<string, any[]>;
+  issues: Record<string, unknown[]>;
 }
 
 export interface SprintPlan {
   days: number;
-  plan: Record<string, any[]>;
+  plan: Record<string, unknown[]>;
   total_items: number;
-  deferred: any[];
-  investigate: any[];
+  deferred: unknown[];
+  investigate: unknown[];
   summary: string;
   top_3: string[];
 }
@@ -489,8 +530,8 @@ export interface BugHuntCohort {
   created_by: string;
   started_at: string | null;
   completed_at: string | null;
-  seed_config: Record<string, any> | null;
-  summary_json: Record<string, any> | null;
+  seed_config: BugHuntSeedConfig | null;
+  summary_json: BugHuntSummary | null;
   created_at: string;
   updated_at: string;
   families_count?: number;
@@ -654,7 +695,7 @@ export interface EmailCampaign {
   status: string;
   scheduled_at: string | null;
   sent_at: string | null;
-  stats_json: Record<string, any> | null;
+  stats_json: CampaignStats | null;
   created_at: string;
 }
 
@@ -818,10 +859,10 @@ export const adminAPI = {
     adminFetch<SyncResult>('/admin/stripe/sync-subscriptions', { method: 'POST' }),
 
   fullStripeSync: () =>
-    adminFetch<any>('/admin/stripe/full-sync', { method: 'POST' }),
+    adminFetch<unknown>('/admin/stripe/full-sync', { method: 'POST' }),
 
   stripeDiagnostic: () =>
-    adminFetch<any>('/admin/stripe/diagnostic'),
+    adminFetch<unknown>('/admin/stripe/diagnostic'),
 
   // Tier configuration
   getTierConfig: () => adminFetch<TierConfig>('/admin/config/tiers'),
@@ -832,11 +873,11 @@ export const adminAPI = {
 
   // Bug Triage
   getCurrentBugs: (days = 7) => adminFetch<BugCategory>(`/admin/bugs/current?days=${days}`),
-  runBugTriage: (days = 7) => adminFetch<any>(`/admin/bugs/triage?days=${days}`, { method: 'POST' }),
+  runBugTriage: (days = 7) => adminFetch<unknown>(`/admin/bugs/triage?days=${days}`, { method: 'POST' }),
   createBugSprint: (days = 3) => adminFetch<{ sprint_id: string; plan: SprintPlan }>(`/admin/bugs/sprints?days=${days}`, { method: 'POST' }),
-  listSprints: (limit = 10) => adminFetch<any[]>(`/admin/bugs/sprints?limit=${limit}`),
+  listSprints: (limit = 10) => adminFetch<unknown[]>(`/admin/bugs/sprints?limit=${limit}`),
   updateSprintStatus: (id: string, status: string, body?: { resolution_notes?: Record<string, string>; completed_items?: string[] }) =>
-    adminFetch<any>(`/admin/bugs/sprints/${id}?status=${status}`, {
+    adminFetch<unknown>(`/admin/bugs/sprints/${id}?status=${status}`, {
       method: 'PATCH',
       ...(body ? { body: JSON.stringify(body) } : {}),
     }),
@@ -894,7 +935,7 @@ export const adminAPI = {
     adminFetch<BugHuntCohort>(`/admin/bug-hunts/${id}/complete`, { method: 'POST' }),
 
   generateBugHuntAIOverview: (id: string) =>
-    adminFetch<Record<string, any>>(`/admin/bug-hunts/${id}/ai-overview`, { method: 'POST' }),
+    adminFetch<Record<string, unknown>>(`/admin/bug-hunts/${id}/ai-overview`, { method: 'POST' }),
 
   deleteBugHunt: (id: string) =>
     adminFetch<{ deleted: boolean }>(`/admin/bug-hunts/${id}`, { method: 'DELETE' }),
@@ -918,28 +959,28 @@ export const adminAPI = {
     adminFetch<{ sent: number; failed: number; skipped: number }>(`/admin/bug-hunts/${cohortId}/send-all-invitations`, { method: 'POST' }),
 
   // SuperAdmin reliability — status probes
-  getGa4Status: () => adminFetch<any>('/admin/ga4/status'),
-  getInboxStatus: () => adminFetch<any>('/admin/inbox/status'),
-  getLeadsStatus: () => adminFetch<any>('/admin/leads/status'),
+  getGa4Status: () => adminFetch<unknown>('/admin/ga4/status'),
+  getInboxStatus: () => adminFetch<unknown>('/admin/inbox/status'),
+  getLeadsStatus: () => adminFetch<unknown>('/admin/leads/status'),
 
   // Reddit
-  getRedditStatus: () => adminFetch<any>('/admin/reddit/status'),
-  getRedditConfig: () => adminFetch<any>('/admin/reddit/config'),
+  getRedditStatus: () => adminFetch<unknown>('/admin/reddit/status'),
+  getRedditConfig: () => adminFetch<unknown>('/admin/reddit/config'),
   saveRedditConfig: (config: { client_id: string; client_secret: string; username: string; password: string }) =>
-    adminFetch<any>('/admin/reddit/config', { method: 'POST', body: JSON.stringify(config) }),
+    adminFetch<unknown>('/admin/reddit/config', { method: 'POST', body: JSON.stringify(config) }),
   getRedditPosts: (subreddit: string, sort = 'hot', limit = 25) =>
-    adminFetch<any>(`/admin/reddit/subreddit/${subreddit}/posts?sort=${sort}&limit=${limit}`),
+    adminFetch<unknown>(`/admin/reddit/subreddit/${subreddit}/posts?sort=${sort}&limit=${limit}`),
   searchReddit: (subreddit: string, query: string) =>
-    adminFetch<any>(`/admin/reddit/subreddit/${subreddit}/search?q=${encodeURIComponent(query)}`),
+    adminFetch<unknown>(`/admin/reddit/subreddit/${subreddit}/search?q=${encodeURIComponent(query)}`),
   getRedditComments: (postId: string, subreddit: string) =>
-    adminFetch<any>(`/admin/reddit/post/${postId}/comments?subreddit=${subreddit}`),
+    adminFetch<unknown>(`/admin/reddit/post/${postId}/comments?subreddit=${subreddit}`),
   postRedditComment: (parentId: string, text: string) =>
-    adminFetch<any>('/admin/reddit/comment', { method: 'POST', body: JSON.stringify({ parent_id: parentId, text }) }),
+    adminFetch<unknown>('/admin/reddit/comment', { method: 'POST', body: JSON.stringify({ parent_id: parentId, text }) }),
   createRedditPost: (subreddit: string, title: string, text: string) =>
-    adminFetch<any>('/admin/reddit/post', { method: 'POST', body: JSON.stringify({ subreddit, title, text }) }),
+    adminFetch<unknown>('/admin/reddit/post', { method: 'POST', body: JSON.stringify({ subreddit, title, text }) }),
   getTrackedSubreddits: () => adminFetch<{ subreddits: string[] }>('/admin/reddit/tracked-subreddits'),
   updateTrackedSubreddits: (subreddits: string[]) =>
-    adminFetch<any>('/admin/reddit/tracked-subreddits', { method: 'POST', body: JSON.stringify({ subreddits }) }),
+    adminFetch<unknown>('/admin/reddit/tracked-subreddits', { method: 'POST', body: JSON.stringify({ subreddits }) }),
 
   // Leads
   getLeadLists: () => adminFetch<LeadList[]>('/admin/leads/lists'),
@@ -962,7 +1003,7 @@ export const adminAPI = {
   getLeads: (listId: string, limit = 50, offset = 0) =>
     adminFetch<{ leads: Lead[]; total: number }>(`/admin/leads/lists/${listId}/leads?limit=${limit}&offset=${offset}`),
   syncLeadsToResend: (listId: string) =>
-    adminFetch<any>(`/admin/leads/lists/${listId}/sync`, { method: 'POST' }),
+    adminFetch<unknown>(`/admin/leads/lists/${listId}/sync`, { method: 'POST' }),
 
   /**
    * Move a lead through the sales funnel. Stage is one of:
@@ -1115,7 +1156,7 @@ export const adminAPI = {
     runbook_id?: string | null;
     enabled?: boolean;
   }) =>
-    adminFetch<any>('/admin/alerts/rules', {
+    adminFetch<unknown>('/admin/alerts/rules', {
       method: 'POST',
       body: JSON.stringify(data),
     }),
@@ -1136,7 +1177,7 @@ export const adminAPI = {
       enabled: boolean;
     }>,
   ) =>
-    adminFetch<any>(`/admin/alerts/rules/${ruleId}`, {
+    adminFetch<unknown>(`/admin/alerts/rules/${ruleId}`, {
       method: 'PATCH',
       body: JSON.stringify(data),
     }),
@@ -1147,7 +1188,7 @@ export const adminAPI = {
     }),
 
   forceEvaluateRule: (ruleId: string) =>
-    adminFetch<{ rule: any; previous_state: string; transitioned: boolean }>(
+    adminFetch<{ rule: { current_state: string; last_value: number | null }; previous_state: string; transitioned: boolean }>(
       `/admin/alerts/rules/${ruleId}/evaluate`,
       { method: 'POST' },
     ),
@@ -1198,7 +1239,7 @@ export const adminAPI = {
     }>>(`/admin/runbooks${category ? `?category=${encodeURIComponent(category)}` : ''}`),
 
   getRunbook: (id: string) =>
-    adminFetch<any>(`/admin/runbooks/${id}`),
+    adminFetch<unknown>(`/admin/runbooks/${id}`),
 
   createRunbook: (data: {
     title: string;
@@ -1209,7 +1250,7 @@ export const adminAPI = {
     tags?: string[];
     enabled?: boolean;
   }) =>
-    adminFetch<any>('/admin/runbooks', {
+    adminFetch<unknown>('/admin/runbooks', {
       method: 'POST',
       body: JSON.stringify(data),
     }),
@@ -1223,7 +1264,7 @@ export const adminAPI = {
     tags: string[];
     enabled: boolean;
   }>) =>
-    adminFetch<any>(`/admin/runbooks/${id}`, {
+    adminFetch<unknown>(`/admin/runbooks/${id}`, {
       method: 'PATCH',
       body: JSON.stringify(data),
     }),
@@ -1255,7 +1296,7 @@ export const adminAPI = {
    * Missing keys are simply absent — caller falls back to localStorage.
    */
   getPlaybookState: () =>
-    adminFetch<Record<string, any>>('/admin/reddit/playbook/state'),
+    adminFetch<Record<string, unknown>>('/admin/reddit/playbook/state'),
 
   /**
    * Upsert one playbook state blob. `key` must be one of: playbook,
@@ -1277,9 +1318,9 @@ export const adminAPI = {
   generateCampaignContent: (campaignId: string, data: { audience: string; product_focus: string; tone: string }) =>
     adminFetch<{ html_content: string; plain_content: string }>(`/admin/leads/campaigns/${campaignId}/generate-content`, { method: 'POST', body: JSON.stringify(data) }),
   sendCampaign: (campaignId: string) =>
-    adminFetch<any>(`/admin/leads/campaigns/${campaignId}/send`, { method: 'POST' }),
+    adminFetch<unknown>(`/admin/leads/campaigns/${campaignId}/send`, { method: 'POST' }),
   getCampaignStats: (campaignId: string) =>
-    adminFetch<any>(`/admin/leads/campaigns/${campaignId}/stats`),
+    adminFetch<unknown>(`/admin/leads/campaigns/${campaignId}/stats`),
 
   // Pipeline & Attribution
   getLeadPipeline: () => adminFetch<{
@@ -1292,17 +1333,17 @@ export const adminAPI = {
   matchLeadUsers: () => adminFetch<{ matched: number; total_unmatched: number }>('/admin/leads/match-users', { method: 'POST' }),
 
   // Landing Pages
-  getLandingPages: () => adminFetch<any[]>('/admin/leads/landing-pages'),
-  createLandingPage: (data: any) =>
-    adminFetch<any>('/admin/leads/landing-pages', { method: 'POST', body: JSON.stringify(data) }),
+  getLandingPages: () => adminFetch<unknown[]>('/admin/leads/landing-pages'),
+  createLandingPage: (data: unknown) =>
+    adminFetch<unknown>('/admin/leads/landing-pages', { method: 'POST', body: JSON.stringify(data) }),
   generateLandingPage: (data: { target_audience: string; key_message: string; tone?: string; cta_destination?: string }) =>
-    adminFetch<any>('/admin/leads/landing-pages/generate', { method: 'POST', body: JSON.stringify(data) }),
-  updateLandingPage: (id: string, data: any) =>
-    adminFetch<any>(`/admin/leads/landing-pages/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
+    adminFetch<unknown>('/admin/leads/landing-pages/generate', { method: 'POST', body: JSON.stringify(data) }),
+  updateLandingPage: (id: string, data: unknown) =>
+    adminFetch<unknown>(`/admin/leads/landing-pages/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
   publishLandingPage: (id: string) =>
-    adminFetch<any>(`/admin/leads/landing-pages/${id}/publish`, { method: 'POST' }),
+    adminFetch<unknown>(`/admin/leads/landing-pages/${id}/publish`, { method: 'POST' }),
   deleteLandingPage: (id: string) =>
-    adminFetch<any>(`/admin/leads/landing-pages/${id}`, { method: 'DELETE' }),
+    adminFetch<unknown>(`/admin/leads/landing-pages/${id}`, { method: 'DELETE' }),
 
   // Inbox
   getOAuthUrl: () => adminFetch<{ url: string }>('/admin/inbox/oauth/url'),
@@ -1326,22 +1367,22 @@ export const adminAPI = {
     return adminFetch<{ emails: MonitoredEmail[]; total: number }>(`/admin/inbox/emails?${sp}`);
   },
   getEmailDetail: (id: string) => adminFetch<MonitoredEmail>(`/admin/inbox/emails/${id}`),
-  approveDraft: (id: string) => adminFetch<any>(`/admin/inbox/emails/${id}/approve-draft`, { method: 'POST' }),
-  rejectDraft: (id: string) => adminFetch<any>(`/admin/inbox/emails/${id}/reject-draft`, { method: 'POST' }),
+  approveDraft: (id: string) => adminFetch<unknown>(`/admin/inbox/emails/${id}/approve-draft`, { method: 'POST' }),
+  rejectDraft: (id: string) => adminFetch<unknown>(`/admin/inbox/emails/${id}/reject-draft`, { method: 'POST' }),
   sendReply: (id: string, body: string) =>
-    adminFetch<any>(`/admin/inbox/emails/${id}/reply`, { method: 'POST', body: JSON.stringify({ response_body: body }) }),
-  syncInbox: () => adminFetch<any>('/admin/inbox/sync', { method: 'POST' }),
+    adminFetch<unknown>(`/admin/inbox/emails/${id}/reply`, { method: 'POST', body: JSON.stringify({ response_body: body }) }),
+  syncInbox: () => adminFetch<unknown>('/admin/inbox/sync', { method: 'POST' }),
   backfillAliases: (limit = 500) =>
     adminFetch<{ updated: number; checked: number; skipped: number; reason?: string }>(
       `/admin/inbox/backfill-aliases?limit=${limit}`,
       { method: 'POST' },
     ),
-  getDigests: () => adminFetch<any[]>('/admin/inbox/digests'),
+  getDigests: () => adminFetch<unknown[]>('/admin/inbox/digests'),
   getInboxStats: () => adminFetch<InboxStats>('/admin/inbox/stats'),
-  analyzeInbox: () => adminFetch<{ analysis: any; provider: string | null; email_count: number; error?: string }>('/admin/inbox/analyze', { method: 'POST' }),
+  analyzeInbox: () => adminFetch<{ analysis: unknown; provider: string | null; email_count: number; error?: string }>('/admin/inbox/analyze', { method: 'POST' }),
 
   analyzeSelected: (emailIds: string[]) =>
-    adminFetch<{ analysis: any; provider: string | null; email_count: number }>('/admin/inbox/analyze-selected', {
+    adminFetch<{ analysis: unknown; provider: string | null; email_count: number }>('/admin/inbox/analyze-selected', {
       method: 'POST',
       body: JSON.stringify({ email_ids: emailIds }),
     }),
@@ -1432,22 +1473,22 @@ export const adminAPI = {
     adminFetch<ExecutiveSummary>('/admin/analytics/executive-summary'),
 
   getAISummary: () =>
-    adminFetch<{ summary: string[]; generated: boolean; metrics: Record<string, any>; generated_at: string }>(
+    adminFetch<{ summary: string[]; generated: boolean; metrics: Record<string, number>; generated_at: string }>(
       '/admin/analytics/ai-summary'
     ),
 
   // ── DevOps Hub ──────────────────────────────────────────────────────
   getDevOpsVelocity: (sprints = 5) =>
-    adminFetch<any>(`/admin/devops/velocity?sprints=${sprints}`),
+    adminFetch<unknown>(`/admin/devops/velocity?sprints=${sprints}`),
 
   getRepairTrends: (days = 30) =>
-    adminFetch<any>(`/admin/devops/repair-trends?days=${days}`),
+    adminFetch<unknown>(`/admin/devops/repair-trends?days=${days}`),
 
   getCodeQuality: () =>
-    adminFetch<any>('/admin/devops/code-quality'),
+    adminFetch<unknown>('/admin/devops/code-quality'),
 
-  postAITriage: (bugs: any[]) =>
-    adminFetch<any>('/admin/devops/ai-triage', { method: 'POST', body: JSON.stringify({ bugs }) }),
+  postAITriage: (bugs: unknown[]) =>
+    adminFetch<unknown>('/admin/devops/ai-triage', { method: 'POST', body: JSON.stringify({ bugs }) }),
 
   getDeployments: (limit = 20) =>
     adminFetch<{ deployments: DeploymentData[] }>(`/admin/devops/deployments?limit=${limit}`),
@@ -1458,14 +1499,14 @@ export const adminAPI = {
   createSprint: (data: { name: string; goal?: string; start_date?: string; end_date?: string }) =>
     adminFetch<SprintData>('/admin/devops/sprints', { method: 'POST', body: JSON.stringify(data) }),
 
-  addSprintItem: (sprintId: string, data: any) =>
-    adminFetch<any>(`/admin/devops/sprints/${sprintId}/items`, { method: 'POST', body: JSON.stringify(data) }),
+  addSprintItem: (sprintId: string, data: unknown) =>
+    adminFetch<unknown>(`/admin/devops/sprints/${sprintId}/items`, { method: 'POST', body: JSON.stringify(data) }),
 
-  updateSprintItem: (sprintId: string, itemId: string, data: any) =>
-    adminFetch<any>(`/admin/devops/sprints/${sprintId}/items/${itemId}`, { method: 'PATCH', body: JSON.stringify(data) }),
+  updateSprintItem: (sprintId: string, itemId: string, data: unknown) =>
+    adminFetch<unknown>(`/admin/devops/sprints/${sprintId}/items/${itemId}`, { method: 'PATCH', body: JSON.stringify(data) }),
 
-  recordDeployment: (data: any) =>
-    adminFetch<any>('/admin/devops/deployments', { method: 'POST', body: JSON.stringify(data) }),
+  recordDeployment: (data: unknown) =>
+    adminFetch<unknown>('/admin/devops/deployments', { method: 'POST', body: JSON.stringify(data) }),
 
   // ── Customer Success ────────────────────────────────────────────────
   getCSOverview: () =>
@@ -1492,13 +1533,13 @@ export const adminAPI = {
     adminFetch<SatisfactionData>('/admin/cs/satisfaction'),
 
   postCSAgent: (data: { user_id?: string; issue_description: string; context?: string }) =>
-    adminFetch<any>('/admin/cs/ai-agent', { method: 'POST', body: JSON.stringify(data) }),
+    adminFetch<CSAgentResult>('/admin/cs/ai-agent', { method: 'POST', body: JSON.stringify(data) }),
 
   getAccountHealth: (userId: string) =>
-    adminFetch<any>(`/admin/cs/accounts/${userId}/health`),
+    adminFetch<unknown>(`/admin/cs/accounts/${userId}/health`),
 
   createIntervention: (data: { user_id: string; type: string; channel?: string; notes?: string; follow_up_date?: string }) =>
-    adminFetch<any>('/admin/cs/interventions', { method: 'POST', body: JSON.stringify(data) }),
+    adminFetch<unknown>('/admin/cs/interventions', { method: 'POST', body: JSON.stringify(data) }),
 
   getInterventions: (params?: { user_id?: string; type?: string; outcome?: string; limit?: number; offset?: number }) => {
     const sp = new URLSearchParams();
@@ -1507,52 +1548,52 @@ export const adminAPI = {
     if (params?.outcome) sp.set('outcome', params.outcome);
     if (params?.limit) sp.set('limit', String(params.limit));
     if (params?.offset) sp.set('offset', String(params.offset));
-    return adminFetch<{ interventions: any[]; total: number }>(`/admin/cs/interventions?${sp}`);
+    return adminFetch<{ interventions: unknown[]; total: number }>(`/admin/cs/interventions?${sp}`);
   },
 
-  updateIntervention: (id: string, data: any) =>
-    adminFetch<any>(`/admin/cs/interventions/${id}`, { method: 'PATCH', body: JSON.stringify(data) }),
+  updateIntervention: (id: string, data: unknown) =>
+    adminFetch<unknown>(`/admin/cs/interventions/${id}`, { method: 'PATCH', body: JSON.stringify(data) }),
 
   // ── Sales Intelligence ──────────────────────────────────────────────
   getSalesPipeline: () =>
     adminFetch<{ stages: PipelineStage[]; total_pipeline_value: number }>('/admin/sales/pipeline'),
 
   getSalesConversions: (days = 30) =>
-    adminFetch<any>(`/admin/sales/conversions?days=${days}`),
+    adminFetch<unknown>(`/admin/sales/conversions?days=${days}`),
 
   getSalesForecast: (months = 3) =>
-    adminFetch<any>(`/admin/sales/forecast?months=${months}`),
+    adminFetch<unknown>(`/admin/sales/forecast?months=${months}`),
 
   getSalesCAC: (days = 90) =>
-    adminFetch<any>(`/admin/sales/cac?period=${days}`),
+    adminFetch<unknown>(`/admin/sales/cac?period=${days}`),
 
   getSalesLTV: () =>
-    adminFetch<any>('/admin/sales/ltv'),
+    adminFetch<unknown>('/admin/sales/ltv'),
 
   getSalesWinLoss: (days = 90) =>
-    adminFetch<any>(`/admin/sales/win-loss?days=${days}`),
+    adminFetch<unknown>(`/admin/sales/win-loss?days=${days}`),
 
   postSalesAISuggestions: () =>
-    adminFetch<any>('/admin/sales/ai-suggestions', { method: 'POST' }),
+    adminFetch<unknown>('/admin/sales/ai-suggestions', { method: 'POST' }),
 
   // ── Marketing Analytics ─────────────────────────────────────────────
   getContentPerformance: () =>
-    adminFetch<any>('/admin/marketing/content-performance'),
+    adminFetch<unknown>('/admin/marketing/content-performance'),
 
   getSEOInsights: () =>
-    adminFetch<any>('/admin/marketing/seo-insights'),
+    adminFetch<unknown>('/admin/marketing/seo-insights'),
 
   getCampaignAnalytics: (days = 90) =>
-    adminFetch<any>(`/admin/marketing/campaign-analytics?days=${days}`),
+    adminFetch<unknown>(`/admin/marketing/campaign-analytics?days=${days}`),
 
   postMarketingAISuggestions: () =>
-    adminFetch<any>('/admin/marketing/ai-suggestions', { method: 'POST' }),
+    adminFetch<unknown>('/admin/marketing/ai-suggestions', { method: 'POST' }),
 
   getSocialTracking: () =>
-    adminFetch<any>('/admin/marketing/social-tracking'),
+    adminFetch<unknown>('/admin/marketing/social-tracking'),
 
   getAttribution: () =>
-    adminFetch<any>('/admin/marketing/attribution'),
+    adminFetch<unknown>('/admin/marketing/attribution'),
 };
 
 // ── BizOps Types ──────────────────────────────────────────────────────

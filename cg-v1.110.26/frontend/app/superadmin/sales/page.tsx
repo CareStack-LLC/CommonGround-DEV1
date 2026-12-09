@@ -240,7 +240,7 @@ function ConversionsTab() {
   const fetchData = useCallback(async () => {
     try {
       const result = await adminAPI.getSalesConversions(30);
-      setData(result);
+      setData(result as SalesConversions);
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'We couldn’t load conversion data. Try again.');
     } finally {
@@ -406,7 +406,7 @@ function ForecastTab() {
   const fetchData = useCallback(async () => {
     try {
       const result = await adminAPI.getSalesForecast(3);
-      setData(result);
+      setData(result as SalesForecast);
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'We couldn’t load forecast data. Try again.');
     } finally {
@@ -598,7 +598,7 @@ function WinLossTab() {
   const fetchData = useCallback(async () => {
     try {
       const result = await adminAPI.getSalesWinLoss(days);
-      setData(result);
+      setData(result as SalesWinLoss);
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'We couldn’t load win/loss data. Try again.');
     } finally {
@@ -750,8 +750,8 @@ function UnitEconomicsTab() {
         adminAPI.getSalesLTV(),
       ]);
       setUnitEcon(econ);
-      setCacData(cac);
-      setLtvData(ltv);
+      setCacData(cac as SalesCAC);
+      setLtvData(ltv as SalesLTV);
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'We couldn’t load unit economics. Try again.');
     } finally {
@@ -957,7 +957,10 @@ function AIAdvisorTab() {
     try {
       setLoading(true);
       setError(null);
-      const result = await adminAPI.postSalesAISuggestions();
+      const result = (await adminAPI.postSalesAISuggestions()) as {
+        suggestions?: SalesSuggestionRaw[];
+        data_summary?: SalesDataSummary | null;
+      };
       // Backend now always returns { suggestions: [...], data_summary: {...} }
       // Normalize old field names if Claude returns them: category→type alias,
       // suggestion→action alias, estimated_impact→expected_impact alias.

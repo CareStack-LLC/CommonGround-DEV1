@@ -361,7 +361,7 @@ function RunbookModal({
       const saved = runbook
         ? await adminAPI.updateRunbook(runbook.id, payload)
         : await adminAPI.createRunbook(payload);
-      onSaved(saved);
+      onSaved(saved as Runbook);
     } catch (e) {
       setErr(e instanceof Error ? e.message : 'Save failed');
     } finally {
