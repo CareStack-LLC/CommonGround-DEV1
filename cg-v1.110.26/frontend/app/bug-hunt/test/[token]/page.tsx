@@ -91,7 +91,7 @@ export default function TesterPage() {
 
   const [actionError, setActionError] = useState<string | null>(null);
 
-  const postAction = async (path: string, body?: Record<string, any>) => {
+  const postAction = async (path: string, body?: Record<string, unknown>) => {
     setSubmitting(true);
     setActionError(null);
     try {

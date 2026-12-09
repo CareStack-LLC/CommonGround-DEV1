@@ -146,23 +146,29 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
   const agreementSectionUpdateHandlers = useRef<Set<(section: AgreementSectionRow) => void>>(new Set());
 
   // Handle auth state changes - cleanup on logout
+  // Runs when the signed-in user goes away (logout or a different user):
+  // the cleanup of the signed-in run drops every channel and its state.
+  const userId = user?.id;
   useEffect(() => {
-    if (!isAuthenticated || !user) {
-      // Cleanup all channels
-      channelsRef.current.forEach((channel) => channel.unsubscribe());
-      channelsRef.current.clear();
-      scheduleChannelsRef.current.forEach((channel) => channel.unsubscribe());
-      scheduleChannelsRef.current.clear();
-      financeChannelsRef.current.forEach((channel) => channel.unsubscribe());
-      financeChannelsRef.current.clear();
-      legalChannelsRef.current.forEach((channel) => channel.unsubscribe());
-      legalChannelsRef.current.clear();
+    if (!isAuthenticated || !userId) return;
+    const channels = channelsRef.current;
+    const scheduleChannels = scheduleChannelsRef.current;
+    const financeChannels = financeChannelsRef.current;
+    const legalChannels = legalChannelsRef.current;
+    return () => {
+      channels.forEach((channel) => channel.unsubscribe());
+      channels.clear();
+      scheduleChannels.forEach((channel) => channel.unsubscribe());
+      scheduleChannels.clear();
+      financeChannels.forEach((channel) => channel.unsubscribe());
+      financeChannels.clear();
+      legalChannels.forEach((channel) => channel.unsubscribe());
+      legalChannels.clear();
       setConnectionState('disconnected');
       setOnlineUsers(new Map());
       setTypingUsers(new Map());
-      return;
-    }
-  }, [isAuthenticated, user]);
+    };
+  }, [isAuthenticated, userId]);
 
   // Subscribe to a family file
   const subscribeToFamilyFile = useCallback(

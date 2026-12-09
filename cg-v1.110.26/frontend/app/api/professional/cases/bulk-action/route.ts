@@ -5,7 +5,7 @@ const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 /**
  * POST /api/professional/cases/bulk-action
  *
- * Body: { action: string, caseIds: string[], payload?: Record<string, any> }
+ * Body: { action: string, caseIds: string[], payload?: Record<string, unknown> }
  *
  * Actions:
  *  - assign: { professionalId: string }
@@ -20,7 +20,7 @@ export async function POST(request: NextRequest) {
         return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    let body: { action: string; caseIds: string[]; payload?: Record<string, any> };
+    let body: { action: string; caseIds: string[]; payload?: Record<string, unknown> };
     try {
         body = await request.json();
     } catch {
@@ -124,11 +124,11 @@ export async function POST(request: NextRequest) {
         );
 
         const succeeded = results.filter(
-            (r) => r.status === "fulfilled" && (r.value as any).ok
+            (r) => r.status === "fulfilled" && r.value.ok
         ).length;
 
         const failed = results.filter(
-            (r) => r.status === "rejected" || !(r as PromiseFulfilledResult<any>).value?.ok
+            (r) => r.status === "rejected" || !r.value.ok
         ).length;
 
         return NextResponse.json({

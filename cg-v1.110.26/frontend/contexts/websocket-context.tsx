@@ -59,7 +59,6 @@ export function WebSocketProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!isAuthenticated) {
       wsClient.disconnect();
-      setIsConnected(false);
       return;
     }
 
@@ -93,6 +92,7 @@ export function WebSocketProvider({ children }: { children: ReactNode }) {
     return () => {
       wsClient.off('status', handleStatus);
       wsClient.off('error', handleError);
+      setIsConnected(false);
     };
   }, [isAuthenticated]);
 
