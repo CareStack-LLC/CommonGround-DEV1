@@ -44,6 +44,7 @@ EXPECTED = {
     "silent_handoff": (True, True, True),
     "custody_tracker": (True, True, True),
     "clearfund_expense_log": (True, True, True),
+    "agreement_builder": (True, True, True),
     "aria_rewrites": (False, True, True),
     "auto_scheduling": (False, True, True),
     "reminders": (False, True, True),

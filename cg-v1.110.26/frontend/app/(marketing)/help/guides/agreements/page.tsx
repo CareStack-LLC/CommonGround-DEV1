@@ -277,7 +277,7 @@ export default function AgreementsGuidePage() {
             </h2>
           </div>
           <p className="text-gray-600 leading-relaxed mb-4">
-            Once both parents approve the agreement, you can generate a professional, clear, printable PDF that includes all 18 sections. The PDF includes both parents&apos; approval timestamps, and you can share it with your attorney or mediator.
+            Once both parents approve the agreement, you can generate a professional, clear, printable PDF that includes all 18 sections. Building the agreement is free on every plan; the PDF export is part of Plus and Complete. The PDF includes both parents&apos; approval timestamps, and you can share it with your attorney or mediator.
           </p>
           <div className="bg-cg-amber/5 border-l-4 border-cg-amber rounded-lg px-5 py-4">
             <div className="flex gap-2 items-start">

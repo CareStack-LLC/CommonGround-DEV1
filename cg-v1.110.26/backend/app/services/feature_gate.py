@@ -117,6 +117,8 @@ FEATURE_MATRIX: Dict[str, Dict[str, Any]] = {
     "silent_handoff": _FREE,            # handoff GPS check-in
     "custody_tracker": _FREE,
     "clearfund_expense_log": _FREE,     # log and split expenses (no card payments)
+    "agreement_builder": _FREE,         # build the agreement; the schedule and custody
+                                        # tracker come from it (its PDF export is exports_pdf)
     # Plus: automation
     "aria_rewrites": _PLUS,             # AI-suggested rewrites of flagged messages
     "auto_scheduling": _PLUS,           # schedule from an agreement / court-order import
@@ -124,7 +126,7 @@ FEATURE_MATRIX: Dict[str, Dict[str, Any]] = {
     "clearfund_payments": _PLUS,        # card payments and payouts
     "expense_approval": _PLUS,
     "exports_pdf": _PLUS,
-    "quick_accords": _PLUS,             # agreement builder / QuickAccords
+    "quick_accords": _PLUS,             # QuickAccords (short side agreements)
     "parent_calls": _PLUS,              # voice/video with the other parent
     # Plus: parents and kids talk (KidSpace)
     "kidspace": _PLUS,                  # child logins, chat with parents
