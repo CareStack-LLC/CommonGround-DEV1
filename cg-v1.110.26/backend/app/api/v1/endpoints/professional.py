@@ -198,6 +198,66 @@ async def get_current_professional(
     return profile
 
 
+async def _require_case_access(
+    db: AsyncSession,
+    profile: ProfessionalProfile,
+    family_file_id: Optional[str],
+) -> None:
+    """403 unless the professional holds an ACTIVE assignment to this family file.
+
+    Any user can self-onboard as a professional, so every route that touches a
+    family file (by id, or via an object that belongs to one) must call this.
+    """
+    if not family_file_id or not await CaseAssignmentService(db).can_access_case(
+        profile.id, family_file_id
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Not authorized to access this case.",
+        )
+
+
+async def _require_firm_member(
+    db: AsyncSession,
+    profile: ProfessionalProfile,
+    firm_id: Optional[str],
+) -> None:
+    """403 unless the professional is an active member of the firm."""
+    if not firm_id or not await FirmService(db).is_firm_member(profile.id, firm_id):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Not a member of this firm.",
+        )
+
+
+async def _require_ocr_document_access(
+    db: AsyncSession,
+    profile: ProfessionalProfile,
+    document_id: str,
+) -> OCRDocument:
+    """Load an OCR document and check the caller can access its family file."""
+    doc = await OCRDocumentService(db).get_document(document_id)
+    if not doc:
+        raise HTTPException(status_code=404, detail="OCR document not found")
+    await _require_case_access(db, profile, doc.family_file_id)
+    return doc
+
+
+async def _require_agreement_access(
+    db: AsyncSession,
+    profile: ProfessionalProfile,
+    agreement_id: str,
+) -> None:
+    """Check the caller can access the family file an agreement belongs to."""
+    from sqlalchemy import select as _select
+    from app.models.agreement import Agreement
+
+    family_file_id = (
+        await db.execute(_select(Agreement.family_file_id).where(Agreement.id == agreement_id))
+    ).scalar_one_or_none()
+    await _require_case_access(db, profile, family_file_id)
+
+
 def _profile_to_response(
     profile: ProfessionalProfile,
     user: Optional[User] = None,
@@ -3156,6 +3216,17 @@ async def create_intake_session(
     profile: ProfessionalProfile = Depends(get_current_professional),
 ):
     """Create a new intake session and send link to client."""
+    if family_file_id:
+        await _require_case_access(db, profile, family_file_id)
+    if firm_id:
+        await _require_firm_member(db, profile, firm_id)
+    if case_assignment_id:
+        assignment = await CaseAssignmentService(db).get_assignment(case_assignment_id)
+        if not assignment or assignment.professional_id != profile.id or not assignment.is_active:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Not authorized to access this case.",
+            )
     service = ProfessionalIntakeService(db)
 
     session = await service.create_session(
@@ -3743,6 +3814,7 @@ async def list_firm_templates(
             target_firm_id = profile.firm_memberships[0].firm_id
         else:
             raise HTTPException(status_code=400, detail="Professional does not belong to any firm")
+    await _require_firm_member(db, profile, target_firm_id)
 
     service = FirmTemplateService(db)
     return await service.list_templates(firm_id=target_firm_id, template_type=template_type)
@@ -3761,6 +3833,7 @@ async def create_firm_template(
     profile: ProfessionalProfile = Depends(get_current_professional),
 ):
     """Create a new template for a firm."""
+    await _require_firm_member(db, profile, firm_id)
     service = FirmTemplateService(db)
     return await service.create_template(
         firm_id=firm_id,
@@ -3784,12 +3857,19 @@ async def preview_template(
 ):
     """
     Preview a template by injecting variables from a specific case.
+
+    The caller must be assigned to the case AND belong to the template's firm.
     """
+    await _require_case_access(db, profile, family_file_id)
     service = FirmTemplateService(db)
+    template = await service.get_template(template_id)
+    if not template or not await FirmService(db).is_firm_member(profile.id, template.firm_id):
+        raise HTTPException(status_code=404, detail="Template or case not found.")
     try:
         processed_content = await service.inject_variables(
             template_id=template_id,
-            family_file_id=family_file_id
+            family_file_id=family_file_id,
+            firm_id=template.firm_id,
         )
         return processed_content
     except ValueError as e:
@@ -4117,6 +4197,18 @@ async def upload_ocr_document(
     """
     # Tier gate: Solo+
     await require_tier(ProfessionalTier.SOLO)(profile)
+    await _require_case_access(db, profile, family_file_id)
+    if case_assignment_id:
+        assignment = await CaseAssignmentService(db).get_assignment(case_assignment_id)
+        if (
+            not assignment
+            or assignment.professional_id != profile.id
+            or assignment.family_file_id != family_file_id
+        ):
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Not authorized to access this case.",
+            )
 
     service = OCRDocumentService(db)
     doc = await service.upload_document(
@@ -4155,6 +4247,7 @@ async def list_ocr_documents(
     service = OCRDocumentService(db)
 
     if family_file_id:
+        await _require_case_access(db, profile, family_file_id)
         docs = await service.list_documents_for_case(
             family_file_id, status_filter
         )
@@ -4189,11 +4282,7 @@ async def get_ocr_document(
     profile: ProfessionalProfile = Depends(get_current_professional),
 ):
     """Get full details of an OCR document including extraction data."""
-    service = OCRDocumentService(db)
-    doc = await service.get_document(document_id)
-
-    if not doc:
-        raise HTTPException(status_code=404, detail="OCR document not found")
+    doc = await _require_ocr_document_access(db, profile, document_id)
 
     return {
         "id": doc.id,
@@ -4237,6 +4326,7 @@ async def get_ocr_review(
     profile: ProfessionalProfile = Depends(get_current_professional),
 ):
     """Get extraction data formatted for professional review."""
+    await _require_ocr_document_access(db, profile, document_id)
     service = OCRDocumentService(db)
     try:
         return await service.get_extraction_review(document_id)
@@ -4257,6 +4347,7 @@ async def submit_ocr_corrections(
     profile: ProfessionalProfile = Depends(get_current_professional),
 ):
     """Submit professional corrections to extracted data."""
+    await _require_ocr_document_access(db, profile, document_id)
     service = OCRDocumentService(db)
     try:
         doc = await service.submit_corrections(
@@ -4286,6 +4377,7 @@ async def approve_ocr_extraction(
     Per spec: OCR creates NEW agreements. Populated fields are locked
     from parent editing. Displays 🔒 Locked by Case-[number].
     """
+    await _require_ocr_document_access(db, profile, document_id)
     ocr_service = OCRDocumentService(db)
     lock_service = FieldLockService(db)
 
@@ -4330,6 +4422,7 @@ async def reject_ocr_extraction(
     profile: ProfessionalProfile = Depends(get_current_professional),
 ):
     """Reject an OCR extraction with a reason."""
+    await _require_ocr_document_access(db, profile, document_id)
     service = OCRDocumentService(db)
     try:
         doc = await service.reject_extraction(document_id, profile.id, reason)
@@ -4356,6 +4449,7 @@ async def get_case_field_locks(
     profile: ProfessionalProfile = Depends(get_current_professional),
 ):
     """List all field locks for a case."""
+    await _require_case_access(db, profile, family_file_id)
     service = FieldLockService(db)
     locks = await service.get_locks_for_case(family_file_id, active_only)
 
@@ -4393,6 +4487,7 @@ async def get_agreement_locked_fields(
     Returns a list of field paths that cannot be edited by parents.
     Frontend uses this to render lock icons on form fields.
     """
+    await _require_agreement_access(db, profile, agreement_id)
     service = FieldLockService(db)
     paths = await service.get_locked_field_paths(agreement_id)
     return {
@@ -4418,6 +4513,14 @@ async def unlock_field(
     Requires a reason for audit trail. Only the professional
     with case access can unlock fields.
     """
+    from sqlalchemy import select as _select
+
+    lock_family = (
+        await db.execute(_select(FieldLock.family_file_id).where(FieldLock.id == lock_id))
+    ).scalar_one_or_none()
+    if lock_family is None:
+        raise HTTPException(status_code=404, detail="Field lock not found")
+    await _require_case_access(db, profile, lock_family)
     service = FieldLockService(db)
     try:
         lock = await service.unlock_field(lock_id, profile.id, reason)
@@ -4449,6 +4552,7 @@ async def unlock_all_fields(
     Used when a new court order supersedes the previous one.
     Requires a reason for the audit trail.
     """
+    await _require_agreement_access(db, profile, agreement_id)
     service = FieldLockService(db)
     count = await service.bulk_unlock(agreement_id, profile.id, reason)
     await db.commit()
