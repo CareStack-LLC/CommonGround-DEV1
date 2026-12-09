@@ -14,6 +14,7 @@ from datetime import datetime, timedelta
 from typing import List, Optional
 from uuid import uuid4
 
+from fastapi.security import HTTPAuthorizationCredentials
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Request, UploadFile, status
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
@@ -170,11 +171,13 @@ async def _child_claims(request: Request, db: AsyncSession) -> Optional[dict]:
     """
     from app.core.auth_cookies import CHILD_COOKIE_NAME
 
+    from app.core.security import participant_token
+
     auth = request.headers.get("authorization") or ""
+    bearer = None
     if auth.lower().startswith("bearer "):
-        token = auth.split(" ", 1)[1].strip()
-    else:
-        token = request.cookies.get(CHILD_COOKIE_NAME) or ""
+        bearer = HTTPAuthorizationCredentials(scheme="Bearer", credentials=auth.split(" ", 1)[1].strip())
+    token = participant_token(request, bearer, CHILD_COOKIE_NAME) or ""
     if not token:
         return None
     try:

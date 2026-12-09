@@ -283,3 +283,39 @@ async def test_circle_login_sets_cookie_and_returns_no_token(ctx):
     assert resp.access_token is None and resp.expires_in == 3600
     (header,) = _set_cookie_headers(response, "cg_circle")
     assert "httponly" in header.lower() and "path=/api/v1" in header.lower()
+
+
+# ---- CSRF: cookie-authenticated writes must come from our own front-end ----
+
+from starlette.requests import Request as _StarletteRequest  # noqa: E402
+
+from app.core import security as _security  # noqa: E402
+
+
+def _req(method: str, headers: dict, cookie: str = "tok") -> _StarletteRequest:
+    raw = [(k.lower().encode(), v.encode()) for k, v in headers.items()]
+    raw.append((b"cookie", f"cg_child={cookie}".encode()))
+    return _StarletteRequest({"type": "http", "method": method, "headers": raw, "path": "/", "query_string": b""})
+
+
+def test_cookie_write_from_a_foreign_origin_is_refused(monkeypatch):
+    monkeypatch.setattr(_security.settings, "FRONTEND_URL", "https://www.find-commonground.com")
+    from fastapi import HTTPException as _HTTPException
+
+    with pytest.raises(_HTTPException) as exc:
+        _security.participant_token(_req("POST", {"origin": "https://evil.find-commonground.com"}), None, "cg_child")
+    assert exc.value.status_code == 403
+    with pytest.raises(_HTTPException):
+        _security.participant_token(
+            _req("POST", {"referer": "https://blog.find-commonground.com/post"}), None, "cg_child"
+        )
+
+
+def test_cookie_reads_and_own_origin_writes_pass(monkeypatch):
+    monkeypatch.setattr(_security.settings, "FRONTEND_URL", "https://www.find-commonground.com")
+    assert _security.participant_token(_req("GET", {"origin": "https://evil.example"}), None, "cg_child") == "tok"
+    assert _security.participant_token(
+        _req("POST", {"origin": "https://www.find-commonground.com"}), None, "cg_child"
+    ) == "tok"
+    # No Origin/Referer: not a browser, so it can't be riding a victim's cookie.
+    assert _security.participant_token(_req("POST", {}), None, "cg_child") == "tok"

@@ -116,7 +116,10 @@ def _bearer(request: Request) -> Optional[str]:
         token = auth.split(" ", 1)[1].strip()
         if token:
             return token
-    return request.cookies.get(CHILD_COOKIE_NAME) or request.cookies.get(CIRCLE_COOKIE_NAME) or None
+    from app.core.security import participant_token
+
+    # Through participant_token so cookie writes get the same-origin check.
+    return participant_token(request, None, CHILD_COOKIE_NAME, CIRCLE_COOKIE_NAME)
 
 
 async def authenticate_viewer(request: Request, db: AsyncSession) -> Viewer:

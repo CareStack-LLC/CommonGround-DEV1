@@ -50,8 +50,43 @@ def participant_token(
         for name in cookie_names:
             value = request.cookies.get(name)
             if value:
+                _check_cookie_origin(request)
                 return value
     return None
+
+
+_SAFE_METHODS = {"GET", "HEAD", "OPTIONS"}
+
+
+def _check_cookie_origin(request: Request) -> None:
+    """CSRF guard for cookie-authenticated (child / Circle) requests.
+
+    SameSite=Lax still sends the cookie on a form POST from any *same-site*
+    subdomain. A browser always says where a write came from (Origin, or
+    failing that Referer), so a write is refused unless that is one of our
+    own front-ends. Requests with neither header aren't from a browser and
+    can't ride a victim's cookie.
+    """
+    if request.method.upper() in _SAFE_METHODS:
+        return
+    from urllib.parse import urlsplit
+
+    source = request.headers.get("origin")
+    if not source:
+        referer = request.headers.get("referer")
+        if referer:
+            parts = urlsplit(referer)
+            source = f"{parts.scheme}://{parts.netloc}"
+    if not source:
+        return
+    allowed = {o.rstrip("/") for o in settings.allowed_origins_list}
+    if settings.FRONTEND_URL:
+        allowed.add(settings.FRONTEND_URL.rstrip("/"))
+    if source.rstrip("/") not in allowed:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Request blocked: it didn't come from CommonGround.",
+        )
 
 
 def _not_signed_in() -> HTTPException:
