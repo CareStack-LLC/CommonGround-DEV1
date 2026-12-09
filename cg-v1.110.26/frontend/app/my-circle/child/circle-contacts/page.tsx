@@ -8,6 +8,7 @@ import { KidBottomNav } from '@/components/kidcoms/kid-bottom-nav';
 import { KidComsLogo } from '@/components/kidcoms/kidcoms-logo';
 import { circleCallsAPI, circleAPI } from '@/lib/api';
 import { Users, Clock, AlertCircle, Timer } from 'lucide-react';
+import { hasSession } from '@/lib/participant-session';
 
 interface ChildUserData {
   userId: string;
@@ -50,10 +51,10 @@ export default function CircleContactsPage() {
 
   async function validateAndLoadUser() {
     try {
-      const token = localStorage.getItem('child_token');
+      const signedIn = hasSession('child');
       const userStr = localStorage.getItem('child_user');
 
-      if (!token || !userStr) {
+      if (!signedIn || !userStr) {
         router.push('/my-circle/child');
         return;
       }

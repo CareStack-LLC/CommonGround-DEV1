@@ -20,6 +20,7 @@ import { useRealtimeCircleMessages } from '@/hooks/use-realtime-circle-messages'
 import { KidBottomNav } from '@/components/kidcoms/kid-bottom-nav';
 import { KidComsLogo } from '@/components/kidcoms/kidcoms-logo';
 import { cn } from '@/lib/utils';
+import { hasSession, participantFetch } from '@/lib/participant-session';
 
 const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10 MB
 const ALLOWED_EXTENSIONS = ['.jpg', '.jpeg', '.png', '.gif', '.webp'];
@@ -42,19 +43,15 @@ export default function ChildChatPage() {
 
   async function handleBlockReport() {
     setBlockStatus('sending');
-    const token = typeof window !== 'undefined' ? localStorage.getItem('child_token') : null;
-    if (!token) {
+    if (!hasSession('child')) {
       setBlockStatus('error');
       return;
     }
     try {
       const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
-      const res = await fetch(`${API_BASE}/api/v1/circle-messages/child/report-contact/${contactId}`, {
+      const res = await participantFetch(`${API_BASE}/api/v1/circle-messages/child/report-contact/${contactId}`, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
-        },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ reason: blockReason, category: 'safety' }),
       });
       if (res.ok) {

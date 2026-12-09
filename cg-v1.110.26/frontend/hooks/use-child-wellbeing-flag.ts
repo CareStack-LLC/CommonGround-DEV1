@@ -7,6 +7,7 @@ import {
   speechTag,
   type WellbeingCategory,
 } from '@/components/aria/wellbeing-phrases';
+import { hasSession, participantFetch } from '@/lib/participant-session';
 
 /**
  * Child wellbeing signal, on the child's own device.
@@ -99,25 +100,20 @@ async function onDeviceRecognizer(lang: string): Promise<Recognition | null> {
   return null;
 }
 
-function childToken(): string | null {
-  if (typeof window === 'undefined') return null;
-  return localStorage.getItem('child_token');
-}
 
 export function useChildWellbeingFlag({ sessionId, active }: Options): void {
   const lastSent = useRef<Partial<Record<WellbeingCategory, number>>>({});
 
   useEffect(() => {
     if (!active || !sessionId) return;
-    const token = childToken();
-    if (!token) return;
+    // The child's HttpOnly session cookie authenticates these calls.
+    if (!hasSession('child')) return;
 
     let stopped = false;
     let rec: Recognition | null = null;
     let restarts = 0;
     let restartTimer: ReturnType<typeof setTimeout> | null = null;
     const url = `${API}/api/v1/aria-family/calls/${sessionId}/child-flag`;
-    const headers = { Authorization: `Bearer ${token}` };
 
     const send = (category: WellbeingCategory) => {
       const now = Date.now();
@@ -125,16 +121,16 @@ export function useChildWellbeingFlag({ sessionId, active }: Options): void {
       if (last && now - last < COOLDOWN_MS) return;
       lastSent.current[category] = now;
       // Only the category and the time. Never the words.
-      void fetch(url, {
+      void participantFetch(url, {
         method: 'POST',
-        headers: { ...headers, 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ category, at: new Date(now).toISOString() }),
       }).catch(() => undefined);
     };
 
     (async () => {
       try {
-        const res = await fetch(url, { headers });
+        const res = await participantFetch(url);
         if (!res.ok) return;
         const cfg = (await res.json()) as { enabled?: boolean };
         if (!cfg.enabled || stopped) return;

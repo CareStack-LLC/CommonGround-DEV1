@@ -7,6 +7,7 @@ import { KidBottomNav } from '@/components/kidcoms/kid-bottom-nav';
 import { TicTacToe } from '@/components/kidcoms/arcade/tic-tac-toe';
 import { MemoryGame } from '@/components/kidcoms/arcade/memory-game';
 import { DrawingPad } from '@/components/kidcoms/arcade/drawing-pad';
+import { hasSession } from '@/lib/participant-session';
 
 const GAME_META: Record<string, { title: string; component: React.ComponentType }> = {
   tictactoe: { title: 'Tic-Tac-Toe', component: TicTacToe },
@@ -21,8 +22,7 @@ export default function GamePlayPage() {
   const [isAuthed, setIsAuthed] = useState(false);
 
   useEffect(() => {
-    const token = localStorage.getItem('child_token');
-    if (!token) {
+    if (!hasSession('child')) {
       router.push('/my-circle/child');
       return;
     }

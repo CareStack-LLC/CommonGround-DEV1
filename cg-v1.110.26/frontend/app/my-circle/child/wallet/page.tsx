@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import { APIError, walletAPI, ChildWallet } from '@/lib/api';
 import { safeCurrency } from '@/lib/format-utils';
+import { hasSession } from '@/lib/participant-session';
 
 export default function ChildWalletPage() {
   const router = useRouter();
@@ -53,8 +54,7 @@ export default function ChildWalletPage() {
 
   useEffect(() => {
     // If the child hasn't logged in yet, bounce them to PIN login.
-    const token = typeof window !== 'undefined' ? localStorage.getItem('child_token') : null;
-    if (!token) {
+    if (!hasSession('child')) {
       router.replace('/my-circle/child');
       return;
     }

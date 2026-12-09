@@ -51,6 +51,7 @@ import {
 import { cn } from '@/lib/utils';
 import { DARK_MODE_ENABLED } from '@/lib/theme';
 import { BrandMark } from '@/components/brand/brand-mark';
+import { hasSession, signOutParticipant } from '@/lib/participant-session';
 
 /* =============================================================================
    CommonGround SVG Logo — same logo used across the entire platform
@@ -246,10 +247,10 @@ export default function CircleContactDashboardPage() {
   useEffect(() => {
     let user: CircleUserData;
     try {
-      const token = localStorage.getItem('circle_token');
+      const signedIn = hasSession('circle');
       const userStr = localStorage.getItem('circle_user');
 
-      if (!token || !userStr) {
+      if (!signedIn || !userStr) {
         router.push('/my-circle/contact');
         return;
       }
@@ -337,8 +338,9 @@ export default function CircleContactDashboardPage() {
     };
   }, [userData]);
 
-  function handleLogout() {
-    localStorage.removeItem('circle_token');
+  async function handleLogout() {
+    // The server clears the HttpOnly session cookie (and revokes the token).
+    await signOutParticipant('circle');
     localStorage.removeItem('circle_user');
     router.push('/my-circle/contact');
   }

@@ -6,6 +6,7 @@
  */
 
 import { fetchAPI } from '@/lib/api';
+import { hasSession } from '@/lib/participant-session';
 
 let apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api/v1';
 if (apiUrl.endsWith('/')) apiUrl = apiUrl.slice(0, -1);
@@ -104,18 +105,15 @@ export class CallTimeError extends Error {
   }
 }
 
-function childToken(): string {
-  const token = typeof window === 'undefined' ? null : localStorage.getItem('child_token');
-  if (!token) throw new CallTimeError('Please sign in again.');
-  return token;
-}
-
 async function childFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
+  // The child's HttpOnly session cookie authenticates this; JS only checks
+  // the non-secret "signed in" marker.
+  if (!hasSession('child')) throw new CallTimeError('Please sign in again.');
   const response = await fetch(`${API_URL}${path}`, {
     ...init,
+    credentials: 'include',
     headers: {
       'Content-Type': 'application/json',
-      Authorization: `Bearer ${childToken()}`,
       ...(init.headers || {}),
     },
   });

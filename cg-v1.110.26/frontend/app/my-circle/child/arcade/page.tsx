@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { KidBottomNav } from '@/components/kidcoms/kid-bottom-nav';
 import { KidSpaceHeader } from '@/components/kidcoms/kidspace-header';
 import { Gamepad2, Trophy, Play, Users, Star, Grid3x3, Brain, Palette, type LucideIcon } from 'lucide-react';
+import { hasSession } from '@/lib/participant-session';
 
 interface ChildUserData {
   userId: string;
@@ -78,10 +79,10 @@ export default function ArcadePage() {
 
   function validateAndLoadUser() {
     try {
-      const token = localStorage.getItem('child_token');
+      const signedIn = hasSession('child');
       const userStr = localStorage.getItem('child_user');
 
-      if (!token || !userStr) {
+      if (!signedIn || !userStr) {
         router.push('/my-circle/child');
         return;
       }

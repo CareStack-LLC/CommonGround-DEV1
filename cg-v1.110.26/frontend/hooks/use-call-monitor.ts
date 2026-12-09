@@ -68,10 +68,12 @@ const HEAR_EVERY_MS = 4000;
 /** Child's device: received level that counts as hearing speech. */
 const HEARD_PEAK = 0.05;
 
-function tokenFor(auth: CallMonitorAuth): string | null {
-  if (auth === 'parent') return getAccessToken();
-  if (typeof window === 'undefined') return null;
-  return localStorage.getItem(auth === 'child' ? 'child_token' : 'circle_token');
+/** A parent sends its in-memory Bearer token. A child or Circle contact sends
+ * nothing here: its HttpOnly session cookie goes with `credentials: 'include'`. */
+function authHeader(auth: CallMonitorAuth): Record<string, string> {
+  if (auth !== 'parent') return {};
+  const token = getAccessToken();
+  return token ? { Authorization: `Bearer ${token}` } : {};
 }
 
 function basePath(kind: CallMonitorKind, sessionId: string): string {
@@ -192,7 +194,8 @@ export function useCallMonitor({ kind, sessionId, auth, call, joined, enabled = 
     if (!sessionId) return;
     try {
       const res = await fetch(`${basePath(kind, sessionId)}/status`, {
-        headers: { Authorization: `Bearer ${tokenFor(auth)}` },
+        credentials: 'include',
+        headers: authHeader(auth),
       });
       if (res.ok) apply((await res.json()) as StatusResponse);
       else setState('unknown');
@@ -252,7 +255,8 @@ export function useCallMonitor({ kind, sessionId, auth, call, joined, enabled = 
       try {
         const res = await fetch(url, {
           method: 'POST',
-          headers: { Authorization: `Bearer ${tokenFor(auth)}` },
+          credentials: 'include',
+        headers: authHeader(auth),
           body: form,
         });
         if (res.ok) {
@@ -349,7 +353,8 @@ export function useCallMonitor({ kind, sessionId, auth, call, joined, enabled = 
         if (peak !== null && peak >= HEARD_PEAK) {
           void fetch(url, {
             method: 'POST',
-            headers: { Authorization: `Bearer ${tokenFor(auth)}`, 'Content-Type': 'application/json' },
+            credentials: 'include',
+            headers: { ...authHeader(auth), 'Content-Type': 'application/json' },
             body: JSON.stringify({ user_id: String(p.user_id) }),
           }).catch(() => undefined);
         }
@@ -368,7 +373,8 @@ export function useCallMonitor({ kind, sessionId, auth, call, joined, enabled = 
     try {
       const res = await fetch(`${basePath(kind, sessionId)}/acknowledge`, {
         method: 'POST',
-        headers: { Authorization: `Bearer ${tokenFor(auth)}` },
+        credentials: 'include',
+        headers: authHeader(auth),
       });
       if (res.ok) {
         setMessage(null);

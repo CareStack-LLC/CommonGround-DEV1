@@ -3,6 +3,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { CONSENT_REQUIRED_CODE } from './consent-api';
 import { bodyHasCode } from '@/lib/error-code';
+import { hasSession, participantFetch, signOutParticipant } from '@/lib/participant-session';
 
 const API = process.env.NEXT_PUBLIC_API_URL || '';
 const CHECK_EVERY_MS = 60_000;
@@ -37,18 +38,15 @@ export function ChildConsentGate({ children }: { children: ReactNode }) {
   useEffect(() => {
     let stopped = false;
     const check = async () => {
-      const token = typeof window !== 'undefined' ? localStorage.getItem('child_token') : null;
-      if (!token) return; // not signed in yet: the sign-in screen handles it
+      if (!hasSession('child')) return; // not signed in yet: the sign-in screen handles it
       try {
-        const res = await fetch(`${API}/api/v1/parental-consent/me`, {
-          headers: { Authorization: `Bearer ${token}` },
-        });
+        // Authenticated by the child's HttpOnly session cookie.
+        const res = await participantFetch(`${API}/api/v1/parental-consent/me`);
         if (stopped) return;
         if (res.status === 403) {
           const body = await res.json().catch(() => null);
           if (bodyHasCode(body, CONSENT_REQUIRED_CODE)) {
-            localStorage.removeItem('child_token');
-            localStorage.removeItem('child_token_expires_at');
+            void signOutParticipant('child');
             setBlocked(true);
             return;
           }

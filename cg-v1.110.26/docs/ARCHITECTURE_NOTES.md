@@ -62,8 +62,21 @@ There are no hardcoded admins: grant one with `backend/scripts/grant_admin.py`.
 The court portal's demo access code is gone; `/court/login` returns 501 until real
 court-professional sign-in is built.
 
-**Not yet migrated:** the kids' `child_token` / `circle_token` device-login flow
-still uses `localStorage` — separate, more complex flow, tracked as follow-up.
+
+**Kids and Circle contacts** have one short-lived (1h) session token each and
+no refresh token. It is never given to JS: child PIN login / refresh and Circle
+login / accept-invite set an HttpOnly cookie (`cg_child` / `cg_circle`;
+`Path=/api/v1` because their routes span /my-circle, /kidcoms, /kidspace,
+/circle-calls, /circle-messages, /chores...; host-only; `SameSite=Lax`; Secure
+in prod; helpers in `auth_cookies.py`). The child/circle/participant getters
+in `security.py` read the cookie (an explicit `Authorization: Bearer` still
+wins, for parents on shared routes and for tests). Sign-out:
+`POST /my-circle/child-users/logout` / `circle-users/logout` (clears the cookie,
+blacklists the token). The frontend sends `credentials: 'include'` and keeps
+only a non-secret expiry marker (`child_session_expires_at` /
+`circle_session_expires_at`, `lib/participant-session.ts`) for "signed in?"
+checks and the session keeper. Because these routes are cookie-authenticated,
+they rely on SameSite=Lax + the CORS allow-list against CSRF.
 
 **Superadmin impersonation** (`superadmin/users` + `components/impersonation-banner.tsx`)
 swaps the in-memory token; only the admin's *original* token + a session id sit

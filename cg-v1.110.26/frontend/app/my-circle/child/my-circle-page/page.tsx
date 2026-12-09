@@ -10,6 +10,7 @@ import { Phone, Video, MessageCircle, Camera, X, Check, Pencil, Loader2, Shield,
 import { ARIAHelper } from '@/components/kidcoms/aria-helper';
 import { GoodnightLauncher } from '@/components/kidspace/goodnight-launcher';
 import { callWindowsAPI, type ParentCallState } from '@/lib/call-windows';
+import { hasSession } from '@/lib/participant-session';
 
 interface ChildUserData {
   userId: string;
@@ -130,11 +131,11 @@ export default function MyCirclePage() {
 
   function validateAndLoadUser() {
     try {
-      const token = localStorage.getItem('child_token');
+      const signedIn = hasSession('child');
       const userStr = localStorage.getItem('child_user');
       const contactsStr = localStorage.getItem('child_contacts');
 
-      if (!token || !userStr) {
+      if (!signedIn || !userStr) {
         router.push('/my-circle/child');
         return;
       }

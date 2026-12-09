@@ -6,6 +6,8 @@
  * - Cases, Messages, Agreements, etc.
  */
 
+import { hasSession } from './participant-session';
+
 // Robustly handle API URL configuration
 let apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api/v1';
 // Ensure URL doesn't end with slash before appending
@@ -272,19 +274,17 @@ function getAuthToken(): string | null {
 }
 
 /**
- * Get child auth token from localStorage (for child-initiated API calls)
+ * Child / Circle-contact requests authenticate with an HttpOnly session cookie
+ * (see lib/participant-session.ts) — JS never holds their token. These guards
+ * only check the non-secret "signed in" marker so a signed-out device fails
+ * fast with the same messages as before.
  */
-function getChildAuthToken(): string | null {
-  if (typeof window === 'undefined') return null;
-  return localStorage.getItem('child_token');
+function requireChildSession(): void {
+  if (!hasSession('child')) throw new Error('Child not authenticated');
 }
 
-/**
- * Get circle user auth token from localStorage (for circle contact-initiated API calls)
- */
-function getCircleAuthToken(): string | null {
-  if (typeof window === 'undefined') return null;
-  return localStorage.getItem('circle_token');
+function requireCircleSession(): void {
+  if (!hasSession('circle')) throw new Error('Circle user not authenticated');
 }
 
 /**
@@ -300,16 +300,12 @@ async function fetchAPIWithChildAuth<T>(
     'Content-Type': 'application/json',
   };
 
-  // Add child auth token
-  const token = getChildAuthToken();
-  if (token) {
-    defaultHeaders['Authorization'] = `Bearer ${token}`;
-  } else {
-    throw new Error('Child not authenticated');
-  }
+  // Child auth: the HttpOnly cg_child cookie (credentials: 'include').
+  requireChildSession();
 
   const config: RequestInit = {
     ...options,
+    credentials: 'include',
     headers: {
       ...defaultHeaders,
       ...options.headers,
@@ -354,16 +350,12 @@ async function fetchAPIWithCircleAuth<T>(
     'Content-Type': 'application/json',
   };
 
-  // Add circle auth token
-  const token = getCircleAuthToken();
-  if (token) {
-    defaultHeaders['Authorization'] = `Bearer ${token}`;
-  } else {
-    throw new Error('Circle user not authenticated');
-  }
+  // Circle auth: the HttpOnly cg_circle cookie (credentials: 'include').
+  requireCircleSession();
 
   const config: RequestInit = {
     ...options,
+    credentials: 'include',
     headers: {
       ...defaultHeaders,
       ...options.headers,
@@ -532,6 +524,20 @@ export const authAPI = {
     } finally {
       clearAuthTokens();
     }
+  },
+
+  /**
+   * Sign out everywhere: the server revokes every access/refresh token issued
+   * before now and clears the refresh cookie. Local auth state is cleared only
+   * once the server has confirmed, so a failure leaves this device signed in
+   * and the caller can show an error.
+   */
+  async logoutAll(): Promise<{ revoked: boolean }> {
+    const result = await fetchAPI<{ revoked: boolean }>('/auth/logout-all', {
+      method: 'POST',
+    });
+    clearAuthTokens();
+    return result;
   },
 
   /**
@@ -6697,7 +6703,7 @@ export const kidcomsAPI = {
   // Child-initiated sessions
   /**
    * Create a session initiated by a child
-   * Uses child_token from localStorage for authentication
+   * Authenticated by the child's HttpOnly session cookie
    */
   async createChildSession(data: ChildSessionCreate): Promise<JoinSessionResponse> {
     return fetchAPIWithChildAuth<JoinSessionResponse>('/kidcoms/sessions/child/create', {
@@ -6708,7 +6714,7 @@ export const kidcomsAPI = {
 
   /**
    * Get active sessions for a child (incoming calls)
-   * Uses child_token from localStorage for authentication
+   * Authenticated by the child's HttpOnly session cookie
    */
   async getChildActiveSessions(): Promise<KidComsSessionList> {
     return fetchAPIWithChildAuth<KidComsSessionList>('/kidcoms/sessions/child/active', {
@@ -6718,7 +6724,7 @@ export const kidcomsAPI = {
 
   /**
    * Child joins an existing session
-   * Uses child_token from localStorage for authentication
+   * Authenticated by the child's HttpOnly session cookie
    */
   async childJoinSession(sessionId: string): Promise<JoinSessionResponse> {
     return fetchAPIWithChildAuth<JoinSessionResponse>(`/kidcoms/sessions/child/${sessionId}/join`, {
@@ -6885,7 +6891,8 @@ export interface ChildContact {
 }
 
 export interface ChildLoginResponse {
-  access_token: string;
+  /** Not returned any more: the session is an HttpOnly cookie. */
+  access_token?: string | null;
   token_type: string;
   expires_in: number;
   user_id: string;
@@ -6897,7 +6904,8 @@ export interface ChildLoginResponse {
 }
 
 export interface CircleLoginResponse {
-  access_token: string;
+  /** Not returned any more: the session is an HttpOnly cookie. */
+  access_token?: string | null;
   token_type: string;
   expires_in: number;
   user_id: string;
@@ -7448,14 +7456,13 @@ export const circleMessagesAPI = {
     const formData = new FormData();
     formData.append('file', file);
 
-    const token = getChildAuthToken();
-    if (!token) throw new Error('Child not authenticated');
+    requireChildSession();
 
     const response = await fetch(
       `${API_URL}/circle-messages/upload-attachment/child`,
       {
         method: 'POST',
-        headers: { Authorization: `Bearer ${token}` },
+        credentials: 'include',
         body: formData,
       }
     );
@@ -7500,14 +7507,13 @@ export const circleMessagesAPI = {
     aria_accepted_rewrite?: boolean;
     intervention_action?: string;
   }): Promise<CircleMessageSendResult> {
-    const token = getChildAuthToken();
-    if (!token) throw new Error('Child not authenticated');
+    requireChildSession();
 
     const response = await fetch(`${API_URL}/circle-messages/`, {
       method: 'POST',
+      credentials: 'include',
       headers: {
         'Content-Type': 'application/json',
-        Authorization: `Bearer ${token}`,
       },
       body: JSON.stringify(data),
     });
@@ -7568,14 +7574,13 @@ export const circleMessagesAPI = {
     const formData = new FormData();
     formData.append('file', file);
 
-    const token = getCircleAuthToken();
-    if (!token) throw new Error('Circle user not authenticated');
+    requireCircleSession();
 
     const response = await fetch(
       `${API_URL}/circle-messages/upload-attachment/contact`,
       {
         method: 'POST',
-        headers: { Authorization: `Bearer ${token}` },
+        credentials: 'include',
         body: formData,
       }
     );
@@ -7619,14 +7624,13 @@ export const circleMessagesAPI = {
     aria_accepted_rewrite?: boolean;
     intervention_action?: string;
   }): Promise<CircleMessageSendResult> {
-    const token = getCircleAuthToken();
-    if (!token) throw new Error('Circle user not authenticated');
+    requireCircleSession();
 
     const response = await fetch(`${API_URL}/circle-messages/from-contact`, {
       method: 'POST',
+      credentials: 'include',
       headers: {
         'Content-Type': 'application/json',
-        Authorization: `Bearer ${token}`,
       },
       body: JSON.stringify(data),
     });
@@ -9624,12 +9628,11 @@ export const choresAPI = {
     if (opts.photo) formData.append('photo', opts.photo);
     if (opts.note && opts.note.trim()) formData.append('note', opts.note.trim());
 
-    const token = getChildAuthToken();
-    if (!token) throw new Error('Child not authenticated');
+    requireChildSession();
 
     const response = await fetch(`${API_URL}/chores/${id}/complete`, {
       method: 'POST',
-      headers: { Authorization: `Bearer ${token}` },
+      credentials: 'include',
       body: formData,
     });
 

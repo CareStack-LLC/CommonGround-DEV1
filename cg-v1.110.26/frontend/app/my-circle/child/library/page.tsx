@@ -18,6 +18,7 @@ import type { StorybookContent } from '@/lib/theater-content';
 
 import type { ReadingProgress, ReadingStats } from '@/lib/reading-progress';
 import { kidspaceFetch } from '@/lib/kidspace-fetch';
+import { hasSession } from '@/lib/participant-session';
 
 interface ChildUserData {
   userId: string;
@@ -118,10 +119,10 @@ export default function LibraryPage() {
 
   function validateAndLoadUser() {
     try {
-      const token = localStorage.getItem('child_token');
+      const signedIn = hasSession('child');
       const userStr = localStorage.getItem('child_user');
 
-      if (!token || !userStr) {
+      if (!signedIn || !userStr) {
         router.push('/my-circle/child');
         return;
       }

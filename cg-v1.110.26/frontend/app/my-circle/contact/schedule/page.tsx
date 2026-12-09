@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ArrowLeft, Calendar, Clock, Shield, MessageSquare, Video, Phone, Film, Loader2, Check, X } from 'lucide-react';
+import { hasSession, participantFetch } from '@/lib/participant-session';
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
 
@@ -26,16 +27,14 @@ export default function CircleContactSchedulePage() {
   const [status, setStatus] = useState<'loading' | 'ready' | 'error' | 'empty'>('loading');
 
   useEffect(() => {
-    const token = typeof window !== 'undefined' ? localStorage.getItem('circle_token') : null;
-    if (!token) {
+    if (!hasSession('circle')) {
       router.push('/my-circle/contact');
       return;
     }
     (async () => {
       try {
-        const res = await fetch(`${API_BASE}/api/v1/my-circle/circle-users/schedule`, {
-          headers: { Authorization: `Bearer ${token}` },
-        });
+        // The contact's HttpOnly session cookie authenticates this.
+        const res = await participantFetch(`${API_BASE}/api/v1/my-circle/circle-users/schedule`);
         if (!res.ok) throw new Error(`Schedule request failed (${res.status})`);
         const data = await res.json();
         const list: ChildSchedule[] = data.children || [];
