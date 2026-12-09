@@ -113,11 +113,16 @@ async def test_help_email_is_critical_and_links_to_the_family(monkeypatch):
 
     captured = {}
 
-    async def fake_send(self, to_email, subject, html_body, **kw):
+    async def fake_send(to_email, subject, html_body, **kw):
         captured.update(to=to_email, subject=subject, html=html_body, **kw)
         return "msg-1"
 
-    monkeypatch.setattr(email_mod.EmailService, "_send_email", fake_send)
+    # A private EmailService with its own fake sender, installed where the
+    # notification service looks it up: independent of whatever other tests
+    # did to the shared instance or class.
+    svc = email_mod.EmailService()
+    svc._send_email = fake_send
+    monkeypatch.setattr(ns, "email_service", svc)
     service = ns.NotificationService()
     note = Notification(
         id=new_id(), user_id="u1", notification_type=NotificationType.CHILD_SOS.value,
