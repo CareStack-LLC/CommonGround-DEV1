@@ -434,6 +434,44 @@ async def _store_reply_suggestions(
         logger.warning("ARIA v2 _store_reply_suggestions background task failed: %s", e)
 
 
+COPARENT_MESSAGE_NOTIFICATION = "coparent_message"
+
+
+async def _notify_coparent_message(db: AsyncSession, message: Message, sender: User) -> None:
+    """Notify the other parent of a new message (no message text: it goes to
+    email and lock screens). Skipped while an earlier one is still unread."""
+    from app.models.notification import Notification
+    from app.models.user import UserProfile
+    from app.services.notification_service import NotificationService
+
+    already = (await db.execute(
+        select(Notification.id).where(
+            Notification.user_id == message.recipient_id,
+            Notification.family_file_id == message.family_file_id,
+            Notification.notification_type == COPARENT_MESSAGE_NOTIFICATION,
+            Notification.is_read.is_(False),
+        ).limit(1)
+    )).first()
+    if already:
+        return
+    wants_email = (await db.execute(
+        select(UserProfile.notification_email).where(UserProfile.user_id == message.recipient_id)
+    )).scalar_one_or_none()
+    sender_name = f"{sender.first_name or ''} {sender.last_name or ''}".strip() or "Your co-parent"
+    await NotificationService().create(
+        db,
+        user_id=message.recipient_id,
+        notification_type=COPARENT_MESSAGE_NOTIFICATION,
+        title=f"New message from {sender_name}",
+        body=f"{sender_name} sent you a message. Open CommonGround to read it.",
+        action_url=f"{settings.FRONTEND_URL.rstrip('/')}/messages?family_file_id={message.family_file_id}",
+        family_file_id=message.family_file_id,
+        metadata={"message_id": str(message.id), "sender_id": str(sender.id),
+                  "cta_text": "Read message"},
+        send_email=wants_email is not False,
+    )
+
+
 @router.post("/", response_model=MessageResponse, status_code=status.HTTP_201_CREATED)
 async def send_message(
     message_data: MessageCreate,
@@ -495,6 +533,28 @@ async def send_message(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="Recipient must be the other parent in the family file"
             )
+
+        # A linked agreement or thread must belong to this family file, so a
+        # message can't be attached to another family's record.
+        if message_data.agreement_id:
+            from app.models.agreement import Agreement
+            linked = (await db.execute(
+                select(Agreement.family_file_id).where(Agreement.id == message_data.agreement_id)
+            )).first()
+            if not linked or str(linked[0]) != str(family_file.id):
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail="That agreement isn't part of this family file",
+                )
+        if message_data.thread_id:
+            thread_row = (await db.execute(
+                select(MessageThread.participant_ids).where(MessageThread.id == message_data.thread_id)
+            )).first()
+            if not thread_row or str(current_user.id) not in [str(x) for x in (thread_row[0] or [])]:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail="That conversation isn't part of this family file",
+                )
 
         # Get family file ARIA settings
         aria_enabled = family_file.aria_enabled
@@ -867,6 +927,18 @@ async def send_message(
         message_data.family_file_id,
     )
 
+    # Block-level content (threat, sexual, hate) that ARIA did not hard-block
+    # -- e.g. the AI judged a pattern block a false alarm -- is held for
+    # rewording: it can't be sent as written (docs/ARIA3.md, "never delivered
+    # as written"). The parent can use ARIA's rewrite or reword it.
+    held_for_rewording = bool(
+        aria_enabled
+        and aria_analysis
+        and aria_analysis.is_flagged
+        and not aria_analysis.block_send
+        and (aria_analysis.toxicity_score or 0.0) >= 0.8
+    )
+
     if (
         aria_enabled
         and aria_analysis
@@ -892,7 +964,7 @@ async def send_message(
             db=db,
             user_id=str(current_user.id),
             family_file_id=message_data.family_file_id,
-            message_id=f"intercept_{uuid.uuid4()}",
+            message_id=str(uuid.uuid4()),
             content_type="text_intercept",
             analysis=aria_analysis,
             context_data={
@@ -932,6 +1004,9 @@ async def send_message(
                 else None
             ),
             "rewrite_available": bool(rewrite),
+            # False when the original can't be sent as written (strict mode,
+            # or block-level content held for rewording).
+            "can_send_anyway": not held_for_rewording and aria_mode != "strict",
             # Sent back with the resend + intervention_action so the outcome
             # (accepted / modified / rejected / sent_anyway) is recorded.
             "intervention_token": make_intervention_token(
@@ -992,9 +1067,9 @@ async def send_message(
         action = message_data.intervention_action
         user_action = action.action
         
-        # If flagged, track original content
+        # If flagged, track original content (kept for the sender and the record)
         original_content = message_data.content
-        
+
         if action.action == "accepted" and aria_analysis.suggestion:
             final_content = aria_analysis.suggestion
         elif action.action == "modified" and action.final_message:
@@ -1002,6 +1077,31 @@ async def send_message(
         elif action.action == "rejected" and action.final_message:
              final_content = action.final_message
         # "sent_anyway" keeps original content
+        if final_content == original_content:
+            original_content = None
+
+    if held_for_rewording and not rewrite_verified and final_content == message_data.content:
+        # Reached only by skipping the 202 (aria_accepted_rewrite) or answering
+        # it with "send anyway": the text is still the held original.
+        await aria_service.log_event(
+            db=db,
+            user_id=str(current_user.id),
+            family_file_id=message_data.family_file_id,
+            message_id=str(uuid.uuid4()),
+            content_type="text_held",
+            analysis=aria_analysis,
+            context_data={"aria_mode": aria_mode, "reason": "held_for_rewording"},
+        )
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail={
+                "code": "aria_held_for_rewording",
+                "message": (
+                    "ARIA can't send this message as written. Use ARIA's suggestion "
+                    "or reword it, then send again."
+                ),
+            },
+        )
 
     # Text supplied by the client in place of the analysed content has not been
     # moderated yet. Re-check it so a threat can't ride in on final_message.
@@ -1214,6 +1314,28 @@ async def send_message(
             )
         except Exception as e:
             logger.warning("Push notification failed: %s", e)
+
+    # In-app notification + email (the recipient's email preference applies).
+    # One unread notification per family file: a burst of messages doesn't
+    # send a burst of emails. Reading the thread clears it (mark-read).
+    if new_message.family_file_id and new_message.recipient_id != current_user.id:
+        try:
+            await _notify_coparent_message(db, new_message, current_user)
+        except Exception as e:  # never fail the send over a notification
+            logger.warning("Message notification failed: %s", e)
+
+    # Parent<->parent with the AI layer down: patterns decided alone. Keep a
+    # record that this message wasn't reviewed by the AI (docs/ARIA3.md).
+    if analysis_degraded and not aria_analysis.is_flagged:
+        await aria_service.log_event(
+            db=db,
+            user_id=str(current_user.id),
+            family_file_id=message_data.family_file_id,
+            message_id=str(new_message.id),
+            content_type="text_unreviewed",
+            analysis=aria_analysis,
+            context_data={"ai_reviewed": False},
+        )
 
     return MessageResponse(
         id=new_message.id,
@@ -1518,7 +1640,8 @@ async def list_messages(
             read_at=msg.read_at,
             acknowledged_at=msg.acknowledged_at,
             was_flagged=msg.was_flagged,
-            original_content=msg.original_content,
+            # The pre-ARIA wording is the sender's; the recipient sees what was sent.
+            original_content=msg.original_content if msg.sender_id == current_user.id else None,
             attachments=[
                 MessageAttachmentResponse(
                     id=att.id,
@@ -1622,7 +1745,8 @@ async def list_messages_by_family_file(
             read_at=msg.read_at,
             acknowledged_at=msg.acknowledged_at,
             was_flagged=msg.was_flagged,
-            original_content=msg.original_content,
+            # The pre-ARIA wording is the sender's; the recipient sees what was sent.
+            original_content=msg.original_content if msg.sender_id == current_user.id else None,
             attachments=[
                 MessageAttachmentResponse(
                     id=att.id,
@@ -1701,7 +1825,8 @@ async def list_messages_by_agreement(
             read_at=msg.read_at,
             acknowledged_at=msg.acknowledged_at,
             was_flagged=msg.was_flagged,
-            original_content=msg.original_content,
+            # The pre-ARIA wording is the sender's; the recipient sees what was sent.
+            original_content=msg.original_content if msg.sender_id == current_user.id else None,
             attachments=[
                 MessageAttachmentResponse(
                     id=att.id,
@@ -1773,6 +1898,17 @@ async def mark_messages_as_read(
             )
         )
         .values(read_at=datetime.utcnow())
+    )
+    from app.models.notification import Notification
+    await db.execute(
+        update(Notification)
+        .where(
+            Notification.user_id == str(current_user.id),
+            Notification.family_file_id == family_file_id,
+            Notification.notification_type == COPARENT_MESSAGE_NOTIFICATION,
+            Notification.is_read.is_(False),
+        )
+        .values(is_read=True, read_at=datetime.utcnow())
     )
 
     await db.commit()
@@ -2035,6 +2171,10 @@ def unreviewed_attachment_error(content_type: str, data: bytes) -> Optional[str]
     return None
 
 
+# How long after sending the compose screen may still upload the message's files.
+ATTACHMENT_WINDOW = timedelta(minutes=10)
+
+
 @router.post("/{message_id}/attachments", response_model=AttachmentUploadResponse)
 async def upload_message_attachment(
     message_id: str,
@@ -2072,11 +2212,17 @@ async def upload_message_attachment(
             detail="Message not found"
         )
 
-    # Verify user is sender or recipient
-    if message.sender_id != current_user.id and message.recipient_id != current_user.id:
+    # Only the sender attaches, and only while sending: a sent message is part
+    # of the record, so files can't be added to it later (or by the other parent).
+    if message.sender_id != current_user.id:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="You don't have access to this message"
+            detail="Only the sender can attach files to a message"
+        )
+    if not message.sent_at or datetime.utcnow() - message.sent_at > ATTACHMENT_WINDOW:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Files can only be attached while sending. Send a new message with the file.",
         )
 
     # Read file content
@@ -2514,6 +2660,13 @@ async def delete_message_attachment(
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="You can only delete your own attachments"
+        )
+    # Like messages, a sent file is part of the record: it can only be
+    # removed while the message is still being sent.
+    if not attachment.uploaded_at or datetime.utcnow() - attachment.uploaded_at > ATTACHMENT_WINDOW:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Files can't be deleted once sent; they're part of your co-parenting record.",
         )
 
     # Delete from storage

@@ -4,7 +4,7 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Optional, Dict, Any, List, TYPE_CHECKING
 from pydantic import BaseModel, Field, computed_field, field_validator
-from app.utils.sanitize import sanitize_text
+from app.utils.sanitize import sanitize_plain_text, sanitize_text
 
 
 class MessageCreate(BaseModel):
@@ -35,7 +35,7 @@ class MessageCreate(BaseModel):
         if not v or not v.strip():
             raise ValueError('Content cannot be empty')
         # Sanitize but preserve length for user feedback
-        sanitized = sanitize_text(v, max_length=10000)
+        sanitized = sanitize_plain_text(v, max_length=10000)
         if not sanitized:
             raise ValueError('Content is empty after sanitization')
         return sanitized
@@ -61,7 +61,7 @@ class MessageUpdate(BaseModel):
         """Sanitize message content for XSS protection."""
         if not v or not v.strip():
             raise ValueError('Content cannot be empty')
-        sanitized = sanitize_text(v, max_length=10000)
+        sanitized = sanitize_plain_text(v, max_length=10000)
         if not sanitized:
             raise ValueError('Content is empty after sanitization')
         return sanitized
@@ -94,7 +94,7 @@ class InterventionAction(BaseModel):
         """Sanitize text fields for XSS protection."""
         if v is None:
             return None
-        sanitized = sanitize_text(v, max_length=10000)
+        sanitized = sanitize_plain_text(v, max_length=10000)
         return sanitized if sanitized else None
 
 
