@@ -390,9 +390,28 @@ class LedgerEntry(BaseModel):
     fifo_applied_to: Optional[str]
     is_reconciled: bool
     created_at: datetime
+    # Self-reported payments: None/"verified" count; "pending_confirmation",
+    # "disputed", "withdrawn" don't; "confirmed" does.
+    confirmation_status: Optional[str] = None
+    reported_by: Optional[str] = None
+    reported_by_name: Optional[str] = None
+    confirmed_by: Optional[str] = None
+    confirmed_at: Optional[datetime] = None
+    disputed_by: Optional[str] = None
+    disputed_at: Optional[datetime] = None
+    dispute_note: Optional[str] = None
+    withdrawn_at: Optional[datetime] = None
+    payment_method: Optional[str] = None
+    counts_as_paid: bool = True
 
     class Config:
         from_attributes = True
+
+
+class ReportedPaymentDispute(BaseModel):
+    """Dispute a payment the other parent reported."""
+
+    note: str = Field(..., min_length=1, max_length=1000)
 
 
 class LedgerListResponse(BaseModel):

@@ -56,6 +56,21 @@ from app.schemas.clearfund import (
 # (their dated instances are the real obligations).
 _NOT_OWED_STATUSES = ("cancelled", "expired", "pending_approval", "declined", "template")
 
+
+def _counted_ledger_clause():
+    """Ledger rows that count as paid: legacy (NULL), Stripe-verified, confirmed.
+
+    A parent's self-reported payment (pending, disputed or withdrawn) is shown
+    in the ledger but never reduces what they owe until the other parent
+    confirms it.
+    """
+    from app.models.payment import COUNTED_CONFIRMATION_STATUSES
+
+    return or_(
+        PaymentLedger.confirmation_status.is_(None),
+        PaymentLedger.confirmation_status.in_(COUNTED_CONFIRMATION_STATUSES),
+    )
+
 class ClearFundService:
     """Service for ClearFund obligation management."""
 
@@ -841,8 +856,14 @@ class ClearFundService:
         pi_id = getattr(data, "stripe_payment_intent_id", None)
         _idem_key = f"cf_pi:{pi_id}" if pi_id else None
         _redis = None
+        from app.core.config import settings as _settings
+        # Only a PaymentIntent we actually checked with Stripe counts as paid
+        # straight away. Anything else is the parent's own word: it's recorded
+        # as "reported" and waits for the other parent to confirm.
+        stripe_verified = bool(pi_id and _settings.STRIPE_SECRET_KEY)
+        if not stripe_verified:
+            return await self._record_reported_funding(obligation, funding, data, user)
         if pi_id:
-            from app.core.config import settings as _settings
             if _settings.STRIPE_SECRET_KEY:
                 try:
                     import asyncio as _asyncio
@@ -971,6 +992,8 @@ class ClearFundService:
                 credit_source="payment",
                 description=f"Funding for: {obligation.title}",
                 effective_date=datetime.utcnow(),
+                confirmation_status="verified",
+                payment_method=data.payment_method,
             )
             self.db.add(ledger_entry)
 
@@ -1029,6 +1052,275 @@ class ClearFundService:
                 status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
                 detail=f"Failed to record funding: {str(e)}"
             ) from e
+
+    # ------------------------------------------------------------------
+    # Self-reported payments: "Reported by <parent>", pending confirmation
+    # ------------------------------------------------------------------
+
+    async def _pending_reported_total(self, obligation_id: str, parent_id: str) -> Decimal:
+        total = (
+            await self.db.execute(
+                select(func.coalesce(func.sum(PaymentLedger.amount), 0)).where(
+                    PaymentLedger.obligation_id == obligation_id,
+                    PaymentLedger.obligor_id == parent_id,
+                    PaymentLedger.confirmation_status == "pending_confirmation",
+                )
+            )
+        ).scalar()
+        return Decimal(str(total or 0))
+
+    async def _record_reported_funding(
+        self, obligation: Obligation, funding: ObligationFunding, data: FundingCreate, user: User
+    ) -> ObligationFunding:
+        """Record money a parent SAYS they paid (cash, Venmo, check...).
+
+        Nothing is counted as paid yet: a ledger row is written with
+        ``confirmation_status="pending_confirmation"`` and the other parent
+        is asked to confirm or dispute it.
+        """
+        pending = await self._pending_reported_total(obligation.id, user.id)
+        room = funding.amount_required - funding.amount_funded - pending
+        amount = min(Decimal(str(data.amount)), room)
+        if amount <= 0:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=(
+                    "Your share of this expense is already fully paid."
+                    if pending <= 0
+                    else "You've already reported your full share; it's waiting for the other parent to confirm."
+                ),
+            )
+        is_family_file = obligation.family_file_id is not None
+        access_id = obligation.case_id or obligation.family_file_id
+        petitioner_id, respondent_id = await self._get_case_participants(
+            access_id, is_family_file=is_family_file
+        )
+        other_parent_id = respondent_id if user.id == petitioner_id else petitioner_id
+        entry = PaymentLedger(
+            case_id=obligation.case_id if not is_family_file else None,
+            family_file_id=obligation.family_file_id if is_family_file else None,
+            entry_type="payment",
+            obligor_id=user.id,
+            obligee_id=other_parent_id or user.id,
+            amount=amount,
+            running_balance=Decimal("0"),
+            obligation_id=obligation.id,
+            credit_source="payment",
+            description=f"Reported payment for: {obligation.title}",
+            effective_date=datetime.utcnow(),
+            confirmation_status="pending_confirmation",
+            reported_by=user.id,
+            payment_method=data.payment_method,
+        )
+        if data.notes:
+            entry.description = f"{entry.description} ({data.notes[:200]})"[:300]
+        self.db.add(entry)
+        await self.db.commit()
+        await self.db.refresh(funding)
+        await self.db.refresh(entry)
+        await self._notify_reported_payment(entry, user, obligation)
+        funding.reported_entry = entry  # transient, for the endpoint response
+        return funding
+
+    async def _family_for_entry(self, entry: PaymentLedger) -> Optional[FamilyFile]:
+        if not entry.family_file_id:
+            return None
+        return (
+            await self.db.execute(select(FamilyFile).where(FamilyFile.id == entry.family_file_id))
+        ).scalar_one_or_none()
+
+    async def _notify_reported_payment(
+        self, entry: PaymentLedger, user: User, obligation: Optional[Obligation]
+    ) -> None:
+        """In-app + email (NotificationService) to the parent who must confirm."""
+        try:
+            from app.services.notification_service import notification_service
+
+            other = entry.obligee_id
+            if not other or other == user.id:
+                return
+            name = (user.first_name or "The other parent").strip()
+            what = f"\"{obligation.title}\"" if obligation else "a prepayment credit"
+            action = f"/payments/{obligation.id}" if obligation else (
+                f"/payments/ledger?case_id={entry.family_file_id or entry.case_id}"
+            )
+            await notification_service.create(
+                db=self.db, user_id=str(other), notification_type="other",
+                title=f"{name} reported a ${entry.amount} payment",
+                body=(
+                    f"{name} says they paid ${entry.amount} toward {what}. "
+                    "Please confirm it if you received it, or dispute it with a note."
+                ),
+                action_url=action, family_file_id=entry.family_file_id,
+                metadata={"category": "payments", "ledger_entry_id": entry.id,
+                          "cta_text": "Review payment"},
+            )
+        except Exception as exc:  # best-effort
+            logger.warning("reported-payment notification failed: %s", exc)
+
+    async def _load_reported_entry(self, entry_id: str, user: User) -> PaymentLedger:
+        entry = (
+            await self.db.execute(
+                select(PaymentLedger).where(PaymentLedger.id == entry_id).with_for_update()
+            )
+        ).scalar_one_or_none()
+        if not entry:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Payment not found")
+        # Membership of the family (or case) the entry belongs to.
+        await self._verify_case_access(entry.family_file_id or entry.case_id, user)
+        if not entry.confirmation_status or entry.confirmation_status == "verified":
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="This payment doesn't need confirmation.",
+            )
+        return entry
+
+    async def confirm_reported_payment(self, entry_id: str, user: User) -> PaymentLedger:
+        """The OTHER parent confirms a reported payment; only then it counts."""
+        entry = await self._load_reported_entry(entry_id, user)
+        if entry.reported_by == user.id or entry.obligor_id == user.id:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="The other parent confirms a payment you reported.",
+            )
+        if entry.confirmation_status not in ("pending_confirmation", "disputed"):
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail=f"This payment is {entry.confirmation_status.replace('_', ' ')}.",
+            )
+        obligation = None
+        if entry.obligation_id:
+            obligation = await self._lock_obligation(entry.obligation_id)
+            if obligation.status in ("cancelled", "expired"):
+                raise HTTPException(
+                    status_code=status.HTTP_409_CONFLICT,
+                    detail=f"This expense is {obligation.status}.",
+                )
+            funding = (
+                await self.db.execute(
+                    select(ObligationFunding).where(
+                        ObligationFunding.obligation_id == obligation.id,
+                        ObligationFunding.parent_id == entry.obligor_id,
+                    ).with_for_update()
+                )
+            ).scalar_one_or_none()
+            if funding is None:
+                raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Funding record not found")
+            prev_status = obligation.status
+            applied = min(entry.amount, funding.amount_required - funding.amount_funded)
+            if applied <= 0:
+                raise HTTPException(
+                    status_code=status.HTTP_409_CONFLICT,
+                    detail="That parent's share is already fully paid.",
+                )
+            entry.amount = applied  # the ledger must match the funding rows
+            funding.amount_funded = funding.amount_funded + applied
+            if entry.payment_method:
+                funding.payment_method = entry.payment_method
+            if funding.amount_funded >= funding.amount_required:
+                funding.is_fully_funded = True
+                funding.funded_at = datetime.utcnow()
+            obligation.amount_funded = min(obligation.amount_funded + applied, obligation.total_amount)
+            if obligation.amount_funded >= obligation.total_amount:
+                obligation.status = "funded"
+                obligation.funded_at = datetime.utcnow()
+            elif obligation.amount_funded > 0 and obligation.status in ("open", "partially_funded"):
+                obligation.status = "partially_funded"
+        if entry.credit_source == "prepayment":
+            entry.fifo_remaining = entry.amount
+        entry.confirmation_status = "confirmed"
+        entry.confirmed_by = user.id
+        entry.confirmed_at = datetime.utcnow()
+        await self.db.commit()
+        await self.db.refresh(entry)
+        if obligation is not None:
+            await self.db.refresh(obligation)
+            broadcast_id = obligation.family_file_id or obligation.case_id
+            if broadcast_id:
+                try:
+                    await realtime_service.broadcast_obligation_updated(
+                        family_file_id=broadcast_id, obligation_id=str(obligation.id),
+                        obligation_data={"id": str(obligation.id), "status": obligation.status,
+                                         "amount_funded": str(obligation.amount_funded),
+                                         "total_amount": str(obligation.total_amount)},
+                    )
+                except Exception:  # pragma: no cover - best effort
+                    pass
+            if obligation.status == "funded" and prev_status != "funded":
+                try:
+                    await issue_virtual_card_on_funding(self.db, str(obligation.id))
+                except Exception as issuing_exc:  # pragma: no cover
+                    logger.warning("issue_virtual_card_on_funding failed: %s", issuing_exc)
+        await self._notify_reporter(entry, user, "confirmed", None)
+        return entry
+
+    async def dispute_reported_payment(self, entry_id: str, user: User, note: str) -> PaymentLedger:
+        """The OTHER parent says the reported money never arrived (with a note)."""
+        note = (note or "").strip()
+        if not note:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Please add a note.")
+        entry = await self._load_reported_entry(entry_id, user)
+        if entry.reported_by == user.id or entry.obligor_id == user.id:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="The other parent disputes a payment you reported.",
+            )
+        if entry.confirmation_status != "pending_confirmation":
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail=f"This payment is {entry.confirmation_status.replace('_', ' ')}.",
+            )
+        entry.confirmation_status = "disputed"
+        entry.disputed_by = user.id
+        entry.disputed_at = datetime.utcnow()
+        entry.dispute_note = note[:1000]
+        await self.db.commit()
+        await self.db.refresh(entry)
+        await self._notify_reporter(entry, user, "disputed", note)
+        return entry
+
+    async def withdraw_reported_payment(self, entry_id: str, user: User) -> PaymentLedger:
+        """The reporter takes back a report before it's confirmed."""
+        entry = await self._load_reported_entry(entry_id, user)
+        if entry.reported_by != user.id:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Only the parent who reported this payment can withdraw it.",
+            )
+        if entry.confirmation_status not in ("pending_confirmation", "disputed"):
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail=f"This payment is {entry.confirmation_status.replace('_', ' ')} and can't be withdrawn.",
+            )
+        entry.confirmation_status = "withdrawn"
+        entry.withdrawn_at = datetime.utcnow()
+        if entry.credit_source == "prepayment":
+            entry.fifo_remaining = Decimal("0")
+        await self.db.commit()
+        await self.db.refresh(entry)
+        return entry
+
+    async def _notify_reporter(self, entry: PaymentLedger, user: User, outcome: str, note: Optional[str]) -> None:
+        try:
+            from app.services.notification_service import notification_service
+
+            if not entry.reported_by:
+                return
+            name = (user.first_name or "The other parent").strip()
+            body = f"{name} {outcome} the ${entry.amount} payment you reported."
+            if note:
+                body += f" Note: {note[:300]}"
+            action = f"/payments/{entry.obligation_id}" if entry.obligation_id else (
+                f"/payments/ledger?case_id={entry.family_file_id or entry.case_id}"
+            )
+            await notification_service.create(
+                db=self.db, user_id=str(entry.reported_by), notification_type="other",
+                title=f"Payment {outcome}", body=body, action_url=action,
+                family_file_id=entry.family_file_id,
+                metadata={"category": "payments", "ledger_entry_id": entry.id},
+            )
+        except Exception as exc:  # best-effort
+            logger.warning("reported-payment outcome notification failed: %s", exc)
 
     async def get_funding_status(
         self,
@@ -1395,7 +1687,7 @@ class ClearFundService:
                 PaymentLedger.obligor_id,
                 func.sum(PaymentLedger.amount).label("total")
             )
-            .where(ledger_filter)
+            .where(ledger_filter, _counted_ledger_clause())
             .group_by(PaymentLedger.obligor_id)
         )
         totals = {row[0]: row[1] for row in result.all()}
@@ -2129,6 +2421,7 @@ class LedgerService:
             pet, resp = await cf._get_case_participants(case_id, is_family_file=access.is_family_file)
             other_parent_id = (resp if user.id == pet else pet) or user.id
 
+            verified = await self._verify_prepayment_intent(stripe_payment_intent_id, amount)
             entry = PaymentLedger(
                 case_id=None if access.is_family_file else access.effective_case_id,
                 family_file_id=case_id if access.is_family_file else None,
@@ -2138,22 +2431,62 @@ class LedgerService:
                 amount=amount,
                 running_balance=Decimal("0"),
                 credit_source="prepayment",
-                fifo_remaining=amount,  # Available for FIFO application
+                # Available for FIFO only once it counts (Stripe or confirmed).
+                fifo_remaining=amount if verified else Decimal("0"),
                 description=description,
                 effective_date=datetime.utcnow(),
+                confirmation_status="verified" if verified else "pending_confirmation",
+                reported_by=None if verified else user.id,
+                payment_id=stripe_payment_intent_id if verified else None,
             )
             self.db.add(entry)
 
             await self.db.commit()
             await self.db.refresh(entry)
+            if not verified:
+                await cf._notify_reported_payment(entry, user, None)
             return entry
 
+        except HTTPException:
+            raise
         except Exception as e:
             await self.db.rollback()
             raise HTTPException(
                 status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
                 detail=f"Failed to record prepayment: {str(e)}"
             ) from e
+
+    async def _verify_prepayment_intent(self, pi_id: Optional[str], amount: Decimal) -> bool:
+        """True only when Stripe confirms the PaymentIntent succeeded for >= amount
+        and it isn't already used by another ledger row. Raises on a bad PI."""
+        from app.core.config import settings as _settings
+
+        if not pi_id or not _settings.STRIPE_SECRET_KEY:
+            return False
+        try:
+            import asyncio as _asyncio
+
+            import stripe
+            stripe.api_key = _settings.STRIPE_SECRET_KEY
+            pi = await _asyncio.to_thread(stripe.PaymentIntent.retrieve, pi_id)
+        except Exception as e:
+            logger.warning("record_prepayment: cannot retrieve PaymentIntent %s: %s", pi_id, e)
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST,
+                                detail="Could not verify the payment. Please try again.")
+        if getattr(pi, "status", None) != "succeeded":
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST,
+                                detail="Payment not completed.")
+        paid_cents = int(getattr(pi, "amount_received", 0) or getattr(pi, "amount", 0) or 0)
+        if paid_cents < int((Decimal(str(amount)) * 100).to_integral_value()):
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST,
+                                detail="Payment amount is less than the credit amount.")
+        used = (await self.db.execute(
+            select(PaymentLedger.id).where(PaymentLedger.payment_id == pi_id)
+        )).first()
+        if used:
+            raise HTTPException(status_code=status.HTTP_409_CONFLICT,
+                                detail="This payment has already been recorded.")
+        return True
 
     async def get_running_balance(
         self,
@@ -2166,7 +2499,8 @@ class LedgerService:
             .where(
                 and_(
                     PaymentLedger.case_id == case_id,
-                    PaymentLedger.obligor_id == parent_id
+                    PaymentLedger.obligor_id == parent_id,
+                    _counted_ledger_clause(),
                 )
             )
         )

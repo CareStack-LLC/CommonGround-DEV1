@@ -41,6 +41,7 @@ from app.schemas.clearfund import (
     CategorySpendingSummary,
     LedgerListResponse,
     PrepaymentCreate,
+    ReportedPaymentDispute,
     BalanceSummary,
     ClearFundAnalytics,
     ObligationMetrics,
@@ -280,8 +281,23 @@ async def record_funding(
     """
     service = ClearFundService(db)
     funding = await service.record_funding(obligation_id, data, current_user)
+    reported = getattr(funding, "reported_entry", None)
+    if reported is not None:
+        # The parent's own word: shown as "Reported by", not counted as paid
+        # until the other parent confirms it.
+        return {
+            "funding_id": funding.id,
+            "ledger_id": reported.id,
+            "status": "pending_confirmation",
+            "amount_reported": str(reported.amount),
+            "amount_funded": str(funding.amount_funded),
+            "amount_required": str(funding.amount_required),
+            "is_fully_funded": funding.is_fully_funded,
+            "message": "Payment reported. It counts once the other parent confirms it.",
+        }
     return {
         "funding_id": funding.id,
+        "status": "verified",
         "amount_funded": str(funding.amount_funded),
         "amount_required": str(funding.amount_required),
         "is_fully_funded": funding.is_fully_funded,
@@ -599,9 +615,10 @@ async def get_ledger(
     entries, total = await service.get_ledger_entries(
         case_id, current_user, page, page_size
     )
+    items = await _ledger_items(db, entries)
 
     return LedgerListResponse(
-        items=[LedgerEntry.model_validate(e) for e in entries],
+        items=items,
         total=total,
         page=page,
         page_size=page_size,
@@ -645,11 +662,77 @@ async def record_prepayment(
         current_user,
         data.stripe_payment_intent_id,
     )
+    pending = entry.confirmation_status == "pending_confirmation"
     return {
         "ledger_id": entry.id,
         "amount": str(entry.amount),
-        "message": "Prepayment recorded successfully"
+        "status": entry.confirmation_status,
+        "message": (
+            "Credit reported. It counts once the other parent confirms it."
+            if pending else "Prepayment recorded successfully"
+        ),
     }
+
+
+async def _ledger_items(db: AsyncSession, entries) -> list:
+    """LedgerEntry rows with the reporter's first name and counts_as_paid."""
+    from sqlalchemy import select as _select
+
+    from app.models.payment import COUNTED_CONFIRMATION_STATUSES
+    from app.schemas.clearfund import LedgerEntry
+
+    ids = {e.reported_by for e in entries if e.reported_by}
+    names: dict = {}
+    if ids:
+        rows = (await db.execute(_select(User.id, User.first_name).where(User.id.in_(ids)))).all()
+        names = {r[0]: (r[1] or "A parent") for r in rows}
+    out = []
+    for e in entries:
+        item = LedgerEntry.model_validate(e)
+        item.reported_by_name = names.get(e.reported_by) if e.reported_by else None
+        item.counts_as_paid = (
+            e.confirmation_status is None or e.confirmation_status in COUNTED_CONFIRMATION_STATUSES
+        )
+        out.append(item)
+    return out
+
+
+async def _ledger_item(db: AsyncSession, entry):
+    return (await _ledger_items(db, [entry]))[0]
+
+
+@router.post("/ledger/{entry_id}/confirm")
+async def confirm_reported_payment(
+    entry_id: str,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """The other parent confirms a payment that was reported (not Stripe-paid)."""
+    entry = await ClearFundService(db).confirm_reported_payment(entry_id, current_user)
+    return await _ledger_item(db, entry)
+
+
+@router.post("/ledger/{entry_id}/dispute")
+async def dispute_reported_payment(
+    entry_id: str,
+    data: ReportedPaymentDispute,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """The other parent disputes a reported payment, with a note."""
+    entry = await ClearFundService(db).dispute_reported_payment(entry_id, current_user, data.note)
+    return await _ledger_item(db, entry)
+
+
+@router.post("/ledger/{entry_id}/withdraw")
+async def withdraw_reported_payment(
+    entry_id: str,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """The reporting parent withdraws their report before it's confirmed."""
+    entry = await ClearFundService(db).withdraw_reported_payment(entry_id, current_user)
+    return await _ledger_item(db, entry)
 
 
 # ============================================================================

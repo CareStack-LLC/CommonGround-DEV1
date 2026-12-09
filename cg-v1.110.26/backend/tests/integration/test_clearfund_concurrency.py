@@ -128,6 +128,9 @@ async def test_concurrent_fundings_do_not_lose_updates(
     monkeypatch.setattr(
         clearfund_mod.realtime_service, "broadcast_obligation_updated", _noop_broadcast
     )
+    monkeypatch.setattr(
+        clearfund_mod.ClearFundService, "_notify_reported_payment", _noop_broadcast
+    )
 
     try:
         async def fund_50():
@@ -142,7 +145,21 @@ async def test_concurrent_fundings_do_not_lose_updates(
                     user,
                 )
 
-        await asyncio.gather(fund_50(), fund_50())
+        reported = await asyncio.gather(fund_50(), fund_50())
+        # No Stripe: both are reports; the other parent confirms each (also
+        # concurrently) and only then is anything counted.
+        monkeypatch.setattr(
+            clearfund_mod.ClearFundService, "_notify_reporter", _noop_broadcast
+        )
+
+        async def confirm(entry_id):
+            async with session_factory() as db:
+                user_b = (await db.execute(
+                    select(User).where(User.id == ids["user_b"])
+                )).scalar_one()
+                return await ClearFundService(db).confirm_reported_payment(entry_id, user_b)
+
+        await asyncio.gather(*(confirm(f.reported_entry.id) for f in reported))
 
         async with session_factory() as db:
             obligation = (await db.execute(

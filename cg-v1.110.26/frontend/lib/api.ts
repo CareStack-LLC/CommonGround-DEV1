@@ -3135,6 +3135,18 @@ export interface LedgerEntry {
   fifo_applied_to?: string;
   is_reconciled: boolean;
   created_at: string;
+  /** Self-reported payments: null/'verified' count; 'confirmed' counts once the other parent confirms. */
+  confirmation_status?: 'verified' | 'pending_confirmation' | 'confirmed' | 'disputed' | 'withdrawn' | null;
+  reported_by?: string | null;
+  reported_by_name?: string | null;
+  confirmed_by?: string | null;
+  confirmed_at?: string | null;
+  disputed_by?: string | null;
+  disputed_at?: string | null;
+  dispute_note?: string | null;
+  withdrawn_at?: string | null;
+  payment_method?: string | null;
+  counts_as_paid?: boolean;
 }
 
 export interface LedgerListResponse {
@@ -3618,6 +3630,24 @@ export const clearfundAPI = {
     return fetchAPI<LedgerListResponse>(
       `/clearfund/ledger/?case_id=${caseId}&page=${page}&page_size=${pageSize}`
     );
+  },
+
+  /** The other parent confirms a payment that was reported (not paid through Stripe). */
+  async confirmReportedPayment(entryId: string): Promise<LedgerEntry> {
+    return fetchAPI<LedgerEntry>(`/clearfund/ledger/${entryId}/confirm`, { method: 'POST' });
+  },
+
+  /** The other parent disputes a reported payment, with a note. */
+  async disputeReportedPayment(entryId: string, note: string): Promise<LedgerEntry> {
+    return fetchAPI<LedgerEntry>(`/clearfund/ledger/${entryId}/dispute`, {
+      method: 'POST',
+      body: JSON.stringify({ note }),
+    });
+  },
+
+  /** The reporting parent withdraws a report before it's confirmed. */
+  async withdrawReportedPayment(entryId: string): Promise<LedgerEntry> {
+    return fetchAPI<LedgerEntry>(`/clearfund/ledger/${entryId}/withdraw`, { method: 'POST' });
   },
 
   /**

@@ -221,5 +221,27 @@ class PaymentLedger(Base, UUIDMixin, TimestampMixin):
         Numeric(10, 2), nullable=True
     )  # Amount not yet applied to obligations
 
+    # Self-reported payments (no Stripe check) need the other parent's word.
+    # NULL = legacy row (counted as before). "verified" = Stripe-checked.
+    # "pending_confirmation" / "disputed" / "withdrawn" never count as paid;
+    # "confirmed" does. See ClearFundService.confirm_reported_payment.
+    confirmation_status: Mapped[Optional[str]] = mapped_column(
+        String(25), nullable=True, index=True
+    )
+    reported_by: Mapped[Optional[str]] = mapped_column(String(36), nullable=True)
+    confirmed_by: Mapped[Optional[str]] = mapped_column(String(36), nullable=True)
+    confirmed_at: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
+    disputed_by: Mapped[Optional[str]] = mapped_column(String(36), nullable=True)
+    disputed_at: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
+    dispute_note: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    withdrawn_at: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
+    payment_method: Mapped[Optional[str]] = mapped_column(String(50), nullable=True)
+
     def __repr__(self) -> str:
         return f"<PaymentLedger {self.entry_type} ${self.amount}>"
+
+
+# Ledger rows that count as money actually paid: legacy rows (NULL), Stripe-
+# verified rows, and self-reported rows the other parent confirmed.
+COUNTED_CONFIRMATION_STATUSES = ("verified", "confirmed")
+
