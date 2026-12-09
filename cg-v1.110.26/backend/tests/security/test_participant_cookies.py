@@ -184,7 +184,15 @@ async def test_circle_getter_ignores_the_child_cookie(ctx):
 
 @pytest.mark.asyncio
 async def test_circle_getter_reads_its_cookie(ctx):
-    circle_user = CircleUser(id=new_id(), circle_contact_id=new_id(), email="gran@test.com",
+    from app.models.circle import CircleContact
+
+    # The session needs an active contact behind it (a removed contact's
+    # session is refused at once).
+    contact = CircleContact(id=new_id(), family_file_id=ctx.fam.id, contact_name="Gran",
+                            added_by=ctx.fam.parent_a_id, is_active=True)
+    ctx.db.add(contact)
+    await ctx.db.commit()
+    circle_user = CircleUser(id=new_id(), circle_contact_id=contact.id, email="gran@test.com",
                              is_active=True)
     ctx.db.add(circle_user)
     await ctx.db.commit()
