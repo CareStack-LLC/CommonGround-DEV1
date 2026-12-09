@@ -42,6 +42,9 @@ logger = logging.getLogger(__name__)
 # call start_scheduler() do not spin up a background loop.
 _scheduler: Optional[AsyncIOScheduler] = None
 
+INTERVAL_GRACE_SECONDS = 300
+DAILY_GRACE_SECONDS = 3600
+
 
 def _interval_minutes() -> int:
     """Cron interval in minutes — default 15."""
@@ -336,12 +339,17 @@ async def _run_daily_room_cleanup() -> None:
     never re-raise so APScheduler keeps scheduling future runs.
     """
     try:
-        async with AsyncSessionLocal() as db:
-            try:
-                summary = await cleanup_abandoned_sessions(db)
-            except Exception:
-                await db.rollback()
-                raise
+        # Second host (overlapping deploy, scale-out) must not sweep the same
+        # sessions and run their post-call ARIA analysis twice.
+        async with redis_lock("sched:daily_room_cleanup", ttl_seconds=600) as acquired:
+            if not acquired:
+                return
+            async with AsyncSessionLocal() as db:
+                try:
+                    summary = await cleanup_abandoned_sessions(db)
+                except Exception:
+                    await db.rollback()
+                    raise
         # cleanup_abandoned_sessions already logs — only log here at DEBUG
         # so we don't double up in normal conditions.
         logger.debug("scheduler: daily_room_cleanup result=%s", summary)
@@ -398,7 +406,14 @@ def start_scheduler(app) -> Optional[AsyncIOScheduler]:  # noqa: ARG001 — Fast
 
     interval_min = _interval_minutes()
 
-    _scheduler = AsyncIOScheduler(timezone="UTC")
+    # misfire_grace_time: APScheduler's default is 1 second. A run that wakes
+    # up more than 1s late (the event loop was busy with a PDF render, a sync
+    # SDK call, a slow request) is silently skipped, so a daily job could miss
+    # its whole day. Interval jobs get 5 minutes, the daily crons an hour.
+    _scheduler = AsyncIOScheduler(
+        timezone="UTC",
+        job_defaults={"misfire_grace_time": INTERVAL_GRACE_SECONDS},
+    )
     _scheduler.add_job(
         _run_daily_room_cleanup,
         trigger=IntervalTrigger(minutes=interval_min),
@@ -420,6 +435,7 @@ def start_scheduler(app) -> Optional[AsyncIOScheduler]:  # noqa: ARG001 — Fast
         replace_existing=True,
         coalesce=True,
         max_instances=1,
+        misfire_grace_time=DAILY_GRACE_SECONDS,
     )
     # Wave 3 C12: ARIA session-memory TTL cleanup. Runs daily at 03:30 UTC.
     _scheduler.add_job(
@@ -430,6 +446,7 @@ def start_scheduler(app) -> Optional[AsyncIOScheduler]:  # noqa: ARG001 — Fast
         replace_existing=True,
         coalesce=True,
         max_instances=1,
+        misfire_grace_time=DAILY_GRACE_SECONDS,
     )
     # Data retention: purge children's data past its retention period and
     # finalise account deletions. Runs nightly at 04:30 UTC.
@@ -441,6 +458,7 @@ def start_scheduler(app) -> Optional[AsyncIOScheduler]:  # noqa: ARG001 — Fast
         replace_existing=True,
         coalesce=True,
         max_instances=1,
+        misfire_grace_time=DAILY_GRACE_SECONDS,
     )
     # Wave 3 C15: birthday event generator. Runs daily at 04:00 UTC.
     _scheduler.add_job(
@@ -451,6 +469,7 @@ def start_scheduler(app) -> Optional[AsyncIOScheduler]:  # noqa: ARG001 — Fast
         replace_existing=True,
         coalesce=True,
         max_instances=1,
+        misfire_grace_time=DAILY_GRACE_SECONDS,
     )
     # Court-ready custody tracking: auto-close expired exchange windows
     # every 5 minutes so missed/incomplete handoffs get a final outcome

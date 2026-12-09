@@ -45,6 +45,7 @@ async def test_dispatcher_sends_due_rows_and_backs_off_failures(
         return "sg-message-id"
 
     monkeypatch.setattr(email_mod.email_service, "_send_email", _send_ok)
+    monkeypatch.setattr(email_mod.email_service, "enabled", True)
 
     ids = {"due": unique_id(), "future": unique_id()}
     async with session_factory() as db:
@@ -83,6 +84,7 @@ async def test_dispatcher_dead_letters_after_max_attempts(
         return None
 
     monkeypatch.setattr(email_mod.email_service, "_send_email", _send_fail)
+    monkeypatch.setattr(email_mod.email_service, "enabled", True)
 
     captured = []
     monkeypatch.setattr(
@@ -118,5 +120,30 @@ async def test_dispatcher_dead_letters_after_max_attempts(
         assert row2.status == OutboxStatus.PENDING
         assert row2.attempts == 1
         assert row2.next_attempt_at > datetime.utcnow() + timedelta(minutes=5)
+    finally:
+        await _cleanup(session_factory)
+
+
+async def test_dispatcher_leaves_queue_alone_while_email_disabled(
+    session_factory, unique_id, monkeypatch
+):
+    """EMAIL_ENABLED=false: rows must not burn attempts and dead-letter."""
+    import app.services.email as email_mod
+
+    monkeypatch.setattr(email_mod.email_service, "enabled", False)
+    rid = unique_id()
+    async with session_factory() as db:
+        db.add(_row(lambda: rid, attempts=MAX_ATTEMPTS - 1))
+        await db.commit()
+    try:
+        for _ in range(3):
+            async with session_factory() as db:
+                summary = await dispatch_pending_emails(db)
+            assert summary["claimed"] == 0 and summary.get("paused")
+        async with session_factory() as db:
+            row = (await db.execute(select(EmailOutbox).where(
+                EmailOutbox.id == rid))).scalar_one()
+        assert row.status == OutboxStatus.PENDING
+        assert row.attempts == MAX_ATTEMPTS - 1
     finally:
         await _cleanup(session_factory)
