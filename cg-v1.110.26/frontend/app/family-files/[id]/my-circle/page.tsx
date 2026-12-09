@@ -103,7 +103,7 @@ export default function MyCircleManagementPage({ params }: PageParams) {
   return (
     <Suspense fallback={
       <ProtectedRoute>
-        <div className="min-h-screen bg-background pb-20 lg:pb-0">
+        <div className="min-h-screen bg-background pb-20">
           <Navigation />
           <div className="flex flex-col items-center justify-center py-32" role="status">
             <div className="w-14 h-14 border-3 border-cg-sage/20 border-t-cg-sage rounded-full animate-spin" aria-hidden="true" />
@@ -448,7 +448,7 @@ function MyCircleContent({ params }: PageParams) {
   if (isLoading) {
     return (
       <ProtectedRoute>
-        <div className="min-h-screen bg-background pb-20 lg:pb-0">
+        <div className="min-h-screen bg-background pb-20">
           <Navigation />
           <div className="flex flex-col items-center justify-center py-32" role="status">
             <div className="w-14 h-14 border-3 border-cg-sage/20 border-t-cg-sage rounded-full animate-spin" aria-hidden="true" />
@@ -461,7 +461,7 @@ function MyCircleContent({ params }: PageParams) {
 
   return (
     <ProtectedRoute>
-      <div className="min-h-screen bg-background pb-20 lg:pb-0">
+      <div className="min-h-screen bg-background pb-20">
         <Navigation />
         <PageContainer background="transparent">
           <div className="space-y-8">

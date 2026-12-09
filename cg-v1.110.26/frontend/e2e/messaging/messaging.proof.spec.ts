@@ -50,7 +50,7 @@ async function reload(page: Page) {
 async function compose(page: Page, text: string) {
   const box = page.getByPlaceholder('Type your message...');
   if (!(await box.isVisible().catch(() => false))) {
-    await page.getByRole('button', { name: /Write (a|the first) message/ }).click();
+    await page.getByRole('button', { name: /Write (a|the first) message/ }).first().click();
   }
   await box.fill(text);
   await page.getByRole('button', { name: 'Send message' }).click();

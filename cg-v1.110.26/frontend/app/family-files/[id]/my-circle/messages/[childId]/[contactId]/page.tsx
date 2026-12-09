@@ -289,7 +289,7 @@ export default function ParentChatViewPage({ params }: PageParams) {
   if (isLoading) {
     return (
       <ProtectedRoute>
-        <div className="min-h-screen bg-background pb-20 lg:pb-0">
+        <div className="min-h-screen bg-background pb-20">
           <Navigation />
           <div className="flex flex-col items-center justify-center py-32">
             <Loader2 className="h-10 w-10 animate-spin text-cg-sage" aria-hidden="true" />
@@ -304,7 +304,7 @@ export default function ParentChatViewPage({ params }: PageParams) {
 
   return (
     <ProtectedRoute>
-      <div className="min-h-screen bg-background pb-20 lg:pb-0 flex flex-col">
+      <div className="min-h-screen bg-background pb-20 flex flex-col">
         <Navigation />
         <PageContainer background="transparent">
           <div className="flex flex-col h-[calc(100vh-180px)]">

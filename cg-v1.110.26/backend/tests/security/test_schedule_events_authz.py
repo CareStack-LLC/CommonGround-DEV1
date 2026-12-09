@@ -21,6 +21,16 @@ from app.api.v1.endpoints import events as ep
 from app.services.event import EventService
 
 
+@pytest.fixture(autouse=True)
+def _no_background_email(monkeypatch):
+    """The notification email runs in a background task with its own session;
+    on this in-memory SQLite (one shared connection) it interleaves with the
+    test's session. Emails aren't under test here."""
+    from app.services import notification_service as ns
+
+    monkeypatch.setattr(ns.NotificationService, "_dispatch_email", lambda self, db, nid: None)
+
+
 @pytest_asyncio.fixture
 async def ctx():
     engine, db = await make_session()

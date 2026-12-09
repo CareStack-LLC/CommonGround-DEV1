@@ -523,7 +523,7 @@ function ConversationSelector({
                   <p className="text-sm text-muted-foreground truncate mt-0.5">
                     {hasAgreements
                       ? `${activeAgreement?.title || 'Agreement'} • ${activeAgreement?.status === 'approved' || activeAgreement?.status === 'active' ? 'Active' : activeAgreement?.status}`
-                      : 'No agreements yet. Select to create one.'
+                      : 'Messages with your co-parent'
                     }
                   </p>
                 </div>
@@ -936,7 +936,7 @@ function MessagesContent() {
 
       <div className="flex-1 max-w-7xl mx-auto w-full overflow-hidden">
         {/* Height: fills remaining space after nav, minus bottom nav on mobile */}
-        <div className="flex h-full pb-[5rem] lg:pb-0">
+        <div className="flex h-full pb-[5rem]">
           {/* Sidebar - Conversations */}
           <aside aria-label="Conversations" className={`
             ${showSidebar ? 'flex' : 'hidden lg:flex'}

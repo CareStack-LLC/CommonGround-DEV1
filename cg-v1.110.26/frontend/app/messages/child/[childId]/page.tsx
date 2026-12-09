@@ -234,7 +234,7 @@ function ThreadDetailContent() {
   return (
     <div className="h-[100dvh] bg-background flex flex-col overflow-hidden">
       <Navigation />
-      <div className="flex-1 flex flex-col max-w-3xl w-full mx-auto overflow-hidden pb-[5rem] lg:pb-0">
+      <div className="flex-1 flex flex-col max-w-3xl w-full mx-auto overflow-hidden pb-[5rem]">
         <header className="flex items-center gap-3 p-4 bg-card border-b border-border flex-shrink-0">
           <button
             type="button"
