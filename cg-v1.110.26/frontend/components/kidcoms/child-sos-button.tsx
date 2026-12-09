@@ -1,20 +1,21 @@
 'use client';
 
-import { useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { usePathname } from 'next/navigation';
 import { Shield, X, CheckCircle2, Loader2 } from 'lucide-react';
 import { useSosLift } from '@/lib/kid-sos-clearance';
+import { hasSession, participantFetch, subscribeSession } from '@/lib/participant-session';
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
 
-function subscribeToStorage(onChange: () => void) {
-  window.addEventListener('storage', onChange);
-  return () => window.removeEventListener('storage', onChange);
+// The child's token is an HttpOnly cookie JS can't see; the non-secret
+// session marker says whether a child is signed in on this device.
+function readChildSignedIn(): boolean {
+  return hasSession('child');
 }
 
-function readHasChildToken(): boolean {
-  return !!localStorage.getItem('child_token');
-}
+const FOCUSABLE =
+  'button:not([disabled]), textarea:not([disabled]), input:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])';
 
 /**
  * Persistent "I need help" button visible on every KidSpace screen.
@@ -30,10 +31,47 @@ export function ChildSosButton() {
   const [errorText, setErrorText] = useState<string | null>(null);
   const pathname = usePathname() || '';
   const lift = useSosLift();
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
 
   // Read on every render, not once: the layout stays mounted across KidSpace
   // pages, and after a PIN sign-in the child lands on Home without a reload.
-  const hasToken = useSyncExternalStore(subscribeToStorage, readHasChildToken, () => false);
+  const signedIn = useSyncExternalStore(subscribeSession, readChildSignedIn, () => false);
+
+  const close = useCallback(() => {
+    setOpen(false);
+    // Back to the button that opened it, so keyboard and switch users
+    // don't lose their place.
+    requestAnimationFrame(() => triggerRef.current?.focus());
+  }, []);
+
+  // While open: focus moves into the dialog, Escape closes it, Tab stays inside.
+  useEffect(() => {
+    if (!open) return;
+    panelRef.current?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        close();
+        return;
+      }
+      if (e.key !== 'Tab' || !panelRef.current) return;
+      const items = Array.from(panelRef.current.querySelectorAll<HTMLElement>(FOCUSABLE));
+      if (!items.length) return;
+      const first = items[0];
+      const last = items[items.length - 1];
+      const active = document.activeElement;
+      if (e.shiftKey && (active === first || active === panelRef.current)) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && active === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [open, close]);
 
   // Where the child was, for the parents' alert.
   const path = pathname;
@@ -54,24 +92,21 @@ export function ChildSosButton() {
   async function send() {
     setStatus('sending');
     setErrorText(null);
-    const token = localStorage.getItem('child_token');
-    if (!token) {
+    if (!hasSession('child')) {
       setStatus('error');
       return;
     }
     try {
-      const res = await fetch(`${API_BASE}/api/v1/circle-messages/child/sos`, {
+      // Authenticated by the child's HttpOnly session cookie.
+      const res = await participantFetch(`${API_BASE}/api/v1/circle-messages/child/sos`, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
-        },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ context, note }),
       });
       if (res.ok) {
         setStatus('sent');
         setTimeout(() => {
-          setOpen(false);
+          close();
           setStatus('idle');
           setNote('');
         }, 2200);
@@ -85,14 +120,17 @@ export function ChildSosButton() {
     }
   }
 
-  if (!hasToken) return null;
+  if (!signedIn) return null;
 
   return (
     <>
       {/* Floating button — always reachable */}
       <button
+        ref={triggerRef}
         onClick={() => setOpen(true)}
         aria-label="I need help"
+        aria-haspopup="dialog"
+        aria-expanded={open}
         className="kid-target fixed right-5 z-[60] flex items-center gap-2 rounded-full border-4 border-kid-card bg-kid-help px-5 py-3 text-lg font-bold text-white shadow-md transition-colors hover:bg-[#8F1C13]"
         // Floats above the tab bar or message box so it never covers "Send".
         style={{ fontFamily: 'var(--portal-font-heading)', bottom: Math.max(20, lift + 12) }}
@@ -102,21 +140,29 @@ export function ChildSosButton() {
       </button>
 
       {open && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="kid-sos-title"
-          className="fixed inset-0 z-[70] flex items-center justify-center p-4"
-          style={{ background: 'var(--portal-overlay)' }}
-          onClick={() => status === 'idle' && setOpen(false)}
-        >
+        <div className="fixed inset-0 z-[70] flex items-center justify-center p-4">
+          {/* Backdrop: a real button, so a tap outside closes it without a
+              click handler on a non-interactive element. Escape and the X
+              button are the keyboard routes, so it stays out of the Tab order. */}
+          <button
+            type="button"
+            tabIndex={-1}
+            aria-hidden="true"
+            className="absolute inset-0 h-full w-full cursor-default"
+            style={{ background: 'var(--portal-overlay)' }}
+            onClick={() => status === 'idle' && close()}
+          />
           <div
-            onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md overflow-hidden rounded-kid border border-kid-line bg-kid-card shadow-md"
+            ref={panelRef}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="kid-sos-title"
+            tabIndex={-1}
+            className="relative w-full max-w-md overflow-hidden rounded-kid border border-kid-line bg-kid-card shadow-md outline-none"
           >
             <div className="relative bg-kid-help-wash p-6">
               <button
-                onClick={() => setOpen(false)}
+                onClick={close}
                 aria-label="Close"
                 className="absolute right-3 top-3 flex items-center justify-center rounded-full bg-kid-card p-2 text-kid-ink transition-colors hover:bg-kid-wash"
               >
