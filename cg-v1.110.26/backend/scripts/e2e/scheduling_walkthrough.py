@@ -46,6 +46,14 @@ from app.services import feature_flags  # noqa: E402
 RESULTS: list[tuple[str, bool, str]] = []
 
 
+def _fresh_session():
+    """A session on a pool-less engine, safe to use from any event loop/thread."""
+    from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
+    from sqlalchemy.pool import NullPool
+
+    return async_sessionmaker(create_async_engine(url, poolclass=NullPool), expire_on_commit=False)()
+
+
 def check(name: str, ok: bool, detail: str = "") -> bool:
     RESULTS.append((name, bool(ok), detail))
     print(f"  [{'PASS' if ok else 'FAIL'}] {name}" + (f" — {detail}" if detail and not ok else ""))
@@ -371,6 +379,342 @@ def _days_for(stats: dict, uid: str) -> int:
     return found[0] if found else -1
 
 
+
+# ---------------------------------------------------------------------------
+# Flags ON (schedule_v2 + custody_tracker_v2)
+# ---------------------------------------------------------------------------
+
+# Written out independently of app.services.schedule_engine.rules.
+CYCLES = {
+    "2-2-3": "AABBAAABBAABBB",
+    "week_on_week_off": "AAAAAAABBBBBBB",
+}
+
+
+async def seed_agreement(fam: Fam, pattern: str, day: str, at: str) -> str:
+    from app.models.agreement import Agreement, AgreementSection
+
+    async with _fresh_session() as db:
+        ag = Agreement(id=_id(), family_file_id=fam.id, title=f"SCA {pattern}", status="pending_approval",
+                       agreement_version="v2_standard")
+        db.add(ag)
+        db.add(AgreementSection(
+            id=_id(), agreement_id=ag.id, section_number="3", section_title="Parenting Time",
+            section_type="parenting_time", content="", display_order=3,
+            structured_data={"schedule_pattern": pattern, "transition_day": day,
+                             "transition_time": at, "primary_residence": "equal"}))
+        await db.commit()
+        return ag.id
+
+
+def expected_parent(fam: Fam, rules: dict, d: date) -> str:
+    """Who has the children overnight (11 PM local) on local day d."""
+    cyc = CYCLES[rules["pattern"]]
+    if rules.get("first_parent") == "B":
+        cyc = cyc.translate(str.maketrans("AB", "BA"))
+    anchor = date.fromisoformat(rules["anchor_date"])
+    ex_h, ex_m = map(int, rules["exchange_time"].split(":")[:2])
+    assert (ex_h, ex_m) < (23, 0)
+    who = cyc[(d - anchor).days % len(cyc)]
+    return fam.a.id if who == "A" else fam.b.id
+
+
+def local_today(tz: str) -> date:
+    return datetime.now(ZoneInfo(tz)).date()
+
+
+def journey_v2_schedule(fam: Fam, pattern: str, outsider: Parent) -> dict:
+    print(f"\n== J1/J2 v2 agreement-derived {pattern} ({fam.tz})")
+    ag_id = asyncio.run(seed_agreement(fam, pattern, "Monday", "6:00 PM"))
+    r1 = fam.a.post(f"/agreements/{ag_id}/approve", json={"disclaimer_accepted": True})
+    r2 = fam.b.post(f"/agreements/{ag_id}/approve", json={"disclaimer_accepted": True})
+    check("both parents approve; agreement activates", r1.status_code == 200 and r2.status_code == 200
+          and r2.json().get("auto_activated") is True, f"{r1.text[:150]} | {r2.text[:300]}")
+    det = (r2.json() if r2.status_code == 200 else {}).get("activation_details") or {}
+    check("activation created handoffs, no errors", (det.get("exchanges_created") or 0) > 0 and not det.get("errors"),
+          str(det)[:300])
+    r = fam.a.post(f"/schedule-v2/agreements/{ag_id}/preview", params={"days": 7})
+    rules = r.json().get("rules", {}) if r.status_code == 200 else {}
+    check("preview returns stored rules", r.status_code == 200 and r.json().get("rules_origin") == "stored"
+          and rules.get("pattern") == pattern and rules.get("timezone") == fam.tz, r.text[:300])
+    check("anchor is a Monday", rules and date.fromisoformat(rules["anchor_date"]).weekday() == 0, str(rules)[:200])
+
+    today = local_today(fam.tz)
+    start, end = today, today + timedelta(days=63)
+    r = fam.b.get(f"/schedule-v2/family-files/{fam.id}/custody-days",
+                  params={"start": start.isoformat(), "end": end.isoformat()})
+    check("custody-days 200", r.status_code == 200, r.text[:300])
+    days = r.json().get("days", []) if r.status_code == 200 else []
+    anchor = date.fromisoformat(rules.get("anchor_date", today.isoformat()))
+    wrong = [(d["day"], d["planned_parent_id"] == fam.a.id) for d in days
+             if date.fromisoformat(d["day"]) >= anchor
+             and d["planned_parent_id"] != expected_parent(fam, rules, date.fromisoformat(d["day"]))]
+    check("planned parent each night matches the pattern for 9 weeks", days and not wrong, str(wrong[:5]))
+    covered = [d for d in days if date.fromisoformat(d["day"]) >= anchor]
+    exp_a = sum(1 for d in covered if expected_parent(fam, rules, date.fromisoformat(d["day"])) == fam.a.id)
+    po = r.json().get("planned_overnights", {}) if r.status_code == 200 else {}
+    check("planned overnights add up (A count)", po.get(fam.a.id, 0) >= exp_a, f"{po} vs A>={exp_a}")
+
+    # Handoffs: 6 PM local, direction matches who has the kids before/after.
+    r = fam.a.get(f"/exchanges/case/{fam.id}/upcoming", params={
+        "start_date": f"{today}T00:00:00Z", "end_date": f"{today + timedelta(days=60)}T00:00:00Z", "limit": 100})
+    insts = r.json() if r.status_code == 200 else []
+    check("handoffs listed", len(insts) >= 8, f"{r.status_code} {len(insts)}")
+    bad = []
+    for i in insts:
+        lt = utc_naive_to_local(i["scheduled_time"], fam.tz)
+        before = expected_parent(fam, rules, lt.date() - timedelta(days=1))
+        after = expected_parent(fam, rules, lt.date())
+        ex = i["exchange"]
+        if lt.time() != time(18, 0) or before == after or ex.get("from_parent_id") not in (None, before) \
+                or ex.get("to_parent_id") not in (None, after):
+            bad.append((lt.isoformat(), ex.get("from_parent_id") == fam.a.id))
+    check("every handoff at 6 PM local, on a change day, right direction", not bad, str(bad[:4]))
+
+    # Authorization
+    for path in (f"/schedule-v2/family-files/{fam.id}/custody-days?start={start}&end={end}",
+                 f"/schedule-v2/family-files/{fam.id}/intervals?start={start}&end={end}",
+                 f"/schedule-v2/family-files/{fam.id}/change-requests",
+                 f"/schedule-v2/family-files/{fam.id}/calendar-feed"):
+        r = outsider.get(path)
+        check(f"outsider blocked: {path.split('?')[0].rsplit('/', 1)[-1]}", r.status_code in (403, 404), str(r.status_code))
+        r = httpx.get(API + path)
+        check(f"anonymous blocked: {path.split('?')[0].rsplit('/', 1)[-1]}", r.status_code == 401, str(r.status_code))
+    r = outsider.post(f"/schedule-v2/agreements/{ag_id}/preview")
+    check("outsider cannot preview the agreement", r.status_code in (403, 404), str(r.status_code))
+    return rules
+
+
+def journey_v2_changes(fam: Fam, rules: dict, outsider: Parent) -> None:
+    print(f"\n== J4/J5 v2 change requests + tracker ({fam.tz})")
+    today = local_today(fam.tz)
+    anchor = date.fromisoformat(rules["anchor_date"])
+    # Find a night >= 7 days out that A has; B asks to have the kids then.
+    d = next(x for x in (today + timedelta(days=k) for k in range(7, 40))
+             if x >= anchor and expected_parent(fam, rules, x) == fam.a.id)
+    before_a = len(notifications(fam.a))
+    r = fam.b.post(f"/schedule-v2/family-files/{fam.id}/change-requests", json={
+        "start_local": f"{d}T18:00:00", "end_local": f"{d + timedelta(days=1)}T18:00:00",
+        "with_parent": "me", "reason": "Grandma visiting"})
+    check("B proposes a change", r.status_code == 200 and r.json().get("status") == "pending", r.text[:300])
+    req = r.json() if r.status_code == 200 else {}
+    check("change times echo back in local time", req.get("start_local", "").startswith(f"{d}T18:00"), str(req)[:200])
+    check("A notified of the change request", len(notifications(fam.a)) > before_a)
+    r = fam.b.post(f"/schedule-v2/change-requests/{req.get('id')}/respond", json={"approve": True})
+    check("B cannot approve own request", r.status_code == 403, str(r.status_code))
+    r = outsider.post(f"/schedule-v2/change-requests/{req.get('id')}/respond", json={"approve": True})
+    check("outsider cannot answer", r.status_code in (403, 404), str(r.status_code))
+    before_b = len(notifications(fam.b))
+    r = fam.a.post(f"/schedule-v2/change-requests/{req.get('id')}/respond", json={"approve": True, "note": "Sure"})
+    check("A approves", r.status_code == 200 and r.json().get("status") == "approved", r.text[:200])
+    check("B notified of the answer", len(notifications(fam.b)) > before_b)
+
+    r = fam.a.get(f"/schedule-v2/family-files/{fam.id}/custody-days",
+                  params={"start": d.isoformat(), "end": (d + timedelta(days=1)).isoformat()})
+    day = (r.json().get("days") or [{}])[0] if r.status_code == 200 else {}
+    check("swapped night now planned with B", day.get("planned_parent_id") == fam.b.id, str(day))
+    r = fam.a.get(f"/exchanges/case/{fam.id}/upcoming", params={
+        "start_date": local_to_utc_iso(d, time(0), fam.tz),
+        "end_date": local_to_utc_iso(d + timedelta(days=2), time(0), fam.tz), "limit": 20})
+    times = sorted(utc_naive_to_local(i["scheduled_time"], fam.tz) for i in r.json()) if r.status_code == 200 else []
+    def with_swap(x: date) -> str:
+        return fam.b.id if x == d else expected_parent(fam, rules, x)
+    want = [datetime.combine(x, time(18)) for x in (d, d + timedelta(days=1))
+            if with_swap(x) != with_swap(x - timedelta(days=1))]
+    check("handoffs follow the swap (only where custody now changes, 6 PM local)",
+          [t for t in times if t.date() in (d, d + timedelta(days=1))] == want,
+          f"got {[t.isoformat() for t in times]} want {[w.isoformat() for w in want]}")
+
+    # Stats over 8 weeks from today match the independent count (+1 night for B).
+    end = today + timedelta(days=56)
+    r = fam.a.get(f"/schedule-v2/family-files/{fam.id}/custody-days",
+                  params={"start": anchor.isoformat(), "end": end.isoformat()})
+    po = r.json().get("planned_overnights", {}) if r.status_code == 200 else {}
+    exp_b = sum(1 for k in range((end - anchor).days)
+                if expected_parent(fam, rules, anchor + timedelta(days=k)) == fam.b.id) + 1
+    check("planned overnights after swap: B = pattern + 1", po.get(fam.b.id) == exp_b, f"{po} expected B={exp_b}")
+    r = fam.a.get(f"/custody-time/family/{fam.id}/stats", params={"start_date": anchor.isoformat(),
+                                                                "end_date": (end - timedelta(days=1)).isoformat()})
+    check("custody-time family stats readable with tracker v2", r.status_code == 200, r.text[:200])
+    if r.status_code == 200:
+        st = r.json()
+        kid0 = next((c for c in st.get("children", []) if c.get("child_id") == fam.kids[0]), st)
+        check("tracker v2 day records: B days per child = pattern + 1", _days_for(kid0, fam.b.id) == exp_b,
+              f"B={_days_for(kid0, fam.b.id)} expected {exp_b}")
+
+    # Expiry: a request nobody answers expires.
+    r = fam.a.post(f"/schedule-v2/family-files/{fam.id}/change-requests", json={
+        "start_local": f"{d + timedelta(days=3)}T09:00:00", "end_local": f"{d + timedelta(days=3)}T17:00:00",
+        "with_parent": "me", "reason": "Dentist", "expires_in_hours": 1})
+    req2 = r.json() if r.status_code == 200 else {}
+    asyncio.run(_expire(req2.get("id")))
+    r = fam.b.post(f"/schedule-v2/change-requests/{req2.get('id')}/respond", json={"approve": True})
+    check("answering an expired request -> 409", r.status_code == 409, str(r.status_code))
+    r = fam.b.get(f"/schedule-v2/family-files/{fam.id}/change-requests")
+    st = {x["id"]: x["status"] for x in r.json()} if r.status_code == 200 else {}
+    check("expired request listed as expired", st.get(req2.get("id")) == "expired", str(st))
+
+    # Withdraw the approved one: the plan goes back.
+    r = fam.b.post(f"/schedule-v2/change-requests/{req.get('id')}/cancel")
+    check("B withdraws the approved change", r.status_code == 200 and r.json().get("status") == "cancelled", r.text[:200])
+    r = fam.a.get(f"/schedule-v2/family-files/{fam.id}/custody-days",
+                  params={"start": d.isoformat(), "end": (d + timedelta(days=1)).isoformat()})
+    day = (r.json().get("days") or [{}])[0] if r.status_code == 200 else {}
+    check("night back with A after withdrawal", day.get("planned_parent_id") == fam.a.id, str(day))
+
+
+async def _expire(req_id):
+    from app.models.schedule_change_request import ScheduleChangeRequest
+
+    async with _fresh_session() as db:
+        await db.execute(update(ScheduleChangeRequest).where(ScheduleChangeRequest.id == req_id)
+                         .values(expires_at=datetime.utcnow() - timedelta(minutes=1)))
+        await db.commit()
+
+
+def journey_ical(fam: Fam, outsider: Parent) -> None:
+    print(f"\n== J7 calendar feed ({fam.tz})")
+    r = fam.a.get(f"/schedule-v2/family-files/{fam.id}/calendar-feed")
+    check("A gets a feed URL", r.status_code == 200, r.text[:200])
+    url1 = r.json().get("url", "") if r.status_code == 200 else ""
+    path = "/" + url1.split("/api/v1/", 1)[-1]
+    r = httpx.get(API + path)
+    body = r.text
+    check("feed served without login", r.status_code == 200 and body.startswith("BEGIN:VCALENDAR"), body[:100])
+    handoffs = [l for l in body.splitlines() if l.startswith("DTSTART:")]
+    check("feed has handoffs and custody blocks", len(handoffs) > 8 and "Kids with you" in body, str(len(handoffs)))
+    # Every handoff DTSTART is 6 PM local
+    starts = []
+    lines = body.splitlines()
+    for i, l in enumerate(lines):
+        if l.startswith("UID:handoff-"):
+            dt = next(x for x in lines[i:i + 4] if x.startswith("DTSTART:"))[8:]
+            starts.append(datetime.strptime(dt, "%Y%m%dT%H%M%SZ").replace(tzinfo=timezone.utc).astimezone(ZoneInfo(fam.tz)))
+    check("feed handoffs are 6 PM local (UTC Z times)", starts and all(s.hour == 18 for s in starts),
+          str([s.isoformat() for s in starts[:3]]))
+    r = httpx.get(API + path[:-8] + "AAAA" + path[-4:])
+    check("tampered token -> 404", r.status_code == 404, str(r.status_code))
+    r = fam.a.post(f"/schedule-v2/family-files/{fam.id}/calendar-feed/rotate")
+    url2 = r.json().get("url", "") if r.status_code == 200 else ""
+    check("rotate gives a new URL", r.status_code == 200 and url2 and url2 != url1, r.text[:200])
+    check("old URL stops working", httpx.get(API + path).status_code == 404)
+    check("new URL works", httpx.get(API + "/" + url2.split("/api/v1/", 1)[-1]).status_code == 200)
+    r = fam.b.get(f"/schedule-v2/family-files/{fam.id}/calendar-feed")
+    check("B's own link unaffected by A's rotation",
+          r.status_code == 200 and httpx.get(API + "/" + r.json()["url"].split("/api/v1/", 1)[-1]).status_code == 200)
+    r = outsider.post(f"/schedule-v2/family-files/{fam.id}/calendar-feed/rotate")
+    check("outsider cannot rotate", r.status_code in (403, 404), str(r.status_code))
+
+
+
+async def seed_court_order(fam: Fam) -> str:
+    from app.models.custody_order import AgreementUpload
+
+    order = {
+        "physical_custody": "petitioner", "legal_custody": "joint",
+        "visitation_schedules": [{
+            "parent": "respondent", "schedule_type": "weekend",
+            "weekends": [{"weekend_number": "1st, 3rd and 5th", "start_day": "Friday", "end_day": "Sunday",
+                          "start_time": "6:00 PM", "end_time": "6:00 PM"}],
+        }],
+        "holiday_schedule": [{"holiday_name": "Christmas Day", "assigned_to": "respondent",
+                              "start_description": "9am", "end_description": "6pm"}],
+    }
+    async with _fresh_session() as db:
+        up = AgreementUpload(id=_id(), family_file_id=fam.id, uploaded_by=fam.a.id, uploaded_by_type="parent",
+                             original_filename="order.pdf", file_url="", file_size_bytes=10, file_hash="0" * 64,
+                             mime_type="application/pdf", document_type="custody_order",
+                             extraction_status="completed", raw_extracted_json=order,
+                             extraction_completed_at=datetime.utcnow())
+        db.add(up)
+        await db.commit()
+        return up.id
+
+
+def nth_weekday_of_month(d: date) -> int:
+    return (d.day - 1) // 7 + 1
+
+
+def journey_court_order(fam: Fam, outsider: Parent) -> None:
+    print(f"\n== J2 v2 schedule from a court order ({fam.tz})")
+    up = asyncio.run(seed_court_order(fam))
+    r = fam.b.get(f"/schedule-v2/court-orders/{up}")
+    check("B reviews the extracted order", r.status_code == 200 and r.json().get("proposed_rules", {}).get("pattern")
+          == "primary_with_visits", r.text[:300])
+    r = outsider.get(f"/schedule-v2/court-orders/{up}")
+    check("outsider cannot review the order", r.status_code in (403, 404), str(r.status_code))
+    r = fam.a.post(f"/schedule-v2/court-orders/{up}/adopt", json={"petitioner_is": "A"})
+    check("A adopts it as a pending agreement", r.status_code == 200, r.text[:300])
+    ag_id = r.json().get("agreement_id") if r.status_code == 200 else None
+    for p in (fam.a, fam.b):
+        r = p.post(f"/agreements/{ag_id}/approve", json={"disclaimer_accepted": True})
+    check("both approve; activates", r.status_code == 200 and r.json().get("auto_activated") is True, r.text[:300])
+    today = local_today(fam.tz)
+    r = fam.a.get(f"/schedule-v2/family-files/{fam.id}/custody-days",
+                  params={"start": today.isoformat(), "end": (today + timedelta(days=63)).isoformat()})
+    days = r.json().get("days", []) if r.status_code == 200 else []
+    wrong = []
+    for d in days:
+        x = date.fromisoformat(d["day"])
+        # B has Fri and Sat nights of the 1st/3rd/5th weekends (Fri 6 PM - Sun 6 PM)
+        fri = x - timedelta(days=(x.weekday() - 4) % 7)
+        b_night = x.weekday() in (4, 5) and nth_weekday_of_month(fri) in (1, 3, 5)
+        want = fam.b.id if b_night else fam.a.id
+        if d["planned_parent_id"] != want:
+            wrong.append(d["day"])
+    check("court-order plan: B on 1st/3rd/5th weekend nights, A otherwise (9 weeks)", days and not wrong, str(wrong[:6]))
+    xmas = date(today.year, 12, 25)
+    if today <= xmas < today + timedelta(days=60):
+        r = fam.a.get(f"/schedule-v2/family-files/{fam.id}/intervals",
+                      params={"start": xmas.isoformat(), "end": (xmas + timedelta(days=1)).isoformat()})
+        ivs = r.json() if r.status_code == 200 else []
+        hol = [i for i in ivs if i["source"].startswith("holiday:")]
+        check("Christmas Day interval goes to B (holiday override applied)",
+              hol and all(i["custodial_parent_id"] == fam.b.id for i in hol), str(ivs)[:300])
+
+
+def journey_builder_holidays(fam: Fam) -> None:
+    print(f"\n== J6 v2 builder holidays ({fam.tz})")
+    from app.models.agreement import AgreementSection  # noqa: F401
+
+    async def seed():
+        from app.models.agreement import Agreement, AgreementSection
+        async with _fresh_session() as db:
+            ag = Agreement(id=_id(), family_file_id=fam.id, title="SCA hol", status="pending_approval",
+                           agreement_version="v2_standard")
+            db.add(ag)
+            db.add(AgreementSection(
+                id=_id(), agreement_id=ag.id, section_number="3", section_title="Parenting Time",
+                section_type="parenting_time", content="", display_order=3,
+                structured_data={"schedule_pattern": "week_on_week_off", "transition_day": "Monday",
+                                 "transition_time": "6:00 PM", "primary_residence": "equal",
+                                 "holiday_schedule": [
+                                     {"holiday_name": "Christmas Day", "arrangement": "always_parent_b"},
+                                     {"holiday_name": "New Year's Day", "arrangement": "always_parent_a"}]}))
+            await db.commit()
+            return ag.id
+    ag_id = asyncio.run(seed())
+    for p in (fam.a, fam.b):
+        r = p.post(f"/agreements/{ag_id}/approve", json={"disclaimer_accepted": True})
+    check("holiday agreement activates", r.status_code == 200 and r.json().get("auto_activated") is True, r.text[:300])
+    r = fam.a.post(f"/schedule-v2/agreements/{ag_id}/preview", params={"days": 7})
+    hols = [h["name"] for h in (r.json().get("rules", {}).get("holidays") or [])] if r.status_code == 200 else []
+    check("builder holidays are part of the stored schedule rules", hols == ["Christmas Day", "New Year's Day"], str(hols))
+    today = local_today(fam.tz)
+    for name, d, who in (("Christmas Day", date(today.year, 12, 25), fam.b.id),
+                         ("New Year's Day", date(today.year + 1, 1, 1), fam.a.id)):
+        if not (today <= d < today + timedelta(days=80)):
+            continue
+        r = fam.a.get(f"/schedule-v2/family-files/{fam.id}/intervals",
+                      params={"start": d.isoformat(), "end": (d + timedelta(days=1)).isoformat()})
+        ivs = r.json() if r.status_code == 200 else []
+        hol = [i for i in ivs if i["source"] == f"holiday:{name}"]
+        check(f"{name}: holiday interval with the right parent, 9 AM-6 PM local",
+              len(hol) == 1 and hol[0]["custodial_parent_id"] == who
+              and utc_naive_to_local(hol[0]["start_at"], fam.tz) == datetime.combine(d, time(9))
+              and utc_naive_to_local(hol[0]["end_at"], fam.tz) == datetime.combine(d, time(18)), str(ivs)[:400])
+
+
 # ---------------------------------------------------------------------------
 
 async def main() -> int:
@@ -384,6 +728,20 @@ async def main() -> int:
     journey_legacy_swap(la, outsider)
     journey_stats_flags_off(la, outsider)
     journey_stats_flags_off(ny, outsider)
+
+    # Flags ON
+    for tz, pattern in (("America/Los_Angeles", "2-2-3"), ("America/New_York", "week_on_week_off"),
+                        ("America/New_York", "2-2-3")):
+        fam = await make_family("v2", tz, flags_on=True)
+        rules = await asyncio.to_thread(journey_v2_schedule, fam, pattern, outsider)
+        if rules:
+            await asyncio.to_thread(journey_v2_changes, fam, rules, outsider)
+        if pattern == "week_on_week_off":
+            await asyncio.to_thread(journey_ical, fam, outsider)
+    co = await make_family("court", "America/Los_Angeles", flags_on=True)
+    await asyncio.to_thread(journey_court_order, co, outsider)
+    hol = await make_family("hol", "America/New_York", flags_on=True)
+    await asyncio.to_thread(journey_builder_holidays, hol)
 
     failed = [r for r in RESULTS if not r[1]]
     print(f"\n{len(RESULTS) - len(failed)}/{len(RESULTS)} checks passed")
