@@ -984,6 +984,40 @@ async def get_kidcoms_call_report(
 # Child-Initiated Session Endpoints
 # ============================================================
 
+async def _require_child_call_permission(
+    db: AsyncSession, contact: CircleContact, child: Child, session_type: str
+) -> None:
+    """Refuse (403) a child's call to a Circle contact the parents haven't
+    allowed this child to call this way, right now."""
+    if contact.child_id and str(contact.child_id) != str(child.id):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="This contact is not in your circle",
+        )
+    permission = (
+        await db.execute(
+            select(CirclePermission).where(
+                and_(
+                    CirclePermission.circle_contact_id == contact.id,
+                    CirclePermission.child_id == child.id,
+                    CirclePermission.family_file_id == contact.family_file_id,
+                )
+            )
+        )
+    ).scalar_one_or_none()
+    feature = "voice_call" if session_type == "voice_call" else "video_call"
+    if permission is None or not permission.can_use_feature(feature):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Your parents haven't turned on calls with this contact",
+        )
+    if not permission.is_within_allowed_time():
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Calls with this contact aren't allowed right now",
+        )
+
+
 @router.post(
     "/sessions/child/create",
     status_code=status.HTTP_201_CREATED,
@@ -1134,6 +1168,12 @@ async def create_child_session(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="This contact has not been fully approved yet"
             )
+        # The parents' per-child call permission, the same rule as Circle
+        # calls: a contact for a sibling, a contact with calls switched off,
+        # or outside the allowed hours is refused.
+        await _require_child_call_permission(
+            db, circle_contact, child, session_data.session_type
+        )
 
         target_user_name = circle_contact.contact_name
         target_circle_contact_id = circle_contact.id
