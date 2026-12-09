@@ -147,3 +147,17 @@ async def test_bad_webhook_signature_is_400_not_500(ctx, monkeypatch):
     with pytest.raises(HTTPException) as exc:
         await webhook_ep.handle_stripe_webhook(request=request, db=ctx["db"])
     assert exc.value.status_code == 400
+
+
+def test_page_reads_use_the_general_limit_actions_stay_strict():
+    """The substring buckets 429'd ordinary page loads (reports list, wallet)."""
+    from app.core.rate_limit import _get_rate_limit
+
+    assert _get_rate_limit("/api/v1/parent-reports/family/x", "GET")[2] == "general"
+    assert _get_rate_limit("/api/v1/reports/family/x", "GET")[2] == "general"
+    assert _get_rate_limit("/api/v1/wallets/child/me/summary", "GET")[2] == "general"
+    assert _get_rate_limit("/api/v1/parent-reports/generate/custody_time", "POST")[2] == "export"
+    assert _get_rate_limit("/api/v1/exports/abc/download", "GET")[2] == "export"
+    assert _get_rate_limit("/api/v1/wallets/pay-obligation", "POST")[2] == "payment"
+    assert _get_rate_limit("/api/v1/messages/abc/attachment", "POST")[2] == "upload"
+    assert _get_rate_limit("/api/v1/auth/login", "POST")[2] == "auth"
