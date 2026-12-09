@@ -38,6 +38,14 @@ async def dispatch_pending_emails(db: AsyncSession) -> dict:
     # outbox; the dispatcher drains it through the same service).
     from app.services.email import email_service
 
+    if not email_service.enabled:
+        # Email is off (EMAIL_ENABLED=false or no RESEND_API_KEY): _send_email
+        # only logs and returns None. Treating that as a failed attempt burned
+        # every pending row's 5 attempts in ~2.5h and dead-lettered it, so
+        # critical emails were lost. Leave the queue untouched until email is
+        # turned on again.
+        return {"claimed": 0, "sent": 0, "retrying": 0, "dead": 0, "paused": True}
+
     now = datetime.utcnow()
     result = await db.execute(
         select(EmailOutbox)
