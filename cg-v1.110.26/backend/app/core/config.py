@@ -197,6 +197,13 @@ class Settings(BaseSettings):
 
     # File Upload
     MAX_UPLOAD_SIZE: int = 10485760  # 10MB
+    # Optional ClamAV (clamd) scanning of uploads. Unset = uploads are checked
+    # by real file type only (scan_result "type_checked"). Set = every upload
+    # is streamed to clamd (INSTREAM) and refused on a hit; if clamd can't be
+    # reached the upload is refused (fail closed).
+    CLAMAV_HOST: Optional[str] = None
+    CLAMAV_PORT: int = 3310
+    CLAMAV_TIMEOUT_SECONDS: float = 30.0
 
     # Email
     EMAIL_ENABLED: bool = False

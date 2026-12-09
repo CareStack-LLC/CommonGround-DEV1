@@ -410,6 +410,20 @@ async def upload_court_order(
         raise HTTPException(
             status_code=415, detail="Upload a PDF, a photo (JPG, PNG, WebP) or a Word document."
         )
+    # Full check: real type (docx must really be a macro-free Word file),
+    # name/type mismatch, and ClamAV when configured (fails closed).
+    from app.services.upload_safety import COURT_ORDER_TYPES, ensure_safe_upload
+
+    mime = (
+        await ensure_safe_upload(
+            content,
+            declared_type=mime,
+            filename=file.filename,
+            allowed=COURT_ORDER_TYPES,
+            max_bytes=MAX_UPLOAD_BYTES,
+            type_error_status=415,
+        )
+    ).mime
 
     file_url = ""
     try:

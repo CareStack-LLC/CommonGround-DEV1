@@ -276,6 +276,17 @@ async def upload_bug_screenshot(
             detail=f"File too large ({len(contents)} bytes). Maximum size is {MAX_SCREENSHOT_SIZE_BYTES // (1024*1024)}MB.",
         )
 
+    # Real type from the bytes + optional ClamAV (fails closed).
+    from app.services.upload_safety import ensure_safe_upload
+    await ensure_safe_upload(
+        contents,
+        declared_type=file.content_type,
+        filename=file.filename,
+        allowed=ALLOWED_IMAGE_TYPES,
+        max_bytes=MAX_SCREENSHOT_SIZE_BYTES,
+        type_error_status=status.HTTP_422_UNPROCESSABLE_ENTITY,
+    )
+
     # Find the bug report and verify ownership
     report = await db.get(BugHuntBugReport, bug_id)
     if not report:

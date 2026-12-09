@@ -235,10 +235,21 @@ async def upload_item_photo(
             detail="Failed to read file."
         )
 
+    # Real type from the bytes (not the name or declared type) + optional
+    # ClamAV; refuses programs, scripts, SVG/HTML and mismatched files.
+    from app.services.upload_safety import PHOTO_TYPES, ensure_safe_upload
+    safety = await ensure_safe_upload(
+        content,
+        declared_type=file.content_type,
+        filename=file.filename,
+        allowed=PHOTO_TYPES,
+        max_bytes=10 * 1024 * 1024,
+    )
+
     # Remove EXIF/GPS and other metadata before storing (a phone photo can
     # carry where it was taken). Fail closed: a picture we can't clean is
     # refused. GIFs carry no EXIF block and are stored as sent.
-    content = clean_photo_or_400(content, file.content_type or "image/jpeg")
+    content = clean_photo_or_400(content, safety.mime)
 
     # Upload to Supabase Storage
     try:
@@ -246,7 +257,7 @@ async def upload_item_photo(
             bucket=StorageBucket.CUBBIE,
             path=storage_path,
             file_content=content,
-            content_type=file.content_type or "image/jpeg"
+            content_type=safety.mime,
         )
     except Exception as e:
         logger.exception(f"Failed to upload cubbie photo: {e}")

@@ -41,6 +41,7 @@ from app.services.storage import (
     StorageBucket,
     build_attachment_path,
     validate_attachment,
+    MAX_ATTACHMENT_SIZE,
 )
 from app.core.websocket import manager
 from datetime import datetime, timedelta
@@ -2061,6 +2062,17 @@ async def upload_message_attachment(
                 detail=unreviewed_error,
             )
 
+    # Real type from the bytes, executables/scripts/archives/macros refused,
+    # and ClamAV when configured (fails closed if it can't be reached).
+    from app.services.upload_safety import MESSAGE_ATTACHMENT_TYPES, ensure_safe_upload
+    safety = await ensure_safe_upload(
+        file_content,
+        declared_type=file.content_type,
+        filename=file.filename,
+        allowed=MESSAGE_ATTACHMENT_TYPES,
+        max_bytes=MAX_ATTACHMENT_SIZE,
+    )
+
     # Generate SHA-256 hash for integrity
     sha256_hash = hashlib.sha256(file_content).hexdigest()
 
@@ -2111,10 +2123,6 @@ async def upload_message_attachment(
             detail="Failed to upload file to storage"
         )
 
-    # Virus scan (placeholder — logs upload without scan)
-    from app.services.storage import scan_file_for_viruses
-    scan_result = scan_file_for_viruses(file_content, file.filename or "unnamed")
-
     # Create attachment record
     attachment = MessageAttachment(
         message_id=message_id,
@@ -2126,8 +2134,8 @@ async def upload_message_attachment(
         storage_path=storage_path,
         storage_url=storage_url,
         sha256_hash=sha256_hash,
-        virus_scanned=scan_result.get("scanned", False),
-        scan_result=scan_result.get("status", "not_scanned"),
+        virus_scanned=safety.scanned,
+        scan_result=safety.scan_status,
         uploaded_by=current_user.id,
         uploaded_at=datetime.utcnow(),
     )
