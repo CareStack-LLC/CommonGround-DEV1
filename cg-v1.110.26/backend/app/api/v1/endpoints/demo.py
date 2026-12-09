@@ -17,10 +17,11 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import List, Optional
 
-from fastapi import APIRouter, HTTPException, Query, Request, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from pydantic import BaseModel, Field
 
 from app.core.config import settings
+from app.core.security import get_current_super_admin_user
 from app.schemas.message import ARIAAnalysisResponse
 from app.services.aria import ARIAService, ToxicityLevel
 
@@ -472,9 +473,11 @@ def _get_fallback_reply(scenario: str) -> str:
 # Admin: Corpus export
 # ---------------------------------------------------------------------------
 
-@router.get("/corpus/stats")
+# The corpus holds verbatim text typed by anonymous visitors, so both corpus
+# routes are super-admin only. The public demo routes above stay open.
+@router.get("/corpus/stats", dependencies=[Depends(get_current_super_admin_user)])
 async def demo_corpus_stats(request: Request):
-    """Get stats about collected demo corpus data. No auth required (read-only stats)."""
+    """Get stats about collected demo corpus data. Super admin only."""
     try:
         _ensure_corpus_dir()
         files = sorted(Path(_CORPUS_LOG_DIR).glob("demo_corpus_*.jsonl"))
@@ -494,13 +497,15 @@ async def demo_corpus_stats(request: Request):
         return {"total_entries": 0, "total_days": 0, "error": str(e)}
 
 
-@router.get("/corpus/export")
+@router.get("/corpus/export", dependencies=[Depends(get_current_super_admin_user)])
 async def demo_corpus_export(
     request: Request,
-    date: Optional[str] = Query(None, description="Date in YYYY-MM-DD format"),
+    date: Optional[str] = Query(
+        None, description="Date in YYYY-MM-DD format", pattern=r"^\d{4}-\d{2}-\d{2}$"
+    ),
     flagged_only: bool = Query(False, description="Only return flagged messages"),
 ):
-    """Export demo corpus entries as JSON array. Use date param for specific day."""
+    """Export demo corpus entries as JSON array. Super admin only."""
     try:
         _ensure_corpus_dir()
         if date:

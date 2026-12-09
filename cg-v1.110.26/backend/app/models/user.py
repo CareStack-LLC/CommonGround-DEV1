@@ -51,6 +51,11 @@ class User(Base, UUIDMixin, TimestampMixin):
     # (Date of birth is checked at sign-up and not stored.)
     age_attested_at: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
 
+    # Session revocation boundary (naive UTC). Every access/refresh token whose
+    # `iat` is before this is rejected — DB-backed, so it holds when Redis is
+    # down. Set by POST /auth/logout-all and by a successful password reset.
+    sessions_revoked_at: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
+
     # Last activity
     last_login: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
     last_active: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)

@@ -2,7 +2,9 @@
 Security utilities for authentication and authorization.
 """
 
+import calendar
 import logging
+import time
 from datetime import datetime, timedelta
 from typing import Optional
 
@@ -77,6 +79,9 @@ def create_access_token(data: dict, expires_delta: Optional[timedelta] = None) -
 
     # Set expiration, and only set type to "access" if not already specified
     to_encode["exp"] = expire
+    # iat is what the DB-backed revocation check (users.sessions_revoked_at)
+    # compares against, so every token must carry it.
+    to_encode.setdefault("iat", int(time.time()))
     if "type" not in to_encode:
         to_encode["type"] = "access"
 
@@ -100,12 +105,47 @@ def create_refresh_token(data: dict) -> str:
     to_encode = data.copy()
     expire = datetime.utcnow() + timedelta(days=settings.REFRESH_TOKEN_EXPIRE_DAYS)
     to_encode.update({"exp": expire, "type": "refresh"})
+    to_encode.setdefault("iat", int(time.time()))
 
     # Use JWT_SECRET_KEY if set, otherwise fall back to SECRET_KEY
     secret_key = settings.JWT_SECRET_KEY or settings.SECRET_KEY
     encoded_jwt = jwt.encode(to_encode, secret_key, algorithm=settings.JWT_ALGORITHM)
 
     return encoded_jwt
+
+
+# ---------------------------------------------------------------------------
+# DB-backed session revocation (works with Redis down).
+#
+# users.sessions_revoked_at is a naive-UTC *boundary*: every token whose `iat`
+# is strictly before it is dead (access AND refresh). Tokens carry whole-second
+# `iat`, so the boundary is set to the START of the NEXT second — that kills
+# every token issued up to and including "now" (incl. ones minted earlier in
+# the same second). Tokens without `iat` (pre-dating this change) are treated
+# as revoked once a boundary exists.
+# ---------------------------------------------------------------------------
+
+def revocation_boundary() -> datetime:
+    """Naive-UTC boundary for "revoke everything issued until now"."""
+    return datetime(1970, 1, 1) + timedelta(seconds=int(time.time()) + 1)
+
+
+def _naive_utc_epoch(dt: datetime) -> float:
+    return calendar.timegm(dt.utctimetuple()) + dt.microsecond / 1_000_000
+
+
+def token_issued_before_revocation(payload: dict, user: "User") -> bool:
+    """True if the token was issued before the user's sessions_revoked_at."""
+    revoked_at = getattr(user, "sessions_revoked_at", None)
+    if revoked_at is None:
+        return False
+    iat = payload.get("iat")
+    if iat is None:
+        return True
+    try:
+        return float(iat) < _naive_utc_epoch(revoked_at)
+    except (TypeError, ValueError):
+        return True
 
 
 def decode_token(token: str) -> dict:
@@ -249,6 +289,15 @@ async def get_current_user(
             detail="Inactive user",
         )
 
+    # DB-backed revocation ("sign out everywhere", password reset). Unlike the
+    # Redis blacklist above this cannot fail open on a cache outage.
+    if token_issued_before_revocation(payload, user):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Token has been revoked",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+
     # No user identifier on the Sentry scope (COPPA data minimisation): error
     # reports carry the request id only. The tier tag is not personal data.
     import sentry_sdk as _sentry
@@ -288,6 +337,18 @@ async def get_current_admin_user(
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Admin access required",
+        )
+    return current_user
+
+
+async def get_current_super_admin_user(
+    current_user: User = Depends(get_current_admin_user),
+) -> User:
+    """Admin with ``admin_role == "super_admin"`` (most sensitive admin data)."""
+    if (current_user.admin_role or "") != "super_admin":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Super admin access required",
         )
     return current_user
 
@@ -578,6 +639,12 @@ async def get_current_participant_user(
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
                 detail="User not found or inactive",
+                headers={"WWW-Authenticate": "Bearer"},
+            )
+        if token_issued_before_revocation(payload, user):
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Token has been revoked",
                 headers={"WWW-Authenticate": "Bearer"},
             )
         return {"type": "parent", "user": user}
