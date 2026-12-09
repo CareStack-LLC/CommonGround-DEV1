@@ -286,7 +286,7 @@ ENDPOINTS = pathlib.Path(__file__).resolve().parents[2] / "app" / "api" / "v1" /
 @pytest.mark.parametrize(
     "module",
     ["messages.py", "children.py", "cubbie.py", "chores.py", "schedule_v2.py",
-     "agreements.py", "clearfund.py", "bug_hunt_tester.py"],
+     "agreements.py", "clearfund.py", "bug_hunt_tester.py", "court.py", "professional.py"],
 )
 def test_user_upload_endpoints_use_upload_safety(module):
     src = (ENDPOINTS / module).read_text()

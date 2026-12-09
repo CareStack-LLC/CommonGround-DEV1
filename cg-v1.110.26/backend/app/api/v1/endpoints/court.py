@@ -2943,6 +2943,13 @@ async def upload_custody_agreement(
 
     # Read file content
     content = await file.read()
+    # Real type from the bytes (and ClamAV when configured), not the header.
+    from app.services.upload_safety import PDF_TYPE, ensure_safe_upload
+
+    await ensure_safe_upload(
+        content, declared_type=file.content_type, filename=file.filename,
+        allowed={PDF_TYPE},
+    )
     file_hash = compute_file_hash(content)
     file_size = len(content)
 
@@ -3473,6 +3480,19 @@ async def extract_case_from_forms(
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="FL-311 must be a PDF file"
+        )
+
+    # Real type from the bytes (and ClamAV when configured), not just the name.
+    from app.services.upload_safety import PDF_TYPE, ensure_safe_upload
+
+    await ensure_safe_upload(
+        fl300_content, declared_type=fl300.content_type, filename=fl300.filename,
+        allowed={PDF_TYPE},
+    )
+    if fl311 and fl311_content is not None:
+        await ensure_safe_upload(
+            fl311_content, declared_type=fl311.content_type, filename=fl311.filename,
+            allowed={PDF_TYPE},
         )
 
     # Build extraction prompt

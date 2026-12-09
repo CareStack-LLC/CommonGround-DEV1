@@ -488,13 +488,20 @@ async def upload_headshot(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=error or "Invalid image file.",
         )
+    # Real type from the file's bytes (and ClamAV when configured).
+    from app.services.upload_safety import PHOTO_TYPES, ensure_safe_upload
+
+    safety = await ensure_safe_upload(
+        content, declared_type=file.content_type, filename=file.filename,
+        allowed=PHOTO_TYPES, max_bytes=10 * 1024 * 1024,
+    )
 
     path = build_professional_headshot_path(profile.id, file.filename)
     url = await storage_service.upload_file(
         bucket=StorageBucket.PROFESSIONAL_MEDIA,
         path=path,
         file_content=content,
-        content_type=file.content_type,
+        content_type=safety.mime,
     )
 
     service = ProfessionalProfileService(db)
@@ -798,13 +805,20 @@ async def upload_firm_logo(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=error or "Invalid image file.",
         )
+    # Real type from the file's bytes (and ClamAV when configured).
+    from app.services.upload_safety import PHOTO_TYPES, ensure_safe_upload
+
+    safety = await ensure_safe_upload(
+        content, declared_type=file.content_type, filename=file.filename,
+        allowed=PHOTO_TYPES, max_bytes=10 * 1024 * 1024,
+    )
 
     path = build_firm_logo_path(firm_id, file.filename)
     url = await storage_service.upload_file(
         bucket=StorageBucket.PROFESSIONAL_MEDIA,
         path=path,
         file_content=content,
-        content_type=file.content_type,
+        content_type=safety.mime,
     )
 
     firm = await service.update_firm(firm_id, FirmUpdate(logo_url=url))
@@ -838,13 +852,20 @@ async def upload_firm_video(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=error or "Invalid video file.",
         )
+    # Real type from the file's bytes (and ClamAV when configured).
+    from app.services.upload_safety import VIDEO_TYPES, ensure_safe_upload
+
+    safety = await ensure_safe_upload(
+        content, declared_type=file.content_type, filename=file.filename,
+        allowed=VIDEO_TYPES, max_bytes=200 * 1024 * 1024,
+    )
 
     path = build_firm_video_path(firm_id, file.filename)
     url = await storage_service.upload_file(
         bucket=StorageBucket.PROFESSIONAL_MEDIA,
         path=path,
         file_content=content,
-        content_type=file.content_type,
+        content_type=safety.mime,
     )
 
     firm = await service.update_firm(firm_id, FirmUpdate(video_url=url))
