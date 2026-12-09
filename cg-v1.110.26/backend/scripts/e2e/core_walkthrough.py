@@ -29,6 +29,22 @@ from urllib.parse import urlparse
 import httpx
 
 url = os.environ.get("DATABASE_URL", "")
+
+
+def _post_waiting_429(client, path, **kw):
+    """POST; on the per-IP export limit (5/min) wait it out and retry."""
+    import time as _time
+
+    for _ in range(3):
+        r = client.post(path, **kw)
+        if r.status_code != 429:
+            return r
+        _time.sleep(int(r.json().get("retry_after", 30)) + 1)
+    return r
+
+
+# Must be in the server's allowed origins (its FRONTEND_URL).
+_FE = os.environ.get("FRONTEND_URL", "http://localhost:3405").rstrip("/")
 if urlparse(url.replace("+asyncpg", "")).hostname not in ("localhost", "127.0.0.1"):
     sys.exit("Refusing to run: DATABASE_URL must point at localhost.")
 
@@ -513,10 +529,11 @@ async def section_exports(ctx):
         await _insert_other_family_message(C, theirs)
     except Exception as e:  # noqa: BLE001
         print("     (could not seed other family message:", e, ")")
-    # Legacy /exports engine is Case-based: a family file must get a clean 400.
+    # Legacy /exports engine is Case-based: a family file gets a 410 pointing at /parent-reports.
     body = {"case_id": fid, "package_type": "court", "date_start": str(date.today() - timedelta(days=30))}
     r = a.post("/exports/", json=body)
-    check(r.status_code == 400, "legacy /exports with a family file → clean 400", f"{r.status_code} {r.text[:150]}")
+    check(r.status_code == 410 and "/settings/reports" in r.text,
+          "legacy /exports with a family file → 410 pointing at Reports", f"{r.status_code} {r.text[:150]}")
     r = c.post("/exports/", json=body)
     check(r.status_code in (403, 404), "outsider cannot export our family", str(r.status_code))
 
@@ -528,7 +545,7 @@ async def section_exports(ctx):
     check(r.status_code == 401, "unauthenticated report → 401", str(r.status_code))
     for rtype in ("communication", "agreement_status", "expense", "custody_time", "schedule",
                   "kidspace_communication"):
-        r = b.post(f"/parent-reports/generate/{rtype}", params=q)
+        r = _post_waiting_429(b, f"/parent-reports/generate/{rtype}", params=q)
         if not check(r.status_code == 200 and r.content[:4] == b"%PDF", f"report {rtype} renders",
                      f"{r.status_code} {r.text[:200]}"):
             continue
@@ -638,7 +655,7 @@ async def section_gating(ctx):
     r = d.post(f"/quick-accords/family-file/{ffid}", json={"title": "Trip", "purpose_category": "travel"})
     check(is402(r), "free: QuickAccord → 402", f"{r.status_code} {r.text[:150]}")
     q = {"family_file_id": ffid, "date_start": str(date.today()), "date_end": str(date.today())}
-    r = d.post("/parent-reports/generate/communication", params=q)
+    r = _post_waiting_429(d, "/parent-reports/generate/communication", params=q)
     check(is402(r), "free: PDF report → 402", f"{r.status_code} {r.text[:150]}")
     r = d.post(f"/family-files/{ffid}/agreements", json={"agreement_version": "good_faith"})
     gf = r.json().get("id")
@@ -653,7 +670,7 @@ async def section_gating(ctx):
     r = e.post("/wallets/pay-obligation", json={"obligation_id": oid, "amount": "15", "payment_source": "card",
                                                 "payment_method_id": "pm_x"})
     check(is402(r), "free: card payment → 402", f"{r.status_code} {r.text[:150]}")
-    r = d.post("/subscriptions/checkout", json={"plan_code": "plus", "success_url": "http://localhost:3405/ok", "cancel_url": "http://localhost:3405/no"})
+    r = d.post("/subscriptions/checkout", json={"plan_code": "plus", "success_url": f"{_FE}/ok", "cancel_url": f"{_FE}/no"})
     check(r.status_code in (400, 402, 500, 503) and r.status_code != 200, "checkout without Stripe key does not succeed",
           f"{r.status_code} {r.text[:150]}")
     check(r.status_code != 500, "checkout without Stripe key fails cleanly (not 500)", f"{r.status_code} {r.text[:150]}")
