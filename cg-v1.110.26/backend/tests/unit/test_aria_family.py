@@ -367,6 +367,8 @@ async def test_digest_job_is_registered(monkeypatch):
     started = []
     monkeypatch.setattr(scheduler.AsyncIOScheduler, "start", lambda self: started.append(True))
     monkeypatch.setattr(scheduler, "_scheduler", None)
+    # Don't depend on the host-wide lock file (a local dev server holds it).
+    monkeypatch.setattr(scheduler, "_acquire_host_leadership", lambda: True)
     sched = scheduler.start_scheduler(None)
     job = sched.get_job("aria_weekly_digest")
     assert job is not None and job.func is scheduler._run_aria_weekly_digest
