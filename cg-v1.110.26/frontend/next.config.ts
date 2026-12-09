@@ -74,7 +74,7 @@ const securityHeaders = [
   },
   {
     key: 'Permissions-Policy',
-    value: 'camera=(self "https://*.daily.co"), microphone=(self "https://*.daily.co"), geolocation=()'  // Allow camera/mic for Daily.co
+    value: 'camera=(self "https://*.daily.co"), microphone=(self "https://*.daily.co"), geolocation=(self)'  // camera/mic for Daily.co; geolocation for handoff GPS check-in
   }
 ];
 

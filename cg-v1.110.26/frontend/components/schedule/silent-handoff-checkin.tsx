@@ -195,8 +195,11 @@ export default function SilentHandoffCheckIn({
 
   // Success state
   if (checkInSuccess) {
-    const isInGeofence = checkInSuccess.from_parent_in_geofence || checkInSuccess.to_parent_in_geofence;
-    const distance = checkInSuccess.from_parent_distance_meters ?? checkInSuccess.to_parent_distance_meters;
+    // The viewer's own side of the handoff (the API only returns the viewer's
+    // own GPS fix; the badge must not show the co-parent's result as yours).
+    const fromIsOther = !!exchange?.from_parent_id && exchange.from_parent_id === exchange.other_parent_id;
+    const isInGeofence = fromIsOther ? checkInSuccess.to_parent_in_geofence : checkInSuccess.from_parent_in_geofence;
+    const distance = fromIsOther ? checkInSuccess.to_parent_distance_meters : checkInSuccess.from_parent_distance_meters;
     const bothCheckedIn = checkInSuccess.from_parent_checked_in && checkInSuccess.to_parent_checked_in;
 
     return (
@@ -235,13 +238,13 @@ export default function SilentHandoffCheckIn({
                         ...(checkInSuccess.from_parent_check_in_lat && checkInSuccess.from_parent_check_in_lng ? [{
                           lat: checkInSuccess.from_parent_check_in_lat,
                           lng: checkInSuccess.from_parent_check_in_lng,
-                          name: exchange.other_parent_name || 'The other parent',
+                          name: fromIsOther ? (exchange.other_parent_name || 'The other parent') : 'You',
                           inGeofence: checkInSuccess.from_parent_in_geofence || false,
                         }] : []),
                         ...(checkInSuccess.to_parent_check_in_lat && checkInSuccess.to_parent_check_in_lng ? [{
                           lat: checkInSuccess.to_parent_check_in_lat,
                           lng: checkInSuccess.to_parent_check_in_lng,
-                          name: 'You',
+                          name: fromIsOther ? 'You' : (exchange.other_parent_name || 'The other parent'),
                           inGeofence: checkInSuccess.to_parent_in_geofence || false,
                         }] : []),
                       ]}
