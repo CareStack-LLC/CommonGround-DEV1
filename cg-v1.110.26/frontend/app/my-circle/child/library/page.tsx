@@ -16,7 +16,7 @@ import { BookDetailModal } from '@/components/kidcoms/book-detail-modal';
 import { TogetherCallPicker } from '@/components/kidcoms/together-call-picker';
 import type { StorybookContent } from '@/lib/theater-content';
 
-import { getReadingStats, getCurrentlyReading, type ReadingProgress, type ReadingStats } from '@/lib/reading-progress';
+import { getReadingProgress, getReadingStats, getCurrentlyReading, type ReadingProgress, type ReadingStats } from '@/lib/reading-progress';
 import { kidspaceFetch } from '@/lib/kidspace-fetch';
 import { useChildUser } from '@/hooks/use-child-user';
 
@@ -73,9 +73,6 @@ interface ApiBook {
 
 const EMPTY_STATS: ReadingStats = { booksRead: 0, booksCompleted: 0, pagesRead: 0, streak: 0, lastReadDate: null };
 const NO_BOOKS_IN_PROGRESS: ReadingProgress[] = [];
-// Per-book progress for the cards. The page has always passed none: the map
-// was built at sign-in, before the book list arrived from the API.
-const progressMap: Record<string, ReadingProgress | null> = {};
 
 export default function LibraryPage() {
   const router = useRouter();
@@ -94,6 +91,12 @@ export default function LibraryPage() {
     [userData],
   );
   const [allBooks, setAllBooks] = useState<StorybookContent[]>([]);
+  // Per-book progress for the cards, from this device's reading history, once
+  // the child is known and the books have arrived.
+  const progressMap = useMemo<Record<string, ReadingProgress | null>>(
+    () => (userData ? Object.fromEntries(allBooks.map((b) => [b.id, getReadingProgress(b.id)])) : {}),
+    [userData, allBooks],
+  );
   const [apiAuthors, setApiAuthors] = useState<{name: string; avatar: string; bookCount: number}[]>([]);
 
 

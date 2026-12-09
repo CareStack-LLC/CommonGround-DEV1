@@ -168,7 +168,7 @@ function CircleCallContent() {
   function handleGoBack() {
     void daily.leave();
     localStorage.removeItem('circle_call_session');
-    router.push('/my-circle/child/circle-contacts');
+    router.push('/my-circle/child/my-circle-page');
   }
 
   function toggleVideo() {
