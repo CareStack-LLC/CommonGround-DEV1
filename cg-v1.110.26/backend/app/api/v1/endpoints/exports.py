@@ -155,6 +155,16 @@ async def create_export(
     # Verify user is a case participant
     await verify_case_participant(db, current_user.id, data.case_id)
 
+    # This export engine is built on the legacy Case model (case_exports has a
+    # foreign key to cases), so a family-file id can only fail. Say so plainly
+    # instead of a 500; family files use the Reports page (/parent-reports).
+    from app.models.case import Case
+    if (await db.execute(select(Case.id).where(Case.id == data.case_id))).first() is None:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Exports for a family file are made from the Reports page.",
+        )
+
     # Plan gate: court packages need Complete; other exports need Plus. A
     # co-parent's plan counts when the export is for a family file.
     from app.services.feature_gate import feature_gate

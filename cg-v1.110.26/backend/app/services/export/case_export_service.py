@@ -209,7 +209,7 @@ class CaseExportService:
             chain_hash = await self._get_chain_hash(case_id, date_start, date_end)
 
             # Store PDF
-            file_url = await self._store_pdf(export_number, pdf_bytes)
+            file_url = await self._store_pdf(export_number, pdf_bytes, case_id)
 
             # Update export record
             export.file_url = file_url
@@ -373,6 +373,26 @@ class CaseExportService:
         export = result.scalar_one_or_none()
 
         if not export or not export.file_url:
+            return None
+
+        # Stored in Supabase (the normal case): file_url is a signed URL, so
+        # read it back from the bucket. Only the dev fallback writes to disk —
+        # looking on disk alone made every production download a 404.
+        if export.file_url.startswith(("http://", "https://")):
+            import asyncio
+
+            from app.services.storage import StorageBucket, storage_service
+
+            for folder in (export.case_id, "general"):
+                path = f"exports/{folder}/{export.export_number}.pdf"
+                try:
+                    data = await asyncio.to_thread(
+                        storage_service.client.storage.from_(StorageBucket.DOCUMENTS).download, path
+                    )
+                    if data:
+                        return data
+                except Exception as e:
+                    logger.info(f"Export PDF not at {path}: {e}")
             return None
 
         # Extract filename from URL
