@@ -13,7 +13,13 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
-from app.core.security import create_access_token, create_refresh_token, decode_token
+from app.core.security import (
+    create_access_token,
+    create_refresh_token,
+    decode_token,
+    revocation_boundary,
+    token_issued_before_revocation,
+)
 from app.core.supabase import get_supabase_client
 from app.models.user import User, UserProfile
 from app.utils.sentry_helpers import capture_error, metric_increment, metric_set
@@ -26,6 +32,47 @@ logger = logging.getLogger(__name__)
 
 
 ADULT_AGE = 18
+
+# A recovery session older than this can no longer reset the password.
+RECOVERY_MAX_AGE_SECONDS = 60 * 60
+
+
+def _unverified_claims(token: str) -> Optional[dict]:
+    """Read a JWT's claims WITHOUT verifying it (caller must verify separately)."""
+    import jwt
+
+    try:
+        return jwt.decode(token, options={"verify_signature": False, "verify_exp": False})
+    except Exception:
+        return None
+
+
+def _is_recent_recovery(claims: dict) -> bool:
+    """True if a Supabase token's ``amr`` shows a recovery sign-in within the window.
+
+    Supabase sets ``amr`` to a list of ``{"method": ..., "timestamp": ...}``
+    entries; a session started from a password-reset link has method
+    ``"recovery"``.
+    """
+    import time
+
+    now = time.time()
+    for entry in claims.get("amr") or []:
+        if isinstance(entry, dict):
+            method, ts = entry.get("method"), entry.get("timestamp")
+        else:
+            method, ts = entry, None
+        if method != "recovery":
+            continue
+        if ts is None:
+            # No timestamp: fall back to the token's own issue time.
+            ts = claims.get("iat")
+        try:
+            if ts is not None and now - float(ts) <= RECOVERY_MAX_AGE_SECONDS:
+                return True
+        except (TypeError, ValueError):
+            continue
+    return False
 
 
 def require_adult(age_attested: bool, date_of_birth: Optional[date]) -> None:
@@ -582,6 +629,14 @@ class AuthService:
                     detail="User account is inactive"
                 )
 
+            # DB-backed revocation: refresh tokens issued before the user's
+            # sessions_revoked_at ("sign out everywhere", password reset) die.
+            if token_issued_before_revocation(payload, user):
+                raise HTTPException(
+                    status_code=status.HTTP_401_UNAUTHORIZED,
+                    detail="Session has been revoked. Please log in again."
+                )
+
             # Create new tokens
             new_access_token = create_access_token(data={"sub": user.id})
             new_refresh_token = create_refresh_token(data={"sub": user.id})
@@ -640,33 +695,48 @@ class AuthService:
 
     async def confirm_password_reset(self, token: str, new_password: str) -> None:
         """
-        Confirm password reset with token.
+        Confirm password reset with a Supabase RECOVERY token.
 
-        Verifies the reset token via Supabase and updates the password.
+        Only an access token from a Supabase recovery session is accepted (its
+        ``amr`` claim carries method ``"recovery"``, set when the user follows
+        the reset-email link). Any other Supabase session token — e.g. one from
+        a normal sign-in — is refused, so a stolen everyday session can't be
+        used to change the password. On success every existing CommonGround
+        session of the user is revoked (users.sessions_revoked_at).
 
         Args:
-            token: Password reset token (access_token from recovery link)
+            token: Supabase access token of the recovery session
             new_password: New password to set
 
         Raises:
             HTTPException: If reset fails
         """
+        invalid = HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid or expired reset token"
+        )
+
+        # 1. Must be a recovery-session token (cheap, local claim check). The
+        #    signature is verified by Supabase in step 2.
+        claims = _unverified_claims(token)
+        if not claims or not _is_recent_recovery(claims):
+            raise invalid
+
         try:
-            # Use the admin client to verify the token and get the user
             from app.core.supabase import get_supabase_admin_client
             admin_client = get_supabase_admin_client()
 
-            # Verify the recovery token is valid by getting the user it belongs to
+            # 2. Supabase validates the token (signature, expiry, session).
             verified = admin_client.auth.get_user(token)
             if not verified or not verified.user:
-                raise HTTPException(
-                    status_code=status.HTTP_400_BAD_REQUEST,
-                    detail="Invalid or expired reset token"
-                )
+                raise invalid
+            supabase_user_id = str(verified.user.id)
+            if claims.get("sub") != supabase_user_id:
+                raise invalid
 
-            # Update the password using the admin client with the verified user ID
+            # 3. Update the password for the verified user.
             admin_client.auth.admin.update_user_by_id(
-                str(verified.user.id),
+                supabase_user_id,
                 {"password": new_password}
             )
         except HTTPException:
@@ -674,10 +744,16 @@ class AuthService:
         except Exception as e:
             logger.error(f"Password reset confirmation failed: {e}")
             capture_error(e)
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail="Invalid or expired reset token"
-            ) from e
+            raise invalid from e
+
+        # 4. Sign the user out everywhere (DB-backed; no Redis needed).
+        result = await self.db.execute(
+            select(User).where(User.supabase_id == supabase_user_id)
+        )
+        user = result.scalar_one_or_none()
+        if user is not None:
+            user.sessions_revoked_at = revocation_boundary()
+            await self.db.commit()
 
     async def oauth_sync(self, request: OAuthSyncRequest) -> Tuple[User, str, str]:
         """
