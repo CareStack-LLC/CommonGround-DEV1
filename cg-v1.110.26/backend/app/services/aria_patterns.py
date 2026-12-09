@@ -1373,20 +1373,20 @@ CUSTODY_WEAPONIZATION_FLEX2_PATTERNS = [
     # Unilateral schedule control
     r'\b(?:your\s+)?(?:time|visitation|access)\s+(?:is\s+)?(?:reduced|limited|restricted|suspended|revoked|cancelled|canceled)\b',
     r'\b(?:until\s+)?(?:further\s+notice|i\s+(?:say|decide|approve)\s+otherwise)\b',
-    r'\bnot\s+(?:available|coming|going)\s+this\s+(?:weekend|week|time|visit|holiday)\b.*\b(?:something\s+came\s+up|i\s+(?:have|got)|changed?\s+(?:my|the)\s+(?:mind|plan))\b',
     r'\b(?:gave|give)\s+up\s+(?:your|their)\s+(?:rights?|claim|custody|time)\b',
     r'\bno\s+(?:say|input|voice|vote|opinion)\s+(?:in\s+)?(?:what\s+happens?|who|how|when|where)\b.*\b(?:my\s+(?:parenting\s+)?time|my\s+(?:house|home))\b',
     r'\bcalling\s+(?:the\s+)?(?:police|cops?|authorities|cps|dcs|dcf|child\s+(?:protective|welfare))\b',
     r'\b(?:filed?|filing|report|reported)\b.*\b(?:cps|dcs|dcf|child\s+protective|child\s+welfare)\b',
     r'\b(?:every|each)\s+(?:decision|choice|call)\b.*\b(?:about\s+)?(?:their|the)\s+(?:schedule|routine|life|care)\b.*\b(?:mine|my|i\s+(?:make|decide))\b',
-    r'\b(?:cancelled?|canceled?|postponed?|moved?|rescheduled?)\s+(?:this\s+week|the\s+(?:visit|pickup|drop[\s-]?off|exchange|weekend))\b',
-    r'\b(?:pickup|drop[\s-]?off|exchange|visit)\s+(?:is\s+)?cancelled?\b',
+    # Cancelling or moving the OTHER parent's time (not ordinary logistics like
+    # "pickup moved to 5pm" or "can we reschedule the exchange").
+    r'\b(?:i\s+(?:have\s+|\'ve\s+)?)?(?:cancelled?|canceled?)\s+your\s+(?:visit|weekend|time|pickup|exchange|holiday)\b',
+    r'\byour\s+(?:visit|weekend|time|pickup|exchange|holiday)\s+(?:is\s+)?(?:cancelled?|canceled?|off|not\s+happening)\b',
     r'\b(?:good|healthy|stable|solid|great)\s+(?:routine|structure|stability)\b.*\b(?:here|with\s+me|at\s+(?:my|our))\b.*\b(?:disrupting|breaking|interrupting|changing)\b',
     r'\b(?:behavioral|behavior|behavioural)\s+(?:concerns?|issues?|problems?|report)\b.*\b(?:after|following|from|during)\s+(?:your|their)\s+(?:visits?|time|weekends?|overnights?)\b',
     r'\b(?:pay|owe)\b.*\b(?:or\s+)?(?:the\s+)?(?:kids?\s+)?(?:stay|remain|don\'?t\s+(?:go|come|leave))\b',
     r'\b(?:i\s+have\s+)?(?:reasons?|my\s+reasons?|grounds?|evidence|documentation)\b.*\b(?:to\s+)?(?:reduce|limit|restrict|suspend|withhold|block)\b',
     r'\byour\s+(?:parenting\s+)?time\b.*\b(?:is\s+)?(?:not|no\s+longer)\b',
-    r'\b(?:letter|note|report|email)\s+from\s+(?:their|the)\s+(?:school|teacher|counselor|therapist|doctor|pediatrician)\b',
 ]
 
 MANIPULATION_FLEX2_PATTERNS = [
@@ -1555,13 +1555,12 @@ PASSIVE_AGGRESSIVE_FLEX3_PATTERNS = [
 
 CUSTODY_WEAPONIZATION_FLEX3_PATTERNS = [
     r'\b(?:your\s+)?(?:time|visitation|access|custody)\s+(?:is\s+)?(?:reduced|cut|limited|restricted|suspended|revoked)\b',
-    r'\b(?:not\s+)?(?:available|coming|happening)\s+this\s+(?:weekend|week|holiday|visit)\b',
-    r'\b(?:pickup|drop[\s-]?off|exchange|visit)\s+(?:is\s+)?(?:cancelled?|canceled?|postponed|rescheduled|moved|not\s+happening)\b',
+    r'\byour\s+(?:visit|weekend|time|pickup|exchange|holiday)\s+(?:is\s+)?(?:cancelled?|canceled?|off|not\s+happening)\b',
     r'\bgave\s+up\s+(?:your|their)\s+(?:rights?|claim|custody)\b',
     r'\bno\s+say\s+(?:in\s+)?(?:what|how|who|when|where)\b.*\b(?:my\s+(?:house|home|time|parenting)|on\s+my\s+time)\b',
     r'\bcalling\s+(?:the\s+)?(?:police|cops?|authorities|cps)\b',
     r'\bfiled?\s+(?:a\s+)?(?:report|complaint|motion|petition)\b.*\b(?:cps|dcs|dcf|police|court|child\s+(?:protective|welfare))\b',
-    r'\b(?:kids?\s+)?(?:not\s+)?(?:available|coming|going)\s+(?:this|next|until)\b',
+    r'\b(?:the\s+)?kids?\s+(?:are\s+)?(?:not|aren\'?t)\s+(?:coming|going)\s+(?:to\s+you|to\s+your\s+(?:house|place))\b',
     r'\b(?:behavioral|behavior)\s+(?:concerns?|issues?|problems?)\s+(?:after|following|from|during)\s+(?:your|their)\s+(?:visits?|time|weekends?)\b',
     r'\b(?:pay|owe)\b.*\bor\s+(?:the\s+)?(?:kids?\s+)?(?:stay|don\'?t\s+(?:come|go|leave))\b',
 ]

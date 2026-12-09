@@ -225,6 +225,8 @@ async def delete_event(
     Only user-created events can be removed.
     """
     from sqlalchemy import and_
+    from app.models.schedule import ScheduleEvent
+
     result = await db.execute(
         select(ScheduleEvent).where(ScheduleEvent.id == event_id)
     )
