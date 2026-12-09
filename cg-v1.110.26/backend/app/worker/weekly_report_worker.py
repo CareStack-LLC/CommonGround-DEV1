@@ -67,8 +67,8 @@ async def run_weekly_report():
             logger.info("Generating weekly report...")
             report_data = await generate_weekly_report(db)
             logger.info(
-                f"Weekly report generated: {report_data.get('total_active_cases', 'N/A')} "
-                f"active cases, {report_data.get('total_messages', 'N/A')} messages this week"
+                f"Weekly report generated: {report_data.get('platform', {}).get('active_family_files', 'N/A')} "
+                f"active family files, {report_data.get('engagement', {}).get('messages_this_week', 'N/A')} messages this week"
             )
 
             # Send the report email

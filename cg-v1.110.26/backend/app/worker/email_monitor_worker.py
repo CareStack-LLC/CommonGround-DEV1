@@ -136,50 +136,28 @@ async def run_email_monitor():
 # ---------------------------------------------------------------------------
 
 async def _should_send_digest(db: AsyncSession) -> bool:
-    """Return True if >= DIGEST_INTERVAL_HOURS have passed since the last digest."""
+    """Return True if >= DIGEST_INTERVAL_HOURS have passed since the last digest.
+
+    The last digest is the newest ``email_digests`` row (generate_digest
+    writes one each time). This used to read a ``WorkerState`` model that
+    does not exist; the ImportError fallback returned True, so a digest was
+    built and emailed on every 5-minute run (~288 a day).
+    """
+    from app.models.inbox import EmailDigest
+
     try:
-        from app.models.worker_state import WorkerState
-
-        result = await db.execute(
-            select(WorkerState).where(WorkerState.key == "email_monitor_last_digest")
-        )
-        state = result.scalar_one_or_none()
-        if state is None:
-            return True  # Never sent before
-
-        last_digest = state.value_timestamp
-        if last_digest is None:
-            return True
-
-        elapsed = datetime.utcnow() - last_digest
-        return elapsed >= timedelta(hours=DIGEST_INTERVAL_HOURS)
-    except ImportError:
-        # WorkerState model not yet created -- fall back to env-based flag
-        logger.info("WorkerState model not available; defaulting to send digest")
-        return True
-    except Exception as exc:
+        last_digest = await db.scalar(select(func.max(EmailDigest.created_at)))
+    except Exception as exc:  # noqa: BLE001
         logger.warning(f"Error checking digest time: {exc}")
         return False
+    if last_digest is None:
+        return True
+    return datetime.utcnow() - last_digest >= timedelta(hours=DIGEST_INTERVAL_HOURS)
 
 
 async def _update_last_digest_time(db: AsyncSession):
-    """Persist the current UTC time as the last digest timestamp."""
-    try:
-        from app.models.worker_state import WorkerState
-
-        result = await db.execute(
-            select(WorkerState).where(WorkerState.key == "email_monitor_last_digest")
-        )
-        state = result.scalar_one_or_none()
-        now = datetime.utcnow()
-        if state:
-            state.value_timestamp = now
-        else:
-            db.add(WorkerState(key="email_monitor_last_digest", value_timestamp=now))
-    except ImportError:
-        logger.info("WorkerState model not available; skipping digest time update")
-    except Exception as exc:
-        logger.warning(f"Failed to update last digest time: {exc}")
+    """No-op: the EmailDigest row generate_digest() adds is the record."""
+    return None
 
 
 async def _notify_urgent_emails(urgent_emails: list):

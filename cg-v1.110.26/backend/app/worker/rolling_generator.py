@@ -143,6 +143,11 @@ async def _send_anniversary_monthly_reports(db: AsyncSession) -> int:
         if not signup_date:
             continue
 
+        # The first report is due a month after signup, not on signup day
+        # (a parent who joined this morning got "your November report").
+        if (today - signup_date.date()).days < 28:
+            continue
+
         anniversary_day = signup_date.day
         # If signup day exceeds current month length, use last day of month
         effective_day = min(anniversary_day, last_day_of_month)
