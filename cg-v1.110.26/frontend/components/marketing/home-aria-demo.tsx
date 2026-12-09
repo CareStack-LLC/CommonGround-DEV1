@@ -494,7 +494,7 @@ export function HomeARIADemo() {
                     <Shield className="w-2.5 h-2.5" aria-hidden="true" /> ARIA checks each message before it sends
                   </p>
                   <p className="text-xs text-white/70 italic">
-                    The <span className="text-[#FCA5A5] line-through">crossed-out text</span> is shown here so you can see what ARIA blocked — in the real app, only the rewritten message is sent.
+                    The <span className="text-[#FCA5A5] line-through">crossed-out text</span> shows what you typed. In the app, ARIA suggests a calmer version; you can send it, edit it, or send your own words, and your choice is recorded. Threats, hate speech and sexual harassment are blocked outright.
                   </p>
                 </div>
               )}

@@ -80,7 +80,7 @@ export const viewport: Viewport = {
 
 export const metadata: Metadata = {
   title: "CommonGround | The Calm Way to Co-Parent",
-  description: "Free co-parenting app with AI-powered messaging, shared custody calendar, expense tracking, and organized documentation. Peaceful tools that put your children first.",
+  description: "Free-to-start co-parenting app with AI-powered messaging, shared custody calendar, expense tracking, and organized documentation. Peaceful tools that put your children first.",
   keywords: ["co-parenting", "co-parenting app", "free co-parenting app", "custody calendar", "co-parenting communication", "child custody app", "shared parenting", "organized records you can export", "ARIA", "family law", "expense tracking"],
   authors: [{ name: "CommonGround" }],
   metadataBase: new URL("https://www.find-commonground.com"),
@@ -107,7 +107,7 @@ export const metadata: Metadata = {
   },
   openGraph: {
     title: "CommonGround | The Calm Way to Co-Parent",
-    description: "Free co-parenting tools with AI-powered messaging, shared calendar, and organized documentation. Built by parents, for parents.",
+    description: "Co-parenting tools, free to start, with AI-powered messaging, shared calendar, and organized documentation. Built by parents, for parents.",
     type: "website",
     siteName: "CommonGround",
   },

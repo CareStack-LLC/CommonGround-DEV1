@@ -61,7 +61,7 @@ const HOME_FAQ_ITEMS = [
   {
     question: 'Does ARIA read or change my messages without asking?',
     answer:
-      'ARIA checks a message before it sends and suggests calmer wording. You decide whether to use the suggestion. It only stops a message outright if it contains a threat.',
+      'ARIA checks a message before it sends and suggests calmer wording. You can send it, edit it, or send your own words, and your choice is recorded. Threats, hate speech and sexual harassment are blocked outright.',
   },
   {
     question: 'What about my kids?',

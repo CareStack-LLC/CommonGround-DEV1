@@ -74,7 +74,7 @@ export const faqCategories: FaqCategory[] = [
       {
         question: 'Can I use CommonGround on my phone?',
         answer:
-          'Yes! CommonGround works in any mobile browser. Native iOS and Android apps are coming soon. The web app is fully responsive and optimized for mobile use.',
+          'Yes. CommonGround works in your phone’s browser, and you can add it to your home screen. The web app is built to work on phones.',
       },
     ],
   },
@@ -86,7 +86,7 @@ export const faqCategories: FaqCategory[] = [
       {
         question: 'What is ARIA?',
         answer:
-          'ARIA (AI Relationship Intelligence Assistant) analyzes messages before they\'re sent. If ARIA detects language that could be misread or escalate tension, she suggests calmer alternatives while preserving your intended meaning. Think of her as a supportive coach for every message.',
+          'ARIA (AI Relationship Intelligence Assistant) analyzes messages before they\'re sent. If ARIA detects language that could be misread or escalate tension, she suggests a calmer version that keeps your meaning. You can send her suggestion, edit it, or send your own words, and your choice is recorded. Threats, hate speech and sexual harassment are blocked outright.',
       },
       {
         question: 'How does ARIA analyze messages?',
@@ -106,7 +106,7 @@ export const faqCategories: FaqCategory[] = [
       {
         question: 'Will my co-parent see my original message?',
         answer:
-          'No. If you accept an ARIA suggestion, only the revised message is sent. Your original wording is never shared. Your co-parent sees the final message you chose to send.',
+          'No. Your co-parent sees only the message you send. Whether you used, edited or skipped a suggestion is recorded, and a professional you give access to (such as your attorney or mediator) can see that record.',
       },
       {
         question: 'Does ARIA shield me from hostile messages?',
@@ -328,7 +328,7 @@ export const faqCategories: FaqCategory[] = [
       {
         question: 'Are ARIA suggestions private?',
         answer:
-          'Yes. Your drafts, ARIA\'s analysis, and suggested rewrites are completely private. Only the final message you choose to send is visible to your co-parent. If you accept a suggestion, your original wording is never shared.',
+          'From your co-parent, yes. They never see your drafts, ARIA\'s analysis, or suggested rewrites. Only the final message you choose to send is visible to your co-parent. Whether you used, edited or skipped a suggestion is recorded, and a professional you give access to can see that record.',
       },
     ],
   },
