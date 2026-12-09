@@ -20,6 +20,7 @@ import {
   ArrowLeft,
   Heart,
   ChevronRight,
+  ListChecks,
 } from 'lucide-react';
 import {
   circleAPI,
@@ -233,6 +234,12 @@ export default function KidComsPage() {
             </div>
             <div className="flex flex-wrap gap-2">
               <Button asChild variant="outline">
+                <Link href={`/family-files/${familyFileId}/kidspace/setup`}>
+                  <ListChecks className="h-4 w-4" aria-hidden="true" />
+                  Set up KidSpace
+                </Link>
+              </Button>
+              <Button asChild variant="outline">
                 <Link href={`/family-files/${familyFileId}/kidspace/schedule`}>
                   <Clock className="h-4 w-4" aria-hidden="true" />
                   Call times &amp; Goodnight
@@ -241,7 +248,7 @@ export default function KidComsPage() {
               <Button asChild variant="outline">
                 <Link href={`/family-files/${familyFileId}/kidspace/activity`}>
                   <Heart className="h-4 w-4" aria-hidden="true" />
-                  Time together
+                  Activity
                 </Link>
               </Button>
               <Button asChild variant="outline">

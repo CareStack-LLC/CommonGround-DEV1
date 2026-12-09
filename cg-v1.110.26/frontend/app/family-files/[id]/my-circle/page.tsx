@@ -211,6 +211,12 @@ function MyCircleContent({ params }: PageParams) {
         if (childrenList.items.length > 0 && !selectedChildId) {
           setSelectedChildId(childrenList.items[0].id);
         }
+        // From the guided setup (/kidspace/setup): open the sign-in step for that child.
+        if (searchParams.get('setup') === 'login') {
+          const wanted = searchParams.get('child');
+          if (wanted && childrenList.items.some((c) => c.id === wanted)) setSelectedChildId(wanted);
+          setShowChildSetupModal(true);
+        }
       })
       .catch((err: unknown) => {
         console.error('Error loading data:', err);
