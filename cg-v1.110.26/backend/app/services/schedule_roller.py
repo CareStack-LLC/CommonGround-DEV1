@@ -312,7 +312,6 @@ async def roll_schedule_v2(db: AsyncSession) -> RollSummary:
             )
         )
     ).scalars().all()
-    today = _date.today()
     for agreement in agreements:
         rules = schedule_sync.load_rules(agreement)
         if rules is None:
@@ -329,6 +328,7 @@ async def roll_schedule_v2(db: AsyncSession) -> RollSummary:
             family = (
                 await db.execute(select(FamilyFile).where(FamilyFile.id == agreement.family_file_id))
             ).scalar_one()
+            today = schedule_sync.local_today(await schedule_sync.resolve_family_timezone(db, family))
             child_ids = [
                 str(c.id)
                 for c in (

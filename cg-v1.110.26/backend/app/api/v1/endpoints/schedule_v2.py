@@ -118,6 +118,12 @@ async def preview_schedule(
         if mapping.rules is None:
             raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=" ".join(warnings))
         rules, origin = mapping.rules, "agreement_section"
+        hol_rules, hol_warnings = schedule_sync.builder_holiday_rules(
+            await AgreementActivationService(db)._extract_holiday_schedule(agreement)
+        )
+        if hol_rules:
+            rules = rules.model_copy(update={"holidays": hol_rules})
+        warnings.extend(hol_warnings)
 
     return _build_preview(rules, fam, start or date.today(), days, origin, warnings)
 
@@ -706,6 +712,8 @@ async def custody_days(
     if end <= start or (end - start).days > MAX_PREVIEW_DAYS:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid date range")
     fam = await _family_for_parent(db, family_file_id, current_user)
+    tz = await schedule_sync.resolve_family_timezone(db, fam)
+    today = schedule_sync.local_today(tz)
     views = await tracker.compute_days(db, fam, start, end)
     if child_id:
         child = (
@@ -728,12 +736,12 @@ async def custody_days(
             ).scalars().all()
         }
         for v in views:
-            if v.day in manual and v.day <= date.today():
+            if v.day in manual and v.day <= today:
                 v.actual_parent_id = manual[v.day]
                 v.method = DeterminationMethod.MANUAL_OVERRIDE.value
-    summary = tracker.summarize(views, fam.parent_a_id, fam.parent_b_id, until=date.today())
+    summary = tracker.summarize(views, fam.parent_a_id, fam.parent_b_id, until=today)
     return CustodyDaysResponse(
-        timezone=await schedule_sync.resolve_family_timezone(db, fam),
+        timezone=tz,
         parent_a_id=fam.parent_a_id,
         parent_b_id=fam.parent_b_id,
         days=[CustodyDayOut(day=v.day, planned_parent_id=v.planned_parent_id,
@@ -810,7 +818,7 @@ async def _apply_family_schedule(db: AsyncSession, fam: FamilyFile) -> None:
             await db.execute(select(Child).where(Child.family_file_id == fam.id, Child.status == "active"))
         ).scalars().all()
     ]
-    today = date.today()
+    today = schedule_sync.local_today(await schedule_sync.resolve_family_timezone(db, fam))
     await schedule_sync.materialize(
         db, fam, agreement, rules, child_ids, fam.parent_a_id,
         start=today, end=today + timedelta(days=schedule_sync.HORIZON_DAYS),

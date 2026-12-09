@@ -372,12 +372,19 @@ class AgreementActivationService:
         tz = await schedule_sync.resolve_family_timezone(self.db, family_file)
         if not family_file.timezone:
             family_file.timezone = tz
-        today = _date.today()
+        today = schedule_sync.local_today(tz)
         stored = schedule_sync.load_rules(agreement)  # e.g. adopted from a court order
         if stored is not None:
             mapping = schedule_sync.MappingResult(stored, [])
         else:
             mapping = schedule_sync.rules_from_parenting(parenting_data, tz, today)
+            if mapping.rules is not None and not mapping.rules.holidays:
+                hol_rules, hol_warnings = schedule_sync.builder_holiday_rules(
+                    await self._extract_holiday_schedule(agreement)
+                )
+                if hol_rules:
+                    mapping.rules = mapping.rules.model_copy(update={"holidays": hol_rules})
+                mapping.warnings.extend(hol_warnings)
         result.warnings.extend(mapping.warnings)
         if mapping.rules is None:
             return 0
