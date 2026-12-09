@@ -283,15 +283,17 @@ export default function CalendarView({
       let firstDay: Date;
       let lastDay: Date;
 
+      // Local-day boundaries (the grid is drawn in local days). UTC midnights
+      // cut off evening items on the last day for anyone west of UTC.
       if (viewMode === 'month') {
         const year = currentDate.getFullYear();
         const month = currentDate.getMonth();
-        firstDay = new Date(Date.UTC(year, month, 1, 0, 0, 0));
-        lastDay = new Date(Date.UTC(year, month + 1, 0, 23, 59, 59));
+        firstDay = new Date(year, month, 1, 0, 0, 0);
+        lastDay = new Date(year, month + 1, 0, 23, 59, 59);
       } else {
         const { start, end } = getWeekRange(currentDate);
-        firstDay = new Date(Date.UTC(start.getFullYear(), start.getMonth(), start.getDate(), 0, 0, 0));
-        lastDay = new Date(Date.UTC(end.getFullYear(), end.getMonth(), end.getDate(), 23, 59, 59));
+        firstDay = new Date(start.getFullYear(), start.getMonth(), start.getDate(), 0, 0, 0);
+        lastDay = new Date(end.getFullYear(), end.getMonth(), end.getDate(), 23, 59, 59);
       }
 
       try {

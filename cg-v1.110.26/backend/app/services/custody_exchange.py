@@ -27,6 +27,89 @@ from app.utils.timezone import strip_tz
 from app.services.access_control import check_case_or_family_file_access
 
 
+DEFAULT_EXCHANGE_TZ = "America/Los_Angeles"
+
+
+def recurrence_occurrences(
+    anchor_utc: datetime,
+    pattern: Optional[str],
+    recurrence_days: Optional[List[int]],
+    exceptions: Optional[List[str]],
+    tz_name: str,
+    start_utc: datetime,
+    end_utc: datetime,
+) -> List[datetime]:
+    """Naive-UTC times of a recurring exchange within [start_utc, end_utc].
+
+    Recurrence is evaluated in the family's LOCAL time: `recurrence_days`
+    (0=Sun..6=Sat) are the weekdays the parent picked on their calendar, the
+    time of day is the anchor's local wall-clock time (so a 6 PM handoff stays
+    6 PM across DST), and `exceptions` are local ISO dates. Evaluating this in
+    UTC put evening handoffs on the wrong weekday for US families and shifted
+    them an hour at every DST change.
+
+    Patterns: weekly / custom (the listed weekdays, or the anchor's weekday),
+    biweekly (those weekdays in every other week counted from the anchor),
+    monthly (the anchor's day of the month).
+    """
+    from datetime import timezone as _tz
+    from zoneinfo import ZoneInfo
+
+    try:
+        zone = ZoneInfo(tz_name or DEFAULT_EXCHANGE_TZ)
+    except Exception:
+        zone = ZoneInfo(DEFAULT_EXCHANGE_TZ)
+
+    def to_local(dt: datetime) -> datetime:
+        return dt.replace(tzinfo=_tz.utc).astimezone(zone).replace(tzinfo=None)
+
+    anchor_local = to_local(anchor_utc)
+    anchor_day, wall = anchor_local.date(), anchor_local.time().replace(second=0, microsecond=0)
+    pattern = (pattern or "weekly").lower()
+    if recurrence_days:
+        allowed = {(d - 1) % 7 for d in recurrence_days}  # Sun=0 -> Python Mon=0
+    elif pattern == "custom":
+        return []
+    else:
+        allowed = {anchor_day.weekday()}
+    skip = {str(e)[:10] for e in (exceptions or [])}
+
+    out: List[datetime] = []
+    day = max(anchor_day, to_local(start_utc).date())
+    last = to_local(end_utc).date()
+    while day <= last:
+        if pattern == "monthly":
+            match = day.day == anchor_day.day
+        elif pattern == "biweekly":
+            match = day.weekday() in allowed and ((day - anchor_day).days // 7) % 2 == 0
+        else:
+            match = day.weekday() in allowed
+        if match and day.isoformat() not in skip:
+            at = datetime.combine(day, wall).replace(tzinfo=zone).astimezone(_tz.utc).replace(tzinfo=None)
+            if start_utc <= at <= end_utc and at >= anchor_utc:
+                out.append(at)
+        day += timedelta(days=1)
+    return out
+
+
+async def exchange_timezone(db: AsyncSession, exchange: CustodyExchange) -> str:
+    """The family's timezone for an exchange (family file, else creator's profile)."""
+    if exchange.family_file_id:
+        fam = (
+            await db.execute(select(FamilyFile).where(FamilyFile.id == exchange.family_file_id))
+        ).scalar_one_or_none()
+        if fam is not None:
+            from app.services.schedule_engine.sync import resolve_family_timezone
+
+            return await resolve_family_timezone(db, fam)
+    from app.models.user import UserProfile
+
+    tz = (
+        await db.execute(select(UserProfile.timezone).where(UserProfile.user_id == exchange.created_by))
+    ).scalar_one_or_none()
+    return tz or DEFAULT_EXCHANGE_TZ
+
+
 class CheckInNotAllowed(Exception):
     """Raised when a check-in is outside its window (checkin_enforcement flag)."""
 
@@ -471,6 +554,17 @@ class CustodyExchangeService:
         actual_case_id = None if is_family_file else effective_id
         actual_family_file_id = case_id if is_family_file else None
 
+        # The handoff's parents must be this family's parents: custody days
+        # are credited to to_parent_id, so any other id corrupts the record.
+        if is_family_file:
+            fam = (
+                await db.execute(select(FamilyFile).where(FamilyFile.id == case_id))
+            ).scalar_one_or_none()
+            members = {fam.parent_a_id, fam.parent_b_id} - {None} if fam else set()
+            for pid in (from_parent_id, to_parent_id):
+                if pid and pid not in members:
+                    raise ValueError("from/to parent must be a parent in this family file")
+
         # Generate title if not provided
         if not title:
             type_label = {
@@ -618,9 +712,11 @@ class CustodyExchangeService:
         else:
             # Recurring: evaluate the pattern in the family's local time so
             # instances keep their local weekday and time across DST.
-            tz_name = await _family_timezone(db, exchange)
-            for instance_time in _local_occurrences(
-                exchange, start_date, _recurrence_end(exchange, end_date, tz_name), tz_name
+            tz_name = await exchange_timezone(db, exchange)
+            for instance_time in recurrence_occurrences(
+                exchange.scheduled_time, exchange.recurrence_pattern, exchange.recurrence_days,
+                exchange.recurrence_exceptions, tz_name, start_date,
+                _recurrence_end(exchange, end_date, tz_name),
             ):
                 instance = CustodyExchangeInstance(
                     id=str(uuid.uuid4()),
@@ -762,8 +858,9 @@ class CustodyExchangeService:
 
         for exchange in exchanges:
             # Generate new instances for local dates that don't exist yet
-            # (same local-time rules as _generate_instances).
-            tz_name = await _family_timezone(db, exchange)
+            # (same local-time rules as _generate_instances), so re-running
+            # never duplicates even if the exchange's time was edited.
+            tz_name = await exchange_timezone(db, exchange)
             from zoneinfo import ZoneInfo
             local_dates = {
                 t.replace(tzinfo=ZoneInfo("UTC")).astimezone(ZoneInfo(tz_name)).date()
@@ -771,9 +868,10 @@ class CustodyExchangeService:
             }
             new_instances = []
             w_before, w_after = CustodyExchangeService._window_minutes(exchange)
-            for instance_time in _local_occurrences(
-                exchange, max(now, exchange.scheduled_time),
-                _recurrence_end(exchange, end_date, tz_name), tz_name,
+            for instance_time in recurrence_occurrences(
+                exchange.scheduled_time, exchange.recurrence_pattern, exchange.recurrence_days,
+                exchange.recurrence_exceptions, tz_name, max(now, exchange.scheduled_time),
+                _recurrence_end(exchange, end_date, tz_name),
             ):
                 local_day = instance_time.replace(tzinfo=ZoneInfo("UTC")).astimezone(ZoneInfo(tz_name)).date()
                 if local_day in local_dates:

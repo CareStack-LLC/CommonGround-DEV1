@@ -88,6 +88,35 @@ def _instance_response(instance, viewer_id: str, exchange_data: dict) -> Custody
     return CustodyExchangeInstanceResponse(**data)
 
 
+async def _notify_new_exchange(db: AsyncSession, exchange, actor: User, other_parent_id) -> None:
+    """Tell the other parent a handoff or swap was put on the schedule.
+
+    Swaps from the "Request a swap" form are created directly (no approval
+    step with schedule v2 off), so this is how the other parent learns of
+    them outside the live calendar. Best-effort.
+    """
+    if not other_parent_id or not exchange.family_file_id:
+        return
+    try:
+        from app.services.custody_exchange import exchange_timezone
+        from app.services.notification_service import NotificationService
+        from datetime import timezone as _tz
+        from zoneinfo import ZoneInfo
+
+        tz = await exchange_timezone(db, exchange)
+        when = exchange.scheduled_time.replace(tzinfo=_tz.utc).astimezone(ZoneInfo(tz))
+        who = (actor.first_name or "").strip() or "Your co-parent"
+        kind = "a swap" if exchange.is_swap else ("recurring handoffs" if exchange.is_recurring else "a handoff")
+        reason = f" Reason: {exchange.swap_reason[:200]}" if exchange.is_swap and exchange.swap_reason else ""
+        await NotificationService().create(
+            db, user_id=other_parent_id, notification_type="agreement_change",
+            title="Swap scheduled" if exchange.is_swap else "Handoff scheduled",
+            body=f"{who} scheduled {kind} starting {when:%a %b %-d at %-I:%M %p}.{reason}",
+            action_url="/schedule", family_file_id=exchange.family_file_id,
+        )
+    except Exception as exc:
+        logger.warning("exchange notification failed: %s", exc)
+
 
 @router.post(
     "/",
@@ -159,6 +188,7 @@ async def create_exchange(
             other_parent_id=other_parent_id
         )
 
+        await _notify_new_exchange(db, exchange, current_user, other_parent_id)
         return CustodyExchangeResponse(**filtered_data)
 
     except ExchangeValidationError as e:
@@ -806,7 +836,7 @@ async def get_swap_count(
     Returns total swaps and per-parent breakdown.
     Only counts exchanges where is_swap=True.
     """
-    from sqlalchemy import func
+    from sqlalchemy import and_, func, or_, select
     from app.models.custody_exchange import CustodyExchange
     from app.services.access_control import check_case_or_family_file_access
 
