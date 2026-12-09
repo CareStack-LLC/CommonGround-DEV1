@@ -332,6 +332,7 @@ class Fam:
 
 
 HORIZON = 84
+ROLLER_EVERY = 1  # days between nightly roller runs (--roller-every)
 
 
 def _set_plan(f: Fam, plan: O.Plan, at: datetime, first: bool = False) -> None:
@@ -700,7 +701,7 @@ async def final_checks(f: Fam) -> None:
         r = await f.b.req("GET", f"/calendar/cases/{f.id}", params={
             "start_date": lo.isoformat() + "Z", "end_date": (hi - timedelta(seconds=1)).isoformat() + "Z"})
         got = sorted(_utc_naive(x["scheduled_time"]) for x in (r.json().get("exchanges", []) if r.status_code == 200 else [])
-                     if x.get("status") in ("scheduled", "rescheduled"))
+                     if x.get("status") in ("scheduled", "rescheduled") and _utc_naive(x["scheduled_time"]) < hz)
         exp = sorted(e.at for e in f.ledger.live() if lo <= e.at < hi and e.status == "scheduled" and e.at < hz)
         if got != exp:
             bad.append((a.isoformat(), len(got), len(exp)))
@@ -780,7 +781,7 @@ async def manual_override(f: Fam) -> None:
 # Main loop
 # ---------------------------------------------------------------------------
 
-async def run(only: Optional[str], quick: bool) -> None:
+async def run(only: Optional[str], quick: bool, shard: Optional[str] = None) -> None:
     global app
     sim_clock.set_now(SIM_START - timedelta(days=1))
     import app.models  # noqa: F401
@@ -792,6 +793,9 @@ async def run(only: Optional[str], quick: bool) -> None:
     all_specs = [s for s in specs() if not only or only in s.tag]
     if quick:
         all_specs = all_specs[:6]
+    if shard:  # "i/n": every n-th family, for parallel runs on separate databases
+        i, n = map(int, shard.split("/"))
+        all_specs = all_specs[i::n]
     fams = [await make_family(s) for s in all_specs]
 
     # Static timeline: (utc, order, label, coroutine factory)
@@ -814,7 +818,7 @@ async def run(only: Optional[str], quick: bool) -> None:
     d = SIM_START.date()
     while datetime.combine(d, time(11)) < SIM_END:
         events.append((datetime.combine(d, time(11)), 0, "nightly", nightly))  # 3 AM Pacific
-        d += timedelta(days=1)
+        d += timedelta(days=ROLLER_EVERY)
     events.sort(key=lambda e: (e[0], e[1]))
 
     def next_handoff(after: datetime):
@@ -855,7 +859,7 @@ async def run(only: Optional[str], quick: bool) -> None:
         if clock - last_close >= timedelta(hours=1):
             await auto_close()
             last_close = clock
-        if label == "nightly" and clock.day == 1 and clock == t:
+        if label == "nightly" and clock.day <= ROLLER_EVERY and clock == t:
             print(f"  .. {clock:%Y-%m-%d}  checks so far {len(RESULTS)}, failures "
                   f"{sum(1 for r in RESULTS if not r[1])}", flush=True)
 
@@ -889,11 +893,20 @@ def main() -> int:
     ap.add_argument("--reuse-db", action="store_true")
     ap.add_argument("--quick", action="store_true", help="first 6 families only")
     ap.add_argument("--only", help="only families whose tag contains this")
+    ap.add_argument("--shard", help="i/n: run every n-th family starting at i (use one database per shard)")
+    ap.add_argument("--months", type=int, default=0, help="shorter run (default: until 2028-02-15)")
+    ap.add_argument("--roller-every", type=int, default=1,
+                    help="run the nightly roller every N simulated days (faster; horizon is 12 weeks)")
     args = ap.parse_args()
+    global ROLLER_EVERY
+    ROLLER_EVERY = max(1, args.roller_every)
+    global SIM_END
+    if args.months:
+        SIM_END = SIM_START + timedelta(days=30 * args.months)
     if not args.reuse_db:
         print("Recreating database + migrations ...", flush=True)
         recreate_db()
-    asyncio.run(run(args.only, args.quick))
+    asyncio.run(run(args.only, args.quick, args.shard))
     failed = [r for r in RESULTS if not r[1]]
     print(f"\n{len(RESULTS) - len(failed)}/{len(RESULTS)} checks passed")
     print(f"families={COUNTS['families']} family-days checked={COUNTS['family_days']} "
