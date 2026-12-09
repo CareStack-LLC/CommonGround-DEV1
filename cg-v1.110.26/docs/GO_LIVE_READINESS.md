@@ -19,7 +19,7 @@
 ### 🔴 BLOCKERS — fix before any production deploy
 | Gap | Where | Action |
 |---|---|---|
-| **Committed dev secrets** in `backend/.env` (Supabase, Anthropic, SendGrid, Daily, Stripe test, Sentry token) | `backend/.env` | **Rotate ALL keys**, purge from git history (BFG), keep only `.env.example` with placeholders. |
+| ~~**Committed dev secrets** in `backend/.env`~~ **Git history audited clean (2026-12-07):** no secrets in any commit; `backend/.env` is local only and not tracked, so no history purge is needed. | `backend/.env` (local only) | **Owner to confirm** key rotation: rotate any key that was ever in a local `.env` shared outside the team or pasted elsewhere (Supabase, Anthropic, Daily, Stripe test, Sentry token). Keep only `.env.example` with placeholders in git. |
 | **Court dev backdoor** — access code `"123456"` | `app/api/v1/endpoints/court.py:140` | Already returns `501` when `is_production` — closed for prod as shipped. Still replace with real per-professional auth before enabling the court portal in prod. |
 | **`render.yaml` has no env vars** (only PORT) | `render.yaml` | Add all 15 required vars in the Render dashboard/blueprint (see §2), **and** attach them to the 6 new worker/cron services above. Set `ENVIRONMENT=production`, `DEBUG=false`. |
 | **No CI** — no `.github/workflows` | repo | Deferred by user request — revisit after MFA. |
