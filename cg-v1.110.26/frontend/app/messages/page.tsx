@@ -563,21 +563,6 @@ function ConversationSelector({
               </div>
             )}
 
-            {/* No agreements - show create link */}
-            {isSelected && !hasAgreements && (
-              <div className="bg-muted border-t border-border p-4">
-                <div className="text-center">
-                  <p className="text-sm text-muted-foreground mb-2">Create an agreement to start messaging</p>
-                  <Link
-                    href={`/agreements?familyFileId=${item.familyFile.id}`}
-                    className={buttonVariants({ size: 'sm' })}
-                  >
-                    <Plus className="w-4 h-4" aria-hidden="true" />
-                    Create an agreement
-                  </Link>
-                </div>
-              </div>
-            )}
           </div>
         );
       })}
@@ -604,10 +589,12 @@ async function fetchFamilyFilesWithAgreements(): Promise<FamilyFileWithAgreement
 }
 
 /** Fetch by family file so messages sent from mobile (no agreement_id) are included, then mark them read. */
-async function fetchConversation(familyFileId: string | undefined, agreementId: string): Promise<Message[]> {
+async function fetchConversation(familyFileId: string | undefined, agreementId?: string | null): Promise<Message[]> {
   const data = familyFileId
     ? await messagesAPI.listByFamilyFile(familyFileId)
-    : await messagesAPI.listByAgreement(agreementId);
+    : agreementId
+      ? await messagesAPI.listByAgreement(agreementId)
+      : [];
   if (familyFileId) {
     try {
       await messagesAPI.markAsRead(familyFileId);
@@ -683,11 +670,14 @@ function MessagesContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const agreementIdParam = searchParams.get('agreement');
+  const familyFileIdParam = searchParams.get('family_file_id') || searchParams.get('familyFileId');
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   const [familyFilesWithAgreements, setFamilyFilesWithAgreements] = useState<FamilyFileWithAgreements[]>([]);
   const [selectedFamilyFile, setSelectedFamilyFile] = useState<FamilyFile | FamilyFileDetail | null>(null);
   const [selectedAgreement, setSelectedAgreement] = useState<Agreement | null>(null);
+  // A conversation is per family file; an agreement is optional context.
+  const [conversationOpen, setConversationOpen] = useState(false);
   const [messages, setMessages] = useState<Message[]>([]);
   const [isLoadingFamilyFiles, setIsLoadingFamilyFiles] = useState(true);
   const [isLoadingMessages, setIsLoadingMessages] = useState(false);
@@ -775,16 +765,17 @@ function MessagesContent() {
   }, [messages]);
 
   // Open one agreement's conversation. Only called from handlers and promise callbacks.
-  const openAgreement = useCallback((agreement: Agreement, familyFile: FamilyFile | FamilyFileDetail | null) => {
+  const openAgreement = useCallback((agreement: Agreement | null, familyFile: FamilyFile | FamilyFileDetail | null) => {
     if (familyFile) {
       setSelectedFamilyFile(familyFile);
     }
     setSelectedAgreement(agreement);
+    setConversationOpen(true);
     setShowCompose(false);
     setShowSidebar(false); // Hide sidebar on mobile when selecting
     setIsLoadingMessages(true);
     setError(null);
-    fetchConversation(familyFile?.id, agreement.id)
+    fetchConversation(familyFile?.id, agreement?.id)
       .then(setMessages)
       .catch((err: unknown) => {
         console.error('Failed to load messages:', err);
@@ -803,6 +794,15 @@ function MessagesContent() {
         setFamilyFilesWithAgreements(filesWithAgreements);
         if (filesWithAgreements.length === 0) return;
 
+        // Links from notifications and push open a family's conversation.
+        if (familyFileIdParam) {
+          const item = filesWithAgreements.find(f => f.familyFile.id === familyFileIdParam);
+          if (item) {
+            openAgreement(item.agreements[0] ?? null, item.familyFile);
+            return;
+          }
+        }
+
         if (agreementIdParam) {
           for (const item of filesWithAgreements) {
             const agreement = item.agreements.find(a => a.id === agreementIdParam);
@@ -817,7 +817,7 @@ function MessagesContent() {
         if (firstWithAgreements) {
           openAgreement(firstWithAgreements.agreements[0], firstWithAgreements.familyFile);
         } else {
-          setSelectedFamilyFile(filesWithAgreements[0].familyFile);
+          openAgreement(null, filesWithAgreements[0].familyFile);
         }
       })
       .catch((err: unknown) => {
@@ -830,13 +830,11 @@ function MessagesContent() {
     return () => {
       alive = false;
     };
-  }, [agreementIdParam, openAgreement]);
+  }, [agreementIdParam, familyFileIdParam, openAgreement]);
 
+  // A family with no agreement still has a conversation with the co-parent.
   const handleSelectFamilyFile = (familyFile: FamilyFile | FamilyFileDetail) => {
-    setSelectedFamilyFile(familyFile);
-    setSelectedAgreement(null);
-    setMessages([]);
-    setShowCompose(false);
+    openAgreement(null, familyFile);
   };
 
   const handleSelectAgreement = (agreement: Agreement, familyFile?: FamilyFile | FamilyFileDetail) => {
@@ -858,8 +856,8 @@ function MessagesContent() {
           messagesEndRef.current.scrollIntoView({ behavior: 'smooth' });
         }
       }, 100);
-    } else if (selectedAgreement) {
-      fetchConversation(selectedFamilyFile?.id, selectedAgreement.id)
+    } else if (conversationOpen) {
+      fetchConversation(selectedFamilyFile?.id, selectedAgreement?.id)
         .then(setMessages)
         .catch(() => setError("We couldn't refresh your messages. Check your connection and try again."));
     }
@@ -982,10 +980,10 @@ function MessagesContent() {
 
           {/* Main Chat Area */}
           <main className={`
-            ${!showSidebar || selectedAgreement ? 'flex' : 'hidden lg:flex'}
+            ${!showSidebar || conversationOpen ? 'flex' : 'hidden lg:flex'}
             flex-1 flex flex-col bg-background overflow-hidden
           `}>
-            {!selectedAgreement ? (
+            {!conversationOpen ? (
               /* No Agreement Selected */
               <div className="flex-1 flex flex-col items-center justify-center p-8 text-center">
                 <div aria-hidden="true" className="w-24 h-24 rounded-full bg-[var(--portal-primary)]/10 flex items-center justify-center mb-6">
@@ -1013,7 +1011,7 @@ function MessagesContent() {
                 {/* Chat Header */}
                 <ChatHeader
                   familyFileName={selectedFamilyFile?.title || 'Family'}
-                  agreementTitle={selectedAgreement.title}
+                  agreementTitle={selectedAgreement?.title || 'Conversation with your co-parent'}
                   familyFileId={selectedFamilyFile?.id}
                   parentBJoined={!!(selectedFamilyFile as FamilyFileDetail)?.parent_b_joined_at}
                   isCoParentOnline={isUserOnline(getOtherParentId())}
@@ -1124,9 +1122,9 @@ function MessagesContent() {
                       <MessageCompose
                         key={composePreFill ?? 'compose'}
                         initialMessage={composePreFill}
-                        caseId={selectedAgreement.case_id || undefined}
+                        caseId={selectedAgreement?.case_id || undefined}
                         familyFileId={selectedFamilyFile?.id}
-                        agreementId={selectedAgreement.id}
+                        agreementId={selectedAgreement?.id}
                         recipientId={getOtherParentId()}
                         onMessageSent={handleMessageSent}
                         ariaEnabled={true}
