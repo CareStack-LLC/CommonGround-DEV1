@@ -1011,7 +1011,9 @@ async def _require_child_call_permission(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Your parents haven't turned on calls with this contact",
         )
-    if not permission.is_within_allowed_time():
+    from app.services.my_circle import permission_open_now
+
+    if not await permission_open_now(db, permission):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Calls with this contact aren't allowed right now",
@@ -2280,7 +2282,9 @@ async def send_message(
             )
         )
         permission = perm_result.scalar_one_or_none()
-        if permission is not None and not permission.is_within_allowed_time():
+        from app.services.my_circle import permission_open_now
+
+        if permission is not None and not await permission_open_now(db, permission):
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="Messaging is outside the allowed time window for this contact.",

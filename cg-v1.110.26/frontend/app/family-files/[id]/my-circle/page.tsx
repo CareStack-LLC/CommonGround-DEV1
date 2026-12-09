@@ -30,6 +30,7 @@ import {
   Brain,
   BookOpen,
   Trophy,
+  Trash2,
   type LucideIcon,
 } from 'lucide-react';
 import { myCircleAPI, familyFilesAPI, circleAPI, circleMessagesAPI, KidComsRoom, CirclePermission, FamilyFileChild, CircleContact, CircleMessageData, getAccessToken } from '@/lib/api';
@@ -54,6 +55,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
+import { useAuth } from '@/lib/auth-context';
 
 interface PageParams {
   params: Promise<{ id: string }>;
@@ -125,7 +127,11 @@ function MyCircleContent({ params }: PageParams) {
   const initialTab = searchParams.get('tab') === 'messages' ? 'messages' : 'contacts';
   const [activeTab, setActiveTab] = useState<'contacts' | 'messages'>(initialTab);
 
+  const { user } = useAuth();
   const [isLoading, setIsLoading] = useState(true);
+  // Which parent slot the signed-in parent fills (for "your approval").
+  const [parentAId, setParentAId] = useState<string | null>(null);
+  const [busyContactId, setBusyContactId] = useState<string | null>(null);
   const [rooms, setRooms] = useState<KidComsRoom[]>([]);
   const [contacts, setContacts] = useState<CircleContact[]>([]);
   const [permissions, setPermissions] = useState<CirclePermission[]>([]);
@@ -151,6 +157,8 @@ function MyCircleContent({ params }: PageParams) {
   const [inviteContactName, setInviteContactName] = useState('');
   const [inviteRelationship, setInviteRelationship] = useState('');
   const [inviteRoomNumber, setInviteRoomNumber] = useState(3);
+  // Children the invited contact may reach (default: all).
+  const [inviteChildIds, setInviteChildIds] = useState<string[]>([]);
   const [isInviting, setIsInviting] = useState(false);
   const [inviteSuccess, setInviteSuccess] = useState<{ email: string; token: string } | null>(null);
 
@@ -201,12 +209,17 @@ function MyCircleContent({ params }: PageParams) {
       familyFilesAPI.getChildren(familyFileId),
       circleAPI.list(familyFileId),
       myCircleAPI.listPermissions(familyFileId).catch(() => ({ items: [], total: 0 })),
+      familyFilesAPI.get(familyFileId).catch(() => null),
     ])
-      .then(([roomList, childrenList, contactsList, permissionsList]) => {
+      .then(([roomList, childrenList, contactsList, permissionsList, familyFile]) => {
         setRooms(roomList.items);
         setChildren(childrenList.items);
         setContacts(contactsList.items);
         setPermissions(permissionsList.items);
+        if (familyFile) setParentAId(familyFile.parent_a_id);
+        // Start the invite form on a free room (3 may already be taken).
+        const freeRoom = roomList.items.find((r) => r.room_number >= 3 && !r.is_assigned);
+        if (freeRoom) setInviteRoomNumber(freeRoom.room_number);
         // Pre-select first child if available
         if (childrenList.items.length > 0 && !selectedChildId) {
           setSelectedChildId(childrenList.items[0].id);
@@ -224,6 +237,11 @@ function MyCircleContent({ params }: PageParams) {
     void loadConsent();
   }, [familyFileId]);
 
+  // Each new invite starts with every child ticked.
+  useEffect(() => {
+    if (showInviteModal) setInviteChildIds(children.map((c) => c.id));
+  }, [showInviteModal, children]);
+
   async function handleSendInvite() {
     if (!inviteEmail || !inviteContactName) {
       setError("Enter the contact's name and email address to send an invite.");
@@ -234,11 +252,20 @@ function MyCircleContent({ params }: PageParams) {
       setIsInviting(true);
       setError(null);
 
+      const chosenChildren = inviteChildIds.filter((id) => children.some((c) => c.id === id));
+      if (children.length > 0 && chosenChildren.length === 0) {
+        setError('Choose at least one child this contact can talk to.');
+        return;
+      }
+      const roomTaken = rooms.some((r) => r.room_number === inviteRoomNumber && r.is_assigned);
       const response = await myCircleAPI.inviteCircleUser(familyFileId, {
         email: inviteEmail,
         contact_name: inviteContactName,
         relationship_type: inviteRelationship || undefined,
-        room_number: inviteRoomNumber,
+        // A taken room is never sent; the server picks a free one.
+        room_number: roomTaken ? undefined : inviteRoomNumber,
+        // Omitted when every child is chosen (the contact is for the family).
+        child_ids: chosenChildren.length === children.length ? undefined : chosenChildren,
       });
 
       setInviteSuccess({
@@ -279,12 +306,15 @@ function MyCircleContent({ params }: PageParams) {
         can_voice_call: permissionForm.can_voice_call,
         can_chat: permissionForm.can_chat,
         can_theater: permissionForm.can_theater,
-        allowed_start_time: permissionForm.allowed_hours_start || undefined,
-        allowed_end_time: permissionForm.allowed_hours_end || undefined,
+        // Empty = no restriction; null clears one that was set before.
+        allowed_start_time: (permissionForm.allowed_hours_start && permissionForm.allowed_hours_end)
+          ? permissionForm.allowed_hours_start : null,
+        allowed_end_time: (permissionForm.allowed_hours_start && permissionForm.allowed_hours_end)
+          ? permissionForm.allowed_hours_end : null,
         allowed_days:
           permissionForm.allowed_days.length > 0
             ? permissionForm.allowed_days.map((day) => dayNameToNumber[day])
-            : undefined,
+            : null,
       });
 
       setShowPermissionModal(false);
@@ -431,6 +461,39 @@ function MyCircleContent({ params }: PageParams) {
         ? prev.allowed_days.filter((d) => d !== day)
         : [...prev.allowed_days, day],
     }));
+  }
+
+  /** Did the signed-in parent approve this contact? */
+  function iApproved(contact: CircleContact): boolean {
+    if (!user || !parentAId) return false;
+    return user.id === parentAId ? !!contact.approved_by_parent_a_at : !!contact.approved_by_parent_b_at;
+  }
+
+  async function handleApprove(contact: CircleContact, approved: boolean) {
+    setBusyContactId(contact.id);
+    setError(null);
+    try {
+      await circleAPI.approve(contact.id, approved);
+      await loadData();
+    } catch (err) {
+      setError(err instanceof Error && err.message ? err.message : "We couldn't save your answer. Try again in a moment.");
+    } finally {
+      setBusyContactId(null);
+    }
+  }
+
+  async function handleRemove(contact: CircleContact) {
+    if (!confirm(`Remove ${contact.contact_name} from your Circle? They won't be able to message or call your children any more.`)) return;
+    setBusyContactId(contact.id);
+    setError(null);
+    try {
+      await circleAPI.delete(contact.id);
+      await loadData();
+    } catch (err) {
+      setError(err instanceof Error && err.message ? err.message : "We couldn't remove this contact. Try again in a moment.");
+    } finally {
+      setBusyContactId(null);
+    }
   }
 
   function copyInviteLink(token: string) {
@@ -840,6 +903,54 @@ function MyCircleContent({ params }: PageParams) {
                             </span>
                           )}
                         </div>
+
+                        {/* Your decision: both parents must approve before the
+                            contact can message or call (the server enforces it). */}
+                        <div className="mt-3 flex flex-wrap items-center gap-2">
+                          {!iApproved(contact) ? (
+                            <>
+                              <p className="text-sm text-foreground mr-auto">
+                                {contact.is_partially_approved
+                                  ? `Your co-parent approved ${contact.contact_name}. They can't message or call until you approve too.`
+                                  : `${contact.contact_name} needs your approval.`}
+                              </p>
+                              <Button
+                                onClick={() => handleApprove(contact, true)}
+                                disabled={busyContactId === contact.id}
+                                aria-label={`Approve ${contact.contact_name}`}
+                              >
+                                <Check className="h-4 w-4" aria-hidden="true" />
+                                Approve
+                              </Button>
+                            </>
+                          ) : (
+                            <>
+                              <p className="text-sm text-muted-foreground mr-auto">
+                                {contact.can_communicate
+                                  ? 'You approved this contact.'
+                                  : 'You approved. Waiting for your co-parent to approve.'}
+                              </p>
+                              <Button
+                                variant="outline"
+                                onClick={() => handleApprove(contact, false)}
+                                disabled={busyContactId === contact.id}
+                                aria-label={`Withdraw your approval of ${contact.contact_name}`}
+                              >
+                                <X className="h-4 w-4" aria-hidden="true" />
+                                Withdraw approval
+                              </Button>
+                            </>
+                          )}
+                          <Button
+                            variant="outline"
+                            onClick={() => handleRemove(contact)}
+                            disabled={busyContactId === contact.id}
+                            aria-label={`Remove ${contact.contact_name} from your Circle`}
+                          >
+                            <Trash2 className="h-4 w-4" aria-hidden="true" />
+                            Remove
+                          </Button>
+                        </div>
                       </div>
                     );
                   })}
@@ -976,6 +1087,34 @@ function MyCircleContent({ params }: PageParams) {
                       ))}
                     </select>
                   </div>
+
+                  {children.length > 1 && (
+                    <fieldset>
+                      <legend className="block text-sm font-medium text-foreground mb-1">
+                        Who can they talk to? *
+                      </legend>
+                      <div className="flex flex-wrap gap-3">
+                        {children.map((child) => {
+                          const checked = inviteChildIds.includes(child.id);
+                          return (
+                            <label key={child.id} className="flex min-h-11 items-center gap-2 text-sm text-foreground">
+                              <input
+                                type="checkbox"
+                                checked={checked}
+                                onChange={() =>
+                                  setInviteChildIds((prev) =>
+                                    checked ? prev.filter((id) => id !== child.id) : [...prev, child.id]
+                                  )
+                                }
+                                className="h-4 w-4 accent-cg-sage"
+                              />
+                              {child.first_name}
+                            </label>
+                          );
+                        })}
+                      </div>
+                    </fieldset>
+                  )}
 
                   <div>
                     <label htmlFor="circle-invite-room" className="block text-sm font-medium text-foreground mb-1">
@@ -1135,6 +1274,32 @@ function MyCircleContent({ params }: PageParams) {
             )}
 
             <div className="space-y-6">
+              {/* Each child has their own rules for this contact. */}
+              {editingPermission && permissions.filter((p) => p.circle_contact_id === editingPermission.circle_contact_id).length > 1 && (
+                <div>
+                  <label htmlFor="perm-child" className="block text-sm font-medium text-foreground mb-1">
+                    For which child
+                  </label>
+                  <select
+                    id="perm-child"
+                    value={editingPermission.id}
+                    onChange={(e) => {
+                      const next = permissions.find((p) => p.id === e.target.value);
+                      if (next) openPermissionModal(next);
+                    }}
+                    className="w-full min-h-11 px-4 py-2 border border-border rounded-xl focus:ring-2 focus:ring-cg-sage focus:border-cg-sage bg-background text-foreground"
+                  >
+                    {permissions
+                      .filter((p) => p.circle_contact_id === editingPermission.circle_contact_id)
+                      .map((p) => (
+                        <option key={p.id} value={p.id}>
+                          {children.find((c) => c.id === p.child_id)?.first_name || 'Child'}
+                        </option>
+                      ))}
+                  </select>
+                </div>
+              )}
+
               {/* Communication Types */}
               <div>
                 <p id="perm-types-label" className="block text-sm font-medium text-foreground mb-3">

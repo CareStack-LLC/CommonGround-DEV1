@@ -584,6 +584,32 @@ async def _circle_family_id(db: AsyncSession, circle_user) -> Optional[str]:
     return getattr(circle_user, "family_file_id", None)
 
 
+async def _refuse_ended_circle_session(db: AsyncSession, circle_user, payload: dict) -> None:
+    """A Circle session ends when a parent removes the contact (or the child
+    blocks them) and when the password is reset — at once, not when the 1h
+    cookie runs out."""
+    from app.models.circle import CircleContact
+
+    if token_issued_before_revocation(payload, circle_user):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Your session has ended. Please sign in again.",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+    contact_id = payload.get("contact_id") or getattr(circle_user, "circle_contact_id", None)
+    active = (
+        await db.execute(select(CircleContact.is_active).where(CircleContact.id == contact_id))
+    ).scalar_one_or_none()
+    if (
+        not active
+        or str(contact_id) != str(circle_user.circle_contact_id)
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Your Circle access has been removed.",
+        )
+
+
 async def get_current_circle_user(
     credentials: Optional[HTTPAuthorizationCredentials] = Depends(optional_security),
     db: AsyncSession = Depends(get_db),
@@ -654,6 +680,8 @@ async def get_current_circle_user(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Inactive circle user",
         )
+
+    await _refuse_ended_circle_session(db, circle_user, payload)
 
     # Attach the JWT-scoped circle context to the returned ORM row so
     # downstream endpoints (e.g. circle_messages.py) can read
@@ -767,6 +795,7 @@ async def get_current_participant_user(
                 detail="Circle user not found or inactive",
                 headers={"WWW-Authenticate": "Bearer"},
             )
+        await _refuse_ended_circle_session(db, user, payload)
         from app.services.feature_gate import ensure_circle_surface
 
         user.family_file_id = payload.get("family_file_id")  # type: ignore[attr-defined]

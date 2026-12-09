@@ -24,6 +24,8 @@ interface ChildSchedule {
 export default function CircleContactSchedulePage() {
   const router = useRouter();
   const [children, setChildren] = useState<ChildSchedule[]>([]);
+  // The family's timezone: the hours below are on the children's clock.
+  const [timezone, setTimezone] = useState<string | null>(null);
   const [status, setStatus] = useState<'loading' | 'ready' | 'error' | 'empty'>('loading');
 
   useEffect(() => {
@@ -39,6 +41,7 @@ export default function CircleContactSchedulePage() {
         const data = await res.json();
         const list: ChildSchedule[] = data.children || [];
         setChildren(list);
+        setTimezone(typeof data.timezone === 'string' ? data.timezone : null);
         setStatus(list.length === 0 ? 'empty' : 'ready');
       } catch (err: unknown) {
         console.error('Circle schedule load failed:', err);
@@ -154,6 +157,11 @@ export default function CircleContactSchedulePage() {
                           <p className="text-sm font-semibold text-foreground flex items-center gap-1.5">
                             <Clock className="w-4 h-4 text-muted-foreground" aria-hidden="true" />
                             {c.allowed_start_time || '—'} to {c.allowed_end_time || '—'}
+                            {timezone && (
+                              <span className="font-normal text-muted-foreground">
+                                {' '}({timezone.replace(/_/g, ' ')} time)
+                              </span>
+                            )}
                           </p>
                         )}
                       </div>

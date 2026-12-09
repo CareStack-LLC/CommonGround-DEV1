@@ -7103,6 +7103,8 @@ export const myCircleAPI = {
       contact_name: string;
       relationship_type?: string;
       room_number?: number;
+      /** Children this contact may reach; omitted = every child. */
+      child_ids?: string[];
     }
   ): Promise<CircleUserInvite> {
     return fetchAPI<CircleUserInvite>('/my-circle/circle-users/create-and-invite', {
@@ -7113,6 +7115,7 @@ export const myCircleAPI = {
         contact_name: data.contact_name,
         relationship_type: data.relationship_type,
         room_number: data.room_number,
+        child_ids: data.child_ids,
       }),
     });
   },
@@ -7272,9 +7275,10 @@ export const myCircleAPI = {
       can_voice_call?: boolean;
       can_chat?: boolean;
       can_theater?: boolean;
-      allowed_days?: number[];
-      allowed_start_time?: string;
-      allowed_end_time?: string;
+      // null clears the restriction ("any day" / "any time").
+      allowed_days?: number[] | null;
+      allowed_start_time?: string | null;
+      allowed_end_time?: string | null;
       max_call_duration_minutes?: number;
       require_parent_present?: boolean;
     }

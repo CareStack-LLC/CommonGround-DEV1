@@ -441,6 +441,23 @@ async def delete_circle_contact(
         },
     )
 
+    # Free the contact's KidComs room so the family can invite someone else.
+    from app.models.kidcoms import KidComsRoom
+
+    rooms = (
+        await db.execute(
+            select(KidComsRoom).where(
+                KidComsRoom.family_file_id == contact.family_file_id,
+                KidComsRoom.assigned_to_id == contact.id,
+            )
+        )
+    ).scalars().all()
+    for room in rooms:
+        room.assigned_to_id = None
+        room.room_name = None
+    if rooms:
+        contact.room_number = None
+
     # Notify the other parent that a contact was blocked
     other_parent_id = (
         family_file.parent_b_id
@@ -454,7 +471,7 @@ async def delete_circle_contact(
                 user_id=other_parent_id,
                 title="Circle Contact Removed",
                 body=f"{actor_name} removed {contact_name} from the circle",
-                url="/my-circle/contact",
+                url=f"/family-files/{contact.family_file_id}/my-circle?tab=contacts",
                 tag=f"circle-contact-blocked-{contact.id}",
                 data={
                     "type": "circle_contact_blocked",
@@ -673,7 +690,7 @@ async def report_circle_contact(
                     f"{actor_name} reported {contact_name} for {category}"
                     + (" (auto-blocked)" if auto_blocked else "")
                 ),
-                url="/my-circle/contact",
+                url=f"/family-files/{contact.family_file_id}/my-circle?tab=contacts",
                 tag=f"circle-contact-reported-{contact.id}",
                 data={
                     "type": "circle_contact_reported",
@@ -817,6 +834,7 @@ def _contact_to_response(
         relationship_type=contact.relationship_type,
         photo_url=contact.photo_url,
         notes=contact.notes,
+        room_number=contact.room_number,
         added_by=contact.added_by,
         approved_by_parent_a_at=contact.approved_by_parent_a_at,
         approved_by_parent_b_at=contact.approved_by_parent_b_at,

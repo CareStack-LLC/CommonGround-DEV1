@@ -861,13 +861,23 @@ async def get_child_circle(
         select(CircleContact)
         .where(CircleContact.family_file_id == str(child_user.family_file_id))
         .where(CircleContact.is_active == True)
-        # Only get contacts approved by at least one parent
-        .where(
-            (CircleContact.approved_by_parent_a_at.isnot(None)) |
-            (CircleContact.approved_by_parent_b_at.isnot(None))
-        )
     )
-    contacts = result.scalars().all()
+    # Approved as the family's approval mode requires (default: both
+    # parents), and not a contact added for a sibling.
+    from app.models.kidcoms import KidComsSettings
+
+    approval_mode = (
+        await db.execute(
+            select(KidComsSettings.circle_approval_mode).where(
+                KidComsSettings.family_file_id == str(child_user.family_file_id)
+            )
+        )
+    ).scalar_one_or_none() or "both_parents"
+    contacts = [
+        c for c in result.scalars().all()
+        if c.can_communicate(approval_mode)
+        and (not c.child_id or str(c.child_id) == str(child_user.child_id))
+    ]
     logger.info(f"Found {len(contacts)} circle contacts")
 
     # Get permissions for this child
@@ -880,17 +890,21 @@ async def get_child_circle(
 
     # Build response
     contact_responses = []
+    from app.services.my_circle import family_timezone_name
+
+    tz_name = await family_timezone_name(db, str(child_user.family_file_id))
     for contact in contacts:
         # Check if there are specific permissions for this contact+child
         permission = permissions.get(str(contact.id))
+        if permission is None:
+            # No permission row for this child: the contact can't reach them.
+            continue
 
-        # Determine if within allowed time
-        is_within_time = True
-        if permission and hasattr(permission, 'is_within_allowed_time'):
-            try:
-                is_within_time = permission.is_within_allowed_time()
-            except Exception:
-                is_within_time = True
+        # Determine if within allowed time (on the family's clock)
+        try:
+            is_within_time = permission.is_within_allowed_time(tz_name=tz_name)
+        except Exception:
+            is_within_time = True
 
         contact_responses.append(ChildCircleContactResponse(
             id=str(contact.id),
