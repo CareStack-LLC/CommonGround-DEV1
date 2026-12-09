@@ -220,7 +220,20 @@ async def get_agreement_versions(
         List of agreement versions
     """
     agreement_service = AgreementService(db)
-    return await agreement_service.get_versions(agreement_id, current_user)
+    versions = await agreement_service.get_versions(agreement_id, current_user)
+    # Build explicitly: the model stores the note as version_notes, which
+    # from_attributes can't map to change_summary (that 500'd every call).
+    return [
+        AgreementVersionResponse(
+            id=v.id,
+            agreement_id=v.agreement_id,
+            version_number=v.version_number,
+            created_at=v.created_at,
+            created_by=v.created_by,
+            change_summary=v.version_notes,
+        )
+        for v in versions
+    ]
 
 
 @router.get("/{agreement_id}", response_model=AgreementWithSections)
@@ -645,6 +658,10 @@ async def accept_default_agreement(
     """
     from datetime import datetime
 
+    from sqlalchemy import select
+
+    from app.models.agreement import Agreement
+
     result = await db.execute(
         select(Agreement).where(Agreement.id == agreement_id)
     )
@@ -652,6 +669,19 @@ async def accept_default_agreement(
 
     if not agreement:
         raise HTTPException(status_code=404, detail="Agreement not found")
+
+    # Only the co-parent of the agreement's family (not its creator) may
+    # accept it. 404 rather than 403 so ids of other families don't leak.
+    from app.models.family_file import FamilyFile
+    ff = None
+    if agreement.family_file_id:
+        ff = (
+            await db.execute(select(FamilyFile).where(FamilyFile.id == agreement.family_file_id))
+        ).scalar_one_or_none()
+    if not ff or str(current_user.id) not in (str(ff.parent_a_id), str(ff.parent_b_id or "")):
+        raise HTTPException(status_code=404, detail="Agreement not found")
+    if str(current_user.id) == str(ff.created_by or ff.parent_a_id):
+        raise HTTPException(status_code=403, detail="The other parent must accept this agreement")
 
     if not agreement.is_default:
         raise HTTPException(status_code=400, detail="This endpoint is only for default agreements")
