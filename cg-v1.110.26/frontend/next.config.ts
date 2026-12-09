@@ -14,6 +14,21 @@ const extraConnectSrc =
   configuredApiOrigin && configuredApiOrigin !== 'https://api.find-commonground.com'
     ? ` ${configuredApiOrigin} ${configuredApiOrigin.replace(/^http/, 'ws')}`
     : '';
+const extraMediaSrc =
+  configuredApiOrigin && configuredApiOrigin !== 'https://api.find-commonground.com'
+    ? ` ${configuredApiOrigin}`
+    : '';
+
+// Production builds (`next build`, and Vercel's production deploys) must not
+// allow the local dev API or arbitrary *.onrender.com hosts — anyone can run a
+// service there. Dev keeps them so `next dev` against a local or Render API
+// works. A non-default API a build is configured for is still allowed above.
+const isProductionBuild =
+  process.env.NODE_ENV === 'production' || process.env.VERCEL_ENV === 'production';
+const devConnectSrc = isProductionBuild
+  ? ''
+  : ' http://localhost:8000 ws://localhost:8000 https://*.onrender.com wss://*.onrender.com';
+const devMediaSrc = isProductionBuild ? '' : ' http://localhost:8000 https://*.onrender.com';
 
 const securityHeaders = [
   {
@@ -24,11 +39,11 @@ const securityHeaders = [
       "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",  // Tailwind + Google Fonts
       "img-src 'self' data: https: blob:",
       "font-src 'self' https://fonts.gstatic.com",  // Google Fonts
-      "connect-src 'self'" + extraConnectSrc + " http://localhost:8000 ws://localhost:8000 https://api.find-commonground.com wss://api.find-commonground.com https://*.onrender.com wss://*.onrender.com wss://*.daily.co https://*.daily.co https://unpkg.com https://cdnjs.cloudflare.com https://*.stripe.com https://*.supabase.co wss://*.supabase.co https://*.mapbox.com https://api.mapbox.com https://events.mapbox.com https://*.ingest.us.sentry.io https://*.google-analytics.com https://*.analytics.google.com https://analytics.google.com https://www.googletagmanager.com https://stream.mux.com https://*.mux.com",  // Backend API (api.find-commonground.com + *.onrender.com) + Daily.co + CDNs + Stripe + Supabase + WebSocket + Mapbox + Sentry + GA4 collection (Google signals off, so no doubleclick/google.com) + Mux HLS playback (not litix.io: Mux Data is disabled)
+      "connect-src 'self'" + extraConnectSrc + devConnectSrc + " https://api.find-commonground.com wss://api.find-commonground.com wss://*.daily.co https://*.daily.co https://unpkg.com https://cdnjs.cloudflare.com https://*.stripe.com https://*.supabase.co wss://*.supabase.co https://*.mapbox.com https://api.mapbox.com https://events.mapbox.com https://*.ingest.us.sentry.io https://*.google-analytics.com https://*.analytics.google.com https://analytics.google.com https://www.googletagmanager.com https://stream.mux.com https://*.mux.com",  // Backend API (api.find-commonground.com; dev adds localhost + *.onrender.com) + Daily.co + CDNs + Stripe + Supabase + WebSocket + Mapbox + Sentry + GA4 collection (Google signals off, so no doubleclick/google.com) + Mux HLS playback (not litix.io: Mux Data is disabled)
       "frame-src 'self' https://*.daily.co https://www.youtube.com https://www.youtube-nocookie.com https://js.stripe.com https://*.stripe.com",  // Allow Daily.co video iframe + YouTube + Stripe 3D Secure
       // Daily.co + Mux playback (native HLS on Safari) + the API's own
       // /kidspace/playback/media stream for non-Mux titles (same API hosts as connect-src).
-      "media-src 'self' http://localhost:8000 https://api.find-commonground.com https://*.onrender.com https://*.daily.co https://stream.mux.com https://*.mux.com blob:",
+      "media-src 'self'" + extraMediaSrc + devMediaSrc + " https://api.find-commonground.com https://*.daily.co https://stream.mux.com https://*.mux.com blob:",
       "worker-src 'self' blob:",  // PDF.js worker
       "frame-ancestors 'none'",
       "base-uri 'self'",
