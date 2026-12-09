@@ -402,20 +402,26 @@ async def materialize(
         if iv.end > intervals_from
     ]
     by_start = {d[0]: d for d in desired}
+
+    def _new_end(old_end: datetime, want_end: datetime) -> datetime:
+        # The last generated stretch is cut at the window edge; a stored row
+        # that runs past it (written with a later horizon) keeps its end.
+        return old_end if want_end >= window_hi and old_end > want_end else want_end
+
     for old in sorted(overlapping, key=lambda o: o.start_at):
         if old.start_at < intervals_from:
             head = by_start.get(intervals_from)
             if old.end_at < intervals_from:
                 continue  # earlier history
             if head and (head[2], head[3]) == (old.custodial_parent_id, old.source):
-                old.end_at = head[1]  # same stretch continues: extend, don't split
+                old.end_at = _new_end(old.end_at, head[1])  # same stretch: extend, don't split
                 by_start.pop(intervals_from)
             elif old.end_at > intervals_from:
                 old.end_at = intervals_from
             continue
         want = by_start.get(old.start_at)
         if want and (want[2], want[3]) == (old.custodial_parent_id, old.source):
-            old.end_at = want[1]
+            old.end_at = _new_end(old.end_at, want[1])
             old.agreement_id = getattr(agreement, "id", None)
             by_start.pop(old.start_at)
         else:

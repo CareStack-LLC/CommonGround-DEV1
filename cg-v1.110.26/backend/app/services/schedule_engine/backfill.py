@@ -376,5 +376,6 @@ async def ensure_for_request(db: AsyncSession, fam: FamilyFile) -> None:
         logger.warning("schedule v2 backfill failed for family %s: %s", fam.id, exc)
         try:
             await db.rollback()
+            await db.refresh(fam)  # rollback expired it; the caller keeps using it
         except Exception:
             pass
