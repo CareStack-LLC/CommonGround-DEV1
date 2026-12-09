@@ -17,6 +17,40 @@ interface ExchangeSummaryCardProps {
   agreementId?: string;
 }
 
+// One exchange entry in the v1 builders' exchanges / exchange_schedule arrays.
+interface ExchangeEntryData {
+  day_of_week?: string;
+  day?: string;
+  time?: string;
+  pickup_time?: string;
+  dropoff_time?: string;
+  location?: string;
+  pickup_location?: string;
+  dropoff_location?: string;
+}
+
+// Exchange fields the v1/v2 agreement builders store in a section's structured_data.
+interface ExchangeSectionData {
+  exchanges?: ExchangeEntryData[];
+  exchange_schedule?: ExchangeEntryData[];
+  pickup_day?: string;
+  dropoff_day?: string;
+  exchange_day?: string;
+  pickup_time?: string;
+  dropoff_time?: string;
+  exchange_time?: string;
+  pickup_location?: string;
+  dropoff_location?: string;
+  exchange_location?: string;
+  default_location?: string;
+  default_exchange_location?: string;
+  exchange_location_address?: string;
+  transition_day?: string;
+  transition_time?: string;
+  schedule_pattern?: string;
+  transportation_responsibility?: string;
+}
+
 /**
  * Extract exchange schedule data from agreement sections.
  * Looks at section_type "logistics" (Transportation #8) and "schedule" sections (4-7)
@@ -41,7 +75,7 @@ function extractExchangeFromSections(
   let v2Transportation: string | null = null;
 
   for (const section of relevantSections) {
-    const sd = section.structured_data;
+    const sd = section.structured_data as ExchangeSectionData | undefined;
     if (!sd) continue;
 
     // --- V1 array-based formats ---
@@ -108,7 +142,7 @@ function extractExchangeFromSections(
   // V1 fallback: default exchange location
   if (schedules.length === 0) {
     for (const section of relevantSections) {
-      const sd = section.structured_data;
+      const sd = section.structured_data as ExchangeSectionData | undefined;
       if (sd?.default_exchange_location) {
         schedules.push({
           day_of_week: null,
