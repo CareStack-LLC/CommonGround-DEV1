@@ -14,6 +14,8 @@ const extraConnectSrc =
   configuredApiOrigin && configuredApiOrigin !== 'https://api.find-commonground.com'
     ? ` ${configuredApiOrigin} ${configuredApiOrigin.replace(/^http/, 'ws')}`
     : '';
+// KidSpace movies stream from the API (/kidspace/playback/media), so a
+// configured API on another host or port must be a media source too.
 const extraMediaSrc =
   configuredApiOrigin && configuredApiOrigin !== 'https://api.find-commonground.com'
     ? ` ${configuredApiOrigin}`

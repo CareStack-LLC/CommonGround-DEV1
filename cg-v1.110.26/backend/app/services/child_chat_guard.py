@@ -14,9 +14,11 @@ Rules
   which is checked from scratch. There is no "send original" path.
 * A child's message that signals distress is always delivered and the parents
   are told; it is never blocked or dropped.
-* AI outage - the regex layer still runs. If it is clean the message is
-  delivered and marked ``unreviewed_by_ai``. Pictures are different: a picture
-  that cannot be checked is refused.
+* AI outage - the regex layer still runs and can still block or ask for a
+  rewrite. A child's message it finds clean is delivered and marked
+  ``unreviewed_by_ai``; an adult's message to a child is HELD (not delivered,
+  503 ``message_held_for_check``) until it can be checked, with or without
+  ARIA 3. A picture that cannot be checked is refused.
 * Every flagged or blocked attempt is written to ``chat_safety_events``.
 """
 
@@ -225,7 +227,17 @@ async def review_text(
         )
         analysis.ai_unavailable = True
 
-    return _verdict_from_analysis(analysis, sender_role, recipient_is_parent, strict)
+    verdict = _verdict_from_analysis(analysis, sender_role, recipient_is_parent, strict)
+    if (
+        verdict.action == ACTION_ALLOW
+        and analysis.ai_unavailable
+        and sender_role != ROLE_CHILD
+        and not verdict.used_rewrite
+    ):
+        # Same rule as ARIA 3: an adult's message to a child that the AI could
+        # not check is held, not delivered, even with ARIA 3 switched off.
+        return Verdict(action=ACTION_HOLD, analysis=analysis, unreviewed_by_ai=True)
+    return verdict
 
 
 def _verdict_from_analysis(

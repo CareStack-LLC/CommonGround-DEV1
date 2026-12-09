@@ -8,6 +8,9 @@ parents on the Complete plan, children Maya and Leo) and adds:
     KIDSPACE_TEST_PIN, default 1357) with active parental consent;
   - an approved, verified Circle contact (Grandma Rosa) with chat and call
     permission for Maya;
+  - contacts the parents have NOT allowed, for the safety proofs: one waiting
+    for the second parent's approval, one blocked, one with calls switched off,
+    and an approved contact of another (minimal) family;
   - three chores and three rewards;
   - library titles: Big Buck Bunny (full film, 1080p, CC BY 3.0 Blender
     Foundation), streamed through the API's own playback endpoint; and a short
@@ -144,6 +147,67 @@ async def main() -> None:
                                     can_video_call=True, can_voice_call=True, can_chat=True, can_theater=True,
                                     set_by_parent_id=alex.id))
 
+        # Safety fixtures (frontend/e2e/kidspace/safety.proof.spec.ts): contacts
+        # the parents have NOT allowed, each with chat and call permission rows
+        # so only the rule under test can refuse them.
+        async def contact(name, email, family, child_id, *, approved_a, approved_b, active=True,
+                          calls=True, chat=True):
+            row = await _one(db, CircleContact, CircleContact.family_file_id == family.id,
+                             CircleContact.contact_name == name)
+            if not row:
+                row = CircleContact(id=_id(), family_file_id=family.id, child_id=child_id, contact_name=name,
+                                    contact_email=email, relationship_type="family_friend",
+                                    added_by=family.parent_a_id, is_active=active, is_verified=True,
+                                    verified_at=now)
+                db.add(row)
+                await db.flush()
+            row.approved_by_parent_a_at = now if approved_a else None
+            row.approved_by_parent_b_at = now if approved_b else None
+            row.is_active, row.is_verified = active, True
+            perm = await _one(db, CirclePermission, CirclePermission.circle_contact_id == row.id,
+                              CirclePermission.child_id == child_id)
+            if not perm:
+                perm = CirclePermission(id=_id(), circle_contact_id=row.id, child_id=child_id,
+                                        family_file_id=family.id, set_by_parent_id=family.parent_a_id)
+                db.add(perm)
+            perm.can_video_call = perm.can_voice_call = calls
+            perm.can_chat, perm.can_theater = chat, True
+            perm.allowed_days = perm.allowed_start_time = perm.allowed_end_time = None
+            return row
+
+        # Waiting for Sam's approval (the family needs both parents).
+        pending = await contact("Pending Pat", "pending.local@example.test", fam, maya.id,
+                                approved_a=True, approved_b=False)
+        # Approved, then blocked by a parent.
+        blocked = await contact("Blocked Bo", "blocked.local@example.test", fam, maya.id,
+                                approved_a=True, approved_b=True, active=False)
+        # Approved for chat, but the parents switched calls off.
+        no_calls = await contact("Chat-only Cleo", "chatonly.local@example.test", fam, maya.id,
+                                 approved_a=True, approved_b=True, calls=False)
+        # Another family's approved contact, with that family's own child.
+        other_parent = await _one(db, User, User.email == "other.parent.local@example.test")
+        if not other_parent:
+            other_parent = User(id=_id(), supabase_id=_id(), email="other.parent.local@example.test",
+                                first_name="Olu", last_name="Other", is_active=True)
+            db.add(other_parent)
+            await db.flush()
+        other_fam = await _one(db, FamilyFile, FamilyFile.parent_a_id == other_parent.id)
+        if not other_fam:
+            other_fam = FamilyFile(id=_id(), family_file_number=f"FF-LOCAL-{uuid.uuid4().hex[:6]}",
+                                   title="Other family (local test)", created_by=other_parent.id,
+                                   parent_a_id=other_parent.id, status="active",
+                                   timezone="America/Los_Angeles")
+            db.add(other_fam)
+            await db.flush()
+        other_child = await _one(db, Child, Child.family_file_id == other_fam.id)
+        if not other_child:
+            other_child = Child(id=_id(), family_file_id=other_fam.id, first_name="Otto", last_name="Other",
+                                date_of_birth=maya.date_of_birth, status="active")
+            db.add(other_child)
+            await db.flush()
+        other_contact = await contact("Other family's Uncle", "uncle.local@example.test", other_fam,
+                                      other_child.id, approved_a=True, approved_b=True)
+
         # Chores and rewards.
         for title, amount, desc in CHORES:
             chore = await _one(db, Chore, Chore.child_id == maya.id, Chore.title == title)
@@ -195,6 +259,12 @@ async def main() -> None:
             ],
             "movies": movie_ids,
             "book_id": book.id,
+            "safety": {
+                "pending_contact": {"id": pending.id, "name": pending.contact_name},
+                "blocked_contact": {"id": blocked.id, "name": blocked.contact_name},
+                "no_calls_contact": {"id": no_calls.id, "name": no_calls.contact_name},
+                "other_family_contact": {"id": other_contact.id, "name": other_contact.contact_name},
+            },
         }
         SEED_OUT.parent.mkdir(parents=True, exist_ok=True)
         SEED_OUT.write_text(json.dumps(out, indent=2))
