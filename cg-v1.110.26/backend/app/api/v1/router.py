@@ -7,6 +7,7 @@ from app.core.security import require_parent_user
 
 from app.api.v1.endpoints import (
     activity_history,
+    kidspace_setup,
     call_windows,
     admin,
     admin_cleanup,
@@ -148,6 +149,7 @@ api_router.include_router(circle.router, prefix="/circle", tags=["Circle Contact
 api_router.include_router(kidcoms.router, prefix="/kidcoms", tags=["KidComs"])
 api_router.include_router(call_windows.router, prefix="/call-windows", tags=["KidSpace Call Windows"])
 api_router.include_router(activity_history.router, prefix="/kidspace-activity", tags=["KidSpace Activity History"])
+api_router.include_router(kidspace_setup.router, prefix="/kidspace-setup", tags=["KidSpace Setup"])
 
 # My Circle - Child/Contact Communication Portal
 api_router.include_router(my_circle.router, prefix="/my-circle", tags=["My Circle"])

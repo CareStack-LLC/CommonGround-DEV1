@@ -189,7 +189,7 @@ from app.models.family_aria_settings import FamilyAriaSettings  # noqa: F401
 from app.models.parental_consent import ParentalConsent  # noqa: F401
 from app.models.call_window import CallWindowRule, GoodnightCall, KidSpaceCallSettings  # noqa: F401
 from app.models.supervision import SupervisedSession, SupervisionEvent, SupervisionProfile
-from app.models.kidcoms import KidSpaceUsage
+from app.models.kidcoms import KidSpaceUsage, KidSpaceActivity  # noqa: F401
 from app.models.subscription import (
     SubscriptionPlan,
     GrantCode,
@@ -496,6 +496,7 @@ __all__ = [
     "SupervisedSession",
     "SupervisionEvent",
     "KidSpaceUsage",
+    "KidSpaceActivity",
     # Subscription System (GTM)
     "SubscriptionPlan",
     "GrantCode",

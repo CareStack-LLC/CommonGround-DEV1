@@ -682,6 +682,7 @@ function SessionContent() {
         userId={user?.id || ''}
         userName={user?.first_name || 'Guest'}
         callRef={callRef}
+        call={daily.call}
         participants={participants}
         isVideoOn={isVideoOn}
         isAudioOn={isAudioOn}

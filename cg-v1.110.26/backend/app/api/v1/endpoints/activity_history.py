@@ -75,3 +75,65 @@ async def get_shared_activity_history(
             for h in histories
         ],
     )
+
+
+# ---------------------------------------------------------------------------
+# One child's activity (PAR-04): what they watched, read and who they called
+# ---------------------------------------------------------------------------
+
+
+class ChildActivityItemOut(BaseModel):
+    id: str
+    kind: str  # movie | book | call
+    title: str
+    at: datetime
+    duration_seconds: Optional[int] = None
+    with_whom: Optional[str] = None
+    call_type: Optional[str] = None
+
+
+class ChildActivityOut(BaseModel):
+    child_id: str
+    child_name: str
+    family_file_id: str
+    window_days: int
+    items: List[ChildActivityItemOut]
+
+
+@router.get("/children/{child_id}", response_model=ChildActivityOut)
+async def get_child_activity(
+    child_id: str,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """A child's movies, books and calls over the last 90 days.
+
+    Parents on the child's family file only. Children (whose sessions are not
+    user tokens) and anyone else are refused.
+    """
+    from app.models.child import Child
+    from app.services import kidspace_activity
+
+    child = (await db.execute(select(Child).where(Child.id == child_id))).scalar_one_or_none()
+    family = None
+    if child is not None and child.family_file_id:
+        family = (
+            await db.execute(select(FamilyFile).where(FamilyFile.id == child.family_file_id))
+        ).scalar_one_or_none()
+    parent_ids = (
+        [str(p) for p in (family.parent_a_id, family.parent_b_id) if p] if family else []
+    )
+    if str(current_user.id) not in parent_ids:
+        # Same answer whether the child exists or not.
+        raise HTTPException(status_code=404, detail="Child not found")
+
+    items = await kidspace_activity.child_history(
+        db, child_id=str(child.id), family_file_id=str(family.id), parent_ids=parent_ids
+    )
+    return ChildActivityOut(
+        child_id=str(child.id),
+        child_name=child.first_name or "Child",
+        family_file_id=str(family.id),
+        window_days=kidspace_activity.HISTORY_DAYS,
+        items=[ChildActivityItemOut(**i.__dict__) for i in items],
+    )

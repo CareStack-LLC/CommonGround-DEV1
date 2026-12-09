@@ -206,10 +206,32 @@ export const goodnightAPI = {
   },
 };
 
+/** One child's movies, books and calls (PAR-04). Parents only. */
+export interface ChildActivityItem {
+  id: string;
+  kind: 'movie' | 'book' | 'call';
+  title: string;
+  at: string;
+  duration_seconds?: number | null;
+  with_whom?: string | null;
+  call_type?: 'video' | 'voice' | null;
+}
+
+export interface ChildActivity {
+  child_id: string;
+  child_name: string;
+  family_file_id: string;
+  window_days: number;
+  items: ChildActivityItem[];
+}
+
 export const activityHistoryAPI = {
   get(familyFileId: string, childId?: string): Promise<SharedActivityHistory> {
     const q = childId ? `?child_id=${encodeURIComponent(childId)}` : '';
     return fetchAPI<SharedActivityHistory>(`/kidspace-activity/family/${familyFileId}${q}`);
+  },
+  child(childId: string): Promise<ChildActivity> {
+    return fetchAPI<ChildActivity>(`/kidspace-activity/children/${encodeURIComponent(childId)}`);
   },
 };
 
@@ -218,3 +240,33 @@ export const GOODNIGHT_GAMES = [
   { id: 'memory-game', title: 'Memory match' },
   { id: 'drawing-pad', title: 'Drawing pad' },
 ] as const;
+
+/** KidSpace guided setup (PAR-03): which steps each child has done. */
+export type KidSpaceSetupStepKey = 'consent' | 'login' | 'screen_time' | 'contacts' | 'content';
+
+export interface KidSpaceSetupStep {
+  key: KidSpaceSetupStepKey;
+  title: string;
+  done: boolean;
+  optional: boolean;
+  detail?: string | null;
+}
+
+export interface KidSpaceChildSetup {
+  child_id: string;
+  first_name: string;
+  complete: boolean;
+  next_step: KidSpaceSetupStepKey | null;
+  steps: KidSpaceSetupStep[];
+}
+
+export interface KidSpaceSetup {
+  family_file_id: string;
+  children: KidSpaceChildSetup[];
+}
+
+export const kidspaceSetupAPI = {
+  get(familyFileId: string): Promise<KidSpaceSetup> {
+    return fetchAPI<KidSpaceSetup>(`/kidspace-setup/${encodeURIComponent(familyFileId)}`);
+  },
+};
