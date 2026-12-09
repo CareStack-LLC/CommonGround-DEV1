@@ -31,7 +31,10 @@ import {
   ParentExchangeMetrics,
 } from "@/lib/api";
 
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api/v1";
+let _apiBase = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api/v1";
+if (_apiBase.endsWith("/")) _apiBase = _apiBase.slice(0, -1);
+if (!_apiBase.endsWith("/api/v1")) _apiBase += "/api/v1";
+const API_BASE = _apiBase;
 
 export default function ExchangeCompliancePage() {
   const params = useParams();
