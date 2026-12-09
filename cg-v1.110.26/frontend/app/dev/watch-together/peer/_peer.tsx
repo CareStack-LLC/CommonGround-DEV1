@@ -105,13 +105,31 @@ export function HarnessPeer(props: { id?: string; presenter?: boolean; activity?
   const [active, setActive] = useState(activity !== 'games' || presenter);
 
   useEffect(() => {
-    const fake = new FakeCall(id, name);
-    fakeRef.current = fake;
-    callRef.current = fake as unknown as DailyCall;
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time setup of the fake call
-    setCall(fake as unknown as DailyCall);
-    return () => fake.leave();
+    // Joining takes a moment, as with Daily: Theater is already on the page
+    // (the call pages render it straight away) before the call object exists.
+    // So the call is made only once Theater's code has loaded, plus a moment.
+    let fake: FakeCall | null = null;
+    let joined: ReturnType<typeof setTimeout> | undefined;
+    let cancelled = false;
+    void import('@/components/kidcoms/theater-mode').then(() => {
+      if (cancelled) return;
+      joined = setTimeout(() => {
+        fake = new FakeCall(id, name);
+        fakeRef.current = fake;
+        setCall(fake as unknown as DailyCall);
+      }, 1500);
+    });
+    return () => {
+      cancelled = true;
+      clearTimeout(joined);
+      fake?.leave();
+    };
   }, [id, name]);
+  // Like the call pages: the ref is filled in an effect after the call object
+  // exists, so Theater is already mounted (with an empty ref) when it arrives.
+  useEffect(() => {
+    callRef.current = call;
+  }, [call]);
 
   // Same auto-open behaviour as the call pages.
   const invite = useGameInvites(activity === 'games' ? call : null, () => setActive(true));
@@ -150,7 +168,6 @@ export function HarnessPeer(props: { id?: string; presenter?: boolean; activity?
     [activity],
   );
 
-  if (!call) return null;
   if (!active) {
     return (
       <div className="p-4">
@@ -169,6 +186,7 @@ export function HarnessPeer(props: { id?: string; presenter?: boolean; activity?
           userId={id}
           userName={name}
           callRef={callRef}
+          call={call}
           participants={participants}
           isVideoOn={false}
           isAudioOn
@@ -185,7 +203,7 @@ export function HarnessPeer(props: { id?: string; presenter?: boolean; activity?
           playbackOverride={playbackOverride}
         />
       )}
-      {activity === 'draw' && (
+      {activity === 'draw' && call && (
         <DrawTogether
           isActive
           userId={id}
@@ -195,7 +213,7 @@ export function HarnessPeer(props: { id?: string; presenter?: boolean; activity?
           onExit={() => setActive(false)}
         />
       )}
-      {activity === 'games' && (
+      {activity === 'games' && call && (
         <ArcadeMode
           isActive
           call={call}

@@ -131,7 +131,8 @@ jobs:
           # The test book (public/dev/ is gitignored; the API fetches it from here).
           mkdir -p public/dev && cp e2e/kidspace/fixtures/test-book.pdf public/dev/read-together-test.pdf
           pnpm run build
-          nohup pnpm start > next-start.log 2>&1 &
+          # ENABLE_DEV_HARNESS: serves /dev/watch-together for CALL-03 (sharing.proof.spec.ts).
+          ENABLE_DEV_HARNESS=1 nohup pnpm start > next-start.log 2>&1 &
           npx --yes wait-on@8.0.1 --timeout 120000 http-get://localhost:3000
 
       - name: Run the proof suite
