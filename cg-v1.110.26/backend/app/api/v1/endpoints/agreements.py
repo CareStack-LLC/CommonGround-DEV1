@@ -1001,6 +1001,13 @@ async def download_agreement_pdf(
                 detail=f"Agreement {agreement_id} not found"
             )
 
+        # Plan: PDF exports are Plus (the agreement page gates the button).
+        if agreement.family_file_id:
+            from app.services.feature_gate import feature_gate
+            await feature_gate.ensure_family_feature(
+                db, current_user, agreement.family_file_id, "exports_pdf"
+            )
+
         # Generate PDF
         logger.info(f"Generating PDF for agreement {agreement_id}")
         pdf_bytes = await agreement_service.generate_pdf(agreement)
