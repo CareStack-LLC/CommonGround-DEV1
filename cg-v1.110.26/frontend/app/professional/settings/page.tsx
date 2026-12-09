@@ -1018,7 +1018,7 @@ function IntegrationsTab() {
                   <div className="flex-1">
                     <div className="flex items-center justify-between">
                       <h3 className="text-sm font-semibold text-foreground">{int.name}</h3>
-                      <Badge className="bg-muted text-muted-foreground border-0 text-xs">Coming soon</Badge>
+                      <Badge className="bg-muted text-muted-foreground border-0 text-xs">Planned</Badge>
                     </div>
                     <p className="text-sm text-muted-foreground mt-1">{int.description}</p>
                   </div>

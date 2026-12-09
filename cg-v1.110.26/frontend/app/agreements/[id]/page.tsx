@@ -1601,8 +1601,8 @@ function AgreementDetailsContent() {
           <button
             type="button"
             className="w-14 h-14 rounded-full bg-cg-amber text-white shadow-[var(--portal-shadow-md)] hover:bg-cg-amber-dark transition-colors duration-200 flex items-center justify-center"
-            title="Propose a change (coming soon)"
-            aria-label="Propose a change (coming soon)"
+            title="Make a change with a QuickAccord"
+            aria-label="Make a change with a QuickAccord"
             onClick={() => setConfirmAction('propose')}
           >
             <Quote className="h-6 w-6" aria-hidden="true" />
@@ -1661,15 +1661,23 @@ function AgreementDetailsContent() {
           {confirmAction === 'propose' && (
             <>
               <DialogHeader>
-                <DialogTitle>Propose a change</DialogTitle>
+                <DialogTitle>Make a change</DialogTitle>
                 <DialogDescription>
-                  Proposing changes to an active agreement is coming soon. For now, you can use a QuickAccord for one-off arrangements.
+                  An active agreement can&apos;t be edited directly. For a one-off arrangement, create a QuickAccord: a short agreement you and your co-parent both approve.
                 </DialogDescription>
               </DialogHeader>
               <DialogFooter>
-                <Button type="button" onClick={() => setConfirmAction(null)}>
+                <Button type="button" variant="outline" onClick={() => setConfirmAction(null)}>
                   Close
                 </Button>
+                {agreement?.family_file_id && (
+                  <Button
+                    type="button"
+                    onClick={() => router.push(`/family-files/${agreement.family_file_id}/quick-accord/new`)}
+                  >
+                    Create a QuickAccord
+                  </Button>
+                )}
               </DialogFooter>
             </>
           )}

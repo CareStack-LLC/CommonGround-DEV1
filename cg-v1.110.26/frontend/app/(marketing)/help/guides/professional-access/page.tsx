@@ -11,7 +11,6 @@ import {
   FileBarChart,
   FileCheck2,
   Building2,
-  Play,
   Lightbulb,
   ChevronRight,
   ArrowRight,
@@ -268,18 +267,6 @@ export default function ProfessionalAccessGuidePage() {
             </li>
           </ul>
         </section>
-
-        {/* Video placeholder */}
-        <div className="bg-gradient-to-br from-foreground to-cg-slate rounded-2xl p-8 text-center text-white mb-14 surface-dark">
-          <Play className="w-12 h-12 mx-auto mb-4 opacity-80" />
-          <h3
-            className="text-xl mb-2"
-            style={{ fontFamily: 'var(--font-serif)' }}
-          >
-            Professional Portal Walkthrough
-          </h3>
-          <p className="text-white/70 text-sm">Video walkthrough coming soon</p>
-        </div>
 
         {/* Case views */}
         <section id="case-views" className="mb-14 scroll-mt-8">

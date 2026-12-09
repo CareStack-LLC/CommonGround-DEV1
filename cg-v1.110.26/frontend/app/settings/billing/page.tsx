@@ -432,7 +432,7 @@ export default function BillingSettingsPage() {
           </CardContent>
         </Card>
 
-        {/* Coming Soon Notice */}
+        {/* Billing unavailable notice */}
         <Alert className="bg-cg-slate-subtle dark:bg-foreground/20 border-cg-slate-subtle dark:border-foreground/40 rounded-2xl">
           <Sparkles className="h-4 w-4 text-cg-slate" aria-hidden="true" />
           <AlertDescription className="text-cg-slate font-medium">

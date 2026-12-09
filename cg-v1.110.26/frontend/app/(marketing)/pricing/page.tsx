@@ -139,7 +139,7 @@ const OFW_ROWS = [
   { feature: 'Calmer-wording suggestions before you send', ours: 'Plus and Complete (free plan flags messages)', theirs: 'Essentials and up' },
   { feature: 'GPS check-in at handoffs', ours: 'Every plan, including free', theirs: 'Essentials and up' },
   { feature: 'Child space with calls, games, books', ours: 'KidSpace (Plus and Complete)', theirs: 'Limited-access child accounts' },
-  { feature: 'Mobile apps', ours: 'Coming soon', theirs: true },
+  { feature: 'On your phone', ours: 'Web app in your phone’s browser', theirs: 'iOS and Android apps' },
 ];
 
 const TP_ROWS = [
@@ -148,7 +148,7 @@ const TP_ROWS = [
   { feature: 'Calmer-wording suggestions before you send', ours: 'Plus and Complete (free plan flags messages)', theirs: 'Ultimate plan' },
   { feature: 'Schedule from your court order', ours: 'Import a PDF or photo (Plus)', theirs: 'Shared calendar' },
   { feature: 'Child space with calls, games, books', ours: 'KidSpace (Plus and Complete)', theirs: 'Not listed' },
-  { feature: 'Mobile apps', ours: 'Coming soon', theirs: true },
+  { feature: 'On your phone', ours: 'Web app in your phone’s browser', theirs: 'iOS and Android apps' },
 ];
 
 /* ── What a hard week costs — no figures, just the situation ─────── */

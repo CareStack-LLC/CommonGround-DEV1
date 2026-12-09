@@ -9,7 +9,6 @@ import {
   CheckCircle2,
   Scale,
   FileText,
-  Play,
   Lightbulb,
   DollarSign,
   BarChart3,
@@ -315,20 +314,6 @@ export default function ExpensesGuidePage() {
             ))}
           </ul>
         </section>
-
-        {/* Video Placeholder */}
-        <div className="bg-gradient-to-br from-foreground to-cg-slate rounded-2xl p-8 text-center text-white mb-12 surface-dark">
-          <div className="w-14 h-14 rounded-full bg-white/10 flex items-center justify-center mx-auto mb-4">
-            <Play className="w-7 h-7 text-white" />
-          </div>
-          <h3
-            className="text-xl mb-2"
-            style={{ fontFamily: 'var(--font-serif)' }}
-          >
-            ClearFund walkthrough
-          </h3>
-          <p className="text-white/70 text-sm">Video walkthrough coming soon</p>
-        </div>
 
         {/* Related Guides */}
         <section className="mb-12">

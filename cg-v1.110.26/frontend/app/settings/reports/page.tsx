@@ -62,7 +62,7 @@ const selfServiceReports = [
     title: 'Communication summary',
     description: 'Export of all messages exchanged, including ARIA intervention suggestions and response times.',
     icon: MessageSquare,
-    reportType: 'communication', // Coming soon
+    reportType: 'communication', // not generated yet (see the error below)
     sections: ['communication_compliance', 'intervention_log'],
   },
   {
@@ -70,7 +70,7 @@ const selfServiceReports = [
     title: 'Expense summary',
     description: 'Complete record of shared expenses, payment history, and financial compliance.',
     icon: DollarSign,
-    reportType: 'expense', // Coming soon
+    reportType: 'expense', // not generated yet (see the error below)
     sections: ['financial_compliance'],
   },
   {

@@ -102,9 +102,9 @@ const COMPARISON_ROWS: ComparisonTableRow[] = [
     theirs: 'Unlimited PDF records on Enhanced and Ultimate',
   },
   {
-    feature: 'Mobile apps',
-    ours: 'Coming soon (works in your phone’s browser)',
-    theirs: true,
+    feature: 'On your phone',
+    ours: 'Web app in your phone’s browser',
+    theirs: 'iOS and Android apps',
   },
 ];
 
