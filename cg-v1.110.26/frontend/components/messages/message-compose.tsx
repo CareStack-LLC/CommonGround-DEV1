@@ -40,6 +40,8 @@ interface MessageComposeProps {
 type SendMessageWithAria = SendMessageRequest & {
   aria_accepted_rewrite: boolean;
   aria_rewrite_token?: string;
+  /** From ARIA's 202: lets the server record what the parent did with the intervention. */
+  aria_intervention_token?: string;
 };
 
 /** The backend may answer a send with a 202 rewrite suggestion instead of a saved message. */
@@ -88,6 +90,14 @@ export function MessageCompose({
   const [attachments, setAttachments] = useState<AttachmentFile[]>([]);
   const [lastFlaggedAnalysis, setLastFlaggedAnalysis] = useState<ARIAAnalysisResponse | null>(null);
   const [lastFlaggedMessage, setLastFlaggedMessage] = useState<string | null>(null);
+  // The ARIA intercept the next send answers: its signed token, ARIA's rewrite,
+  // and whether the parent dismissed the suggestion to write their own.
+  const [pendingIntervention, setPendingIntervention] = useState<{
+    token: string;
+    rewrite: string | null;
+    rewriteToken: string | null;
+    dismissed: boolean;
+  } | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Helper functions for attachments
@@ -231,6 +241,7 @@ export function MessageCompose({
     interventionAction?: InterventionAction,
     ariaAcceptedRewrite?: boolean,
     ariaRewriteToken?: string | null,
+    ariaInterventionToken?: string | null,
   ) => {
     try {
       setIsSending(true);
@@ -242,7 +253,7 @@ export function MessageCompose({
       // If modifying, send the ORIGINAL toxic message as content (so backend creates flag),
       // and the NEW clean message as the final_message in intervention_action.
       // If sending anyway, content is already the toxic message.
-      const payloadContent = (interventionAction?.action === 'modified' && lastFlaggedMessage)
+      const payloadContent = (interventionAction?.action === 'modified' && lastFlaggedMessage && !ariaInterventionToken)
         ? lastFlaggedMessage
         : (messageContent || '(Attachment)');
 
@@ -256,15 +267,28 @@ export function MessageCompose({
         intervention_action: interventionAction,
         aria_accepted_rewrite: ariaAcceptedRewrite ?? false,
         ...(ariaRewriteToken ? { aria_rewrite_token: ariaRewriteToken } : {}),
+        ...(ariaInterventionToken ? { aria_intervention_token: ariaInterventionToken } : {}),
       };
       const newMessage: SendResult = await messagesAPI.send(request);
 
       // ARIA v2: backend may return 202 with a rewrite suggestion instead of saving
       if (newMessage?.aria_flagged) {
-        setAriaRewritePayload(newMessage as unknown as ARIARewritePayload);
+        const payload = newMessage as unknown as ARIARewritePayload;
+        setAriaRewritePayload(payload);
+        setPendingIntervention(
+          payload.intervention_token
+            ? {
+                token: payload.intervention_token,
+                rewrite: payload.suggested_rewrite ?? null,
+                rewriteToken: payload.rewrite_token ?? null,
+                dismissed: false,
+              }
+            : null,
+        );
         setIsSending(false);
         return;
       }
+      setPendingIntervention(null);
 
       // Upload attachments if any
       const uploadErrorMessages: string[] = [];
@@ -384,19 +408,29 @@ export function MessageCompose({
       ariaRewritePayload?.suggested_rewrite?.trim() === rewrittenContent.trim()
         ? ariaRewritePayload?.rewrite_token
         : null;
+    const interventionToken = ariaRewritePayload?.intervention_token ?? null;
     setAriaRewritePayload(null);
-    await handleSendDirect(rewrittenContent, undefined, true, token);
+    await handleSendDirect(
+      rewrittenContent,
+      token ? { action: 'accepted' } : { action: 'modified', final_message: rewrittenContent },
+      true,
+      token,
+      interventionToken,
+    );
   };
 
   // ARIA v2: Standard mode only — send original despite flagging
   const handleSendOriginalAnyway = async () => {
+    const interventionToken = ariaRewritePayload?.intervention_token ?? null;
     setAriaRewritePayload(null);
-    await handleSendDirect(message, { action: 'sent_anyway', final_message: message }, true);
+    await handleSendDirect(message, { action: 'sent_anyway', final_message: message }, true, null, interventionToken);
   };
 
   // ARIA v2: Dismiss rewrite modal and let user edit in compose box
   const handleDismissRewriteModal = () => {
     setAriaRewritePayload(null);
+    // Whatever they send next is their own wording instead of ARIA's.
+    setPendingIntervention((p) => (p ? { ...p, dismissed: true } : p));
   };
 
   const handleCancel = () => {
@@ -413,6 +447,25 @@ export function MessageCompose({
 
     // ARIA v2: Bypass pre-analysis and go straight to send.
     // The backend will return a 202 if a rewrite is needed.
+    if (pendingIntervention) {
+      // Answering an earlier ARIA intercept: report what the parent did with it.
+      const usedRewrite =
+        !pendingIntervention.dismissed &&
+        pendingIntervention.rewrite?.trim() === message.trim();
+      const action: InterventionAction = pendingIntervention.dismissed
+        ? { action: 'rejected' }
+        : usedRewrite
+          ? { action: 'accepted' }
+          : { action: 'modified', final_message: message };
+      await handleSendDirect(
+        message,
+        action,
+        false,
+        usedRewrite ? pendingIntervention.rewriteToken : null,
+        pendingIntervention.token,
+      );
+      return;
+    }
     await handleSendDirect(message);
   };
 

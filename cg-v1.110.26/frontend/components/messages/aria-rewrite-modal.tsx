@@ -20,6 +20,8 @@ export interface ARIARewritePayload {
     suggested_rewrite: string | null;
     /** Signed by the server; send back with the unedited rewrite (required in strict mode). */
     rewrite_token?: string | null;
+    /** Signed by the server; send back with the resend so the outcome is recorded. */
+    intervention_token?: string | null;
     explanation: string;
     categories: string[];
     toxicity_score?: number;

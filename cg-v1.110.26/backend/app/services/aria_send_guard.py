@@ -118,3 +118,103 @@ async def recheck_content(
         categories=categories,
         toxicity_score=score,
     )
+
+
+# ---------------------------------------------------------------------------
+# Intervention outcome: what the parent did after ARIA intercepted a message.
+#
+# A flagged message is not saved: the 202 carries the rewrite. If the parent
+# then sends ARIA's (clean) rewrite, the resent text isn't flagged, so without
+# this nothing records that the intervention worked. The 202 therefore carries
+# a signed ``intervention_token`` describing the intercepted message; the
+# resend returns it with ``intervention_action`` and the send path records the
+# outcome as a MessageFlag on the message that was actually sent.
+# ---------------------------------------------------------------------------
+
+import base64
+import json
+import time
+
+INTERVENTION_TOKEN_MAX_AGE_S = 24 * 60 * 60
+OUTCOME_ACTIONS = ("accepted", "modified", "rejected", "sent_anyway")
+
+
+def _b64(data: bytes) -> str:
+    return base64.urlsafe_b64encode(data).decode().rstrip("=")
+
+
+def _unb64(text: str) -> bytes:
+    return base64.urlsafe_b64decode(text + "=" * (-len(text) % 4))
+
+
+def _sign(body: str) -> str:
+    return hmac.new(
+        settings.SECRET_KEY.encode(), f"aria-intervention|{body}".encode(), hashlib.sha256
+    ).hexdigest()
+
+
+def make_intervention_token(
+    user_id: str,
+    family_file_id: Optional[str],
+    original_message: str,
+    toxicity_score: float,
+    categories: list,
+    explanation: Optional[str],
+    suggested_rewrite: Optional[str],
+) -> str:
+    """Sign what ARIA intercepted, for the resend to record the outcome against."""
+    payload = {
+        "u": str(user_id),
+        "f": family_file_id or "",
+        "oh": hashlib.sha256((original_message or "").encode()).hexdigest(),
+        "s": round(float(toxicity_score or 0.0), 4),
+        "c": [str(c) for c in (categories or [])][:20],
+        "x": (explanation or "")[:500],
+        "r": (suggested_rewrite or "")[:2000] or None,
+        "t": int(time.time()),
+    }
+    body = _b64(json.dumps(payload, separators=(",", ":")).encode())
+    return f"{body}.{_sign(body)}"
+
+
+def read_intervention_token(
+    token: Optional[str], user_id: str, family_file_id: Optional[str]
+) -> Optional[Dict[str, Any]]:
+    """The signed intervention, or None if missing, forged, stale or not this
+    sender's / this family's."""
+    if not token or "." not in token:
+        return None
+    body, _, sig = token.rpartition(".")
+    if not hmac.compare_digest(_sign(body), sig):
+        return None
+    try:
+        payload = json.loads(_unb64(body))
+    except Exception:  # noqa: BLE001 - malformed body
+        return None
+    if payload.get("u") != str(user_id) or payload.get("f") != (family_file_id or ""):
+        return None
+    if time.time() - int(payload.get("t", 0)) > INTERVENTION_TOKEN_MAX_AGE_S:
+        return None
+    return payload
+
+
+def outcome_action(client_action: Optional[str], rewrite_verified: bool) -> Optional[str]:
+    """Normalise the client's reported action. "accepted" counts only when the
+    sent text is ARIA's exact rewrite (signed rewrite token); otherwise the
+    parent edited it, which is "modified"."""
+    if client_action not in OUTCOME_ACTIONS:
+        return None
+    if client_action == "accepted" and not rewrite_verified:
+        return "modified"
+    return client_action
+
+
+def severity_for_score(score: float) -> tuple[str, int]:
+    """MessageFlag severity and intervention level for a toxicity score."""
+    if score < 0.2:
+        return "low", 1
+    if score < 0.5:
+        return "medium", 2
+    if score < 0.8:
+        return "high", 3
+    return "severe", 4
