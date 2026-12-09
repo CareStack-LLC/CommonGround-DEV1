@@ -583,10 +583,32 @@ class CourtFormService:
         self.db.add(access)
         await self.db.flush()
 
-        # TODO: Send notification email with access code
-        # await self._send_respondent_notification(access)
+        await self._send_respondent_notification(access, access_code)
 
         return access
+
+    async def _send_respondent_notification(
+        self, access: RespondentAccessCode, access_code: str
+    ) -> None:
+        """Email the respondent their access code. Never fails the caller:
+        a delivery failure is spooled to the email outbox and retried."""
+        import logging
+
+        from app.services.email import email_service
+
+        try:
+            case = await self.db.get(Case, access.case_id)
+            await email_service.send_respondent_access_code(
+                to_email=access.respondent_email,
+                to_name=access.respondent_name,
+                access_code=access_code,
+                expires_at=access.expires_at,
+                case_name=getattr(case, "case_name", None),
+            )
+        except Exception:  # rendering/lookup error: log it, keep the code valid
+            logging.getLogger(__name__).exception(
+                "Failed to send respondent access code for case %s", access.case_id
+            )
 
     async def verify_respondent_access(
         self,
