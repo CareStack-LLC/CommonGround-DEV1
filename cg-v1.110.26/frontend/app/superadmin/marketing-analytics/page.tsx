@@ -206,7 +206,7 @@ function ContentTab() {
   const fetch_ = useCallback(async () => {
     try {
       const result = await adminAPI.getContentPerformance();
-      setData(result);
+      setData(result as ContentPerformance);
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'We couldn’t load content data. Try again.');
     } finally {
@@ -316,7 +316,7 @@ function SEOTab() {
   const fetch_ = useCallback(async () => {
     try {
       const result = await adminAPI.getSEOInsights();
-      setData(result);
+      setData(result as SEOInsights);
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'We couldn’t load SEO data. Try again.');
     } finally {
@@ -458,7 +458,7 @@ function SocialTab() {
   const fetch_ = useCallback(async () => {
     try {
       const result = await adminAPI.getSocialTracking();
-      setData(result);
+      setData(result as SocialTracking);
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'We couldn’t load social data. Try again.');
     } finally {
@@ -565,7 +565,7 @@ function AttributionTab() {
   const fetch_ = useCallback(async () => {
     try {
       const result = await adminAPI.getAttribution();
-      setData(result);
+      setData(result as Attribution);
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'We couldn’t load attribution data. Try again.');
     } finally {
@@ -698,7 +698,7 @@ function AIInsightsTab() {
       setLoading(true);
       setError(null);
       const result = await adminAPI.postMarketingAISuggestions();
-      setData(result);
+      setData(result as AIInsights);
       setGenerated(true);
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'We couldn’t generate insights. Try again.');

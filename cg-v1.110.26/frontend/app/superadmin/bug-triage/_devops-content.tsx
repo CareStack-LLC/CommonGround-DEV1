@@ -52,8 +52,8 @@ export function VelocityContent() {
       adminAPI.getDevOpsVelocity(5).catch(() => null),
       adminAPI.getRepairTrends(30).catch(() => null),
     ]).then(([vel, trn]) => {
-      setData(vel);
-      setTrends(trn);
+      setData(vel as DevOpsVelocity | null);
+      setTrends(trn as RepairTrends | null);
       setLoading(false);
     });
   }, []);
@@ -153,7 +153,7 @@ export function QualityContent() {
 
   useEffect(() => {
     adminAPI.getCodeQuality().then(d => {
-      setData(d);
+      setData(d as CodeQuality);
       setLoading(false);
     }).catch(() => setLoading(false));
   }, []);
