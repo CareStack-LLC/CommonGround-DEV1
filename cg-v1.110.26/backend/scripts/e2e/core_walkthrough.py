@@ -29,6 +29,22 @@ from urllib.parse import urlparse
 import httpx
 
 url = os.environ.get("DATABASE_URL", "")
+
+
+def _post_waiting_429(client, path, **kw):
+    """POST; on the per-IP export limit (5/min) wait it out and retry."""
+    import time as _time
+
+    for _ in range(3):
+        r = client.post(path, **kw)
+        if r.status_code != 429:
+            return r
+        _time.sleep(int(r.json().get("retry_after", 30)) + 1)
+    return r
+
+
+# Must be in the server's allowed origins (its FRONTEND_URL).
+_FE = os.environ.get("FRONTEND_URL", "http://localhost:3405").rstrip("/")
 if urlparse(url.replace("+asyncpg", "")).hostname not in ("localhost", "127.0.0.1"):
     sys.exit("Refusing to run: DATABASE_URL must point at localhost.")
 
@@ -341,11 +357,43 @@ async def section_clearfund(ctx):
     r = b.post(f"/clearfund/obligations/{o1['id']}/respond", json={"approve": True})
     check(r.status_code == 409, "respond on open expense → 409", str(r.status_code))
 
-    # Funding: A pays exactly; B overpays (capped at share).
+    # Funding: A pays exactly; B overpays (capped at share). Both are the
+    # parent's own word (no Stripe) → pending until the other parent confirms.
     r = a.post(f"/clearfund/obligations/{o1['id']}/fund", json={"amount": str(exp_a), "payment_method": "cash"})
-    check(r.status_code == 200, "A records their share", r.text[:300])
+    check(r.status_code == 200 and r.json().get("status") == "pending_confirmation",
+          "A reports their share → pending confirmation", r.text[:300])
+    led_a = r.json().get("ledger_id")
+    r = a.get(f"/clearfund/obligations/{o1['id']}")
+    check(D(r.json()["amount_funded"]) == D("0"), "reported payment doesn't count yet", r.json().get("amount_funded"))
+    r = b.get("/notifications")
+    check("reported a $" in r.text, "B notified of A's reported payment")
+    r = a.post(f"/clearfund/ledger/{led_a}/confirm")
+    check(r.status_code == 403, "reporter cannot confirm own payment", str(r.status_code))
+    r = c.post(f"/clearfund/ledger/{led_a}/confirm")
+    check(r.status_code in (403, 404), "outsider cannot confirm", str(r.status_code))
+    r = b.post(f"/clearfund/ledger/{led_a}/confirm")
+    check(r.status_code == 200 and r.json().get("confirmation_status") == "confirmed"
+          and r.json().get("counts_as_paid") is True, "B confirms A's payment", r.text[:300])
     r = b.post(f"/clearfund/obligations/{o1['id']}/fund", json={"amount": "999", "payment_method": "cash"})
-    check(r.status_code == 200, "B records (over)payment", r.text[:300])
+    check(r.status_code == 200, "B reports (over)payment", r.text[:300])
+    led_b = r.json().get("ledger_id")
+    check(D(r.json().get("amount_reported", "0")) == D("250") - exp_a, "B's report capped at share",
+          r.json().get("amount_reported"))
+    r = a.post(f"/clearfund/ledger/{led_b}/dispute", json={"note": "Haven't received it yet"})
+    check(r.status_code == 200 and r.json().get("confirmation_status") == "disputed"
+          and r.json().get("dispute_note") == "Haven't received it yet", "A disputes B's report with a note",
+          r.text[:300])
+    r = a.get("/clearfund/ledger/", params={"case_id": fid})
+    row = next((i for i in r.json().get("items", []) if i["id"] == led_b), {})
+    check(row.get("confirmation_status") == "disputed" and row.get("counts_as_paid") is False
+          and row.get("reported_by_name"), "disputed payment stays visible, not counted", str(row)[:300])
+    r = b.post(f"/clearfund/ledger/{led_b}/withdraw")
+    check(r.status_code == 200 and r.json().get("confirmation_status") == "withdrawn", "B withdraws the report",
+          r.text[:200])
+    r = b.post(f"/clearfund/obligations/{o1['id']}/fund", json={"amount": "999", "payment_method": "cash"})
+    led_b = r.json().get("ledger_id")
+    r = a.post(f"/clearfund/ledger/{led_b}/confirm")
+    check(r.status_code == 200, "A confirms B's new report", r.text[:200])
     r = a.get(f"/clearfund/obligations/{o1['id']}")
     check(r.json()["status"] == "funded" and D(r.json()["amount_funded"]) == D("250"),
           "expense fully funded at 250", str(r.json().get("amount_funded")))
@@ -356,6 +404,8 @@ async def section_clearfund(ctx):
     check(r.status_code == 201 and D(o2["petitioner_share"]) == D("20"), "override split 25/75", r.text[:200])
     r = a.post(f"/clearfund/obligations/{o2['id']}/fund", json={"amount": "5"})
     check(r.status_code == 200, "A partially funds", r.text[:200])
+    r = b.post(f"/clearfund/ledger/{r.json().get('ledger_id')}/confirm")
+    check(r.status_code == 200, "B confirms A's partial payment", r.text[:200])
     r = _expense(a, fid, "Cancelled thing", "40")
     o3 = r.json()
     r = a.post(f"/clearfund/obligations/{o3['id']}/cancel", json={"reason": "Bought by grandparents instead"})
@@ -400,7 +450,7 @@ async def section_clearfund(ctx):
     r = a.get("/clearfund/ledger/", params={"case_id": fid})
     if check(r.status_code == 200, "ledger lists", r.text[:200]):
         items = r.json()["items"]
-        tot = sum(D(i["amount"]) for i in items)
+        tot = sum(D(i["amount"]) for i in items if i.get("counts_as_paid", True))
         check(tot == paid_a + paid_b, "ledger total = money actually applied", f"{tot} vs {paid_a + paid_b}")
     r = c.get("/clearfund/ledger/", params={"case_id": fid})
     check(r.status_code in (403, 404), "outsider cannot read ledger", str(r.status_code))
@@ -479,10 +529,11 @@ async def section_exports(ctx):
         await _insert_other_family_message(C, theirs)
     except Exception as e:  # noqa: BLE001
         print("     (could not seed other family message:", e, ")")
-    # Legacy /exports engine is Case-based: a family file must get a clean 400.
+    # Legacy /exports engine is Case-based: a family file gets a 410 pointing at /parent-reports.
     body = {"case_id": fid, "package_type": "court", "date_start": str(date.today() - timedelta(days=30))}
     r = a.post("/exports/", json=body)
-    check(r.status_code == 400, "legacy /exports with a family file → clean 400", f"{r.status_code} {r.text[:150]}")
+    check(r.status_code == 410 and "/settings/reports" in r.text,
+          "legacy /exports with a family file → 410 pointing at Reports", f"{r.status_code} {r.text[:150]}")
     r = c.post("/exports/", json=body)
     check(r.status_code in (403, 404), "outsider cannot export our family", str(r.status_code))
 
@@ -494,7 +545,7 @@ async def section_exports(ctx):
     check(r.status_code == 401, "unauthenticated report → 401", str(r.status_code))
     for rtype in ("communication", "agreement_status", "expense", "custody_time", "schedule",
                   "kidspace_communication"):
-        r = b.post(f"/parent-reports/generate/{rtype}", params=q)
+        r = _post_waiting_429(b, f"/parent-reports/generate/{rtype}", params=q)
         if not check(r.status_code == 200 and r.content[:4] == b"%PDF", f"report {rtype} renders",
                      f"{r.status_code} {r.text[:200]}"):
             continue
@@ -604,7 +655,7 @@ async def section_gating(ctx):
     r = d.post(f"/quick-accords/family-file/{ffid}", json={"title": "Trip", "purpose_category": "travel"})
     check(is402(r), "free: QuickAccord → 402", f"{r.status_code} {r.text[:150]}")
     q = {"family_file_id": ffid, "date_start": str(date.today()), "date_end": str(date.today())}
-    r = d.post("/parent-reports/generate/communication", params=q)
+    r = _post_waiting_429(d, "/parent-reports/generate/communication", params=q)
     check(is402(r), "free: PDF report → 402", f"{r.status_code} {r.text[:150]}")
     r = d.post(f"/family-files/{ffid}/agreements", json={"agreement_version": "good_faith"})
     gf = r.json().get("id")
@@ -619,7 +670,7 @@ async def section_gating(ctx):
     r = e.post("/wallets/pay-obligation", json={"obligation_id": oid, "amount": "15", "payment_source": "card",
                                                 "payment_method_id": "pm_x"})
     check(is402(r), "free: card payment → 402", f"{r.status_code} {r.text[:150]}")
-    r = d.post("/subscriptions/checkout", json={"plan_code": "plus", "success_url": "http://localhost:3405/ok", "cancel_url": "http://localhost:3405/no"})
+    r = d.post("/subscriptions/checkout", json={"plan_code": "plus", "success_url": f"{_FE}/ok", "cancel_url": f"{_FE}/no"})
     check(r.status_code in (400, 402, 500, 503) and r.status_code != 200, "checkout without Stripe key does not succeed",
           f"{r.status_code} {r.text[:150]}")
     check(r.status_code != 500, "checkout without Stripe key fails cleanly (not 500)", f"{r.status_code} {r.text[:150]}")

@@ -120,6 +120,33 @@ async def verify_case_participant(
     )
 
 
+FAMILY_FILE_EXPORTS_GONE = {
+    "code": "use_parent_reports",
+    "message": (
+        "Exports for a family file are made on the Reports page (Settings > Reports). "
+        "This older export tool only works with legacy court cases."
+    ),
+    "redirect": "/settings/reports",
+    "api": "/api/v1/parent-reports/generate/{report_type}",
+}
+
+
+async def _reject_family_file(db: AsyncSession, case_id: str) -> None:
+    """410 with a pointer to /parent-reports when ``case_id`` is a family file.
+
+    This engine is built on the legacy Case model (case_exports.case_id ->
+    cases), so a family file can never use it. Legacy cases (and the
+    professional / court portals, which have their own export routes) are
+    unaffected.
+    """
+    from app.models.case import Case
+
+    if (await db.execute(select(Case.id).where(Case.id == case_id))).first() is not None:
+        return
+    if (await db.execute(select(FamilyFile.id).where(FamilyFile.id == case_id))).first() is not None:
+        raise HTTPException(status_code=status.HTTP_410_GONE, detail=FAMILY_FILE_EXPORTS_GONE)
+
+
 @router.post(
     "/",
     response_model=ExportResponse,
@@ -154,6 +181,8 @@ async def create_export(
     """
     # Verify user is a case participant
     await verify_case_participant(db, current_user.id, data.case_id)
+    # Family files use /parent-reports: say so (410) before any plan gate.
+    await _reject_family_file(db, data.case_id)
 
     # Plan gate: court packages need Complete; other exports need Plus. A
     # co-parent's plan counts when the export is for a family file.
@@ -161,9 +190,8 @@ async def create_export(
     export_feature = "court_reports" if str(getattr(data.package_type, "value", data.package_type)) == "court" else "exports_pdf"
     await feature_gate.ensure_family_feature(db, current_user, data.case_id, export_feature)
 
-    # This export engine is built on the legacy Case model (case_exports has a
-    # foreign key to cases), so a family-file id can only fail. Say so plainly
-    # instead of a 500; family files use the Reports page (/parent-reports).
+    # Not a legacy case and not a family file (e.g. an inactive one): the
+    # engine can only fail on the foreign key, so answer plainly.
     from app.models.case import Case
     if (await db.execute(select(Case.id).where(Case.id == data.case_id))).first() is None:
         raise HTTPException(
@@ -229,6 +257,7 @@ async def list_exports(
     Can filter by status: generating, completed, failed, downloaded.
     """
     await verify_case_participant(db, current_user.id, case_id)
+    await _reject_family_file(db, case_id)
 
     query = select(CaseExport).where(CaseExport.case_id == case_id)
 

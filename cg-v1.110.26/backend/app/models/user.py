@@ -5,7 +5,7 @@ User and UserProfile models for authentication and user data.
 from datetime import datetime
 from typing import List, Optional
 
-from sqlalchemy import Boolean, DateTime, Enum, ForeignKey, String, Text
+from sqlalchemy import JSON, Boolean, DateTime, Enum, ForeignKey, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.models.base import Base, TimestampMixin, UUIDMixin
@@ -148,6 +148,9 @@ class UserProfile(Base, UUIDMixin, TimestampMixin):
     notification_email: Mapped[bool] = mapped_column(Boolean, default=True)
     notification_sms: Mapped[bool] = mapped_column(Boolean, default=False)
     notification_push: Mapped[bool] = mapped_column(Boolean, default=True)
+    # Per-category toggles: {"email": {category: bool}, "push": {...}}; a
+    # missing key means on. See app/services/notification_prefs.py.
+    notification_categories: Mapped[Optional[dict]] = mapped_column(JSON, nullable=True)
 
     # Legal Consent
     terms_accepted_at: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)

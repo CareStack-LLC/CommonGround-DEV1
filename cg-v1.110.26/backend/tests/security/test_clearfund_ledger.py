@@ -22,7 +22,9 @@ from app.services.clearfund import ClearFundService, LedgerService
 
 
 @pytest_asyncio.fixture
-async def env():
+async def env(monkeypatch):
+    from app.services.notification_service import notification_service
+    monkeypatch.setattr(notification_service, "_dispatch_email", lambda *a, **k: None)
     engine, db = await make_session()
     a, b, x = make_user("a"), make_user("b"), make_user("x")
     fam = make_family(a, b)
@@ -58,6 +60,11 @@ async def test_overpayment_ledger_records_applied_amount(env):
     await svc.record_funding(ob.id, FundingCreate(amount=Decimal("999")), b)
     entries, total = await LedgerService(db).get_ledger_entries(fam.id, a)
     assert total == 1 and entries[0].amount == Decimal("50")
+    assert entries[0].confirmation_status == "pending_confirmation"
+    with pytest.raises(HTTPException) as e:  # share already fully reported
+        await svc.record_funding(ob.id, FundingCreate(amount=Decimal("1")), b)
+    assert e.value.status_code == 400
+    await svc.confirm_reported_payment(entries[0].id, a)  # self-reported: A confirms
     with pytest.raises(HTTPException) as e:  # share already fully paid
         await svc.record_funding(ob.id, FundingCreate(amount=Decimal("1")), b)
     assert e.value.status_code == 400

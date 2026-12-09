@@ -240,24 +240,19 @@ class NotificationService:
         n_type = notification.notification_type
         meta = notification.metadata_json or {}
 
-        # Respect "email notifications off" (Settings > Notifications). A
-        # child's help alert is a safety message and is always emailed.
-        if n_type != NotificationType.CHILD_SOS.value:
-            from app.models.user import UserProfile
+        # Respect Settings > Notifications (master switch + per-category
+        # toggles). A child's help alert is a safety message: always emailed.
+        from app.services.notification_prefs import allows
 
-            email_on = (
-                await db.execute(
-                    select(UserProfile.notification_email).where(
-                        UserProfile.user_id == notification.user_id
-                    )
-                )
-            ).scalar_one_or_none()
-            if email_on is False:
-                logger.info(
-                    "Skipping notification email: user %s turned email off",
-                    notification.user_id,
-                )
-                return False
+        if not await allows(
+            db, notification.user_id, "email", notification_type=n_type,
+            url=notification.action_url, metadata=meta,
+        ):
+            logger.info(
+                "Skipping notification email: user %s turned this category off",
+                notification.user_id,
+            )
+            return False
 
         try:
             if n_type == NotificationType.PARENT_CHILD_MESSAGE.value:

@@ -79,7 +79,8 @@ const comparisonCategories: { name: string; features: Row[] }[] = [
       matrixRow('Custody tracker', 'custody_tracker'),
       matrixRow('Schedule from your agreement or court order', 'auto_scheduling'),
       matrixRow('Reminders', 'reminders'),
-      matrixRow('QuickAccords and agreement builder', 'quick_accords'),
+      matrixRow('Agreement builder', 'agreement_builder'),
+      matrixRow('QuickAccords', 'quick_accords'),
     ],
   },
   {
@@ -112,7 +113,7 @@ const comparisonCategories: { name: string; features: Row[] }[] = [
   {
     name: 'Records and court',
     features: [
-      matrixRow('PDF exports', 'exports_pdf'),
+      matrixRow('PDF exports, including your agreement', 'exports_pdf'),
       matrixRow('Detailed case reports', 'court_reports'),
       matrixRow('Share your case with your attorney or mediator', 'professional_access'),
     ],
@@ -175,7 +176,7 @@ const PRICING_FAQ_ITEMS: { question: string; answer: string }[] = [
   { question: 'Can I sign up today?', answer: 'CommonGround is in early access. Join the list free, with no card, and you’ll get first access when we open.' },
   { question: 'What if the other parent won’t join?', answer: 'You can start on your own and invite them later. The free plan means they never have to pay to join you.' },
   { question: 'Do both parents need to pay?', answer: 'No. One paid plan covers the shared parts of your family file, like KidSpace and Circle, for both parents and the kids. You can message each other whatever plan you’re on.' },
-  { question: 'Which plan fits my situation?', answer: 'Start free if you mainly need to talk and keep track: messages checked by ARIA, a shared calendar, handoff check-ins and an expense log. Choose Plus if you want the schedule built for you, card payments, and KidSpace so your kids can reach you. Choose Complete if grandparents or other trusted adults should be in touch with your kids, or if your case is in court.' },
+  { question: 'Which plan fits my situation?', answer: 'Start free if you mainly need to talk and keep track: messages checked by ARIA, a shared calendar, handoff check-ins, an expense log and the agreement builder (downloading the agreement as a PDF is part of Plus). Choose Plus if you want the schedule built for you, card payments, and KidSpace so your kids can reach you. Choose Complete if grandparents or other trusted adults should be in touch with your kids, or if your case is in court.' },
   { question: 'Can I use CommonGround records in court?', answer: 'Messages can’t be deleted and every one is timestamped. Plus includes PDF exports; Complete adds detailed case reports with a SHA-256 integrity check. Whether a record is accepted is up to the court.' },
   { question: 'Is it private?', answer: 'Your messages and records are encrypted in transit and at rest. Your data is never sold.' },
   { question: 'Which plan includes KidSpace for my kids?', answer: 'KidSpace starts on Plus: your kids get their own login to chat, call and play games with you, plus a small, age-filtered library of videos and books and screen time controls. Complete adds Circle, so up to 5 adults you approve, like grandparents, can chat and call them too, and adds Watch Together and supervised visits.' },

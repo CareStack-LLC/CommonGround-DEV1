@@ -65,6 +65,22 @@ class PushNotificationService:
             logger.warning("Push notifications not configured - missing VAPID keys")
             return 0
 
+        # Settings > Notifications: per-category push toggles. A child's help
+        # alert (data.type == "child_sos") is always delivered.
+        from app.services.notification_prefs import allows
+
+        meta = data or {}
+        try:
+            permitted = await allows(
+                db, user_id, "push", notification_type=meta.get("type"), url=url, metadata=meta
+            )
+        except Exception as exc:  # never lose a push to a prefs lookup failure
+            logger.warning("push prefs lookup failed for %s: %s", user_id, exc)
+            permitted = True
+        if not permitted:
+            logger.info("Skipping push: user %s turned this category off", user_id)
+            return 0
+
         # Get all active subscriptions for this user
         result = await db.execute(
             select(PushSubscription)

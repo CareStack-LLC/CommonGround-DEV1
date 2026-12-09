@@ -8,6 +8,8 @@ import { clearfundAPI, LedgerEntry } from '@/lib/api';
 import { ProtectedRoute } from '@/components/protected-route';
 import { Navigation } from '@/components/navigation';
 import { buttonVariants } from '@/components/ui/button';
+import { useAuth } from '@/lib/auth-context';
+import { ReportedPaymentStatus, countsAsPaid } from '@/components/clearfund/reported-payment-status';
 
 function formatCurrency(amount: string | number): string {
   const num = typeof amount === 'string' ? parseFloat(amount) : amount;
@@ -22,6 +24,8 @@ function LedgerContent() {
   const caseId = useSearchParams().get('case_id');
   const [entries, setEntries] = useState<LedgerEntry[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
+  const { user } = useAuth();
 
   useEffect(() => {
     if (!caseId) return;
@@ -37,7 +41,7 @@ function LedgerContent() {
     return () => {
       alive = false;
     };
-  }, [caseId]);
+  }, [caseId, reloadKey]);
 
   return (
     <div className="min-h-screen bg-background pb-24 lg:pb-8">
@@ -84,6 +88,7 @@ function LedgerContent() {
           <ul className="bg-card rounded-2xl border border-border divide-y divide-border">
             {entries.map((entry) => {
               const incoming = entry.entry_type === 'funding' || entry.entry_type === 'payment';
+              const counted = countsAsPaid(entry);
               return (
                 <li key={entry.id} className="flex items-center gap-3 p-4">
                   <span aria-hidden="true" className="p-2 rounded-full bg-cg-sage-subtle">
@@ -108,9 +113,16 @@ function LedgerContent() {
                         year: 'numeric',
                       })}
                     </p>
+                    {user && (
+                      <ReportedPaymentStatus
+                        entry={entry}
+                        currentUserId={user.id}
+                        onChanged={() => setReloadKey((k) => k + 1)}
+                      />
+                    )}
                   </div>
                   <div className="text-right">
-                    <p className={`font-semibold font-mono ${incoming ? 'text-cg-sage-dark' : 'text-foreground'}`}>
+                    <p className={`font-semibold font-mono ${!counted ? 'text-muted-foreground line-through' : incoming ? 'text-cg-sage-dark' : 'text-foreground'}`}>
                       {incoming ? '+' : ''}
                       {formatCurrency(entry.amount)}
                     </p>

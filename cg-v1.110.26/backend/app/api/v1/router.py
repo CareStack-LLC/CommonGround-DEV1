@@ -12,6 +12,7 @@ from app.api.v1.endpoints import (
     admin,
     admin_cleanup,
     admin_family_flags,
+    admin_legal_holds,
     schedule_v2,
     supervision,
     child_data,
@@ -361,6 +362,13 @@ api_router.include_router(
     admin_family_flags.router,
     prefix="/admin/family-flags",
     tags=["Admin Feature Flags"],
+)
+
+# Legal-hold register (super admin); retention skips held data
+api_router.include_router(
+    admin_legal_holds.router,
+    prefix="/admin/legal-holds",
+    tags=["Admin Legal Holds"],
 )
 
 

@@ -31,6 +31,7 @@ import {
   SlidersHorizontal,
   BookOpen,
   MapPin,
+  Scale,
 } from 'lucide-react';
 
 export interface NavItem {
@@ -58,6 +59,7 @@ export const navSections: NavSection[] = [
     label: 'Trust & Safety',
     items: [
       { href: '/superadmin/safety', label: 'Child Safety', icon: ShieldAlert },
+      { href: '/superadmin/legal-holds', label: 'Legal Holds', icon: Scale },
       { href: '/superadmin/platform', label: 'Platform Controls', icon: SlidersHorizontal },
     ],
   },

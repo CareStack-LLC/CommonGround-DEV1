@@ -1,0 +1,9 @@
+DM Sans (static 400/500/600/700 instances at opsz 14, cut with fontTools
+from the variable font) by Colophon Foundry / Google Fonts,
+licensed under the SIL Open Font License 1.1 (https://openfontlicense.org).
+Bundled so PDF rendering never fetches fonts over the network. Restored from
+this repository's former apps/parent-app/assets/fonts.
+
+DM Serif Display (the heading face) is not bundled yet; headings fall back
+to a local serif. Add DMSerifDisplay-Regular.ttf here and a matching
+@font-face in base/_fonts.css to restore it.

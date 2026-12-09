@@ -17,7 +17,9 @@ import {
   Calendar,
   FileText,
   Wallet,
-  Gavel,
+  ArrowLeftRight,
+  Baby,
+  Megaphone,
   Sparkles,
   CheckCircle,
   Bell,
@@ -55,59 +57,79 @@ const notificationCategories: NotificationCategory[] = [
   },
   {
     id: 'schedule',
-    name: 'Schedule changes',
-    description: 'When events are added, modified, or canceled',
+    name: 'Schedule and swaps',
+    description: 'When events change or a schedule swap needs your answer',
     icon: Calendar,
     emailKey: 'email_schedule',
     pushKey: 'push_schedule',
   },
   {
+    id: 'exchanges',
+    name: 'Exchanges and handoffs',
+    description: 'Reminders and updates for custody exchanges',
+    icon: ArrowLeftRight,
+    emailKey: 'email_exchanges',
+    pushKey: 'push_exchanges',
+  },
+  {
+    id: 'payments',
+    name: 'ClearFund',
+    description: 'Expenses to approve, payments to confirm, and what is due',
+    icon: Wallet,
+    emailKey: 'email_payments',
+    pushKey: 'push_payments',
+  },
+  {
     id: 'agreements',
-    name: 'Agreement updates',
+    name: 'Agreements',
     description: 'When agreements need your review or are signed',
     icon: FileText,
     emailKey: 'email_agreements',
     pushKey: 'push_agreements',
   },
   {
-    id: 'payments',
-    name: 'Payment reminders',
-    description: 'When payments are due or expenses need approval',
-    icon: Wallet,
-    emailKey: 'email_payments',
-    pushKey: 'push_payments',
-  },
-  {
-    id: 'court',
-    name: 'Court events',
-    description: 'Reminders for upcoming court dates and deadlines',
-    icon: Gavel,
-    emailKey: 'email_court',
-    pushKey: 'push_court',
+    id: 'kidspace',
+    name: 'KidSpace and your child',
+    description: 'Messages and calls from your child, their circle, chores and rewards',
+    icon: Baby,
+    emailKey: 'email_kidspace',
+    pushKey: 'push_kidspace',
   },
   {
     id: 'aria',
-    name: 'ARIA suggestions',
-    description: 'Tips for improving communication',
+    name: 'ARIA weekly digest',
+    description: 'Your weekly summary and communication tips',
     icon: Sparkles,
     emailKey: 'email_aria',
     pushKey: 'push_aria',
+  },
+  {
+    id: 'marketing',
+    name: 'News and offers',
+    description: 'Product news and offers from CommonGround',
+    icon: Megaphone,
+    emailKey: 'email_marketing',
+    pushKey: 'push_marketing',
   },
 ];
 
 const defaultPreferences: NotificationPreferences = {
   email_messages: true,
   email_schedule: true,
-  email_agreements: true,
+  email_exchanges: true,
   email_payments: true,
-  email_court: true,
+  email_agreements: true,
+  email_kidspace: true,
   email_aria: true,
+  email_marketing: true,
   push_messages: true,
   push_schedule: true,
-  push_agreements: true,
+  push_exchanges: true,
   push_payments: true,
-  push_court: true,
+  push_agreements: true,
+  push_kidspace: true,
   push_aria: true,
+  push_marketing: true,
 };
 
 // Toggle Switch Component
@@ -445,9 +467,9 @@ export default function NotificationSettingsPage() {
         <Card className="bg-muted border-2 border-border rounded-2xl">
           <CardContent className="py-4">
             <p className="text-sm text-muted-foreground font-medium">
-              <strong className="text-foreground">Note:</strong> Some
-              notifications (like court-ordered communications) cannot be
-              disabled and will always be delivered for legal compliance.
+              <strong className="text-foreground">Note:</strong> If your child
+              uses the help button in KidSpace, you are always alerted by
+              email and push, whatever you choose here.
             </p>
           </CardContent>
         </Card>

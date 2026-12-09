@@ -56,40 +56,37 @@ class UserProfileUpdate(BaseModel):
 
 
 class NotificationPreferences(BaseModel):
-    """Notification preferences."""
+    """Notification preferences: one email and one push toggle per category.
 
-    # Email notifications
+    Categories: messages, schedule (events/swaps), exchanges (handoffs),
+    payments (ClearFund), agreements, kidspace (child), aria (weekly digest
+    and tips), marketing. ``*_court`` is accepted for older clients and
+    ignored. A child's help alert is always delivered.
+    """
+
     email_messages: bool = True
     email_schedule: bool = True
-    email_agreements: bool = True
+    email_exchanges: bool = True
     email_payments: bool = True
-    email_court: bool = True
+    email_agreements: bool = True
+    email_kidspace: bool = True
     email_aria: bool = True
+    email_marketing: bool = True
+    email_court: bool = True
 
-    # Push notifications
     push_messages: bool = True
     push_schedule: bool = True
-    push_agreements: bool = True
+    push_exchanges: bool = True
     push_payments: bool = True
-    push_court: bool = True
+    push_agreements: bool = True
+    push_kidspace: bool = True
     push_aria: bool = True
+    push_marketing: bool = True
+    push_court: bool = True
 
 
-class NotificationPreferencesResponse(BaseModel):
+class NotificationPreferencesResponse(NotificationPreferences):
     """Notification preferences response."""
-
-    email_messages: bool
-    email_schedule: bool
-    email_agreements: bool
-    email_payments: bool
-    email_court: bool
-    email_aria: bool
-    push_messages: bool
-    push_schedule: bool
-    push_agreements: bool
-    push_payments: bool
-    push_court: bool
-    push_aria: bool
 
     class Config:
         from_attributes = True
