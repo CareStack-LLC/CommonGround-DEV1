@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { MapPin, Users, Calendar, Check, X as XIcon, HelpCircle, Stethoscope, GraduationCap, Trophy, RefreshCw, Smartphone, Gavel } from 'lucide-react';
+import { MapPin, Users, Calendar, Check, X as XIcon, HelpCircle, Stethoscope, GraduationCap, Trophy, RefreshCw, Smartphone, Gavel, Pencil, Trash2 } from 'lucide-react';
 import { eventsAPI, scheduleAPI, EventV2, EventAttendance, UpdateRSVPRequest, MedicalCategoryData, SchoolCategoryData, SportsCategoryData, ExchangeCategoryData, SwapResponseAction, ExchangeCheckIn } from '@/lib/api';
 import { Button } from '@/components/ui/button';
 import {
@@ -18,12 +18,27 @@ interface EventDetailsProps {
   event: EventV2;
   onClose: () => void;
   onRsvpUpdate?: () => void;
+  /** Called after the creator edits or cancels the event (reload the calendar). */
+  onChanged?: () => void;
+}
+
+/** ISO (UTC) -> value for <input type="datetime-local"> in the browser's zone. */
+function toLocalInput(iso: string): string {
+  const d = new Date(iso);
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+function showsOnKidSpace(event: EventV2): boolean {
+  const data = event.category_data as Record<string, unknown> | undefined;
+  return data?.show_in_kidspace !== false;
 }
 
 export default function EventDetails({
   event,
   onClose,
   onRsvpUpdate,
+  onChanged,
 }: EventDetailsProps) {
   const { user } = useAuth();
   const [attendance, setAttendance] = useState<EventAttendance[]>([]);
@@ -35,6 +50,61 @@ export default function EventDetails({
   const [isUpdating, setIsUpdating] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [rsvpNote, setRsvpNote] = useState('');
+  const [editing, setEditing] = useState(false);
+  const [confirmCancel, setConfirmCancel] = useState(false);
+  const [draft, setDraft] = useState(() => ({
+    title: event.title,
+    start: toLocalInput(event.start_time),
+    end: toLocalInput(event.end_time),
+    location: event.location || '',
+    description: event.description || '',
+    kidspace: showsOnKidSpace(event),
+  }));
+  const canManage = event.is_owner && event.status !== 'cancelled' && !event.professional_id;
+
+  const handleSaveEdit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!draft.title.trim()) {
+      setError('Add a title for the event.');
+      return;
+    }
+    if (new Date(draft.end) <= new Date(draft.start)) {
+      setError('The end time must be after the start time.');
+      return;
+    }
+    try {
+      setIsUpdating(true);
+      setError(null);
+      await eventsAPI.update(event.id, {
+        title: draft.title.trim(),
+        start_time: new Date(draft.start).toISOString(),
+        end_time: new Date(draft.end).toISOString(),
+        location: draft.location,
+        description: draft.description,
+        ...(event.child_ids?.length ? { sync_to_kidspace: draft.kidspace } : {}),
+      });
+      onChanged?.();
+      onClose();
+    } catch (err: unknown) {
+      setError(errorText(err, "We couldn't save your changes. Try again."));
+    } finally {
+      setIsUpdating(false);
+    }
+  };
+
+  const handleCancelEvent = async () => {
+    try {
+      setIsUpdating(true);
+      setError(null);
+      await eventsAPI.delete(event.id);
+      onChanged?.();
+      onClose();
+    } catch (err: unknown) {
+      setError(errorText(err, "We couldn't cancel this event. Try again."));
+    } finally {
+      setIsUpdating(false);
+    }
+  };
 
   // Determine if user has already checked in
   const myCheckIn = checkIns.find(ci => ci.user_id === user?.id);
@@ -500,6 +570,88 @@ export default function EventDetails({
               </div>
             )}
           </div>
+
+          {/* Edit / cancel (the person who made the event) */}
+          {canManage && !editing && (
+            <div className="mt-6 border-t border-border pt-4 space-y-3">
+              {!confirmCancel ? (
+                <div className="flex flex-col sm:flex-row gap-2">
+                  <Button type="button" variant="outline" className="flex-1" onClick={() => setEditing(true)}>
+                    <Pencil className="h-4 w-4 mr-2" aria-hidden="true" />
+                    Edit event
+                  </Button>
+                  <Button type="button" variant="outline" className="flex-1 text-cg-error" onClick={() => setConfirmCancel(true)}>
+                    <Trash2 className="h-4 w-4 mr-2" aria-hidden="true" />
+                    Cancel event
+                  </Button>
+                </div>
+              ) : (
+                <div role="alertdialog" aria-labelledby="cancel-event-q" className="rounded-lg border border-border p-3">
+                  <p id="cancel-event-q" className="text-sm text-foreground mb-3">
+                    Cancel &ldquo;{event.title}&rdquo;? It comes off both calendars{event.child_ids?.length ? ' and KidSpace' : ''}.
+                  </p>
+                  <div className="flex gap-2">
+                    <Button type="button" className="flex-1" disabled={isUpdating} onClick={handleCancelEvent}>
+                      Yes, cancel it
+                    </Button>
+                    <Button type="button" variant="outline" className="flex-1" onClick={() => setConfirmCancel(false)}>
+                      Keep it
+                    </Button>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
+          {canManage && editing && (
+            <form onSubmit={handleSaveEdit} className="mt-6 border-t border-border pt-4 space-y-3" aria-label="Edit event">
+              <div>
+                <label htmlFor="edit-event-title" className="text-sm font-medium">Title</label>
+                <input id="edit-event-title" value={draft.title} required
+                  onChange={(e) => setDraft({ ...draft, title: e.target.value })}
+                  className="mt-1 w-full min-h-11 rounded-lg border border-border bg-card px-3 py-2 text-sm" />
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label htmlFor="edit-event-start" className="text-sm font-medium">Starts</label>
+                  <input id="edit-event-start" type="datetime-local" value={draft.start} required
+                    onChange={(e) => setDraft({ ...draft, start: e.target.value })}
+                    className="mt-1 w-full min-h-11 rounded-lg border border-border bg-card px-3 py-2 text-sm" />
+                </div>
+                <div>
+                  <label htmlFor="edit-event-end" className="text-sm font-medium">Ends</label>
+                  <input id="edit-event-end" type="datetime-local" value={draft.end} required
+                    onChange={(e) => setDraft({ ...draft, end: e.target.value })}
+                    className="mt-1 w-full min-h-11 rounded-lg border border-border bg-card px-3 py-2 text-sm" />
+                </div>
+              </div>
+              <div>
+                <label htmlFor="edit-event-location" className="text-sm font-medium">Location (optional)</label>
+                <input id="edit-event-location" value={draft.location}
+                  onChange={(e) => setDraft({ ...draft, location: e.target.value })}
+                  className="mt-1 w-full min-h-11 rounded-lg border border-border bg-card px-3 py-2 text-sm" />
+              </div>
+              <div>
+                <label htmlFor="edit-event-notes" className="text-sm font-medium">Details (optional)</label>
+                <textarea id="edit-event-notes" value={draft.description} rows={2}
+                  onChange={(e) => setDraft({ ...draft, description: e.target.value })}
+                  className="mt-1 w-full rounded-lg border border-border bg-card px-3 py-2 text-sm" />
+              </div>
+              {event.child_ids?.length > 0 && (
+                <label className="flex items-center gap-2 text-sm min-h-11">
+                  <input type="checkbox" checked={draft.kidspace}
+                    onChange={(e) => setDraft({ ...draft, kidspace: e.target.checked })} />
+                  Show on KidSpace calendar
+                </label>
+              )}
+              <div className="flex gap-2">
+                <Button type="submit" className="flex-1" disabled={isUpdating}>Save changes</Button>
+                <Button type="button" variant="outline" className="flex-1" onClick={() => { setEditing(false); setError(null); }}>
+                  Don&apos;t save
+                </Button>
+              </div>
+            </form>
+          )}
 
           {/* Close Button */}
           <div className="mt-6">

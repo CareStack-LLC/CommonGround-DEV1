@@ -1974,6 +1974,7 @@ export interface UpdateEventRequest {
   qr_confirmation_required?: boolean;
   event_category?: EventCategory; // V2: category-specific forms
   category_data?: CategoryData; // V2: category-specific fields
+  sync_to_kidspace?: boolean; // "Show on KidSpace calendar" for tagged children
 }
 
 export interface SwapRequestCreate {
