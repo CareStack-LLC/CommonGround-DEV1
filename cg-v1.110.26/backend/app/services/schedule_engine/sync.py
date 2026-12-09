@@ -171,7 +171,10 @@ def builder_holiday_rules(holidays) -> Tuple[list, List[str]]:
             warnings.append(f"'{name}' ({h.arrangement}) can't be scheduled automatically; add it by hand.")
             continue
         start_txt, end_txt = getattr(h, "start_time", None), getattr(h, "end_time", None)
-        day_before = "before" in (start_txt or "").lower()
+        start_low = (start_txt or "").lower()
+        # "the day before at 6 PM" / "Christmas Eve 10 PM" for Christmas: the
+        # window starts the evening before the holiday itself.
+        day_before = "before" in start_low or ("eve" in start_low.split() and " eve" not in f" {lowered}")
         rules.append(HolidayRule(
             name=name, assignment=assignment,
             start_offset_days=-1 if day_before else 0,
