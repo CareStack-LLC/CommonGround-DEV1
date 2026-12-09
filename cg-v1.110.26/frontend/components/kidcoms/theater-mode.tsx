@@ -88,6 +88,13 @@ interface TheaterModeProps {
   userId: string;
   userName: string;
   callRef: React.RefObject<DailyCall | null>;
+  /**
+   * The call object itself (state, not the ref). Theater listens for the
+   * other device's messages on it, and must re-subscribe when it appears:
+   * the ref is filled in an effect after Theater has mounted, so reading the
+   * ref alone left the listener unattached and nothing shared ever opened.
+   */
+  call?: DailyCall | null;
   participants: Map<string, VideoParticipant>;
   isVideoOn: boolean;
   isAudioOn: boolean;
@@ -116,6 +123,7 @@ export function TheaterMode({
   userId,
   userName,
   callRef,
+  call: liveCall = null,
   participants,
   isVideoOn,
   isAudioOn,
@@ -241,7 +249,9 @@ export function TheaterMode({
 
   // Handle incoming theater messages from other participant
   useEffect(() => {
-    const call = callRef.current;
+    // The call object arrives after Theater is on the page (it is created
+    // when the call joins), so listen again when it does.
+    const call = liveCall ?? callRef.current;
     if (!call) return;
 
     const sendStartSnapshot = () => {
@@ -398,7 +408,7 @@ export function TheaterMode({
       call.off('participant-joined', handleParticipantJoined as Parameters<typeof call.on>[1]);
       joinTimers.forEach(clearTimeout);
     };
-  }, [callRef, userId, userName]);
+  }, [callRef, liveCall, userId, userName]);
 
   // Request current state on entry, retrying until content arrives. This fixes
   // the "joined late / first request dropped" case where a follower would never

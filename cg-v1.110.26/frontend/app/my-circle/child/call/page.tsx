@@ -773,6 +773,7 @@ function ChildCallContent() {
         userId={childUserId}
         userName={childUserName}
         callRef={callRef}
+        call={daily.call}
         participants={participants}
         isVideoOn={isVideoOn}
         isAudioOn={isAudioOn}
