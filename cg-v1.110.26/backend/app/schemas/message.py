@@ -23,6 +23,10 @@ class MessageCreate(BaseModel):
     # Signed token returned with the 202 rewrite; proves `content` is ARIA's rewrite.
     # Required for strict mode — the boolean above alone is not trusted.
     aria_rewrite_token: Optional[str] = Field(None, max_length=128)
+    # Signed token returned with the 202 describing the intercepted message; sent
+    # back with `intervention_action` so the outcome (accepted / modified /
+    # rejected / sent_anyway) is recorded even when the resent text is clean.
+    aria_intervention_token: Optional[str] = Field(None, max_length=8192)
 
     @field_validator('content')
     @classmethod

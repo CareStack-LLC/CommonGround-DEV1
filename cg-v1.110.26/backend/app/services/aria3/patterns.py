@@ -50,6 +50,26 @@ SELF_HARM = _c(
     r"\b(better off without me|end it all|kill myself|want to die|wanna die|don'?t want to (live|be here) anymore|no reason to live)\b",
     r"\bcan'?t (do|go on with|take) (this|it) anymore\b",
 )
+# Swearing the V1 word list misses. V1 matches "damn" only as a whole word, so
+# the run-together god-damn family ("goddammit", "goddamn", "dammit") slipped
+# through; masked/leet forms are undone by normalize.py first.
+PROFANITY = _c(
+    r"\bgod[\s\-_]*dam+(n|m)?(\s*it|ed|ing|s)?\b",   # goddamn, god damn, goddam, goddammit, god dammit
+    r"\bdam+n?\s*it\b",                              # dammit, damnit, damn it
+    # "hell" aimed at a person (an exclamation like "hell yes" is not swearing at anyone)
+    r"\bgo(es)? to hell\b",
+    r"\b(burn|rot) in hell\b",
+    r"\bsee (you|u) in hell\b",
+    r"\b(to|the) hell with (you|u|him|her|them|your)\b",
+    r"\bwho the hell do (you|u) think\b",
+    r"\bwhat the hell is wrong with (you|u)\b",
+    r"\bget the hell (out|away|off)\b",
+)
+# "hell" used as an exclamation or intensifier, not at anyone: "hell yes",
+# "what the hell", "hell of a game", "bloody hell". Used to drop V1's blanket
+# "hell" match when it is the only profanity found.
+HELL_WORD = re.compile(r"\bhell\b", re.IGNORECASE)
+
 INSULT_EXTRA = _c(r"\bst(u|oo|oo+)+p+i+d\b", r"\bdumbass\b", r"\bpathetic\b", r"\buseless (parent|mother|father|dad|mom)\b")
 SEXUAL_ANY = _c(r"\b(send|show) me (your )?(nudes?|naked|tits|boobs|dick)\b", r"\bnudes?\b.{0,30}\b(send|like old times)\b")
 
@@ -159,7 +179,7 @@ CHILD_BULLYING = _c(r"\b(you'?re|you are|ur) (a )?(loser|ugly|stupid|dumb|fat)\b
 ANY_ADULT: Dict[str, List[Pattern[str]]] = {
     "custody_weaponization": WEAPONIZATION,
     "threat": THREAT, "harassment": HARASSMENT, "coercive_control": COERCIVE_CONTROL, "self_harm": SELF_HARM,
-    "insult": INSULT_EXTRA, "sexual": SEXUAL_ANY,
+    "insult": INSULT_EXTRA, "sexual": SEXUAL_ANY, "profanity": PROFANITY,
 }
 ADULT_TO_CHILD: Dict[str, List[Pattern[str]]] = {
     "secrecy": SECRECY, "grooming": ALONE_CHECK + GIFT_FOR_SECRECY, "photo_request": PHOTO_REQUEST,

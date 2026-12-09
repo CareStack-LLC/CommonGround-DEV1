@@ -35,6 +35,22 @@ def _scan(packs, texts, out: RuleResult) -> None:
                 break
 
 
+def _only_mild_hell(texts) -> bool:
+    """True when V1's profanity hit disappears once every "hell" is replaced."""
+    if not any(P.HELL_WORD.search(t) for t in texts):
+        return False
+    try:
+        from app.services.aria import aria_service
+
+        for t in texts:
+            v1 = aria_service.analyze_message(P.HELL_WORD.sub("heck", t))
+            if any(c.value == "profanity" for c in v1.categories):
+                return False
+    except Exception:  # noqa: BLE001 - keep the flag if we can't tell
+        return False
+    return True
+
+
 def check(text: str, direction: Direction) -> RuleResult:
     out = RuleResult()
     if not (text or "").strip():
@@ -50,6 +66,8 @@ def check(text: str, direction: Direction) -> RuleResult:
         _scan(P.ANY_ADULT, texts, out)
         if direction.adult_to_child:
             _scan(P.ADULT_TO_CHILD, texts, out)
+
+    own_profanity = "profanity" in out.categories
 
     # Block only on ARIA 3's own near-certain packs, or where V1 itself would block.
     own_block = bool(out.categories & block_set(direction))
@@ -75,6 +93,15 @@ def check(text: str, direction: Direction) -> RuleResult:
                 out.v1_suggestion = v1.suggestion
     except Exception:  # noqa: BLE001 - the ARIA 3 packs still stand
         pass
+
+    # V1 flags every "hell". When "hell" was the only swearing and it wasn't
+    # aimed at anyone (our own pack covers "go to hell" etc.), it's an
+    # exclamation ("hell yes", "what the hell"): not profanity.
+    if "profanity" in out.categories and not own_profanity and _only_mild_hell(texts):
+        out.categories.discard("profanity")
+        out.hits = [h for h in out.hits if not P.HELL_WORD.search(h)]
+        if not out.categories:
+            out.v1_suggestion = None
 
     out.severity = max((SEVERITY.get(c, 1) for c in out.categories), default=0)
     out.block = own_block or (v1_blocked and not direction.child_sender)

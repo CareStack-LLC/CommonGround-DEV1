@@ -1122,6 +1122,32 @@ class EmailService:
         })
         return await self._send_email(to_email, subject, html_body)
 
+    async def send_respondent_access_code(
+        self,
+        to_email: str,
+        to_name: Optional[str],
+        access_code: str,
+        expires_at: datetime,
+        case_name: Optional[str] = None,
+    ) -> Optional[str]:
+        """Send a respondent their one-time court case access code (FL-300).
+
+        Critical: tagged with an outbox category so a delivery failure is
+        retried by the outbox dispatcher instead of being dropped. The code is
+        never put in the subject line.
+        """
+        subject = "Your CommonGround case access code"
+        html_body = self._render_template('notifications/court_access_code.html', {
+            'to_name': to_name,
+            'access_code': access_code,
+            'case_name': case_name,
+            'expires_on': expires_at.strftime('%B %d, %Y').replace(' 0', ' '),
+            'access_url': f"{self.frontend_url}/login",
+        })
+        return await self._send_email(
+            to_email, subject, html_body, outbox_category="court_access_code"
+        )
+
     async def send_child_help_alert(
         self,
         to_email: str,

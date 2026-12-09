@@ -9,7 +9,16 @@ Tests for:
 - CSRF protection
 """
 
+from datetime import timedelta
+
 import pytest
+import pytest_asyncio
+from fastapi import FastAPI
+from httpx import ASGITransport, AsyncClient
+from sqlalchemy import func, select
+
+from tests.security._fixtures import make_family, make_session, make_user
+
 from app.utils.sanitize import (
     sanitize_text,
     sanitize_email,
@@ -18,6 +27,74 @@ from app.utils.sanitize import (
     validate_phone,
     sanitize_case_name
 )
+
+
+# =============================================================================
+# Shared app fixture: real routers on an in-memory SQLite database
+# =============================================================================
+
+
+@pytest_asyncio.fixture
+async def api(monkeypatch):
+    """Family-file and message routers wired to SQLite, two parents, one family."""
+    from app.api.v1.endpoints import family_files, messages
+    from app.core import redis_client
+    from app.core.config import settings
+    from app.core.database import get_db
+    from app.core.security import create_access_token
+    from app.services.aria import aria_service
+
+    engine, db = await make_session()
+    a, b = make_user("a"), make_user("b")
+    fam = make_family(a, b)
+    fam.aria_enabled = True
+    fam.aria_provider = "regex"  # deterministic, no LLM calls
+    fam.aria_mode = "standard"
+    db.add_all([a, b, fam])
+    await db.commit()
+
+    async def _no_redis():
+        return None
+
+    async def _noop(*args, **kwargs):
+        return None
+
+    monkeypatch.setattr(redis_client, "get_redis", _no_redis)
+    monkeypatch.setattr(settings, "ARIA_V2_ENABLED", False, raising=False)
+    monkeypatch.setattr(aria_service, "log_event", _noop)
+    monkeypatch.setattr(messages.manager, "send_personal_message", _noop, raising=False)
+    # No Daily.co in tests: family-file creation's call-room step is a no-op.
+    monkeypatch.setattr(
+        family_files.parent_call_service, "get_or_create_permanent_room", _room_stub
+    )
+
+    app = FastAPI()
+    app.include_router(family_files.router, prefix="/api/v1/family-files")
+    app.include_router(messages.router, prefix="/api/v1/messages")
+
+    async def _db():
+        yield db
+
+    app.dependency_overrides[get_db] = _db
+    client = AsyncClient(transport=ASGITransport(app=app), base_url="http://t")
+    token = create_access_token({"sub": a.id})
+    yield {
+        "client": client, "db": db, "a": a, "b": b, "fam": fam,
+        "auth": {"Authorization": f"Bearer {token}"},
+    }
+    await client.aclose()
+    await db.close()
+    await engine.dispose()
+
+
+async def _room_stub(*args, **kwargs):
+    class _Room:
+        daily_room_name = "test-room"
+
+    return _Room()
+
+
+XSS = "<script>alert('xss')</script><img src=x onerror=alert(1)>Pickup is at 5pm"
 
 
 # =============================================================================
@@ -72,11 +149,25 @@ class TestXSSProtection:
         sanitized = sanitize_text(long_text, max_length=10000)
         assert len(sanitized) <= 10000
 
-    def test_message_endpoint_sanitizes_content(self):
-        """Test that message API endpoint sanitizes content."""
-        # This would require authentication setup
-        # TODO: Add full integration test with auth
-        pytest.skip("Requires full app and database setup")
+    @pytest.mark.asyncio
+    async def test_message_endpoint_sanitizes_content(self, api):
+        """The message API strips markup: tags-only content is refused and
+        mixed content comes back without tags or handlers."""
+        body = {"family_file_id": api["fam"].id, "recipient_id": api["b"].id}
+        r = await api["client"].post(
+            "/api/v1/messages/", json={**body, "content": "<img src=x onerror=alert(1)>"},
+            headers=api["auth"],
+        )
+        assert r.status_code == 422  # nothing left after sanitizing
+
+        r = await api["client"].post(
+            "/api/v1/messages/", json={**body, "content": XSS}, headers=api["auth"]
+        )
+        assert r.status_code == 201, r.text
+        content = r.json()["content"]
+        assert "<script" not in content.lower()
+        assert "onerror" not in content.lower()
+        assert "Pickup is at 5pm" in content
 
 
 # =============================================================================
@@ -87,16 +178,66 @@ class TestSQLInjectionProtection:
     """Test SQL injection protection."""
 
     def test_sql_injection_in_email_registration(self):
-        """Test that SQL injection attempts in email are blocked."""
-        # Requires full app and database setup
-        pytest.skip("Requires full app and database setup")
+        """Classic injection strings are not valid emails at registration."""
+        from pydantic import ValidationError
+        from app.schemas.auth import RegisterRequest
 
-    def test_sql_injection_in_search_parameters(self):
-        """Test that SQL injection in search/filter parameters is blocked."""
-        # When we add search functionality, test parameters like:
-        # ?search=test' OR 1=1--
-        # For now, verify ORM usage prevents injection
-        pytest.skip("Not yet implemented")
+        for email in (
+            "admin'--",
+            "' OR '1'='1",
+            "x@example.com' OR 1=1--",
+            "a@b.com; DROP TABLE users;--",
+            "\"; DELETE FROM users; --@example.com",
+        ):
+            with pytest.raises(ValidationError):
+                RegisterRequest(
+                    email=email, password="SecurePass123", first_name="T", last_name="U"
+                )
+
+    @pytest.mark.asyncio
+    async def test_email_lookup_is_parameterized(self):
+        """The ORM email lookup used at login/registration treats input as data."""
+        from app.models.user import User
+
+        engine, db = await make_session()
+        try:
+            db.add_all([make_user("a"), make_user("b")])
+            await db.commit()
+            for payload in ("' OR '1'='1", "x' OR 1=1--", "'; DROP TABLE users;--"):
+                found = (
+                    await db.execute(select(User).where(User.email == payload))
+                ).scalar_one_or_none()
+                assert found is None
+            assert (await db.execute(select(func.count(User.id)))).scalar() == 2
+        finally:
+            await db.close()
+            await engine.dispose()
+
+    @pytest.mark.asyncio
+    async def test_sql_injection_in_search_parameters(self):
+        """The admin chatbot search (a free-text ILIKE) matches literally."""
+        from app.models.chatbot import ChatbotSession, ChatbotVisitor
+        from app.services.chatbot import chatbot_service
+
+        engine, db = await make_session()
+        try:
+            visitor = ChatbotVisitor(name="Jordan Reyes", email="jordan@example.com", ip_address="1.1.1.1")
+            db.add(visitor)
+            await db.flush()
+            db.add(ChatbotSession(visitor_id=visitor.id, status="active"))
+            await db.commit()
+
+            _, total = await chatbot_service.list_sessions(db=db, search="Jordan")
+            assert total == 1
+            for payload in ("test' OR 1=1--", "%' OR '1'='1", "'; DROP TABLE chatbot_sessions;--"):
+                sessions, total = await chatbot_service.list_sessions(db=db, search=payload)
+                assert total == 0 and list(sessions) == []
+            # Tables are intact after the attempts.
+            _, total = await chatbot_service.list_sessions(db=db, search="Jordan")
+            assert total == 1
+        finally:
+            await db.close()
+            await engine.dispose()
 
 
 # =============================================================================
@@ -336,20 +477,48 @@ class TestURLValidation:
 class TestAuthenticationSecurity:
     """Test authentication and authorization security."""
 
-    def test_protected_endpoints_require_auth(self):
-        """Test that protected endpoints require authentication."""
-        # Try to access protected endpoint without token
-        pytest.skip("Requires full app and database setup")
+    PROTECTED = [
+        ("GET", "/api/v1/family-files/"),
+        ("POST", "/api/v1/family-files/"),
+        ("POST", "/api/v1/messages/"),
+        ("GET", "/api/v1/messages/family-file/some-id"),
+    ]
 
-    def test_invalid_token_rejected(self):
-        """Test that invalid JWT tokens are rejected."""
-        # Try to access with invalid token
-        pytest.skip("Requires full app and database setup")
+    @pytest.mark.asyncio
+    async def test_protected_endpoints_require_auth(self, api):
+        """No Authorization header -> 401, and the valid token works."""
+        for method, path in self.PROTECTED:
+            r = await api["client"].request(method, path, json={})
+            assert r.status_code == 401, (method, path, r.status_code)
+        r = await api["client"].get("/api/v1/family-files/", headers=api["auth"])
+        assert r.status_code == 200, r.text
 
-    def test_expired_token_rejected(self):
-        """Test that expired tokens are rejected."""
-        # TODO: Create expired token and test
-        pytest.skip("Not yet implemented")
+    @pytest.mark.asyncio
+    async def test_invalid_token_rejected(self, api):
+        """Garbage, wrongly-signed, and refresh tokens are all refused."""
+        import jwt
+        from app.core.config import settings
+        from app.core.security import create_refresh_token
+
+        forged = jwt.encode(
+            {"sub": api["a"].id, "type": "access"}, "not-the-secret", algorithm=settings.JWT_ALGORITHM
+        )
+        unsigned = jwt.encode({"sub": api["a"].id, "type": "access"}, None, algorithm="none")
+        for token in ("not.a.jwt", "abc", forged, unsigned, create_refresh_token({"sub": api["a"].id})):
+            r = await api["client"].get(
+                "/api/v1/family-files/", headers={"Authorization": f"Bearer {token}"}
+            )
+            assert r.status_code == 401, token
+
+    @pytest.mark.asyncio
+    async def test_expired_token_rejected(self, api):
+        from app.core.security import create_access_token
+
+        expired = create_access_token({"sub": api["a"].id}, expires_delta=timedelta(seconds=-5))
+        r = await api["client"].get(
+            "/api/v1/family-files/", headers={"Authorization": f"Bearer {expired}"}
+        )
+        assert r.status_code == 401
 
 
 # =============================================================================
@@ -359,20 +528,48 @@ class TestAuthenticationSecurity:
 class TestSecurityIntegration:
     """Integration tests for security features."""
 
-    def test_message_creation_with_xss_attempt(self):
-        """Test that message creation sanitizes XSS attempts."""
-        # TODO: Requires full auth setup
-        # This would test the full flow:
-        # 1. Authenticate user
-        # 2. Create message with XSS payload
-        # 3. Verify message is sanitized
-        # 4. Verify no XSS in database
-        pytest.skip("Requires full app and database setup")
+    @pytest.mark.asyncio
+    async def test_message_creation_with_xss_attempt(self, api):
+        """Authenticate, send an XSS payload, and check what the DB stored."""
+        from app.models.message import Message
 
-    def test_case_creation_with_sql_injection_attempt(self):
-        """Test that case creation prevents SQL injection."""
-        # TODO: Requires full auth setup
-        pytest.skip("Requires full app and database setup")
+        r = await api["client"].post(
+            "/api/v1/messages/",
+            json={"family_file_id": api["fam"].id, "recipient_id": api["b"].id, "content": XSS},
+            headers=api["auth"],
+        )
+        assert r.status_code == 201, r.text
+        stored = (
+            await api["db"].execute(select(Message).where(Message.id == r.json()["id"]))
+        ).scalar_one()
+        for text in (stored.content, stored.original_content or ""):
+            assert "<script" not in text.lower()
+            assert "onerror" not in text.lower()
+        assert "Pickup is at 5pm" in stored.content
+
+    @pytest.mark.asyncio
+    async def test_case_creation_with_sql_injection_attempt(self, api):
+        """A family file titled with SQL is stored as text; tables survive."""
+        from app.models.family_file import FamilyFile
+        from app.models.user import User
+
+        from app.core.security import create_access_token
+
+        newcomer = make_user("c")  # no family file yet, so the plan limit isn't hit
+        api["db"].add(newcomer)
+        await api["db"].commit()
+        title = "Smith'); DROP TABLE users;--"
+        r = await api["client"].post(
+            "/api/v1/family-files/",
+            json={"title": title, "state": "CA"},
+            headers={"Authorization": f"Bearer {create_access_token({'sub': newcomer.id})}"},
+        )
+        assert r.status_code == 201, r.text
+        created = (
+            await api["db"].execute(select(FamilyFile).where(FamilyFile.id == r.json()["id"]))
+        ).scalar_one()
+        assert "DROP TABLE users" in created.title
+        assert (await api["db"].execute(select(func.count(User.id)))).scalar() == 3
 
 
 # =============================================================================
@@ -382,12 +579,35 @@ class TestSecurityIntegration:
 class TestCSRFProtection:
     """Test CSRF protection."""
 
-    def test_jwt_tokens_prevent_csrf(self):
-        """Test that JWT tokens provide CSRF protection."""
-        # JWT tokens in headers (not cookies) inherently prevent CSRF
-        # because attackers cannot read or set custom headers cross-origin
-        # This is a design verification test
-        pytest.skip("Design verification - JWT in headers prevents CSRF")
+    @pytest.mark.asyncio
+    async def test_jwt_tokens_prevent_csrf(self, api):
+        """Access tokens are only read from the Authorization header, so a
+        browser's ambient cookies can't authenticate a forged request."""
+        from app.core.config import settings
+
+        token = api["auth"]["Authorization"].split(" ", 1)[1]
+        for name in ("access_token", "token", settings.REFRESH_COOKIE_NAME, "Authorization"):
+            api["client"].cookies.clear()
+            api["client"].cookies.set(name, token)
+            r = await api["client"].post(
+                "/api/v1/messages/",
+                json={"family_file_id": api["fam"].id, "recipient_id": api["b"].id, "content": "hi"},
+            )
+            assert r.status_code == 401, name
+        api["client"].cookies.clear()
+
+    def test_refresh_cookie_is_httponly_samesite_and_scoped(self):
+        """The one cookie the API sets is HttpOnly, SameSite and limited to /auth."""
+        from fastapi import Response
+        from app.core.auth_cookies import REFRESH_COOKIE_PATH, set_refresh_cookie
+
+        resp = Response()
+        set_refresh_cookie(resp, "r-token")
+        header = resp.headers["set-cookie"].lower()
+        assert "httponly" in header
+        assert "samesite=" in header
+        assert f"path={REFRESH_COOKIE_PATH.lower()}" in header
+        assert REFRESH_COOKIE_PATH.endswith("/auth")
 
 
 if __name__ == "__main__":

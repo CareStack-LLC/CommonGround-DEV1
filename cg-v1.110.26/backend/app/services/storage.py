@@ -444,20 +444,23 @@ def validate_attachment(
     if file_size > MAX_ATTACHMENT_SIZE:
         return False, None, f"File size {file_size} bytes exceeds maximum {MAX_ATTACHMENT_SIZE} bytes (50 MB)"
 
-    # Verify magic bytes match declared content type (if content provided)
+    # Verify the real type from magic bytes (if content provided). Full
+    # upload checks (allowlist, executables, macros, ClamAV) live in
+    # app.services.upload_safety; this keeps old callers honest too.
     if file_content:
+        from app.services.upload_safety import UploadRejected, check_upload_type
+
         try:
-            import magic
-            detected_type = magic.from_buffer(file_content[:8192], mime=True)
-            # Allow minor variations (e.g., image/jpeg vs image/jpg)
-            declared_base = content_type.split("/")[0] if "/" in content_type else ""
-            detected_base = detected_type.split("/")[0] if "/" in detected_type else ""
-            if declared_base and detected_base and declared_base != detected_base:
-                return False, None, f"File content does not match declared type (declared: {content_type}, detected: {detected_type})"
-        except ImportError:
-            pass  # python-magic not installed — skip verification
-        except Exception:
-            pass  # Magic detection failed — allow through
+            check_upload_type(
+                file_content,
+                declared_type=content_type,
+                filename=None,
+                allowed=ALLOWED_IMAGE_TYPES | ALLOWED_DOCUMENT_TYPES
+                | ALLOWED_AUDIO_TYPES | ALLOWED_VIDEO_TYPES,
+                max_bytes=MAX_ATTACHMENT_SIZE,
+            )
+        except UploadRejected as exc:
+            return False, None, exc.message
 
     # Determine category and validate
     if content_type in ALLOWED_IMAGE_TYPES:
@@ -470,31 +473,6 @@ def validate_attachment(
         return True, "video", None
     else:
         return False, None, f"File type {content_type} is not allowed"
-
-
-def scan_file_for_viruses(file_content: bytes, filename: str = "") -> dict:
-    """
-    Scan file content for malware/viruses.
-
-    Returns dict with:
-        - scanned: bool — whether a scan was performed
-        - status: "clean" | "infected" | "error" | "not_scanned"
-        - detail: optional detail message
-
-    Currently a placeholder — returns not_scanned.
-    Integration point for ClamAV, VirusTotal, or similar service.
-    """
-    import logging
-    logger = logging.getLogger(__name__)
-
-    # Placeholder: virus scanning not yet configured
-    # To enable, set VIRUS_SCAN_ENABLED=true and configure scanning service
-    logger.warning(f"File upload accepted without virus scan: {filename} ({len(file_content)} bytes)")
-    return {
-        "scanned": False,
-        "status": "not_scanned",
-        "detail": "Virus scanning not configured — file accepted without scan",
-    }
 
 
 def build_report_path(family_file_id: str, report_id: str) -> str:

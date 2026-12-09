@@ -441,6 +441,17 @@ async def mark_chore_complete(
                 detail="Photo file is empty.",
             )
 
+        # Real type from the bytes + optional ClamAV (fails closed).
+        from app.services.upload_safety import ensure_safe_upload
+        await ensure_safe_upload(
+            file_bytes,
+            declared_type=content_type,
+            filename=photo.filename,
+            allowed=CHORE_PROOF_ALLOWED_TYPES,
+            max_bytes=CHORE_PROOF_MAX_BYTES,
+            type_error_status=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
+        )
+
         # Scrub EXIF/GPS/ICC metadata before the bytes leave this process.
         # For HEIC we currently pass through — see _strip_exif.
         file_bytes = _strip_exif(file_bytes, content_type)

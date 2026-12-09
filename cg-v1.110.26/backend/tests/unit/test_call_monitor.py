@@ -1066,3 +1066,17 @@ async def test_strict_family_grandparent_swearing_counts_as_a_strike(ctx, monkey
     # Strict: the first flag already mutes the contact (strike 2), labelled as language.
     assert out["action"] == "pause" and out["category"] == "language"
     assert out["label"] == cm.LANGUAGE_LABEL and mon.strikes == 2
+
+
+@pytest.mark.parametrize("text,expected", [
+    ("goddammit, the wifi dropped", True),
+    ("god damn it", True),
+    ("g*d d*mn", True),
+    ("oh shit", True),
+    ("go to hell", True),
+    ("hell yes, let's play again", False),
+    ("what the hell was that noise", False),
+    ("hello buddy", False),
+])
+def test_swore_catches_god_damn_and_ignores_hell_as_an_exclamation(text, expected):
+    assert cm.swore(text) is expected

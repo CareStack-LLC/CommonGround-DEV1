@@ -550,6 +550,9 @@ async def generate_seed_families(
 
         # ── Stripe Customer + Subscription for EACH parent ───────────
         if settings.STRIPE_SECRET_KEY and stripe_price_id:
+            # The Stripe SDK is synchronous: run each call off the event loop.
+            from app.services.stripe_service import _stripe_call
+
             stripe.api_key = settings.STRIPE_SECRET_KEY
             for profile, email, first_name, last_name, user_id, is_parent_a in [
                 (pa_profile, pa_email, a_first, a_last, pa_id, True),
@@ -557,7 +560,8 @@ async def generate_seed_families(
             ]:
                 try:
                     # Create Stripe customer
-                    customer = stripe.Customer.create(
+                    customer = await _stripe_call(
+                        stripe.Customer.create,
                         email=email,
                         name=f"{first_name} {last_name}",
                         metadata={"platform": "commonground", "source": "bug_hunt_seed", "user_id": user_id},
@@ -565,14 +569,18 @@ async def generate_seed_families(
                     profile.stripe_customer_id = customer.id
 
                     # Attach test payment method so the subscription can be charged
-                    pm = stripe.PaymentMethod.attach("pm_card_visa", customer=customer.id)
-                    stripe.Customer.modify(
+                    pm = await _stripe_call(
+                        stripe.PaymentMethod.attach, "pm_card_visa", customer=customer.id
+                    )
+                    await _stripe_call(
+                        stripe.Customer.modify,
                         customer.id,
                         invoice_settings={"default_payment_method": pm.id},
                     )
 
                     # Create subscription (same tier for both parents)
-                    subscription = stripe.Subscription.create(
+                    subscription = await _stripe_call(
+                        stripe.Subscription.create,
                         customer=customer.id,
                         items=[{"price": stripe_price_id}],
                         metadata={"source": "bug_hunt_seed"},

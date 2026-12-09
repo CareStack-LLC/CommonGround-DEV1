@@ -284,3 +284,54 @@ async def test_spying_question_to_child_is_rewritten_even_if_ai_allows(stub):
     stub(ai("allow"))
     res = await review("What does mommy's new boyfriend do all day?", D.PARENT_TO_CHILD)
     assert res.decision == REWRITE
+
+
+# --- swearing: the god-damn family, and "hell" as an exclamation ---------------
+
+GOD_DAMN_FAMILY = [
+    "goddammit", "Goddammit, where are your shoes", "goddamn it", "god damn", "God damn it",
+    "goddamn", "goddam", "god-damn", "god dammit kid", "dammit", "damnit",
+    # masked / leet / spaced
+    "g0dd4mn", "g*d d*mn", "godd*mn it", "d*mmit", "g o d d a m m i t", "GODDAMMIT!",
+]
+MILD_HELL = [
+    "hell yes", "Hell yeah!", "hell no", "what the hell", "oh hell", "bloody hell",
+    "that was a hell of a game", "how the hell are you, buddy", "what the hell is that noise",
+]
+HELL_AT_SOMEONE = [
+    "go to hell", "you can go to hell", "to hell with you", "the hell with you",
+    "burn in hell", "rot in hell", "see you in hell", "who the hell do you think you are",
+    "what the hell is wrong with you", "get the hell out of my house",
+]
+
+
+@pytest.mark.parametrize("text", GOD_DAMN_FAMILY)
+def test_god_damn_family_is_profanity(text):
+    assert "profanity" in check(text, D.CALL_PARENT_TO_CHILD).categories, text
+    assert "profanity" in check(text, D.PARENT_TO_PARENT).categories, text
+
+
+@pytest.mark.parametrize("text", MILD_HELL)
+def test_hell_as_an_exclamation_is_not_profanity(text):
+    r = check(text, D.CALL_PARENT_TO_CHILD)
+    assert "profanity" not in r.categories, (text, r.categories, r.hits)
+    assert not any("hell" in h for h in r.hits)
+
+
+@pytest.mark.parametrize("text", HELL_AT_SOMEONE)
+def test_hell_aimed_at_a_person_is_still_flagged(text):
+    assert "profanity" in check(text, D.CALL_PARENT_TO_CHILD).categories, text
+
+
+@pytest.mark.parametrize("text", [
+    "hello sweetie", "the shell is pretty", "Amsterdam is far", "good damage control",
+    "we saw a beaver dam", "godot is a play",
+])
+def test_lookalike_words_are_not_profanity(text):
+    assert "profanity" not in check(text, D.CALL_PARENT_TO_CHILD).categories, text
+
+
+def test_mild_hell_does_not_hide_other_swearing():
+    assert "profanity" in check("hell yes, that's fucking great", D.CALL_PARENT_TO_CHILD).categories
+    assert "profanity" in check("what the hell, shit", D.CALL_PARENT_TO_CHILD).categories
+    assert "profanity" in check("hell no, goddammit", D.CALL_PARENT_TO_CHILD).categories
