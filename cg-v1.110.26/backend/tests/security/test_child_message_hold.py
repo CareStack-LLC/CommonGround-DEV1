@@ -52,7 +52,7 @@ def _assert_held_exc(exc):
 
 
 @pytest.mark.asyncio
-async def test_parent_to_child_inbox_is_held_without_ai(ctx, aria3_without_key):
+async def test_parent_to_child_inbox_is_held_without_ai(ctx, aria3_without_key):  # noqa: F811
     resp = await pcm_parent_sends(ctx, "Dinner is at six, love you")
     assert resp.status_code == 503
     assert body(resp)["code"] == "message_held_for_check"
@@ -61,7 +61,7 @@ async def test_parent_to_child_inbox_is_held_without_ai(ctx, aria3_without_key):
 
 
 @pytest.mark.asyncio
-async def test_circle_chat_to_child_is_held_without_ai(ctx, aria3_without_key):
+async def test_circle_chat_to_child_is_held_without_ai(ctx, aria3_without_key):  # noqa: F811
     with pytest.raises(HTTPException) as exc:
         await contact_sends(ctx, CLEAN)
     _assert_held_exc(exc)
@@ -72,7 +72,7 @@ async def test_circle_chat_to_child_is_held_without_ai(ctx, aria3_without_key):
 
 
 @pytest.mark.asyncio
-async def test_a_childs_message_is_never_held(ctx, aria3_without_key):
+async def test_a_childs_message_is_never_held(ctx, aria3_without_key):  # noqa: F811
     msg = await pcm_child_sends(ctx, "can we have pizza")
     assert msg.content == "can we have pizza"
     msg = await child_sends(ctx, "Hi Grandma!")
@@ -80,7 +80,7 @@ async def test_a_childs_message_is_never_held(ctx, aria3_without_key):
 
 
 @pytest.mark.asyncio
-async def test_patterns_still_block_while_the_ai_is_down(ctx, aria3_without_key):
+async def test_patterns_still_block_while_the_ai_is_down(ctx, aria3_without_key):  # noqa: F811
     resp = await pcm_parent_sends(ctx, "This is our little secret, don't tell your mom")
     assert resp.status_code == 422
     assert await saved(ctx, ParentChildMessage) == []
@@ -100,7 +100,7 @@ def test_test_stub_cannot_be_switched_on_in_production():
 
 
 @pytest.mark.asyncio
-async def test_test_stub_holds_marked_messages_and_is_inert_in_production(ctx, aria3_without_key, monkeypatch):
+async def test_test_stub_holds_marked_messages_and_is_inert_in_production(ctx, aria3_without_key, monkeypatch):  # noqa: F811
     monkeypatch.setattr(settings, "ARIA3_TEST_STUB", True)
     ok = await pcm_parent_sends(ctx, "Story at seven?")
     assert ok.content == "Story at seven?"
